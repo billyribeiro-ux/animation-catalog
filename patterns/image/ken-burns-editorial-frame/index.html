@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ken Burns Editorial Frame</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #efebe2;
+        color: #161513;
+      }
+      .monograph {
+        min-height: 100vh;
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 2.6rem 5vw;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        gap: 1.8rem;
+      }
+      .masthead {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(22, 21, 19, 0.16);
+      }
+      .masthead h1 {
+        margin: 0;
+        font: 400 clamp(1.7rem, 3.2vw, 2.7rem) / 1 var(--serif);
+        letter-spacing: -0.025em;
+      }
+      .masthead span {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6b655a;
+      }
+      .plate-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(240px, 0.55fr);
+        gap: 3vw;
+        align-items: stretch;
+      }
+      .aperture {
+        position: relative;
+        width: 100%;
+        min-height: 460px;
+        overflow: hidden;
+        background: #141413;
+        border: 1px solid rgba(22, 21, 19, 0.22);
+      }
+      .plate-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: grayscale(0.88) contrast(1.36) brightness(0.94);
+        transform-origin: 50% 50%;
+        will-change: transform;
+      }
+      .rule-grid {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          linear-gradient(to right, transparent 33.3%, rgba(255, 255, 255, 0.14) 33.3% 33.42%, transparent 33.42% 66.6%, rgba(255, 255, 255, 0.14) 66.6% 66.72%, transparent 66.72%),
+          linear-gradient(to bottom, transparent 33.3%, rgba(255, 255, 255, 0.14) 33.3% 33.42%, transparent 33.42% 66.6%, rgba(255, 255, 255, 0.14) 66.6% 66.72%, transparent 66.72%);
+      }
+      .reticle {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 168px;
+        height: 112px;
+        margin-left: -84px;
+        margin-top: -56px;
+        pointer-events: none;
+        will-change: transform;
+        filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.65));
+      }
+      .corner {
+        position: absolute;
+        width: 22px;
+        height: 22px;
+        border-color: #ffffff;
+        border-style: solid;
+      }
+      .c-tl { top: 0; left: 0; border-width: 2px 0 0 2px; }
+      .c-tr { top: 0; right: 0; border-width: 2px 2px 0 0; }
+      .c-bl { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
+      .c-br { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+      .reticle-cross {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 24px;
+        height: 24px;
+        margin: -12px 0 0 -12px;
+        border: 1px solid rgba(255, 255, 255, 0.55);
+        border-radius: 50%;
+      }
+      .reticle-cross::before,
+      .reticle-cross::after {
+        content: '';
+        position: absolute;
+        background: #ff5b2e;
+      }
+      .reticle-cross::before {
+        left: 10.5px;
+        top: -4px;
+        width: 1.5px;
+        height: 30px;
+      }
+      .reticle-cross::after {
+        top: 10.5px;
+        left: -4px;
+        width: 30px;
+        height: 1.5px;
+      }
+      .reticle-tag {
+        position: absolute;
+        left: 0;
+        top: calc(100% + 8px);
+        padding: 3px 6px;
+        background: rgba(18, 17, 15, 0.8);
+        color: #f7f4ed;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        white-space: nowrap;
+      }
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding-left: 1.8rem;
+        border-left: 1px solid rgba(22, 21, 19, 0.14);
+      }
+      .sidebar-note h2 {
+        margin: 0 0 0.9rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #b8441e;
+      }
+      .sidebar-note p {
+        margin: 0;
+        font: 400 0.96rem / 1.65 var(--sans);
+        color: #3f3b34;
+      }
+      .telemetry {
+        display: grid;
+        gap: 1rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(22, 21, 19, 0.14);
+        font: 500 11px / 1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+        text-transform: uppercase;
+        color: #6b655a;
+      }
+      .telemetry strong {
+        display: block;
+        margin-top: 4px;
+        font-size: 1.08rem;
+        color: #161513;
+      }
+      .footline {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 0.9rem;
+        border-top: 1px solid rgba(22, 21, 19, 0.16);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6b655a;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="monograph">
+      <header class="masthead">
+        <h1>Ken Burns Editorial Frame</h1>
+        <span>Architectural Folio · Plate 03</span>
+      </header>
+
+      <section class="plate-layout">
+        <div class="aperture" data-aperture>
+          <img
+            class="plate-img"
+            data-plate
+            src="/assets/depth-color.jpg"
+            alt="High-contrast architectural horizon plate"
+          />
+          <div class="rule-grid" aria-hidden="true"></div>
+          <div class="reticle" data-reticle aria-hidden="true">
+            <span class="corner c-tl"></span>
+            <span class="corner c-tr"></span>
+            <span class="corner c-bl"></span>
+            <span class="corner c-br"></span>
+            <span class="reticle-cross"></span>
+            <span class="reticle-tag" data-tag>F1 · 1.12×</span>
+          </div>
+        </div>
+
+        <aside class="sidebar">
+          <div class="sidebar-note">
+            <h2 data-stop-title>Stop 01 · North Facade</h2>
+            <p>
+              A slow eased pan-and-zoom glides across the high-contrast plate while the crop
+              reticle tracks each architectural focal intersection in real time.
+            </p>
+          </div>
+
+          <div class="telemetry">
+            <div>
+              Magnification
+              <strong data-zoom>1.12×</strong>
+            </div>
+            <div>
+              Focal Coordinates
+              <strong data-coords>34%, 38%</strong>
+            </div>
+            <div>
+              Active Keyframe
+              <strong data-phase>01 / 03</strong>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <footer class="footline">
+        <span>SILVER GELATIN CONTRAST GRADE · 3:2 CROP</span>
+        <span>CONTINUOUS EASED GLIDE</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

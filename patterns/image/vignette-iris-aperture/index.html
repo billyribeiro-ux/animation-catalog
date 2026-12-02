@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vignette Iris Aperture</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #08090b;
+        color: #f2ede4;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        z-index: 1;
+      }
+      .backdrop {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 50% 50%, #15171c 0%, #08090b 68%);
+      }
+      .iris-mask {
+        position: absolute;
+        inset: 0;
+        clip-path: circle(80px at 50% 50%);
+        will-change: clip-path;
+      }
+      .iris-photo {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform-origin: 50% 50%;
+        will-change: transform, filter;
+      }
+      .iris-vignette {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          linear-gradient(to top, rgba(8, 9, 11, 0.72) 0%, rgba(8, 9, 11, 0.24) 36%, transparent 62%),
+          linear-gradient(to bottom, rgba(8, 9, 11, 0.55) 0%, transparent 22%),
+          radial-gradient(circle at 50% 50%, transparent 45%, rgba(8, 9, 11, 0.85) 100%);
+      }
+      .optic-ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 160px;
+        height: 160px;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        border: 1px solid rgba(216, 177, 112, 0.55);
+        box-shadow:
+          0 0 0 18px rgba(8, 9, 11, 0.35),
+          0 0 60px rgba(216, 177, 112, 0.16),
+          inset 0 0 28px rgba(8, 9, 11, 0.6);
+        pointer-events: none;
+      }
+      .optic-ring::before,
+      .optic-ring::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        border: 1px dashed rgba(242, 237, 228, 0.18);
+      }
+      .optic-ring::before {
+        width: calc(100% + 44px);
+        height: calc(100% + 44px);
+      }
+      .optic-ring::after {
+        width: calc(100% + 104px);
+        height: calc(100% + 104px);
+        border-style: solid;
+        border-color: rgba(242, 237, 228, 0.08);
+      }
+      .hud {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        padding: 4.5vh 5vw;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      .hud-top,
+      .hud-bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(242, 237, 228, 0.72);
+        text-shadow: 0 2px 14px rgba(8, 9, 11, 0.8);
+      }
+      .hud-mono {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #d8b170;
+      }
+      .headline {
+        position: absolute;
+        z-index: 3;
+        left: 5vw;
+        bottom: 11vh;
+        max-width: 34rem;
+        pointer-events: none;
+        text-shadow: 0 6px 32px rgba(8, 9, 11, 0.85);
+      }
+      .headline .eyebrow {
+        margin: 0 0 0.9rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #d8b170;
+      }
+      .headline h1 {
+        margin: 0;
+        font: 300 clamp(2.4rem, 5.2vw, 5.2rem) / 0.96 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+      }
+      .headline h1 em {
+        font: italic 400 0.86em / 0.96 var(--serif);
+        color: #e8cfa1;
+      }
+      .headline p {
+        margin: 1rem 0 0;
+        max-width: 34ch;
+        font: 400 0.98rem / 1.55 var(--sans);
+        color: rgba(242, 237, 228, 0.82);
+      }
+      .crosshair {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.35;
+      }
+      .crosshair::before,
+      .crosshair::after {
+        content: '';
+        position: absolute;
+        background: rgba(242, 237, 228, 0.22);
+      }
+      .crosshair::before {
+        left: 50%;
+        top: 10vh;
+        bottom: 10vh;
+        width: 1px;
+      }
+      .crosshair::after {
+        top: 50%;
+        left: 8vw;
+        right: 8vw;
+        height: 1px;
+      }
+      .track {
+        position: relative;
+        z-index: 0;
+        height: 360vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="backdrop" aria-hidden="true"></div>
+      <div class="crosshair" data-crosshair aria-hidden="true"></div>
+
+      <div class="iris-mask" data-mask>
+        <img
+          class="iris-photo"
+          data-photo
+          src="/assets/abstract-01.jpg"
+          alt="Luminous midnight spectral field"
+        />
+        <div class="iris-vignette" data-vignette></div>
+      </div>
+
+      <div class="optic-ring" data-ring aria-hidden="true"></div>
+
+      <header class="hud">
+        <div class="hud-top">
+          <span>Optical Series · Plate 02</span>
+          <span class="hud-mono" data-fstop>f / 22.0</span>
+        </div>
+        <div class="hud-bottom">
+          <span>50mm Planar · Full Frame</span>
+          <span class="hud-mono" data-percent>08% OPEN</span>
+        </div>
+      </header>
+
+      <section class="headline" data-copy>
+        <p class="eyebrow">Diaphragm Study</p>
+        <h1>Through the <em>pinhole</em></h1>
+        <p>
+          A circular iris expands from a tight focal point to full frame while the lens breathes
+          into final optical focus.
+        </p>
+      </section>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

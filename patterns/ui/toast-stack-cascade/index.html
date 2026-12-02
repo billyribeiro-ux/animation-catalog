@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Toast Stack Cascade</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0d1016;
+        color: #eef1f7;
+      }
+      .console {
+        position: relative;
+        min-height: 100vh;
+        padding: 5vh 5.5vw;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 400px;
+        gap: 3rem;
+        align-items: start;
+        overflow: hidden;
+      }
+      .kicker {
+        margin: 0 0 0.7rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6f7c91;
+      }
+      h1 {
+        margin: 0 0 0.85rem;
+        font: 500 clamp(2rem, 3.6vw, 3.1rem) / 1.04 var(--wide);
+        letter-spacing: -0.035em;
+      }
+      .sub {
+        margin: 0 0 2rem;
+        max-width: 48ch;
+        font: 400 0.98rem / 1.55 var(--sans);
+        color: #8f9bb0;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-bottom: 2.2rem;
+      }
+      .btn {
+        padding: 0.7rem 1.15rem;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: #151a24;
+        font: 500 13px / 1 var(--sans);
+        color: #e6ebf5;
+        transition: border-color 0.2s ease, background 0.2s ease;
+      }
+      .btn:hover {
+        border-color: rgba(255, 255, 255, 0.28);
+        background: #1d2433;
+      }
+      .btn-primary {
+        background: #2563eb;
+        border-color: #3b82f6;
+        color: #ffffff;
+      }
+      .btn-primary:hover {
+        background: #1d4ed8;
+      }
+      .pipeline {
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: #121620;
+        overflow: hidden;
+      }
+      .pipe-head {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.95rem 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7c899f;
+      }
+      .pipe-row {
+        display: grid;
+        grid-template-columns: 110px 1fr 90px;
+        gap: 1rem;
+        align-items: center;
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        font: 400 13px / 1.3 var(--sans);
+      }
+      .pipe-row:last-child {
+        border-bottom: 0;
+      }
+      .hash {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #60a5fa;
+      }
+      .tag {
+        justify-self: end;
+        padding: 0.3rem 0.6rem;
+        border-radius: 999px;
+        font: 600 11px / 1 var(--sans);
+        background: rgba(52, 211, 153, 0.12);
+        color: #34d399;
+      }
+      .tag.warn {
+        background: rgba(251, 191, 36, 0.14);
+        color: #fbbf24;
+      }
+      .toast-dock {
+        position: fixed;
+        right: 34px;
+        bottom: 34px;
+        width: 380px;
+        height: 460px;
+        pointer-events: none;
+      }
+      .toast {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 1rem 1.15rem 1.15rem;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.13);
+        background: #171c27;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
+        pointer-events: auto;
+        transform-origin: center bottom;
+        overflow: hidden;
+      }
+      .toast-inner {
+        display: grid;
+        grid-template-columns: 32px 1fr 22px;
+        gap: 0.85rem;
+        align-items: start;
+      }
+      .toast-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+        display: grid;
+        place-items: center;
+        font: 700 14px / 1 var(--sans);
+      }
+      .toast[data-tone='ok'] .toast-icon {
+        background: rgba(52, 211, 153, 0.16);
+        color: #34d399;
+      }
+      .toast[data-tone='info'] .toast-icon {
+        background: rgba(96, 165, 250, 0.16);
+        color: #60a5fa;
+      }
+      .toast[data-tone='warn'] .toast-icon {
+        background: rgba(251, 191, 36, 0.16);
+        color: #fbbf24;
+      }
+      .toast[data-tone='accent'] .toast-icon {
+        background: rgba(244, 114, 182, 0.16);
+        color: #f472b6;
+      }
+      .toast-title {
+        font: 600 14px / 1.25 var(--sans);
+        color: #f4f7fc;
+      }
+      .toast-body {
+        margin-top: 0.3rem;
+        font: 400 12.5px / 1.45 var(--sans);
+        color: #95a2b8;
+      }
+      .toast-close {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        color: #6e7b91;
+        display: grid;
+        place-items: center;
+        font: 500 15px / 1 var(--sans);
+      }
+      .toast-close:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: #eef1f7;
+      }
+      .toast-bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 2.5px;
+        transform-origin: left center;
+      }
+      .toast[data-tone='ok'] .toast-bar { background: #34d399; }
+      .toast[data-tone='info'] .toast-bar { background: #60a5fa; }
+      .toast[data-tone='warn'] .toast-bar { background: #fbbf24; }
+      .toast[data-tone='accent'] .toast-bar { background: #f472b6; }
+    </style>
+  </head>
+  <body>
+    <main class="console">
+      <section>
+        <p class="kicker">Northstar CI · Live Stream</p>
+        <h1>Production Release Feed</h1>
+        <p class="sub">
+          Incoming deployment events slide into the corner stack with depth scaling and offset
+          compression, then dismiss cleanly in arrival order.
+        </p>
+
+        <div class="controls">
+          <button class="btn btn-primary" data-push="ok">Push Deploy Toast</button>
+          <button class="btn" data-push="info">Queue Build Check</button>
+          <button class="btn" data-push="warn">Emit Latency Alert</button>
+        </div>
+
+        <div class="pipeline">
+          <div class="pipe-head"><span>Recent Commits</span><span>Status</span></div>
+          <div class="pipe-row">
+            <span class="hash">a84f2c1</span>
+            <span>Edge worker bundle promoted to eu-central-1</span>
+            <span class="tag">Healthy</span>
+          </div>
+          <div class="pipe-row">
+            <span class="hash">91c0e7b</span>
+            <span>Database read replica synced across 3 zones</span>
+            <span class="tag">Healthy</span>
+          </div>
+          <div class="pipe-row">
+            <span class="hash">73b5d19</span>
+            <span>API gateway canary traffic shifted to 45%</span>
+            <span class="tag warn">Monitoring</span>
+          </div>
+          <div class="pipe-row">
+            <span class="hash">5f09a44</span>
+            <span>Static asset CDN invalidation completed</span>
+            <span class="tag">Healthy</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="toast-dock" data-dock aria-live="polite"></aside>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

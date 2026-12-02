@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Block Grid Stagger Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f3f0e8;
+      }
+      .shell {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .panel {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 7vh 6vw 11vh;
+        opacity: 0;
+        visibility: hidden;
+        z-index: 1;
+      }
+      .panel.is-active {
+        opacity: 1;
+        visibility: visible;
+        z-index: 2;
+      }
+      .panel--chalk {
+        background: #f3f0e8;
+        color: #141413;
+      }
+      .panel--carbon {
+        background: #121316;
+        color: #f3f0e8;
+      }
+      .tag-row {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1.6rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .pill {
+        padding: 5px 10px;
+        border-radius: 3px;
+        background: #d94e28;
+        color: #ffffff;
+      }
+      .panel--carbon .pill {
+        background: #eab308;
+        color: #121316;
+      }
+      .panel h1 {
+        margin: 0;
+        font: 700 clamp(2.8rem, 6vw, 5.8rem) / 0.92 var(--wide);
+        font-stretch: 115%;
+        letter-spacing: -0.045em;
+        text-transform: uppercase;
+      }
+      .panel p {
+        margin: 1.7rem 0 0;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.65 var(--sans);
+        opacity: 0.78;
+      }
+      .index-strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+        margin-top: 2.6rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(128, 128, 128, 0.26);
+        font: 500 12px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .index-strip small {
+        display: block;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.55;
+        margin-bottom: 0.35rem;
+      }
+      .card {
+        position: relative;
+        aspect-ratio: 4 / 3;
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow: 0 26px 58px rgba(0, 0, 0, 0.22);
+      }
+      .card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      /* 8x5 block grid overlay */
+      .block-grid {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        grid-template-rows: repeat(5, 1fr);
+        pointer-events: none;
+      }
+      .block-cell {
+        width: 100%;
+        height: 100%;
+        transform: scale(0);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        will-change: transform;
+      }
+      /* Persistent bottom bar */
+      .bar {
+        position: fixed;
+        left: 6vw;
+        right: 6vw;
+        bottom: 4.5vh;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      .grid-status {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        padding: 0.72rem 1.05rem;
+        border-radius: 4px;
+        background: rgba(18, 19, 22, 0.86);
+        color: #f3f0e8;
+      }
+      .swap-btn {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.92rem 1.65rem;
+        border-radius: 4px;
+        background: #141413;
+        color: #f3f0e8;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.24);
+        transition: background 0.22s ease, transform 0.22s ease;
+      }
+      .swap-btn:hover {
+        background: #d94e28;
+        transform: translateY(-2px);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="panel panel--chalk is-active" data-panel="0">
+        <div>
+          <div class="tag-row"><span class="pill">Room 01</span><span>Kunsthalle Zurich</span></div>
+          <h1>Modular<br />Archive</h1>
+          <p>
+            Forty hand-glazed ceramic relief tiles assembled on a strict eight-by-five grid. Each
+            module repeats a single geometric rule while shifting glaze density across the wall.
+          </p>
+          <div class="index-strip">
+            <div><small>Matrix</small>8 × 5 Units</div>
+            <div><small>Medium</small>Glazed Clay</div>
+            <div><small>Catalog</small>KH-2026-A</div>
+          </div>
+        </div>
+        <figure class="card">
+          <img src="/assets/abstract-08.jpg" alt="Geometric tiled mosaic pattern in warm studio tones" />
+        </figure>
+      </section>
+
+      <section class="panel panel--carbon" data-panel="1">
+        <div>
+          <div class="tag-row"><span class="pill">Room 02</span><span>Kunsthalle Zurich</span></div>
+          <h1>Signal<br />Matrix</h1>
+          <p>
+            Perforated anodized aluminum screens backlit by warm tungsten arrays. Viewers crossing
+            the room trigger moiré interference bands across the forty-cell modular field.
+          </p>
+          <div class="index-strip">
+            <div><small>Matrix</small>8 × 5 Units</div>
+            <div><small>Medium</small>Anodized Alloy</div>
+            <div><small>Catalog</small>KH-2026-B</div>
+          </div>
+        </div>
+        <figure class="card">
+          <img src="/assets/abstract-04.jpg" alt="Structured dot grid artwork on a deep charcoal field" />
+        </figure>
+      </section>
+
+      <div class="block-grid" data-grid aria-hidden="true"></div>
+
+      <div class="bar">
+        <div class="grid-status" data-status>Grid 01 / 02 · Archive</div>
+        <button type="button" class="swap-btn" data-trigger>
+          <span data-label>Switch Exhibition</span>
+          <span aria-hidden="true">⊞</span>
+        </button>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

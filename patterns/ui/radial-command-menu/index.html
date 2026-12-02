@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Radial Command Menu</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0c11;
+        color: #f3f4f8;
+      }
+      .canvas-ui {
+        position: relative;
+        min-height: 100vh;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        background:
+          radial-gradient(640px 480px at 50% 50%, rgba(255, 98, 45, 0.11), transparent 72%),
+          radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+        background-size: 100% 100%, 28px 28px;
+      }
+      .topbar {
+        position: absolute;
+        top: 28px;
+        left: 36px;
+        right: 36px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        pointer-events: none;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font: 500 13px / 1 var(--sans);
+        color: #c5cbd8;
+      }
+      .brand-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        background: #ff622d;
+      }
+      .coords {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6d7588;
+        letter-spacing: 0.08em;
+      }
+      .artboard {
+        position: relative;
+        width: min(860px, 86vw);
+        height: min(500px, 72vh);
+        border-radius: 26px;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        background: rgba(16, 19, 27, 0.72);
+        box-shadow: 0 36px 90px rgba(0, 0, 0, 0.55);
+        display: grid;
+        place-items: center;
+      }
+      .corner-label {
+        position: absolute;
+        top: 22px;
+        left: 26px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6d7588;
+      }
+      .status-bar {
+        position: absolute;
+        bottom: 22px;
+        left: 26px;
+        right: 26px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 400 13px / 1 var(--sans);
+        color: #8b93a7;
+      }
+      .status-bar strong {
+        color: #f3f4f8;
+        font-weight: 500;
+      }
+      .radial {
+        position: relative;
+        width: 380px;
+        height: 380px;
+        display: grid;
+        place-items: center;
+      }
+      .orbit-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        overflow: visible;
+      }
+      .halo {
+        position: absolute;
+        width: 310px;
+        height: 310px;
+        border-radius: 50%;
+        border: 1px dashed rgba(255, 255, 255, 0.16);
+        background: radial-gradient(circle, rgba(255, 98, 45, 0.08), rgba(16, 19, 27, 0.25) 68%, transparent);
+        pointer-events: none;
+        opacity: 0;
+        transform: scale(0.35);
+      }
+      .node {
+        position: absolute;
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: #171c28;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        color: #eef0f6;
+        opacity: 0;
+        pointer-events: none;
+        transition: border-color 0.2s ease, background-color 0.2s ease;
+      }
+      .node.is-open {
+        pointer-events: auto;
+      }
+      .node:hover {
+        border-color: #ff622d;
+        background: #202638;
+      }
+      .node svg {
+        width: 20px;
+        height: 20px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .node span {
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.04em;
+        color: #9fa8bc;
+      }
+      .trigger {
+        position: relative;
+        z-index: 3;
+        width: 78px;
+        height: 78px;
+        border-radius: 50%;
+        background: linear-gradient(145deg, #ff703d, #e44a17);
+        box-shadow:
+          0 0 0 8px rgba(255, 98, 45, 0.15),
+          0 16px 36px rgba(228, 74, 23, 0.42);
+        display: grid;
+        place-items: center;
+        color: #ffffff;
+      }
+      .trigger svg {
+        width: 28px;
+        height: 28px;
+        stroke: currentColor;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+      }
+      .hint {
+        position: absolute;
+        top: calc(50% + 62px);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #8b93a7;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="canvas-ui">
+      <header class="topbar">
+        <div class="brand"><span class="brand-dot"></span>Vector Studio · Artboard 02</div>
+        <div class="coords">X 640 · Y 360 · 100%</div>
+      </header>
+
+      <section class="artboard" aria-label="Quick command canvas">
+        <div class="corner-label">Radial Tool Palette</div>
+
+        <div class="radial" data-radial>
+          <div class="halo" data-halo aria-hidden="true"></div>
+          <svg class="orbit-svg" viewBox="0 0 380 380" aria-hidden="true" data-spokes></svg>
+
+          <button class="node" data-node data-label="Pen Tool">
+            <svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+            <span>Pen</span>
+          </button>
+          <button class="node" data-node data-label="Frame Grid">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+            <span>Frame</span>
+          </button>
+          <button class="node" data-node data-label="Typography">
+            <svg viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+            <span>Type</span>
+          </button>
+          <button class="node" data-node data-label="Color Swatch">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>Color</span>
+          </button>
+          <button class="node" data-node data-label="Snap Grid">
+            <svg viewBox="0 0 24 24"><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+            <span>Grid</span>
+          </button>
+          <button class="node" data-node data-label="Export Asset">
+            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>Export</span>
+          </button>
+
+          <button class="trigger" data-trigger aria-expanded="false" aria-label="Toggle radial command menu">
+            <svg viewBox="0 0 24 24" data-plus>
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+          </button>
+          <div class="hint" data-hint>Open Quick Actions</div>
+        </div>
+
+        <footer class="status-bar">
+          <span>Active command: <strong data-status>Ready · Click center trigger</strong></span>
+          <span>6 radial actions</span>
+        </footer>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

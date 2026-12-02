@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cross Zoom Blur</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #090b0f;
+        color: #f4f0e8;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(90deg, rgba(7, 9, 13, 0.78) 0%, rgba(7, 9, 13, 0.34) 55%, rgba(7, 9, 13, 0.25) 100%),
+          radial-gradient(circle at 50% 50%, transparent 40%, rgba(7, 9, 13, 0.56) 100%);
+      }
+      .topbar {
+        position: fixed;
+        z-index: 10;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 2rem 6vw;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(244, 240, 232, 0.7);
+      }
+      .copy-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 0 6vw 6vh;
+        pointer-events: none;
+        transform-origin: 50% 50%;
+        will-change: transform, opacity;
+      }
+      .copy-layer__inner {
+        max-width: 38rem;
+      }
+      .chapter {
+        margin: 0 0 1.2rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #ff9f6e;
+      }
+      .copy-layer--cool .chapter {
+        color: #7cd4ff;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 6.8vw, 6.6rem) / 0.92 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.88em / 0.92 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #ff9f6e;
+      }
+      .copy-layer--cool h1 em {
+        color: #7cd4ff;
+      }
+      .lede {
+        margin: 1.5rem 0 0;
+        max-width: 38ch;
+        font: 400 1.06rem / 1.62 var(--sans);
+        color: rgba(244, 240, 232, 0.82);
+      }
+      .lens-specs {
+        display: flex;
+        gap: 2.4rem;
+        margin-top: 2.3rem;
+        padding-top: 1.3rem;
+        border-top: 1px solid rgba(244, 240, 232, 0.2);
+        font: 500 11px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(244, 240, 232, 0.62);
+      }
+      .lens-specs strong {
+        display: block;
+        margin-top: 0.3rem;
+        font-size: 0.95rem;
+        color: #f4f0e8;
+      }
+      .controls {
+        position: fixed;
+        z-index: 20;
+        left: 6vw;
+        bottom: 5.5vh;
+        display: flex;
+        align-items: center;
+        gap: 1.3rem;
+      }
+      .zoom-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.92rem 1.5rem;
+        border: 1px solid rgba(244, 240, 232, 0.35);
+        border-radius: 999px;
+        background: rgba(9, 11, 15, 0.72);
+        color: #f4f0e8;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+      }
+      .zoom-btn:hover {
+        background: #f4f0e8;
+        border-color: #f4f0e8;
+        color: #090b0f;
+      }
+      .reticle {
+        width: 14px;
+        height: 14px;
+        border: 1.5px solid currentColor;
+        border-radius: 50%;
+        position: relative;
+      }
+      .reticle::after {
+        content: '';
+        position: absolute;
+        inset: 3px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .focal {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: rgba(244, 240, 232, 0.65);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" data-stage aria-hidden="true"></div>
+    <div class="scrim" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <span>Monograph · Optics</span>
+      <span>50mm Anamorphic</span>
+    </header>
+
+    <section class="copy-layer" data-copy="0">
+      <div class="copy-layer__inner">
+        <p class="chapter">Plate 01 · Arid Horizon</p>
+        <h1>Solaris <em>Drift</em></h1>
+        <p class="lede">
+          Warm atmospheric strata fold inward along the optical axis as long-throw glass draws
+          the desert ridge into a luminous radial streak.
+        </p>
+        <div class="lens-specs">
+          <div>Aperture<strong>f / 1.4</strong></div>
+          <div>Exposure<strong>1 / 30 s</strong></div>
+          <div>Plate<strong>Dune Series</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="copy-layer copy-layer--cool" data-copy="1" style="opacity: 0; visibility: hidden;">
+      <div class="copy-layer__inner">
+        <p class="chapter">Plate 02 · Deep Twilight</p>
+        <h1>Horizon <em>Field</em></h1>
+        <p class="lede">
+          Cobalt refraction blooms from an oversized focal plane, settling sharply back into
+          stillness across a cooler spectral register.
+        </p>
+        <div class="lens-specs">
+          <div>Aperture<strong>f / 2.0</strong></div>
+          <div>Exposure<strong>1 / 60 s</strong></div>
+          <div>Plate<strong>Prism Series</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="controls">
+      <button class="zoom-btn" type="button" data-trigger>
+        <span class="reticle" aria-hidden="true"></span>
+        <span data-label>Cross-Zoom to Horizon</span>
+      </button>
+      <span class="focal" data-focal>ZOOM 1.00×</span>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

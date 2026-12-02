@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Staircase Bars Wipe</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f4f1ea;
+        color: #121212;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .poster {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 7vh 6vw 11vh;
+      }
+      .poster--swiss {
+        background: #f4f1ea;
+        color: #121212;
+      }
+      .poster--chroma {
+        background: #0e1714;
+        color: #f3efe6;
+      }
+      .index-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0 0 1.4rem;
+        font: 700 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #df3f1e;
+      }
+      .poster--chroma .index-label {
+        color: #c6eb4e;
+      }
+      .index-label::before {
+        content: '';
+        width: 24px;
+        height: 2px;
+        background: currentColor;
+      }
+      h1 {
+        margin: 0;
+        font: 700 clamp(3rem, 6.2vw, 6rem) / 0.92 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.045em;
+        text-transform: uppercase;
+      }
+      .lede {
+        margin: 1.6rem 0 0;
+        max-width: 38ch;
+        font: 400 1.05rem / 1.62 var(--sans);
+        color: rgba(18, 18, 18, 0.74);
+      }
+      .poster--chroma .lede {
+        color: rgba(243, 239, 230, 0.76);
+      }
+      .grid-meta {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.4rem;
+        margin-top: 2.5rem;
+        padding-top: 1.3rem;
+        border-top: 2px solid #121212;
+      }
+      .poster--chroma .grid-meta {
+        border-top-color: rgba(198, 235, 78, 0.45);
+      }
+      .grid-meta dt {
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.58;
+      }
+      .grid-meta dd {
+        margin: 0.45rem 0 0;
+        font: 600 0.96rem / 1.2 var(--sans);
+      }
+      .art-box {
+        position: relative;
+        aspect-ratio: 4 / 3;
+        overflow: hidden;
+        border: 2px solid #121212;
+      }
+      .poster--chroma .art-box {
+        border-color: rgba(198, 235, 78, 0.4);
+      }
+      .art-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .art-box__stamp {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        padding: 0.55rem 0.9rem;
+        background: #df3f1e;
+        color: #f4f1ea;
+        font: 700 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .poster--chroma .art-box__stamp {
+        background: #c6eb4e;
+        color: #0e1714;
+      }
+      .bars-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 15;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .stair-bar {
+        position: absolute;
+        left: 0;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding-right: 1.8rem;
+        background: #141a18;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        color: rgba(198, 235, 78, 0.72);
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        will-change: transform;
+      }
+      .stair-bar--warm {
+        background: #df3f1e;
+        border-top-color: rgba(255, 255, 255, 0.24);
+        color: rgba(244, 241, 234, 0.85);
+      }
+      .controls {
+        position: fixed;
+        z-index: 30;
+        left: 6vw;
+        bottom: 5vh;
+      }
+      .wipe-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.92rem 1.5rem;
+        background: #121212;
+        color: #f4f1ea;
+        font: 700 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        transition: background 0.25s ease, color 0.25s ease;
+      }
+      .wipe-btn:hover {
+        background: #df3f1e;
+      }
+      .is-chroma .wipe-btn {
+        background: #c6eb4e;
+        color: #0e1714;
+      }
+      .is-chroma .wipe-btn:hover {
+        background: #f3efe6;
+      }
+      .stairs-icon {
+        display: inline-flex;
+        flex-direction: column;
+        gap: 2px;
+        width: 16px;
+      }
+      .stairs-icon i {
+        display: block;
+        height: 2px;
+        background: currentColor;
+      }
+      .stairs-icon i:nth-child(1) { width: 16px; }
+      .stairs-icon i:nth-child(2) { width: 12px; }
+      .stairs-icon i:nth-child(3) { width: 8px; }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="poster poster--swiss" data-scene="0" style="z-index: 2;">
+        <div>
+          <p class="index-label">Forma Archive · Plate 01</p>
+          <h1>Swiss Grid</h1>
+          <p class="lede">
+            Modular typographic proportion built on six equal horizontal bands, pairing stark
+            vermilion indices with precision halftone matrix prints.
+          </p>
+          <dl class="grid-meta">
+            <div><dt>System</dt><dd>6-Row Module</dd></div>
+            <div><dt>Press</dt><dd>Basel Offset</dd></div>
+            <div><dt>Series</dt><dd>1968 — 1972</dd></div>
+          </dl>
+        </div>
+        <div class="art-box">
+          <img src="/assets/abstract-04.jpg" alt="Halftone geometric dot grid poster" />
+          <span class="art-box__stamp">01 · Matrix Print</span>
+        </div>
+      </section>
+
+      <section class="poster poster--chroma" data-scene="1" style="z-index: 1;">
+        <div>
+          <p class="index-label">Forma Archive · Plate 02</p>
+          <h1>Chroma Index</h1>
+          <p class="lede">
+            High-saturation pigment blocks calibrated against matte forest ink reveal how
+            chromatic rhythm holds structure across stepped diagonal wipes.
+          </p>
+          <dl class="grid-meta">
+            <div><dt>System</dt><dd>12-Tone Mosaic</dd></div>
+            <div><dt>Press</dt><dd>Zurich Silkscreen</dd></div>
+            <div><dt>Series</dt><dd>1973 — 1977</dd></div>
+          </dl>
+        </div>
+        <div class="art-box">
+          <img src="/assets/abstract-08.jpg" alt="Vibrant color mosaic poster" />
+          <span class="art-box__stamp">02 · Chroma Plate</span>
+        </div>
+      </section>
+    </main>
+
+    <div class="bars-layer" data-bars aria-hidden="true"></div>
+
+    <div class="controls">
+      <button class="wipe-btn" type="button" data-trigger>
+        <span class="stairs-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span data-label>Wipe to Chroma Index</span>
+      </button>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

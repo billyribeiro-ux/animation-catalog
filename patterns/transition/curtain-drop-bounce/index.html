@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Curtain Drop Bounce</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f4efe7;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 7vh 6vw 11vh;
+        opacity: 0;
+        visibility: hidden;
+        z-index: 1;
+      }
+      .view.is-active {
+        opacity: 1;
+        visibility: visible;
+        z-index: 2;
+      }
+      .view--ivory {
+        background: #f4efe7;
+        color: #181512;
+      }
+      .view--obsidian {
+        background: #0e1015;
+        color: #f4efe7;
+      }
+      .kicker {
+        margin: 0 0 1.5rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        opacity: 0.62;
+      }
+      .view h1 {
+        margin: 0;
+        font: 400 clamp(2.8rem, 5.8vw, 5.5rem) / 0.96 var(--serif);
+        letter-spacing: -0.025em;
+      }
+      .view--ivory h1 em {
+        font-style: italic;
+        color: #a83520;
+      }
+      .view--obsidian h1 em {
+        font-style: italic;
+        color: #e4a167;
+      }
+      .copy {
+        margin: 1.7rem 0 0;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.68 var(--sans);
+        opacity: 0.78;
+      }
+      .edition {
+        display: flex;
+        gap: 2.4rem;
+        margin-top: 2.5rem;
+        padding-top: 1.35rem;
+        border-top: 1px solid rgba(128, 128, 128, 0.25);
+        font: 500 11px / 1.4 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .edition small {
+        display: block;
+        opacity: 0.52;
+        margin-bottom: 0.35rem;
+      }
+      .look {
+        aspect-ratio: 4 / 3;
+        border-radius: 5px;
+        overflow: hidden;
+        box-shadow: 0 28px 64px rgba(0, 0, 0, 0.22);
+      }
+      .look img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      /* Weighted color curtain with vertical fabric pleats, centered emblem, and brass hem */
+      .curtain {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background:
+          repeating-linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.04) 0px,
+            rgba(255, 255, 255, 0.04) 44px,
+            rgba(0, 0, 0, 0.08) 88px,
+            rgba(255, 255, 255, 0.03) 132px
+          ),
+          linear-gradient(180deg, #8e2817 0%, #b33822 52%, #7d2011 100%);
+        color: #f7efe2;
+        visibility: hidden;
+        box-shadow: 0 26px 64px rgba(0, 0, 0, 0.45);
+        pointer-events: none;
+        will-change: transform;
+      }
+      .curtain-hem {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 10px;
+        background: linear-gradient(90deg, #b88a4d, #f0d39c 50%, #b88a4d);
+        box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.25);
+      }
+      .emblem {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.2rem;
+        opacity: 0;
+        transform: scale(0.92);
+      }
+      .emblem-ring {
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(247, 239, 226, 0.58);
+        display: grid;
+        place-items: center;
+        position: relative;
+      }
+      .emblem-ring::before {
+        content: '';
+        position: absolute;
+        inset: 7px;
+        border-radius: 50%;
+        border: 1px dashed rgba(240, 211, 156, 0.52);
+      }
+      .emblem-monogram {
+        font: 400 2rem / 1 var(--serif);
+        letter-spacing: 0.06em;
+        color: #f7efe2;
+      }
+      .emblem-title {
+        margin: 0;
+        font: 300 1.45rem / 1 var(--wide);
+        font-stretch: 115%;
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+      }
+      .emblem-sub {
+        margin: 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: rgba(247, 239, 226, 0.72);
+      }
+      /* Persistent trigger bar */
+      .hud {
+        position: fixed;
+        left: 6vw;
+        right: 6vw;
+        bottom: 4.5vh;
+        z-index: 30;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        pointer-events: none;
+      }
+      .season-tag {
+        padding: 0.72rem 1.05rem;
+        border-radius: 999px;
+        background: rgba(24, 21, 18, 0.86);
+        color: #f4efe7;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .curtain-btn {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.92rem 1.7rem;
+        border-radius: 999px;
+        background: #a83520;
+        color: #f7efe2;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        box-shadow: 0 12px 30px rgba(168, 53, 32, 0.34);
+        transition: transform 0.22s ease, background 0.22s ease;
+      }
+      .curtain-btn:hover {
+        transform: translateY(-2px);
+        background: #bf3e26;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="view view--ivory is-active" data-view="0">
+        <div>
+          <p class="kicker">Maison Solaire · Act I</p>
+          <h1>Autumn<br /><em>Atelier</em></h1>
+          <p class="copy">
+            Unbleached linen, brushed terracotta plaster, and warm afternoon light across the Rue
+            Saint-Honoré salon. Drop the stage curtain to enter the evening gallery.
+          </p>
+          <div class="edition">
+            <div><small>Collection</small>Autumn 2026</div>
+            <div><small>Salon</small>Paris 1er</div>
+            <div><small>Lookbook</small>18 Pieces</div>
+          </div>
+        </div>
+        <figure class="look">
+          <img src="/assets/abstract-02.jpg" alt="Curved terracotta and ivory studio arcs" />
+        </figure>
+      </section>
+
+      <section class="view view--obsidian" data-view="1">
+        <div>
+          <p class="kicker">Maison Solaire · Act II</p>
+          <h1>Winter<br /><em>Nocturne</em></h1>
+          <p class="copy">
+            Tailored charcoal wool and burnished brass hardware staged inside the darkened velvet
+            gallery, revealed the moment the weighted crimson curtain lifts above the proscenium.
+          </p>
+          <div class="edition">
+            <div><small>Collection</small>Winter 2026</div>
+            <div><small>Salon</small>Place Vendôme</div>
+            <div><small>Lookbook</small>22 Pieces</div>
+          </div>
+        </div>
+        <figure class="look">
+          <img src="/assets/abstract-01.jpg" alt="Luminous nocturnal gradient velvet composition" />
+        </figure>
+      </section>
+
+      <div class="curtain" data-curtain aria-hidden="true">
+        <div class="emblem" data-emblem>
+          <div class="emblem-ring">
+            <span class="emblem-monogram">MS</span>
+          </div>
+          <p class="emblem-title">Maison Solaire</p>
+          <p class="emblem-sub">Paris · Collection 2026</p>
+        </div>
+        <div class="curtain-hem"></div>
+      </div>
+
+      <div class="hud">
+        <div class="season-tag" data-tag>Act I · Autumn Atelier</div>
+        <button type="button" class="curtain-btn" data-trigger>
+          <span data-label>Drop Curtain · Winter Act</span>
+          <span aria-hidden="true">↓</span>
+        </button>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crosshair Reticle Tracker</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #090c10;
+        color: #e6edf5;
+        height: 100%;
+        overflow: hidden;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        cursor: crosshair;
+        background-color: #090c10;
+        background-image:
+          linear-gradient(rgba(230, 237, 245, 0.045) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(230, 237, 245, 0.045) 1px, transparent 1px);
+        background-size: 80px 80px;
+      }
+      .backdrop {
+        position: absolute;
+        inset: 0;
+        background: url('/assets/abstract-04.jpg') center / cover no-repeat;
+        opacity: 0.14;
+        filter: grayscale(0.45) contrast(1.15);
+        pointer-events: none;
+      }
+      .hud-header {
+        position: absolute;
+        top: 28px;
+        left: 36px;
+        right: 36px;
+        z-index: 3;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        pointer-events: none;
+      }
+      .brand .kicker {
+        margin: 0 0 0.45rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #b7ff3c;
+      }
+      .brand h1 {
+        margin: 0;
+        font: 400 clamp(1.4rem, 2.5vw, 2.2rem) / 1.05 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .telemetry-panel {
+        display: flex;
+        gap: 1.5rem;
+        padding: 0.7rem 1.1rem;
+        border: 1px solid rgba(230, 237, 245, 0.16);
+        border-radius: 6px;
+        background: rgba(9, 12, 16, 0.82);
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        color: #93a0b2;
+      }
+      .telemetry-panel b {
+        display: block;
+        color: #f0f5fa;
+        font-weight: 500;
+        font-size: 13px;
+      }
+      .telemetry-panel .status b {
+        color: #b7ff3c;
+      }
+      .node {
+        position: absolute;
+        z-index: 2;
+        transform: translate(-50%, -50%);
+        width: 146px;
+        height: 82px;
+        padding: 0.75rem 0.9rem;
+        border: 1px solid rgba(230, 237, 245, 0.18);
+        border-radius: 6px;
+        background: rgba(13, 18, 25, 0.76);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+        pointer-events: none;
+      }
+      .node.is-locked {
+        border-color: rgba(183, 255, 60, 0.85);
+        background: rgba(24, 34, 22, 0.88);
+        box-shadow: 0 0 28px rgba(183, 255, 60, 0.16);
+      }
+      .node-id {
+        display: flex;
+        justify-content: space-between;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #8290a3;
+      }
+      .node.is-locked .node-id {
+        color: #b7ff3c;
+      }
+      .node-name {
+        font: 500 0.95rem / 1.1 var(--sans);
+        color: #eef3f9;
+      }
+      .node-coords {
+        font: 400 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7d8b9e;
+      }
+      /* Hairline X and Y full-viewport crosshairs */
+      .axis-x,
+      .axis-y {
+        position: absolute;
+        z-index: 4;
+        pointer-events: none;
+        will-change: transform;
+      }
+      .axis-x {
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 1px;
+        background: rgba(230, 237, 245, 0.34);
+      }
+      .axis-y {
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 1px;
+        background: rgba(230, 237, 245, 0.34);
+      }
+      .axis-x.is-locked,
+      .axis-y.is-locked {
+        background: rgba(183, 255, 60, 0.52);
+      }
+      .axis-tag {
+        position: absolute;
+        padding: 3px 6px;
+        background: #0c1016;
+        border: 1px solid rgba(230, 237, 245, 0.25);
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        color: #e6edf5;
+      }
+      .axis-x .axis-tag {
+        right: 16px;
+        top: -11px;
+      }
+      .axis-y .axis-tag {
+        bottom: 16px;
+        left: 8px;
+      }
+      .reticle {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 5;
+        width: 44px;
+        height: 44px;
+        margin: -22px 0 0 -22px;
+        pointer-events: none;
+        will-change: transform, width, height;
+      }
+      .reticle .corner {
+        position: absolute;
+        width: 11px;
+        height: 11px;
+        border-color: #e6edf5;
+        border-style: solid;
+        transition: border-color 0.2s ease;
+      }
+      .reticle.is-locked .corner {
+        border-color: #b7ff3c;
+      }
+      .corner.tl { top: 0; left: 0; border-width: 2px 0 0 2px; }
+      .corner.tr { top: 0; right: 0; border-width: 2px 2px 0 0; }
+      .corner.bl { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
+      .corner.br { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+      .reticle-label {
+        position: absolute;
+        left: calc(100% + 10px);
+        top: -2px;
+        white-space: nowrap;
+        padding: 4px 8px;
+        border: 1px solid rgba(230, 237, 245, 0.22);
+        border-radius: 3px;
+        background: rgba(9, 12, 16, 0.88);
+        font: 500 10px / 1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        color: #d6e0ec;
+      }
+      .reticle.is-locked .reticle-label {
+        border-color: rgba(183, 255, 60, 0.65);
+        color: #b7ff3c;
+      }
+      .hud-footer {
+        position: absolute;
+        left: 36px;
+        right: 36px;
+        bottom: 24px;
+        z-index: 3;
+        display: flex;
+        justify-content: space-between;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #637082;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage" data-stage>
+      <div class="backdrop" aria-hidden="true"></div>
+
+      <header class="hud-header">
+        <div class="brand">
+          <p class="kicker">OPTICAL TELEMETRY · GRID 04</p>
+          <h1>Crosshair Reticle Tracker</h1>
+        </div>
+        <div class="telemetry-panel">
+          <div><span>AXIS X</span><b data-tx>0980</b></div>
+          <div><span>AXIS Y</span><b data-ty>0190</b></div>
+          <div class="status"><span>LOCK</span><b data-lock-status>STANDBY</b></div>
+        </div>
+      </header>
+
+      <div class="node" style="left: 50%; top: 50%;" data-node data-code="CORE-01">
+        <div class="node-id"><span>TGT-01</span><span>0.50 / 0.50</span></div>
+        <div class="node-name">Primary Relay</div>
+        <div class="node-coords">ALT 412M · NOMINAL</div>
+      </div>
+
+      <div class="node" style="left: 30%; top: 70%;" data-node data-code="SECT-02">
+        <div class="node-id"><span>TGT-02</span><span>0.30 / 0.70</span></div>
+        <div class="node-name">West Beacon</div>
+        <div class="node-coords">ALT 284M · ACTIVE</div>
+      </div>
+
+      <div class="node" style="left: 75%; top: 34%;" data-node data-code="ORBT-03">
+        <div class="node-id"><span>TGT-03</span><span>0.75 / 0.34</span></div>
+        <div class="node-name">North Array</div>
+        <div class="node-coords">ALT 610M · SYNCED</div>
+      </div>
+
+      <div class="node" style="left: 74%; top: 72%;" data-node data-code="LINK-04">
+        <div class="node-id"><span>TGT-04</span><span>0.74 / 0.72</span></div>
+        <div class="node-name">South Sensor</div>
+        <div class="node-coords">ALT 195M · READY</div>
+      </div>
+
+      <div class="axis-x" data-axis-x><span class="axis-tag" data-y-tag>Y 0190</span></div>
+      <div class="axis-y" data-axis-y><span class="axis-tag" data-x-tag>X 0980</span></div>
+
+      <div class="reticle" data-reticle>
+        <span class="corner tl"></span>
+        <span class="corner tr"></span>
+        <span class="corner bl"></span>
+        <span class="corner br"></span>
+        <div class="reticle-label" data-reticle-label>STANDBY · 0980, 0190</div>
+      </div>
+
+      <footer class="hud-footer">
+        <span>FULL-VIEWPORT HAIRLINE AXES · AUTO LOCK-ON</span>
+        <span>MAGNETIC SNAP RADIUS 120PX</span>
+      </footer>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

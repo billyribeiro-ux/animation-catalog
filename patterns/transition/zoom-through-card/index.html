@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zoom Through Card</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f2efe9;
+        color: #161513;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      /* Background index chrome visible before expansion */
+      .index-chrome {
+        position: absolute;
+        inset: 0;
+        padding: 5vh 6vw;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        pointer-events: none;
+        z-index: 1;
+      }
+      .top-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #5b564d;
+      }
+      .bg-word {
+        text-align: center;
+        font: 200 clamp(4rem, 11vw, 10.5rem) / 0.88 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.05em;
+        text-transform: uppercase;
+        color: rgba(22, 21, 19, 0.08);
+        user-select: none;
+      }
+      .index-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        font: 500 11px / 1.5 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6b655b;
+      }
+      /* Centered preview card that morphs via GSAP Flip into a full-viewport detail header */
+      .morph-card {
+        position: relative;
+        z-index: 10;
+        width: min(500px, 76vw);
+        height: 340px;
+        border-radius: 20px;
+        overflow: hidden;
+        background: #141518;
+        color: #f4f1ea;
+        box-shadow: 0 32px 74px rgba(20, 21, 24, 0.26);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 2rem 2.2rem;
+      }
+      .stage.is-expanded .morph-card {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+        padding: 6.5vh 6vw;
+        box-shadow: none;
+      }
+      .card-media {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scale(1.06);
+        transition: transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .stage.is-expanded .card-media {
+        transform: scale(1);
+      }
+      .card-scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to bottom,
+          rgba(12, 13, 18, 0.42) 0%,
+          rgba(12, 13, 18, 0.32) 38%,
+          rgba(12, 13, 18, 0.92) 100%
+        );
+      }
+      .card-top,
+      .card-bottom {
+        position: relative;
+        z-index: 2;
+      }
+      .card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .badge {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        padding: 6px 11px;
+        border-radius: 999px;
+        background: rgba(244, 241, 234, 0.14);
+        border: 1px solid rgba(244, 241, 234, 0.22);
+      }
+      .action-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.72rem 1.3rem;
+        border-radius: 999px;
+        background: #f4f1ea;
+        color: #141518;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+        transition: background 0.22s ease, color 0.22s ease;
+      }
+      .action-btn:hover {
+        background: #ff6230;
+        color: #ffffff;
+      }
+      .card-title {
+        margin: 0;
+        font: 300 clamp(2rem, 3.6vw, 3.2rem) / 0.96 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+        transition: font-size 0.8s ease;
+      }
+      .stage.is-expanded .card-title {
+        font-size: clamp(3.4rem, 7.6vw, 7.2rem);
+      }
+      .card-title em {
+        font: italic 400 0.88em / 0.96 var(--serif);
+        text-transform: none;
+        color: #ff8a5c;
+      }
+      .card-summary {
+        margin: 0.8rem 0 0;
+        font: 400 0.96rem / 1.55 var(--sans);
+        color: rgba(244, 241, 234, 0.82);
+        max-width: 34ch;
+      }
+      .stage.is-expanded .card-summary {
+        margin-top: 1.4rem;
+        font-size: 1.12rem;
+        max-width: 48ch;
+      }
+      /* Extra detail-header specs that reveal after expansion */
+      .detail-specs {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 2rem;
+        margin-top: 2.2rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(244, 241, 234, 0.2);
+        max-height: 0;
+        opacity: 0;
+        overflow: hidden;
+        font: 500 12px / 1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .stage.is-expanded .detail-specs {
+        max-height: 120px;
+      }
+      .detail-specs small {
+        display: block;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.56);
+        margin-bottom: 0.35rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-stage>
+      <div class="index-chrome" data-chrome aria-hidden="true">
+        <header class="top-nav">
+          <span>Kronos Industrial</span>
+          <span>Selected Index · 01 / 06</span>
+          <span>Zurich — Kyoto</span>
+        </header>
+        <div class="bg-word">Meridian</div>
+        <footer class="index-foot">
+          <span>Click card action to expand detail header</span>
+          <span>Prototype Series 2026</span>
+        </footer>
+      </div>
+
+      <article class="morph-card" data-card>
+        <img class="card-media" src="/assets/abstract-01.jpg" alt="Meridian 09 luminous gradient surface study" />
+        <div class="card-scrim"></div>
+
+        <div class="card-top">
+          <span class="badge">Object 09 · Acoustic Shell</span>
+          <button type="button" class="action-btn" data-trigger>
+            <span data-label>Open Detail →</span>
+          </button>
+        </div>
+
+        <div class="card-bottom">
+          <h1 class="card-title">Meridian <em>09</em></h1>
+          <p class="card-summary">
+            Machined titanium acoustic diffuser sculpted from a single billet, tuned to disperse
+            mid-range reflections evenly across listening rooms.
+          </p>
+          <div class="detail-specs" data-specs>
+            <div><small>Material</small>Grade 5 Titanium</div>
+            <div><small>Dimensions</small>420 × 280 × 64 mm</div>
+            <div><small>Finish</small>Micro-bead Anodized</div>
+            <div><small>Edition</small>40 Numbered Pieces</div>
+          </div>
+        </div>
+      </article>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

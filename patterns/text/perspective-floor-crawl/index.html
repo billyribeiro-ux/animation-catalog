@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Perspective Floor Crawl</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #08090c;
+        color: #f2ede2;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(90% 55% at 50% 24%, rgba(229, 179, 102, 0.09), transparent 72%),
+          linear-gradient(to bottom, #06070a 0%, #090b10 52%, #0d1016 100%);
+      }
+      .topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 4;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 2rem 5vw;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8c8a84;
+      }
+      .topbar strong {
+        color: #e5b567;
+        font-weight: 500;
+      }
+      .horizon-line {
+        position: fixed;
+        left: 5vw;
+        right: 5vw;
+        top: 23vh;
+        height: 1px;
+        z-index: 2;
+        background: linear-gradient(
+          to right,
+          transparent,
+          rgba(229, 181, 103, 0.34) 24%,
+          rgba(229, 181, 103, 0.34) 76%,
+          transparent
+        );
+      }
+      .viewport-mask {
+        position: absolute;
+        inset: 0;
+        perspective: 480px;
+        perspective-origin: 50% 18%;
+        -webkit-mask-image: linear-gradient(
+          to bottom,
+          transparent 0%,
+          transparent 12%,
+          rgba(0, 0, 0, 0.32) 24%,
+          rgba(0, 0, 0, 0.88) 44%,
+          #000 62%,
+          #000 94%,
+          transparent 100%
+        );
+        mask-image: linear-gradient(
+          to bottom,
+          transparent 0%,
+          transparent 12%,
+          rgba(0, 0, 0, 0.32) 24%,
+          rgba(0, 0, 0, 0.88) 44%,
+          #000 62%,
+          #000 94%,
+          transparent 100%
+        );
+      }
+      .floor-plane {
+        position: absolute;
+        left: 50%;
+        bottom: -2vh;
+        width: min(92vw, 960px);
+        height: 920px;
+        transform-origin: 50% 100%;
+        transform: translateX(-50%) rotateX(52deg);
+        transform-style: preserve-3d;
+      }
+      .grid-lines {
+        position: absolute;
+        inset: -260px -160px -80px;
+        pointer-events: none;
+        background-image:
+          linear-gradient(to right, rgba(242, 237, 226, 0.08) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(242, 237, 226, 0.06) 1px, transparent 1px);
+        background-size: 160px 115px;
+      }
+      .crawl {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        will-change: transform;
+        text-align: center;
+        padding: 0 2rem 2rem;
+      }
+      .crawl .chapter {
+        margin: 0 0 0.9rem;
+        font: 600 1rem / 1 var(--sans);
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+        color: #e5b567;
+      }
+      .crawl h1 {
+        margin: 0 0 2.6rem;
+        font: 600 clamp(3rem, 7.6vw, 6.8rem) / 0.94 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+        color: #f6f2e9;
+      }
+      .crawl p {
+        margin: 0 auto 2.5rem;
+        max-width: 28ch;
+        font: 500 clamp(1.55rem, 3.2vw, 2.7rem) / 1.32 var(--wide);
+        letter-spacing: -0.015em;
+        color: #e4ded2;
+      }
+      .crawl p em {
+        font: italic 400 1em / 1.3 var(--serif);
+        color: #e5b567;
+      }
+      .crawl .divider {
+        width: 84px;
+        height: 2px;
+        margin: 3.4rem auto;
+        background: rgba(229, 181, 103, 0.55);
+      }
+      .crawl .closing {
+        margin: 3rem auto 0;
+        font: 500 1.2rem / 1.5 var(--sans);
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: #b7afa0;
+      }
+      .hud {
+        position: fixed;
+        left: 5vw;
+        right: 5vw;
+        bottom: 2rem;
+        z-index: 4;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8c8a84;
+      }
+      .meter {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+      }
+      .meter-bar {
+        width: 120px;
+        height: 2px;
+        background: rgba(242, 237, 226, 0.16);
+        overflow: hidden;
+      }
+      .meter-fill {
+        width: 100%;
+        height: 100%;
+        background: #e5b567;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .track {
+        position: relative;
+        height: 460vh;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <span>Observatory Monograph</span>
+      <span>Plane Tilt <strong>54°</strong> · Horizon 04</span>
+    </header>
+
+    <div class="stage" aria-hidden="false">
+      <div class="horizon-line" aria-hidden="true"></div>
+      <div class="viewport-mask" data-mask>
+        <div class="floor-plane" data-plane>
+          <div class="grid-lines" aria-hidden="true"></div>
+          <article class="crawl" data-crawl>
+            <p class="chapter">Transmission 01 — Spatial Reading</p>
+            <h1>Into The<br />Vanishing Point</h1>
+            <p>
+              Every long-form title carries weight when laid across a receding architectural floor.
+              As lines climb toward the horizon, scale compresses and perspective takes over the pace.
+            </p>
+            <div class="divider"></div>
+            <p class="chapter">Transmission 02 — Atmospheric Depth</p>
+            <p>
+              A top gradient mask dissolves each sentence into <em>distant shadow</em> before the
+              letters lose legibility, preserving focus on the band nearest the reader.
+            </p>
+            <div class="divider"></div>
+            <p class="chapter">Transmission 03 — Optical Momentum</p>
+            <p>
+              Scroll scrubs the crawl directly along the tilted plane so headlines glide smoothly
+              into the distance with zero jump cuts and steady architectural cadence.
+            </p>
+            <div class="divider"></div>
+            <p class="chapter">Transmission 04 — Arrival</p>
+            <h1>Meridian<br />Archive</h1>
+            <p>
+              Every word holds its perspective geometry until the horizon curtain claims it cleanly.
+            </p>
+            <p class="closing">End of Transmission · Sector 04</p>
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <footer class="hud" aria-hidden="true">
+      <span>Depth Crawl</span>
+      <div class="meter">
+        <div class="meter-bar"><div class="meter-fill" data-fill></div></div>
+        <span data-readout>000%</span>
+      </div>
+    </footer>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

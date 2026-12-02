@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Accordion Fold Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #141210;
+      }
+      .studio-table {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 45%, #2a2621 0%, #110f0d 82%);
+        perspective: 1650px;
+        perspective-origin: 50% 50%;
+      }
+      .brochure {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+      }
+      .fold-panel {
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 100vh;
+        overflow: hidden;
+        transform-origin: 0% 50%;
+        backface-visibility: hidden;
+        will-change: transform;
+      }
+      .fold-print {
+        position: absolute;
+        top: 0;
+        width: 100vw;
+        height: 100vh;
+      }
+      .fold-shade {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .fold-panel[data-dir="in"] .fold-shade {
+        background: linear-gradient(90deg, rgba(12, 10, 8, 0.08), rgba(12, 10, 8, 0.56));
+      }
+      .fold-panel[data-dir="out"] .fold-shade {
+        background: linear-gradient(90deg, rgba(255, 250, 240, 0.2), rgba(12, 10, 8, 0.14));
+      }
+      .spread {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 7vh 6vw 11vh;
+      }
+      .spread--sand {
+        background: #ede6d8;
+        color: #1c1814;
+      }
+      .spread--slate {
+        background: #131c24;
+        color: #f3efe6;
+      }
+      .crease-guides {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        pointer-events: none;
+      }
+      .crease-guides span {
+        border-right: 1px dashed rgba(28, 24, 20, 0.08);
+      }
+      .spread--slate .crease-guides span {
+        border-right-color: rgba(243, 239, 230, 0.08);
+      }
+      .spread__copy {
+        position: relative;
+        z-index: 2;
+      }
+      .folio-tag {
+        margin: 0 0 1.3rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #c24926;
+      }
+      .spread--slate .folio-tag {
+        color: #e2aa4f;
+      }
+      .spread h1 {
+        margin: 0;
+        font: 400 clamp(2.9rem, 5.8vw, 5.5rem) / 0.95 var(--serif);
+        letter-spacing: -0.03em;
+      }
+      .spread p.lede {
+        margin: 1.5rem 0 0;
+        max-width: 39ch;
+        font: 400 1.04rem / 1.65 var(--sans);
+        color: rgba(28, 24, 20, 0.75);
+      }
+      .spread--slate p.lede {
+        color: rgba(243, 239, 230, 0.75);
+      }
+      .colophon {
+        display: flex;
+        gap: 2.3rem;
+        margin-top: 2.3rem;
+        padding-top: 1.3rem;
+        border-top: 1px solid rgba(28, 24, 20, 0.16);
+        font: 500 11px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(28, 24, 20, 0.56);
+      }
+      .spread--slate .colophon {
+        border-top-color: rgba(243, 239, 230, 0.16);
+        color: rgba(243, 239, 230, 0.56);
+      }
+      .colophon strong {
+        display: block;
+        margin-top: 0.3rem;
+        font-size: 0.94rem;
+        color: #1c1814;
+      }
+      .spread--slate .colophon strong {
+        color: #f3efe6;
+      }
+      .plate {
+        position: relative;
+        z-index: 2;
+        aspect-ratio: 4 / 3;
+        overflow: hidden;
+        box-shadow: 0 24px 60px rgba(18, 15, 11, 0.16);
+      }
+      .spread--slate .plate {
+        box-shadow: 0 28px 68px rgba(0, 0, 0, 0.42);
+      }
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .controls {
+        position: fixed;
+        z-index: 30;
+        left: 6vw;
+        bottom: 5vh;
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+      }
+      .fold-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.92rem 1.5rem;
+        border-radius: 4px;
+        background: #1c1814;
+        color: #ede6d8;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        transition: background 0.3s ease, color 0.3s ease;
+      }
+      .fold-btn:hover {
+        background: #c24926;
+      }
+      .is-slate .fold-btn {
+        background: #e2aa4f;
+        color: #131c24;
+      }
+      .is-slate .fold-btn:hover {
+        background: #f3efe6;
+      }
+      .crease-icon {
+        display: inline-flex;
+        gap: 3px;
+        height: 13px;
+        align-items: stretch;
+      }
+      .crease-icon i {
+        display: block;
+        width: 3px;
+        background: currentColor;
+        transform: skewY(-18deg);
+      }
+      .crease-icon i:nth-child(even) {
+        transform: skewY(18deg);
+        opacity: 0.65;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="studio-table">
+      <div class="brochure" data-brochure></div>
+    </main>
+
+    <div class="controls">
+      <button class="fold-btn" type="button" data-trigger>
+        <span class="crease-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span data-label>Fold to Maritime Edition</span>
+      </button>
+    </div>
+
+    <template id="tpl-spread-0">
+      <section class="spread spread--sand">
+        <div class="crease-guides" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="spread__copy">
+          <p class="folio-tag">Atelier Folio · Edition I</p>
+          <h1>Terracotta Monograph</h1>
+          <p class="lede">
+            Scored along three vertical concertina creases, this four-panel exhibition leaflet
+            gathers architectural arches and warm mineral studies into a single folded sheet.
+          </p>
+          <div class="colophon">
+            <div>Creases<strong>3 Vertical</strong></div>
+            <div>Format<strong>Concertina 4×</strong></div>
+            <div>Stock<strong>180gsm Sand</strong></div>
+          </div>
+        </div>
+        <div class="plate">
+          <img src="/assets/abstract-02.jpg" alt="Architectural arc study" />
+        </div>
+      </section>
+    </template>
+
+    <template id="tpl-spread-1">
+      <section class="spread spread--slate">
+        <div class="crease-guides" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="spread__copy">
+          <p class="folio-tag">Atelier Folio · Edition II</p>
+          <h1>Maritime Almanac</h1>
+          <p class="lede">
+            Unfolding flat from the same pleated spine, the companion issue prints warm ochre
+            sandbanks over deep slate stock for coastal light research.
+          </p>
+          <div class="colophon">
+            <div>Creases<strong>3 Vertical</strong></div>
+            <div>Format<strong>Concertina 4×</strong></div>
+            <div>Stock<strong>200gsm Slate</strong></div>
+          </div>
+        </div>
+        <div class="plate">
+          <img src="/assets/abstract-05.jpg" alt="Ochre dune landscape study" />
+        </div>
+      </section>
+    </template>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

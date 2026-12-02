@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parallax Depth Card</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f0ece4;
+        color: #161618;
+        height: 100%;
+        overflow: hidden;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(260px, 31vw) 1fr;
+        gap: 4.5vw;
+        align-items: center;
+        height: 100vh;
+        padding: 5vh 5vw;
+      }
+      .copy {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: 100%;
+        max-height: 580px;
+      }
+      .kicker {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8c6244;
+      }
+      .copy h1 {
+        margin: 1.4rem 0 0;
+        font: 300 clamp(2.2rem, 4vw, 3.8rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      .copy h1 em {
+        font: italic 400 0.88em / 0.98 var(--serif);
+        color: #9e4b2b;
+      }
+      .copy p {
+        margin: 1.3rem 0 0;
+        font: 400 0.98rem / 1.65 var(--sans);
+        color: #55524b;
+        max-width: 30ch;
+      }
+      .legend {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(22, 22, 24, 0.14);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6b655c;
+      }
+      .legend-row {
+        display: flex;
+        justify-content: space-between;
+      }
+      .legend-row strong {
+        color: #161618;
+      }
+      .stage-perspective {
+        perspective: 1100px;
+        height: 100%;
+        max-height: 580px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .depth-card {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #17181f;
+        box-shadow:
+          0 36px 80px rgba(22, 22, 24, 0.24),
+          0 4px 14px rgba(22, 22, 24, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.45);
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .layer {
+        position: absolute;
+        inset: -12%;
+        width: 124%;
+        height: 124%;
+        will-change: transform;
+        pointer-events: none;
+      }
+      .layer-bg img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: saturate(0.95) brightness(0.94);
+      }
+      /* Midground cut-out sculptural monoliths & ridge silhouette */
+      .layer-mid {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .mid-svg {
+        width: 100%;
+        height: 100%;
+        filter: drop-shadow(0 20px 28px rgba(10, 12, 20, 0.55));
+      }
+      /* Foreground architectural window cut-out & floating glass reticle */
+      .layer-fg {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .fg-svg {
+        width: 100%;
+        height: 100%;
+        filter: drop-shadow(0 28px 34px rgba(8, 10, 16, 0.65));
+      }
+      .fg-card-tag {
+        position: absolute;
+        right: 15%;
+        bottom: 16%;
+        padding: 12px 16px;
+        border-radius: 8px;
+        background: rgba(246, 242, 234, 0.92);
+        color: #161618;
+        box-shadow: 0 18px 36px rgba(10, 12, 20, 0.34);
+        font: 500 11px / 1.35 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+      }
+      .fg-card-tag strong {
+        display: block;
+        font: 500 15px / 1.2 var(--serif);
+        letter-spacing: -0.01em;
+        margin-bottom: 3px;
+      }
+      .glare {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 5;
+        mix-blend-mode: screen;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="layout">
+      <aside class="copy">
+        <div>
+          <div class="kicker">Multi-Plane Optics · 03 Layers</div>
+          <h1>Three planes in <em>orbital</em> drift</h1>
+          <p>
+            Background landscape, midground architectural cut-outs, and a foreground gallery arch
+            translate at distinct parallax rates along a gentle figure-eight camera path.
+          </p>
+        </div>
+
+        <div class="legend">
+          <div class="legend-row"><span>BACKGROUND PLANE</span><strong>1.0× · FAR RIDGE</strong></div>
+          <div class="legend-row"><span>MIDGROUND CUTOUT</span><strong>2.6× · MONOLITHS</strong></div>
+          <div class="legend-row"><span>FOREGROUND ARCH</span><strong>4.8× · PORTAL</strong></div>
+          <div class="legend-row"><span>CAMERA DRIFT</span><strong data-cam>X +0.00 · Y +0.00</strong></div>
+        </div>
+      </aside>
+
+      <div class="stage-perspective" data-stage>
+        <div class="depth-card" data-card>
+          <!-- Layer 1: Background photographic horizon -->
+          <div class="layer layer-bg" data-layer="bg">
+            <img src="/assets/depth-color.jpg" alt="Twilight layered landscape background" />
+          </div>
+
+          <!-- Layer 2: Midground cut-out shapes filled with warm ochre dunes texture -->
+          <div class="layer layer-mid" data-layer="mid">
+            <svg class="mid-svg" viewBox="0 0 1000 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <defs>
+                <clipPath id="mid-cut">
+                  <path d="M 140 720 L 140 245 C 140 165, 225 140, 290 190 L 385 265 L 385 720 Z" />
+                  <path d="M 590 720 L 590 210 C 590 135, 695 110, 775 160 L 855 215 L 855 720 Z" />
+                  <circle cx="495" cy="245" r="78" />
+                </clipPath>
+              </defs>
+              <image
+                href="/assets/abstract-05.jpg"
+                x="0"
+                y="0"
+                width="1000"
+                height="720"
+                preserveAspectRatio="xMidYMid slice"
+                clip-path="url(#mid-cut)"
+              />
+              <path
+                d="M 140 720 L 140 245 C 140 165, 225 140, 290 190 L 385 265 L 385 720"
+                fill="none"
+                stroke="rgba(255,244,228,0.45)"
+                stroke-width="2"
+              />
+              <path
+                d="M 590 720 L 590 210 C 590 135, 695 110, 775 160 L 855 215 L 855 720"
+                fill="none"
+                stroke="rgba(255,244,228,0.45)"
+                stroke-width="2"
+              />
+              <circle cx="495" cy="245" r="78" fill="none" stroke="rgba(255,244,228,0.6)" stroke-width="2" />
+            </svg>
+          </div>
+
+          <!-- Layer 3: Foreground cut-out architectural arch framing the scene -->
+          <div class="layer layer-fg" data-layer="fg">
+            <svg class="fg-svg" viewBox="0 0 1000 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <path
+                fill-rule="evenodd"
+                fill="#191b22"
+                d="M -60 -60 H 1060 V 780 H -60 Z M 225 600 V 300 A 275 235 0 0 1 775 300 V 600 Z"
+              />
+              <path
+                d="M 225 600 V 300 A 275 235 0 0 1 775 300 V 600 Z"
+                fill="none"
+                stroke="rgba(235, 212, 182, 0.55)"
+                stroke-width="2"
+              />
+              <line x1="150" y1="360" x2="205" y2="360" stroke="rgba(235, 212, 182, 0.5)" stroke-width="1.5" />
+              <line x1="795" y1="360" x2="850" y2="360" stroke="rgba(235, 212, 182, 0.5)" stroke-width="1.5" />
+            </svg>
+            <div class="fg-card-tag">
+              <strong>Archway Study IV</strong>
+              <span>DEPTH RATIO 1 : 2.6 : 4.8</span>
+            </div>
+          </div>
+
+          <div class="glare" data-glare aria-hidden="true"></div>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

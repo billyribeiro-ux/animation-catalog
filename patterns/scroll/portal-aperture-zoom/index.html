@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Portal Aperture Zoom</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0d11;
+        color: #f3efe7;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(65% 65% at 50% 50%, #141923 0%, #090b0f 75%);
+      }
+      .outer-frame {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 3.8vh 4.8vw;
+      }
+      .outer-top,
+      .outer-bot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7d8596;
+      }
+      .outer-top .accent {
+        color: #d9b26f;
+      }
+      .split-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        pointer-events: none;
+      }
+      .split-title span {
+        font: 300 clamp(2.8rem, 6.2vw, 6rem) / 0.9 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+        color: #ece6d9;
+        will-change: transform, opacity;
+      }
+      .reticle {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        opacity: 0.24;
+      }
+      .portal-scene {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        will-change: clip-path;
+        background: #141820;
+      }
+      .portal-bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform-origin: 50% 50%;
+        will-change: transform;
+      }
+      .portal-scrim {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(180deg, rgba(10, 12, 18, 0.45) 0%, rgba(10, 12, 18, 0.1) 45%, rgba(10, 12, 18, 0.72) 100%);
+      }
+      .inner-copy {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 4.5vh 5vw;
+        z-index: 2;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+      .inner-kicker {
+        display: flex;
+        justify-content: space-between;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #f4d6a0;
+      }
+      .inner-hero {
+        max-width: 44rem;
+        margin-top: auto;
+      }
+      .inner-hero h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 7vw, 6.6rem) / 0.92 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        color: #fdf9f2;
+        text-shadow: 0 8px 34px rgba(0, 0, 0, 0.42);
+      }
+      .inner-hero h1 em {
+        font: italic 400 0.9em / 0.92 var(--serif);
+        color: #f4d6a0;
+      }
+      .inner-hero p {
+        margin: 1.2rem 0 0;
+        max-width: 42ch;
+        font: 400 1.05rem / 1.56 var(--sans);
+        color: rgba(253, 249, 242, 0.88);
+      }
+      .aperture-outline {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 4;
+        pointer-events: none;
+      }
+      .track {
+        height: 380vh;
+        position: relative;
+        z-index: 1;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <!-- Outer architectural framing layer -->
+      <div class="outer-frame" data-outer>
+        <svg class="reticle" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <circle cx="640" cy="360" r="245" fill="none" stroke="#d9b26f" stroke-width="1" stroke-dasharray="4 8" />
+          <circle cx="640" cy="360" r="320" fill="none" stroke="#8b95aa" stroke-width="0.8" />
+          <line x1="100" y1="360" x2="1180" y2="360" stroke="#8b95aa" stroke-width="0.6" />
+          <line x1="640" y1="50" x2="640" y2="670" stroke="#8b95aa" stroke-width="0.6" />
+        </svg>
+
+        <header class="outer-top">
+          <span>Pavilion 09 · Geometric Aperture</span>
+          <span class="accent" data-scale-readout>APERTURE 1.00×</span>
+        </header>
+
+        <div class="split-title">
+          <span data-word-left>PORTAL</span>
+          <span data-word-right>EXPAND</span>
+        </div>
+
+        <footer class="outer-bot">
+          <span>HEXAGONAL IRIS · SCROLL TO ENTER</span>
+          <span data-pct>00%</span>
+        </footer>
+      </div>
+
+      <!-- Inner scene clipped by the scaling hexagonal aperture -->
+      <section class="portal-scene" data-portal aria-label="Inner revealed landscape">
+        <img class="portal-bg" data-bg src="/assets/depth-color.jpg" alt="Layered mountain horizon" />
+        <div class="portal-scrim"></div>
+        <div class="inner-copy" data-inner-copy>
+          <div class="inner-kicker">
+            <span>INNER SANCTUARY · 46.5° N</span>
+            <span>APERTURE OPEN · 100%</span>
+          </div>
+          <div class="inner-hero">
+            <h1>Beyond the <em>Threshold</em></h1>
+            <p>A chamfered hexagonal iris scales past the viewport diagonal, resolving cleanly from architectural frame into full-bleed atmosphere.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Synchronized brass polygon border -->
+      <svg class="aperture-outline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <polygon data-poly-glow points="50,20 65,35 65,65 50,80 35,65 35,35" fill="none" stroke="rgba(217,178,111,0.34)" stroke-width="6" vector-effect="non-scaling-stroke" />
+        <polygon data-poly-line points="50,20 65,35 65,65 50,80 35,65 35,35" fill="none" stroke="#e9c88a" stroke-width="1.8" vector-effect="non-scaling-stroke" />
+      </svg>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

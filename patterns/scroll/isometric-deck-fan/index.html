@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Isometric Deck Fan</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e9e6de;
+        color: #15161a;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 65% 48%, rgba(31, 76, 224, 0.08), transparent 56%),
+          radial-gradient(rgba(21, 22, 26, 0.14) 1px, transparent 1px);
+        background-size: 100% 100%, 28px 28px;
+      }
+      .diag-guide {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 120vw;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(31, 76, 224, 0.32) 20%, rgba(31, 76, 224, 0.32) 80%, transparent);
+        transform: translate(-50%, -50%) rotate(-27deg);
+        pointer-events: none;
+      }
+      .masthead {
+        position: absolute;
+        top: 5.5vh;
+        left: 4.5vw;
+        z-index: 10;
+        max-width: 24rem;
+      }
+      .kicker {
+        margin: 0 0 0.85rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #1f4ce0;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.1rem, 4vw, 3.6rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      .masthead p {
+        margin: 0.85rem 0 0;
+        font: 400 0.92rem / 1.55 var(--sans);
+        color: #50535e;
+        max-width: 30ch;
+      }
+      .deck-viewport {
+        position: absolute;
+        inset: 0;
+        perspective: 1500px;
+        perspective-origin: 54% 50%;
+      }
+      .deck-origin {
+        position: absolute;
+        left: 55%;
+        top: 47%;
+        width: 0;
+        height: 0;
+        transform-style: preserve-3d;
+      }
+      .iso-card {
+        position: absolute;
+        left: -170px;
+        top: -115px;
+        width: 340px;
+        height: 230px;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #141519;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        box-shadow:
+          -14px 22px 34px rgba(18, 22, 34, 0.24),
+          -3px 5px 0 rgba(21, 22, 26, 0.88);
+        will-change: transform;
+      }
+      .iso-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.92;
+      }
+      .iso-card::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(13, 14, 18, 0.86), rgba(13, 14, 18, 0.08) 55%, transparent);
+        pointer-events: none;
+      }
+      .card-info {
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: 14px;
+        z-index: 2;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        color: #f4f2ec;
+      }
+      .card-num {
+        display: block;
+        margin-bottom: 4px;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #8fb1ff;
+      }
+      .card-name {
+        font: 500 1.05rem / 1.1 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .card-type {
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(244, 242, 236, 0.72);
+      }
+      .iso-card.is-focus {
+        border-color: #1f4ce0;
+        box-shadow:
+          -22px 34px 48px rgba(31, 76, 224, 0.28),
+          -4px 6px 0 #1f4ce0;
+      }
+      .readout-bar {
+        position: absolute;
+        left: 4.5vw;
+        right: 4.5vw;
+        bottom: 5vh;
+        z-index: 10;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding-top: 14px;
+        border-top: 1px solid rgba(21, 22, 26, 0.16);
+      }
+      .active-meta {
+        display: flex;
+        align-items: baseline;
+        gap: 1.25rem;
+      }
+      .active-idx {
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #1f4ce0;
+      }
+      .active-title {
+        font: 500 1.25rem / 1 var(--wide);
+        letter-spacing: -0.025em;
+      }
+      .active-scope {
+        font: 400 0.88rem / 1 var(--sans);
+        color: #5b5e68;
+      }
+      .spread-stat {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #5b5e68;
+      }
+      .spread-stat b {
+        color: #15161a;
+      }
+      .scroll-track {
+        position: relative;
+        height: 460vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="diag-guide" aria-hidden="true"></div>
+
+      <header class="masthead">
+        <p class="kicker">Archive · 2026 Isometric Index</p>
+        <h1>Selected<br />Spatial Works</h1>
+        <p>Scroll to fan the project deck along its isometric axis and elevate each dossier.</p>
+      </header>
+
+      <div class="deck-viewport">
+        <div class="deck-origin" data-deck>
+          <article class="iso-card" data-card data-title="Kurobe Pavilion" data-scope="Identity & Spatial Wayfinding">
+            <img src="/assets/abstract-01.jpg" alt="Kurobe Pavilion graphic plate" />
+            <div class="card-info">
+              <div><span class="card-num">01</span><span class="card-name">Kurobe Pavilion</span></div>
+              <span class="card-type">Architecture</span>
+            </div>
+          </article>
+          <article class="iso-card" data-card data-title="Vesper Acoustics" data-scope="Hardware Interface & Motion">
+            <img src="/assets/abstract-02.jpg" alt="Vesper Acoustics graphic plate" />
+            <div class="card-info">
+              <div><span class="card-num">02</span><span class="card-name">Vesper Acoustics</span></div>
+              <span class="card-type">Industrial</span>
+            </div>
+          </article>
+          <article class="iso-card" data-card data-title="Nordic Transit Map" data-scope="Cartography & Design System">
+            <img src="/assets/abstract-03.jpg" alt="Nordic Transit graphic plate" />
+            <div class="card-info">
+              <div><span class="card-num">03</span><span class="card-name">Nordic Transit</span></div>
+              <span class="card-type">Systems</span>
+            </div>
+          </article>
+          <article class="iso-card" data-card data-title="Sable Type Foundry" data-scope="Variable Specimen Platform">
+            <img src="/assets/abstract-04.jpg" alt="Sable Foundry graphic plate" />
+            <div class="card-info">
+              <div><span class="card-num">04</span><span class="card-name">Sable Foundry</span></div>
+              <span class="card-type">Typography</span>
+            </div>
+          </article>
+          <article class="iso-card" data-card data-title="Helios Observatory" data-scope="Interactive Telemetry Suite">
+            <img src="/assets/abstract-06.jpg" alt="Helios Observatory graphic plate" />
+            <div class="card-info">
+              <div><span class="card-num">05</span><span class="card-name">Helios Optics</span></div>
+              <span class="card-type">Science</span>
+            </div>
+          </article>
+          <article class="iso-card" data-card data-title="Maren Ceramic Biennial" data-scope="Exhibition Microsite & Print">
+            <img src="/assets/abstract-08.jpg" alt="Maren Biennial graphic plate" />
+            <div class="card-info">
+              <div><span class="card-num">06</span><span class="card-name">Maren Biennial</span></div>
+              <span class="card-type">Exhibition</span>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <footer class="readout-bar">
+        <div class="active-meta">
+          <span class="active-idx" data-active-idx>01 / 06</span>
+          <span class="active-title" data-active-title>Kurobe Pavilion</span>
+          <span class="active-scope" data-active-scope>Identity &amp; Spatial Wayfinding</span>
+        </div>
+        <div class="spread-stat">
+          <span>Fan Spread</span>
+          <b data-spread>000%</b>
+        </div>
+      </footer>
+    </div>
+
+    <div class="scroll-track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Iris Eye Tracker</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f2ece1;
+        color: #131315;
+        overflow: hidden;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 2.2rem 5vw 2.4rem;
+        overflow: hidden;
+      }
+      .poster-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding-bottom: 1rem;
+        border-bottom: 1.5px solid #131315;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .poster-head span:last-child {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6b6458;
+      }
+      .eyes-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: -4vh;
+        pointer-events: none;
+      }
+      .eyes-svg {
+        width: min(760px, 84vw);
+        height: auto;
+        overflow: visible;
+      }
+      .gaze-marker {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 24px;
+        height: 24px;
+        margin: -12px 0 0 -12px;
+        border: 1.5px solid #e04f22;
+        border-radius: 50%;
+        pointer-events: none;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+      .gaze-marker::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 5px;
+        height: 5px;
+        margin: -2.5px 0 0 -2.5px;
+        border-radius: 50%;
+        background: #e04f22;
+      }
+      .poster-foot {
+        display: grid;
+        grid-template-columns: 1.3fr 1fr auto;
+        align-items: end;
+        gap: 2.5rem;
+        padding-top: 1.4rem;
+        border-top: 1.5px solid #131315;
+      }
+      .poster-foot h1 {
+        margin: 0;
+        font: 400 clamp(2.1rem, 4.4vw, 4rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+      }
+      .poster-foot h1 em {
+        font: italic 400 0.9em / 1 var(--serif);
+        color: #e04f22;
+      }
+      .poster-foot p {
+        margin: 0;
+        font: 400 0.94rem / 1.55 var(--sans);
+        color: #4f4a42;
+      }
+      .gaze-readout {
+        text-align: right;
+        font: 500 11px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #6b6458;
+      }
+      .gaze-readout b {
+        display: block;
+        font-size: 14px;
+        color: #131315;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-stage>
+      <header class="poster-head">
+        <span>Optic Study · Plate 09</span>
+        <span>Geometric Gaze Tracking · Natural Blink</span>
+      </header>
+
+      <div class="eyes-wrap">
+        <svg class="eyes-svg" viewBox="0 0 760 280" aria-hidden="true">
+          <defs>
+            <clipPath id="clip-left">
+              <path d="M 36 144 Q 186 24 336 144 Q 186 264 36 144 Z" />
+            </clipPath>
+            <clipPath id="clip-right">
+              <path d="M 424 144 Q 574 24 724 144 Q 574 264 424 144 Z" />
+            </clipPath>
+          </defs>
+
+          <!-- Subtle drafting crosshairs & brow arcs -->
+          <path data-brow="left" d="M 64 56 Q 186 14 308 56" fill="none" stroke="#131315" stroke-width="4" stroke-linecap="round" />
+          <path data-brow="right" d="M 452 56 Q 574 14 696 56" fill="none" stroke="#131315" stroke-width="4" stroke-linecap="round" />
+
+          <!-- Left Eye -->
+          <g data-eye="left" data-cx="186" data-cy="144">
+            <path d="M 36 144 Q 186 24 336 144 Q 186 264 36 144 Z" fill="#fbf8f2" stroke="#131315" stroke-width="4.5" />
+            <g clip-path="url(#clip-left)">
+              <g data-iris="left">
+                <circle cx="186" cy="144" r="66" fill="#e04f22" stroke="#131315" stroke-width="3.5" />
+                <circle cx="186" cy="144" r="53" fill="none" stroke="#131315" stroke-width="1.2" stroke-dasharray="3 6" opacity="0.55" />
+                <circle data-pupil cx="186" cy="144" r="30" fill="#131315" />
+                <circle cx="171" cy="127" r="10.5" fill="#fbf8f2" />
+                <circle cx="203" cy="158" r="4.5" fill="#fbf8f2" opacity="0.85" />
+              </g>
+              <rect data-lid-top x="26" y="14" width="320" height="132" fill="#f2ece1" stroke="#131315" stroke-width="3" />
+              <rect data-lid-bot x="26" y="144" width="320" height="132" fill="#f2ece1" stroke="#131315" stroke-width="3" />
+            </g>
+            <path d="M 36 144 Q 186 24 336 144 Q 186 264 36 144 Z" fill="none" stroke="#131315" stroke-width="4.5" />
+          </g>
+
+          <!-- Right Eye -->
+          <g data-eye="right" data-cx="574" data-cy="144">
+            <path d="M 424 144 Q 574 24 724 144 Q 574 264 424 144 Z" fill="#fbf8f2" stroke="#131315" stroke-width="4.5" />
+            <g clip-path="url(#clip-right)">
+              <g data-iris="right">
+                <circle cx="574" cy="144" r="66" fill="#e04f22" stroke="#131315" stroke-width="3.5" />
+                <circle cx="574" cy="144" r="53" fill="none" stroke="#131315" stroke-width="1.2" stroke-dasharray="3 6" opacity="0.55" />
+                <circle data-pupil cx="574" cy="144" r="30" fill="#131315" />
+                <circle cx="559" cy="127" r="10.5" fill="#fbf8f2" />
+                <circle cx="591" cy="158" r="4.5" fill="#fbf8f2" opacity="0.85" />
+              </g>
+              <rect data-lid-top x="414" y="14" width="320" height="132" fill="#f2ece1" stroke="#131315" stroke-width="3" />
+              <rect data-lid-bot x="414" y="144" width="320" height="132" fill="#f2ece1" stroke="#131315" stroke-width="3" />
+            </g>
+            <path d="M 424 144 Q 574 24 724 144 Q 574 264 424 144 Z" fill="none" stroke="#131315" stroke-width="4.5" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="gaze-marker" data-marker aria-hidden="true"></div>
+
+      <footer class="poster-foot">
+        <h1>Attentive <em>Iris</em></h1>
+        <p>
+          Dual geometric apertures smoothly track pointer coordinates with damped gaze vectors,
+          subtle brow elevation, and periodic blinks.
+        </p>
+        <div class="gaze-readout" aria-hidden="true">
+          <span>Gaze Vector</span>
+          <b data-angle>+036° · REST</b>
+        </div>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

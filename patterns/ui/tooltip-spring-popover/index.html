@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tooltip Spring Popover</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f4f2ec;
+        color: #16171a;
+      }
+      body {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 2.5rem 4vw;
+      }
+      .workspace {
+        width: min(920px, 100%);
+        background: #ffffff;
+        border: 1px solid rgba(22, 23, 26, 0.09);
+        border-radius: 22px;
+        padding: 2.2rem 2.4rem 2.6rem;
+        box-shadow: 0 24px 60px -28px rgba(22, 23, 26, 0.16);
+      }
+      .ws-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 2rem;
+      }
+      .kicker {
+        margin: 0 0 0.45rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7c7a72;
+      }
+      h1 {
+        margin: 0;
+        font: 500 clamp(1.4rem, 2.5vw, 1.95rem) / 1.12 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .cycle-btn {
+        padding: 0.55rem 0.95rem;
+        border-radius: 99px;
+        border: 1px solid rgba(22, 23, 26, 0.14);
+        background: #faf9f6;
+        font: 500 12px / 1 var(--sans);
+        color: #2f3136;
+        transition: background 0.2s ease, border-color 0.2s ease;
+      }
+      .cycle-btn:hover {
+        background: #f0ede6;
+        border-color: rgba(22, 23, 26, 0.28);
+      }
+      .canvas-stage {
+        position: relative;
+        height: 360px;
+        border-radius: 16px;
+        border: 1px solid rgba(22, 23, 26, 0.08);
+        background-color: #faf9f6;
+        background-image: radial-gradient(rgba(22, 23, 26, 0.12) 1px, transparent 1px);
+        background-size: 20px 20px;
+        display: grid;
+        place-items: center;
+      }
+      .stage-caption {
+        position: absolute;
+        top: 1.15rem;
+        left: 1.35rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #848178;
+      }
+      .dock {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(5, 118px);
+        padding: 0.5rem;
+        border-radius: 18px;
+        background: #ffffff;
+        border: 1px solid rgba(22, 23, 26, 0.1);
+        box-shadow:
+          0 16px 36px -14px rgba(22, 23, 26, 0.18),
+          0 2px 6px rgba(22, 23, 26, 0.05);
+      }
+      .tool-btn {
+        position: relative;
+        height: 76px;
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        color: #3d4048;
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+      .tool-btn.is-active,
+      .tool-btn:hover {
+        background: #f2efe8;
+        color: #111216;
+      }
+      .tool-btn svg {
+        width: 21px;
+        height: 21px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.85;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .tool-label {
+        font: 500 12px / 1 var(--sans);
+      }
+      .popover {
+        position: absolute;
+        left: 50%;
+        width: 224px;
+        padding: 0.78rem 0.95rem;
+        border-radius: 12px;
+        background: #14161c;
+        color: #f4f2ec;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 22px 44px -10px rgba(12, 14, 20, 0.48);
+        pointer-events: none;
+        opacity: 0;
+        visibility: hidden;
+        z-index: 20;
+        text-align: left;
+      }
+      .popover[data-placement='top'] {
+        bottom: calc(100% + 16px);
+        transform-origin: 50% 100%;
+      }
+      .popover[data-placement='bottom'] {
+        top: calc(100% + 16px);
+        transform-origin: 50% 0%;
+      }
+      .popover::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        width: 11px;
+        height: 11px;
+        background: #14161c;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .popover[data-placement='top']::after {
+        bottom: -6px;
+        transform: translateX(-50%) rotate(45deg);
+        border-top: 0;
+        border-left: 0;
+      }
+      .popover[data-placement='bottom']::after {
+        top: -6px;
+        transform: translateX(-50%) rotate(45deg);
+        border-bottom: 0;
+        border-right: 0;
+      }
+      .pop-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-bottom: 0.35rem;
+      }
+      .pop-title {
+        font: 600 13px / 1.2 var(--sans);
+        color: #ffffff;
+      }
+      .pop-kbd {
+        padding: 0.18rem 0.42rem;
+        border-radius: 5px;
+        background: rgba(255, 255, 255, 0.11);
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #d6dbe6;
+      }
+      .pop-desc {
+        margin: 0;
+        font: 400 11.5px / 1.45 var(--sans);
+        color: #9ea5b4;
+      }
+      @media (max-width: 720px) {
+        .dock {
+          grid-template-columns: repeat(5, 1fr);
+          width: 92%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="workspace">
+      <header class="ws-head">
+        <div>
+          <p class="kicker">Canvas Command Dock · Directional Popovers</p>
+          <h1>Contextual Tooltips</h1>
+        </div>
+        <button class="cycle-btn" data-cycle type="button">Cycle targets</button>
+      </header>
+
+      <section class="canvas-stage" aria-label="Interactive toolbar canvas">
+        <span class="stage-caption">ARTBOARD 04 · 1280 × 720 · ZOOM 100%</span>
+
+        <div class="dock" data-dock role="toolbar" aria-label="Canvas actions">
+          <button class="tool-btn" data-tool="0" type="button">
+            <svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18" /></svg>
+            <span class="tool-label">Frame</span>
+            <div class="popover" data-popover data-placement="top" role="tooltip">
+              <div class="pop-head">
+                <span class="pop-title">Insert Frame</span>
+                <span class="pop-kbd">F</span>
+              </div>
+              <p class="pop-desc">Create an auto-layout container aligned to the baseline grid.</p>
+            </div>
+          </button>
+
+          <button class="tool-btn" data-tool="1" type="button">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1.5" /><rect x="14" y="4" width="7" height="16" rx="1.5" /></svg>
+            <span class="tool-label">Inspect</span>
+            <div class="popover" data-popover data-placement="bottom" role="tooltip">
+              <div class="pop-head">
+                <span class="pop-title">Inspect Tokens</span>
+                <span class="pop-kbd">⌘I</span>
+              </div>
+              <p class="pop-desc">Compare spacing, typography variables, and computed CSS values.</p>
+            </div>
+          </button>
+
+          <button class="tool-btn" data-tool="2" type="button">
+            <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+            <span class="tool-label">Publish</span>
+            <div class="popover" data-popover data-placement="top" role="tooltip">
+              <div class="pop-head">
+                <span class="pop-title">Publish Version</span>
+                <span class="pop-kbd">⌘P</span>
+              </div>
+              <p class="pop-desc">Push component updates and changelog notes to the shared library.</p>
+            </div>
+          </button>
+
+          <button class="tool-btn" data-tool="3" type="button">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></svg>
+            <span class="tool-label">History</span>
+            <div class="popover" data-popover data-placement="bottom" role="tooltip">
+              <div class="pop-head">
+                <span class="pop-title">Branch History</span>
+                <span class="pop-kbd">⌘H</span>
+              </div>
+              <p class="pop-desc">Scrub snapshots and restore any previous checkpoint safely.</p>
+            </div>
+          </button>
+
+          <button class="tool-btn" data-tool="4" type="button">
+            <svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6" /></svg>
+            <span class="tool-label">Export</span>
+            <div class="popover" data-popover data-placement="top" role="tooltip">
+              <div class="pop-head">
+                <span class="pop-title">Export Assets</span>
+                <span class="pop-kbd">⇧⌘E</span>
+              </div>
+              <p class="pop-desc">Bundle crisp SVG icons and 2× PNG slices in one click.</p>
+            </div>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

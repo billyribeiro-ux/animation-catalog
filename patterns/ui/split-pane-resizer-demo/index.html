@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Split Pane Resizer Demo</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0e14;
+        color: #ebeef5;
+      }
+      body {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 2.2rem 3.5vw;
+        user-select: none;
+      }
+      .ide {
+        width: min(1080px, 100%);
+        height: 560px;
+        display: flex;
+        flex-direction: column;
+        border-radius: 18px;
+        overflow: hidden;
+        background: #121620;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        box-shadow: 0 32px 76px -22px rgba(0, 0, 0, 0.8);
+      }
+      .chrome {
+        height: 46px;
+        flex-shrink: 0;
+        padding: 0 1.15rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #0e1119;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .dots {
+        display: flex;
+        gap: 7px;
+      }
+      .dots span {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+      }
+      .chrome-title {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9ba4b8;
+      }
+      .ratio-pill {
+        padding: 0.34rem 0.65rem;
+        border-radius: 99px;
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7dd3fc;
+        font-variant-numeric: tabular-nums;
+      }
+      .split-body {
+        position: relative;
+        flex: 1;
+        display: flex;
+        min-height: 0;
+      }
+      .pane {
+        height: 100%;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .pane-left {
+        width: 36%;
+        flex-shrink: 0;
+        background: #121620;
+      }
+      .pane-right {
+        flex: 1;
+        background: #161b26;
+      }
+      .pane-bar {
+        height: 38px;
+        flex-shrink: 0;
+        padding: 0 1.15rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.065);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #7d879c;
+      }
+      .pane-bar b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0;
+        text-transform: none;
+        color: #b7c0d4;
+      }
+      .code-list {
+        padding: 1rem 1.15rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.52rem;
+        font: 400 12.5px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .code-row {
+        display: grid;
+        grid-template-columns: 24px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.35rem 0.5rem;
+        border-radius: 7px;
+      }
+      .code-row.is-hl {
+        background: rgba(56, 189, 248, 0.08);
+      }
+      .ln {
+        color: #525c70;
+        text-align: right;
+      }
+      .tok-key {
+        color: #7dd3fc;
+      }
+      .tok-val {
+        color: #fcd34d;
+      }
+      .tok-dim {
+        color: #6f7a90;
+      }
+      .code-note {
+        display: none;
+        padding: 0.2rem 0.45rem;
+        border-radius: 5px;
+        background: rgba(255, 255, 255, 0.05);
+        font-size: 10.5px;
+        color: #9ba5ba;
+        white-space: nowrap;
+      }
+      .pane-left.is-wide .code-note {
+        display: inline-block;
+      }
+      .divider {
+        position: relative;
+        width: 20px;
+        margin: 0 -9px;
+        z-index: 10;
+        flex-shrink: 0;
+        cursor: col-resize;
+        touch-action: none;
+        display: grid;
+        place-items: center;
+      }
+      .divider-line {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 2px;
+        transform: translateX(-50%);
+        background: rgba(255, 255, 255, 0.1);
+        transition: background 0.18s ease, box-shadow 0.18s ease;
+      }
+      .divider-grip {
+        position: relative;
+        z-index: 2;
+        width: 10px;
+        height: 48px;
+        border-radius: 99px;
+        background: #232b3b;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+      }
+      .divider-grip i {
+        display: block;
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background: #9aa5ba;
+      }
+      .divider.is-dragging .divider-line,
+      .divider:hover .divider-line {
+        background: #38bdf8;
+        box-shadow: 0 0 14px rgba(56, 189, 248, 0.7);
+      }
+      .divider.is-dragging .divider-grip,
+      .divider:hover .divider-grip {
+        background: #0ea5e9;
+        border-color: #bae6fd;
+        transform: scale(1.1);
+      }
+      .divider.is-dragging .divider-grip i,
+      .divider:hover .divider-grip i {
+        background: #ffffff;
+      }
+      .inspector-scroll {
+        padding: 1.15rem 1.25rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        overflow: hidden;
+      }
+      .inspector-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.9rem;
+      }
+      .pane-right.is-narrow .inspector-grid {
+        grid-template-columns: 1fr;
+      }
+      .insp-card {
+        padding: 1rem 1.05rem;
+        border-radius: 12px;
+        background: #1d2332;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .insp-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.6rem;
+        font: 600 12px / 1 var(--sans);
+        color: #d6dce8;
+      }
+      .swatch {
+        width: 16px;
+        height: 16px;
+        border-radius: 5px;
+      }
+      .insp-val {
+        font: 600 1.2rem / 1.1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ffffff;
+        margin-bottom: 0.35rem;
+      }
+      .insp-meta {
+        font: 400 11.5px / 1.4 var(--sans);
+        color: #8893a8;
+      }
+      .preview-box {
+        padding: 1rem 1.1rem;
+        border-radius: 12px;
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(99, 102, 241, 0.12));
+        border: 1px solid rgba(125, 211, 252, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+      .pane-right.is-narrow .preview-box {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .preview-title {
+        margin: 0 0 0.25rem;
+        font: 600 13.5px / 1.2 var(--sans);
+      }
+      .preview-sub {
+        margin: 0;
+        font: 400 12px / 1.4 var(--sans);
+        color: #9ba6bc;
+      }
+      .layout-chip {
+        padding: 0.35rem 0.65rem;
+        border-radius: 7px;
+        background: #0f131c;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7dd3fc;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="ide" data-ide>
+      <header class="chrome">
+        <div class="dots" aria-hidden="true">
+          <span style="background: #ff5f57"></span>
+          <span style="background: #febc2e"></span>
+          <span style="background: #28c840"></span>
+        </div>
+        <span class="chrome-title">tokens.css — Live Layout Inspector</span>
+        <span class="ratio-pill" data-ratio>36% · 64%</span>
+      </header>
+
+      <div class="split-body" data-split>
+        <section class="pane pane-left" data-left aria-label="Token source">
+          <div class="pane-bar">
+            <span>Editor</span>
+            <b data-left-px>388 px</b>
+          </div>
+          <div class="code-list">
+            <div class="code-row"><span class="ln">01</span><span><span class="tok-dim">:root {</span></span><span class="code-note">scope: global</span></div>
+            <div class="code-row is-hl"><span class="ln">02</span><span><span class="tok-key">--surface-0</span>: <span class="tok-val">#121620</span>;</span><span class="code-note">contrast 15.2:1</span></div>
+            <div class="code-row"><span class="ln">03</span><span><span class="tok-key">--surface-1</span>: <span class="tok-val">#1d2332</span>;</span><span class="code-note">elevated card</span></div>
+            <div class="code-row is-hl"><span class="ln">04</span><span><span class="tok-key">--accent-sky</span>: <span class="tok-val">#38bdf8</span>;</span><span class="code-note">active handle</span></div>
+            <div class="code-row"><span class="ln">05</span><span><span class="tok-key">--radius-lg</span>: <span class="tok-val">18px</span>;</span><span class="code-note">window shell</span></div>
+            <div class="code-row"><span class="ln">06</span><span><span class="tok-key">--space-md</span>: <span class="tok-val">1.15rem</span>;</span><span class="code-note">panel gutter</span></div>
+            <div class="code-row"><span class="ln">07</span><span><span class="tok-key">--grid-min</span>: <span class="tok-val">440px</span>;</span><span class="code-note">2-col threshold</span></div>
+            <div class="code-row"><span class="ln">08</span><span><span class="tok-key">--ease-snap</span>: <span class="tok-val">power3.out</span>;</span><span class="code-note">divider release</span></div>
+            <div class="code-row"><span class="ln">09</span><span><span class="tok-dim">}</span></span><span class="code-note">9 tokens active</span></div>
+          </div>
+        </section>
+
+        <div class="divider" data-divider role="separator" aria-orientation="vertical" aria-label="Resize panes">
+          <span class="divider-line"></span>
+          <span class="divider-grip" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+
+        <section class="pane pane-right" data-right aria-label="Responsive inspector">
+          <div class="pane-bar">
+            <span>Inspector</span>
+            <b data-right-px>690 px · 2 columns</b>
+          </div>
+          <div class="inspector-scroll">
+            <div class="preview-box">
+              <div>
+                <h2 class="preview-title">Adaptive Container Grid</h2>
+                <p class="preview-sub">Cards automatically stack when the inspector narrows past 450 px.</p>
+              </div>
+              <span class="layout-chip" data-layout-chip>2-COL GRID</span>
+            </div>
+
+            <div class="inspector-grid">
+              <article class="insp-card">
+                <div class="insp-head">
+                  <span>Surface Canvas</span>
+                  <span class="swatch" style="background: #121620; border: 1px solid rgba(255,255,255,0.2)"></span>
+                </div>
+                <div class="insp-val">#121620</div>
+                <div class="insp-meta">Base editor canvas · WCAG AAA</div>
+              </article>
+
+              <article class="insp-card">
+                <div class="insp-head">
+                  <span>Accent Signal</span>
+                  <span class="swatch" style="background: #38bdf8"></span>
+                </div>
+                <div class="insp-val">#38BDF8</div>
+                <div class="insp-meta">Focus rings and active splitters</div>
+              </article>
+
+              <article class="insp-card">
+                <div class="insp-head">
+                  <span>Grid Breakpoint</span>
+                  <span class="swatch" style="background: #818cf8"></span>
+                </div>
+                <div class="insp-val">450 px</div>
+                <div class="insp-meta">Reflows inspector cards cleanly</div>
+              </article>
+
+              <article class="insp-card">
+                <div class="insp-head">
+                  <span>Panel Padding</span>
+                  <span class="swatch" style="background: #34d399"></span>
+                </div>
+                <div class="insp-val">18.4 px</div>
+                <div class="insp-meta">Consistent optical alignment</div>
+              </article>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

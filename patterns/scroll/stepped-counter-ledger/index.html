@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stepped Counter Ledger</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f2f3ef;
+        color: #121512;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 3.6vh 4.5vw;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 1.1rem;
+        border-bottom: 1px solid rgba(18, 21, 18, 0.14);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #5b635b;
+      }
+      .header .badge {
+        padding: 0.35rem 0.7rem;
+        border-radius: 999px;
+        background: #e2ebe5;
+        color: #0e6f4c;
+      }
+      .ledger-grid {
+        display: grid;
+        grid-template-columns: 0.95fr 1.25fr;
+        gap: 4.5vw;
+        align-items: center;
+        padding: 2.5vh 0;
+      }
+      .left-col {
+        display: flex;
+        flex-direction: column;
+        gap: 1.8rem;
+      }
+      .quarter-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #0e6f4c;
+      }
+      .quarter-pill::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #0e6f4c;
+      }
+      .odometer-wrap {
+        display: flex;
+        align-items: baseline;
+        gap: 0.04em;
+        font: 600 clamp(3.6rem, 6.8vw, 6.4rem) / 1 var(--wide);
+        letter-spacing: -0.04em;
+        color: #101310;
+      }
+      .odo-prefix,
+      .odo-suffix {
+        color: #5d665d;
+        font-weight: 400;
+      }
+      .digit-window {
+        display: inline-block;
+        height: 1.04em;
+        overflow: hidden;
+        vertical-align: top;
+      }
+      .digit-reel {
+        display: flex;
+        flex-direction: column;
+        will-change: transform;
+      }
+      .digit-reel span {
+        display: block;
+        height: 1.04em;
+        line-height: 1.04em;
+        text-align: center;
+      }
+      .milestone-title {
+        margin: 0;
+        font: 500 1.45rem / 1.25 var(--sans);
+        letter-spacing: -0.02em;
+        color: #151915;
+      }
+      .milestone-copy {
+        margin: 0.45rem 0 0;
+        max-width: 38ch;
+        font: 400 0.96rem / 1.58 var(--sans);
+        color: #545c54;
+      }
+      .quarters {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.7rem;
+        padding-top: 0.6rem;
+      }
+      .q-step {
+        padding: 0.7rem 0.8rem;
+        border: 1px solid rgba(18, 21, 18, 0.13);
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.55);
+        transition: background 0.25s ease, border-color 0.25s ease;
+      }
+      .q-step.is-active {
+        background: #121512;
+        border-color: #121512;
+        color: #f4f6f2;
+      }
+      .q-step b {
+        display: block;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+      }
+      .q-step span {
+        display: block;
+        margin-top: 0.35rem;
+        font: 400 11px / 1 var(--sans);
+        opacity: 0.72;
+      }
+      .right-col {
+        background: #ffffff;
+        border: 1px solid rgba(18, 21, 18, 0.12);
+        border-radius: 8px;
+        padding: 1.8rem 2rem;
+        box-shadow: 0 18px 42px rgba(18, 21, 18, 0.05);
+      }
+      .ledger-head {
+        display: flex;
+        justify-content: space-between;
+        padding-bottom: 0.95rem;
+        margin-bottom: 1.1rem;
+        border-bottom: 1px solid rgba(18, 21, 18, 0.1);
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6b746b;
+      }
+      .metric-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+      }
+      .metric-row {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        align-items: baseline;
+        gap: 0.55rem 1.1rem;
+      }
+      .metric-name {
+        font: 500 0.92rem / 1.2 var(--sans);
+        color: #1c201c;
+      }
+      .metric-val {
+        font: 600 1rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #101310;
+      }
+      .metric-delta {
+        padding: 0.22rem 0.5rem;
+        border-radius: 3px;
+        background: #e3efe8;
+        color: #0d6e4a;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .metric-bar {
+        grid-column: 1 / -1;
+        height: 8px;
+        border-radius: 999px;
+        background: #eaede8;
+        position: relative;
+        overflow: hidden;
+      }
+      .metric-base {
+        position: absolute;
+        inset: 0 auto 0 0;
+        z-index: 2;
+        background: rgba(16, 19, 16, 0.22);
+        border-right: 2px solid #101310;
+        border-radius: 999px 0 0 999px;
+      }
+      .metric-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        background: linear-gradient(90deg, #0f7651 0%, #1ba574 100%);
+        border-radius: 999px;
+        transform-origin: 0 50%;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(18, 21, 18, 0.14);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #626b62;
+      }
+      .scrub-bar {
+        width: 240px;
+        height: 3px;
+        background: rgba(18, 21, 18, 0.12);
+        position: relative;
+      }
+      .scrub-fill {
+        position: absolute;
+        inset: 0;
+        background: #0e6f4c;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .track {
+        height: 440vh;
+        position: relative;
+        z-index: 2;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header class="header">
+        <span>Northstar Cloud · FY26 Telemetry Ledger</span>
+        <span class="badge" data-badge>Q1 FY26 · AUDITED</span>
+      </header>
+
+      <main class="ledger-grid">
+        <section class="left-col">
+          <div class="quarter-pill" data-q-label>QUARTER 01 · BASELINE</div>
+
+          <div class="odometer-wrap" aria-label="Annual recurring revenue">
+            <span class="odo-prefix">$</span>
+            <span class="digit-window"><span class="digit-reel" data-reel="0"></span></span>
+            <span class="digit-window"><span class="digit-reel" data-reel="1"></span></span>
+            <span class="odo-prefix">.</span>
+            <span class="digit-window"><span class="digit-reel" data-reel="2"></span></span>
+            <span class="odo-suffix">M</span>
+          </div>
+
+          <div>
+            <h1 class="milestone-title" data-title>Core Infrastructure Launch</h1>
+            <p class="milestone-copy" data-copy>
+              Initial regional edge deployment across twelve enterprise accounts established baseline recurring throughput.
+            </p>
+          </div>
+
+          <div class="quarters" data-quarters>
+            <div class="q-step is-active"><b>Q1</b><span>$14.2M</span></div>
+            <div class="q-step"><b>Q2</b><span>$21.6M</span></div>
+            <div class="q-step"><b>Q3</b><span>$29.4M</span></div>
+            <div class="q-step"><b>Q4</b><span>$38.8M</span></div>
+          </div>
+        </section>
+
+        <section class="right-col" aria-label="Quarterly metric breakdown">
+          <div class="ledger-head">
+            <span>Telemetry Line Item</span>
+            <span>Current · QoQ Delta</span>
+          </div>
+          <div class="metric-list" data-metrics></div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <span>VERIFIED TELEMETRY · 4 MILESTONES</span>
+        <div class="scrub-bar"><div class="scrub-fill" data-scrub-fill></div></div>
+        <span data-pct>00% FY26</span>
+      </footer>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

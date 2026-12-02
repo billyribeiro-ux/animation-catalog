@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Split Curtain Reveal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0b0e;
+        color: #f4efe6;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .hero {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      .hero-media {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        will-change: transform, filter;
+      }
+      .hero-scrim {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(to bottom, rgba(10, 11, 14, 0.52), rgba(10, 11, 14, 0.22) 45%, rgba(10, 11, 14, 0.72)),
+          radial-gradient(90% 80% at 50% 50%, transparent 40%, rgba(10, 11, 14, 0.48));
+      }
+      .hero-type {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 0 5vw;
+        pointer-events: none;
+      }
+      .hero-line {
+        margin: 0;
+        white-space: nowrap;
+        font: 300 clamp(3.4rem, 10vw, 9.6rem) / 0.88 var(--wide);
+        font-stretch: 115%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+        color: #fbf7f0;
+        text-shadow: 0 8px 40px rgba(8, 9, 12, 0.55);
+        will-change: transform;
+      }
+      .hero-line.serif {
+        font: italic 400 clamp(3.1rem, 9vw, 8.6rem) / 0.94 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.025em;
+        color: #f2c38f;
+      }
+      .hero-footer {
+        position: absolute;
+        left: 5vw;
+        right: 5vw;
+        bottom: 5.5vh;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+        will-change: opacity, transform;
+      }
+      .hero-footer p {
+        margin: 0;
+        max-width: 34ch;
+        font: 400 0.98rem / 1.55 var(--sans);
+        color: rgba(251, 247, 240, 0.88);
+      }
+      .hero-meta {
+        text-align: right;
+        font: 500 11px / 1.7 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #f2c38f;
+      }
+      .curtain {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 50%;
+        overflow: hidden;
+        background: #0d0f13;
+        z-index: 4;
+        will-change: transform;
+      }
+      .curtain-left {
+        left: 0;
+        border-right: 1px solid rgba(242, 195, 143, 0.42);
+      }
+      .curtain-right {
+        right: 0;
+        border-left: 1px solid rgba(242, 195, 143, 0.42);
+      }
+      .curtain-grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(244, 239, 230, 0.045) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(244, 239, 230, 0.045) 1px, transparent 1px);
+        background-size: 72px 72px;
+      }
+      .curtain-spread {
+        position: absolute;
+        top: 0;
+        width: 100vw;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+      }
+      .curtain-left .curtain-spread {
+        left: 0;
+      }
+      .curtain-right .curtain-spread {
+        left: -50vw;
+      }
+      .curtain-kicker {
+        margin: 0 0 1.4rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: #f2c38f;
+      }
+      .curtain-title {
+        margin: 0;
+        font: 200 clamp(3.6rem, 10.6vw, 10.2rem) / 0.9 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+        color: #f4efe6;
+      }
+      .curtain-sub {
+        margin: 1.8rem 0 0;
+        font: 400 1rem / 1.5 var(--serif);
+        color: rgba(244, 239, 230, 0.62);
+        letter-spacing: 0.02em;
+      }
+      .curtain-tag {
+        position: absolute;
+        top: 5vh;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(244, 239, 230, 0.56);
+      }
+      .curtain-left .curtain-tag {
+        left: 5vw;
+      }
+      .curtain-right .curtain-tag {
+        right: 5vw;
+      }
+      .curtain-index {
+        position: absolute;
+        bottom: 5vh;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(242, 195, 143, 0.72);
+      }
+      .curtain-left .curtain-index {
+        left: 5vw;
+      }
+      .curtain-right .curtain-index {
+        right: 5vw;
+      }
+      .hud {
+        position: fixed;
+        top: 5vh;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 6;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 7px 14px;
+        border: 1px solid rgba(244, 239, 230, 0.18);
+        border-radius: 999px;
+        background: rgba(10, 11, 14, 0.58);
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(244, 239, 230, 0.85);
+      }
+      .hud-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #f2c38f;
+      }
+      .scroll-track {
+        position: relative;
+        height: 360vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <section class="hero">
+        <img class="hero-media" src="/assets/abstract-05.jpg" alt="Warm sunlit dune landscape" data-hero-img />
+        <div class="hero-scrim" aria-hidden="true"></div>
+        <div class="hero-type">
+          <h1 class="hero-line" data-line-top>Solaris</h1>
+          <p class="hero-line serif" data-line-bottom>Meridian</p>
+        </div>
+        <div class="hero-footer" data-footer>
+          <p>
+            An architectural monograph on desert light, vaulted apertures and shadow instruments
+            across the Atacama plateau.
+          </p>
+          <div class="hero-meta">
+            <div>Exhibition · Pavilion IV</div>
+            <div>23°51′S · 68°14′W</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="curtain curtain-left" data-panel-left aria-hidden="true">
+        <div class="curtain-grid"></div>
+        <span class="curtain-tag">Atelier Nord</span>
+        <div class="curtain-spread">
+          <p class="curtain-kicker">Scroll to Part the Aperture</p>
+          <p class="curtain-title">Threshold</p>
+          <p class="curtain-sub">Two shutters open to reveal the field frame</p>
+        </div>
+        <span class="curtain-index">Shutter 01 · West</span>
+      </div>
+
+      <div class="curtain curtain-right" data-panel-right aria-hidden="true">
+        <div class="curtain-grid"></div>
+        <span class="curtain-tag">Volume XII</span>
+        <div class="curtain-spread">
+          <p class="curtain-kicker">Scroll to Part the Aperture</p>
+          <p class="curtain-title">Threshold</p>
+          <p class="curtain-sub">Two shutters open to reveal the field frame</p>
+        </div>
+        <span class="curtain-index">Shutter 02 · East</span>
+      </div>
+
+      <div class="hud" aria-hidden="true">
+        <span class="hud-dot"></span>
+        <span>Aperture</span>
+        <span data-readout>000%</span>
+      </div>
+    </div>
+
+    <div class="scroll-track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

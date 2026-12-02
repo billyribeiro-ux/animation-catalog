@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dual Direction Columns</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f5f2eb;
+        color: #141416;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 300px 1fr;
+      }
+      .rail {
+        padding: 4.5vh 2.6vw;
+        border-right: 1px solid rgba(20, 20, 22, 0.14);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background: #f5f2eb;
+        z-index: 4;
+      }
+      .kicker {
+        margin: 0 0 1rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #c8372d;
+      }
+      .rail h1 {
+        margin: 0;
+        font: 300 clamp(2rem, 3.2vw, 2.9rem) / 0.96 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+      }
+      .rail h1 em {
+        font: italic 400 0.92em / 0.96 var(--serif);
+        color: #c8372d;
+      }
+      .rail p {
+        margin: 1rem 0 0;
+        font: 400 0.9rem / 1.58 var(--sans);
+        color: #54535a;
+      }
+      .ratio-list {
+        display: grid;
+        gap: 0.85rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(20, 20, 22, 0.14);
+      }
+      .ratio-row {
+        display: grid;
+        grid-template-columns: 62px 1fr auto;
+        align-items: center;
+        gap: 10px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        color: #5a5960;
+      }
+      .ratio-dir {
+        font-weight: 700;
+        color: #141416;
+      }
+      .ratio-row.down .ratio-dir {
+        color: #c8372d;
+      }
+      .ratio-row b {
+        color: #141416;
+      }
+      .gallery-viewport {
+        position: relative;
+        height: 100vh;
+        overflow: hidden;
+        padding: 0 2.4vw;
+        background: #ede9df;
+      }
+      .col-headers {
+        position: absolute;
+        top: 0;
+        left: 2.4vw;
+        right: 2.4vw;
+        height: 44px;
+        z-index: 5;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        align-items: center;
+        background: linear-gradient(to bottom, rgba(237, 233, 223, 0.96) 72%, rgba(237, 233, 223, 0));
+        pointer-events: none;
+      }
+      .col-head {
+        display: flex;
+        justify-content: space-between;
+        padding: 0 4px 6px;
+        border-bottom: 1px solid rgba(20, 20, 22, 0.16);
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #55545b;
+      }
+      .col-head.down {
+        color: #c8372d;
+        border-bottom-color: rgba(200, 55, 45, 0.35);
+      }
+      .columns-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        height: 100%;
+      }
+      .col-track {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding: 58px 0 48px;
+        will-change: transform;
+      }
+      .plate {
+        background: #faf8f3;
+        border: 1px solid rgba(20, 20, 22, 0.11);
+        padding: 12px 12px 14px;
+        box-shadow: 0 8px 24px rgba(20, 20, 22, 0.06);
+      }
+      .plate-img {
+        width: 100%;
+        overflow: hidden;
+        background: #1a1b1f;
+      }
+      .plate-img.tall {
+        height: 270px;
+      }
+      .plate-img.sq {
+        height: 225px;
+      }
+      .plate-img.wide {
+        height: 195px;
+      }
+      .plate-img img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .plate-meta {
+        margin-top: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .plate-title {
+        font: 500 0.92rem / 1.15 var(--wide);
+        letter-spacing: -0.02em;
+        color: #141416;
+      }
+      .plate-code {
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #77757e;
+      }
+      .scroll-track {
+        position: relative;
+        height: 460vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <aside class="rail">
+        <div>
+          <p class="kicker">Galerie Nord · Issue 11</p>
+          <h1>Counter-Flow <em>Columns</em></h1>
+          <p>
+            Three vertical print reels travel in opposing directions at distinct parallax speeds as
+            vertical scroll scrubs the stage.
+          </p>
+        </div>
+
+        <div class="ratio-list">
+          <div class="ratio-row">
+            <span>COL I</span>
+            <span class="ratio-dir">↑ UP · 1.00×</span>
+            <b data-val="0">000px</b>
+          </div>
+          <div class="ratio-row down">
+            <span>COL II</span>
+            <span class="ratio-dir">↓ DOWN · 1.25×</span>
+            <b data-val="1">000px</b>
+          </div>
+          <div class="ratio-row">
+            <span>COL III</span>
+            <span class="ratio-dir">↑ UP · 1.45×</span>
+            <b data-val="2">000px</b>
+          </div>
+        </div>
+      </aside>
+
+      <main class="gallery-viewport" data-viewport>
+        <div class="col-headers" aria-hidden="true">
+          <div class="col-head"><span>Column I</span><span>↑ 1.00×</span></div>
+          <div class="col-head down"><span>Column II</span><span>↓ −1.25×</span></div>
+          <div class="col-head"><span>Column III</span><span>↑ 1.45×</span></div>
+        </div>
+
+        <div class="columns-grid">
+          <div class="col-track" data-col="0">
+            <article class="plate"><div class="plate-img tall"><img src="/assets/abstract-01.jpg" alt="Atmospheric haze plate" /></div><div class="plate-meta"><span class="plate-title">Azure Drift</span><span class="plate-code">A—01</span></div></article>
+            <article class="plate"><div class="plate-img wide"><img src="/assets/abstract-04.jpg" alt="Halftone grid study" /></div><div class="plate-meta"><span class="plate-title">Signal Field</span><span class="plate-code">A—02</span></div></article>
+            <article class="plate"><div class="plate-img tall"><img src="/assets/abstract-07.jpg" alt="Overlapping spheres" /></div><div class="plate-meta"><span class="plate-title">Chromatic Orbit</span><span class="plate-code">A—03</span></div></article>
+            <article class="plate"><div class="plate-img sq"><img src="/assets/abstract-02.jpg" alt="Concentric arcs" /></div><div class="plate-meta"><span class="plate-title">Arc Study IV</span><span class="plate-code">A—04</span></div></article>
+            <article class="plate"><div class="plate-img tall"><img src="/assets/abstract-05.jpg" alt="Desert terrace contours" /></div><div class="plate-meta"><span class="plate-title">Ochre Ridge</span><span class="plate-code">A—05</span></div></article>
+            <article class="plate"><div class="plate-img sq"><img src="/assets/depth-color.jpg" alt="Twilight mountain vista" /></div><div class="plate-meta"><span class="plate-title">Dusk Horizon</span><span class="plate-code">A—06</span></div></article>
+          </div>
+
+          <div class="col-track" data-col="1">
+            <article class="plate"><div class="plate-img sq"><img src="/assets/abstract-08.jpg" alt="Ceramic tile mosaic" /></div><div class="plate-meta"><span class="plate-title">Tile Matrix</span><span class="plate-code">B—01</span></div></article>
+            <article class="plate"><div class="plate-img tall"><img src="/assets/abstract-03.jpg" alt="Diagonal copper bands" /></div><div class="plate-meta"><span class="plate-title">Linear Strike</span><span class="plate-code">B—02</span></div></article>
+            <article class="plate"><div class="plate-img wide"><img src="/assets/abstract-06.jpg" alt="Scanline glitch band" /></div><div class="plate-meta"><span class="plate-title">Raster Shift</span><span class="plate-code">B—03</span></div></article>
+            <article class="plate"><div class="plate-img tall"><img src="/assets/abstract-05.jpg" alt="Layered terracotta dunes" /></div><div class="plate-meta"><span class="plate-title">Silt Strata</span><span class="plate-code">B—04</span></div></article>
+            <article class="plate"><div class="plate-img sq"><img src="/assets/abstract-01.jpg" alt="Mesh gradient fog" /></div><div class="plate-meta"><span class="plate-title">Vapor Bloom</span><span class="plate-code">B—05</span></div></article>
+            <article class="plate"><div class="plate-img tall"><img src="/assets/abstract-04.jpg" alt="Amber dot gradient" /></div><div class="plate-meta"><span class="plate-title">Pulse Array</span><span class="plate-code">B—06</span></div></article>
+          </div>
+
+          <div class="col-track" data-col="2">
+            <article class="plate"><div class="plate-img wide"><img src="/assets/abstract-02.jpg" alt="Curved orange lines" /></div><div class="plate-meta"><span class="plate-title">Radial Echo</span><span class="plate-code">C—01</span></div></article>
+            <article class="plate"><div class="plate-img tall"><img src="/assets/abstract-06.jpg" alt="Horizontal interference" /></div><div class="plate-meta"><span class="plate-title">Phase Drift</span><span class="plate-code">C—02</span></div></article>
+            <article class="plate"><div class="plate-img sq"><img src="/assets/depth-color.jpg" alt="Layered alpine sky" /></div><div class="plate-meta"><span class="plate-title">High Pass</span><span class="plate-code">C—03</span></div></article>
+            <article class="plate"><div class="plate-img tall"><img src="/assets/abstract-08.jpg" alt="Polychrome tessellation" /></div><div class="plate-meta"><span class="plate-title">Prism Grid</span><span class="plate-code">C—04</span></div></article>
+            <article class="plate"><div class="plate-img wide"><img src="/assets/abstract-03.jpg" alt="Vermilion stripes" /></div><div class="plate-meta"><span class="plate-title">Draft Lines</span><span class="plate-code">C—05</span></div></article>
+            <article class="plate"><div class="plate-img tall"><img src="/assets/abstract-07.jpg" alt="Translucent circles" /></div><div class="plate-meta"><span class="plate-title">Lens Overlap</span><span class="plate-code">C—06</span></div></article>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <div class="scroll-track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tiled Mosaic Flip</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0e1015;
+        color: #f3efe7;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 2rem 4.5vw;
+        background: radial-gradient(circle at 50% 42%, #191d28 0%, #0e1015 74%);
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .header h1 {
+        margin: 0;
+        font: 400 clamp(1.7rem, 3.2vw, 2.7rem) / 1 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+      }
+      .header span {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8f96a6;
+      }
+      .board-wrap {
+        position: relative;
+        width: min(980px, 88vw);
+        aspect-ratio: 16 / 10;
+        margin: auto;
+        perspective: 1500px;
+      }
+      .board {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        grid-template-rows: repeat(4, 1fr);
+        gap: 2px;
+        background: rgba(255, 255, 255, 0.06);
+        padding: 2px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        transform-style: preserve-3d;
+      }
+      .tile {
+        position: relative;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        background: #141720;
+      }
+      .face img {
+        position: absolute;
+        left: calc(var(--col) * -100%);
+        top: calc(var(--row) * -100%);
+        width: calc(var(--cols) * 100%);
+        height: calc(var(--rows) * 100%);
+        max-width: none;
+        object-fit: cover;
+        display: block;
+      }
+      .face-back {
+        transform: rotateY(180deg);
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1.5rem;
+      }
+      .plates {
+        display: flex;
+        gap: 2rem;
+        font: 500 11px / 1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7d8596;
+      }
+      .plates b {
+        color: #f3efe7;
+        font-weight: 500;
+      }
+      .plates .is-active b {
+        color: #e6b86a;
+      }
+      .wave-meter {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #9ba3b4;
+      }
+      .wave-bar {
+        width: 150px;
+        height: 2px;
+        background: rgba(255, 255, 255, 0.16);
+        overflow: hidden;
+      }
+      .wave-fill {
+        height: 100%;
+        width: 100%;
+        background: #e6b86a;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .scroll-track {
+        position: relative;
+        z-index: 1;
+        height: 320vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header class="header">
+        <h1>Tiled Mosaic Flip</h1>
+        <span>6×4 Matrix · Diagonal Wave Swap</span>
+      </header>
+
+      <div class="board-wrap">
+        <div class="board" data-board aria-label="6 by 4 grid of image tiles flipping between two photographs"></div>
+      </div>
+
+      <footer class="footer">
+        <div class="plates">
+          <span data-plate-a class="is-active">PLATE A · <b>TERRACOTTA DUNES</b></span>
+          <span data-plate-b>PLATE B · <b>AURORA MESH</b></span>
+        </div>
+        <div class="wave-meter">
+          <span data-pct>00%</span>
+          <div class="wave-bar"><div class="wave-fill" data-fill></div></div>
+        </div>
+      </footer>
+    </div>
+
+    <div class="scroll-track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
