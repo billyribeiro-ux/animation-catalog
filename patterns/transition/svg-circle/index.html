@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SVG Circle</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f3f1ea;
+      }
+      .deck {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .view {
+        --bg: #efb63a;
+        --fg: #16140f;
+        --accent: #16140f;
+        --muted: #4f441f;
+        --line: rgba(22, 20, 15, 0.4);
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        visibility: hidden;
+        background: var(--bg);
+        color: var(--fg);
+      }
+      .view--b {
+        --bg: #f3f1ea;
+        --accent: #d9951a;
+        --muted: #59554c;
+        --line: rgba(22, 20, 15, 0.36);
+      }
+      .inner {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        padding: 28px 0 0 56px;
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding: 0 56px 22px 0;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+      .brand {
+        font-family: var(--wide);
+        font-weight: 900;
+        font-stretch: 124%;
+        letter-spacing: 0.1em;
+        font-size: 15px;
+      }
+      .bar .meta {
+        color: var(--muted);
+      }
+      .body {
+        display: grid;
+        grid-template-columns: minmax(0, 10fr) minmax(0, 11fr);
+        gap: 56px;
+        min-height: 0;
+      }
+      .copy {
+        align-self: center;
+        max-width: 32rem;
+        padding-bottom: 48px;
+      }
+      .kicker {
+        margin: 0 0 1.2rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      .title {
+        margin: 0;
+        font: 800 clamp(2.8rem, 6.2vw, 6rem) / 0.92 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      .title em {
+        font: italic 500 0.92em / 0.92 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+      }
+      .text {
+        max-width: 24rem;
+        margin: 1.5rem 0 2.2rem;
+        font: 400 1.02rem / 1.65 var(--sans);
+        color: var(--muted);
+      }
+      .media {
+        margin: 0;
+        overflow: hidden;
+      }
+      .media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      /* Gallery two is mirrored so its picture leads. */
+      .view--b .body {
+        grid-template-columns: minmax(0, 11fr) minmax(0, 10fr);
+      }
+      .view--b .media {
+        order: -1;
+      }
+      .view--b .copy {
+        justify-self: end;
+        text-align: right;
+      }
+      .view--b .text {
+        margin-left: auto;
+      }
+
+      /* One SVG circle is both the cover and, once it rolls away, the reveal. */
+      .orb {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .orb circle {
+        fill: #16140f;
+      }
+      .orb-label {
+        position: absolute;
+        z-index: 6;
+        left: 0;
+        right: 0;
+        top: 50%;
+        margin: 0;
+        display: grid;
+        gap: 0.9rem;
+        justify-items: center;
+        text-align: center;
+        transform: translateY(-50%);
+        color: #f3f1ea;
+        pointer-events: none;
+        visibility: hidden;
+        opacity: 0;
+      }
+      .orb-label i {
+        font: 600 12px / 1 var(--sans);
+        font-style: normal;
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+        color: #efb63a;
+      }
+      .orb-label b {
+        font: italic 500 clamp(2.2rem, 4.4vw, 4rem) / 1.05 var(--serif);
+        letter-spacing: -0.02em;
+      }
+
+      .trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        padding: 6px 6px 6px 22px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        font: 600 14px / 1 var(--sans);
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: inherit;
+        transition: border-color 0.35s;
+      }
+      .trigger__icon {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: var(--fg);
+        color: var(--bg);
+        transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .trigger:hover {
+        border-color: var(--fg);
+      }
+      .trigger:hover .trigger__icon {
+        transform: scale(1.1);
+      }
+      .trigger--back {
+        flex-direction: row-reverse;
+        padding: 6px 22px 6px 6px;
+      }
+
+      @media (max-width: 860px), (max-height: 560px) {
+        .inner {
+          position: relative;
+          display: block;
+          height: 100%;
+          padding: 22px 24px 40px;
+          overflow: auto;
+        }
+        .bar {
+          padding: 0 0 22px;
+        }
+        .body,
+        .view--b .body {
+          grid-template-columns: 1fr;
+          gap: 28px;
+        }
+        .copy,
+        .view--b .copy {
+          padding-bottom: 0;
+          justify-self: start;
+          text-align: left;
+        }
+        .view--b .media {
+          order: 0;
+        }
+        .view--b .text {
+          margin-left: 0;
+        }
+        .media {
+          height: 52vw;
+          min-height: 260px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="deck">
+      <section class="view view--a" data-view data-part="Gallery 02" data-name="Gravity" aria-label="Light gallery">
+        <div class="inner">
+          <header class="bar">
+            <span class="brand">Orbit</span>
+            <span class="meta">A museum of round rooms</span>
+          </header>
+          <div class="body">
+            <div class="copy">
+              <p class="kicker">Gallery 01 — Light</p>
+              <h1 class="title">Round <em>way</em></h1>
+              <p class="text">
+                Orbit's first gallery is a single circular room. Light enters through a hole in
+                the roof and draws a slow map of the day across the floor.
+              </p>
+              <button class="trigger" type="button" data-next>
+                <span>Next: Gravity</span>
+                <span class="trigger__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 12h15" />
+                    <path d="M13 6l6 6-6 6" />
+                  </svg>
+                </span>
+              </button>
+            </div>
+            <figure class="media">
+              <img src="/assets/abstract-08.jpg" alt="A dark mosaic of small tiles in many colours." />
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="view view--b" data-view data-part="Gallery 01" data-name="Light" aria-label="Gravity gallery">
+        <div class="inner">
+          <header class="bar">
+            <span class="brand">Orbit</span>
+            <span class="meta">A museum of round rooms</span>
+          </header>
+          <div class="body">
+            <div class="copy">
+              <p class="kicker">Gallery 02 — Gravity</p>
+              <h1 class="title">Falling <em>up</em></h1>
+              <p class="text">
+                The second gallery turns the circle on its side. A shaft drops forty metres below
+                the foyer, and visitors descend by stair while the walls rise past them.
+              </p>
+              <button class="trigger trigger--back" type="button" data-back>
+                <span>Back to the light</span>
+                <span class="trigger__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 12H5" />
+                    <path d="M11 6l-6 6 6 6" />
+                  </svg>
+                </span>
+              </button>
+            </div>
+            <figure class="media">
+              <img src="/assets/abstract-04.jpg" alt="Orange dots scattered across a black field, like bodies in orbit." />
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <svg class="orb" aria-hidden="true">
+        <circle cx="0" cy="0" r="0" />
+      </svg>
+      <p class="orb-label" aria-hidden="true"><i data-part></i><b data-name></b></p>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

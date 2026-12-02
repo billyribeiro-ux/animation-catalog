@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Exposure Blink Transition</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #d9d4cc;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 4.5vh 5.5vw 5vh;
+        pointer-events: none;
+        visibility: hidden;
+        z-index: 1;
+      }
+      .view.is-active {
+        pointer-events: auto;
+        visibility: visible;
+        z-index: 2;
+      }
+      .view--mono {
+        background: linear-gradient(160deg, #dcd7cf 0%, #c6c0b4 100%);
+        color: #131311;
+      }
+      .view--kodachrome {
+        background: #17201c;
+        color: #f2ede2;
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .bar .led {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+      }
+      .bar .led::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #c4371e;
+        box-shadow: 0 0 0 3px rgba(196, 55, 30, 0.22);
+      }
+      .view--kodachrome .bar .led::before {
+        background: #e8b23c;
+        box-shadow: 0 0 0 3px rgba(232, 178, 60, 0.22);
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 0.9fr 1.1fr;
+        gap: 5vw;
+        align-items: center;
+        min-height: 0;
+      }
+      .view--kodachrome .layout {
+        grid-template-columns: 1.1fr 0.9fr;
+      }
+      .frame {
+        position: relative;
+        height: min(62vh, 480px);
+        overflow: hidden;
+        background: #222;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.3);
+      }
+      .frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: grayscale(1) contrast(1.08);
+      }
+      .view--kodachrome .frame img {
+        filter: saturate(1.24) contrast(1.05);
+      }
+      .frame .sprockets {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 26px;
+        background-image: repeating-linear-gradient(
+          to bottom,
+          transparent 0 10px,
+          rgba(240, 238, 232, 0.85) 10px 22px,
+          transparent 22px 32px
+        );
+      }
+      .frame .sprockets.left {
+        left: 0;
+        border-right: 1px solid rgba(0, 0, 0, 0.35);
+      }
+      .frame .sprockets.right {
+        right: 0;
+        border-left: 1px solid rgba(0, 0, 0, 0.35);
+      }
+      .frame .stamp {
+        position: absolute;
+        right: 44px;
+        bottom: 18px;
+        padding: 0.4rem 0.6rem;
+        background: rgba(19, 19, 17, 0.82);
+        color: #f2ede2;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+      }
+      .kicker {
+        margin: 0 0 1.3rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8a3218;
+      }
+      .view--kodachrome .kicker {
+        color: #e8b23c;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.9rem, 6vw, 6rem) / 0.95 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.038em;
+      }
+      h1 em {
+        font: italic 400 0.9em / 1 var(--serif);
+        color: #8a3218;
+      }
+      .view--kodachrome h1 em {
+        color: #e8b23c;
+      }
+      .lede {
+        margin: 1.5rem 0 2.2rem;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.64 var(--sans);
+        color: #45423a;
+      }
+      .view--kodachrome .lede {
+        color: #b3b8ab;
+      }
+      .cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.8rem;
+        padding: 0.95rem 1.7rem;
+        background: #131311;
+        color: #f2ede2;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        transition: transform 0.2s ease, background 0.2s ease;
+      }
+      .cta:hover {
+        transform: translateY(-2px);
+        background: #8a3218;
+      }
+      .view--kodachrome .cta {
+        background: #e8b23c;
+        color: #17201c;
+      }
+      .view--kodachrome .cta:hover {
+        background: #f6f2e8;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        font: 400 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.6;
+      }
+
+      /* Camera exposure blink rig: blown-out halation wash, dual shutter curtains, viewfinder HUD */
+      .blink-rig {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        pointer-events: none;
+      }
+      .exposure-wash {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        will-change: opacity;
+        background: radial-gradient(
+          ellipse 78% 72% at 50% 50%,
+          rgba(255, 254, 248, 0.96) 0%,
+          rgba(255, 250, 236, 0.88) 44%,
+          rgba(238, 224, 198, 0.68) 76%,
+          rgba(32, 28, 22, 0.35) 100%
+        );
+      }
+      .shutter-blade {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 52vh;
+        background: #070809;
+        will-change: transform;
+      }
+      .shutter-blade--top {
+        top: 0;
+        transform-origin: 50% 0%;
+        transform: scaleY(0);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      }
+      .shutter-blade--bot {
+        bottom: 0;
+        transform-origin: 50% 100%;
+        transform: scaleY(0);
+        border-top: 1px solid rgba(255, 255, 255, 0.16);
+      }
+      .finder {
+        position: absolute;
+        inset: 6vh 7vw;
+        opacity: 0;
+        will-change: opacity, transform;
+      }
+      .finder .corner {
+        position: absolute;
+        width: 28px;
+        height: 28px;
+        border-color: rgba(20, 20, 18, 0.72);
+        border-style: solid;
+        border-width: 0;
+      }
+      .finder .tl { top: 0; left: 0; border-top-width: 2px; border-left-width: 2px; }
+      .finder .tr { top: 0; right: 0; border-top-width: 2px; border-right-width: 2px; }
+      .finder .bl { bottom: 0; left: 0; border-bottom-width: 2px; border-left-width: 2px; }
+      .finder .br { bottom: 0; right: 0; border-bottom-width: 2px; border-right-width: 2px; }
+      .finder .reticle {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 44px;
+        height: 44px;
+        transform: translate(-50%, -50%);
+        border: 1.5px solid #c4371e;
+        border-radius: 50%;
+      }
+      .finder .reticle::before,
+      .finder .reticle::after {
+        content: '';
+        position: absolute;
+        background: #c4371e;
+      }
+      .finder .reticle::before {
+        left: 50%;
+        top: -10px;
+        bottom: -10px;
+        width: 1.5px;
+        transform: translateX(-50%);
+      }
+      .finder .reticle::after {
+        top: 50%;
+        left: -10px;
+        right: -10px;
+        height: 1.5px;
+        transform: translateY(-50%);
+      }
+      .finder .meter {
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        transform: translateX(-50%);
+        display: inline-flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.55rem 1.05rem;
+        background: rgba(12, 13, 14, 0.88);
+        color: #f5f1e6;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .finder .meter b {
+        color: #ff6b4a;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="view view--mono is-active" data-view="0">
+        <header class="bar">
+          <span>Meridian Darkroom Studio</span>
+          <span class="led">Roll A · Mono 400</span>
+        </header>
+        <div class="layout">
+          <figure class="frame" style="margin: 0">
+            <img src="/assets/abstract-04.jpg" alt="Monochrome dot grid photographic study" />
+            <div class="sprockets left" aria-hidden="true"></div>
+            <div class="sprockets right" aria-hidden="true"></div>
+            <figcaption class="stamp">Frame 12 · f/8 · 1/250</figcaption>
+          </figure>
+          <div class="copy">
+            <p class="kicker">Silver Gelatin · Series A</p>
+            <h1>Grain &amp; <em>Silence</em></h1>
+            <p class="lede">
+              Silver halide crystals record the courtyard at dawn: every shadow holds detail, and
+              nothing distracts from the geometry of morning light.
+            </p>
+            <button class="cta" type="button" data-trigger>
+              <span>Advance to Roll B</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+        <footer class="foot">
+          <span>Ilford HP5 · Pushed +1</span>
+          <span>Developed 14 Nov · Tank 3</span>
+        </footer>
+      </section>
+
+      <section class="view view--kodachrome" data-view="1">
+        <header class="bar">
+          <span>Meridian Darkroom Studio</span>
+          <span class="led">Roll B · Chrome 64</span>
+        </header>
+        <div class="layout">
+          <div class="copy">
+            <p class="kicker">Reversal Film · Series B</p>
+            <h1>Saturated <em>Chroma</em></h1>
+            <p class="lede">
+              Slide film renders the same courtyard in deep emerald and amber: the exposure index
+              shifts, and the garden turns to fire at golden hour.
+            </p>
+            <button class="cta" type="button" data-trigger-back>
+              <span aria-hidden="true">←</span>
+              <span>Rewind to Roll A</span>
+            </button>
+          </div>
+          <figure class="frame" style="margin: 0">
+            <img src="/assets/abstract-07.jpg" alt="Circles photographic color study" />
+            <div class="sprockets left" aria-hidden="true"></div>
+            <div class="sprockets right" aria-hidden="true"></div>
+            <figcaption class="stamp">Frame 03 · f/2.8 · 1/60</figcaption>
+          </figure>
+        </div>
+        <footer class="foot">
+          <span>Kodachrome 64 · Cross Process</span>
+          <span>Scanned 15 Nov · 4000 dpi</span>
+        </footer>
+      </section>
+    </main>
+
+    <div class="blink-rig" aria-hidden="true">
+      <div class="exposure-wash" data-wash></div>
+      <div class="shutter-blade shutter-blade--top" data-blade></div>
+      <div class="shutter-blade shutter-blade--bot" data-blade></div>
+      <div class="finder" data-finder>
+        <span class="corner tl"></span>
+        <span class="corner tr"></span>
+        <span class="corner bl"></span>
+        <span class="corner br"></span>
+        <div class="reticle"></div>
+        <div class="meter">
+          <span>1/250s · f/2.8</span>
+          <b data-ev>EV +0.0</b>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

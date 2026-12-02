@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rotate Y Axis</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #090a0e;
+        color: #eef0f4;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        perspective: 1350px;
+        overflow: hidden;
+        background:
+          radial-gradient(62% 58% at 50% 48%, rgba(72, 108, 196, 0.16), transparent 70%),
+          #090a0e;
+      }
+      .masthead {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 3;
+        display: flex;
+        justify-content: space-between;
+        padding: 2.2rem 5vw;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(238, 240, 244, 0.56);
+      }
+      .axis-line {
+        position: absolute;
+        top: 10vh;
+        bottom: 10vh;
+        left: 50%;
+        width: 1px;
+        background: linear-gradient(
+          to bottom,
+          transparent,
+          rgba(123, 164, 255, 0.28) 20%,
+          rgba(123, 164, 255, 0.28) 80%,
+          transparent
+        );
+        pointer-events: none;
+      }
+      .plate-rig {
+        position: relative;
+        width: min(56vw, 680px);
+        height: min(60vh, 430px);
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        border-radius: 10px;
+        overflow: hidden;
+        backface-visibility: hidden;
+        border: 1px solid rgba(238, 240, 244, 0.18);
+        box-shadow: 0 36px 90px rgba(0, 0, 0, 0.65);
+      }
+      .face.back {
+        transform: rotateY(180deg);
+      }
+      .face img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .face-tag {
+        position: absolute;
+        left: 1.4rem;
+        bottom: 1.3rem;
+        padding: 0.45rem 0.8rem;
+        border-radius: 4px;
+        background: rgba(9, 10, 14, 0.72);
+        border: 1px solid rgba(238, 240, 244, 0.14);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #eef0f4;
+      }
+      .sheen {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(
+          112deg,
+          transparent 24%,
+          rgba(255, 255, 255, 0.24) 48%,
+          transparent 72%
+        );
+        opacity: 0;
+      }
+      .floor-shadow {
+        position: absolute;
+        bottom: 12vh;
+        left: 50%;
+        width: min(48vw, 560px);
+        height: 32px;
+        transform: translateX(-50%);
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(0, 0, 0, 0.78), transparent 100%);
+        filter: blur(8px);
+        pointer-events: none;
+      }
+      .footer {
+        position: fixed;
+        left: 5vw;
+        right: 5vw;
+        bottom: 2.2rem;
+        z-index: 3;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+      }
+      .title-wrap {
+        position: relative;
+        min-height: 4.4rem;
+        min-width: 24rem;
+      }
+      .title-block {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+      }
+      .title-block.two {
+        opacity: 0;
+        visibility: hidden;
+      }
+      .title-block span {
+        display: block;
+        margin-bottom: 0.45rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7ba4ff;
+      }
+      .title-block h1,
+      .title-block h2 {
+        margin: 0;
+        font: 300 clamp(1.8rem, 3.4vw, 3rem) / 1 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .title-block em {
+        font: italic 400 0.92em / 1 var(--serif);
+        color: #b7ccff;
+      }
+      .dial {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: rgba(238, 240, 244, 0.72);
+      }
+      .dial svg {
+        width: 46px;
+        height: 46px;
+      }
+      .dial b {
+        font-size: 1.15rem;
+        font-weight: 500;
+        color: #eef0f4;
+      }
+      .track {
+        position: relative;
+        z-index: 0;
+        height: 400vh;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="masthead">
+      <span>Kunsthalle · Monograph 06</span>
+      <span>Y-Axis Perspective Plate</span>
+    </header>
+
+    <div class="stage">
+      <div class="axis-line" aria-hidden="true"></div>
+      <div class="floor-shadow" data-shadow aria-hidden="true"></div>
+
+      <div class="plate-rig" data-plate>
+        <div class="face front">
+          <img src="/assets/abstract-06.jpg" alt="Chromatic glitch abstraction plate front" />
+          <div class="sheen" data-sheen-front></div>
+          <span class="face-tag">SIDE A · FRONT PLATE</span>
+        </div>
+        <div class="face back">
+          <img src="/assets/abstract-07.jpg" alt="Concentric ring study plate reverse" />
+          <div class="sheen" data-sheen-back></div>
+          <span class="face-tag">SIDE B · REVERSE PLATE</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="title-wrap">
+        <div class="title-block one" data-title-a>
+          <span>Plate I · Obverse</span>
+          <h1>Turning on the <em>vertical</em> axis</h1>
+        </div>
+        <div class="title-block two" data-title-b>
+          <span>Plate II · Reverse</span>
+          <h2>Revealing the <em>opposite</em> face</h2>
+        </div>
+      </div>
+
+      <div class="dial" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none">
+          <circle cx="24" cy="24" r="20" stroke="rgba(238,240,244,0.2)" stroke-width="1" />
+          <line x1="24" y1="4" x2="24" y2="44" stroke="rgba(123,164,255,0.35)" stroke-width="1" />
+          <g data-needle>
+            <line x1="24" y1="24" x2="24" y2="7" stroke="#7ba4ff" stroke-width="2" stroke-linecap="round" />
+            <circle cx="24" cy="7" r="2.5" fill="#eef0f4" />
+          </g>
+        </svg>
+        <div>
+          <div>Y-ROTATION</div>
+          <b data-deg>000°</b>
+        </div>
+      </div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

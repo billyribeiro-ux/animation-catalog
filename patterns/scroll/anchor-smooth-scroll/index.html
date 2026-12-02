@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Atelier Nord</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --paper: #f3efe7;
+        --ink: #171512;
+        --muted: #6f6a61;
+        --line: rgba(23, 21, 18, 0.16);
+        --accent: #b8441c;
+      }
+      html {
+        scroll-behavior: auto; /* the script owns the easing */
+      }
+      html,
+      body {
+        background: var(--paper);
+      }
+      body {
+        color: var(--ink);
+      }
+
+      /* Fixed header: its height is the offset every landing accounts for. */
+      .top {
+        position: fixed;
+        z-index: 10;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 2rem;
+        height: 72px;
+        padding: 0 5vw;
+        background: var(--paper);
+        border-bottom: 1px solid transparent;
+        transition: border-color 0.35s;
+      }
+      .top.is-scrolled {
+        border-bottom-color: var(--line);
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        font: 600 14px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        text-decoration: none;
+      }
+      .brand i {
+        width: 10px;
+        height: 10px;
+        background: var(--accent);
+      }
+      .place {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      /* Nav with a pill that slides onto the active link. */
+      .nav {
+        position: relative;
+        display: flex;
+        padding: 5px;
+        border-radius: 999px;
+        background: rgba(23, 21, 18, 0.07);
+      }
+      .nav a {
+        position: relative;
+        z-index: 1;
+        padding: 9px 15px;
+        border-radius: 999px;
+        font: 500 13px / 1 var(--sans);
+        color: var(--muted);
+        text-decoration: none;
+        transition: color 0.3s;
+      }
+      .nav a:hover {
+        color: var(--ink);
+      }
+      .nav a.is-active {
+        color: var(--paper);
+      }
+      .marker {
+        position: absolute;
+        z-index: 0;
+        top: 5px;
+        left: 0;
+        width: 0;
+        height: calc(100% - 10px);
+        border-radius: 999px;
+        background: var(--ink);
+      }
+
+      main {
+        padding: 0 5vw;
+      }
+      /* A landed section sits flush under the 72px header with 40px of air above its rule; the
+         gap between sections comes from the padding below. */
+      .panel {
+        padding: 40px 0 184px;
+      }
+      .rule {
+        display: grid;
+        grid-template-columns: 3rem 1fr auto;
+        align-items: baseline;
+        padding-top: 14px;
+        border-top: 1px solid var(--ink);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .rule b {
+        font-weight: 600;
+        color: var(--accent);
+      }
+      .rule span:last-child {
+        color: var(--muted);
+      }
+      h1,
+      h2 {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 300;
+        font-stretch: 106%;
+        letter-spacing: -0.04em;
+      }
+      h1 {
+        max-width: 13ch;
+        margin-top: 2.4rem;
+        font-size: clamp(2.8rem, 6.4vw, 6rem);
+        line-height: 0.98;
+      }
+      h2 {
+        font-size: clamp(2rem, 3.6vw, 3.4rem);
+      }
+      h1 em,
+      h2 em {
+        font: italic 400 0.95em / 0.98 var(--serif);
+        letter-spacing: -0.02em;
+        color: var(--accent);
+      }
+      .lede,
+      .side,
+      .steps p,
+      .studio-grid p {
+        margin: 0;
+        font: 400 1.04rem / 1.6 var(--sans);
+        color: var(--muted);
+      }
+      .hero {
+        min-height: 100vh;
+        padding-top: 104px; /* clear the fixed header at the top of the page */
+        padding-bottom: 72px;
+      }
+      .hero-foot {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 3rem;
+        margin-top: 2.2rem;
+      }
+      .button {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.95rem 1.4rem;
+        border-radius: 999px;
+        background: var(--ink);
+        color: var(--paper);
+        font: 500 14px / 1 var(--sans);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .wide {
+        margin: 2.6rem 0 0;
+      }
+      .wide img,
+      .project img,
+      .studio-grid img {
+        width: 100%;
+        object-fit: cover;
+      }
+      .wide img {
+        height: 34vh;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 1.25fr 0.75fr;
+        gap: 4vw;
+        align-items: end;
+        margin-top: 2.4rem;
+      }
+      .projects,
+      .steps {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.6vw;
+        margin-top: 2.6rem;
+      }
+      .project {
+        margin: 0;
+      }
+      .project img {
+        aspect-ratio: 4 / 3;
+      }
+      .meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-top: 0.9rem;
+        font: 400 13px / 1.4 var(--sans);
+      }
+      .meta b {
+        font-weight: 600;
+      }
+      .meta span {
+        color: var(--muted);
+        text-align: right;
+      }
+      .steps {
+        gap: 3vw;
+      }
+      .steps b {
+        display: block;
+        font: italic 400 0.95rem / 1 var(--serif);
+        color: var(--accent);
+      }
+      .steps h3 {
+        margin: 0.9rem 0 0;
+        font: 500 1.15rem / 1.2 var(--sans);
+      }
+      .steps p {
+        margin-top: 0.7rem;
+        font-size: 0.98rem;
+      }
+      .studio-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5vw;
+        align-items: center;
+        margin-top: 2.4rem;
+      }
+      .studio-grid img {
+        aspect-ratio: 5 / 4;
+      }
+      .studio-grid p {
+        margin-top: 1.4rem;
+      }
+      .facts {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 2vw;
+        margin-top: 2rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid var(--line);
+      }
+      .facts b {
+        display: block;
+        font: 300 2.2rem / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+      }
+      .facts span {
+        display: block;
+        margin-top: 0.4rem;
+        font: 500 11px / 1.3 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .contact {
+        padding-bottom: 72px;
+      }
+      .contact h2 {
+        margin-top: 2.4rem;
+        font-size: clamp(2.6rem, 5.6vw, 5rem);
+      }
+      .mail {
+        display: inline-block;
+        margin-top: 2rem;
+        font: italic 400 clamp(1.6rem, 2.8vw, 2.6rem) / 1.1 var(--serif);
+        color: var(--accent);
+        text-decoration: none;
+        border-bottom: 1px solid currentColor;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        gap: 2rem;
+        margin-top: 5rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      @media (max-width: 900px) {
+        .place {
+          display: none;
+        }
+        .nav a {
+          padding: 8px 10px;
+        }
+        .split,
+        .studio-grid {
+          grid-template-columns: 1fr;
+        }
+        .hero-foot {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+        .projects,
+        .steps {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top" data-header>
+      <a class="brand" href="#overview"><i aria-hidden="true"></i>Atelier Nord</a>
+      <nav class="nav" data-nav aria-label="Sections">
+        <span class="marker" data-marker aria-hidden="true"></span>
+        <a href="#overview">Overview</a>
+        <a href="#work">Work</a>
+        <a href="#process">Process</a>
+        <a href="#studio">Studio</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <span class="place">Oslo · since 2011</span>
+    </header>
+
+    <main>
+      <section class="panel hero" id="overview">
+        <div class="rule"><b>01</b><span>Overview</span><span>Oslo, Norway</span></div>
+        <h1>Quiet buildings for <em>loud</em> lives.</h1>
+        <div class="hero-foot">
+          <p class="lede">
+            We are a twelve-person studio designing housing, libraries and the spaces between them.
+            Everything we build starts with how it sounds when it rains.
+          </p>
+          <a class="button" href="#work">See the work</a>
+        </div>
+        <figure class="wide"><img src="/assets/abstract-06.jpg" alt="" /></figure>
+      </section>
+
+      <section class="panel" id="work">
+        <div class="rule"><b>02</b><span>Selected work</span><span>2019 — 2026</span></div>
+        <div class="split">
+          <h2>Houses that <em>listen</em> to their street.</h2>
+          <p class="side">Three buildings, three streets and one rule: nothing taller than the trees that were there first.</p>
+        </div>
+        <div class="projects">
+          <figure class="project"><img src="/assets/abstract-01.jpg" alt="" /><figcaption class="meta"><b>Fjord House</b><span>Bergen · 2024</span></figcaption></figure>
+          <figure class="project"><img src="/assets/abstract-02.jpg" alt="" /><figcaption class="meta"><b>Tin Library</b><span>Trondheim · 2022</span></figcaption></figure>
+          <figure class="project"><img src="/assets/abstract-03.jpg" alt="" /><figcaption class="meta"><b>Harbor Bath</b><span>Aarhus · 2026</span></figcaption></figure>
+        </div>
+      </section>
+
+      <section class="panel" id="process">
+        <div class="rule"><b>03</b><span>Process</span><span>Three stages, no shortcuts</span></div>
+        <div class="split">
+          <h2>Slow by <em>design.</em></h2>
+          <p class="side">Most of our time is spent before the first drawing: walking the site, meeting the neighbours, counting the light.</p>
+        </div>
+        <div class="steps">
+          <div><b>Stage one</b><h3>Listen</h3><p>A year of conversation before any sketch. We sit in the street, drink coffee and write down what the neighbours already know.</p></div>
+          <div><b>Stage two</b><h3>Model</h3><p>Card, clay and timber at 1:50, never a screen first. If it cannot be built by hand it cannot be built.</p></div>
+          <div><b>Stage three</b><h3>Return</h3><p>We come back every season for five years and write down what we got wrong, in public.</p></div>
+        </div>
+      </section>
+
+      <section class="panel" id="studio">
+        <div class="rule"><b>04</b><span>The studio</span><span>Established 2011</span></div>
+        <div class="studio-grid">
+          <div>
+            <h2>Twelve people, one long table.</h2>
+            <p>Architects, a carpenter, a landscape painter and a very patient accountant share a former sailmaker's loft on the Akerselva river. The table is nine metres. Lunch is at noon and nobody works through it.</p>
+            <div class="facts">
+              <div><b>12</b><span>People</span></div>
+              <div><b>48</b><span>Built works</span></div>
+              <div><b>5</b><span>Countries</span></div>
+            </div>
+          </div>
+          <img src="/assets/abstract-08.jpg" alt="" />
+        </div>
+      </section>
+
+      <section class="panel contact" id="contact">
+        <div class="rule"><b>05</b><span>Contact</span><span>New commissions from March</span></div>
+        <h2>Start a <em>project.</em></h2>
+        <a class="mail" href="mailto:studio@ateliernord.no">studio@ateliernord.no</a>
+        <div class="foot"><span>Grünerløkka, Oslo</span><span>Mon — Fri, 09 — 17</span></div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Carousel Synced Thumbnails</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #111216;
+        color: #f2eee7;
+      }
+      .shell {
+        height: 100vh;
+        min-height: 620px;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        padding: 18px clamp(28px, 4.5vw, 56px) 22px;
+        gap: 16px;
+        overflow: hidden;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(242, 238, 231, 0.1);
+      }
+      .brand {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8f939e;
+      }
+      .brand strong {
+        color: #f2eee7;
+      }
+      .top-controls {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .counter {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #a0a4af;
+      }
+      .counter strong {
+        color: #f05a32;
+      }
+      .arrow-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: 1px solid rgba(242, 238, 231, 0.18);
+        display: grid;
+        place-items: center;
+        font-size: 15px;
+        color: #f2eee7;
+        transition: border-color 0.2s ease, background 0.2s ease;
+      }
+      .arrow-btn:hover {
+        border-color: #f05a32;
+        background: rgba(240, 90, 50, 0.14);
+      }
+      .main-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+        gap: clamp(24px, 3.2vw, 44px);
+        align-items: stretch;
+        min-height: 0;
+      }
+      .hero-viewport {
+        position: relative;
+        overflow: hidden;
+        border-radius: 18px;
+        background: #181a20;
+        border: 1px solid rgba(242, 238, 231, 0.1);
+        min-height: 0;
+        height: 100%;
+      }
+      .hero-track {
+        display: flex;
+        height: 100%;
+        will-change: transform;
+      }
+      .hero-slide {
+        flex: 0 0 100%;
+        position: relative;
+        height: 100%;
+        overflow: hidden;
+        margin: 0;
+      }
+      .hero-slide img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        will-change: transform;
+      }
+      .slide-scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(17, 18, 22, 0.72), transparent 45%);
+        pointer-events: none;
+      }
+      .slide-label {
+        position: absolute;
+        left: 22px;
+        bottom: 20px;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #f2eee7;
+      }
+      .detail-rail {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 24px;
+        border-radius: 18px;
+        background: #171920;
+        border: 1px solid rgba(242, 238, 231, 0.09);
+      }
+      .series-tag {
+        margin: 0 0 12px;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #f05a32;
+      }
+      .detail-rail h1 {
+        margin: 0 0 14px;
+        font: 400 clamp(1.75rem, 2.5vw, 2.35rem) / 1.04 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .detail-rail p {
+        margin: 0;
+        font: 400 0.94rem / 1.6 var(--sans);
+        color: #a6aab5;
+      }
+      .meta-list {
+        display: grid;
+        gap: 12px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(242, 238, 231, 0.1);
+      }
+      .meta-row {
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--sans);
+      }
+      .meta-row span {
+        color: #7e828f;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        font-size: 10px;
+      }
+      .meta-row strong {
+        color: #f2eee7;
+        font-weight: 500;
+      }
+      .strip-wrap {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 14px;
+        position: relative;
+      }
+      .thumb {
+        position: relative;
+        border-radius: 12px;
+        padding: 0;
+        text-align: left;
+        overflow: visible;
+        transition: opacity 0.3s ease;
+      }
+      .thumb-frame {
+        position: relative;
+        overflow: visible;
+      }
+      .thumb-media {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #1b1d24;
+        border: 1px solid rgba(242, 238, 231, 0.12);
+      }
+      .thumb-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.48;
+        transition: opacity 0.35s ease, transform 0.45s ease;
+      }
+      .thumb.is-active .thumb-media img {
+        opacity: 1;
+        transform: scale(1.04);
+      }
+      .thumb:hover .thumb-media img {
+        opacity: 0.85;
+      }
+      .thumb-caption {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 8px;
+        font: 500 11px / 1 var(--sans);
+        color: #7d818e;
+      }
+      .thumb.is-active .thumb-caption {
+        color: #f2eee7;
+      }
+      .thumb-caption b {
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f05a32;
+      }
+      .thumb-indicator {
+        position: absolute;
+        inset: -4px;
+        border: 2.5px solid #f05a32;
+        border-radius: 13px;
+        box-shadow: 0 0 0 3px rgba(240, 90, 50, 0.2);
+        pointer-events: none;
+        z-index: 5;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <span class="brand"><strong>Monograph</strong> Material Lightbox</span>
+        <div class="top-controls">
+          <span class="counter">PLATE <strong data-current>01</strong> / 06</span>
+          <button class="arrow-btn" type="button" data-prev aria-label="Previous plate">←</button>
+          <button class="arrow-btn" type="button" data-next aria-label="Next plate">→</button>
+        </div>
+      </header>
+
+      <section class="main-grid">
+        <div class="hero-viewport" data-hero-viewport>
+          <div class="hero-track" data-hero-track>
+            <figure class="hero-slide" data-hero-slide>
+              <img src="/assets/abstract-01.jpg" alt="Solar veil study" />
+              <div class="slide-scrim"></div>
+              <figcaption class="slide-label">01 · SOLAR VEIL</figcaption>
+            </figure>
+            <figure class="hero-slide" data-hero-slide>
+              <img src="/assets/abstract-02.jpg" alt="Radial acoustics study" />
+              <div class="slide-scrim"></div>
+              <figcaption class="slide-label">02 · RADIAL ARCH</figcaption>
+            </figure>
+            <figure class="hero-slide" data-hero-slide>
+              <img src="/assets/abstract-03.jpg" alt="Linear louver reflection" />
+              <div class="slide-scrim"></div>
+              <figcaption class="slide-label">03 · LOUVER STUDY</figcaption>
+            </figure>
+            <figure class="hero-slide" data-hero-slide>
+              <img src="/assets/abstract-05.jpg" alt="Dune relief contour" />
+              <div class="slide-scrim"></div>
+              <figcaption class="slide-label">04 · DUNE RELIEF</figcaption>
+            </figure>
+            <figure class="hero-slide" data-hero-slide>
+              <img src="/assets/abstract-07.jpg" alt="Orbital lens aperture" />
+              <div class="slide-scrim"></div>
+              <figcaption class="slide-label">05 · ORBITAL LENS</figcaption>
+            </figure>
+            <figure class="hero-slide" data-hero-slide>
+              <img src="/assets/abstract-08.jpg" alt="Ceramic mosaic wall" />
+              <div class="slide-scrim"></div>
+              <figcaption class="slide-label">06 · TESSERA WALL</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <aside class="detail-rail">
+          <div>
+            <p class="series-tag" data-series>SERIES 01 · PIGMENT</p>
+            <h1 data-title>Solar Veil</h1>
+            <p data-desc>
+              Selecting any frame on the lower filmstrip drives the main viewport and FLIP-glides
+              the coral selection frame across the strip in lockstep.
+            </p>
+          </div>
+
+          <div class="meta-list">
+            <div class="meta-row"><span>Medium</span><strong data-medium>Cast Dichroic Glass</strong></div>
+            <div class="meta-row"><span>Format</span><strong data-format>1600 × 1000 Archive</strong></div>
+            <div class="meta-row"><span>Sync mode</span><strong>Hero ↔ Filmstrip FLIP</strong></div>
+          </div>
+        </aside>
+      </section>
+
+      <nav class="strip-wrap" aria-label="Thumbnail strip">
+        <button class="thumb is-active" type="button" data-index="0">
+          <div class="thumb-frame" data-frame>
+            <div class="thumb-indicator" data-indicator></div>
+            <div class="thumb-media"><img src="/assets/abstract-01.jpg" alt="Solar Veil thumbnail" /></div>
+          </div>
+          <div class="thumb-caption"><span>Solar Veil</span><b>01</b></div>
+        </button>
+
+        <button class="thumb" type="button" data-index="1">
+          <div class="thumb-frame" data-frame>
+            <div class="thumb-media"><img src="/assets/abstract-02.jpg" alt="Radial Arch thumbnail" /></div>
+          </div>
+          <div class="thumb-caption"><span>Radial Arch</span><b>02</b></div>
+        </button>
+
+        <button class="thumb" type="button" data-index="2">
+          <div class="thumb-frame" data-frame>
+            <div class="thumb-media"><img src="/assets/abstract-03.jpg" alt="Louver Study thumbnail" /></div>
+          </div>
+          <div class="thumb-caption"><span>Louver Study</span><b>03</b></div>
+        </button>
+
+        <button class="thumb" type="button" data-index="3">
+          <div class="thumb-frame" data-frame>
+            <div class="thumb-media"><img src="/assets/abstract-05.jpg" alt="Dune Relief thumbnail" /></div>
+          </div>
+          <div class="thumb-caption"><span>Dune Relief</span><b>04</b></div>
+        </button>
+
+        <button class="thumb" type="button" data-index="4">
+          <div class="thumb-frame" data-frame>
+            <div class="thumb-media"><img src="/assets/abstract-07.jpg" alt="Orbital Lens thumbnail" /></div>
+          </div>
+          <div class="thumb-caption"><span>Orbital Lens</span><b>05</b></div>
+        </button>
+
+        <button class="thumb" type="button" data-index="5">
+          <div class="thumb-frame" data-frame>
+            <div class="thumb-media"><img src="/assets/abstract-08.jpg" alt="Tessera Wall thumbnail" /></div>
+          </div>
+          <div class="thumb-caption"><span>Tessera Wall</span><b>06</b></div>
+        </button>
+      </nav>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

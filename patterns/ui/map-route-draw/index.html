@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Harbor Pilot — Route Plotter</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b1220;
+        color: #dfe7f2;
+        min-height: 100vh;
+        overflow: hidden;
+      }
+      .chart-wrap {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+      }
+      .chart {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: #0e1526;
+      }
+      .hud {
+        position: absolute;
+        left: 26px;
+        top: 26px;
+        z-index: 3;
+        width: 320px;
+        padding: 24px 22px 20px;
+        border-radius: 16px;
+        background: rgba(13, 20, 36, 0.88);
+        border: 1px solid rgba(160, 190, 230, 0.14);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 24px 70px rgba(2, 6, 14, 0.6);
+      }
+      .kicker {
+        margin: 0 0 8px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #5fa8d3;
+      }
+      .hud h1 {
+        margin: 0 0 8px;
+        font: 600 22px / 1.15 var(--sans);
+        letter-spacing: -0.02em;
+        color: #eef4fb;
+      }
+      .hud-sub {
+        margin: 0 0 18px;
+        font: 400 13px / 1.55 var(--sans);
+        color: #8fa0b8;
+      }
+      .plot-btn {
+        width: 100%;
+        padding: 13px 16px;
+        border: none;
+        border-radius: 10px;
+        background: #ffd166;
+        color: #17233c;
+        font: 700 13px / 1 var(--sans);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 10px 26px rgba(255, 209, 102, 0.22);
+        transition: transform 0.15s ease, background 0.2s ease;
+      }
+      .plot-btn:hover {
+        background: #ffdf8f;
+      }
+      .plot-btn:active {
+        transform: scale(0.98);
+      }
+      .readouts {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 16px;
+      }
+      .readout {
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: rgba(95, 168, 211, 0.08);
+        border: 1px solid rgba(95, 168, 211, 0.14);
+      }
+      .readout-label {
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6f829c;
+        margin-bottom: 6px;
+      }
+      .readout-value {
+        font: 600 15px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #dfe7f2;
+      }
+      .readout-value em {
+        font-style: normal;
+        color: #ffd166;
+      }
+      .chart-legend {
+        position: absolute;
+        right: 26px;
+        bottom: 24px;
+        z-index: 3;
+        display: flex;
+        gap: 18px;
+        padding: 10px 16px;
+        border-radius: 10px;
+        background: rgba(13, 20, 36, 0.82);
+        border: 1px solid rgba(160, 190, 230, 0.12);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        color: #8fa0b8;
+      }
+      .legend-swatch {
+        display: inline-block;
+        width: 14px;
+        height: 3px;
+        vertical-align: middle;
+        margin-right: 7px;
+        border-radius: 2px;
+      }
+      .swatch-guide {
+        background: rgba(223, 231, 242, 0.4);
+      }
+      .swatch-route {
+        background: #ffd166;
+      }
+      /* Route layers — styling only; dash lengths are owned by the script */
+      .route-guide {
+        fill: none;
+        stroke: rgba(223, 231, 242, 0.38);
+        stroke-width: 2.5;
+        stroke-linecap: round;
+        stroke-dasharray: 3 12;
+      }
+      .route-path {
+        fill: none;
+        stroke: #ffd166;
+        stroke-width: 4;
+        stroke-linecap: round;
+        filter: drop-shadow(0 0 6px rgba(255, 209, 102, 0.55));
+      }
+      .waypoint {
+        fill: #0e1526;
+        stroke: #ffd166;
+        stroke-width: 2.5;
+      }
+      .port-pin circle {
+        fill: #5fa8d3;
+        stroke: #eef4fb;
+        stroke-width: 2.5;
+      }
+      .port-pin .pin-pulse {
+        fill: none;
+        stroke: #5fa8d3;
+        stroke-width: 2;
+        opacity: 0;
+      }
+      .port-label {
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.04em;
+        fill: #eef4fb;
+        paint-order: stroke;
+        stroke: rgba(11, 18, 32, 0.85);
+        stroke-width: 4px;
+      }
+      .port-sub {
+        font: 500 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        fill: #8fa0b8;
+        paint-order: stroke;
+        stroke: rgba(11, 18, 32, 0.85);
+        stroke-width: 4px;
+      }
+      .vessel {
+        opacity: 0;
+      }
+      .vessel hull {
+        fill: #ffd166;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="chart-wrap">
+      <svg class="chart" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <!-- Water base with faint grid -->
+        <rect width="1280" height="720" fill="#0e1526" />
+        <g stroke="rgba(160, 190, 230, 0.07)" stroke-width="1">
+          <path d="M0 120 H1280 M0 240 H1280 M0 360 H1280 M0 480 H1280 M0 600 H1280" />
+          <path d="M160 0 V720 M320 0 V720 M480 0 V720 M640 0 V720 M800 0 V720 M960 0 V720 M1120 0 V720" />
+        </g>
+        <!-- Depth contour rings -->
+        <g fill="none" stroke="rgba(95, 168, 211, 0.22)" stroke-width="1.5">
+          <path d="M 240 540 C 180 480, 170 400, 230 350 C 300 292, 420 300, 470 360 C 520 422, 480 520, 400 556 C 330 586, 280 582, 240 540 Z" />
+          <path d="M 300 500 C 260 462, 256 412, 296 380 C 344 342, 420 350, 450 392 C 482 436, 452 500, 396 522 C 350 540, 322 524, 300 500 Z" />
+          <path d="M 880 320 C 840 284, 846 226, 900 202 C 962 174, 1050 190, 1080 240 C 1112 294, 1074 356, 1008 372 C 956 384, 912 350, 880 320 Z" />
+          <path d="M 930 300 C 906 278, 912 240, 948 226 C 990 210, 1044 224, 1062 256 C 1082 292, 1056 330, 1014 340 C 980 348, 952 322, 930 300 Z" />
+        </g>
+        <!-- Coastlines -->
+        <path d="M 0 0 L 330 0 C 300 60, 240 90, 200 150 C 160 210, 150 280, 90 330 L 0 400 Z" fill="#152036" />
+        <path d="M 1280 720 L 920 720 C 950 650, 1030 630, 1080 580 C 1130 530, 1120 470, 1200 440 L 1280 420 Z" fill="#152036" />
+        <path d="M 1280 0 L 1120 0 C 1150 70, 1220 90, 1250 140 L 1280 190 Z" fill="#152036" />
+        <!-- Shoal hatch marks -->
+        <g stroke="rgba(95, 168, 211, 0.35)" stroke-width="1.5">
+          <path d="M 560 610 l 14 -10 M 584 618 l 14 -10 M 608 626 l 14 -10" />
+          <path d="M 700 140 l 14 -10 M 724 148 l 14 -10" />
+        </g>
+        <!-- Compass rose -->
+        <g transform="translate(1150 560)" opacity="0.7">
+          <circle r="42" fill="none" stroke="rgba(223, 231, 242, 0.3)" stroke-width="1.5" />
+          <path d="M 0 -34 L 7 0 L 0 34 L -7 0 Z" fill="rgba(223, 231, 242, 0.4)" />
+          <path d="M -34 0 L 0 -7 L 34 0 L 0 7 Z" fill="rgba(223, 231, 242, 0.22)" />
+          <text y="-50" text-anchor="middle" fill="#dfe7f2" font-size="13" font-family="serif">N</text>
+        </g>
+        <!-- Sounding labels -->
+        <g fill="rgba(143, 160, 184, 0.6)" font-size="11" font-family="ui-monospace, Menlo, monospace">
+          <text x="360" y="470">38 fm</text>
+          <text x="760" y="500">52 fm</text>
+          <text x="960" y="300">21 fm</text>
+          <text x="520" y="240">64 fm</text>
+        </g>
+
+        <!-- Planned course guide (static dashed) -->
+        <path class="route-guide" d="M 320 480 C 430 580, 560 560, 660 480 C 760 400, 800 330, 900 290 C 960 266, 990 258, 1010 250" />
+
+        <!-- Bright plotted route, drawn by script -->
+        <path class="route-path" data-route d="M 320 480 C 430 580, 560 560, 660 480 C 760 400, 800 330, 900 290 C 960 266, 990 258, 1010 250" />
+
+        <!-- Waypoints -->
+        <circle class="waypoint" data-waypoint cx="660" cy="480" r="7" transform-origin="660 480" />
+        <circle class="waypoint" data-waypoint cx="900" cy="290" r="7" transform-origin="900 290" />
+
+        <!-- Origin pin -->
+        <g class="port-pin" transform="translate(320 480)">
+          <circle class="pin-pulse" data-pulse r="14" />
+          <circle r="10" />
+          <circle r="3.5" fill="#0e1526" stroke="none" />
+        </g>
+        <!-- Destination pin -->
+        <g class="port-pin" transform="translate(1010 250)">
+          <circle class="pin-pulse" data-pulse r="14" />
+          <circle r="10" />
+          <circle r="3.5" fill="#0e1526" stroke="none" />
+        </g>
+        <text class="port-label" x="338" y="468">Kathonia Port</text>
+        <text class="port-sub" x="338" y="486">DEP 06:40 · TIDE HIGH</text>
+        <text class="port-label" x="1028" y="240">Sel Maris</text>
+        <text class="port-sub" x="1028" y="258">ARR 14:05 · QUAY 3</text>
+
+        <!-- Vessel marker -->
+        <g class="vessel" data-vessel>
+          <path d="M 0 -14 C 7 -6, 7 6, 4 13 L -4 13 C -7 6, -7 -6, 0 -14 Z" fill="#ffd166" stroke="#0e1526" stroke-width="1.5" />
+          <circle cy="-2" r="3" fill="#0e1526" />
+        </g>
+      </svg>
+
+      <aside class="hud">
+        <p class="kicker">Harbor Pilot · Chart 1148</p>
+        <h1>Plot the morning run</h1>
+        <p class="hud-sub">Lay a course from Kathonia Port around the shoals and into Sel Maris outer quay.</p>
+        <button class="plot-btn" type="button" data-plot>Plot Route</button>
+        <div class="readouts">
+          <div class="readout">
+            <div class="readout-label">Distance</div>
+            <div class="readout-value"><span data-distance>0.0</span> <em>nmi</em></div>
+          </div>
+          <div class="readout">
+            <div class="readout-label">Status</div>
+            <div class="readout-value" data-status>STANDBY</div>
+          </div>
+        </div>
+      </aside>
+
+      <div class="chart-legend">
+        <span><span class="legend-swatch swatch-guide"></span>PLANNED</span>
+        <span><span class="legend-swatch swatch-route"></span>PLOTTED</span>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

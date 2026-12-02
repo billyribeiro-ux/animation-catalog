@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Form Upload Progress</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0d0f13;
+        color: #f2f4f8;
+      }
+      .shell {
+        min-height: 100vh;
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 6vh 5vw;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .kicker {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7c8596;
+      }
+      .kicker strong {
+        color: #f59e0b;
+      }
+      .card {
+        background: #151921;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 22px;
+        padding: 2.1rem 2.3rem;
+        box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
+      }
+      .file-row {
+        display: grid;
+        grid-template-columns: 76px 1fr auto;
+        align-items: center;
+        gap: 1.25rem;
+        margin-bottom: 2rem;
+      }
+      .poster {
+        width: 76px;
+        height: 58px;
+        border-radius: 12px;
+        object-fit: cover;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .file-title {
+        margin: 0 0 0.35rem;
+        font: 600 1.15rem / 1.2 var(--sans);
+        letter-spacing: -0.015em;
+      }
+      .file-sub {
+        font: 400 13.5px / 1.3 var(--sans);
+        color: #8c96a8;
+      }
+      .state-pill {
+        padding: 0.45rem 0.85rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        font: 600 11.5px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #c2cad8;
+        transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+      }
+      .card.is-running .state-pill {
+        background: rgba(245, 158, 11, 0.15);
+        border-color: rgba(245, 158, 11, 0.42);
+        color: #fbbf24;
+      }
+      .card.is-done .state-pill {
+        background: rgba(52, 211, 153, 0.16);
+        border-color: rgba(52, 211, 153, 0.45);
+        color: #34d399;
+      }
+      .meter-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 0.85rem;
+      }
+      .percent {
+        font: 500 clamp(2.8rem, 5.2vw, 4.1rem) / 0.95 var(--wide);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.04em;
+        color: #f8fafc;
+      }
+      .percent span {
+        font-size: 0.48em;
+        color: #8c96a8;
+        margin-left: 0.1em;
+      }
+      .stats {
+        text-align: right;
+        font: 500 13px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9ba5b8;
+        font-variant-numeric: tabular-nums;
+      }
+      .stats strong {
+        color: #e6ebf4;
+      }
+      .track {
+        position: relative;
+        height: 16px;
+        border-radius: 999px;
+        background: #222834;
+        overflow: hidden;
+        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+      }
+      .fill {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 999px;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: linear-gradient(90deg, #d97706 0%, #fbbf24 100%);
+        overflow: hidden;
+      }
+      .card.is-done .fill {
+        background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+      }
+      .shimmer {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          110deg,
+          transparent 0%,
+          rgba(255, 255, 255, 0.36) 45%,
+          transparent 85%
+        );
+        transform: translateX(-100%);
+      }
+      .lead-glow {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        background: radial-gradient(circle, rgba(251, 191, 36, 0.95) 0%, transparent 70%);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .milestones {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 0.7rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #636d80;
+      }
+      .footer {
+        margin-top: 2rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+      }
+      .endpoint {
+        font: 400 13px / 1.4 var(--sans);
+        color: #8c96a8;
+      }
+      .endpoint code {
+        color: #d6dde9;
+        font: 500 12.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .btn {
+        height: 46px;
+        padding: 0 1.45rem;
+        border: 0;
+        border-radius: 12px;
+        background: #f59e0b;
+        color: #111318;
+        font: 600 0.95rem / 1 var(--sans);
+        cursor: pointer;
+        transition: background-color 0.25s ease, color 0.25s ease;
+      }
+      .btn:hover {
+        background: #fbbf24;
+      }
+      .card.is-running .btn {
+        background: #272e3c;
+        color: #e6ebf4;
+      }
+      .card.is-done .btn {
+        background: #34d399;
+        color: #071912;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <div class="kicker">
+        <span>Veloce Cloud · Release Bundle Transfer</span>
+        <strong>EU-West Edge</strong>
+      </div>
+
+      <section class="card" data-card>
+        <div class="file-row">
+          <img class="poster" src="/assets/abstract-04.jpg" alt="" />
+          <div>
+            <h1 class="file-title">brand-film-master-4k.mov</h1>
+            <div class="file-sub">ProRes 422 HQ · 248.6 MB · SHA-256 verified</div>
+          </div>
+          <span class="state-pill" data-pill>Ready</span>
+        </div>
+
+        <div class="meter-head">
+          <div class="percent"><span data-pct style="font-size:1em;color:inherit;margin:0">0</span><span>%</span></div>
+          <div class="stats">
+            <div><strong data-bytes>0.0</strong> / 248.6 MB</div>
+            <div data-speed>Awaiting transfer</div>
+          </div>
+        </div>
+
+        <div class="track" data-track>
+          <div class="fill" data-fill>
+            <div class="shimmer" data-shimmer></div>
+          </div>
+          <div class="lead-glow" data-glow></div>
+        </div>
+
+        <div class="milestones" aria-hidden="true">
+          <span>0%</span>
+          <span>25%</span>
+          <span>50%</span>
+          <span>75%</span>
+          <span>100%</span>
+        </div>
+
+        <div class="footer">
+          <div class="endpoint">Destination <code>s3://veloce-masters/2026/q4/</code></div>
+          <button class="btn" type="button" data-upload-btn>Start Upload</button>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

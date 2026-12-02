@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mouse Parallax 3D</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #080a0f;
+        color: #f2efe9;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(90deg, rgba(8, 10, 15, 0.72) 0%, rgba(8, 10, 15, 0.16) 52%, rgba(8, 10, 15, 0.32) 100%),
+          radial-gradient(120% 90% at 55% 48%, transparent 50%, rgba(8, 10, 15, 0.72) 100%);
+      }
+      .chrome {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 4.5vh 5vw;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #9ba3b4;
+      }
+      .topbar strong {
+        font-weight: 600;
+        color: #f2efe9;
+      }
+      .hero-copy {
+        align-self: center;
+        max-width: 32rem;
+      }
+      .eyebrow {
+        margin: 0 0 1.25rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #e6c28b;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6.2vw, 5.8rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.88em / 0.94 var(--serif);
+        letter-spacing: -0.02em;
+        color: #e6c28b;
+      }
+      .lede {
+        margin: 1.4rem 0 0;
+        max-width: 34ch;
+        font: 400 0.98rem / 1.6 var(--sans);
+        color: #b4bac7;
+      }
+      .bottombar {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+      }
+      .hint {
+        font: 400 12px / 1.4 var(--sans);
+        color: #8c95a6;
+        letter-spacing: 0.04em;
+      }
+      .hud {
+        display: flex;
+        gap: 1.8rem;
+        padding: 0.7rem 1rem;
+        border: 1px solid rgba(242, 239, 233, 0.14);
+        border-radius: 6px;
+        background: rgba(11, 14, 21, 0.62);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #9ba3b4;
+      }
+      .hud b {
+        margin-left: 0.45rem;
+        font-weight: 500;
+        color: #e6c28b;
+      }
+      .parallax-zone {
+        position: fixed;
+        z-index: 3;
+        right: 6vw;
+        top: 14vh;
+        width: 36vw;
+        height: 44vh;
+        pointer-events: auto;
+        cursor: crosshair;
+      }
+      .bracket {
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        border-color: rgba(230, 194, 139, 0.42);
+        border-style: solid;
+        border-width: 0;
+        transition: border-color 0.35s ease, transform 0.35s ease;
+      }
+      .parallax-zone:hover .bracket {
+        border-color: rgba(230, 194, 139, 0.92);
+      }
+      .b-tl { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
+      .b-tr { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
+      .b-bl { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
+      .b-br { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
+      .zone-tag {
+        position: absolute;
+        right: 14px;
+        top: 12px;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(230, 194, 139, 0.72);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="scrim" aria-hidden="true"></div>
+
+    <div class="chrome">
+      <header class="topbar">
+        <span><strong>Kestrel</strong> · Spatial Pavilion</span>
+        <span>Hall 03 — Depth Study</span>
+      </header>
+
+      <section class="hero-copy">
+        <p class="eyebrow">Optical Parallax</p>
+        <h1>Space shifts<br />with your <em>gaze</em></h1>
+        <p class="lede">
+          A damped Three.js perspective camera tracks normalized pointer coordinates across
+          layered architectural planes, revealing foreground and midground depth in real time.
+        </p>
+      </section>
+
+      <footer class="bottombar">
+        <span class="hint">Move pointer across the viewfinder to shift the camera rig</span>
+        <div class="hud" aria-hidden="true">
+          <span>CAM X<b data-cam-x>+0.00</b></span>
+          <span>CAM Y<b data-cam-y>+0.00</b></span>
+          <span>ROLL<b data-cam-r>+0.0°</b></span>
+        </div>
+      </footer>
+    </div>
+
+    <div class="parallax-zone" data-zone aria-label="Interactive 3D parallax viewfinder">
+      <span class="bracket b-tl"></span>
+      <span class="bracket b-tr"></span>
+      <span class="bracket b-bl"></span>
+      <span class="bracket b-br"></span>
+      <span class="zone-tag">FOV 42 · RIG ACTIVE</span>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

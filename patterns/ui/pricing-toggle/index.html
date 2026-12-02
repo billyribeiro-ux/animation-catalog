@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pricing with a billing toggle</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #fcfcfa;
+        --ink: #0b0b0c;
+        --muted: #6b6f76;
+        --line: rgb(11 11 12 / 0.1);
+        --accent: #2b4dff;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+      }
+      .page {
+        max-width: 1180px;
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 40px 40px 48px;
+      }
+      .head {
+        display: grid;
+        justify-items: center;
+        text-align: center;
+      }
+      .kicker {
+        margin: 0 0 14px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      h1 {
+        margin: 0 0 10px;
+        font: 600 clamp(2rem, 3.8vw, 3.3rem) / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.04em;
+      }
+      .sub {
+        margin: 0 0 26px;
+        font: 400 1.05rem / 1.5 var(--sans);
+        color: var(--muted);
+      }
+
+      /* ---------- Billing switch ---------- */
+      .switch {
+        display: inline-flex;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 999px;
+        background: #efefec;
+      }
+      .switch__option {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 18px;
+        border-radius: 999px;
+        font: 500 14.5px / 1 var(--sans);
+        color: var(--muted);
+        transition: color 0.35s;
+      }
+      .switch__option[aria-checked='true'] {
+        color: #fff;
+      }
+      .switch__thumb {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        border-radius: 999px;
+        background: var(--ink);
+      }
+      .switch__text,
+      .switch__save {
+        position: relative;
+        z-index: 1;
+      }
+      .switch__save {
+        padding: 4px 7px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.02em;
+      }
+
+      /* ---------- Plans ---------- */
+      .plans {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        margin-top: 44px;
+      }
+      .plan {
+        display: flex;
+        flex-direction: column;
+        padding: 26px 32px 28px;
+        border-left: 1px solid var(--line);
+      }
+      .plan:first-child {
+        border-left: 0;
+      }
+      .plan h3 {
+        margin: 0 0 6px;
+        font: 600 1.15rem / 1 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.02em;
+      }
+      .plan__desc {
+        min-height: 42px;
+        margin: 0 0 22px;
+        font: 400 14.5px / 1.45 var(--sans);
+        color: var(--muted);
+      }
+      /* A roll is a one-line mask over two stacked values; the stack slides by one line. */
+      .roll {
+        overflow: hidden;
+      }
+      .roll__stack {
+        display: grid;
+      }
+      .roll__row {
+        display: block;
+      }
+      .price {
+        height: 1em;
+        font: 500 4.1rem / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.05em;
+      }
+      .per {
+        margin: 10px 0 2px;
+        font: 400 13.5px / 1.2 var(--sans);
+        color: var(--muted);
+      }
+      .note {
+        height: 1.2em;
+        font: 500 13.5px / 1.2 var(--sans);
+        color: var(--accent);
+      }
+      .features {
+        display: grid;
+        gap: 11px;
+        margin: 26px 0 0;
+        padding: 22px 0 0;
+        border-top: 1px solid var(--line);
+        list-style: none;
+        font: 400 14.5px / 1.3 var(--sans);
+      }
+      .features li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .features svg {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: var(--accent);
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .cta {
+        height: 44px;
+        margin-top: 26px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        font: 500 14.5px / 42px var(--sans);
+        transition: border-color 0.2s, background 0.2s;
+      }
+      .cta:hover {
+        border-color: var(--ink);
+      }
+      .cta.is-primary {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: #fff;
+      }
+      .cta.is-primary:hover {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+
+      @media (max-width: 900px) {
+        .plans {
+          grid-template-columns: 1fr;
+        }
+        .plan {
+          border-left: 0;
+          border-top: 1px solid var(--line);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="head">
+        <p class="kicker">Pricing</p>
+        <h1>Pay for what your team ships.</h1>
+        <p class="sub">Every plan includes unlimited projects and free viewers. Switch billing to see the difference.</p>
+
+        <div class="switch" role="radiogroup" aria-label="Billing period">
+          <button type="button" class="switch__option" role="radio" aria-checked="true" data-bill="monthly">
+            <span class="switch__thumb" data-thumb aria-hidden="true"></span>
+            <span class="switch__text">Monthly</span>
+          </button>
+          <button type="button" class="switch__option" role="radio" aria-checked="false" data-bill="yearly">
+            <span class="switch__text">Yearly</span>
+            <span class="switch__save">Save 20%</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="plans" aria-label="Plans">
+        <article class="plan">
+          <h3>Starter</h3>
+          <p class="plan__desc">For side projects and early ideas.</p>
+          <div class="price roll" data-roll>
+            <span class="roll__stack"><span class="roll__row">€0</span><span class="roll__row">€0</span></span>
+          </div>
+          <p class="per">per editor / month</p>
+          <p class="note roll" data-roll>
+            <span class="roll__stack"><span class="roll__row">free for ever</span><span class="roll__row">free for ever</span></span>
+          </p>
+          <ul class="features">
+            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5" /></svg>Up to 3 editors</li>
+            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5" /></svg>Unlimited viewers</li>
+            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5" /></svg>30-day version history</li>
+          </ul>
+          <button type="button" class="cta">Start for free</button>
+        </article>
+
+        <article class="plan">
+          <h3>Team</h3>
+          <p class="plan__desc">For product teams that ship every week.</p>
+          <div class="price roll" data-roll>
+            <span class="roll__stack"><span class="roll__row">€18</span><span class="roll__row">€15</span></span>
+          </div>
+          <p class="per">per editor / month</p>
+          <p class="note roll" data-roll>
+            <span class="roll__stack"><span class="roll__row">billed monthly</span><span class="roll__row">billed yearly, €180</span></span>
+          </p>
+          <ul class="features">
+            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5" /></svg>Unlimited editors</li>
+            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5" /></svg>Shared component library</li>
+            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5" /></svg>Priority support</li>
+          </ul>
+          <button type="button" class="cta is-primary">Start 14-day trial</button>
+        </article>
+
+        <article class="plan">
+          <h3>Scale</h3>
+          <p class="plan__desc">For organisations with security needs.</p>
+          <div class="price roll" data-roll>
+            <span class="roll__stack"><span class="roll__row">€49</span><span class="roll__row">€39</span></span>
+          </div>
+          <p class="per">per editor / month</p>
+          <p class="note roll" data-roll>
+            <span class="roll__stack"><span class="roll__row">billed monthly</span><span class="roll__row">billed yearly, €468</span></span>
+          </p>
+          <ul class="features">
+            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5" /></svg>SSO and SAML</li>
+            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5" /></svg>Audit log</li>
+            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5" /></svg>99.9% uptime SLA</li>
+          </ul>
+          <button type="button" class="cta">Talk to sales</button>
+        </article>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cursor-Anchored Wheel Zoom</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0d0f13;
+        color: #f2eee6;
+      }
+      .shell {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem 2.2rem;
+        border-bottom: 1px solid rgba(242, 238, 230, 0.1);
+        background: #0d0f13;
+        z-index: 4;
+      }
+      .brand {
+        display: flex;
+        align-items: baseline;
+        gap: 1.1rem;
+      }
+      .brand h1 {
+        margin: 0;
+        font: 400 1.05rem / 1 var(--wide);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .brand span {
+        font: 400 0.85rem / 1 var(--serif);
+        font-style: italic;
+        color: #9ba0aa;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .btn {
+        appearance: none;
+        border: 1px solid rgba(242, 238, 230, 0.18);
+        background: rgba(242, 238, 230, 0.04);
+        color: #f2eee6;
+        padding: 0.42rem 0.78rem;
+        border-radius: 999px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.2s ease, border-color 0.2s ease;
+      }
+      .btn:hover {
+        background: rgba(232, 93, 56, 0.2);
+        border-color: #e85d38;
+      }
+      .viewport {
+        position: relative;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 50%, #171a22 0%, #0b0d11 100%);
+        cursor: crosshair;
+        touch-action: none;
+        user-select: none;
+      }
+      .world {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+        will-change: transform;
+      }
+      .plate {
+        position: relative;
+        width: 1120px;
+        height: 620px;
+        border: 1px solid rgba(242, 238, 230, 0.16);
+        box-shadow: 0 32px 90px rgba(0, 0, 0, 0.65);
+        background: #14171f;
+        overflow: hidden;
+      }
+      .plate img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+      }
+      .plate-overlay {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .marker {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.26rem 0.55rem;
+        border-radius: 3px;
+        background: rgba(13, 15, 19, 0.78);
+        border: 1px solid rgba(242, 238, 230, 0.22);
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #f2eee6;
+        white-space: nowrap;
+      }
+      .marker::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #e85d38;
+      }
+      .anchor-reticle {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 64px;
+        height: 64px;
+        margin-left: -32px;
+        margin-top: -32px;
+        pointer-events: none;
+        z-index: 3;
+        opacity: 0;
+        transition: opacity 0.25s ease;
+      }
+      .anchor-reticle.active {
+        opacity: 1;
+      }
+      .reticle-ring {
+        position: absolute;
+        inset: 0;
+        border: 1.5px solid #e85d38;
+        border-radius: 50%;
+        box-shadow: 0 0 0 6px rgba(232, 93, 56, 0.14);
+      }
+      .reticle-dot {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 6px;
+        height: 6px;
+        margin: -3px 0 0 -3px;
+        border-radius: 50%;
+        background: #f2eee6;
+      }
+      .reticle-h,
+      .reticle-v {
+        position: absolute;
+        background: rgba(232, 93, 56, 0.75);
+      }
+      .reticle-h {
+        left: -14px;
+        right: -14px;
+        top: 50%;
+        height: 1px;
+      }
+      .reticle-v {
+        top: -14px;
+        bottom: -14px;
+        left: 50%;
+        width: 1px;
+      }
+      .reticle-tag {
+        position: absolute;
+        left: 72px;
+        top: 50%;
+        transform: translateY(-50%);
+        padding: 0.28rem 0.5rem;
+        border-radius: 4px;
+        background: rgba(13, 15, 19, 0.88);
+        border: 1px solid rgba(232, 93, 56, 0.65);
+        font: 500 10px / 1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ffb8a3;
+        white-space: nowrap;
+      }
+      .hud {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.85rem 2.2rem;
+        border-top: 1px solid rgba(242, 238, 230, 0.1);
+        background: #0d0f13;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #8f96a3;
+        z-index: 4;
+      }
+      .hud-group {
+        display: flex;
+        align-items: center;
+        gap: 2rem;
+      }
+      .hud b {
+        color: #f2eee6;
+        font-weight: 500;
+      }
+      .scale-meter {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+      .scale-track {
+        width: 120px;
+        height: 3px;
+        border-radius: 2px;
+        background: rgba(242, 238, 230, 0.14);
+        overflow: hidden;
+      }
+      .scale-fill {
+        height: 100%;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0.1);
+        background: #e85d38;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <h1>Atlas Plate 09</h1>
+          <span>Topographic Elevation Survey · 1:24,000</span>
+        </div>
+        <div class="controls">
+          <button class="btn" type="button" data-zoom-out>−</button>
+          <button class="btn" type="button" data-reset>Reset 1.00×</button>
+          <button class="btn" type="button" data-zoom-in>+</button>
+        </div>
+      </header>
+
+      <main class="viewport" data-viewport>
+        <div class="world" data-world>
+          <div class="plate">
+            <img src="/assets/depth-color.jpg" alt="Layered ridge topography plate" />
+            <svg class="plate-overlay" viewBox="0 0 1120 620" preserveAspectRatio="none">
+              <defs>
+                <pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse">
+                  <path d="M 80 0 L 0 0 0 80" fill="none" stroke="rgba(242,238,230,0.12)" stroke-width="1" />
+                </pattern>
+              </defs>
+              <rect width="1120" height="620" fill="url(#grid)" />
+              <circle cx="560" cy="310" r="140" fill="none" stroke="rgba(242,238,230,0.22)" stroke-dasharray="4 6" />
+              <circle cx="336" cy="434" r="92" fill="none" stroke="rgba(232,93,56,0.45)" stroke-dasharray="3 5" />
+              <line x1="560" y1="0" x2="560" y2="620" stroke="rgba(242,238,230,0.14)" />
+              <line x1="0" y1="310" x2="1120" y2="310" stroke="rgba(242,238,230,0.14)" />
+            </svg>
+            <div class="marker" style="left: 19%; top: 22%;">RIDGE 04 · 2,140M</div>
+            <div class="marker" style="left: 48%; top: 47%;">DATUM C · 1,680M</div>
+            <div class="marker" style="left: 25%; top: 69%;">BASIN SOUTH · 940M</div>
+            <div class="marker" style="left: 72%; top: 34%;">NORTH PASS · 1,920M</div>
+          </div>
+        </div>
+
+        <div class="anchor-reticle" data-reticle aria-hidden="true">
+          <div class="reticle-ring"></div>
+          <div class="reticle-h"></div>
+          <div class="reticle-v"></div>
+          <div class="reticle-dot"></div>
+          <div class="reticle-tag" data-reticle-tag>LOCK 50% · 50%</div>
+        </div>
+      </main>
+
+      <footer class="hud">
+        <div class="hud-group">
+          <span>Scroll wheel to zoom at cursor</span>
+          <span>Anchor <b data-anchor>560, 310</b></span>
+        </div>
+        <div class="scale-meter">
+          <span>Scale <b data-scale>1.00×</b></span>
+          <div class="scale-track"><div class="scale-fill" data-fill></div></div>
+        </div>
+      </footer>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

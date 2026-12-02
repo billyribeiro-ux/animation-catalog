@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Native Select to Custom Morph</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0e1014;
+        color: #f1eee8;
+      }
+      .layout {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 0.95fr 1.15fr;
+        gap: 6vw;
+        align-items: center;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 5vh 5vw;
+      }
+      .kicker {
+        margin: 0 0 1.2rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #e8a849;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.5rem, 4.8vw, 4.4rem) / 0.95 var(--wide);
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.94em / 0.95 var(--serif);
+        color: #e8a849;
+      }
+      .copy p {
+        margin: 1.4rem 0 0;
+        max-width: 34ch;
+        font: 400 1rem / 1.62 var(--sans);
+        color: #9b9fa8;
+      }
+      .spec-panel {
+        background: #161920;
+        border: 1px solid rgba(241, 238, 232, 0.1);
+        border-radius: 22px;
+        padding: 2rem 2.2rem;
+        box-shadow: 0 32px 70px rgba(0, 0, 0, 0.45);
+      }
+      .panel-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 1.6rem;
+        padding-bottom: 1.2rem;
+        border-bottom: 1px solid rgba(241, 238, 232, 0.08);
+      }
+      .panel-top h2 {
+        margin: 0;
+        font: 500 1.05rem / 1.2 var(--sans);
+      }
+      .panel-top span {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8c919c;
+      }
+      .field-title {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.65rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8f949f;
+      }
+      .select-anchor {
+        position: relative;
+        min-height: 62px;
+        z-index: 4;
+      }
+      .native-select {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .morph-shell {
+        position: relative;
+        background: #1e222c;
+        border: 1px solid rgba(241, 238, 232, 0.18);
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      }
+      .morph-shell.is-open {
+        border-color: rgba(232, 168, 73, 0.55);
+        border-radius: 18px;
+        background: #1b1f29;
+        box-shadow: 0 28px 60px rgba(0, 0, 0, 0.55);
+      }
+      .select-trigger {
+        width: 100%;
+        padding: 1.05rem 1.25rem;
+        border: 0;
+        background: transparent;
+        color: #f1eee8;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        cursor: pointer;
+        text-align: left;
+      }
+      .trigger-left {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+      }
+      .swatch {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        flex: none;
+      }
+      .trigger-name {
+        display: block;
+        font: 500 15px / 1.2 var(--sans);
+      }
+      .trigger-sub {
+        display: block;
+        margin-top: 0.2rem;
+        font: 400 12px / 1.2 var(--sans);
+        color: #8f949f;
+      }
+      .chevron {
+        width: 20px;
+        height: 20px;
+        color: #e8a849;
+        flex: none;
+      }
+      .option-list {
+        display: none;
+        list-style: none;
+        margin: 0;
+        padding: 0.35rem 0.6rem 0.7rem;
+        border-top: 1px solid rgba(241, 238, 232, 0.08);
+      }
+      .morph-shell.is-open .option-list {
+        display: block;
+      }
+      .option-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.78rem 0.85rem;
+        border-radius: 11px;
+        cursor: pointer;
+      }
+      .option-item[aria-selected='true'] {
+        background: rgba(232, 168, 73, 0.14);
+      }
+      .option-item:hover {
+        background: rgba(241, 238, 232, 0.06);
+      }
+      .option-left {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+      }
+      .option-title {
+        display: block;
+        font: 500 14px / 1.2 var(--sans);
+        color: #f1eee8;
+      }
+      .option-desc {
+        display: block;
+        margin-top: 0.18rem;
+        font: 400 12px / 1.2 var(--sans);
+        color: #8f949f;
+      }
+      .option-meta {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #e8a849;
+      }
+      .form-foot {
+        margin-top: 1.5rem;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+      }
+      .static-field {
+        padding: 0.9rem 1.05rem;
+        border-radius: 12px;
+        background: #12151b;
+        border: 1px solid rgba(241, 238, 232, 0.08);
+      }
+      .static-field span {
+        display: block;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7b808c;
+      }
+      .static-field strong {
+        display: block;
+        margin-top: 0.45rem;
+        font: 500 14px / 1.2 var(--sans);
+        color: #d7d4ce;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="layout">
+      <section class="copy">
+        <p class="kicker">Monolith Press · Print Spec</p>
+        <h1>One shell, from <em>select</em> to list</h1>
+        <p>
+          A compact native-backed select expands in place via FLIP into a tactile option sheet with
+          paper swatches, weights, and pricing, then folds back into its own trigger.
+        </p>
+      </section>
+
+      <section class="spec-panel" aria-label="Paper Stock Specification">
+        <div class="panel-top">
+          <h2>Edition No. 19 — Cover Stock</h2>
+          <span data-price>+$0.00 / copy</span>
+        </div>
+
+        <div class="field-title">
+          <span>Paper Stock</span>
+          <span data-state-label>Native Compact</span>
+        </div>
+
+        <div class="select-anchor">
+          <select class="native-select" aria-label="Paper stock" data-native>
+            <option value="munken" selected>Munken Polar Rough · 300 gsm</option>
+            <option value="gmund">Gmund Cotton Max White · 350 gsm</option>
+            <option value="materica">Fedrigoni Materica Clay · 250 gsm</option>
+            <option value="tant">Takeo Tant Charcoal · 270 gsm</option>
+          </select>
+
+          <div class="morph-shell" data-shell>
+            <button
+              type="button"
+              class="select-trigger"
+              aria-expanded="false"
+              aria-haspopup="listbox"
+              data-select-trigger
+            >
+              <span class="trigger-left">
+                <i class="swatch" style="background: #ede9df" data-active-swatch></i>
+                <span>
+                  <span class="trigger-name" data-active-name>Munken Polar Rough</span>
+                  <span class="trigger-sub" data-active-sub>300 gsm · Uncoated tactile</span>
+                </span>
+              </span>
+              <svg class="chevron" viewBox="0 0 20 20" fill="none" data-chevron aria-hidden="true">
+                <path
+                  d="M5 7.5 L10 12.5 L15 7.5"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+
+            <ul class="option-list" role="listbox" data-list>
+              <li
+                class="option-item"
+                role="option"
+                aria-selected="true"
+                data-option
+                data-value="munken"
+                data-name="Munken Polar Rough"
+                data-sub="300 gsm · Uncoated tactile"
+                data-swatch="#ede9df"
+                data-price="+$0.00 / copy"
+              >
+                <span class="option-left">
+                  <i class="swatch" style="background: #ede9df"></i>
+                  <span>
+                    <span class="option-title">Munken Polar Rough</span>
+                    <span class="option-desc">300 gsm · Arctic white uncoated</span>
+                  </span>
+                </span>
+                <span class="option-meta">Included</span>
+              </li>
+              <li
+                class="option-item"
+                role="option"
+                aria-selected="false"
+                data-option
+                data-value="gmund"
+                data-name="Gmund Cotton Max White"
+                data-sub="350 gsm · 100% cotton linters"
+                data-swatch="#f7f6f2"
+                data-price="+$1.80 / copy"
+              >
+                <span class="option-left">
+                  <i class="swatch" style="background: #f7f6f2"></i>
+                  <span>
+                    <span class="option-title">Gmund Cotton Max White</span>
+                    <span class="option-desc">350 gsm · Deep letterpress bite</span>
+                  </span>
+                </span>
+                <span class="option-meta">+$1.80</span>
+              </li>
+              <li
+                class="option-item"
+                role="option"
+                aria-selected="false"
+                data-option
+                data-value="materica"
+                data-name="Fedrigoni Materica Clay"
+                data-sub="250 gsm · Warm mineral dyed"
+                data-swatch="#b6896d"
+                data-price="+$1.40 / copy"
+              >
+                <span class="option-left">
+                  <i class="swatch" style="background: #b6896d"></i>
+                  <span>
+                    <span class="option-title">Fedrigoni Materica Clay</span>
+                    <span class="option-desc">250 gsm · Cotton & recycled fibers</span>
+                  </span>
+                </span>
+                <span class="option-meta">+$1.40</span>
+              </li>
+              <li
+                class="option-item"
+                role="option"
+                aria-selected="false"
+                data-option
+                data-value="tant"
+                data-name="Takeo Tant Charcoal"
+                data-sub="270 gsm · Embossed pulp-dyed"
+                data-swatch="#2c2f36"
+                data-price="+$2.10 / copy"
+              >
+                <span class="option-left">
+                  <i class="swatch" style="background: #2c2f36"></i>
+                  <span>
+                    <span class="option-title">Takeo Tant Charcoal</span>
+                    <span class="option-desc">270 gsm · Deep matte embossed grain</span>
+                  </span>
+                </span>
+                <span class="option-meta">+$2.10</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="form-foot">
+          <div class="static-field">
+            <span>Print Run</span>
+            <strong>500 numbered copies</strong>
+          </div>
+          <div class="static-field">
+            <span>Binding</span>
+            <strong>Smyth-sewn open spine</strong>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

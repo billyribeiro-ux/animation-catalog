@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Swipe Stack</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --teal: #0f3b3c;
+        --cream: #f6f0e4;
+        --mint: #b9d6cc;
+        --rust: #d1462b;
+      }
+      html,
+      body {
+        background: var(--teal);
+        color: var(--cream);
+      }
+      .hero {
+        min-height: 100vh;
+        padding: 30px 56px 34px;
+        display: flex;
+        flex-direction: column;
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        padding-bottom: 16px;
+        border-bottom: 1px solid rgba(246, 240, 228, 0.2);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--mint);
+      }
+      .bar b {
+        font-weight: 600;
+        color: var(--cream);
+      }
+      .grid {
+        flex: 1;
+        display: grid;
+        grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+        gap: 3vw;
+        align-items: center;
+        padding: 3vh 0;
+      }
+      h1 {
+        margin: 0 0 20px;
+        font: 300 clamp(3rem, 6.2vw, 6rem) / 0.96 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 500 0.98em / 0.96 var(--serif);
+        letter-spacing: -0.025em;
+        color: #f0b890;
+      }
+      .lede {
+        margin: 0 0 34px;
+        max-width: 40ch;
+        font: 400 1.2rem / 1.5 var(--serif);
+        color: #dfe9df;
+      }
+      .tally {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        font: 500 13px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--mint);
+      }
+      .tally b {
+        margin-right: 8px;
+        font: 400 1.7rem / 1 var(--wide);
+        letter-spacing: -0.02em;
+        color: var(--cream);
+      }
+      .reset {
+        margin-left: auto;
+        padding: 11px 18px;
+        border: 1px solid rgba(246, 240, 228, 0.35);
+        border-radius: 999px;
+        color: var(--cream);
+        font: 500 13px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .reset:hover {
+        border-color: var(--cream);
+      }
+      .zone {
+        position: relative;
+        min-height: 460px;
+        display: grid;
+        place-items: center;
+      }
+      .stack {
+        position: relative;
+        width: 320px;
+        height: 420px;
+        touch-action: none;
+      }
+      .card {
+        position: absolute;
+        inset: 0;
+        will-change: transform;
+      }
+      .grab {
+        position: absolute;
+        inset: 0;
+        border-radius: 22px;
+        overflow: hidden;
+        background: var(--cream);
+        box-shadow: 0 34px 54px -26px rgba(3, 18, 18, 0.75);
+        cursor: grab;
+        will-change: transform;
+      }
+      .grab:active {
+        cursor: grabbing;
+      }
+      .grab img {
+        width: 100%;
+        height: 73%;
+        object-fit: cover;
+      }
+      .info {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 27%;
+        padding: 16px 22px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        color: var(--teal);
+      }
+      .info h3 {
+        margin: 0 0 7px;
+        font: 500 1.5rem / 1.05 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .info p {
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #4f726a;
+      }
+      .stamp {
+        position: absolute;
+        top: 30px;
+        padding: 5px 14px 7px;
+        border: 4px solid currentColor;
+        border-radius: 10px;
+        font: 800 2.2rem / 1 var(--wide);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        opacity: 0;
+      }
+      .keep {
+        left: 22px;
+        rotate: -14deg;
+        color: #e6f6ec;
+        text-shadow: 0 1px 12px rgba(3, 18, 18, 0.35);
+      }
+      .pass {
+        right: 22px;
+        rotate: 14deg;
+        color: #ff8f73;
+        text-shadow: 0 1px 12px rgba(3, 18, 18, 0.35);
+      }
+      @media (max-width: 900px) {
+        .hero {
+          padding: 22px 24px 30px;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+          gap: 28px;
+        }
+        .zone {
+          min-height: 440px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="hero">
+      <header class="bar">
+        <span><b>Thursday Film Club</b> — This week</span>
+        <span>Doors 19:30 · Screen 2</span>
+      </header>
+
+      <div class="grid">
+        <div class="copy">
+          <h1>Tonight's<br /><em>shortlist</em>.</h1>
+          <p class="lede">
+            Drag a card right to keep it, left to pass, or give it a flick past the edge. The
+            pile re-deals, so browse until the choice feels obvious.
+          </p>
+          <div class="tally">
+            <span><b data-kept>0</b>Kept</span>
+            <span><b data-passed>0</b>Passed</span>
+            <button class="reset" type="button" data-reset>Start over</button>
+          </div>
+        </div>
+
+        <div class="zone">
+          <div class="stack" data-stack>
+            <article class="card">
+              <div class="grab">
+                <img src="/assets/abstract-01.jpg" alt="Soft blue and coral lights on a dark ground" />
+                <div class="info"><h3>In the Mood for Love</h3><p>2000 · 98 min · Romance</p></div>
+                <span class="stamp keep">Keep</span><span class="stamp pass">Pass</span>
+              </div>
+            </article>
+            <article class="card">
+              <div class="grab">
+                <img src="/assets/abstract-05.jpg" alt="Layered dunes in sand, terracotta and umber" />
+                <div class="info"><h3>Paris, Texas</h3><p>1984 · 145 min · Drama</p></div>
+                <span class="stamp keep">Keep</span><span class="stamp pass">Pass</span>
+              </div>
+            </article>
+            <article class="card">
+              <div class="grab">
+                <img src="/assets/abstract-06.jpg" alt="Glitching white and magenta bars on navy" />
+                <div class="info"><h3>Blade Runner</h3><p>1982 · 117 min · Science fiction</p></div>
+                <span class="stamp keep">Keep</span><span class="stamp pass">Pass</span>
+              </div>
+            </article>
+            <article class="card">
+              <div class="grab">
+                <img src="/assets/abstract-07.jpg" alt="Overlapping circles in orange, green and blue" />
+                <div class="info"><h3>Amélie</h3><p>2001 · 122 min · Comedy</p></div>
+                <span class="stamp keep">Keep</span><span class="stamp pass">Pass</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Signal Strength Bars</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #eceff2;
+        color: #11161d;
+        min-height: 100vh;
+      }
+      .shell {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 40px 44px;
+        min-height: 100vh;
+        display: grid;
+        align-content: center;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        margin-bottom: 26px;
+      }
+      .eyebrow {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #64748b;
+        margin: 0 0 10px;
+      }
+      h1 {
+        margin: 0;
+        font: 500 34px / 1.05 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .freq {
+        font: 500 13px / 1 var(--sans);
+        color: #475569;
+        padding: 8px 14px;
+        border-radius: 999px;
+        background: #ffffff;
+        border: 1px solid #d9e0e7;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1.35fr 0.65fr;
+        gap: 24px;
+      }
+      .card {
+        background: #ffffff;
+        border: 1px solid #d8dfe6;
+        border-radius: 18px;
+        padding: 32px;
+        box-shadow: 0 14px 36px rgba(17, 22, 29, 0.05);
+      }
+      .hero-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 28px;
+      }
+      .station {
+        font: 600 16px / 1.2 var(--sans);
+      }
+      .station span {
+        display: block;
+        margin-top: 4px;
+        font: 400 13px / 1.2 var(--sans);
+        color: #64748b;
+      }
+      .status-pill {
+        padding: 6px 12px;
+        border-radius: 999px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        background: #fef3c7;
+        color: #b45309;
+      }
+      .meter-stage {
+        position: relative;
+        height: 230px;
+        border-radius: 14px;
+        background: #f6f8fa;
+        border: 1px solid #e4e9ef;
+        padding: 28px 36px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 28px;
+        margin-bottom: 26px;
+        overflow: hidden;
+      }
+      .bars-wrap {
+        display: flex;
+        align-items: flex-end;
+        gap: 16px;
+        height: 160px;
+      }
+      .bar-slot {
+        position: relative;
+        width: 34px;
+        border-radius: 8px;
+        background: #dde3ea;
+        overflow: hidden;
+      }
+      .bar-slot:nth-child(1) { height: 42px; }
+      .bar-slot:nth-child(2) { height: 70px; }
+      .bar-slot:nth-child(3) { height: 100px; }
+      .bar-slot:nth-child(4) { height: 130px; }
+      .bar-slot:nth-child(5) { height: 160px; }
+      .bar-fill {
+        position: absolute;
+        inset: 0;
+        border-radius: 8px;
+        background: #059669;
+        transform-origin: 50% 100%;
+        transform: scaleY(0);
+      }
+      .signal-readout {
+        text-align: right;
+        display: grid;
+        gap: 6px;
+      }
+      .dbm {
+        font: 600 46px / 1 var(--wide);
+        letter-spacing: -0.04em;
+        font-variant-numeric: tabular-nums;
+      }
+      .dbm-sub {
+        font: 500 13px / 1 var(--sans);
+        color: #64748b;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+      }
+      .metric {
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: #f8fafc;
+        border: 1px solid #e7ecf1;
+      }
+      .metric span {
+        display: block;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #64748b;
+        margin-bottom: 8px;
+      }
+      .metric strong {
+        font: 600 18px / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+      }
+      .nodes-card {
+        display: grid;
+        gap: 16px;
+        align-content: start;
+      }
+      .nodes-card h2 {
+        margin: 0 0 4px;
+        font: 600 15px / 1.2 var(--sans);
+      }
+      .node-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: #f8fafc;
+        border: 1px solid #e7ecf1;
+      }
+      .node-info strong {
+        display: block;
+        font: 600 13px / 1.2 var(--sans);
+      }
+      .node-info span {
+        font: 400 12px / 1.2 var(--sans);
+        color: #64748b;
+      }
+      .mini-bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 4px;
+        height: 24px;
+      }
+      .mini-slot {
+        width: 5px;
+        border-radius: 2px;
+        background: #dce3ea;
+        overflow: hidden;
+        position: relative;
+      }
+      .mini-slot:nth-child(1) { height: 7px; }
+      .mini-slot:nth-child(2) { height: 11px; }
+      .mini-slot:nth-child(3) { height: 15px; }
+      .mini-slot:nth-child(4) { height: 19px; }
+      .mini-slot:nth-child(5) { height: 24px; }
+      .mini-fill {
+        position: absolute;
+        inset: 0;
+        background: #0891b2;
+        transform-origin: 50% 100%;
+        transform: scaleY(0);
+      }
+      .presets {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .preset-btn {
+        flex: 1;
+        padding: 9px 10px;
+        border-radius: 8px;
+        border: 1px solid #d5dde5;
+        background: #ffffff;
+        color: #334155;
+        font: 500 12px / 1 var(--sans);
+        cursor: pointer;
+      }
+      .preset-btn.active {
+        background: #11161d;
+        border-color: #11161d;
+        color: #ffffff;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="header">
+        <div>
+          <p class="eyebrow">Aether Mesh · Base Station 04</p>
+          <h1>Uplink signal acquisition</h1>
+        </div>
+        <div class="freq">5.8 GHz · Channel 149 · MIMO 4×4</div>
+      </header>
+
+      <main class="grid">
+        <section class="card">
+          <div class="hero-top">
+            <div class="station">
+              North Tower Relay
+              <span>Mesh backhaul · auto-channel beam lock</span>
+            </div>
+            <div class="status-pill" data-badge>Acquiring</div>
+          </div>
+
+          <div class="meter-stage">
+            <div class="bars-wrap" aria-label="Primary signal bars">
+              <div class="bar-slot"><div class="bar-fill" data-bar="0"></div></div>
+              <div class="bar-slot"><div class="bar-fill" data-bar="1"></div></div>
+              <div class="bar-slot"><div class="bar-fill" data-bar="2"></div></div>
+              <div class="bar-slot"><div class="bar-fill" data-bar="3"></div></div>
+              <div class="bar-slot"><div class="bar-fill" data-bar="4"></div></div>
+            </div>
+
+            <div class="signal-readout">
+              <div class="dbm" data-dbm>-92 dBm</div>
+              <div class="dbm-sub" data-bars-count>1 of 5 bars locked</div>
+            </div>
+          </div>
+
+          <div class="metrics">
+            <div class="metric">
+              <span>Throughput</span>
+              <strong data-mbps>84 Mbps</strong>
+            </div>
+            <div class="metric">
+              <span>Latency</span>
+              <strong data-ping>38 ms</strong>
+            </div>
+            <div class="metric">
+              <span>Packet Loss</span>
+              <strong data-loss>1.8%</strong>
+            </div>
+          </div>
+        </section>
+
+        <aside class="card nodes-card">
+          <h2>Mesh Satellites</h2>
+
+          <div class="node-row" data-node="0">
+            <div class="node-info">
+              <strong>Studio Loft</strong>
+              <span data-node-dbm>-74 dBm</span>
+            </div>
+            <div class="mini-bars">
+              <div class="mini-slot"><div class="mini-fill"></div></div>
+              <div class="mini-slot"><div class="mini-fill"></div></div>
+              <div class="mini-slot"><div class="mini-fill"></div></div>
+              <div class="mini-slot"><div class="mini-fill"></div></div>
+              <div class="mini-slot"><div class="mini-fill"></div></div>
+            </div>
+          </div>
+
+          <div class="node-row" data-node="1">
+            <div class="node-info">
+              <strong>Atrium East</strong>
+              <span data-node-dbm>-81 dBm</span>
+            </div>
+            <div class="mini-bars">
+              <div class="mini-slot"><div class="mini-fill"></div></div>
+              <div class="mini-slot"><div class="mini-fill"></div></div>
+              <div class="mini-slot"><div class="mini-fill"></div></div>
+              <div class="mini-slot"><div class="mini-fill"></div></div>
+              <div class="mini-slot"><div class="mini-fill"></div></div>
+            </div>
+          </div>
+
+          <div class="node-row" data-node="2">
+            <div class="node-info">
+              <strong>Roof Gateway</strong>
+              <span data-node-dbm>-66 dBm</span>
+            </div>
+            <div class="mini-bars">
+              <div class="mini-slot"><div class="mini-fill"></div></div>
+              <div class="mini-slot"><div class="mini-fill"></div></div>
+              <div class="mini-slot"><div class="mini-fill"></div></div>
+              <div class="mini-slot"><div class="mini-fill"></div></div>
+              <div class="mini-slot"><div class="mini-fill"></div></div>
+            </div>
+          </div>
+
+          <div class="presets">
+            <button class="preset-btn active" type="button" data-mode="scan">Auto Scan</button>
+            <button class="preset-btn" type="button" data-mode="weak">Weak</button>
+            <button class="preset-btn" type="button" data-mode="full">Full Lock</button>
+          </div>
+        </aside>
+      </main>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

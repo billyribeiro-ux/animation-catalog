@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Idle Screensaver</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #f3efe7;
+        color: #161512;
+      }
+      .workspace {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 2.2rem 4.5vw;
+        box-sizing: border-box;
+      }
+      .ws-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 1.4rem;
+        border-bottom: 1px solid rgba(22, 21, 18, 0.14);
+      }
+      .ws-brand {
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .idle-meter {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #6b655a;
+      }
+      .idle-bar {
+        width: 96px;
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(22, 21, 18, 0.12);
+        overflow: hidden;
+      }
+      .idle-bar-fill {
+        width: 100%;
+        height: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #c84b26;
+      }
+      .ws-body {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        gap: 4vw;
+        align-items: center;
+      }
+      .ws-copy h1 {
+        margin: 0 0 1.3rem;
+        font: 300 clamp(2.8rem, 5.4vw, 5.2rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      .ws-copy h1 em {
+        font: italic 400 0.88em / 0.96 var(--serif);
+        color: #c84b26;
+      }
+      .ws-copy p {
+        margin: 0;
+        max-width: 40ch;
+        font: 400 1.04rem / 1.65 var(--sans);
+        color: #4b463d;
+      }
+      .ws-index {
+        display: grid;
+        gap: 0.9rem;
+      }
+      .ws-row {
+        display: grid;
+        grid-template-columns: 44px 1fr auto;
+        align-items: baseline;
+        gap: 1rem;
+        padding: 1rem 0;
+        border-top: 1px solid rgba(22, 21, 18, 0.14);
+      }
+      .ws-row:last-child {
+        border-bottom: 1px solid rgba(22, 21, 18, 0.14);
+      }
+      .ws-num {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #928b7e;
+      }
+      .ws-title {
+        font: 500 1.05rem / 1.2 var(--sans);
+      }
+      .ws-tag {
+        font: 400 0.88rem / 1 var(--serif);
+        font-style: italic;
+        color: #6b655a;
+      }
+      .ws-footer {
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7d776b;
+      }
+
+      .saver {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        opacity: 0;
+        pointer-events: none;
+        background: #0a0b10;
+        will-change: opacity;
+      }
+      .saver canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .saver-overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        color: #f3efe7;
+        pointer-events: none;
+      }
+      .saver-kicker {
+        margin: 0 0 1rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: #ff9c73;
+      }
+      .saver-clock {
+        margin: 0;
+        font: 200 clamp(3.6rem, 8.5vw, 7.6rem) / 0.95 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        font-variant-numeric: tabular-nums;
+      }
+      .saver-hint {
+        position: absolute;
+        bottom: 6vh;
+        left: 50%;
+        transform: translateX(-50%);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(243, 239, 231, 0.56);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="workspace">
+      <header class="ws-header">
+        <div class="ws-brand">Atelier Nord · Archive</div>
+        <div class="idle-meter">
+          <span data-idle-label>STANDBY IN 0.9s</span>
+          <div class="idle-bar"><div class="idle-bar-fill" data-idle-fill></div></div>
+        </div>
+      </header>
+
+      <main class="ws-body">
+        <div class="ws-copy">
+          <h1>Quiet rooms <em>keep</em> their light</h1>
+          <p>
+            Monograph index for spatial architecture and acoustic objects. When the desk rests
+            untouched, the studio dims into an ambient orbital screensaver until the pointer
+            returns.
+          </p>
+        </div>
+
+        <div class="ws-index">
+          <div class="ws-row">
+            <span class="ws-num">01</span>
+            <span class="ws-title">Pavilion of Suspended Timber</span>
+            <span class="ws-tag">Kyoto · 2025</span>
+          </div>
+          <div class="ws-row">
+            <span class="ws-num">02</span>
+            <span class="ws-title">North Quay Sound Chamber</span>
+            <span class="ws-tag">Oslo · 2025</span>
+          </div>
+          <div class="ws-row">
+            <span class="ws-num">03</span>
+            <span class="ws-title">Glass Conservatory & Library</span>
+            <span class="ws-tag">Basel · 2026</span>
+          </div>
+          <div class="ws-row">
+            <span class="ws-num">04</span>
+            <span class="ws-title">Limestone Courtyard House</span>
+            <span class="ws-tag">Lisbon · 2026</span>
+          </div>
+        </div>
+      </main>
+
+      <footer class="ws-footer">
+        <span>Studio Index · Vol. IX</span>
+        <span>Move pointer or press any key to wake</span>
+      </footer>
+    </div>
+
+    <aside class="saver" data-saver aria-hidden="true">
+      <canvas data-canvas></canvas>
+      <div class="saver-overlay">
+        <p class="saver-kicker">Atelier Nord · Ambient Mode</p>
+        <p class="saver-clock" data-clock>00:00</p>
+        <span class="saver-hint">Move pointer to return to archive</span>
+      </div>
+    </aside>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

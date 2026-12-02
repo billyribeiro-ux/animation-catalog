@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Exploded View</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e2e6ec;
+      }
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        background:
+          repeating-linear-gradient(to right, rgba(38, 52, 82, 0.05) 0 1px, transparent 1px 64px),
+          repeating-linear-gradient(to bottom, rgba(38, 52, 82, 0.05) 0 1px, transparent 1px 64px),
+          radial-gradient(115% 90% at 50% 42%, #f1f3f7 0%, #e2e6ec 62%, #d3d8e1 100%);
+      }
+      .shadow {
+        position: fixed;
+        z-index: 0;
+        left: 50%;
+        top: 76%;
+        width: 40vw;
+        height: 7vh;
+        transform: translate(-50%, 0);
+        background: radial-gradient(closest-side, rgba(24, 32, 48, 0.24), rgba(24, 32, 48, 0) 74%);
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        background: radial-gradient(120% 95% at 50% 45%, transparent 60%, rgba(38, 46, 66, 0.16));
+      }
+      .head {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        top: 9vh;
+        max-width: 28rem;
+      }
+      .kicker {
+        margin: 0 0 1.2rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #64748e;
+      }
+      .head h1 {
+        margin: 0;
+        font: 300 clamp(2.2rem, 4.6vw, 4.6rem) / 0.98 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+        color: #1e2433;
+      }
+      .head h1 em {
+        font: italic 400 0.85em / 0.98 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #c24a1d;
+      }
+      .head .lede {
+        margin: 1.1rem 0 0;
+        max-width: 32ch;
+        font: 400 0.96rem / 1.55 var(--sans);
+        color: #4c556b;
+      }
+      .manifest {
+        position: fixed;
+        z-index: 3;
+        right: 6vw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 15rem;
+      }
+      .manifest .title {
+        margin: 0 0 0.9rem;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #64748e;
+      }
+      .manifest .row {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.42rem 0;
+        border-top: 1px solid rgba(30, 36, 51, 0.12);
+        font: 400 12px / 1 var(--sans);
+        letter-spacing: 0.04em;
+        color: #5a6478;
+        transition: color 0.3s ease;
+      }
+      .manifest .row .idx {
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8593ac;
+      }
+      .manifest .row .tick {
+        margin-left: auto;
+        width: 8px;
+        height: 8px;
+        border: 1px solid #9aa5ba;
+        background: transparent;
+        transition: background 0.25s ease, border-color 0.25s ease;
+      }
+      .manifest .row.on {
+        color: #1e2433;
+      }
+      .manifest .row.on .tick {
+        background: #e2582a;
+        border-color: #e2582a;
+      }
+      .readout {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        bottom: 8vh;
+        width: 220px;
+      }
+      .readout .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 9px;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #64748e;
+      }
+      .readout .label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #1e2433;
+      }
+      .readout .bar {
+        position: relative;
+        height: 2px;
+        background: rgba(30, 36, 51, 0.16);
+      }
+      .readout .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+        background: #e2582a;
+      }
+      .scroll-track {
+        position: relative;
+        z-index: 4;
+        height: 560vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="backdrop" aria-hidden="true"></div>
+    <div class="shadow" aria-hidden="true"></div>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header class="head">
+      <p class="kicker">Service manual — MK-4 field camera</p>
+      <h1>Nine parts,<br /><em>one body</em></h1>
+      <p class="lede">
+        Scroll draws the assembly together: each part slides home along its dashed guide while
+        the manifest ticks off in order.
+      </p>
+    </header>
+
+    <div class="manifest" aria-hidden="true">
+      <p class="title">Parts manifest</p>
+      <div class="row" data-part><span class="idx">01</span>Body shell<span class="tick"></span></div>
+      <div class="row" data-part><span class="idx">02</span>Top plate<span class="tick"></span></div>
+      <div class="row" data-part><span class="idx">03</span>Base plate<span class="tick"></span></div>
+      <div class="row" data-part><span class="idx">04</span>Lens barrel<span class="tick"></span></div>
+      <div class="row" data-part><span class="idx">05</span>Retention ring<span class="tick"></span></div>
+      <div class="row" data-part><span class="idx">06</span>Front element<span class="tick"></span></div>
+      <div class="row" data-part><span class="idx">07</span>Viewfinder<span class="tick"></span></div>
+      <div class="row" data-part><span class="idx">08</span>Shutter dial<span class="tick"></span></div>
+      <div class="row" data-part><span class="idx">09</span>Side grip<span class="tick"></span></div>
+    </div>
+
+    <div class="readout" aria-hidden="true">
+      <div class="label"><span>Assembly</span><b data-readout>000</b></div>
+      <div class="bar"><div class="fill" data-fill></div></div>
+    </div>
+
+    <div class="scroll-track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

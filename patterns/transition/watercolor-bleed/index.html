@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Watercolor Bleed</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f5efe2;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: center;
+        gap: 5.5vw;
+        padding: 11vh 6.5vw 8vh;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 1;
+      }
+      .view.is-active {
+        opacity: 1;
+        pointer-events: auto;
+        z-index: 2;
+      }
+      .view.is-bleeding {
+        opacity: 1;
+        pointer-events: none;
+        z-index: 3;
+      }
+      .view--paper {
+        background: #f5efe2;
+        color: #1f1914;
+      }
+      .view--indigo {
+        background: #101e2e;
+        color: #f4eee1;
+      }
+      .paper-grain {
+        position: fixed;
+        inset: 0;
+        z-index: 18;
+        pointer-events: none;
+        opacity: 0.14;
+        background: url('/assets/noise.png') repeat;
+        background-size: 320px;
+      }
+      .copy {
+        max-width: 32rem;
+      }
+      .folio {
+        margin: 0 0 1.4rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+      .view--paper .folio {
+        color: #9e4b2b;
+      }
+      .view--indigo .folio {
+        color: #8cbcd6;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.8rem, 5.4vw, 5.2rem) / 0.98 var(--serif);
+        letter-spacing: -0.025em;
+      }
+      h1 em {
+        font-style: italic;
+        display: block;
+      }
+      .view--paper h1 em {
+        color: #24486b;
+      }
+      .view--indigo h1 em {
+        color: #e3a776;
+      }
+      .lede {
+        margin: 1.7rem 0 0;
+        max-width: 37ch;
+        font: 400 1.04rem / 1.72 var(--sans);
+      }
+      .view--paper .lede {
+        color: #4b433a;
+      }
+      .view--indigo .lede {
+        color: #aebcca;
+      }
+      .pigments {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        margin-top: 2.2rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.78;
+      }
+      .swatch {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+      }
+      .artwork {
+        position: relative;
+        width: 100%;
+        height: min(68vh, 520px);
+        overflow: hidden;
+        border-radius: 2px;
+      }
+      .view--paper .artwork {
+        box-shadow: 0 22px 48px rgba(31, 25, 20, 0.16);
+      }
+      .view--indigo .artwork {
+        box-shadow: 0 28px 64px rgba(0, 0, 0, 0.48);
+      }
+      .artwork img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .caption {
+        position: absolute;
+        left: 1rem;
+        bottom: 1rem;
+        padding: 0.45rem 0.75rem;
+        background: rgba(16, 30, 46, 0.76);
+        color: #f4eee1;
+        font: 400 italic 12px / 1 var(--serif);
+      }
+      .bleed-canvas {
+        position: fixed;
+        inset: 0;
+        z-index: 22;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 30;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.6rem 6.5vw;
+        pointer-events: none;
+      }
+      .brand {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #1f1914;
+        transition: color 0.45s ease;
+      }
+      .topbar.is-dark .brand {
+        color: #f4eee1;
+      }
+      .trigger {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.85rem 1.5rem;
+        border: 1px solid #1f1914;
+        border-radius: 999px;
+        background: #1f1914;
+        color: #f5efe2;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.4s ease, color 0.4s ease, border-color 0.4s ease, transform 0.2s ease;
+      }
+      .trigger:hover {
+        transform: translateY(-1px);
+      }
+      .topbar.is-dark .trigger {
+        background: #f4eee1;
+        color: #101e2e;
+        border-color: #f4eee1;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar" data-topbar>
+      <div class="brand">Aquarelle · Monograph</div>
+      <button class="trigger" type="button" data-trigger>
+        <span data-trigger-label>Bleed to Study II</span>
+        <span aria-hidden="true">→</span>
+      </button>
+    </header>
+
+    <main class="stage">
+      <article class="view view--paper is-active" data-view="0">
+        <div class="copy">
+          <p class="folio">Study 01 · Cold-Press Cotton</p>
+          <h1>Dry Rag &amp; <em>Sienna</em></h1>
+          <p class="lede">
+            Heavy cotton paper absorbs a fresh charge of diluted pigment in uneven blooms, pulling
+            feathered edges outward along the grain until the next spread saturates the page.
+          </p>
+          <div class="pigments">
+            <span class="swatch" style="background: #b5542d"></span>
+            <span class="swatch" style="background: #2c5577"></span>
+            <span>300 gsm · Wet on Dry</span>
+          </div>
+        </div>
+        <figure class="artwork">
+          <img src="/assets/abstract-08.jpg" alt="Painterly terracotta and indigo mosaic study" loading="eager" />
+          <figcaption class="caption">Plate I — Raw Sienna Mosaic</figcaption>
+        </figure>
+      </article>
+
+      <article class="view view--indigo" data-view="1">
+        <div class="copy">
+          <p class="folio">Study 02 · Prussian Wash</p>
+          <h1>Wet on Wet <em>Indigo</em></h1>
+          <p class="lede">
+            Deep Prussian blue pools along the wet fringe, leaving crisp mineral backruns before
+            settling into a rich nocturnal ground ready to lift back into warm parchment.
+          </p>
+          <div class="pigments">
+            <span class="swatch" style="background: #3d7aa6"></span>
+            <span class="swatch" style="background: #e3a776"></span>
+            <span>Mineral Wash · Second Pull</span>
+          </div>
+        </div>
+        <figure class="artwork">
+          <img src="/assets/abstract-01.jpg" alt="Fluid luminous mesh wash" loading="eager" />
+          <figcaption class="caption">Plate II — Nocturne Wash</figcaption>
+        </figure>
+      </article>
+    </main>
+
+    <div class="paper-grain" aria-hidden="true"></div>
+
+    <canvas class="bleed-canvas" data-canvas aria-hidden="true"></canvas>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

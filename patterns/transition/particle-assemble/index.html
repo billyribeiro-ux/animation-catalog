@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Particle Assemble</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #eef0f3;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        background: #eef0f3;
+        transition: background 0.65s ease;
+      }
+      .backdrop.is-dark {
+        background: #0a1020;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 0.92fr 1.08fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 11vh 6vw 7vh;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 1;
+      }
+      .view.is-active {
+        opacity: 1;
+        pointer-events: auto;
+        z-index: 2;
+      }
+      .view--light {
+        color: #141822;
+      }
+      .view--dark {
+        color: #f1f4fa;
+      }
+      .plate {
+        position: relative;
+        width: 100%;
+        height: min(68vh, 510px);
+        overflow: hidden;
+        border-radius: 4px;
+      }
+      .view--light .plate {
+        box-shadow: 0 24px 52px rgba(20, 24, 34, 0.14);
+      }
+      .view--dark .plate {
+        box-shadow: 0 28px 66px rgba(0, 0, 0, 0.52);
+      }
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .plate-index {
+        position: absolute;
+        right: 1rem;
+        top: 1rem;
+        padding: 0.42rem 0.72rem;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        background: rgba(10, 16, 32, 0.74);
+        color: #f1f4fa;
+      }
+      .copy {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        max-width: 34rem;
+      }
+      .eyebrow {
+        margin: 0 0 1.4rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+      .view--light .eyebrow {
+        color: #2f54a6;
+      }
+      .view--dark .eyebrow {
+        color: #79b4ff;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 5.6vw, 5.6rem) / 0.94 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.94em / 0.96 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .view--light h1 em {
+        color: #264894;
+      }
+      .view--dark h1 em {
+        color: #8cc2ff;
+      }
+      .lede {
+        margin: 1.7rem 0 0;
+        max-width: 36ch;
+        font: 400 1.03rem / 1.66 var(--sans);
+      }
+      .view--light .lede {
+        color: #464e5f;
+      }
+      .view--dark .lede {
+        color: #9eabc2;
+      }
+      .specs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.6rem;
+        width: 100%;
+        max-width: 24rem;
+        margin-top: 2.2rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(20, 24, 34, 0.14);
+      }
+      .view--dark .specs {
+        border-top-color: rgba(241, 244, 250, 0.16);
+      }
+      .specs dt {
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        opacity: 0.6;
+      }
+      .specs dd {
+        margin: 0.4rem 0 0;
+        font: 400 14px / 1.3 var(--serif);
+      }
+      .nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 30;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.6rem 6vw;
+        pointer-events: none;
+      }
+      .brand {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #141822;
+        transition: color 0.45s ease;
+      }
+      .nav.is-dark .brand {
+        color: #f1f4fa;
+      }
+      .trigger {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.85rem 1.45rem;
+        border: 1px solid #141822;
+        border-radius: 999px;
+        background: #141822;
+        color: #eef0f3;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.4s ease, color 0.4s ease, border-color 0.4s ease, transform 0.2s ease;
+      }
+      .trigger:hover {
+        transform: translateY(-1px);
+      }
+      .nav.is-dark .trigger {
+        background: #79b4ff;
+        color: #0a1020;
+        border-color: #79b4ff;
+      }
+      .assemble-canvas {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="backdrop" data-backdrop></div>
+
+    <header class="nav" data-nav>
+      <div class="brand">Kestrel Atelier · Plates</div>
+      <button class="trigger" type="button" data-trigger>
+        <span data-trigger-label>Assemble Plate II</span>
+        <span aria-hidden="true">→</span>
+      </button>
+    </header>
+
+    <main class="stage" data-stage>
+      <article class="view view--light is-active" data-view="0" data-bg="#eef0f3" data-ink="#141822" data-accent="#2f54a6">
+        <figure class="plate">
+          <img src="/assets/abstract-07.jpg" alt="Geometric concentric circle artwork" loading="eager" />
+          <figcaption class="plate-index">Plate 01</figcaption>
+        </figure>
+        <div class="copy">
+          <p class="eyebrow">Exhibition · Order & Orbit</p>
+          <h1>Radial <em>Studies</em></h1>
+          <p class="lede">
+            Crisp geometric forms rest on cool stone paper until the incoming composition gathers
+            out of scattered particles, pulling every pigment shard cleanly into alignment.
+          </p>
+          <dl class="specs">
+            <div>
+              <dt>Medium</dt>
+              <dd>Lithograph on Cotton</dd>
+            </div>
+            <div>
+              <dt>Series</dt>
+              <dd>Zurich Folio · 01</dd>
+            </div>
+          </dl>
+        </div>
+      </article>
+
+      <article class="view view--dark" data-view="1" data-bg="#0a1020" data-ink="#f1f4fa" data-accent="#79b4ff">
+        <figure class="plate">
+          <img src="/assets/abstract-02.jpg" alt="Luminous curved arcs on dark ground" loading="eager" />
+          <figcaption class="plate-index">Plate 02</figcaption>
+        </figure>
+        <div class="copy">
+          <p class="eyebrow">Exhibition · Nocturne Arc</p>
+          <h1>Luminous <em>Convergence</em></h1>
+          <p class="lede">
+            Swirling fragments converge from the outer field along tightening spirals, coalescing
+            into deep cobalt arcs and sharp typography before locking into the final plate.
+          </p>
+          <dl class="specs">
+            <div>
+              <dt>Medium</dt>
+              <dd>Cobalt Pigment Ink</dd>
+            </div>
+            <div>
+              <dt>Series</dt>
+              <dd>Zurich Folio · 02</dd>
+            </div>
+          </dl>
+        </div>
+      </article>
+    </main>
+
+    <canvas class="assemble-canvas" data-canvas aria-hidden="true"></canvas>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

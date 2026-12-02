@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en" data-layout="spread">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hafen Editions — Works</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f1ece3;
+        --fg: #16140f;
+        --muted: #7a7466;
+        --line: rgba(22, 20, 15, 0.16);
+        --soft: #e8e1d4;
+        --pill: #16140f;
+        --pill-ink: #f1ece3;
+        --vt-dur: 800ms;
+        --vt-ease: cubic-bezier(0.65, 0, 0.15, 1);
+      }
+      /* The second layout is also the second theme. */
+      html[data-layout='grid'] {
+        --bg: #131214;
+        --fg: #f1ece3;
+        --muted: #9a948a;
+        --line: rgba(241, 236, 227, 0.18);
+        --soft: #1e1c20;
+        --pill: #f1ece3;
+        --pill-ink: #131214;
+      }
+      html,
+      body {
+        background: var(--bg);
+        color: var(--fg);
+      }
+      ::selection {
+        background: var(--fg);
+        color: var(--bg);
+      }
+
+      /* View transitions ---------------------------------------------------------------------- */
+      ::view-transition-group(*) {
+        animation-duration: var(--vt-dur);
+        animation-timing-function: var(--vt-ease);
+      }
+      /* The page itself does not crossfade: the new theme is uncovered by a circle (see main.js). */
+      html[data-vt]::view-transition-old(root),
+      html[data-vt]::view-transition-new(root) {
+        animation: none;
+        mix-blend-mode: normal;
+      }
+      /* The picture moves and re-crops instead of stretching. */
+      ::view-transition-old(work-image),
+      ::view-transition-new(work-image) {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        overflow: clip;
+        animation: none;
+        mix-blend-mode: normal;
+      }
+      ::view-transition-old(work-title),
+      ::view-transition-new(work-title),
+      ::view-transition-old(switch-thumb),
+      ::view-transition-new(switch-thumb) {
+        animation-duration: 380ms;
+      }
+
+      /* Masthead ------------------------------------------------------------------------------ */
+      .top {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 20px 5vw;
+        background: var(--bg);
+      }
+      .mark {
+        font: 600 19px / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.02em;
+        text-decoration: none;
+      }
+      .mark span {
+        font-weight: 400;
+        color: var(--muted);
+      }
+      .top__nav {
+        display: flex;
+        gap: 2.2rem;
+      }
+      .top__nav a {
+        font: 500 13px / 1 var(--sans);
+        letter-spacing: 0.04em;
+        text-decoration: none;
+        color: var(--muted);
+        transition: color 0.3s ease;
+      }
+      .top__nav a:hover {
+        color: var(--fg);
+      }
+      .switch {
+        position: relative;
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        padding: 4px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        isolation: isolate;
+      }
+      .switch__thumb {
+        position: absolute;
+        z-index: -1;
+        top: 4px;
+        bottom: 4px;
+        left: 4px;
+        width: calc((100% - 8px) / 2);
+        border-radius: 999px;
+        background: var(--pill);
+        view-transition-name: switch-thumb;
+      }
+      html[data-layout='grid'] .switch__thumb {
+        left: calc(4px + (100% - 8px) / 2);
+      }
+      .switch__opt {
+        height: 38px;
+        padding: 0 20px;
+        border-radius: 999px;
+        font: 500 13px / 1 var(--sans);
+        color: var(--muted);
+        transition: color 0.25s ease;
+      }
+      .switch__opt.is-on {
+        color: var(--pill-ink);
+      }
+
+      /* The work, in two layouts ------------------------------------------------------------- */
+      .work {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 28px 3vw;
+        align-content: start;
+        padding: 12px 5vw 5vh;
+      }
+      .work__figure {
+        grid-column: 1 / span 5;
+        position: relative;
+        aspect-ratio: 4 / 5;
+        margin: 0;
+        overflow: hidden;
+        border-radius: 4px;
+        background: var(--soft);
+        view-transition-name: work-image;
+      }
+      .work__figure img,
+      .cell img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .work__chip {
+        position: absolute;
+        top: 14px;
+        left: 14px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: var(--bg);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.08em;
+      }
+      .work__body {
+        grid-column: 6 / span 7;
+        align-self: center;
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 14px 3vw;
+        align-content: center;
+      }
+      .work__kicker {
+        grid-column: 1 / -1;
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .work__title {
+        grid-column: 1 / -1;
+        margin: 0 0 8px;
+        font: 300 clamp(2.6rem, 5vw, 5rem) / 0.98 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.04em;
+        view-transition-name: work-title;
+      }
+      .work__title em {
+        font: italic 400 0.96em / 0.98 var(--serif);
+        letter-spacing: -0.03em;
+      }
+      .work__lede {
+        grid-column: 1;
+        max-width: 40ch;
+        margin: 0;
+        font: 400 1.05rem / 1.6 var(--sans);
+        color: var(--fg);
+      }
+      .work__cta {
+        grid-column: 1;
+        margin: 6px 0 0;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        height: 48px;
+        padding: 0 22px;
+        border-radius: 999px;
+        background: var(--pill);
+        color: var(--pill-ink);
+        font: 500 13px / 1 var(--sans);
+        text-decoration: none;
+      }
+      .btn i {
+        display: block;
+        width: 16px;
+        height: 10px;
+      }
+      .work__side {
+        grid-column: 2;
+        grid-row: 3 / span 2;
+        align-self: start;
+      }
+      .work__meta {
+        margin: 0;
+      }
+      .work__meta div {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 10px 0;
+        border-top: 1px solid var(--line);
+        font: 400 13px / 1.4 var(--sans);
+      }
+      .work__meta dt {
+        color: var(--muted);
+      }
+      .work__meta dd {
+        margin: 0;
+        font-weight: 500;
+      }
+      .work__others {
+        display: grid;
+        gap: 10px;
+        margin: 14px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .work__others li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font: 400 13px / 1.3 var(--sans);
+      }
+      .work__others img {
+        width: 40px;
+        height: 50px;
+        border-radius: 3px;
+        object-fit: cover;
+      }
+      .cell {
+        display: none;
+      }
+      /* Grid: the picture joins the row of works and the title moves above them. */
+      html[data-layout='grid'] .work {
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: auto auto;
+      }
+      html[data-layout='grid'] .work__body {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        grid-template-columns: 1fr 1fr;
+        margin-bottom: 6px;
+        align-items: end;
+      }
+      html[data-layout='grid'] .work__kicker,
+      html[data-layout='grid'] .work__title {
+        grid-column: 1;
+      }
+      html[data-layout='grid'] .work__lede {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        align-self: end;
+      }
+      html[data-layout='grid'] .work__cta,
+      html[data-layout='grid'] .work__side {
+        display: none;
+      }
+      html[data-layout='grid'] .work__figure {
+        grid-column: 1;
+        grid-row: 2;
+      }
+      html[data-layout='grid'] .cell {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        grid-row: 2;
+        margin: 0;
+      }
+      html[data-layout='grid'] .cell img {
+        aspect-ratio: 4 / 5;
+        border-radius: 4px;
+        background: var(--soft);
+      }
+      .cell figcaption {
+        font: 400 13px / 1.3 var(--sans);
+        color: var(--muted);
+      }
+
+      @media (max-width: 860px) {
+        .top__nav {
+          display: none;
+        }
+        .work {
+          grid-template-columns: 1fr;
+        }
+        .work__figure,
+        .work__body {
+          grid-column: 1;
+          grid-row: auto;
+        }
+        .work__body,
+        html[data-layout='grid'] .work__body {
+          grid-template-columns: 1fr;
+        }
+        .work__side,
+        .work__lede,
+        .work__cta,
+        .work__kicker,
+        .work__title {
+          grid-column: 1;
+          grid-row: auto;
+        }
+        html[data-layout='grid'] .work {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <a class="mark" href="#">Hafen<span> Editions</span></a>
+      <nav class="top__nav" aria-label="Primary">
+        <a href="#">Works</a>
+        <a href="#">Artists</a>
+        <a href="#">Fairs</a>
+      </nav>
+      <div class="switch" role="group" aria-label="Layout">
+        <span class="switch__thumb" aria-hidden="true"></span>
+        <button class="switch__opt is-on" type="button" data-layout-opt="spread" aria-pressed="true">Spread</button>
+        <button class="switch__opt" type="button" data-layout-opt="grid" aria-pressed="false">Grid</button>
+      </div>
+    </header>
+
+    <main class="work">
+      <figure class="work__figure">
+        <img src="/assets/abstract-02.jpg" alt="Arc Study: black, rust and orange arcs sweeping across cream paper" />
+        <figcaption class="work__chip">№ 04 · New edition</figcaption>
+      </figure>
+
+      <div class="work__body">
+        <p class="work__kicker">Featured this week</p>
+        <h1 class="work__title">Arc <em>Study</em></h1>
+        <p class="work__lede">
+          A screen print in nine passes, each arc pulled by hand on 300 gsm cotton. Small
+          shifts between passes are left in, so no two sheets match.
+        </p>
+        <p class="work__cta"><a class="btn" href="#">Enquire <i aria-hidden="true"><svg viewBox="0 0 16 10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M0 5h14M10 1l4 4-4 4" /></svg></i></a></p>
+        <div class="work__side">
+          <dl class="work__meta">
+            <div><dt>Artist</dt><dd>Mara Ilves</dd></div>
+            <div><dt>Year</dt><dd>2026</dd></div>
+            <div><dt>Edition</dt><dd>40 + 6 AP</dd></div>
+            <div><dt>Sheet</dt><dd>70 × 100 cm</dd></div>
+          </dl>
+          <ul class="work__others" aria-label="Also in the edition">
+            <li><img src="/assets/abstract-07.jpg" alt="" /><span>Overlap · 2025</span></li>
+            <li><img src="/assets/abstract-08.jpg" alt="" /><span>Mosaic Grid · 2024</span></li>
+            <li><img src="/assets/abstract-05.jpg" alt="" /><span>Dune · 2024</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <figure class="cell">
+        <img src="/assets/abstract-07.jpg" alt="Overlap: translucent circles in green, navy and orange" />
+        <figcaption>Overlap · 2025</figcaption>
+      </figure>
+      <figure class="cell">
+        <img src="/assets/abstract-08.jpg" alt="Mosaic Grid: bright tilted squares on black" />
+        <figcaption>Mosaic Grid · 2024</figcaption>
+      </figure>
+      <figure class="cell">
+        <img src="/assets/abstract-05.jpg" alt="Dune: layered hills in peach, rust and umber" />
+        <figcaption>Dune · 2024</figcaption>
+      </figure>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

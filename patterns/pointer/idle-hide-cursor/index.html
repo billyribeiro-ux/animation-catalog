@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Idle Hide Cursor</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #08090c;
+        color: #f4f1ea;
+      }
+      .cinema {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: #08090c;
+      }
+      .cinema.is-idle {
+        cursor: none;
+      }
+      .frame-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      .frame-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform-origin: 50% 50%;
+        will-change: transform;
+        filter: contrast(1.06) saturate(0.96);
+      }
+      .letterbox-top,
+      .letterbox-bottom {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 7.5vh;
+        background: #050608;
+        z-index: 2;
+        pointer-events: none;
+      }
+      .letterbox-top {
+        top: 0;
+      }
+      .letterbox-bottom {
+        bottom: 0;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(5, 6, 8, 0.72) 0%, transparent 28%, transparent 68%, rgba(5, 6, 8, 0.88) 100%);
+        will-change: opacity;
+      }
+      .chrome {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 9.5vh 5vw 10vh;
+        pointer-events: none;
+        will-change: opacity, transform;
+      }
+      .top-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .film-title {
+        display: flex;
+        align-items: baseline;
+        gap: 1.2rem;
+      }
+      .film-title h1 {
+        margin: 0;
+        font: 400 clamp(1.3rem, 2.2vw, 1.9rem) / 1 var(--wide);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .film-title span {
+        font: italic 400 0.95rem / 1 var(--serif);
+        color: #c2bfb6;
+      }
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.48rem 0.95rem;
+        border-radius: 999px;
+        border: 1px solid rgba(244, 241, 234, 0.22);
+        background: rgba(8, 9, 12, 0.7);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #6ee7b7;
+        box-shadow: 0 0 10px rgba(110, 231, 183, 0.7);
+      }
+      .controls-bar {
+        display: flex;
+        flex-direction: column;
+        gap: 1.1rem;
+      }
+      .timeline-row {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #c8c5bc;
+      }
+      .scrubber {
+        position: relative;
+        flex: 1;
+        height: 3px;
+        border-radius: 2px;
+        background: rgba(244, 241, 234, 0.22);
+      }
+      .scrubber-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0.32);
+        background: #f4f1ea;
+        border-radius: 2px;
+      }
+      .transport {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #a9a69d;
+      }
+      .transport-left {
+        display: flex;
+        align-items: center;
+        gap: 1.6rem;
+      }
+      .play-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        color: #f4f1ea;
+      }
+      .play-badge::before {
+        content: 'II';
+        display: inline-grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 1px solid rgba(244, 241, 234, 0.45);
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0;
+      }
+      .cursor-reticle {
+        position: fixed;
+        left: 0;
+        top: 0;
+        z-index: 6;
+        pointer-events: none;
+        will-change: transform, opacity;
+      }
+      .cursor-svg {
+        display: block;
+        width: 68px;
+        height: 68px;
+        margin: -34px 0 0 -34px;
+      }
+      .cursor-label {
+        position: absolute;
+        left: 44px;
+        top: -11px;
+        padding: 0.26rem 0.52rem;
+        border-radius: 4px;
+        background: rgba(8, 9, 12, 0.82);
+        border: 1px solid rgba(244, 241, 234, 0.22);
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #f4f1ea;
+        white-space: nowrap;
+      }
+      .subtitle {
+        position: absolute;
+        left: 50%;
+        bottom: 15.5vh;
+        transform: translateX(-50%);
+        z-index: 3;
+        font: 400 clamp(1.05rem, 1.65vw, 1.35rem) / 1.35 var(--serif);
+        color: rgba(244, 241, 234, 0.94);
+        text-shadow: 0 2px 18px rgba(0, 0, 0, 0.95);
+        letter-spacing: 0.01em;
+        text-align: center;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="cinema" data-cinema>
+      <div class="frame-wrap">
+        <img src="/assets/abstract-05.jpg" alt="Widescreen cinema dunes still" data-film />
+      </div>
+      <div class="letterbox-top" aria-hidden="true"></div>
+      <div class="letterbox-bottom" aria-hidden="true"></div>
+      <div class="scrim" data-scrim aria-hidden="true"></div>
+
+      <p class="subtitle" data-subtitle>“When the frame settles, everything unnecessary steps aside.”</p>
+
+      <div class="chrome" data-chrome>
+        <div class="top-row">
+          <div class="film-title">
+            <h1>Solstice Reel</h1>
+            <span>Chapter IV — Stillness</span>
+          </div>
+          <div class="status-pill">
+            <span class="status-dot" data-dot></span>
+            <span data-status>POINTER ACTIVE · 1.2s</span>
+          </div>
+        </div>
+
+        <div class="controls-bar">
+          <div class="timeline-row">
+            <span data-timecode>01:14</span>
+            <div class="scrubber"><div class="scrubber-fill" data-progress></div></div>
+            <span>03:48</span>
+          </div>
+          <div class="transport">
+            <div class="transport-left">
+              <span class="play-badge">Playing · 24 fps</span>
+              <span>2.39:1 Anamorphic</span>
+            </div>
+            <span>Move pointer to wake chrome</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="cursor-reticle" data-cursor aria-hidden="true">
+        <svg class="cursor-svg" viewBox="0 0 68 68">
+          <circle cx="34" cy="34" r="29" fill="rgba(8, 9, 12, 0.42)" />
+          <circle cx="34" cy="34" r="26" fill="none" stroke="rgba(244,241,234,0.3)" stroke-width="2" />
+          <circle
+            data-ring
+            cx="34"
+            cy="34"
+            r="26"
+            fill="none"
+            stroke="#f4f1ea"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            transform="rotate(-90 34 34)"
+          />
+          <circle cx="34" cy="34" r="4" fill="#6ee7b7" />
+        </svg>
+        <div class="cursor-label" data-cursor-label>HIDE IN 1.3s</div>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

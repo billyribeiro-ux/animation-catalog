@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Leave-Intent Popup</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #f6f2ea;
+        color: #162019;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr;
+        user-select: none;
+        overflow: hidden;
+      }
+      .edge-glow {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 6px;
+        z-index: 5;
+        pointer-events: none;
+        background: linear-gradient(90deg, transparent 5%, #c44926 50%, transparent 95%);
+        opacity: 0;
+        transform-origin: 50% 0;
+        transform: scaleY(0.4);
+      }
+      .edge-banner {
+        position: fixed;
+        top: 14px;
+        left: 50%;
+        transform: translate(-50%, -18px);
+        z-index: 6;
+        padding: 0.42rem 0.9rem;
+        border-radius: 999px;
+        background: #c44926;
+        color: #fdfbf7;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        opacity: 0;
+        pointer-events: none;
+        box-shadow: 0 8px 24px rgba(196, 73, 38, 0.28);
+      }
+      .masthead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.5rem 5vw;
+        border-bottom: 1px solid rgba(22, 32, 25, 0.14);
+      }
+      .pub-name {
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .sensor-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.42rem 0.85rem;
+        border-radius: 999px;
+        border: 1px solid rgba(22, 32, 25, 0.16);
+        background: #efeae0;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #465249;
+      }
+      .sensor-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #2f7d4c;
+      }
+      .article {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 5vw;
+        align-items: center;
+        padding: 3rem 5vw;
+      }
+      .kicker {
+        margin: 0 0 1.2rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #c44926;
+      }
+      .article h1 {
+        margin: 0 0 1.5rem;
+        font: 300 clamp(2.6rem, 5.2vw, 4.9rem) / 0.96 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+      }
+      .article h1 em {
+        font: italic 400 0.9em / 0.96 var(--serif);
+        color: #c44926;
+      }
+      .article p {
+        margin: 0 0 1.2rem;
+        max-width: 46ch;
+        font: 400 1.06rem / 1.72 var(--serif);
+        color: #364139;
+      }
+      .hint-note {
+        margin-top: 1.8rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(22, 32, 25, 0.14);
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #6b766e;
+      }
+      .cover-card {
+        position: relative;
+        aspect-ratio: 4 / 5;
+        max-height: 520px;
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow: 0 24px 60px rgba(22, 32, 25, 0.16);
+      }
+      .cover-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .cover-caption {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 1.2rem 1.4rem;
+        background: linear-gradient(to top, rgba(16, 22, 18, 0.85), transparent);
+        color: #f6f2ea;
+        font: 500 11px / 1.3 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: grid;
+        place-items: center;
+        padding: 2rem;
+        background: rgba(16, 22, 18, 0.62);
+        backdrop-filter: blur(6px);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .modal {
+        position: relative;
+        width: min(740px, 92vw);
+        display: grid;
+        grid-template-columns: 0.85fr 1.15fr;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #faf7f0;
+        color: #162019;
+        box-shadow: 0 36px 90px rgba(10, 14, 11, 0.45);
+        border: 1px solid rgba(22, 32, 25, 0.12);
+      }
+      .modal-art {
+        position: relative;
+        min-height: 320px;
+        background: #162019;
+      }
+      .modal-art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .modal-badge {
+        position: absolute;
+        top: 1rem;
+        left: 1rem;
+        padding: 0.32rem 0.65rem;
+        border-radius: 999px;
+        background: rgba(22, 32, 25, 0.84);
+        color: #f6f2ea;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .modal-body {
+        padding: 2.3rem 2.2rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .modal-kicker {
+        margin: 0 0 0.7rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #c44926;
+      }
+      .modal-body h2 {
+        margin: 0 0 0.9rem;
+        font: 400 clamp(1.7rem, 2.7vw, 2.3rem) / 1.05 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .modal-body p {
+        margin: 0 0 1.4rem;
+        font: 400 0.96rem / 1.6 var(--sans);
+        color: #465249;
+      }
+      .modal-form {
+        display: flex;
+        gap: 0.55rem;
+      }
+      .modal-form input {
+        flex: 1;
+        min-width: 0;
+        padding: 0.75rem 0.95rem;
+        border: 1px solid rgba(22, 32, 25, 0.22);
+        border-radius: 6px;
+        background: #ffffff;
+        color: #162019;
+        font: 400 0.92rem / 1 var(--sans);
+        user-select: text;
+      }
+      .modal-form button {
+        padding: 0.75rem 1.2rem;
+        border: 0;
+        border-radius: 6px;
+        background: #162019;
+        color: #faf7f0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .close-btn {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1px solid rgba(22, 32, 25, 0.16);
+        background: #faf7f0;
+        color: #162019;
+        font: 500 16px / 1 var(--sans);
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" data-stage>
+      <div class="edge-glow" data-edge-glow aria-hidden="true"></div>
+      <div class="edge-banner" data-edge-banner aria-hidden="true">Heading Toward Top Edge ↑</div>
+
+      <header class="masthead">
+        <div class="pub-name">Monograph Journal · No. 14</div>
+        <div class="sensor-pill">
+          <span class="sensor-dot" data-dot></span>
+          <span data-sensor>TOP EDGE SENSOR ARMED</span>
+        </div>
+      </header>
+
+      <main class="article">
+        <div>
+          <p class="kicker">Essays on Printed Matter</p>
+          <h1>Margins that <em>hold</em> the room</h1>
+          <p>
+            Good books announce their pace on the first spread. Before a reader finishes the
+            opening paragraph, the proportion of ink to paper has already set the temperature of
+            the room.
+          </p>
+          <p>
+            When a visitor drifts toward the top edge of the browser to leave, a quiet dispatch
+            surfaces once—offering the seasonal print index without interrupting the essay itself.
+          </p>
+          <div class="hint-note">Move pointer upward toward the top edge to trigger exit intent</div>
+        </div>
+
+        <figure class="cover-card">
+          <img src="/assets/abstract-04.jpg" alt="Print monograph dot grid plate" />
+          <figcaption class="cover-caption">Autumn Print Edition · Limited 1,200 Copies</figcaption>
+        </figure>
+      </main>
+    </div>
+
+    <div class="backdrop" data-backdrop role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal" data-modal>
+        <button class="close-btn" type="button" data-close aria-label="Close popup">×</button>
+        <div class="modal-art">
+          <img src="/assets/abstract-02.jpg" alt="Seasonal print edition specimen" />
+          <span class="modal-badge">Before You Go</span>
+        </div>
+        <div class="modal-body">
+          <p class="modal-kicker">Exit-Intent Dispatch</p>
+          <h2 id="modal-title">Take Issue 14 as a bound specimen</h2>
+          <p>
+            Receive the quarterly print index and three archival essays in typography, architecture,
+            and editorial craft—sent once a season.
+          </p>
+          <form class="modal-form" data-form>
+            <input type="email" placeholder="reader@studio.org" aria-label="Email address" />
+            <button type="submit">Send Issue</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

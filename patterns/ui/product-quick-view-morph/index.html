@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Product Quick View Morph</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f6f5f0;
+        color: #161513;
+      }
+      .shop {
+        min-height: 100vh;
+        max-width: 1260px;
+        margin: 0 auto;
+        padding: 1.6rem 4vw 2.4rem;
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 1.2rem;
+        border-bottom: 1px solid rgba(22, 21, 19, 0.1);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .bar-brand {
+        font: 600 14px / 1 var(--wide);
+        letter-spacing: 0.16em;
+      }
+      .intro {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        margin: 1.6rem 0 1.5rem;
+      }
+      .intro h1 {
+        margin: 0;
+        font: 400 clamp(1.9rem, 3.2vw, 2.8rem) / 1.04 var(--serif);
+        letter-spacing: -0.025em;
+      }
+      .intro p {
+        margin: 0;
+        font: 400 0.92rem / 1.5 var(--sans);
+        color: #66615a;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.35rem;
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        border-radius: 14px;
+        background: #ffffff;
+        border: 1px solid rgba(22, 21, 19, 0.08);
+        padding: 0.75rem;
+        box-shadow: 0 8px 24px rgba(22, 21, 19, 0.04);
+      }
+      .card-slot {
+        position: relative;
+        aspect-ratio: 4 / 4.2;
+        border-radius: 10px;
+        background: #eae7df;
+        overflow: hidden;
+      }
+      .card-media {
+        width: 100%;
+        height: 100%;
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .card-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .card-info {
+        padding: 0.85rem 0.25rem 0.35rem;
+      }
+      .card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.5rem;
+      }
+      .card h2 {
+        margin: 0;
+        font: 500 0.98rem / 1.25 var(--sans);
+      }
+      .card-price {
+        font: 600 0.92rem / 1 var(--sans);
+      }
+      .card-sub {
+        margin: 0.3rem 0 0.85rem;
+        font: 400 0.82rem / 1.35 var(--sans);
+        color: #726d65;
+      }
+      .qv-btn {
+        width: 100%;
+        padding: 0.62rem 0.8rem;
+        border: 1px solid rgba(22, 21, 19, 0.18);
+        border-radius: 8px;
+        background: #f6f5f0;
+        color: #161513;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .qv-btn:hover {
+        background: #161513;
+        color: #f6f5f0;
+      }
+
+      /* Quick-view overlay */
+      .qv-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        background: rgba(18, 17, 15, 0.54);
+        backdrop-filter: blur(6px);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .qv-backdrop.is-open {
+        pointer-events: auto;
+      }
+      .qv-stage {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        pointer-events: none;
+      }
+      .qv-flight {
+        position: fixed;
+        inset: 0;
+        z-index: 35;
+        pointer-events: none;
+      }
+      .qv-modal {
+        position: relative;
+        width: min(880px, 92vw);
+        height: min(500px, 82vh);
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        border-radius: 20px;
+        background: #ffffff;
+        box-shadow: 0 36px 90px rgba(16, 15, 13, 0.28);
+        overflow: hidden;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .qv-modal.is-open {
+        pointer-events: auto;
+      }
+      .qv-media-slot {
+        position: relative;
+        height: 100%;
+        background: #e9e6de;
+        overflow: hidden;
+      }
+      .qv-media-slot .card-media {
+        border-radius: 0;
+      }
+      .qv-body {
+        padding: 2.1rem 2.2rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .qv-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+      }
+      .qv-kicker {
+        margin: 0 0 0.5rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8b7e6d;
+      }
+      .qv-title {
+        margin: 0;
+        font: 400 2rem / 1.08 var(--serif);
+        letter-spacing: -0.025em;
+      }
+      .qv-close {
+        width: 34px;
+        height: 34px;
+        border: 1px solid rgba(22, 21, 19, 0.16);
+        border-radius: 50%;
+        background: transparent;
+        color: #161513;
+        font: 500 16px / 1 var(--sans);
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      .qv-price {
+        margin: 0.85rem 0 0;
+        font: 600 1.25rem / 1 var(--sans);
+      }
+      .qv-desc {
+        margin: 1rem 0 1.2rem;
+        font: 400 0.94rem / 1.6 var(--sans);
+        color: #4f4b44;
+      }
+      .qv-sizes {
+        display: flex;
+        gap: 0.55rem;
+        margin-bottom: 1.4rem;
+      }
+      .qv-size {
+        padding: 0.52rem 0.9rem;
+        border: 1px solid rgba(22, 21, 19, 0.18);
+        border-radius: 8px;
+        background: #faf9f6;
+        font: 500 12px / 1 var(--sans);
+      }
+      .qv-size.is-picked {
+        background: #161513;
+        border-color: #161513;
+        color: #ffffff;
+      }
+      .qv-cta {
+        width: 100%;
+        padding: 0.95rem 1.2rem;
+        border: none;
+        border-radius: 10px;
+        background: #c85028;
+        color: #ffffff;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shop">
+      <header class="bar">
+        <span class="bar-brand">Norden Optical</span>
+        <span>Optical · Sun · Atelier</span>
+        <span>Bag (0)</span>
+      </header>
+
+      <div class="intro">
+        <h1>Spring Frame Collection</h1>
+        <p>Hand-finished Mazzucchelli acetate · Polarized CR-39 lenses</p>
+      </div>
+
+      <section class="grid">
+        <article class="card" data-product="0">
+          <div class="card-slot" data-slot>
+            <div class="card-media" data-media>
+              <img src="/assets/abstract-04.jpg" alt="Alvar 01 Frame" />
+            </div>
+          </div>
+          <div class="card-info">
+            <div class="card-top">
+              <h2>Alvar 01</h2>
+              <span class="card-price">$245</span>
+            </div>
+            <p class="card-sub">Smoked Quartz · 47 mm</p>
+            <button type="button" class="qv-btn" data-qv-open>Quick View</button>
+          </div>
+        </article>
+
+        <article class="card" data-product="1">
+          <div class="card-slot" data-slot>
+            <div class="card-media" data-media>
+              <img src="/assets/abstract-02.jpg" alt="Soren 04 Frame" />
+            </div>
+          </div>
+          <div class="card-info">
+            <div class="card-top">
+              <h2>Soren 04</h2>
+              <span class="card-price">$275</span>
+            </div>
+            <p class="card-sub">Cobalt Tortoise · 49 mm</p>
+            <button type="button" class="qv-btn" data-qv-open data-quick-view-target>Quick View</button>
+          </div>
+        </article>
+
+        <article class="card" data-product="2">
+          <div class="card-slot" data-slot>
+            <div class="card-media" data-media>
+              <img src="/assets/abstract-05.jpg" alt="Linnea 02 Frame" />
+            </div>
+          </div>
+          <div class="card-info">
+            <div class="card-top">
+              <h2>Linnea 02</h2>
+              <span class="card-price">$260</span>
+            </div>
+            <p class="card-sub">Warm Amber · 46 mm</p>
+            <button type="button" class="qv-btn" data-qv-open>Quick View</button>
+          </div>
+        </article>
+
+        <article class="card" data-product="3">
+          <div class="card-slot" data-slot>
+            <div class="card-media" data-media>
+              <img src="/assets/abstract-08.jpg" alt="Mika 09 Frame" />
+            </div>
+          </div>
+          <div class="card-info">
+            <div class="card-top">
+              <h2>Mika 09</h2>
+              <span class="card-price">$290</span>
+            </div>
+            <p class="card-sub">Obsidian Slate · 50 mm</p>
+            <button type="button" class="qv-btn" data-qv-open>Quick View</button>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <div class="qv-backdrop" data-backdrop aria-hidden="true"></div>
+    <div class="qv-flight" data-flight aria-hidden="true"></div>
+    <div class="qv-stage">
+      <div class="qv-modal" data-modal role="dialog" aria-modal="true" aria-labelledby="qv-title">
+        <div class="qv-media-slot" data-modal-slot></div>
+        <div class="qv-body">
+          <div>
+            <div class="qv-head" data-detail>
+              <div>
+                <p class="qv-kicker" data-qv-kicker>Norden Optical · Edition</p>
+                <h2 class="qv-title" id="qv-title" data-qv-title>Soren 04</h2>
+              </div>
+              <button type="button" class="qv-close" data-qv-close aria-label="Close">×</button>
+            </div>
+            <p class="qv-price" data-detail data-qv-price>$275</p>
+            <p class="qv-desc" data-detail data-qv-desc>
+              Sculpted keyhole bridge with five-barrel stainless hinges and anti-reflective mineral tint.
+            </p>
+            <div class="qv-sizes" data-detail>
+              <span class="qv-size">47 mm</span>
+              <span class="qv-size is-picked">49 mm</span>
+              <span class="qv-size">51 mm</span>
+            </div>
+          </div>
+          <button type="button" class="qv-cta" data-detail>Add to Bag</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Table Expand Row Detail</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0c100f;
+        color: #eff2ee;
+      }
+      .shell {
+        max-width: 1060px;
+        margin: 0 auto;
+        padding: 38px 32px 48px;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 20px;
+        margin-bottom: 22px;
+      }
+      .eyebrow {
+        margin: 0 0 7px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7c8e86;
+      }
+      h1 {
+        margin: 0;
+        font: 400 28px / 1.08 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      h1 em {
+        font: italic 400 1em / 1.08 var(--serif);
+        color: #52d699;
+      }
+      .fleet-meta {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8fa199;
+        padding: 8px 13px;
+        border-radius: 999px;
+        border: 1px solid rgba(212, 232, 222, 0.12);
+        background: #131a18;
+      }
+      .table-card {
+        background: #131917;
+        border: 1px solid rgba(212, 232, 222, 0.11);
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 28px 68px -32px rgba(0, 0, 0, 0.78);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      thead th {
+        padding: 13px 16px;
+        text-align: left;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #798c84;
+        background: #101513;
+        border-bottom: 1px solid rgba(212, 232, 222, 0.09);
+      }
+      thead th:first-child {
+        width: 52px;
+        padding-left: 20px;
+      }
+      thead th:last-child {
+        text-align: right;
+        padding-right: 22px;
+      }
+      .data-row {
+        cursor: pointer;
+        border-bottom: 1px solid rgba(212, 232, 222, 0.07);
+        transition: background-color 0.25s ease;
+      }
+      .data-row:hover {
+        background: rgba(82, 214, 153, 0.045);
+      }
+      .data-row.is-open {
+        background: rgba(82, 214, 153, 0.085);
+        border-bottom-color: rgba(82, 214, 153, 0.22);
+      }
+      .data-row td {
+        padding: 15px 16px;
+        font: 400 13.5px / 1.25 var(--sans);
+        color: #cdd8d3;
+        vertical-align: middle;
+      }
+      .data-row td:first-child {
+        padding-left: 20px;
+      }
+      .data-row td:last-child {
+        text-align: right;
+        padding-right: 22px;
+      }
+      .toggle-btn {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        border: 1px solid rgba(212, 232, 222, 0.14);
+        background: #0f1412;
+        color: #8fa39a;
+        display: grid;
+        place-items: center;
+      }
+      .data-row.is-open .toggle-btn {
+        border-color: rgba(82, 214, 153, 0.45);
+        background: rgba(82, 214, 153, 0.16);
+        color: #52d699;
+      }
+      .ship-id {
+        font: 600 12.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f0f4f1;
+      }
+      .route {
+        font-weight: 500;
+        color: #eef2ef;
+      }
+      .route span {
+        color: #6b7d75;
+        margin: 0 6px;
+      }
+      .mono {
+        font: 500 12.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        font: 600 11px / 1 var(--sans);
+      }
+      .pill::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .pill.transit {
+        background: rgba(82, 214, 153, 0.14);
+        color: #52d699;
+      }
+      .pill.customs {
+        background: rgba(235, 178, 66, 0.15);
+        color: #ebb242;
+      }
+      .pill.staged {
+        background: rgba(148, 172, 163, 0.14);
+        color: #a9bcb4;
+      }
+      .detail-row td {
+        padding: 0;
+        border-bottom: 1px solid rgba(212, 232, 222, 0.07);
+        background: #0e1312;
+      }
+      .detail-row.is-collapsed td {
+        border-bottom-width: 0;
+      }
+      .detail-clip {
+        height: 0;
+        overflow: hidden;
+      }
+      .detail-inner {
+        padding: 20px 24px 22px 54px;
+        display: grid;
+        grid-template-columns: 1.45fr 1fr 0.9fr;
+        gap: 20px;
+        border-left: 3px solid #52d699;
+      }
+      .detail-card {
+        padding: 14px 16px;
+        border-radius: 10px;
+        background: #141b19;
+        border: 1px solid rgba(212, 232, 222, 0.08);
+      }
+      .detail-label {
+        margin: 0 0 12px;
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7c9087;
+      }
+      .stepper {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        padding-top: 18px;
+      }
+      .step-track {
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        top: 6px;
+        height: 3px;
+        border-radius: 999px;
+        background: rgba(212, 232, 222, 0.12);
+        overflow: hidden;
+      }
+      .step-fill {
+        height: 100%;
+        width: 100%;
+        background: #52d699;
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+      .step {
+        font: 500 11.5px / 1.3 var(--sans);
+        color: #7d8f87;
+      }
+      .step.done {
+        color: #e6efe9;
+      }
+      .step small {
+        display: block;
+        margin-top: 3px;
+        font: 500 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #52d699;
+      }
+      .kv {
+        display: flex;
+        justify-content: space-between;
+        padding: 6px 0;
+        border-bottom: 1px solid rgba(212, 232, 222, 0.06);
+        font: 400 12.5px / 1.2 var(--sans);
+        color: #9ab0a6;
+      }
+      .kv:last-child {
+        border-bottom: 0;
+        padding-bottom: 0;
+      }
+      .kv strong {
+        font: 500 12.5px / 1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #eef3f0;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="head">
+        <div>
+          <p class="eyebrow">Kestrel Freight · Corridor Operations</p>
+          <h1>Active <em>Shipments</em></h1>
+        </div>
+        <span class="fleet-meta">5 Containers · Cold-Chain Monitored</span>
+      </header>
+
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              <th>Shipment</th>
+              <th>Route</th>
+              <th>Carrier</th>
+              <th>Weight</th>
+              <th>Status</th>
+              <th>ETA</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="data-row" data-row-head data-pair="0" tabindex="0" aria-expanded="false">
+              <td>
+                <button class="toggle-btn" type="button" aria-label="Toggle shipment KST-4918">
+                  <svg class="chev" data-chev width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <path d="M4.25 2.5L7.75 6L4.25 9.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+              </td>
+              <td class="ship-id">KST-4918</td>
+              <td class="route">Hamburg<span>&rarr;</span>Newark</td>
+              <td>Maersk North</td>
+              <td class="mono">18,420 kg</td>
+              <td><span class="pill transit">In Transit</span></td>
+              <td class="mono">Dec 06</td>
+            </tr>
+            <tr class="detail-row is-collapsed" data-detail-row="0">
+              <td colspan="7">
+                <div class="detail-clip" data-clip>
+                  <div class="detail-inner">
+                    <div class="detail-card" data-col-item>
+                      <p class="detail-label">Corridor Progress</p>
+                      <div class="stepper">
+                        <div class="step-track"><div class="step-fill" data-fill data-progress="0.68"></div></div>
+                        <div class="step done">Packed<small>Nov 26</small></div>
+                        <div class="step done">Loaded<small>Nov 28</small></div>
+                        <div class="step done">Atlantic<small>Live</small></div>
+                        <div class="step">Dock<small>Dec 06</small></div>
+                      </div>
+                    </div>
+                    <div class="detail-card" data-col-item>
+                      <p class="detail-label">Cargo Manifest</p>
+                      <div class="kv"><span>Optical Lenses</span><strong>14 pallets</strong></div>
+                      <div class="kv"><span>Calibration Rigs</span><strong>6 crates</strong></div>
+                      <div class="kv"><span>HS Classification</span><strong>9002.11</strong></div>
+                    </div>
+                    <div class="detail-card" data-col-item>
+                      <p class="detail-label">Telemetry</p>
+                      <div class="kv"><span>Cabin Temp</span><strong>18.4 °C</strong></div>
+                      <div class="kv"><span>Seal Status</span><strong>Intact</strong></div>
+                      <div class="kv"><span>Humidity</span><strong>41%</strong></div>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+
+            <tr class="data-row" data-row-head data-pair="1" data-table-expand-target tabindex="0" aria-expanded="false">
+              <td>
+                <button class="toggle-btn" type="button" aria-label="Toggle shipment KST-4924">
+                  <svg class="chev" data-chev width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <path d="M4.25 2.5L7.75 6L4.25 9.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+              </td>
+              <td class="ship-id">KST-4924</td>
+              <td class="route">Rotterdam<span>&rarr;</span>Montreal</td>
+              <td>Hapag Polar</td>
+              <td class="mono">22,190 kg</td>
+              <td><span class="pill customs">Port Hold</span></td>
+              <td class="mono">Dec 04</td>
+            </tr>
+            <tr class="detail-row is-collapsed" data-detail-row="1">
+              <td colspan="7">
+                <div class="detail-clip" data-clip>
+                  <div class="detail-inner">
+                    <div class="detail-card" data-col-item>
+                      <p class="detail-label">Corridor Progress</p>
+                      <div class="stepper">
+                        <div class="step-track"><div class="step-fill" data-fill data-progress="0.78"></div></div>
+                        <div class="step done">Dispatched<small>Nov 22</small></div>
+                        <div class="step done">Departed<small>Nov 24</small></div>
+                        <div class="step done">Customs<small>Cleared</small></div>
+                        <div class="step">Release<small>Dec 04</small></div>
+                      </div>
+                    </div>
+                    <div class="detail-card" data-col-item>
+                      <p class="detail-label">Cargo Manifest</p>
+                      <div class="kv"><span>Cold Reagents</span><strong>18 drums</strong></div>
+                      <div class="kv"><span>Sensor Modules</span><strong>420 units</strong></div>
+                      <div class="kv"><span>Manifest Ref</span><strong>RTM-882</strong></div>
+                    </div>
+                    <div class="detail-card" data-col-item>
+                      <p class="detail-label">Telemetry</p>
+                      <div class="kv"><span>Cabin Temp</span><strong>4.2 °C</strong></div>
+                      <div class="kv"><span>Seal Status</span><strong>SL-88412</strong></div>
+                      <div class="kv"><span>Humidity</span><strong>48%</strong></div>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+
+            <tr class="data-row" data-row-head data-pair="2" tabindex="0" aria-expanded="false">
+              <td>
+                <button class="toggle-btn" type="button" aria-label="Toggle shipment KST-4931">
+                  <svg class="chev" data-chev width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <path d="M4.25 2.5L7.75 6L4.25 9.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+              </td>
+              <td class="ship-id">KST-4931</td>
+              <td class="route">Busan<span>&rarr;</span>Seattle</td>
+              <td>ONE Pacific</td>
+              <td class="mono">14,880 kg</td>
+              <td><span class="pill transit">In Transit</span></td>
+              <td class="mono">Dec 09</td>
+            </tr>
+            <tr class="detail-row is-collapsed" data-detail-row="2">
+              <td colspan="7">
+                <div class="detail-clip" data-clip>
+                  <div class="detail-inner">
+                    <div class="detail-card" data-col-item>
+                      <p class="detail-label">Corridor Progress</p>
+                      <div class="stepper">
+                        <div class="step-track"><div class="step-fill" data-fill data-progress="0.52"></div></div>
+                        <div class="step done">Loaded<small>Nov 27</small></div>
+                        <div class="step done">Pacific<small>Live</small></div>
+                        <div class="step">Berth<small>Dec 08</small></div>
+                        <div class="step">Depot<small>Dec 09</small></div>
+                      </div>
+                    </div>
+                    <div class="detail-card" data-col-item>
+                      <p class="detail-label">Cargo Manifest</p>
+                      <div class="kv"><span>Battery Cells</span><strong>24 packs</strong></div>
+                      <div class="kv"><span>Thermal Plates</span><strong>9 pallets</strong></div>
+                      <div class="kv"><span>Manifest Ref</span><strong>PUS-419</strong></div>
+                    </div>
+                    <div class="detail-card" data-col-item>
+                      <p class="detail-label">Telemetry</p>
+                      <div class="kv"><span>Cabin Temp</span><strong>15.0 °C</strong></div>
+                      <div class="kv"><span>Seal Status</span><strong>SL-91004</strong></div>
+                      <div class="kv"><span>Humidity</span><strong>38%</strong></div>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+
+            <tr class="data-row" data-row-head data-pair="3" tabindex="0" aria-expanded="false">
+              <td>
+                <button class="toggle-btn" type="button" aria-label="Toggle shipment KST-4940">
+                  <svg class="chev" data-chev width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <path d="M4.25 2.5L7.75 6L4.25 9.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+              </td>
+              <td class="ship-id">KST-4940</td>
+              <td class="route">Antwerp<span>&rarr;</span>Savannah</td>
+              <td>MSC Atlantic</td>
+              <td class="mono">26,100 kg</td>
+              <td><span class="pill staged">Staged</span></td>
+              <td class="mono">Dec 12</td>
+            </tr>
+            <tr class="detail-row is-collapsed" data-detail-row="3">
+              <td colspan="7">
+                <div class="detail-clip" data-clip>
+                  <div class="detail-inner">
+                    <div class="detail-card" data-col-item>
+                      <p class="detail-label">Corridor Progress</p>
+                      <div class="stepper">
+                        <div class="step-track"><div class="step-fill" data-fill data-progress="0.28"></div></div>
+                        <div class="step done">Staged<small>Dec 01</small></div>
+                        <div class="step">Vessel<small>Dec 03</small></div>
+                        <div class="step">Transit<small>Dec 09</small></div>
+                        <div class="step">Arrival<small>Dec 12</small></div>
+                      </div>
+                    </div>
+                    <div class="detail-card" data-col-item>
+                      <p class="detail-label">Cargo Manifest</p>
+                      <div class="kv"><span>Alloy Extrusions</span><strong>32 bundles</strong></div>
+                      <div class="kv"><span>Mounting Kits</span><strong>11 crates</strong></div>
+                      <div class="kv"><span>Manifest Ref</span><strong>ANR-305</strong></div>
+                    </div>
+                    <div class="detail-card" data-col-item>
+                      <p class="detail-label">Telemetry</p>
+                      <div class="kv"><span>Cabin Temp</span><strong>11.8 °C</strong></div>
+                      <div class="kv"><span>Seal Status</span><strong>SL-77219</strong></div>
+                      <div class="kv"><span>Humidity</span><strong>52%</strong></div>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+
+            <tr class="data-row" data-row-head data-pair="4" tabindex="0" aria-expanded="false">
+              <td>
+                <button class="toggle-btn" type="button" aria-label="Toggle shipment KST-4952">
+                  <svg class="chev" data-chev width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <path d="M4.25 2.5L7.75 6L4.25 9.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+              </td>
+              <td class="ship-id">KST-4952</td>
+              <td class="route">Singapore<span>&rarr;</span>Melbourne</td>
+              <td>CMA Austral</td>
+              <td class="mono">11,640 kg</td>
+              <td><span class="pill transit">In Transit</span></td>
+              <td class="mono">Dec 07</td>
+            </tr>
+            <tr class="detail-row is-collapsed" data-detail-row="4">
+              <td colspan="7">
+                <div class="detail-clip" data-clip>
+                  <div class="detail-inner">
+                    <div class="detail-card" data-col-item>
+                      <p class="detail-label">Corridor Progress</p>
+                      <div class="stepper">
+                        <div class="step-track"><div class="step-fill" data-fill data-progress="0.62"></div></div>
+                        <div class="step done">Loaded<small>Nov 28</small></div>
+                        <div class="step done">Java Sea<small>Live</small></div>
+                        <div class="step">Berth<small>Dec 06</small></div>
+                        <div class="step">Depot<small>Dec 07</small></div>
+                      </div>
+                    </div>
+                    <div class="detail-card" data-col-item>
+                      <p class="detail-label">Cargo Manifest</p>
+                      <div class="kv"><span>Diagnostic Units</span><strong>8 pallets</strong></div>
+                      <div class="kv"><span>Spare Modules</span><strong>4 crates</strong></div>
+                      <div class="kv"><span>Manifest Ref</span><strong>SIN-614</strong></div>
+                    </div>
+                    <div class="detail-card" data-col-item>
+                      <p class="detail-label">Telemetry</p>
+                      <div class="kv"><span>Cabin Temp</span><strong>6.0 °C</strong></div>
+                      <div class="kv"><span>Seal Status</span><strong>SL-64820</strong></div>
+                      <div class="kv"><span>Humidity</span><strong>45%</strong></div>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

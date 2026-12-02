@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paper Tear</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f6f1e7;
+      }
+      .deck {
+        position: relative;
+        width: 100%;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 4.5vh 5.5vw;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        z-index: 1;
+      }
+      .view.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        z-index: 2;
+      }
+      .view--poster {
+        background: #f6f1e7;
+        color: #171412;
+      }
+      .view--emerald {
+        background: #0f1615;
+        color: #eef2ee;
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        opacity: 0.65;
+      }
+      .poster-grid {
+        display: grid;
+        grid-template-columns: 1fr 0.95fr;
+        gap: 4.5vw;
+        align-items: center;
+      }
+      .stamp {
+        display: inline-block;
+        margin: 0 0 1.4rem;
+        padding: 0.4rem 0.75rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .view--poster .stamp {
+        background: #be3426;
+        color: #f6f1e7;
+      }
+      .view--emerald .stamp {
+        background: #d9a45b;
+        color: #0f1615;
+      }
+      h1 {
+        margin: 0;
+        font: 700 clamp(3rem, 6.8vw, 6.8rem) / 0.9 var(--wide);
+        font-stretch: 92%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      .lede {
+        margin: 1.5rem 0 2.3rem;
+        max-width: 36ch;
+        font: 400 1.04rem / 1.62 var(--sans);
+        opacity: 0.78;
+      }
+      .cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 1rem 1.7rem;
+        border: 2px solid currentColor;
+        background: transparent;
+        color: inherit;
+        font: 700 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+      .view--poster .cta:hover {
+        background: #171412;
+        color: #f6f1e7;
+      }
+      .view--emerald .cta:hover {
+        background: #eef2ee;
+        color: #0f1615;
+      }
+      .art {
+        position: relative;
+        aspect-ratio: 16 / 11;
+        overflow: hidden;
+      }
+      .art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        opacity: 0.55;
+      }
+      .tear-stage {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        pointer-events: none;
+        perspective: 1400px;
+        display: none;
+      }
+      .tear-stage.is-running {
+        display: block;
+      }
+      .tear-half-wrap {
+        position: absolute;
+        inset: 0;
+        filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.44));
+        will-change: transform, opacity;
+      }
+      .tear-half-clip {
+        position: absolute;
+        inset: 0;
+      }
+      .tear-half-clip .view {
+        opacity: 1;
+        visibility: visible;
+        position: absolute;
+        inset: 0;
+      }
+      .tear-pulp {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .tear-slit {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 4;
+      }
+      .tear-flecks {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 5;
+      }
+      .fleck {
+        position: absolute;
+        background: #faf6ee;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="deck">
+      <section class="view view--poster is-active" data-view="0">
+        <header class="bar">
+          <span>Rupture Print Workshop</span>
+          <span>Poster Series 09</span>
+        </header>
+        <div class="poster-grid">
+          <div>
+            <span class="stamp">Edition 09 · Wheatpaste</span>
+            <h1>Raw Edge<br />Poster</h1>
+            <p class="lede">
+              Layered street posters weather and split down their grain, exposing crisp white
+              cotton fibers along the rip to reveal the older print buried underneath.
+            </p>
+            <button class="cta" type="button" data-transition>Tear to Edition 10 &#8594;</button>
+          </div>
+          <div class="art">
+            <img src="/assets/abstract-06.jpg" alt="High contrast glitch editorial poster art" />
+          </div>
+        </div>
+        <footer class="foot">
+          <span>Silkscreen on 160 gsm Uncoated</span>
+          <span>Layer 01 of 02</span>
+        </footer>
+      </section>
+
+      <section class="view view--emerald" data-view="1">
+        <header class="bar">
+          <span>Rupture Print Workshop</span>
+          <span>Poster Series 10</span>
+        </header>
+        <div class="poster-grid">
+          <div>
+            <span class="stamp">Edition 10 · Archive</span>
+            <h1>Beneath<br />The Grain</h1>
+            <p class="lede">
+              Once the top bill gives way, a nocturnal archival sheet emerges cleanly from the
+              board, carrying gold-ochre overprints and dense geometric tessellation.
+            </p>
+            <button class="cta" type="button" data-transition>&#8592; Tear to Edition 09</button>
+          </div>
+          <div class="art">
+            <img src="/assets/abstract-08.jpg" alt="Geometric mosaic archival artwork" />
+          </div>
+        </div>
+        <footer class="foot">
+          <span>Metallic Ink on Deep Pine Stock</span>
+          <span>Layer 02 of 02</span>
+        </footer>
+      </section>
+    </main>
+
+    <div class="tear-stage" data-tear-stage aria-hidden="true"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

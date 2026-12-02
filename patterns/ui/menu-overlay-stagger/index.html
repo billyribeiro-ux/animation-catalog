@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Menu Overlay Stagger</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #121110;
+        --fg: #f1ece3;
+        --muted: #8f897e;
+        --panel: #e9e3d6;
+        --ink: #15130f;
+        --ink-muted: #777165;
+        --signal: #e8431b;
+      }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        min-height: 100vh;
+      }
+      a {
+        text-decoration: none;
+      }
+
+      /* ---------- Bar: stays above the menu and inverts itself against whatever is beneath ---------- */
+      .bar {
+        position: fixed;
+        inset: 0 0 auto 0;
+        z-index: 60;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 22px 40px;
+        pointer-events: none;
+        color: #fff;
+        /* The bar inverts against whatever is beneath it: the dark page or the pale panel. */
+        mix-blend-mode: difference;
+      }
+      .bar > * {
+        pointer-events: auto;
+      }
+      .wordmark {
+        font: 600 1.3rem / 1 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: -0.035em;
+      }
+      .wordmark sup {
+        font: 600 0.5em / 1 var(--sans);
+        vertical-align: top;
+        position: relative;
+        top: 0.15em;
+        margin-left: 0.25em;
+      }
+      .toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 16px;
+        height: 48px;
+        padding: 0 20px 0 24px;
+        border: 1px solid rgb(255 255 255 / 0.34);
+        border-radius: 999px;
+        font: 500 0.95rem / 1 var(--sans);
+        letter-spacing: 0.01em;
+        transition: border-color 0.3s;
+      }
+      .toggle:hover {
+        border-color: #fff;
+      }
+      .toggle__label {
+        display: block;
+        height: 1em;
+        overflow: hidden;
+      }
+      .toggle__stack {
+        display: flex;
+        flex-direction: column;
+      }
+      .toggle__stack span {
+        display: block;
+        height: 1em;
+        line-height: 1;
+      }
+      .toggle__icon {
+        position: relative;
+        width: 18px;
+        height: 12px;
+      }
+      .toggle__icon i {
+        position: absolute;
+        left: 0;
+        top: 1px;
+        width: 100%;
+        height: 1.5px;
+        border-radius: 2px;
+        background: currentColor;
+        transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .toggle__icon i:last-child {
+        top: auto;
+        bottom: 1px;
+      }
+      [data-menu-open] .toggle__icon i:first-child {
+        transform: translateY(4.25px) rotate(45deg);
+      }
+      [data-menu-open] .toggle__icon i:last-child {
+        transform: translateY(-4.25px) rotate(-45deg);
+      }
+
+      /* ---------- Page behind the menu ---------- */
+      .hero {
+        min-height: 100vh;
+        padding: 112px 40px 40px;
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+        grid-template-rows: auto 1fr auto;
+        column-gap: 56px;
+      }
+      .hero__kicker {
+        grid-column: 1;
+        margin: 0 0 28px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .hero__title {
+        grid-column: 1;
+        align-self: center;
+        margin: 0;
+        max-width: 12ch;
+        font: 300 clamp(3rem, 6.6vw, 6.6rem) / 0.96 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.045em;
+      }
+      .hero__title em {
+        font: italic 400 0.94em / 0.96 var(--serif);
+        letter-spacing: -0.03em;
+        color: #ffb38a;
+      }
+      .hero__row {
+        grid-column: 1;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 32px;
+        margin-top: 36px;
+        padding-top: 22px;
+        border-top: 1px solid rgb(241 236 227 / 0.16);
+      }
+      .hero__lede {
+        margin: 0;
+        max-width: 34ch;
+        font: 400 1.02rem / 1.6 var(--sans);
+        color: #c9c3b8;
+      }
+      .hero__link {
+        flex: none;
+        font: 500 0.95rem / 1 var(--sans);
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--fg);
+        transition: color 0.3s, border-color 0.3s;
+      }
+      .hero__link:hover {
+        color: #ffb38a;
+        border-color: #ffb38a;
+      }
+      .hero__art {
+        grid-column: 2;
+        grid-row: 1 / -1;
+        margin: 0;
+        overflow: hidden;
+        border-radius: 4px;
+        background: #000;
+      }
+      .hero__art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      /* ---------- Full-screen menu ---------- */
+      .menu {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        visibility: hidden;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+        grid-template-rows: 1fr auto;
+        column-gap: 48px;
+        padding: 124px 40px 26px;
+        background: var(--panel);
+        color: var(--ink);
+      }
+      .menu__list {
+        grid-column: 1;
+        grid-row: 1;
+        align-self: center;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      /* Each item is the mask: it clips the rising link to one line, plus room for descenders. */
+      .menu__item {
+        overflow: clip;
+        padding-bottom: 0.12em;
+        margin-bottom: -0.03em;
+        border-bottom: 1px solid rgb(21 19 15 / 0.16);
+      }
+      .menu__item:last-child {
+        border-bottom: 0;
+      }
+      .menu__rise {
+        display: block;
+      }
+      .menu__link {
+        display: flex;
+        align-items: baseline;
+        font: 500 clamp(3rem, 8.2vw, 8.4rem) / 0.94 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.045em;
+        color: inherit;
+      }
+      .menu__index {
+        flex: none;
+        align-self: flex-start;
+        min-width: 2.6rem;
+        margin-top: 0.95rem;
+        font: 500 0.8rem / 1 var(--sans);
+        letter-spacing: 0.08em;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-muted);
+        transition: color 0.3s;
+      }
+      .menu__word {
+        display: inline-block;
+        transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.3s;
+      }
+      @media (hover: hover) {
+        .menu__list:hover .menu__link {
+          color: #a39c8e;
+        }
+        .menu__list:hover .menu__link:hover {
+          color: var(--ink);
+        }
+        .menu__link:hover .menu__word {
+          transform: translateX(0.2em);
+        }
+        .menu__link:hover .menu__index {
+          color: var(--signal);
+        }
+      }
+      .menu__side {
+        grid-column: 2;
+        grid-row: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 0.2rem 0 0.4rem;
+      }
+      .menu__feature {
+        display: block;
+        color: inherit;
+      }
+      .menu__thumb {
+        display: block;
+        aspect-ratio: 4 / 3;
+        overflow: hidden;
+        border-radius: 4px;
+        background: #d9d2c3;
+      }
+      .menu__thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .menu__feature:hover .menu__thumb img {
+        transform: scale(1.05);
+      }
+      .menu__feature-title {
+        display: block;
+        margin-top: 0.2rem;
+        font: italic 400 1.3rem / 1.25 var(--serif);
+        letter-spacing: -0.01em;
+      }
+      .menu__feature .menu__eyebrow {
+        margin-top: 1rem;
+      }
+      .menu__eyebrow {
+        margin: 0 0 0.5rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+      }
+      .menu__eyebrow:not(:first-child) {
+        margin-top: 2.1rem;
+      }
+      .menu__mail {
+        font: 400 1.3rem / 1.25 var(--serif);
+        font-style: italic;
+        border-bottom: 1px solid rgb(21 19 15 / 0.3);
+        transition: color 0.3s, border-color 0.3s;
+      }
+      .menu__mail:hover {
+        color: var(--signal);
+        border-color: var(--signal);
+      }
+      .menu__address {
+        margin: 0;
+        font: 400 0.95rem / 1.55 var(--sans);
+        color: #3c382f;
+      }
+      .menu__social a {
+        color: var(--ink-muted);
+      }
+      .menu__social a:hover {
+        color: var(--ink);
+      }
+      .menu__social {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        gap: 1.6rem;
+      }
+      .menu__social a {
+        position: relative;
+        transition: color 0.3s;
+      }
+      .menu__social a::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -3px;
+        height: 1px;
+        background: currentColor;
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+        transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .menu__social a:hover::after {
+        transform: scaleX(1);
+      }
+      .menu__foot {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        display: flex;
+        justify-content: space-between;
+        margin-top: 1.6rem;
+        padding-top: 1rem;
+        border-top: 1px solid rgb(21 19 15 / 0.16);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+      }
+
+      @media (max-width: 860px) {
+        .bar {
+          padding: 16px 20px;
+        }
+        .hero {
+          grid-template-columns: 1fr;
+          padding: 96px 20px 20px;
+        }
+        .hero__art {
+          grid-column: 1;
+          grid-row: auto;
+          min-height: 40vh;
+          margin-top: 32px;
+        }
+        .menu {
+          grid-template-columns: 1fr;
+          padding: 100px 20px 20px;
+        }
+        .menu__side {
+          display: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .toggle__icon i,
+        .menu__word,
+        .menu__thumb img {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="bar">
+      <a class="wordmark" href="/">Norr<sup>®</sup></a>
+      <button class="toggle" type="button" aria-expanded="false" aria-controls="site-menu" data-toggle>
+        <span class="toggle__label">
+          <span class="toggle__stack" data-toggle-label>
+            <span>Menu</span>
+            <span>Close</span>
+          </span>
+        </span>
+        <span class="toggle__icon" aria-hidden="true"><i></i><i></i></span>
+      </button>
+    </header>
+
+    <main class="hero" data-page>
+      <p class="hero__kicker">Independent design studio · Oslo</p>
+      <h1 class="hero__title">We give brands a <em>reason</em> to look up.</h1>
+      <div class="hero__row">
+        <p class="hero__lede">
+          Identity, digital product and motion for teams who would rather set the pace than follow it.
+        </p>
+        <a class="hero__link" href="#work">See the work ↗</a>
+      </div>
+      <figure class="hero__art">
+        <img src="/assets/abstract-04.jpg" alt="Orange dot grid on black" />
+      </figure>
+    </main>
+
+    <nav class="menu" id="site-menu" aria-label="Main" data-menu>
+      <ol class="menu__list">
+        <li class="menu__item">
+          <span class="menu__rise"><a class="menu__link" href="#work" data-menu-link><span class="menu__index">01</span><span class="menu__word">Work</span></a></span>
+        </li>
+        <li class="menu__item">
+          <span class="menu__rise"><a class="menu__link" href="#studio" data-menu-link><span class="menu__index">02</span><span class="menu__word">Studio</span></a></span>
+        </li>
+        <li class="menu__item">
+          <span class="menu__rise"><a class="menu__link" href="#journal" data-menu-link><span class="menu__index">03</span><span class="menu__word">Journal</span></a></span>
+        </li>
+        <li class="menu__item">
+          <span class="menu__rise"><a class="menu__link" href="#careers" data-menu-link><span class="menu__index">04</span><span class="menu__word">Careers</span></a></span>
+        </li>
+        <li class="menu__item">
+          <span class="menu__rise"><a class="menu__link" href="#contact" data-menu-link><span class="menu__index">05</span><span class="menu__word">Contact</span></a></span>
+        </li>
+      </ol>
+
+      <div class="menu__side">
+        <a class="menu__feature" href="#journal" data-menu-dismiss>
+          <span class="menu__thumb"><img src="/assets/abstract-07.jpg" alt="" /></span>
+          <span class="menu__eyebrow">Latest from the journal</span>
+          <span class="menu__feature-title">Motion systems for a slower web</span>
+        </a>
+        <div class="menu__contact" data-menu-meta>
+          <p class="menu__eyebrow">New business</p>
+          <a class="menu__mail" href="mailto:hello@norr.studio">hello@norr.studio</a>
+          <p class="menu__eyebrow">Studio</p>
+          <p class="menu__address">Skippergata 22<br />0154 Oslo, Norway</p>
+        </div>
+      </div>
+
+      <div class="menu__foot" data-menu-meta>
+        <span>© 2026 Norr Studio AS</span>
+        <ul class="menu__social">
+          <li><a data-menu-dismiss href="#instagram">Instagram</a></li>
+          <li><a data-menu-dismiss href="#are-na">Are.na</a></li>
+          <li><a data-menu-dismiss href="#linkedin">LinkedIn</a></li>
+        </ul>
+        <span>59.91° N, 10.75° E</span>
+      </div>
+    </nav>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

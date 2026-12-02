@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Card Swap Flip List</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #f5f6f8;
+        color: #12151c;
+        overflow: hidden;
+      }
+      .page {
+        height: 100vh;
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 4.8vh 4vw;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2rem;
+      }
+      .topbar {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 2rem;
+      }
+      .kicker {
+        margin: 0 0 0.55rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #2554e8;
+      }
+      h1 {
+        margin: 0;
+        font: 500 clamp(1.9rem, 3.3vw, 2.8rem) / 1.04 var(--wide);
+        font-stretch: 105%;
+        letter-spacing: -0.03em;
+      }
+      .hint {
+        margin: 0;
+        font: 400 0.92rem / 1.45 var(--sans);
+        color: #646b7a;
+      }
+      .board {
+        display: grid;
+        grid-template-columns: 1.18fr 0.88fr;
+        gap: 1.5rem;
+        height: 490px;
+      }
+      .slot-featured {
+        position: relative;
+        height: 100%;
+      }
+      .slot-queue {
+        position: relative;
+        display: grid;
+        grid-template-rows: repeat(3, 1fr);
+        gap: 1rem;
+        height: 100%;
+      }
+      .card {
+        position: relative;
+        border-radius: 18px;
+        background: #ffffff;
+        border: 1px solid #e1e5ed;
+        box-shadow: 0 10px 26px rgba(18, 21, 28, 0.06);
+        overflow: hidden;
+        cursor: pointer;
+        transition: border-color 0.25s;
+      }
+      .card:hover {
+        border-color: #2554e8;
+      }
+      .slot-featured .card {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        cursor: default;
+      }
+      .slot-featured .card-media {
+        position: relative;
+        height: 60%;
+        overflow: hidden;
+      }
+      .slot-featured .card-body {
+        flex: 1;
+        padding: 1.5rem 1.7rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .slot-featured .card-title {
+        margin: 0.55rem 0 0;
+        font: 500 1.75rem / 1.12 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .slot-featured .card-desc {
+        display: block;
+        margin: 0.65rem 0 0;
+        font: 400 0.94rem / 1.55 var(--sans);
+        color: #5a6170;
+      }
+      .slot-featured .swap-pill {
+        display: none;
+      }
+      .slot-featured .featured-pill {
+        display: inline-flex;
+      }
+      .slot-queue .card {
+        height: 100%;
+        display: grid;
+        grid-template-columns: 150px 1fr;
+        align-items: stretch;
+      }
+      .slot-queue .card-media {
+        position: relative;
+        height: 100%;
+        overflow: hidden;
+      }
+      .slot-queue .card-body {
+        padding: 1rem 1.2rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .slot-queue .card-title {
+        margin: 0.35rem 0 0;
+        font: 600 1.06rem / 1.2 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .slot-queue .card-desc {
+        display: none;
+      }
+      .slot-queue .featured-pill {
+        display: none;
+      }
+      .slot-queue .swap-pill {
+        display: inline-flex;
+      }
+      .card-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .rank {
+        position: absolute;
+        top: 0.75rem;
+        left: 0.75rem;
+        padding: 0.28rem 0.55rem;
+        border-radius: 7px;
+        background: rgba(18, 21, 28, 0.8);
+        color: #ffffff;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .meta-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+      .tag {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #2554e8;
+      }
+      .featured-pill {
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.32rem 0.68rem;
+        border-radius: 999px;
+        background: rgba(37, 84, 232, 0.1);
+        color: #2554e8;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .swap-pill {
+        align-items: center;
+        gap: 0.35rem;
+        align-self: flex-start;
+        padding: 0.36rem 0.7rem;
+        border-radius: 999px;
+        background: #f0f2f7;
+        color: #2f3645;
+        font: 500 11px / 1 var(--sans);
+      }
+      .foot-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--sans);
+        color: #7c8494;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="topbar">
+        <div>
+          <p class="kicker">Dispatch Queue · Live Spotlight</p>
+          <h1>Featured Release Board</h1>
+        </div>
+        <p class="hint">Click any queued release to swap it into the spotlight slot.</p>
+      </header>
+
+      <section class="board" aria-label="Swappable release cards">
+        <div class="slot-featured" data-featured>
+          <article class="card" data-card="0">
+            <div class="card-media">
+              <img src="/assets/abstract-01.jpg" alt="Orbital Mesh release" />
+              <span class="rank">01</span>
+            </div>
+            <div class="card-body">
+              <div>
+                <div class="meta-row">
+                  <span class="tag">Design System</span>
+                  <span class="featured-pill">In Spotlight</span>
+                </div>
+                <h2 class="card-title">Orbital Mesh v4</h2>
+                <p class="card-desc">Adaptive color tokens and optical spacing ramps tuned for high-density editorial workspaces.</p>
+              </div>
+              <div class="foot-meta">
+                <span>Updated 2h ago · 14 components</span>
+                <span class="swap-pill">Swap ⇄</span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="slot-queue" data-queue>
+          <article class="card" data-card="1">
+            <div class="card-media">
+              <img src="/assets/abstract-03.jpg" alt="Meridian Audio release" />
+              <span class="rank">02</span>
+            </div>
+            <div class="card-body">
+              <div>
+                <div class="meta-row">
+                  <span class="tag">Audio Engine</span>
+                  <span class="featured-pill">In Spotlight</span>
+                </div>
+                <h2 class="card-title">Meridian Spatial Synth</h2>
+                <p class="card-desc">Low-latency spatial mixer with tactile modulation lanes and real-time room impulse previews.</p>
+              </div>
+              <div class="foot-meta">
+                <span>18 min ago</span>
+                <span class="swap-pill">Swap ⇄</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="card" data-card="2">
+            <div class="card-media">
+              <img src="/assets/abstract-04.jpg" alt="Lattice Telemetry release" />
+              <span class="rank">03</span>
+            </div>
+            <div class="card-body">
+              <div>
+                <div class="meta-row">
+                  <span class="tag">Telemetry</span>
+                  <span class="featured-pill">In Spotlight</span>
+                </div>
+                <h2 class="card-title">Lattice Trace Matrix</h2>
+                <p class="card-desc">Millisecond distributed flame graphs with instant cluster filtering and anomaly snapshots.</p>
+              </div>
+              <div class="foot-meta">
+                <span>Yesterday</span>
+                <span class="swap-pill">Swap ⇄</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="card" data-card="3">
+            <div class="card-media">
+              <img src="/assets/abstract-08.jpg" alt="Tessera Compiler release" />
+              <span class="rank">04</span>
+            </div>
+            <div class="card-body">
+              <div>
+                <div class="meta-row">
+                  <span class="tag">Shader Lab</span>
+                  <span class="featured-pill">In Spotlight</span>
+                </div>
+                <h2 class="card-title">Tessera Graph Studio</h2>
+                <p class="card-desc">Node-based material authoring with live WebGL previews and zero-overhead GLSL export.</p>
+              </div>
+              <div class="foot-meta">
+                <span>3 days ago</span>
+                <span class="swap-pill">Swap ⇄</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pixel Sort</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #0c0c0e;
+        color: #efede8;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(12, 12, 14, 0.72), transparent 24%, transparent 62%, rgba(12, 12, 14, 0.86));
+      }
+      .hud {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 34px 48px;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(239, 237, 232, 0.72);
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.5rem 0.85rem;
+        border: 1px solid rgba(200, 245, 88, 0.35);
+        background: rgba(12, 12, 14, 0.65);
+        color: #c8f558;
+      }
+      .bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+      }
+      .headline {
+        max-width: 34rem;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.5rem, 5.6vw, 5.2rem) / 0.92 var(--wide);
+        font-stretch: 92%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      h1 span {
+        color: #c8f558;
+      }
+      .copy {
+        margin: 1rem 0 0;
+        max-width: 38ch;
+        font: 400 0.96rem / 1.55 var(--sans);
+        color: rgba(239, 237, 232, 0.8);
+      }
+      .meter {
+        width: 230px;
+        padding: 0.9rem 1.1rem;
+        border: 1px solid rgba(239, 237, 232, 0.14);
+        background: rgba(12, 12, 14, 0.62);
+      }
+      .meter-head {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.65rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(239, 237, 232, 0.65);
+      }
+      .meter-head b {
+        color: #c8f558;
+        font-weight: 500;
+      }
+      .bar {
+        position: relative;
+        height: 4px;
+        background: rgba(239, 237, 232, 0.14);
+      }
+      .bar-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #c8f558;
+      }
+      .scroll-track {
+        position: relative;
+        z-index: 3;
+        height: 360vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="scrim" aria-hidden="true"></div>
+
+    <div class="hud">
+      <header class="topbar">
+        <span>Luminance Column Sort &middot; 320 cols</span>
+        <span class="pill" data-thresh>THRESHOLD 0.78</span>
+      </header>
+
+      <div class="bottom">
+        <div class="headline">
+          <h1>Pixel <span>sort</span></h1>
+          <p class="copy">
+            Scroll lowers the luminance threshold and lengthens each column span, sorting active
+            bands from dark to bright into vertical chromatic ribbons.
+          </p>
+        </div>
+
+        <aside class="meter" aria-hidden="true">
+          <div class="meter-head">
+            <span>Span Length</span>
+            <b data-span>010%</b>
+          </div>
+          <div class="bar"><div class="bar-fill" data-fill></div></div>
+        </aside>
+      </div>
+    </div>
+
+    <div class="scroll-track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

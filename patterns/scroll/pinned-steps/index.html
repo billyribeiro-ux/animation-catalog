@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pinned Steps</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #15171a;
+        --ink: #ecebe6;
+        --muted: #8a8d93;
+        --lime: #d4ff3f;
+      }
+      html,
+      body {
+        background: var(--bg);
+      }
+      body {
+        color: var(--ink);
+      }
+      .scene {
+        position: relative;
+        height: 100vh;
+        overflow: clip;
+      }
+      .bar {
+        position: absolute;
+        inset: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 76px;
+        padding: 0 6vw;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .bar b {
+        font: 700 14px / 1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: 0.22em;
+        color: var(--ink);
+      }
+      .grid {
+        position: absolute;
+        inset: 88px 6vw 92px;
+        display: grid;
+        grid-template-columns: 5fr 6fr;
+        gap: 6vw;
+        align-items: center;
+      }
+
+      /* --- Step counter: a window one line tall over a column of numerals --------------------- */
+      .counter {
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+        margin: 0 0 18px;
+      }
+      .counter .label {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .window {
+        height: 1em;
+        overflow: hidden;
+        font: 300 4.6rem / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+        color: var(--lime);
+        font-variant-numeric: tabular-nums;
+      }
+      .roll {
+        display: flex;
+        flex-direction: column;
+        will-change: transform;
+      }
+      .roll span {
+        display: block;
+        height: 1em;
+      }
+      .counter .of {
+        font: 300 1.6rem / 1 var(--wide);
+        letter-spacing: -0.02em;
+        color: var(--muted);
+      }
+
+      /* --- The steps ------------------------------------------------------------------------------- */
+      .steps {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .row {
+        position: relative;
+        display: grid;
+        grid-template-columns: 44px 1fr;
+        gap: 18px;
+        padding: 14px 0 14px 22px;
+        border-top: 1px solid rgba(236, 235, 230, 0.12);
+        opacity: 0.38;
+        transition: opacity 0.3s;
+      }
+      .row::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 14px;
+        bottom: 14px;
+        width: 3px;
+        background: var(--lime);
+        transform: scaleY(0);
+        transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .row.is-on {
+        opacity: 1;
+      }
+      .row.is-on::before {
+        transform: scaleY(1);
+      }
+      .row .n {
+        font: 500 12px / 1.6 var(--sans);
+        letter-spacing: 0.14em;
+        color: var(--muted);
+      }
+      .row.is-on .n {
+        color: var(--lime);
+      }
+      .row h2 {
+        margin: 0;
+        font: 400 1.5rem / 1.15 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.02em;
+      }
+      .row p {
+        margin: 6px 0 0;
+        max-width: 42ch;
+        font: 400 0.92rem / 1.5 var(--sans);
+        color: var(--muted);
+      }
+
+      /* --- Pictures: one per step, wiped in on top of the last ------------------------------------ */
+      .frame {
+        position: relative;
+        aspect-ratio: 5 / 4;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #0d0e10;
+      }
+      .shot {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        object-fit: cover;
+        opacity: 0;
+      }
+      .shot:first-child {
+        opacity: 1;
+      }
+
+      /* --- Segmented progress: segments switch on whole, never partly ------------------------------ */
+      .segs {
+        position: absolute;
+        left: 6vw;
+        right: 6vw;
+        bottom: 40px;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+      }
+      .segs i {
+        display: block;
+        height: 4px;
+        background: rgba(236, 235, 230, 0.14);
+      }
+      .segs i.is-on {
+        background: var(--lime);
+      }
+    </style>
+  </head>
+  <body>
+    <section class="scene" data-scene>
+      <header class="bar">
+        <b>Kiln</b>
+        <span>Studio in Bergen · Process</span>
+        <span>Four steps, one mug</span>
+      </header>
+
+      <div class="grid">
+        <div>
+          <p class="counter">
+            <span class="label">Step</span>
+            <span class="window"><span class="roll" data-roll><span>01</span><span>02</span><span>03</span><span>04</span></span></span>
+            <span class="of">/ 04</span>
+          </p>
+          <ol class="steps">
+            <li class="row is-on">
+              <span class="n">01</span>
+              <div>
+                <h2>Wedge</h2>
+                <p>Air pockets are pressed out of the clay so the form cannot crack in the fire.</p>
+              </div>
+            </li>
+            <li class="row">
+              <span class="n">02</span>
+              <div>
+                <h2>Throw</h2>
+                <p>The form rises under two hands, one inside and one outside, three turns a second.</p>
+              </div>
+            </li>
+            <li class="row">
+              <span class="n">03</span>
+              <div>
+                <h2>Glaze</h2>
+                <p>Minerals and wood ash suspended in water, dipped and poured in four seconds.</p>
+              </div>
+            </li>
+            <li class="row">
+              <span class="n">04</span>
+              <div>
+                <h2>Fire</h2>
+                <p>Twenty-six hours to 1 260 °C, then two days of cooling before the door opens.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+        <div class="frame">
+          <img class="shot" src="/assets/abstract-01.jpg" alt="A deep blue gradient" />
+          <img class="shot" src="/assets/abstract-02.jpg" alt="Concentric arcs in ink and rust" />
+          <img class="shot" src="/assets/abstract-07.jpg" alt="Overlapping translucent circles" />
+          <img class="shot" src="/assets/abstract-05.jpg" alt="Layered dunes in ochre and rust" />
+        </div>
+      </div>
+
+      <div class="segs" data-segs><i class="is-on"></i><i></i><i></i><i></i></div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

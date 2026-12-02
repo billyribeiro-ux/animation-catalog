@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Karaoke Highlight</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #f5efe6;
+        color: #171411;
+        overflow: hidden;
+      }
+
+      .stage {
+        position: relative;
+        height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 3.4vh 5.5vw 3.6vh;
+        background:
+          radial-gradient(60% 55% at 88% 12%, rgba(235, 92, 42, 0.12), transparent 70%),
+          radial-gradient(50% 45% at 10% 90%, rgba(23, 20, 17, 0.05), transparent 70%),
+          #f5efe6;
+      }
+
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(23, 20, 17, 0.14);
+      }
+
+      .track-meta {
+        display: flex;
+        align-items: center;
+        gap: 1.1rem;
+      }
+
+      .vinyl {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        overflow: hidden;
+        position: relative;
+        border: 1px solid rgba(23, 20, 17, 0.18);
+        flex: none;
+      }
+
+      .vinyl img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .vinyl::after {
+        content: '';
+        position: absolute;
+        inset: 38%;
+        border-radius: 50%;
+        background: #f5efe6;
+        border: 2px solid #171411;
+      }
+
+      .track-title {
+        margin: 0;
+        font: 600 15px / 1.2 var(--sans);
+        letter-spacing: -0.01em;
+      }
+
+      .track-sub {
+        margin: 0.22rem 0 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #776d61;
+      }
+
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+      }
+
+      .bpm-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.42rem 0.82rem;
+        border-radius: 999px;
+        background: rgba(23, 20, 17, 0.06);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        color: #171411;
+      }
+
+      .bpm-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #d9481a;
+      }
+
+      .eq {
+        display: flex;
+        align-items: flex-end;
+        gap: 3px;
+        height: 22px;
+      }
+
+      .eq-bar {
+        width: 3px;
+        height: 100%;
+        border-radius: 2px;
+        background: #d9481a;
+        transform-origin: bottom center;
+        transform: scaleY(0.2);
+      }
+
+      .board {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 1.15rem;
+        max-width: 1180px;
+        min-height: 0;
+      }
+
+      .phrase {
+        margin: 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: 0.28em;
+        row-gap: 0.1em;
+        font: 700 clamp(1.75rem, 3.35vw, 3.05rem) / 1.16 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.032em;
+        transition: opacity 0.35s ease;
+      }
+
+      .phrase[data-state='past'] {
+        opacity: 0.62;
+      }
+
+      .phrase[data-state='upcoming'] {
+        opacity: 0.5;
+      }
+
+      .phrase[data-state='active'] {
+        opacity: 1;
+      }
+
+      .k-word {
+        position: relative;
+        display: inline-block;
+        cursor: pointer;
+        will-change: transform;
+      }
+
+      .k-base {
+        display: inline-block;
+        color: rgba(23, 20, 17, 0.26);
+      }
+
+      .k-fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        display: inline-block;
+        white-space: nowrap;
+        color: #171411;
+        clip-path: inset(0 100% 0 0);
+        pointer-events: none;
+      }
+
+      .k-word[data-singing='true'] .k-fill {
+        color: #d9481a;
+      }
+
+      .k-underline {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -4px;
+        height: 4px;
+        border-radius: 2px;
+        background: #d9481a;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        opacity: 0;
+      }
+
+      .k-word[data-singing='true'] .k-underline {
+        opacity: 1;
+      }
+
+      .footer {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 1.8rem;
+        padding-top: 1.05rem;
+        border-top: 1px solid rgba(23, 20, 17, 0.14);
+      }
+
+      .ctrl-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.58rem 1.05rem;
+        border-radius: 999px;
+        background: #171411;
+        color: #f5efe6;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      .ctrl-btn:hover {
+        background: #d9481a;
+      }
+
+      .scrub-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+      }
+
+      .scrub-top {
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6b6155;
+        letter-spacing: 0.08em;
+      }
+
+      .scrub-top b {
+        color: #d9481a;
+        font-weight: 600;
+      }
+
+      .scrub-track {
+        position: relative;
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(23, 20, 17, 0.12);
+        overflow: hidden;
+      }
+
+      .scrub-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: linear-gradient(90deg, #171411 0%, #d9481a 100%);
+      }
+
+      .clock-readout {
+        font: 600 14px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #171411;
+        letter-spacing: 0.04em;
+        min-width: 108px;
+        text-align: right;
+      }
+
+      .clock-readout span {
+        color: #8b7f71;
+        font-weight: 500;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <header class="header">
+        <div class="track-meta">
+          <div class="vinyl"><img src="/assets/abstract-01.jpg" alt="" /></div>
+          <div>
+            <p class="track-title">Golden Hour on Seventh Avenue</p>
+            <p class="track-sub">Nora Vance · Studio Vocal Take 03</p>
+          </div>
+        </div>
+        <div class="header-right">
+          <span class="bpm-pill"><span class="bpm-dot" data-beat-dot></span>96 BPM</span>
+          <div class="eq" data-eq aria-hidden="true"></div>
+        </div>
+      </header>
+
+      <section class="board" data-board aria-label="Karaoke lyrics"></section>
+
+      <footer class="footer">
+        <button class="ctrl-btn" type="button" data-toggle>Pause</button>
+        <div class="scrub-wrap">
+          <div class="scrub-top">
+            <span>ACTIVE WORD · <b data-current-word>—</b></span>
+            <span data-phrase-label>PHRASE 1 OF 4</span>
+          </div>
+          <div class="scrub-track">
+            <div class="scrub-fill" data-scrub-fill></div>
+          </div>
+        </div>
+        <div class="clock-readout" data-clock>00:00.0 <span>/ 00:08.4</span></div>
+      </footer>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

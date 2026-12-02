@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Brush Paint</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #f3eddf;
+        overflow: hidden;
+      }
+      .hero {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        color: #16141a;
+        background: radial-gradient(90% 80% at 70% 50%, #f9f4ea, #ebe2cf);
+        cursor: none;
+      }
+      .sheet,
+      .cursor {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .cursor {
+        touch-action: none;
+      }
+      .grain {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: url('/assets/noise.png') repeat;
+        background-size: 420px;
+        opacity: 0.09;
+        mix-blend-mode: multiply;
+      }
+      /* Centre of the enso: the brush is invited to continue inside the circle. */
+      .well {
+        position: absolute;
+        left: 70%;
+        top: 50%;
+        width: 120px;
+        height: 120px;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+      .copy {
+        position: absolute;
+        z-index: 2;
+        left: 7vw;
+        top: 50%;
+        transform: translateY(-50%);
+        max-width: 30rem;
+        pointer-events: none;
+      }
+      .kicker {
+        margin: 0 0 1.5rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #d2361f;
+      }
+      h1 {
+        margin: 0;
+        font: 500 clamp(2.6rem, 5vw, 4.6rem) / 1.02 var(--serif);
+        letter-spacing: -0.025em;
+      }
+      h1 em {
+        color: #1f3a8f;
+      }
+      .lede {
+        margin: 1.6rem 0 0;
+        max-width: 27rem;
+        font: 400 1.05rem / 1.6 var(--sans);
+        color: #4a443c;
+      }
+      .hint {
+        margin: 2rem 0 0;
+        font: 500 11px / 1.6 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8a8172;
+      }
+      .tools {
+        position: absolute;
+        z-index: 3;
+        top: 5vh;
+        right: 6vw;
+        display: flex;
+        align-items: center;
+        gap: 1.4rem;
+      }
+      .inks {
+        display: flex;
+        gap: 0.6rem;
+      }
+      .swatch {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: var(--ink);
+        box-shadow:
+          inset 0 0 0 2px #f3eddf,
+          0 0 0 1px rgba(22, 20, 26, 0.2);
+        transition:
+          transform 0.25s,
+          box-shadow 0.25s;
+      }
+      .swatch.is-active {
+        transform: scale(1.18);
+        box-shadow:
+          inset 0 0 0 2px #f3eddf,
+          0 0 0 2px var(--ink);
+      }
+      .clear {
+        padding: 0.65rem 1rem;
+        border: 1px solid rgba(22, 20, 26, 0.28);
+        border-radius: 999px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        transition:
+          background 0.2s,
+          color 0.2s;
+      }
+      .clear:hover {
+        background: #16141a;
+        color: #f3eddf;
+      }
+      @media (max-width: 859px) {
+        .well {
+          left: 50%;
+          top: 34%;
+        }
+        .copy {
+          top: auto;
+          bottom: 6vh;
+          transform: none;
+          max-width: 86vw;
+        }
+        .tools {
+          top: 3vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="hero">
+      <canvas class="sheet" data-sheet aria-hidden="true"></canvas>
+      <canvas class="cursor" data-cursor></canvas>
+      <div class="grain" aria-hidden="true"></div>
+      <div class="well" aria-hidden="true"></div>
+
+      <div class="copy">
+        <p class="kicker">Koho Studio — Brush</p>
+        <h1>Linger, and the<br />line <em>grows</em></h1>
+        <p class="lede">
+          The brush trails the pointer on a lagging tip, and speed reads as pressure: a slow hand
+          lays a wide, wet stroke, a quick flick thins into dry bristles.
+        </p>
+        <p class="hint">Move to paint · Rest and the brush keeps time · Press to steady it</p>
+      </div>
+
+      <div class="tools">
+        <div class="inks" role="group" aria-label="Ink">
+          <button class="swatch is-active" type="button" data-ink="#16141a" style="--ink: #16141a" aria-label="Sumi black"></button>
+          <button class="swatch" type="button" data-ink="#1f3a8f" style="--ink: #1f3a8f" aria-label="Indigo"></button>
+          <button class="swatch" type="button" data-ink="#d2361f" style="--ink: #d2361f" aria-label="Vermilion"></button>
+        </div>
+        <button class="clear" type="button" data-clear>Clear sheet</button>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

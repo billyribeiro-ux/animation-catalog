@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Text Curtain</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f3efe6;
+        color: #111110;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr;
+        padding: 5vh 5.5vw 6vh;
+      }
+      .view--day {
+        background: #f3efe6;
+        color: #111110;
+      }
+      .view--night {
+        background: #0e1015;
+        color: #f3efe6;
+      }
+      .view.is-hidden {
+        visibility: hidden;
+        pointer-events: none;
+        z-index: 1;
+      }
+      .view.is-active {
+        visibility: visible;
+        pointer-events: auto;
+        z-index: 2;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 1.2rem;
+        border-bottom: 1px solid currentColor;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .body {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 5vw;
+        align-items: center;
+        min-height: 0;
+        padding-top: 3vh;
+      }
+      .copy h1 {
+        margin: 0 0 1.4rem;
+        font: 700 clamp(3rem, 7vw, 6.4rem) / 0.88 var(--wide);
+        font-stretch: 115%;
+        letter-spacing: -0.045em;
+        text-transform: uppercase;
+      }
+      .copy h1 span {
+        display: block;
+        color: #d93a1e;
+      }
+      .view--night .copy h1 span {
+        color: #ff5a36;
+      }
+      .copy p {
+        margin: 0 0 2.4rem;
+        max-width: 36ch;
+        font: 400 1.04rem / 1.62 var(--sans);
+        opacity: 0.78;
+      }
+      .cta {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 1rem 1.7rem;
+        border: none;
+        font: 700 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .view--day .cta {
+        background: #111110;
+        color: #f3efe6;
+      }
+      .view--night .cta {
+        background: #ff5a36;
+        color: #0e1015;
+      }
+      .frame {
+        height: 70vh;
+        overflow: hidden;
+        border: 1px solid currentColor;
+      }
+      .frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .curtain {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: grid;
+        grid-template-rows: repeat(5, 1fr);
+        pointer-events: none;
+        visibility: hidden;
+        overflow: hidden;
+      }
+      .band {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        background: #111110;
+        color: #f3efe6;
+        border-bottom: 1px solid rgba(243, 239, 230, 0.14);
+      }
+      .band--accent {
+        background: #d93a1e;
+        color: #111110;
+        border-bottom-color: rgba(17, 17, 16, 0.2);
+      }
+      .band-text {
+        white-space: nowrap;
+        font: 800 18.5vh / 0.86 var(--wide);
+        font-stretch: 122%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+        will-change: transform;
+      }
+      .band-text em {
+        font-style: normal;
+        color: #ff5a36;
+        margin: 0 0.22em;
+      }
+      .band--accent .band-text em {
+        color: #f3efe6;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <section class="view view--day is-active" data-view="0">
+        <header class="head">
+          <span>Monolith Press</span>
+          <span>Archive 09 · Daylight Grid</span>
+        </header>
+        <div class="body">
+          <div class="copy">
+            <h1>Editorial<span>Print 09</span></h1>
+            <p>
+              Five full-width bands of colossal display typography slam in from opposing edges to
+              veil the page swap, then rush out to reveal the incoming edition.
+            </p>
+            <button class="cta" type="button" data-trigger>Open Archive 10 →</button>
+          </div>
+          <div class="frame">
+            <img src="/assets/abstract-03.jpg" alt="High-contrast graphic stripes" />
+          </div>
+        </div>
+      </section>
+
+      <section class="view view--night is-hidden" data-view="1">
+        <header class="head">
+          <span>Monolith Press</span>
+          <span>Archive 10 · Nocturne Press</span>
+        </header>
+        <div class="body">
+          <div class="frame">
+            <img src="/assets/abstract-07.jpg" alt="Concentric nocturnal rings" />
+          </div>
+          <div class="copy">
+            <h1>Nocturne<span>Issue 10</span></h1>
+            <p>
+              Oversized letterforms turn the page-swap moment itself into a bold kinetic poster,
+              carrying visual momentum cleanly from daylight print into dark nocturnal plates.
+            </p>
+            <button class="cta" type="button" data-trigger>← Back to Archive 09</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="curtain" data-curtain aria-hidden="true">
+        <div class="band" data-band><div class="band-text" data-marquee></div></div>
+        <div class="band" data-band><div class="band-text" data-marquee></div></div>
+        <div class="band band--accent" data-band><div class="band-text" data-marquee></div></div>
+        <div class="band" data-band><div class="band-text" data-marquee></div></div>
+        <div class="band" data-band><div class="band-text" data-marquee></div></div>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

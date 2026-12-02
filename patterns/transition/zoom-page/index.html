@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zoom Page</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f4f0e6;
+      }
+      .deck {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .view {
+        --bg: #1d2fd0;
+        --fg: #f4f0e6;
+        --accent: #ff5a1f;
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        visibility: hidden;
+        color: var(--fg);
+      }
+      .view--b {
+        --bg: #f4f0e6;
+        --fg: #1d2fd0;
+      }
+      /* The colour lives on the layer that zooms and fades, never on the view behind it. */
+      .inner {
+        position: absolute;
+        inset: 0;
+        background: var(--bg);
+        will-change:
+          transform,
+          opacity;
+      }
+      .bar {
+        position: absolute;
+        z-index: 3;
+        top: 30px;
+        left: 56px;
+        right: 56px;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+      .brand {
+        font-family: var(--wide);
+        font-weight: 900;
+        font-stretch: 122%;
+        letter-spacing: 0.1em;
+        font-size: 15px;
+      }
+      .window {
+        position: absolute;
+        top: 13%;
+        bottom: 13%;
+        left: 46%;
+        right: 0;
+        overflow: hidden;
+        background: #0c0c0e;
+      }
+      .window img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        will-change: transform;
+      }
+      .window::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 6px;
+        background: var(--accent);
+      }
+      .copy {
+        position: absolute;
+        z-index: 2;
+        left: 56px;
+        top: 20%;
+        width: min(48rem, 62%);
+      }
+      .kicker {
+        margin: 0 0 1.2rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      .title {
+        margin: 0;
+        font: 800 clamp(3.4rem, 8.8vw, 8.6rem) / 0.88 var(--wide);
+        font-stretch: 120%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .text {
+        max-width: 25rem;
+        margin: 1.6rem 0 2.2rem;
+        font: 400 1.02rem / 1.6 var(--sans);
+      }
+      /* Day two is mirrored: its picture leads on the left and the title hangs off it to the right. */
+      .view--b .window {
+        left: 0;
+        right: 46%;
+      }
+      .view--b .window::after {
+        left: auto;
+        right: 0;
+      }
+      .view--b .copy {
+        left: auto;
+        right: 56px;
+        text-align: right;
+      }
+      .view--b .text {
+        margin-left: auto;
+      }
+
+      .trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        padding: 6px 6px 6px 22px;
+        border: 1px solid var(--fg);
+        border-radius: 999px;
+        font: 600 14px / 1 var(--sans);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: inherit;
+        transition: background-color 0.35s;
+      }
+      .trigger__icon {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: #f4f0e6;
+        transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .trigger:hover .trigger__icon {
+        transform: translateX(5px);
+      }
+      .trigger--back {
+        flex-direction: row-reverse;
+        padding: 6px 22px 6px 6px;
+      }
+      .trigger--back:hover .trigger__icon {
+        transform: translateX(-5px);
+      }
+
+      @media (max-width: 860px), (max-height: 560px) {
+        .view {
+          overflow: auto;
+        }
+        .inner {
+          position: relative;
+          height: 100%;
+          padding: 92px 24px 40px;
+        }
+        .copy,
+        .view--b .copy {
+          position: relative;
+          left: auto;
+          right: auto;
+          top: auto;
+          width: auto;
+          text-align: left;
+        }
+        .view--b .text {
+          margin-left: 0;
+        }
+        .title {
+          white-space: normal;
+        }
+        .window,
+        .view--b .window {
+          position: relative;
+          inset: auto;
+          height: 52vw;
+          min-height: 240px;
+          margin-top: 28px;
+        }
+        .bar {
+          position: absolute;
+          left: 24px;
+          right: 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="deck">
+      <section class="view view--a" data-view aria-label="Day one">
+        <div class="inner">
+          <header class="bar">
+            <span class="brand">Signal</span>
+            <span class="meta">Festival of light, sound and code</span>
+          </header>
+          <figure class="window">
+            <img src="/assets/abstract-04.jpg" alt="A grid of orange dots fading across a black field." />
+          </figure>
+          <div class="copy">
+            <p class="kicker">Day 01 — Main hall</p>
+            <h1 class="title">Depth<br />Field</h1>
+            <p class="text">
+              Ten rooms, forty artists and one long night on which the building itself learns to
+              listen. Depth Field opens the festival with a floor that answers every footstep.
+            </p>
+            <button class="trigger" type="button" data-next>
+              <span>Next: Day 02</span>
+              <span class="trigger__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 12h15" />
+                  <path d="M13 6l6 6-6 6" />
+                </svg>
+              </span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="view view--b" data-view aria-label="Day two">
+        <div class="inner">
+          <header class="bar">
+            <span class="brand">Signal</span>
+            <span class="meta">Festival of light, sound and code</span>
+          </header>
+          <figure class="window">
+            <img src="/assets/abstract-08.jpg" alt="A dark mosaic of small coloured tiles." />
+          </figure>
+          <div class="copy">
+            <p class="kicker">Day 02 — The courtyard</p>
+            <h1 class="title">Signal<br />Bloom</h1>
+            <p class="text">
+              On the second night the courtyard fills with a thousand tiles that change colour
+              with the crowd. Stay still long enough and it will learn your shade.
+            </p>
+            <button class="trigger trigger--back" type="button" data-back>
+              <span>Back: Day 01</span>
+              <span class="trigger__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 12H5" />
+                  <path d="M11 6l-6 6 6 6" />
+                </svg>
+              </span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

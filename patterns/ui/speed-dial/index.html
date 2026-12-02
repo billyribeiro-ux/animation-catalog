@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Speed Dial</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0b1120;
+        --surface: #121a30;
+        --raised: #1b2545;
+        --line: rgb(255 255 255 / 0.08);
+        --fg: #eef2fb;
+        --muted: #8e98b4;
+        --accent: #ffb020;
+        --up: #4ade80;
+      }
+      html {
+        color-scheme: dark;
+      }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        min-height: 100vh;
+      }
+      a {
+        text-decoration: none;
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+      }
+      .app {
+        display: grid;
+        grid-template-columns: 216px 1fr;
+        min-height: 100vh;
+      }
+
+      /* ---------- Sidebar ---------- */
+      .side {
+        display: flex;
+        flex-direction: column;
+        padding: 28px 16px 20px;
+        border-right: 1px solid var(--line);
+        background: #0a0f1c;
+      }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 12px 26px;
+        font: 700 1.15rem / 1 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+      }
+      .logo i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 0 4px rgb(255 176 32 / 0.18);
+      }
+      .side nav {
+        display: grid;
+        gap: 2px;
+      }
+      .side nav a {
+        padding: 10px 12px;
+        border-radius: 8px;
+        color: var(--muted);
+        font: 500 0.92rem / 1 var(--sans);
+        transition: background-color 0.2s, color 0.2s;
+      }
+      .side nav a:hover {
+        background: rgb(255 255 255 / 0.04);
+        color: var(--fg);
+      }
+      .side nav a.is-active {
+        background: var(--raised);
+        color: var(--fg);
+      }
+      .me {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: auto;
+        padding: 14px 12px 0;
+        border-top: 1px solid var(--line);
+        font: 500 0.88rem / 1.2 var(--sans);
+      }
+      .me span {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #2b3a6b;
+        font: 600 0.78rem / 1 var(--sans);
+      }
+      .me small {
+        display: block;
+        margin-top: 2px;
+        color: var(--muted);
+        font-weight: 400;
+      }
+
+      /* ---------- Main ---------- */
+      .main {
+        padding: 28px 32px 32px;
+      }
+      .main__top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 24px;
+      }
+      .main__top h1 {
+        margin: 0;
+        font: 500 1.6rem / 1 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.03em;
+      }
+      .range {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        height: 40px;
+        padding: 0 16px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+        font: 500 0.88rem / 1 var(--sans);
+      }
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+      .kpi {
+        position: relative;
+        overflow: hidden;
+        padding: 20px 22px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface);
+      }
+      .kpi > span {
+        display: block;
+        margin-bottom: 16px;
+        color: var(--muted);
+        font: 500 0.82rem / 1 var(--sans);
+      }
+      .kpi strong {
+        font: 500 2.1rem / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.04em;
+        font-variant-numeric: tabular-nums;
+      }
+      .kpi em {
+        margin-left: 10px;
+        padding: 4px 8px;
+        border-radius: 999px;
+        background: rgb(74 222 128 / 0.12);
+        color: var(--up);
+        font: 600 0.74rem / 1 var(--sans);
+        font-style: normal;
+        vertical-align: 0.5em;
+      }
+      .kpi svg {
+        position: absolute;
+        right: 20px;
+        bottom: 16px;
+        width: 92px;
+        height: 34px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr;
+        gap: 16px;
+      }
+      .panel {
+        padding: 22px 24px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface);
+      }
+      .panel h2 {
+        margin: 0 0 18px;
+        font: 500 0.95rem / 1 var(--sans);
+      }
+      .chart {
+        width: 100%;
+        height: 226px;
+      }
+      .pages {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font: 400 0.9rem / 1.3 var(--sans);
+      }
+      /* Values sit beside their names, leaving the right of the panel clear for the dial. */
+      .pages li {
+        display: grid;
+        grid-template-columns: auto auto;
+        justify-content: start;
+        align-items: baseline;
+        gap: 6px 14px;
+        padding: 11px 0;
+        border-top: 1px solid var(--line);
+      }
+      .pages li:first-child {
+        padding-top: 0;
+        border-top: 0;
+      }
+      .pages li span {
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .pages li i {
+        grid-column: 1 / -1;
+        height: 4px;
+        border-radius: 4px;
+        background: linear-gradient(90deg, var(--accent) var(--w), rgb(255 255 255 / 0.08) var(--w));
+      }
+
+      /* ---------- Speed dial ---------- */
+      .dial {
+        position: fixed;
+        right: 32px;
+        bottom: 32px;
+        z-index: 50;
+        display: flex;
+        flex-direction: column-reverse;
+        align-items: flex-end;
+        gap: 14px;
+      }
+      .fab {
+        display: grid;
+        place-items: center;
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: #1b1200;
+        box-shadow: 0 10px 30px rgb(255 176 32 / 0.26), 0 2px 6px rgb(0 0 0 / 0.3);
+        transition: background-color 0.3s;
+      }
+      .fab:hover {
+        background: #ffc552;
+      }
+      .fab svg {
+        width: 24px;
+        height: 24px;
+      }
+      .act {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .act__label {
+        padding: 9px 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--raised);
+        box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+        font: 500 0.88rem / 1 var(--sans);
+        white-space: nowrap;
+      }
+      .act__btn {
+        display: grid;
+        place-items: center;
+        width: 46px;
+        height: 46px;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: var(--raised);
+        box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+        transition: background-color 0.25s, color 0.25s;
+      }
+      .act__btn:hover {
+        background: var(--fg);
+        color: var(--bg);
+      }
+      .act__btn svg {
+        width: 20px;
+        height: 20px;
+      }
+      @media (max-width: 900px) {
+        .side {
+          display: none;
+      }
+        .app {
+          grid-template-columns: 1fr;
+        }
+        .kpis,
+        .row {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="side">
+        <a class="logo" href="/"><i></i>Pulse</a>
+        <nav aria-label="Sections">
+          <a class="is-active" href="#overview">Overview</a>
+          <a href="#reports">Reports</a>
+          <a href="#audiences">Audiences</a>
+          <a href="#funnels">Funnels</a>
+          <a href="#billing">Billing</a>
+        </nav>
+        <div class="me"><span>AT</span><div>Aiko Tanaka<small>Growth team</small></div></div>
+      </aside>
+
+      <main class="main">
+        <header class="main__top">
+          <h1>Overview</h1>
+          <span class="range">Last 30 days
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+          </span>
+        </header>
+
+        <section class="kpis" aria-label="Key metrics">
+          <article class="kpi">
+            <span>Sessions</span><strong>48,210</strong><em>12.4%</em>
+            <svg viewBox="0 0 92 34" preserveAspectRatio="none" fill="none" stroke="#4ade80" stroke-width="2" stroke-linejoin="round"><path d="M1 28l14-6 14 3 14-11 14 4 14-9 20 2" /></svg>
+          </article>
+          <article class="kpi">
+            <span>Signups</span><strong>1,284</strong><em>3.1%</em>
+            <svg viewBox="0 0 92 34" preserveAspectRatio="none" fill="none" stroke="#4ade80" stroke-width="2" stroke-linejoin="round"><path d="M1 26l14-2 14-8 14 5 14-6 14 2 20-8" /></svg>
+          </article>
+          <article class="kpi">
+            <span>MRR</span><strong>$92.4k</strong><em>8.9%</em>
+            <svg viewBox="0 0 92 34" preserveAspectRatio="none" fill="none" stroke="#4ade80" stroke-width="2" stroke-linejoin="round"><path d="M1 30l14-4 14-3 14-9 14 1 14-8 20 3" /></svg>
+          </article>
+        </section>
+
+        <section class="row">
+          <article class="panel">
+            <h2>Sessions per day</h2>
+            <svg class="chart" viewBox="0 0 600 226" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#ffb020" stop-opacity="0.28" />
+                  <stop offset="1" stop-color="#ffb020" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <g stroke="#ffffff" stroke-opacity="0.07">
+                <path d="M0 46h600M0 102h600M0 158h600M0 214h600" />
+              </g>
+              <path d="M0 178C30 168 50 176 80 154S130 150 160 132S210 118 240 124S290 88 320 96S370 70 400 78S450 44 480 56S530 34 560 40S590 26 600 28V226H0Z" fill="url(#fill)" />
+              <path d="M0 178C30 168 50 176 80 154S130 150 160 132S210 118 240 124S290 88 320 96S370 70 400 78S450 44 480 56S530 34 560 40S590 26 600 28" fill="none" stroke="#ffb020" stroke-width="2.5" stroke-linecap="round" />
+            </svg>
+          </article>
+
+          <article class="panel">
+            <h2>Top pages</h2>
+            <ul class="pages">
+              <li><b>/pricing</b><span>9,412</span><i style="--w: 82%"></i></li>
+              <li><b>/docs/start</b><span>6,018</span><i style="--w: 54%"></i></li>
+              <li><b>/changelog</b><span>4,377</span><i style="--w: 39%"></i></li>
+              <li><b>/blog/launch</b><span>2,905</span><i style="--w: 26%"></i></li>
+            </ul>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <div class="dial" data-dial>
+      <button class="fab" type="button" aria-label="Quick actions" aria-expanded="false" data-fab>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+      </button>
+
+      <div class="act">
+        <span class="act__label" data-label>New report</span>
+        <button class="act__btn" type="button" aria-label="New report" data-act>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+        </button>
+      </div>
+      <div class="act">
+        <span class="act__label" data-label>Import data</span>
+        <button class="act__btn" type="button" aria-label="Import data" data-act>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="M17 8l-5-5-5 5" /><path d="M12 3v12" /></svg>
+        </button>
+      </div>
+      <div class="act">
+        <span class="act__label" data-label>Invite teammate</span>
+        <button class="act__btn" type="button" aria-label="Invite teammate" data-act>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6M22 11h-6" /></svg>
+        </button>
+      </div>
+      <div class="act">
+        <span class="act__label" data-label>Email digest</span>
+        <button class="act__btn" type="button" aria-label="Email digest" data-act>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 6-10 7L2 6" /></svg>
+        </button>
+      </div>
+      <div class="act">
+        <span class="act__label" data-label>Copy link</span>
+        <button class="act__btn" type="button" aria-label="Copy link" data-act>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.5 1.5" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.5-1.5" /></svg>
+        </button>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Carousel Flip 3D</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f6f4ee;
+        color: #151514;
+      }
+      .shell {
+        min-height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr;
+        padding: 28px clamp(28px, 5vw, 64px) 38px;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 18px;
+        border-bottom: 1px solid rgba(21, 21, 20, 0.12);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6c6a62;
+      }
+      .topbar strong {
+        color: #151514;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(290px, 400px) minmax(0, 1fr);
+        gap: clamp(32px, 5vw, 72px);
+        align-items: center;
+      }
+      .copy {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .edition-tag {
+        margin: 0;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #2447d6;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.2rem, 3.8vw, 3.6rem) / 0.98 var(--serif);
+        letter-spacing: -0.03em;
+      }
+      .summary {
+        margin: 0;
+        font: 400 0.98rem / 1.62 var(--sans);
+        color: #4f4d46;
+        max-width: 34ch;
+      }
+      .specs {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        padding: 16px 0;
+        border-top: 1px solid rgba(21, 21, 20, 0.12);
+        border-bottom: 1px solid rgba(21, 21, 20, 0.12);
+      }
+      .specs span {
+        display: block;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7c7970;
+        margin-bottom: 6px;
+      }
+      .specs strong {
+        font: 500 13px / 1.2 var(--sans);
+        color: #151514;
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 13px 20px;
+        border-radius: 999px;
+        border: 1px solid rgba(21, 21, 20, 0.18);
+        font: 500 13px / 1 var(--sans);
+        background: #ffffff;
+        color: #151514;
+        transition: background 0.2s ease, border-color 0.2s ease;
+      }
+      .btn.primary {
+        background: #2447d6;
+        border-color: #2447d6;
+        color: #ffffff;
+      }
+      .btn:hover {
+        border-color: #151514;
+      }
+      .btn.primary:hover {
+        background: #1b38b2;
+        border-color: #1b38b2;
+      }
+      .index-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .dot {
+        width: 26px;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(21, 21, 20, 0.14);
+        transition: width 0.3s ease, background 0.3s ease;
+      }
+      .dot.is-active {
+        width: 52px;
+        background: #2447d6;
+      }
+      .stage-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .stage {
+        position: relative;
+        width: clamp(360px, 44vw, 540px);
+        height: clamp(340px, 60vh, 450px);
+        perspective: 1600px;
+      }
+      .deck-ghost {
+        position: absolute;
+        inset: 0;
+        border-radius: 22px;
+        background: #ebe7dc;
+        border: 1px solid rgba(21, 21, 20, 0.1);
+        pointer-events: none;
+      }
+      .deck-ghost.back-2 {
+        transform: translate3d(26px, 20px, -60px);
+        background: #e3dfd2;
+      }
+      .deck-ghost.back-1 {
+        transform: translate3d(13px, 10px, -30px);
+        background: #eeebe2;
+      }
+      .flip-card {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        backface-visibility: hidden;
+        border-radius: 22px;
+        overflow: hidden;
+        background: #ffffff;
+        border: 1px solid rgba(21, 21, 20, 0.12);
+        box-shadow: 0 22px 48px rgba(21, 21, 20, 0.12);
+      }
+      .face-back {
+        transform: rotateY(180deg);
+      }
+      .layer {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-rows: 1fr auto;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .layer.is-shown {
+        opacity: 1;
+        visibility: visible;
+      }
+      .art {
+        position: relative;
+        overflow: hidden;
+        background: #d8d4c8;
+      }
+      .art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .plate-num {
+        position: absolute;
+        top: 18px;
+        left: 18px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.92);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #151514;
+      }
+      .card-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 22px;
+        background: #ffffff;
+      }
+      .card-footer h2 {
+        margin: 0 0 4px;
+        font: 500 1.25rem / 1.15 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .card-footer p {
+        margin: 0;
+        font: 400 0.85rem / 1.3 var(--sans);
+        color: #6b685f;
+      }
+      .folio-code {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #2447d6;
+      }
+      .sheen {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(
+          110deg,
+          rgba(255, 255, 255, 0) 20%,
+          rgba(255, 255, 255, 0.42) 50%,
+          rgba(16, 22, 42, 0.22) 85%
+        );
+      }
+      .floor-shadow {
+        width: clamp(280px, 36vw, 440px);
+        height: 22px;
+        margin-top: 28px;
+        border-radius: 50%;
+        background: radial-gradient(ellipse at center, rgba(21, 21, 20, 0.2), transparent 72%);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <span><strong>Atelier Folio</strong> Print Monographs</span>
+        <span>3D Flip Card Deck · 05 Editions</span>
+      </header>
+
+      <section class="layout">
+        <div class="copy">
+          <p class="edition-tag" data-edition>EDITION 01 / 05 · 000°</p>
+          <h1 data-title>Cobalt Geometries</h1>
+          <p class="summary" data-summary>
+            Double-sided archival plates turn 180 degrees through perspective space, lifting off
+            the deck with subtle pitch and light sheen before settling onto the reverse edition.
+          </p>
+
+          <div class="specs">
+            <div>
+              <span>Paper stock</span>
+              <strong data-paper>320gsm Cotton Rag</strong>
+            </div>
+            <div>
+              <span>Print run</span>
+              <strong data-run>150 Signed Copies</strong>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn" type="button" data-prev>← Prev</button>
+            <button class="btn primary" type="button" data-next>Flip edition →</button>
+          </div>
+
+          <div class="index-row" data-dots>
+            <button class="dot is-active" type="button" data-dot="0" aria-label="Edition 1"></button>
+            <button class="dot" type="button" data-dot="1" aria-label="Edition 2"></button>
+            <button class="dot" type="button" data-dot="2" aria-label="Edition 3"></button>
+            <button class="dot" type="button" data-dot="3" aria-label="Edition 4"></button>
+            <button class="dot" type="button" data-dot="4" aria-label="Edition 5"></button>
+          </div>
+        </div>
+
+        <div class="stage-col">
+          <div class="stage">
+            <div class="deck-ghost back-2" aria-hidden="true"></div>
+            <div class="deck-ghost back-1" aria-hidden="true"></div>
+
+            <div class="flip-card" data-card>
+              <div class="face face-front" data-front>
+                <div class="sheen" data-sheen-front></div>
+              </div>
+              <div class="face face-back" data-back>
+                <div class="sheen" data-sheen-back></div>
+              </div>
+            </div>
+          </div>
+          <div class="floor-shadow" data-shadow></div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

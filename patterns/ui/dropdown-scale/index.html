@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dropdown Scale</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f4f3ee;
+        --surface: #fff;
+        --line: #e5e3db;
+        --ink: #16161b;
+        --muted: #6f6f7a;
+        --accent: #2b4bdf;
+        --tint: #e8edfd;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        min-height: 100vh;
+      }
+      a {
+        text-decoration: none;
+      }
+      .app {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 32px;
+      }
+
+      /* ---------- Product chrome ---------- */
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 36px;
+        height: 64px;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 600 1.1rem / 1 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.025em;
+      }
+      .brand i {
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        background: conic-gradient(from 210deg, #2b4bdf, #a9bcff, #2b4bdf);
+      }
+      .tabs {
+        display: flex;
+        gap: 2px;
+      }
+      .tabs a {
+        padding: 8px 12px;
+        border-radius: 8px;
+        font: 500 0.88rem / 1 var(--sans);
+        color: var(--muted);
+      }
+      .tabs a[aria-current] {
+        background: var(--ink);
+        color: #fff;
+      }
+      .topbar__end {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-left: auto;
+        font: 500 0.8rem / 1 var(--sans);
+        color: var(--muted);
+      }
+      .avatar {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #f1dcc9;
+        color: #7a3d18;
+        font: 600 0.7rem / 1 var(--sans);
+      }
+      .crumbs {
+        margin: 56px 0 16px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 32px;
+      }
+      h1 {
+        margin: 0;
+        font: 500 clamp(2.2rem, 3.6vw, 3rem) / 1 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.035em;
+      }
+      .head p {
+        margin: 0 0 4px;
+        font: 400 0.95rem / 1.5 var(--sans);
+        color: var(--muted);
+      }
+      .toolbar {
+        position: relative;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 14px;
+      }
+      .chips {
+        display: flex;
+        gap: 8px;
+      }
+      .chip {
+        height: 36px;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface);
+        font: 500 0.85rem / 1 var(--sans);
+        color: var(--muted);
+      }
+      .chip.is-on {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: #fff;
+      }
+
+      /* ---------- Dropdown: the menu grows out of its trigger ---------- */
+      .sort {
+        position: relative;
+      }
+      .sort__trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        padding: 0 9px 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+        font: 500 0.85rem / 1 var(--sans);
+        color: var(--muted);
+        box-shadow: 0 1px 2px rgb(22 22 27 / 0.05);
+      }
+      .sort__trigger:hover {
+        border-color: #cfcdc4;
+      }
+      .sort__value {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .sort__menu {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        z-index: 20;
+        width: 236px;
+        margin: 0;
+        padding: 6px;
+        list-style: none;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface);
+        box-shadow: 0 18px 40px -16px rgb(22 22 27 / 0.3), 0 2px 6px rgb(22 22 27 / 0.06);
+        visibility: hidden;
+      }
+      .sort__menu li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 38px;
+        padding: 0 10px;
+        border-radius: 9px;
+        font: 500 0.9rem / 1 var(--sans);
+        cursor: pointer;
+      }
+      .sort__menu li:hover {
+        background: var(--bg);
+      }
+      .sort__check {
+        opacity: 0;
+        color: var(--accent);
+      }
+      .sort__menu li[aria-selected='true'] {
+        color: var(--accent);
+      }
+      .sort__menu li[aria-selected='true'] .sort__check {
+        opacity: 1;
+      }
+
+      /* ---------- The list the dropdown sits above ---------- */
+      .rows {
+        margin: 0;
+        padding: 6px;
+        list-style: none;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--surface);
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr) 170px 104px;
+        align-items: center;
+        gap: 16px;
+        padding: 12px;
+        border-radius: 10px;
+      }
+      .row + .row {
+        border-top: 1px solid var(--line);
+        border-radius: 0;
+      }
+      .row__icon {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: var(--c);
+        color: var(--t);
+        font: 600 0.68rem / 1 var(--sans);
+      }
+      .row__name {
+        display: block;
+        font: 600 0.92rem / 1.3 var(--sans);
+      }
+      .row__meta {
+        display: block;
+        font: 400 0.78rem / 1.3 var(--sans);
+        color: var(--muted);
+      }
+      .row__owner {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font: 400 0.84rem / 1 var(--sans);
+        color: var(--muted);
+      }
+      .row__owner i {
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #e3e1d8;
+        color: #4b4b52;
+        font: 600 0.58rem / 1 var(--sans);
+        font-style: normal;
+      }
+      .pill {
+        justify-self: end;
+        padding: 5px 10px;
+        border-radius: 999px;
+        font: 500 0.72rem / 1 var(--sans);
+      }
+      .pill--review,
+      .row__icon--design {
+        --c: #e8edfd;
+        --t: #2b4bdf;
+      }
+      .pill--review {
+        background: var(--c);
+        color: var(--t);
+      }
+      .pill--progress,
+      .row__icon--engineering {
+        --c: #fdf1d6;
+        --t: #95600a;
+      }
+      .pill--progress {
+        background: var(--c);
+        color: var(--t);
+      }
+      .pill--done,
+      .row__icon--writing {
+        --c: #e0f2e8;
+        --t: #167a4b;
+      }
+      .pill--done {
+        background: var(--c);
+        color: var(--t);
+      }
+      .pill--blocked,
+      .row__icon--motion {
+        --c: #fde6e2;
+        --t: #c23a1d;
+      }
+      .pill--blocked {
+        background: var(--c);
+        color: var(--t);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <a class="brand" href="/"><i></i>Harbor</a>
+        <nav class="tabs" aria-label="Project">
+          <a href="#overview">Overview</a>
+          <a href="#projects">Projects</a>
+          <a href="#deliverables" aria-current="page">Deliverables</a>
+          <a href="#reports">Reports</a>
+        </nav>
+        <div class="topbar__end">
+          <span>Aurora launch</span>
+          <span class="avatar">BR</span>
+        </div>
+      </header>
+
+      <main>
+        <p class="crumbs">Aurora launch · Phase 2</p>
+        <div class="head">
+          <h1>Deliverables</h1>
+          <p>12 items · 4 due this week</p>
+        </div>
+
+        <div class="toolbar">
+          <div class="chips">
+            <button class="chip is-on" type="button">All types</button>
+            <button class="chip" type="button">Design</button>
+            <button class="chip" type="button">Motion</button>
+            <button class="chip" type="button">Engineering</button>
+          </div>
+
+          <div class="sort" data-dropdown>
+            <button class="sort__trigger" type="button" aria-haspopup="listbox" aria-expanded="false" data-trigger>
+              <span>Sort</span>
+              <span class="sort__value" data-value>Date updated</span>
+              <svg data-chevron width="12" height="8" viewBox="0 0 12 8" aria-hidden="true">
+                <path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <ul class="sort__menu" role="listbox" aria-label="Sort by" data-menu>
+              <li role="option" aria-selected="true">
+                <svg class="sort__check" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <span>Date updated</span>
+              </li>
+              <li role="option" aria-selected="false">
+                <svg class="sort__check" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <span>Date created</span>
+              </li>
+              <li role="option" aria-selected="false">
+                <svg class="sort__check" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <span>Name (A–Z)</span>
+              </li>
+              <li role="option" aria-selected="false">
+                <svg class="sort__check" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <span>Priority</span>
+              </li>
+              <li role="option" aria-selected="false">
+                <svg class="sort__check" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <span>Owner</span>
+              </li>
+              <li role="option" aria-selected="false">
+                <svg class="sort__check" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <span>Due date</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <ul class="rows">
+          <li class="row">
+            <span class="row__icon row__icon--design">De</span>
+            <span><span class="row__name">Brand refresh — logo set</span><span class="row__meta">Design · v4 · 12 files</span></span>
+            <span class="row__owner"><i>AT</i>Aiko Tanaka</span>
+            <span class="pill pill--review">In review</span>
+          </li>
+          <li class="row">
+            <span class="row__icon row__icon--motion">Mo</span>
+            <span><span class="row__name">Launch site hero sequence</span><span class="row__meta">Motion · v2 · 8 files</span></span>
+            <span class="row__owner"><i>MB</i>Marcus Bell</span>
+            <span class="pill pill--progress">In progress</span>
+          </li>
+          <li class="row">
+            <span class="row__icon row__icon--writing">Wr</span>
+            <span><span class="row__name">Pricing page copy deck</span><span class="row__meta">Writing · v1 · 3 files</span></span>
+            <span class="row__owner"><i>PR</i>Priya Raman</span>
+            <span class="pill pill--done">Done</span>
+          </li>
+          <li class="row">
+            <span class="row__icon row__icon--design">De</span>
+            <span><span class="row__name">App store screenshots</span><span class="row__meta">Design · v3 · 6 files</span></span>
+            <span class="row__owner"><i>AT</i>Aiko Tanaka</span>
+            <span class="pill pill--blocked">Blocked</span>
+          </li>
+          <li class="row">
+            <span class="row__icon row__icon--engineering">En</span>
+            <span><span class="row__name">Release notes generator</span><span class="row__meta">Engineering · v7 · 21 files</span></span>
+            <span class="row__owner"><i>JW</i>Jonas Weber</span>
+            <span class="pill pill--progress">In progress</span>
+          </li>
+        </ul>
+      </main>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

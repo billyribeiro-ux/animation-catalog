@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reveal Scale Settle</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0d1110;
+        color: #ece9e1;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 32px 5vw 34px;
+        overflow: hidden;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 16px;
+        border-bottom: 1px solid rgba(236, 233, 225, 0.12);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8b958e;
+      }
+      .readout-group {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+      }
+      .readout-group b {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #c9a66b;
+      }
+      .main-grid {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 0.82fr 1.68fr;
+        gap: 4.5vw;
+        align-items: center;
+        min-height: 0;
+        padding-top: 18px;
+      }
+      .copy-col {
+        display: flex;
+        flex-direction: column;
+        gap: 1.4rem;
+      }
+      .kicker {
+        margin: 0;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #c9a66b;
+      }
+      .copy-col h1 {
+        margin: 0;
+        font: 300 clamp(2.5rem, 4.5vw, 4.4rem) / 0.94 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      .copy-col h1 em {
+        display: block;
+        font: italic 400 0.92em / 1 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #c9a66b;
+      }
+      .copy-col p {
+        margin: 0;
+        max-width: 31ch;
+        font: 400 0.96rem / 1.62 var(--sans);
+        color: #9ba59f;
+      }
+      .specs {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(236, 233, 225, 0.12);
+      }
+      .spec-item span {
+        display: block;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #77827b;
+        margin-bottom: 0.45rem;
+      }
+      .spec-item b {
+        font: 500 1.25rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ece9e1;
+      }
+      .spec-bar {
+        grid-column: 1 / -1;
+        position: relative;
+        height: 2px;
+        background: rgba(236, 233, 225, 0.12);
+        margin-top: 0.35rem;
+      }
+      .spec-bar-fill {
+        position: absolute;
+        inset: 0;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #c9a66b;
+      }
+      .gallery {
+        display: grid;
+        grid-template-columns: 1.32fr 0.88fr;
+        gap: 2.2vw;
+        align-items: end;
+      }
+      .frame-unit {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .frame-box {
+        position: relative;
+        padding: 10px;
+        border: 1px solid rgba(201, 166, 107, 0.24);
+        background: rgba(255, 255, 255, 0.02);
+        overflow: hidden;
+      }
+      .frame-box::before,
+      .frame-box::after {
+        content: '';
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        border-color: #c9a66b;
+        border-style: solid;
+        pointer-events: none;
+      }
+      .frame-box::before {
+        top: -1px;
+        left: -1px;
+        border-width: 1px 0 0 1px;
+      }
+      .frame-box::after {
+        bottom: -1px;
+        right: -1px;
+        border-width: 0 1px 1px 0;
+      }
+      .frame-shell {
+        position: relative;
+        overflow: hidden;
+        background: #141a18;
+        will-change: transform, clip-path;
+      }
+      .frame-primary .frame-shell {
+        aspect-ratio: 4 / 3;
+      }
+      .frame-detail .frame-shell {
+        aspect-ratio: 3 / 4;
+      }
+      .frame-shell img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        will-change: transform;
+      }
+      .frame-label {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #ece9e1;
+      }
+      .frame-label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #c9a66b;
+      }
+      .track {
+        position: relative;
+        z-index: 0;
+        height: 320vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header class="topbar">
+        <span>Optical Field · Archive 09</span>
+        <div class="readout-group">
+          <span>Magnification</span>
+          <b data-scale-readout>1.75×</b>
+        </div>
+      </header>
+
+      <main class="main-grid">
+        <section class="copy-col">
+          <p class="kicker">Lens Compression</p>
+          <h1>Quiet <em>settle</em></h1>
+          <p>
+            Images enter heavily overscaled inside crisp apertures and ease back toward natural
+            magnification, turning every scroll frame into a deliberate optical pull-back.
+          </p>
+          <div class="specs">
+            <div class="spec-item">
+              <span>Primary Scale</span>
+              <b data-primary-scale>1.75×</b>
+            </div>
+            <div class="spec-item">
+              <span>Detail Scale</span>
+              <b data-detail-scale>1.95×</b>
+            </div>
+            <div class="spec-bar"><div class="spec-bar-fill" data-fill></div></div>
+          </div>
+        </section>
+
+        <section class="gallery">
+          <figure class="frame-unit frame-primary" style="margin: 0">
+            <div class="frame-box">
+              <div class="frame-shell" data-shell>
+                <img src="/assets/abstract-07.jpg" alt="Concentric Rings" data-scale-img />
+              </div>
+            </div>
+            <figcaption class="frame-label">
+              <span>01 · Concentric Study</span>
+              <b data-badge>1.75×</b>
+            </figcaption>
+          </figure>
+
+          <figure class="frame-unit frame-detail" style="margin: 0">
+            <div class="frame-box">
+              <div class="frame-shell" data-shell>
+                <img src="/assets/abstract-04.jpg" alt="Dot Matrix Study" data-scale-img />
+              </div>
+            </div>
+            <figcaption class="frame-label">
+              <span>02 · Matrix Field</span>
+              <b data-badge>1.95×</b>
+            </figcaption>
+          </figure>
+        </section>
+      </main>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

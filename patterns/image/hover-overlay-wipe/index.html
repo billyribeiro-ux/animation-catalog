@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hover Overlay Wipe</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f6f4ef;
+        color: #131311;
+      }
+      .wrap {
+        min-height: 100vh;
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: 4.5vh 4.5vw;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 2rem;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+        padding-bottom: 1.3rem;
+        border-bottom: 1px solid rgba(19, 19, 17, 0.14);
+      }
+      .eyebrow {
+        margin: 0 0 0.55rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #e63c1e;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.1rem, 4vw, 3.6rem) / 0.96 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+      }
+      .top-note {
+        margin: 0;
+        max-width: 32ch;
+        font: 400 0.94rem / 1.5 var(--sans);
+        color: #5b5953;
+        text-align: right;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1.25fr 1fr 1fr;
+        gap: 1.8rem;
+        align-items: start;
+      }
+      .wipe-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+        cursor: pointer;
+      }
+      .frame {
+        position: relative;
+        aspect-ratio: 4 / 4.4;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #1a1917;
+      }
+      .frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        will-change: transform;
+      }
+      .veil {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 1.5rem;
+        color: #faf8f4;
+        clip-path: inset(0 100% 0 0);
+        will-change: clip-path;
+      }
+      .wipe-card[data-accent='vermilion'] .veil {
+        background: linear-gradient(145deg, rgba(224, 52, 24, 0.9), rgba(28, 12, 10, 0.86));
+      }
+      .wipe-card[data-accent='cobalt'] .veil {
+        background: linear-gradient(145deg, rgba(29, 64, 212, 0.9), rgba(11, 17, 42, 0.86));
+      }
+      .wipe-card[data-accent='emerald'] .veil {
+        background: linear-gradient(145deg, rgba(16, 114, 78, 0.9), rgba(9, 28, 22, 0.86));
+      }
+      .band {
+        position: absolute;
+        top: -12%;
+        bottom: -12%;
+        left: -20%;
+        width: 58%;
+        pointer-events: none;
+        will-change: transform;
+      }
+      .wipe-card[data-accent='vermilion'] .band {
+        background: #ff562e;
+      }
+      .wipe-card[data-accent='cobalt'] .band {
+        background: #3d6bff;
+      }
+      .wipe-card[data-accent='emerald'] .band {
+        background: #1ea874;
+      }
+      .veil-top {
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.88;
+      }
+      .veil-body h3 {
+        margin: 0 0 0.5rem;
+        font: 400 clamp(1.45rem, 2.2vw, 2rem) / 1.05 var(--wide);
+        letter-spacing: -0.025em;
+      }
+      .veil-body p {
+        margin: 0 0 1.2rem;
+        font: 400 0.9rem / 1.5 var(--sans);
+        color: rgba(250, 248, 244, 0.84);
+        max-width: 26ch;
+      }
+      .veil-cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        padding-top: 0.85rem;
+        border-top: 1px solid rgba(250, 248, 244, 0.34);
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .foot h2 {
+        margin: 0;
+        font: 500 1.02rem / 1.2 var(--sans);
+        letter-spacing: -0.015em;
+      }
+      .foot span {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #706c64;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="top">
+        <div>
+          <p class="eyebrow">Selected Commissions · 2026</p>
+          <h1>Editorial identity archive</h1>
+        </div>
+        <p class="top-note">
+          A solid accent curtain leads a tinted editorial veil across each frame on hover,
+          revealing project credits in a single directional pass.
+        </p>
+      </header>
+
+      <section class="grid">
+        <article class="wipe-card" data-wipe-card data-accent="vermilion">
+          <div class="frame">
+            <img src="/assets/abstract-03.jpg" alt="Linear architectural stripe study" />
+            <div class="veil" data-veil>
+              <div class="veil-top" data-reveal><span>01 / Identity</span><span>Zurich</span></div>
+              <div class="veil-body">
+                <h3 data-reveal>Kinetik Kunsthalle</h3>
+                <p data-reveal>Exhibition typography, signage architecture and spatial wayfinding.</p>
+                <span class="veil-cta" data-reveal>Open Case Study →</span>
+              </div>
+            </div>
+            <div class="band" data-band aria-hidden="true"></div>
+          </div>
+          <div class="foot"><h2>Kinetik Kunsthalle</h2><span>2026 · BRAND</span></div>
+        </article>
+
+        <article class="wipe-card" data-wipe-card data-accent="cobalt">
+          <div class="frame">
+            <img src="/assets/abstract-06.jpg" alt="Chromatic signal study" />
+            <div class="veil" data-veil>
+              <div class="veil-top" data-reveal><span>02 / Campaign</span><span>Milan</span></div>
+              <div class="veil-body">
+                <h3 data-reveal>Forma Acoustics</h3>
+                <p data-reveal>Visual language and modular packaging for reference studio monitors.</p>
+                <span class="veil-cta" data-reveal>Open Case Study →</span>
+              </div>
+            </div>
+            <div class="band" data-band aria-hidden="true"></div>
+          </div>
+          <div class="foot"><h2>Forma Acoustics</h2><span>2026 · SYSTEM</span></div>
+        </article>
+
+        <article class="wipe-card" data-wipe-card data-accent="emerald">
+          <div class="frame">
+            <img src="/assets/abstract-08.jpg" alt="Geometric mosaic study" />
+            <div class="veil" data-veil>
+              <div class="veil-top" data-reveal><span>03 / Monograph</span><span>Kyoto</span></div>
+              <div class="veil-body">
+                <h3 data-reveal>Tactile Pavilions</h3>
+                <p data-reveal>Hardcover print edition and interactive catalogue for ceramic craft.</p>
+                <span class="veil-cta" data-reveal>Open Case Study →</span>
+              </div>
+            </div>
+            <div class="band" data-band aria-hidden="true"></div>
+          </div>
+          <div class="foot"><h2>Tactile Pavilions</h2><span>2025 · PRINT</span></div>
+        </article>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stepper Breadcrumb</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f3f5f9;
+        color: #111827;
+      }
+      .shell {
+        min-height: 100vh;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 44px 40px 56px;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+      .eyebrow {
+        margin: 0 0 8px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #4f46e5;
+      }
+      .header h1 {
+        margin: 0;
+        font: 600 1.9rem / 1.1 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .status-chip {
+        padding: 8px 14px;
+        border-radius: 999px;
+        background: #ffffff;
+        border: 1px solid #dde3ee;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #4b5563;
+      }
+      .status-chip strong {
+        color: #4f46e5;
+      }
+      .stepper-card {
+        background: #ffffff;
+        border: 1px solid #e1e6f0;
+        border-radius: 16px;
+        padding: 20px 22px;
+        box-shadow: 0 10px 30px rgba(17, 24, 39, 0.04);
+      }
+      .stepper {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+      }
+      .step-node {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 11px 14px;
+        border-radius: 12px;
+        border: 1px solid #e5e9f2;
+        background: #f8f9fc;
+        color: #6b7280;
+        cursor: pointer;
+        text-align: left;
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        transition: border-color 0.25s ease, background 0.25s ease, color 0.25s ease;
+      }
+      .step-node:hover {
+        border-color: #c7d2fe;
+      }
+      .step-node.is-done {
+        background: #ecfdf5;
+        border-color: #a7f3d0;
+        color: #065f46;
+      }
+      .step-node.is-active {
+        flex: 1.5 1 auto;
+        background: #eef2ff;
+        border-color: #6366f1;
+        color: #1e1b4b;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+      }
+      .step-badge {
+        position: relative;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+        background: #e5e7eb;
+        color: #4b5563;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        transition: background 0.25s ease, color 0.25s ease;
+      }
+      .step-node.is-active .step-badge {
+        background: #4f46e5;
+        color: #ffffff;
+      }
+      .step-node.is-done .step-badge {
+        background: #059669;
+        color: #ffffff;
+      }
+      .badge-num {
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+      .step-node.is-done .badge-num {
+        opacity: 0;
+        transform: scale(0.5);
+      }
+      .badge-check {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        opacity: 0;
+      }
+      .step-node.is-done .badge-check {
+        opacity: 1;
+      }
+      .step-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+      .step-title {
+        font: 600 13.5px / 1.15 var(--sans);
+        white-space: nowrap;
+      }
+      .step-sub {
+        font: 500 11.5px / 1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6366f1;
+        white-space: nowrap;
+        display: none;
+      }
+      .step-node.is-active .step-sub,
+      .step-node.is-done .step-sub {
+        display: block;
+      }
+      .step-node.is-done .step-sub {
+        color: #059669;
+      }
+      .connector {
+        position: relative;
+        flex: 0 0 28px;
+        height: 2px;
+        border-radius: 2px;
+        background: #dfe5f0;
+        overflow: hidden;
+      }
+      .connector-fill {
+        position: absolute;
+        inset: 0;
+        background: #059669;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .connector.is-filled .connector-fill {
+        transform: scaleX(1);
+      }
+      .stage-grid {
+        display: grid;
+        grid-template-columns: 1.35fr 0.85fr;
+        gap: 24px;
+        flex: 1;
+      }
+      .card {
+        background: #ffffff;
+        border: 1px solid #e1e6f0;
+        border-radius: 16px;
+        padding: 28px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 22px;
+      }
+      .stage-kicker {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #4f46e5;
+        margin: 0 0 10px;
+      }
+      .stage-title {
+        margin: 0 0 10px;
+        font: 600 1.6rem / 1.15 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .stage-desc {
+        margin: 0 0 22px;
+        font: 400 0.96rem / 1.6 var(--sans);
+        color: #4b5563;
+        max-width: 54ch;
+      }
+      .option-list {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+      .opt {
+        padding: 15px 16px;
+        border-radius: 12px;
+        border: 1px solid #e2e7f0;
+        background: #f9fafc;
+      }
+      .opt.is-picked {
+        border-color: #6366f1;
+        background: #eef2ff;
+      }
+      .opt strong {
+        display: block;
+        font: 600 14px / 1.2 var(--sans);
+        color: #111827;
+      }
+      .opt span {
+        display: block;
+        margin-top: 5px;
+        font: 400 12.5px / 1.35 var(--sans);
+        color: #6b7280;
+      }
+      .card-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 18px;
+        border-top: 1px solid #eceff5;
+      }
+      .btn-row {
+        display: flex;
+        gap: 10px;
+      }
+      .btn {
+        padding: 10px 18px;
+        border-radius: 10px;
+        border: 1px solid #d5dce8;
+        background: #ffffff;
+        color: #374151;
+        font: 600 13px / 1 var(--sans);
+        cursor: pointer;
+      }
+      .btn-accent {
+        border-color: #4f46e5;
+        background: #4f46e5;
+        color: #ffffff;
+      }
+      .summary-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .summary-head h2 {
+        margin: 0;
+        font: 600 1.05rem / 1.2 var(--sans);
+      }
+      .summary-head span {
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #059669;
+      }
+      .manifest {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .manifest-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #f8f9fc;
+        border: 1px solid #e7ecf4;
+        font: 500 13px / 1 var(--sans);
+      }
+      .manifest-row.is-done {
+        border-color: #a7f3d0;
+        background: #f0fdf7;
+      }
+      .manifest-row.is-active {
+        border-color: #818cf8;
+        background: #eef2ff;
+      }
+      .manifest-row span {
+        color: #6b7280;
+      }
+      .manifest-row strong {
+        font: 600 12.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #111827;
+      }
+      .cost-box {
+        padding: 16px 18px;
+        border-radius: 12px;
+        background: #111827;
+        color: #f9fafb;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .cost-box span {
+        font: 500 12px / 1 var(--sans);
+        color: #9ca3af;
+      }
+      .cost-box strong {
+        font: 600 1.4rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #a5b4fc;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="header">
+        <div>
+          <p class="eyebrow">Meridian Cloud · Provisioning</p>
+          <h1>Deploy production cluster</h1>
+        </div>
+        <div class="status-chip">Step <strong data-step-counter>2 of 5</strong></div>
+      </header>
+
+      <section class="stepper-card" aria-label="Cluster setup stepper breadcrumb">
+        <nav class="stepper" data-stepper>
+          <button class="step-node is-done" type="button" data-step="0">
+            <span class="step-badge">
+              <span class="badge-num">1</span>
+              <svg class="badge-check" viewBox="0 0 14 14" fill="none">
+                <path data-check="0" d="M2.5 7.2L5.6 10.2L11.5 3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="step-copy">
+              <span class="step-title">Region</span>
+              <span class="step-sub">eu-west-2</span>
+            </span>
+          </button>
+
+          <div class="connector is-filled" data-conn="0"><div class="connector-fill"></div></div>
+
+          <button class="step-node is-active" type="button" data-step="1">
+            <span class="step-badge">
+              <span class="badge-num">2</span>
+              <svg class="badge-check" viewBox="0 0 14 14" fill="none">
+                <path data-check="1" d="M2.5 7.2L5.6 10.2L11.5 3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="step-copy">
+              <span class="step-title">Compute</span>
+              <span class="step-sub">8 vCPU · 32 GB</span>
+            </span>
+          </button>
+
+          <div class="connector" data-conn="1"><div class="connector-fill"></div></div>
+
+          <button class="step-node" type="button" data-step="2">
+            <span class="step-badge">
+              <span class="badge-num">3</span>
+              <svg class="badge-check" viewBox="0 0 14 14" fill="none">
+                <path data-check="2" d="M2.5 7.2L5.6 10.2L11.5 3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="step-copy">
+              <span class="step-title">Network</span>
+              <span class="step-sub">Private VPC</span>
+            </span>
+          </button>
+
+          <div class="connector" data-conn="2"><div class="connector-fill"></div></div>
+
+          <button class="step-node" type="button" data-step="3">
+            <span class="step-badge">
+              <span class="badge-num">4</span>
+              <svg class="badge-check" viewBox="0 0 14 14" fill="none">
+                <path data-check="3" d="M2.5 7.2L5.6 10.2L11.5 3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="step-copy">
+              <span class="step-title">Security</span>
+              <span class="step-sub">mTLS + KMS</span>
+            </span>
+          </button>
+
+          <div class="connector" data-conn="3"><div class="connector-fill"></div></div>
+
+          <button class="step-node" type="button" data-step="4">
+            <span class="step-badge">
+              <span class="badge-num">5</span>
+              <svg class="badge-check" viewBox="0 0 14 14" fill="none">
+                <path data-check="4" d="M2.5 7.2L5.6 10.2L11.5 3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="step-copy">
+              <span class="step-title">Review</span>
+              <span class="step-sub">Ready</span>
+            </span>
+          </button>
+        </nav>
+      </section>
+
+      <section class="stage-grid">
+        <div class="card" data-stage-panel>
+          <div>
+            <p class="stage-kicker" data-stage-kicker>Step 02 · Compute Tier</p>
+            <h2 class="stage-title" data-stage-title>Select worker node profile</h2>
+            <p class="stage-desc" data-stage-desc>
+              Choose dedicated CPU and memory allocation for primary replicas. Auto-scaling adjusts replica count
+              without draining active connections.
+            </p>
+            <div class="option-list" data-options></div>
+          </div>
+
+          <div class="card-footer">
+            <span style="font: 500 12.5px / 1 var(--sans); color: #6b7280;" data-hint>
+              Click any breadcrumb step to jump across stages
+            </span>
+            <div class="btn-row">
+              <button class="btn" type="button" data-prev>Back</button>
+              <button class="btn btn-accent" type="button" data-next>Continue →</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="card">
+          <div>
+            <div class="summary-head">
+              <h2>Cluster Manifest</h2>
+              <span data-done-count>1 / 5 verified</span>
+            </div>
+            <div class="manifest" style="margin-top: 16px;" data-manifest>
+              <div class="manifest-row is-done" data-mrow="0"><span>Region</span><strong>eu-west-2 (London)</strong></div>
+              <div class="manifest-row is-active" data-mrow="1"><span>Compute</span><strong>8 vCPU · 32 GB</strong></div>
+              <div class="manifest-row" data-mrow="2"><span>Network</span><strong>Private VPC · /20</strong></div>
+              <div class="manifest-row" data-mrow="3"><span>Security</span><strong>mTLS + HSM KMS</strong></div>
+              <div class="manifest-row" data-mrow="4"><span>Release</span><strong>Meridian 4.8 LTS</strong></div>
+            </div>
+          </div>
+
+          <div class="cost-box">
+            <span>Estimated hourly run rate</span>
+            <strong data-cost>$1.42 / hr</strong>
+          </div>
+        </aside>
+      </section>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

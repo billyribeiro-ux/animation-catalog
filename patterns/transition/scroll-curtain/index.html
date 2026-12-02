@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Harbour Theatre — Spring Season</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --cream: #f3ead9;
+        --ink: #1b1410;
+        --mute: #7a6c5c;
+        --velvet: #530a18;
+        --gold: #e0b25a;
+        --rule: rgba(27, 20, 16, 0.16);
+      }
+      html {
+        background: var(--cream);
+      }
+      body {
+        color: var(--ink);
+      }
+      ::selection {
+        background: var(--velvet);
+        color: var(--cream);
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* Playbill: sits under the curtain, a little smaller, and grows into place ---------- */
+      .under {
+        position: absolute;
+        inset: 0;
+        padding: 11vh 5vw 6vh;
+        overflow: hidden;
+        background: var(--cream);
+        transform-origin: 50% 100%;
+      }
+      .bill__top {
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--mute);
+      }
+      .bill {
+        display: grid;
+        grid-template-columns: 0.9fr 1.1fr;
+        gap: 6vw;
+        align-items: center;
+        height: calc(100% - 60px);
+      }
+      .bill__figure {
+        height: min(100%, 54vh);
+        margin: 0;
+        overflow: hidden;
+        border-radius: 220px 220px 4px 4px;
+        background: #e4d6bd;
+      }
+      .bill__figure img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 0 1.4rem;
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--mute);
+      }
+      .kicker::before {
+        content: '';
+        width: 28px;
+        height: 1px;
+        background: var(--velvet);
+      }
+      .bill__title {
+        margin: 0 0 1.8rem;
+        font: 500 clamp(2.8rem, 6.2vw, 6.6rem)/1.02 var(--serif);
+        letter-spacing: -0.03em;
+      }
+      .bill__title em {
+        font-style: italic;
+        color: var(--velvet);
+      }
+      .mask {
+        display: block;
+        overflow: hidden;
+        margin-bottom: -0.12em;
+        padding-bottom: 0.12em;
+      }
+      .mask > span {
+        display: block;
+      }
+      .plays {
+        max-width: 34rem;
+        margin: 0 0 1.8rem;
+        padding: 0;
+        list-style: none;
+      }
+      .plays li {
+        display: flex;
+        justify-content: space-between;
+        gap: 2rem;
+        padding: 13px 0;
+        border-top: 1px solid var(--rule);
+        font: 400 1.05rem/1.3 var(--sans);
+        color: var(--mute);
+      }
+      .plays li:last-child {
+        border-bottom: 1px solid var(--rule);
+      }
+      .plays b {
+        font-weight: 600;
+        color: var(--ink);
+      }
+      .action {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        height: 50px;
+        padding: 0 24px;
+        border-radius: 999px;
+        background: var(--velvet);
+        color: var(--cream);
+        font: 500 14px/1 var(--sans);
+        letter-spacing: 0.01em;
+        transition:
+          background 0.3s ease,
+          transform 0.3s cubic-bezier(0.2, 0.7, 0, 1);
+      }
+      .action:hover {
+        background: var(--gold);
+        color: var(--ink);
+      }
+      .action:active {
+        transform: scale(0.97);
+      }
+      .action svg {
+        width: 18px;
+        height: 10px;
+      }
+
+      /* Curtain: the house, closed ---------------------------------------------------------- */
+      .curtain {
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 100%;
+        color: var(--cream);
+        background:
+          repeating-linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.1) 0 8px,
+            rgba(255, 255, 255, 0) 30px 74px,
+            rgba(0, 0, 0, 0.18) 86px,
+            rgba(0, 0, 0, 0) 104px
+          ),
+          linear-gradient(180deg, #86172d, var(--velvet));
+      }
+      .hem {
+        position: absolute;
+        left: 0;
+        top: 100%;
+        width: 100%;
+        height: 12vh;
+        fill: var(--velvet);
+      }
+      .house {
+        position: relative;
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        height: 100%;
+        padding: 0 6vw;
+        text-align: center;
+      }
+      .house__kicker {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin: 0 0 1.4rem;
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: rgba(243, 234, 217, 0.72);
+      }
+      .house__kicker::before,
+      .house__kicker::after {
+        content: '';
+        width: 36px;
+        height: 1px;
+        background: var(--gold);
+      }
+      .house__title {
+        margin: 0 0 1.1rem;
+        font: 500 clamp(3rem, 8.6vw, 9rem)/0.98 var(--serif);
+        letter-spacing: -0.03em;
+      }
+      .house__title em {
+        font-style: italic;
+        color: var(--gold);
+      }
+      .house__note {
+        max-width: 40ch;
+        margin: 0;
+        font: 400 1.1rem/1.6 var(--sans);
+        color: rgba(243, 234, 217, 0.84);
+      }
+      .house__hint {
+        position: absolute;
+        left: 50%;
+        bottom: 5vh;
+        display: grid;
+        justify-items: center;
+        gap: 12px;
+        margin: 0;
+        translate: -50% 0;
+        font: 500 11px/1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: rgba(243, 234, 217, 0.68);
+      }
+      .house__hint i {
+        display: block;
+        width: 1px;
+        height: 40px;
+        background: linear-gradient(var(--gold), transparent);
+      }
+
+      .track {
+        height: 320vh;
+      }
+      [data-in],
+      [data-line] {
+        opacity: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <section class="under" aria-label="Spring season">
+        <header class="bill__top"><span>Harbour Theatre</span><span>Spring season 2026</span></header>
+        <div class="bill">
+          <figure class="bill__figure" data-in>
+            <img src="/assets/abstract-02.jpg" alt="Concentric rust, orange and cream arcs" />
+          </figure>
+          <div>
+            <p class="kicker" data-in>Main stage · Booking open</p>
+            <h2 class="bill__title">
+              <span class="mask"><span data-line>Three ways</span></span>
+              <span class="mask"><span data-line>to leave <em>home</em></span></span>
+            </h2>
+            <ul class="plays">
+              <li data-in><b>The Shuttler</b><span>14 Mar – 5 Apr</span></li>
+              <li data-in><b>Northern Comfort</b><span>10 Apr – 2 May</span></li>
+              <li data-in><b>A Room of Her Own</b><span>8 May – 30 May</span></li>
+            </ul>
+            <p data-in>
+              <button class="action" type="button">
+                Book seats
+                <svg viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M0 5h16M12 1l4 4-4 4" /></svg>
+              </button>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="curtain" aria-label="The curtain">
+        <div class="house" data-house>
+          <p class="house__kicker">Harbour Theatre · Spring 2026</p>
+          <h1 class="house__title">Raise the <em>curtain</em></h1>
+          <p class="house__note">Three new plays on the main stage this spring. Scroll to open the house.</p>
+        </div>
+        <p class="house__hint">Scroll<i></i></p>
+        <svg class="hem" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+          <path data-hem d="M0 0 H100 V0 C75 0 25 0 0 0 Z" />
+        </svg>
+      </section>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

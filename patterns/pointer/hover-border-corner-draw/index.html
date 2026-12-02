@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Border Corner Draw</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #0c0e12;
+        color: #edeae2;
+        overflow: hidden;
+      }
+      .page {
+        height: 100vh;
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: 36px 40px 44px;
+        display: grid;
+        grid-template-rows: auto 1fr;
+        gap: 32px;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding-bottom: 20px;
+        border-bottom: 1px solid rgba(237, 234, 226, 0.12);
+      }
+      .eyebrow {
+        margin: 0 0 8px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #9b968a;
+      }
+      .head h1 {
+        margin: 0;
+        font: 300 clamp(2rem, 3.6vw, 3.2rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      .head h1 em {
+        font: italic 400 0.94em / 1 var(--serif);
+        color: #dfb25c;
+      }
+      .head > p {
+        margin: 0;
+        max-width: 34ch;
+        text-align: right;
+        font: 400 0.92rem / 1.5 var(--sans);
+        color: #8f939d;
+      }
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 28px;
+        align-items: stretch;
+      }
+      .card {
+        --mx: 50%;
+        --my: 50%;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        padding: 18px;
+        background: #13161c;
+        border: 1px solid rgba(237, 234, 226, 0.08);
+        cursor: pointer;
+        transition: background-color 0.45s ease;
+      }
+      .card.is-hovered {
+        background: #171b23;
+      }
+      .card::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(360px circle at var(--mx) var(--my), rgba(223, 178, 92, 0.16), transparent 65%);
+        transition: opacity 0.4s ease;
+      }
+      .card.is-hovered::after {
+        opacity: 1;
+      }
+      .corner-svg {
+        position: absolute;
+        inset: -8px;
+        width: calc(100% + 16px);
+        height: calc(100% + 16px);
+        pointer-events: none;
+        overflow: visible;
+        z-index: 3;
+      }
+      .corner-outer {
+        fill: none;
+        stroke: #dfb25c;
+        stroke-width: 2.5;
+        stroke-linecap: square;
+      }
+      .corner-inner {
+        fill: none;
+        stroke: rgba(237, 234, 226, 0.55);
+        stroke-width: 1.25;
+        stroke-linecap: square;
+      }
+      .corner-node {
+        fill: #dfb25c;
+        opacity: 0;
+      }
+      .media {
+        position: relative;
+        flex: 1;
+        overflow: hidden;
+        background: #0b0d10;
+      }
+      .media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.72;
+        filter: saturate(0.75);
+        transform: scale(1);
+        transition: opacity 0.6s ease, filter 0.6s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .card.is-hovered .media img {
+        opacity: 1;
+        filter: saturate(1.08);
+        transform: scale(1.045);
+      }
+      .card-foot {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding-top: 18px;
+      }
+      .num {
+        display: block;
+        margin-bottom: 6px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #dfb25c;
+      }
+      .card-foot h2 {
+        margin: 0;
+        font: 400 1.35rem / 1.1 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .card-foot span.tag {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8f939d;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="head">
+        <div>
+          <p class="eyebrow">Atelier Vera · Monograph Series</p>
+          <h1>Framed <em>Editions</em></h1>
+        </div>
+        <p>Precision SVG corner brackets draw outward from each vertex as the pointer enters a monograph plate.</p>
+      </header>
+
+      <section class="gallery">
+        <article class="card" data-corner-card>
+          <svg class="corner-svg" aria-hidden="true"></svg>
+          <div class="media"><img src="/assets/abstract-02.jpg" alt="Arc geometry plate" /></div>
+          <div class="card-foot">
+            <div>
+              <span class="num">VOL. 01</span>
+              <h2>Orbital Arcs</h2>
+            </div>
+            <span class="tag">2026</span>
+          </div>
+        </article>
+
+        <article class="card" data-corner-card data-corner-target>
+          <svg class="corner-svg" aria-hidden="true"></svg>
+          <div class="media"><img src="/assets/abstract-04.jpg" alt="Dot matrix plate" /></div>
+          <div class="card-foot">
+            <div>
+              <span class="num">VOL. 02</span>
+              <h2>Grid Harmonics</h2>
+            </div>
+            <span class="tag">2026</span>
+          </div>
+        </article>
+
+        <article class="card" data-corner-card>
+          <svg class="corner-svg" aria-hidden="true"></svg>
+          <div class="media"><img src="/assets/abstract-07.jpg" alt="Concentric forms plate" /></div>
+          <div class="card-foot">
+            <div>
+              <span class="num">VOL. 03</span>
+              <h2>Echo Chambers</h2>
+            </div>
+            <span class="tag">2025</span>
+          </div>
+        </article>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

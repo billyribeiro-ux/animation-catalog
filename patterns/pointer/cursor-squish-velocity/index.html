@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cursor Squish Velocity</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f4f2ed;
+        color: #14161a;
+        overflow: hidden;
+      }
+      .page {
+        position: relative;
+        min-height: 100vh;
+        padding: 5vh 6vw;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .custom-cursor {
+        position: fixed;
+        left: 0;
+        top: 0;
+        z-index: 20;
+        pointer-events: none;
+        width: 48px;
+        height: 48px;
+        margin-left: -24px;
+        margin-top: -24px;
+        border-radius: 50%;
+        background: #e8562b;
+        box-shadow: 0 10px 28px rgba(232, 86, 43, 0.42), inset 0 0 0 3px rgba(255, 255, 255, 0.35);
+        will-change: transform;
+      }
+      .cursor-wake {
+        position: fixed;
+        left: 0;
+        top: 0;
+        z-index: 19;
+        pointer-events: none;
+        width: 58px;
+        height: 58px;
+        margin-left: -29px;
+        margin-top: -29px;
+        border-radius: 50%;
+        border: 2px solid rgba(232, 86, 43, 0.42);
+        will-change: transform, opacity;
+      }
+      .velocity-hud {
+        position: fixed;
+        right: 18px;
+        bottom: 16px;
+        z-index: 20;
+        pointer-events: none;
+        padding: 0.55rem 0.75rem;
+        border-radius: 8px;
+        background: rgba(20, 22, 26, 0.88);
+        font: 500 11px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        color: #f4f2ed;
+      }
+      .velocity-hud .bar {
+        position: relative;
+        width: 120px;
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(244, 242, 237, 0.2);
+        margin-top: 5px;
+        overflow: hidden;
+      }
+      .velocity-hud .bar i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        background: #e8562b;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 2rem;
+      }
+      .eyebrow {
+        margin: 0 0 0.8rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8a887f;
+      }
+      h1 {
+        margin: 0;
+        max-width: 16ch;
+        font: 300 clamp(2.6rem, 5.8vw, 5rem) / 0.97 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.036em;
+      }
+      h1 em {
+        font: italic 400 0.9em / 0.97 var(--serif);
+        color: #e8562b;
+      }
+      .header .note {
+        max-width: 32ch;
+        text-align: right;
+        padding-top: 0.8rem;
+        font: 400 0.95rem / 1.6 var(--sans);
+        color: #56554e;
+      }
+      .tracks {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+        margin: 4vh 0;
+      }
+      .track-card {
+        position: relative;
+        padding: 1.5rem 1.6rem;
+        border-radius: 10px;
+        background: #ffffff;
+        border: 1px solid rgba(20, 22, 26, 0.12);
+        box-shadow: 0 10px 30px rgba(20, 22, 26, 0.06);
+      }
+      .track-card .wave {
+        display: block;
+        width: 100%;
+        height: 56px;
+        margin-bottom: 1rem;
+      }
+      .track-card h2 {
+        margin: 0 0 0.35rem;
+        font: 500 1.05rem / 1.2 var(--wide);
+        letter-spacing: -0.015em;
+      }
+      .track-card .dur {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #e8562b;
+      }
+      .footer-strip {
+        display: flex;
+        justify-content: space-between;
+        border-top: 1px solid rgba(20, 22, 26, 0.14);
+        padding-top: 1.1rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8a887f;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page" data-surface>
+      <div class="cursor-wake" data-wake aria-hidden="true"></div>
+      <div class="custom-cursor" data-cursor aria-hidden="true"></div>
+      <div class="velocity-hud" data-hud aria-hidden="true">
+        <span data-speed-label>VELOCITY 0 PX/S</span>
+        <span class="bar"><i data-speed-bar></i></span>
+      </div>
+
+      <header class="header">
+        <div>
+          <p class="eyebrow">Waveform Library — Pack 07</p>
+          <h1>A cursor that leans into its own <em>speed</em></h1>
+        </div>
+        <p class="note">
+          The dot elongates along its direction of travel, squashing sideways as it accelerates,
+          and relaxes back to a circle when the pointer rests.
+        </p>
+      </header>
+
+      <section class="tracks">
+        <article class="track-card">
+          <svg class="wave" viewBox="0 0 220 56" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 28 Q 14 6 28 28 T 56 28 T 84 28 T 112 28 T 140 28 T 168 28 T 196 28 T 224 28" fill="none" stroke="#14161a" stroke-width="2"></path>
+          </svg>
+          <h2>Pulse Sine</h2>
+          <span class="dur">01:24 · 124 BPM</span>
+        </article>
+        <article class="track-card">
+          <svg class="wave" viewBox="0 0 220 56" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 28 L18 8 L36 48 L54 8 L72 48 L90 8 L108 48 L126 8 L144 48 L162 8 L180 48 L198 28 L220 28" fill="none" stroke="#14161a" stroke-width="2"></path>
+          </svg>
+          <h2>Saw Descent</h2>
+          <span class="dur">02:58 · 98 BPM</span>
+        </article>
+        <article class="track-card">
+          <svg class="wave" viewBox="0 0 220 56" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 28 L22 28 L26 10 L30 46 L34 28 L74 28 L78 12 L82 44 L86 28 L126 28 L130 8 L134 48 L138 28 L220 28" fill="none" stroke="#14161a" stroke-width="2"></path>
+          </svg>
+          <h2>Gate Noise</h2>
+          <span class="dur">03:41 · 140 BPM</span>
+        </article>
+      </section>
+
+      <footer class="footer-strip">
+        <span>Sweep the pointer fast to see the stretch</span>
+        <span>44.1 kHz / 24-bit</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pinned Text Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --ink: #0e1013;
+        --cream: #f2ede2;
+        --accent: #ffc38a;
+      }
+      html,
+      body {
+        background: var(--ink);
+      }
+      body {
+        color: var(--cream);
+      }
+
+      /* --- The pinned hero ---------------------------------------------------------------------- */
+      .hero {
+        position: relative;
+        height: 100vh;
+        overflow: clip;
+      }
+      .bg,
+      .bg img {
+        position: absolute;
+        inset: 0;
+      }
+      .bg img {
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        object-fit: cover;
+      }
+      .shade {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(to top, rgba(8, 9, 12, 0.94) 0%, rgba(8, 9, 12, 0.74) 40%, rgba(8, 9, 12, 0.08) 80%),
+          linear-gradient(to bottom, rgba(8, 9, 12, 0.62), rgba(8, 9, 12, 0) 26%);
+      }
+      .site-head {
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: 6;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 72px;
+        padding: 0 6vw;
+        font: 500 13px / 1 var(--sans);
+      }
+      .site-head .mark {
+        font: 700 15px / 1 var(--wide);
+        font-stretch: 120%;
+        letter-spacing: 0.22em;
+      }
+      .site-head nav {
+        display: flex;
+        gap: 28px;
+        color: rgba(242, 237, 226, 0.66);
+      }
+      .site-head .cta {
+        padding: 9px 16px;
+        border: 1px solid rgba(242, 237, 226, 0.5);
+        border-radius: 999px;
+      }
+
+      .slides {
+        position: absolute;
+        left: 6vw;
+        bottom: 11vh;
+        z-index: 3;
+        width: 72vw;
+        height: 44vh;
+      }
+      .slide {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+      }
+      .slide h2 {
+        margin: 0;
+        font: 300 clamp(3.4rem, 9.2vw, 9.4rem) / 0.9 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.045em;
+        text-transform: uppercase;
+      }
+      .slide h2 em {
+        font: italic 400 0.9em / 0.9 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: var(--accent);
+      }
+      /* Each line is authored as a mask so the headline can rise in and out of it. */
+      .line {
+        display: block;
+        overflow: clip;
+        padding: 0 0.1em 0.14em;
+        margin: 0 -0.1em -0.14em;
+      }
+      .line > span {
+        display: block;
+      }
+      .slide p {
+        margin: 3vh 0 0;
+        max-width: 40ch;
+        font: 400 1.05rem / 1.55 var(--sans);
+        color: rgba(242, 237, 226, 0.82);
+      }
+
+      .pager {
+        position: absolute;
+        right: 6vw;
+        bottom: 11vh;
+        z-index: 3;
+        text-align: right;
+      }
+      .pager .count {
+        font: 300 3.2rem / 1 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.03em;
+        font-variant-numeric: tabular-nums;
+      }
+      .pager .count span {
+        color: rgba(242, 237, 226, 0.45);
+      }
+      .pager .label {
+        margin-top: 8px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      .pager .track {
+        display: flex;
+        justify-content: flex-end;
+        gap: 6px;
+        margin-top: 14px;
+      }
+      .pager .track i {
+        width: 44px;
+        height: 2px;
+        background: rgba(242, 237, 226, 0.25);
+      }
+      .pager .track b {
+        display: block;
+        height: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: var(--cream);
+      }
+
+      /* Without motion every headline is readable in a plain column over the first picture. */
+      .reduced .hero {
+        height: auto;
+        padding: 20vh 6vw 12vh;
+      }
+      .reduced .slides {
+        position: relative;
+        left: auto;
+        bottom: auto;
+        width: auto;
+        height: auto;
+        display: grid;
+        gap: 7vh;
+      }
+      .reduced .slide {
+        position: relative;
+      }
+      .reduced .pager {
+        display: none;
+      }
+
+      /* --- The section the pin releases into -------------------------------------------------- */
+      .trips {
+        min-height: 100vh;
+        padding: 12vh 6vw 8vh;
+        background: var(--cream);
+        color: var(--ink);
+      }
+      .trips .head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        margin-bottom: 6vh;
+      }
+      .trips h2 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 5vw, 4.8rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      .trips h2 em {
+        font: italic 400 0.92em / 1 var(--serif);
+        letter-spacing: -0.02em;
+        color: #b8541f;
+      }
+      .trips .head a {
+        padding-bottom: 3px;
+        border-bottom: 1px solid var(--ink);
+        font: 500 13px / 1 var(--sans);
+        text-decoration: none;
+      }
+      .trips .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+      .trips figure {
+        margin: 0;
+      }
+      .trips .frame {
+        aspect-ratio: 4 / 3;
+        border-radius: 16px;
+        overflow: clip;
+      }
+      .trips img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .trips figcaption {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 14px;
+        font: 500 13px / 1.3 var(--sans);
+      }
+      .trips figcaption span {
+        color: #6f675b;
+      }
+
+      @media (max-width: 860px) {
+        .site-head nav {
+          display: none;
+        }
+        .slides {
+          width: 88vw;
+        }
+        .pager {
+          display: none;
+        }
+        .trips .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="hero" data-scene>
+      <div class="bg" aria-hidden="true">
+        <img src="/assets/abstract-06.jpg" alt="" />
+        <img src="/assets/abstract-04.jpg" alt="" />
+        <img src="/assets/abstract-08.jpg" alt="" />
+      </div>
+      <div class="shade" aria-hidden="true"></div>
+
+      <header class="site-head">
+        <span class="mark">NORDLYS</span>
+        <nav><span>Trips</span><span>Cabins</span><span>Journal</span></nav>
+        <a class="cta" href="#trips">Book a seat</a>
+      </header>
+
+      <div class="slides">
+        <article class="slide" data-label="Aurora season">
+          <h2>
+            <span class="line"><span>Chase</span></span>
+            <span class="line"><span>the <em>light</em></span></span>
+          </h2>
+          <p>Aurora season runs from late August to April. Our glass cabins sit on a frozen fjord, two hundred kilometres above the circle.</p>
+        </article>
+        <article class="slide" data-label="On the ice">
+          <h2>
+            <span class="line"><span>Sleep</span></span>
+            <span class="line"><span>on the <em>ice</em></span></span>
+          </h2>
+          <p>Five nights north of Tromsø: dog sleds by day, a wood-fired sauna by evening, and a roof made for watching the sky turn.</p>
+        </article>
+        <article class="slide" data-label="Slow travel">
+          <h2>
+            <span class="line"><span>Travel</span></span>
+            <span class="line"><span><em>slow</em></span></span>
+          </h2>
+          <p>Twelve days by train, boat and sled. Once you leave Oslo you never fly, and the journey is the point, not the price of getting there.</p>
+        </article>
+      </div>
+
+      <div class="pager" aria-hidden="true">
+        <div class="count"><span data-count>01</span> / 03</div>
+        <div class="label" data-label>Aurora season</div>
+        <div class="track">
+          <i><b data-bar></b></i>
+          <i><b data-bar></b></i>
+          <i><b data-bar></b></i>
+        </div>
+      </div>
+    </section>
+
+    <section class="trips" id="trips">
+      <div class="head">
+        <h2>Upcoming <em>departures</em></h2>
+        <a href="#trips">All twelve trips</a>
+      </div>
+      <div class="grid">
+        <figure>
+          <div class="frame"><img src="/assets/abstract-02.jpg" alt="Concentric arcs in ink and orange" /></div>
+          <figcaption><b>Aurora week</b><span>Jan — Mar · 5 nights</span></figcaption>
+        </figure>
+        <figure>
+          <div class="frame"><img src="/assets/abstract-03.jpg" alt="Striped pattern in rust and cream" /></div>
+          <figcaption><b>Fjord sauna</b><span>Oct — Apr · 3 nights</span></figcaption>
+        </figure>
+        <figure>
+          <div class="frame"><img src="/assets/abstract-05.jpg" alt="Layered dunes in peach and rust" /></div>
+          <figcaption><b>Slow north</b><span>Year round · 12 nights</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

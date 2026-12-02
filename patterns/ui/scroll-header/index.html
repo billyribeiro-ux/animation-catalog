@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scroll Header</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --paper: #efebe3;
+        --ink: #15140f;
+        --muted: #6d6a62;
+        --soft: #3d3a33;
+        --night: #0e1013;
+        --night-2: #14110e;
+        --night-3: #0f1216;
+        --mist: #e4e8e2;
+        --amber: #f2b544;
+      }
+      body {
+        background: var(--night);
+        color: var(--ink);
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .wrap {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 0 40px;
+      }
+      .kicker {
+        margin: 0 0 20px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      /* ---------- Header: transparent over the hero, a themed bar once scrolled ---------- */
+      .site-header {
+        --fg: #f1ece3;
+        --bar: rgb(14 16 19 / 0.98);
+        position: fixed;
+        inset: 0 0 auto 0;
+        z-index: 50;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 24px;
+        height: 72px;
+        padding: 0 40px;
+        color: var(--fg);
+        background: var(--bar);
+        transition: color 0.4s ease, background-color 0.4s ease;
+      }
+      /* Over a light section the bar turns dark-on-light. */
+      .site-header[data-theme='dark'] {
+        --fg: #15140f;
+        --bar: rgb(239 235 227 / 0.98);
+      }
+      .site-header[data-at-top] {
+        background: transparent;
+      }
+      .brand {
+        font: 600 1.2rem / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+      }
+      .nav {
+        display: flex;
+        gap: 34px;
+        font: 500 0.92rem / 1 var(--sans);
+      }
+      .nav a {
+        position: relative;
+        padding: 6px 0;
+      }
+      .nav a::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 1px;
+        background: currentColor;
+        transform: scaleX(0);
+        transform-origin: 100% 50%;
+        transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .nav a:hover::after {
+        transform: scaleX(1);
+        transform-origin: 0 50%;
+      }
+      .cta {
+        justify-self: end;
+        display: inline-flex;
+        align-items: center;
+        height: 40px;
+        padding: 0 18px;
+        border: 1px solid currentColor;
+        border-radius: 999px;
+        font: 500 0.88rem / 1 var(--sans);
+        transition: background-color 0.3s, color 0.3s;
+      }
+      .cta:hover {
+        background: var(--fg);
+        color: var(--bar);
+      }
+
+      /* ---------- Hero (dark) ---------- */
+      .hero {
+        position: relative;
+        overflow: hidden;
+        color: #f1ece3;
+      }
+      .hero__bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .hero::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to bottom, rgb(14 16 19 / 0.62), rgb(14 16 19 / 0.12) 38%, rgb(14 16 19 / 0.82));
+      }
+      .hero__inner {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 100vh;
+        padding: 116px 40px 40px;
+      }
+      .hero .kicker {
+        color: #c9c4ba;
+      }
+      .hero h1 {
+        margin: 0 0 40px;
+        max-width: 15ch;
+        font: 300 clamp(3rem, 6.6vw, 6.8rem) / 0.98 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.045em;
+      }
+      .hero h1 em {
+        font: italic 400 0.94em / 0.98 var(--serif);
+        letter-spacing: -0.03em;
+        color: var(--amber);
+      }
+      .hero__foot {
+        display: flex;
+        justify-content: space-between;
+        gap: 24px;
+        padding-top: 20px;
+        border-top: 1px solid rgb(241 236 227 / 0.3);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      /* ---------- Studio (light) ---------- */
+      .studio {
+        background: var(--paper);
+        padding: 112px 0 120px;
+      }
+      .statement {
+        margin: 0;
+        max-width: 25ch;
+        font: 400 clamp(1.8rem, 3.1vw, 3rem) / 1.22 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .statement em {
+        color: #8a6a2f;
+      }
+      .facts {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 32px;
+        margin-top: 72px;
+        padding-top: 32px;
+        border-top: 1px solid rgb(21 20 15 / 0.16);
+      }
+      .facts b {
+        display: block;
+        font: 300 clamp(2.4rem, 3.8vw, 3.6rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      .facts span {
+        display: block;
+        margin-top: 10px;
+        font: 400 0.95rem / 1.4 var(--sans);
+        color: var(--muted);
+      }
+
+      /* ---------- Work (dark) ---------- */
+      .work {
+        background: var(--night-2);
+        color: #efebe3;
+        padding: 112px 0 120px;
+      }
+      .work h2 {
+        margin: 0 0 44px;
+        font: 300 clamp(2.2rem, 4vw, 3.8rem) / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.04em;
+      }
+      .work h2 em,
+      .journal h2 em {
+        font: italic 400 0.9em / 1 var(--serif);
+        letter-spacing: -0.03em;
+        color: var(--amber);
+      }
+      .work__grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 24px;
+      }
+      .work__grid figure {
+        margin: 0;
+      }
+      .work__grid .frame {
+        aspect-ratio: 4 / 3;
+        overflow: hidden;
+        border-radius: 4px;
+        background: #000;
+      }
+      .work__grid img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .work__grid a:hover img {
+        transform: scale(1.04);
+      }
+      .work__grid figcaption {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 14px;
+        font: 400 0.9rem / 1.4 var(--sans);
+      }
+      .work__grid figcaption span:last-child {
+        color: #8f8a80;
+      }
+
+      /* ---------- Services (light, cool) ---------- */
+      .services {
+        background: var(--mist);
+        padding: 112px 0 120px;
+      }
+      .services h2 {
+        margin: 0 0 44px;
+        font: 300 clamp(2.2rem, 4vw, 3.8rem) / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.04em;
+      }
+      .services ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        border-top: 1px solid rgb(21 20 15 / 0.16);
+      }
+      .services li {
+        display: grid;
+        grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.1fr);
+        gap: 24px;
+        align-items: baseline;
+        padding: 24px 0;
+        border-bottom: 1px solid rgb(21 20 15 / 0.16);
+      }
+      .services li > span {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        color: var(--muted);
+      }
+      .services h3 {
+        margin: 0;
+        font: 400 1.5rem / 1.2 var(--serif);
+      }
+      .services p {
+        margin: 0;
+        font: 400 0.98rem / 1.6 var(--sans);
+        color: var(--soft);
+      }
+
+      /* ---------- Journal (dark) ---------- */
+      .journal {
+        background: var(--night-3);
+        color: #e9e6df;
+        padding: 112px 0 120px;
+      }
+      .journal h2 {
+        margin: 0 0 44px;
+        font: 300 clamp(2.2rem, 4vw, 3.8rem) / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.04em;
+      }
+      .journal ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        border-top: 1px solid rgb(233 230 223 / 0.14);
+      }
+      .journal li {
+        border-bottom: 1px solid rgb(233 230 223 / 0.14);
+      }
+      .journal a {
+        display: grid;
+        grid-template-columns: 120px minmax(0, 1fr) auto;
+        gap: 24px;
+        align-items: baseline;
+        padding: 22px 0;
+        transition: padding-left 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .journal a:hover {
+        padding-left: 12px;
+      }
+      .journal time {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #8b9099;
+      }
+      .journal h3 {
+        margin: 0;
+        font: 400 1.35rem / 1.3 var(--serif);
+      }
+
+      /* ---------- Contact (light) ---------- */
+      .contact {
+        background: var(--paper);
+        padding: 96px 0 48px;
+      }
+      .contact h2 {
+        margin: 0 0 56px;
+        font: 300 clamp(2.6rem, 5.2vw, 5rem) / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.045em;
+      }
+      .contact h2 a {
+        border-bottom: 2px solid var(--ink);
+        transition: color 0.3s, border-color 0.3s;
+      }
+      .contact h2 a:hover {
+        color: #8a6a2f;
+        border-color: #8a6a2f;
+      }
+      .contact__cols {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 32px;
+        padding-top: 28px;
+        border-top: 1px solid rgb(21 20 15 / 0.16);
+        font: 400 0.95rem / 1.6 var(--sans);
+        color: var(--muted);
+      }
+      .contact__cols b {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      @media (max-width: 860px) {
+        .site-header {
+          grid-template-columns: 1fr auto;
+          padding: 0 20px;
+        }
+        .nav {
+          display: none;
+        }
+        .hero__inner {
+          padding: 96px 20px 24px;
+        }
+        .work__grid,
+        .facts,
+        .contact__cols {
+          grid-template-columns: 1fr;
+        }
+        .services li {
+          grid-template-columns: 40px minmax(0, 1fr);
+        }
+        .journal a {
+          grid-template-columns: 1fr;
+          gap: 8px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .site-header,
+        .nav a::after,
+        .cta,
+        .work__grid img,
+        .journal a {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header" data-header data-theme="light" data-at-top>
+      <a class="brand" href="/">Meridian°</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#studio">Studio</a>
+        <a href="#work">Work</a>
+        <a href="#services">Services</a>
+        <a href="#journal">Journal</a>
+      </nav>
+      <a class="cta" href="#contact">Start a project</a>
+    </header>
+
+    <main>
+      <section class="hero" data-header-theme="light">
+        <img class="hero__bg" src="/assets/abstract-01.jpg" alt="" />
+        <div class="hero__inner">
+          <div class="wrap">
+            <p class="kicker">Architecture · Landscape · Research</p>
+          </div>
+          <div class="wrap">
+            <h1>Buildings that belong to <em>their weather.</em></h1>
+            <div class="hero__foot">
+              <span>Oslo · Copenhagen · Lisbon</span>
+              <span>Founded 2009 · 48 people</span>
+              <a href="#work">Selected work ↓</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="studio" id="studio" data-header-theme="dark">
+        <div class="wrap">
+          <p class="kicker">Studio</p>
+          <p class="statement">
+            We are 48 architects, landscape architects and researchers who believe a building should look <em>inevitable</em> on
+            its site, as if it had always been there.
+          </p>
+          <div class="facts">
+            <div><b>17</b><span>National and international awards</span></div>
+            <div><b>120</b><span>Completed works across nine countries</span></div>
+            <div><b>64%</b><span>Of our portfolio is adaptive reuse</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="work" id="work" data-header-theme="light">
+        <div class="wrap">
+          <p class="kicker">Selected work</p>
+          <h2>Built in <em>hard light.</em></h2>
+          <div class="work__grid">
+            <figure>
+              <a href="#fjord-house" class="frame"><img src="/assets/abstract-02.jpg" alt="Concentric arcs in rust and ochre" /></a>
+              <figcaption><span>Fjord House</span><span>Bergen, 2025</span></figcaption>
+            </figure>
+            <figure>
+              <a href="#salt-pavilion" class="frame"><img src="/assets/abstract-05.jpg" alt="Layered dunes at dusk" /></a>
+              <figcaption><span>Salt Pavilion</span><span>Lisbon, 2024</span></figcaption>
+            </figure>
+            <figure>
+              <a href="#tide-baths" class="frame"><img src="/assets/abstract-07.jpg" alt="Overlapping circles in green and orange" /></a>
+              <figcaption><span>Tide Baths</span><span>Aarhus, 2023</span></figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="services" id="services" data-header-theme="dark">
+        <div class="wrap">
+          <p class="kicker">What we do</p>
+          <h2>Services</h2>
+          <ul>
+            <li><span>01</span><h3>Architecture</h3><p>New build from competition to completion, for cultural, civic and residential clients.</p></li>
+            <li><span>02</span><h3>Landscape</h3><p>Coastal parks, harbour edges and public realms that work with water rather than against it.</p></li>
+            <li><span>03</span><h3>Adaptive reuse</h3><p>Giving industrial and agricultural structures a second life without erasing their past.</p></li>
+            <li><span>04</span><h3>Research</h3><p>Applied studies on material lifespan, daylight and the thermal behaviour of heavy timber.</p></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="journal" id="journal" data-header-theme="light">
+        <div class="wrap">
+          <p class="kicker">Journal</p>
+          <h2>Notes from the <em>drawing board.</em></h2>
+          <ul>
+            <li><a href="#timber"><time>Nov 2026</time><h3>Five years on: how our first mass-timber school has weathered</h3><span aria-hidden="true">↗</span></a></li>
+            <li><a href="#coast"><time>Sep 2026</time><h3>Designing for a metre of sea-level rise, and the neighbours who stay</h3><span aria-hidden="true">↗</span></a></li>
+            <li><a href="#craft"><time>Jun 2026</time><h3>In the workshop with the bricklayers of Fjord House</h3><span aria-hidden="true">↗</span></a></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="contact" id="contact" data-header-theme="dark">
+        <div class="wrap">
+          <p class="kicker">Contact</p>
+          <h2><a href="mailto:studio@meridian.works">Start a project ↗</a></h2>
+          <div class="contact__cols">
+            <div><b>Oslo</b>Skippergata 22<br />0154 Oslo, Norway</div>
+            <div><b>Copenhagen</b>Refshalevej 167A<br />1432 København K</div>
+            <div><b>New business</b>studio@meridian.works<br />+47 22 00 14 80</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Click Shake</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --paper: #f3ecdf;
+        --ink: #1d1b16;
+        --line: rgba(29, 27, 22, 0.14);
+        --soft: #7a7468;
+        --right: #2f9e6e;
+        --wrong: #d64545;
+        --focus: #3d5af1;
+      }
+      html,
+      body {
+        background-color: var(--paper);
+        color: var(--ink);
+      }
+      body {
+        background-image: radial-gradient(rgba(29, 27, 22, 0.11) 1px, transparent 1.4px);
+        background-size: 22px 22px;
+      }
+      .lesson {
+        max-width: 760px;
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 30px 24px 44px;
+        display: flex;
+        flex-direction: column;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 18px;
+        font: 500 13px / 1 var(--sans);
+        color: var(--soft);
+      }
+      .lives {
+        display: flex;
+        gap: 6px;
+      }
+      .lives svg {
+        width: 20px;
+        height: 20px;
+        color: #e0457b;
+        transform-origin: 50% 60%;
+      }
+      .progress {
+        height: 14px;
+        border-radius: 999px;
+        background: rgba(29, 27, 22, 0.1);
+        overflow: hidden;
+      }
+      .progress span {
+        display: block;
+        width: 25%;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--ink);
+        transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .card {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        margin-top: 28px;
+        padding: 36px 36px 0;
+        border-radius: 26px;
+        background: #fffdf8;
+        box-shadow:
+          0 30px 60px -44px rgba(29, 27, 22, 0.55),
+          0 0 0 1px var(--line);
+        transform-origin: 50% 60%;
+        will-change: transform;
+      }
+      .prompt {
+        margin: 0 0 24px;
+        font: 500 clamp(1.5rem, 2.7vw, 2.2rem) / 1.25 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .prompt em {
+        font: italic 500 1em / 1.25 var(--serif);
+        color: #a35a00;
+      }
+      .listen {
+        display: inline-grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        margin-right: 14px;
+        border-radius: 50%;
+        background: rgba(61, 90, 241, 0.1);
+        color: var(--focus);
+        vertical-align: middle;
+      }
+      .listen svg {
+        width: 22px;
+        height: 22px;
+      }
+      .options {
+        display: grid;
+        gap: 12px;
+        margin-bottom: 30px;
+      }
+      .option {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        min-height: 62px;
+        padding: 0 18px 0 22px;
+        border: 2px solid var(--line);
+        border-radius: 16px;
+        font: 500 1.3rem / 1 var(--sans);
+        text-align: left;
+        transition:
+          border-color 0.25s ease,
+          background-color 0.25s ease,
+          color 0.25s ease,
+          transform 0.15s ease,
+          opacity 0.3s ease;
+      }
+      .option:hover {
+        border-color: rgba(61, 90, 241, 0.55);
+        background: rgba(61, 90, 241, 0.05);
+      }
+      .option:active {
+        transform: scale(0.985);
+      }
+      .option:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 3px;
+      }
+      .option.is-wrong {
+        border-color: var(--wrong);
+        background: rgba(214, 69, 69, 0.1);
+        color: var(--wrong);
+      }
+      .option.is-right {
+        border-color: var(--right);
+        background: rgba(47, 158, 110, 0.12);
+        color: var(--right);
+      }
+      .card[data-answered] .option:not(.is-wrong):not(.is-right) {
+        opacity: 0.45;
+      }
+      .mark {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        color: #fff;
+      }
+      .is-wrong .mark {
+        background: var(--wrong);
+      }
+      .is-right .mark {
+        background: var(--right);
+      }
+      .mark svg {
+        display: block;
+        width: 14px;
+        height: 14px;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        min-height: 100px;
+        margin: auto -36px 0;
+        padding: 20px 36px;
+        border-radius: 0 0 26px 26px;
+        border-top: 1px solid var(--line);
+        background: #faf5ea;
+        transition: background-color 0.3s ease;
+      }
+      .card[data-result='wrong'] .bar {
+        background: #fbe4e4;
+      }
+      .card[data-result='right'] .bar {
+        background: #dff3e9;
+      }
+      .verdict {
+        margin: 0;
+        font: 500 1.02rem / 1.4 var(--sans);
+        color: var(--soft);
+      }
+      .card[data-answered] .verdict {
+        color: var(--ink);
+      }
+      .next {
+        height: 48px;
+        padding: 0 28px;
+        border-radius: 14px;
+        background: var(--focus);
+        color: #fff;
+        font: 600 15px / 1 var(--sans);
+        box-shadow: 0 8px 16px -10px rgba(61, 90, 241, 0.8);
+        opacity: 0.4;
+        pointer-events: none;
+        transition:
+          opacity 0.2s ease,
+          background-color 0.3s ease,
+          transform 0.15s ease;
+      }
+      .card[data-answered] .next {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .card[data-result='wrong'] .next {
+        background: var(--wrong);
+      }
+      .next:hover {
+        transform: translateY(-1px);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="lesson">
+      <header class="top">
+        <span>Spanish · Unit 3 — Everyday verbs</span>
+        <span class="lives" aria-label="3 lives left">
+          <svg data-heart viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S4.5 16.3 2.6 11.7C1.2 8.1 3.3 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.7 0 5.8 3.6 4.4 7.2C19.5 16.3 12 21 12 21z" /></svg>
+          <svg data-heart viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S4.5 16.3 2.6 11.7C1.2 8.1 3.3 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.7 0 5.8 3.6 4.4 7.2C19.5 16.3 12 21 12 21z" /></svg>
+          <svg data-heart viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S4.5 16.3 2.6 11.7C1.2 8.1 3.3 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.7 0 5.8 3.6 4.4 7.2C19.5 16.3 12 21 12 21z" /></svg>
+        </span>
+      </header>
+      <div class="progress"><span data-progress></span></div>
+
+      <section class="card" data-card>
+        <p class="prompt">
+          <button class="listen" type="button" aria-label="Listen to the phrase">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5l5 4v-13l-5 4H4zM16.5 9.5a3.5 3.5 0 0 1 0 5M19 7a7 7 0 0 1 0 10" /></svg>
+          </button>
+          Which of these means <em>«to wait»</em>?
+        </p>
+
+        <div class="options">
+          <button class="option" type="button" data-option="esperar">esperar<span class="mark" aria-hidden="true"></span></button>
+          <button class="option" type="button" data-option="tomar">tomar<span class="mark" aria-hidden="true"></span></button>
+          <button class="option" type="button" data-option="dejar">dejar<span class="mark" aria-hidden="true"></span></button>
+          <button class="option" type="button" data-option="mandar">mandar<span class="mark" aria-hidden="true"></span></button>
+        </div>
+
+        <footer class="bar">
+          <p class="verdict" data-verdict>Pick the verb that means «to wait».</p>
+          <button class="next" type="button" data-next>Check</button>
+        </footer>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

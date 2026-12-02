@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hexagon Tiles Transition</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #121518;
+        color: #eff3f5;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1fr 1.1fr;
+        gap: 4.5vw;
+        padding: 4.2rem 6vw;
+        align-items: center;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .view.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+      .view--basalt {
+        background: #121518;
+        color: #eff3f5;
+      }
+      .view--porcelain {
+        background: #edf1f4;
+        color: #14191e;
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        margin-bottom: 1.5rem;
+        padding: 0.42rem 0.8rem;
+        border: 1px solid rgba(79, 209, 165, 0.35);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #4fd1a5;
+      }
+      .view--porcelain .tag {
+        border-color: rgba(20, 128, 96, 0.35);
+        color: #148060;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.8rem, 5.8vw, 5.4rem) / 0.96 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.86em / 0.96 var(--serif);
+        color: #4fd1a5;
+      }
+      .view--porcelain h1 em {
+        color: #148060;
+      }
+      .copy {
+        margin: 1.5rem 0 0;
+        max-width: 36ch;
+        font: 400 1.04rem / 1.65 var(--sans);
+        color: #9ba5b0;
+      }
+      .view--porcelain .copy {
+        color: #4b5661;
+      }
+      .card {
+        position: relative;
+        height: min(74vh, 530px);
+        overflow: hidden;
+        border-radius: 12px;
+        border: 1px solid rgba(239, 243, 245, 0.14);
+      }
+      .view--porcelain .card {
+        border-color: rgba(20, 25, 30, 0.14);
+      }
+      .card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .card-meta {
+        position: absolute;
+        left: 18px;
+        right: 18px;
+        bottom: 18px;
+        display: flex;
+        justify-content: space-between;
+        padding: 0.65rem 0.95rem;
+        border-radius: 8px;
+        background: rgba(18, 21, 24, 0.82);
+        color: #eff3f5;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .hud {
+        position: fixed;
+        left: 6vw;
+        bottom: 4.2rem;
+        z-index: 15;
+      }
+      .hex-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.95rem 1.5rem;
+        border-radius: 6px;
+        border: 1px solid #4fd1a5;
+        background: #4fd1a5;
+        color: #0e1316;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.2s ease;
+      }
+      .hex-btn:hover {
+        background: #6ee0b9;
+      }
+      .hex-canvas {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        visibility: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="view view--basalt is-active" data-view="0">
+        <div>
+          <span class="tag">Tessellation · Edition 01</span>
+          <h1>Basalt <em>lattice</em></h1>
+          <p class="copy">
+            An interlocking honeycomb of beveled hexagonal tiles sweeps diagonally across the
+            frame, sealing the dark surface before parting to reveal the studio daylight edition.
+          </p>
+        </div>
+        <figure class="card">
+          <img src="/assets/abstract-07.jpg" alt="Geometric circles composition" />
+          <figcaption class="card-meta"><span>Hex Grid · 62px</span><span>Mesh 01</span></figcaption>
+        </figure>
+      </section>
+
+      <section class="view view--porcelain" data-view="1">
+        <div>
+          <span class="tag">Tessellation · Edition 02</span>
+          <h1>Porcelain <em>lattice</em></h1>
+          <p class="copy">
+            Each hexagon rotates and scales on its own wave offset across a 2D canvas overlay,
+            keeping edges crisp while switching cleanly between contrasting themes.
+          </p>
+        </div>
+        <figure class="card">
+          <img src="/assets/abstract-08.jpg" alt="Color mosaic grid composition" />
+          <figcaption class="card-meta"><span>Hex Grid · 62px</span><span>Mesh 02</span></figcaption>
+        </figure>
+      </section>
+
+      <div class="hud">
+        <button type="button" class="hex-btn" data-trigger>
+          <span data-trigger-label>Shift Hex Grid</span>
+        </button>
+      </div>
+
+      <canvas class="hex-canvas" data-hex-canvas aria-hidden="true"></canvas>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

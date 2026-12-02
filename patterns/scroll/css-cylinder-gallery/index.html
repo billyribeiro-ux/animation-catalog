@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CSS Cylinder Gallery</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #070a13;
+      }
+      body {
+        color: #eef1f7;
+      }
+
+      /* The tall run is the timeline: the drum turns while the sticky stage is held. Its
+         "contain" range is exactly the time the stage fills the viewport. */
+      .run {
+        height: 460vh;
+        view-timeline-name: --run;
+        view-timeline-axis: block;
+      }
+      .stage {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: hidden;
+        background: radial-gradient(70% 60% at 50% 50%, #17203a 0%, #070a13 70%);
+      }
+      .bar {
+        position: absolute;
+        z-index: 2;
+        left: 5vw;
+        right: 5vw;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(238, 241, 247, 0.62);
+      }
+      .bar.top {
+        top: 34px;
+      }
+      .bar.foot {
+        bottom: 34px;
+      }
+      .bar b {
+        font-weight: 500;
+        letter-spacing: 0.16em;
+        color: #eef1f7;
+      }
+
+      .floor {
+        position: absolute;
+        left: 50%;
+        top: 60%;
+        width: 900px;
+        height: 180px;
+        margin-left: -450px;
+        background: radial-gradient(50% 50% at 50% 50%, rgba(120, 190, 255, 0.22), rgba(120, 190, 255, 0) 70%);
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        perspective: 1500px;
+        perspective-origin: 50% 46%;
+      }
+
+      /* The drum: one rotating plane whose panels stand on its surface. */
+      .drum {
+        --radius: 440px;
+        --tilt: 10deg;
+        --sweep: -540deg;
+        --step: 45deg;
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 320px;
+        height: 250px;
+        margin: -125px 0 0 -160px;
+        transform: rotateX(var(--tilt));
+        transform-style: preserve-3d;
+      }
+      @keyframes turn {
+        from {
+          transform: rotateX(var(--tilt)) rotateY(0deg);
+        }
+        to {
+          transform: rotateX(var(--tilt)) rotateY(var(--sweep));
+        }
+      }
+      @supports (animation-timeline: view()) {
+        .drum {
+          animation: turn linear both;
+          animation-timeline: --run;
+          animation-range: contain 0% contain 100%;
+        }
+      }
+      .panel {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        transform: rotateY(calc(var(--i) * var(--step))) translateZ(var(--radius));
+        backface-visibility: hidden;
+        overflow: hidden;
+        border-radius: 10px;
+        background: #0d1220;
+        box-shadow:
+          0 0 0 1px rgba(255, 255, 255, 0.1),
+          0 40px 60px -30px rgba(0, 0, 0, 0.8);
+      }
+      .panel img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .panel figcaption {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        justify-content: space-between;
+        padding: 36px 16px 14px;
+        background: linear-gradient(rgba(6, 8, 16, 0), rgba(6, 8, 16, 0.85));
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #eef1f7;
+      }
+      .panel figcaption b {
+        font-weight: 500;
+        color: #8fd3ff;
+      }
+
+      /* The progress line fills from the same timeline. */
+      .meter {
+        position: relative;
+        width: 160px;
+        height: 2px;
+        background: rgba(238, 241, 247, 0.18);
+      }
+      .meter i {
+        position: absolute;
+        inset: 0;
+        background: #8fd3ff;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      @keyframes fill {
+        from {
+          transform: scaleX(0);
+        }
+        to {
+          transform: scaleX(1);
+        }
+      }
+      @supports (animation-timeline: view()) {
+        .meter i {
+          animation: fill linear both;
+          animation-timeline: --run;
+          animation-range: contain 0% contain 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="run">
+      <section class="stage">
+        <div class="floor" aria-hidden="true"></div>
+        <div class="scene">
+          <div class="drum">
+            <figure class="panel" style="--i: 0">
+              <img src="/assets/abstract-01.jpg" alt="Haze, a blue mesh gradient" />
+              <figcaption><span>Haze</span><b>01</b></figcaption>
+            </figure>
+            <figure class="panel" style="--i: 1">
+              <img src="/assets/abstract-05.jpg" alt="Dusk, layered dunes in peach and brown" />
+              <figcaption><span>Dusk</span><b>02</b></figcaption>
+            </figure>
+            <figure class="panel" style="--i: 2">
+              <img src="/assets/abstract-06.jpg" alt="Static, torn light strips on navy" />
+              <figcaption><span>Static</span><b>03</b></figcaption>
+            </figure>
+            <figure class="panel" style="--i: 3">
+              <img src="/assets/abstract-02.jpg" alt="Sunbow, nested arcs in black and orange" />
+              <figcaption><span>Sunbow</span><b>04</b></figcaption>
+            </figure>
+            <figure class="panel" style="--i: 4">
+              <img src="/assets/abstract-04.jpg" alt="Halftone, orange dots fading to black" />
+              <figcaption><span>Halftone</span><b>05</b></figcaption>
+            </figure>
+            <figure class="panel" style="--i: 5">
+              <img src="/assets/abstract-08.jpg" alt="Tessera, colourful tiles on black" />
+              <figcaption><span>Tessera</span><b>06</b></figcaption>
+            </figure>
+            <figure class="panel" style="--i: 6">
+              <img src="/assets/abstract-03.jpg" alt="Current, orange and cream stripes" />
+              <figcaption><span>Current</span><b>07</b></figcaption>
+            </figure>
+            <figure class="panel" style="--i: 7">
+              <img src="/assets/abstract-07.jpg" alt="Venn, overlapping circles in green, navy and orange" />
+              <figcaption><span>Venn</span><b>08</b></figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <header class="bar top"><span><b>Orbit</b> Studios</span><span>Showreel 2026</span></header>
+        <footer class="bar foot"><span>Scroll to rotate the drum</span><span class="meter"><i></i></span></footer>
+      </section>
+    </main>
+  </body>
+</html>

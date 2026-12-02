@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nav Tiles Fullscreen</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #101013;
+        --ink: #f3f0ea;
+        --muted: #8f8b84;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow: hidden;
+      }
+      a {
+        text-decoration: none;
+      }
+
+      /* ---------- Bar: stays above the tiles and inverts itself against whatever is beneath ---------- */
+      .bar {
+        position: fixed;
+        z-index: 60;
+        inset: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 22px 32px;
+        pointer-events: none;
+        color: #fff;
+        mix-blend-mode: difference;
+      }
+      .bar > * {
+        pointer-events: auto;
+      }
+      .wordmark {
+        font: 700 1.35rem / 1 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: -0.04em;
+      }
+      .wordmark sup {
+        margin-left: 0.25em;
+        font: 600 0.45em / 1 var(--sans);
+        vertical-align: top;
+        position: relative;
+        top: 0.15em;
+      }
+      .toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        height: 48px;
+        padding: 0 20px 0 24px;
+        border: 1px solid rgb(255 255 255 / 0.4);
+        border-radius: 999px;
+        font: 500 0.95rem / 1 var(--sans);
+      }
+      .toggle__label {
+        display: block;
+        height: 1em;
+        overflow: hidden;
+      }
+      .toggle__stack {
+        display: flex;
+        flex-direction: column;
+      }
+      .toggle__stack span {
+        display: block;
+        height: 1em;
+        line-height: 1;
+      }
+      .toggle__icon {
+        position: relative;
+        width: 18px;
+        height: 12px;
+      }
+      .toggle__icon i {
+        position: absolute;
+        left: 0;
+        top: 1px;
+        width: 100%;
+        height: 1.5px;
+        border-radius: 2px;
+        background: currentColor;
+        transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .toggle__icon i:last-child {
+        top: auto;
+        bottom: 1px;
+      }
+      [data-menu-open] .toggle__icon i:first-child {
+        transform: translateY(4.25px) rotate(45deg);
+      }
+      [data-menu-open] .toggle__icon i:last-child {
+        transform: translateY(-4.25px) rotate(-45deg);
+      }
+
+      /* ---------- Page behind the menu ---------- */
+      .hero {
+        min-height: 100vh;
+        padding: 112px 32px 36px;
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+        gap: 40px;
+        transform-origin: 50% 0;
+      }
+      .hero h1 {
+        align-self: center;
+        margin: 0;
+        font: 300 clamp(3.6rem, 9vw, 9.6rem) / 0.88 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.055em;
+        text-transform: uppercase;
+      }
+      .hero h1 em {
+        font: italic 400 0.86em / 0.88 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.03em;
+        color: #ffb38a;
+      }
+      .hero__meta {
+        display: flex;
+        justify-content: space-between;
+        grid-column: 1;
+        margin-top: 2rem;
+        padding-top: 1.1rem;
+        border-top: 1px solid rgb(243 240 234 / 0.18);
+        font: 500 0.95rem / 1 var(--sans);
+        color: var(--muted);
+      }
+      .hero__art {
+        grid-column: 2;
+        grid-row: 1;
+        margin: 0;
+        overflow: hidden;
+        border-radius: 4px;
+        background: #000;
+      }
+      .hero__art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      /* ---------- Fullscreen menu: six tiles edge to edge ---------- */
+      .tiles {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        visibility: hidden;
+        opacity: 0;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        padding: 84px 6px 6px;
+        background: #0a0a0c;
+      }
+      .tile {
+        position: relative;
+        display: block;
+        overflow: hidden;
+        background: #151517;
+      }
+      .tile img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .tile::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 0;
+        z-index: 1;
+        height: 58%;
+        background: linear-gradient(to top, rgb(0 0 0 / 0.72), transparent);
+      }
+      .tile__label {
+        position: absolute;
+        z-index: 2;
+        left: 24px;
+        right: 24px;
+        bottom: 20px;
+        display: block;
+        overflow: hidden;
+        color: #fff;
+      }
+      .tile__line {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+      }
+      .tile__line span {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        color: rgb(255 255 255 / 0.72);
+      }
+      .tile__line b {
+        font: 500 clamp(1.5rem, 2.6vw, 2.4rem) / 1.05 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+      }
+      .tile__arrow {
+        position: absolute;
+        z-index: 2;
+        top: 22px;
+        right: 22px;
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        border: 1px solid rgb(255 255 255 / 0.6);
+        border-radius: 50%;
+        color: #fff;
+        opacity: 0;
+        transform: translateY(8px);
+        transition:
+          opacity 0.35s,
+          transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      @media (hover: hover) {
+        .tile img {
+          transition: transform 1.1s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .tile:hover img {
+          transform: scale(1.06);
+        }
+        .tile:hover .tile__arrow {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="bar">
+      <a class="wordmark" href="/">Halden<sup>®</sup></a>
+      <button class="toggle" type="button" aria-expanded="false" aria-controls="site-menu" data-toggle>
+        <span class="toggle__label">
+          <span class="toggle__stack" data-toggle-label>
+            <span>Menu</span>
+            <span>Close</span>
+          </span>
+        </span>
+        <span class="toggle__icon" aria-hidden="true"><i></i><i></i></span>
+      </button>
+    </header>
+
+    <main class="hero" data-page>
+      <h1>Studio for brands in <em>motion</em></h1>
+      <p class="hero__meta"><span>Oslo · Lisbon</span><span>Selected work 2019 — 2026</span></p>
+      <figure class="hero__art">
+        <img src="/assets/abstract-05.jpg" alt="Layered dunes at dusk" />
+      </figure>
+    </main>
+
+    <nav class="tiles" id="site-menu" aria-label="Menu" data-menu>
+      <a class="tile" href="#identity" data-tile>
+        <img src="/assets/abstract-01.jpg" alt="" data-picture />
+        <span class="tile__label"><span class="tile__line" data-line><span>01</span><b>Brand identity</b></span></span>
+        <span class="tile__arrow" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 11 3M5 3h6v6" /></svg></span>
+      </a>
+      <a class="tile" href="#products" data-tile>
+        <img src="/assets/abstract-06.jpg" alt="" data-picture />
+        <span class="tile__label"><span class="tile__line" data-line><span>02</span><b>Digital products</b></span></span>
+        <span class="tile__arrow" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 11 3M5 3h6v6" /></svg></span>
+      </a>
+      <a class="tile" href="#motion" data-tile>
+        <img src="/assets/abstract-03.jpg" alt="" data-picture />
+        <span class="tile__label"><span class="tile__line" data-line><span>03</span><b>Motion &amp; 3D</b></span></span>
+        <span class="tile__arrow" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 11 3M5 3h6v6" /></svg></span>
+      </a>
+      <a class="tile" href="#spatial" data-tile>
+        <img src="/assets/abstract-05.jpg" alt="" data-picture />
+        <span class="tile__label"><span class="tile__line" data-line><span>04</span><b>Spatial design</b></span></span>
+        <span class="tile__arrow" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 11 3M5 3h6v6" /></svg></span>
+      </a>
+      <a class="tile" href="#strategy" data-tile>
+        <img src="/assets/abstract-02.jpg" alt="" data-picture />
+        <span class="tile__label"><span class="tile__line" data-line><span>05</span><b>Strategy</b></span></span>
+        <span class="tile__arrow" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 11 3M5 3h6v6" /></svg></span>
+      </a>
+      <a class="tile" href="#studio" data-tile>
+        <img src="/assets/abstract-04.jpg" alt="" data-picture />
+        <span class="tile__label"><span class="tile__line" data-line><span>06</span><b>About the studio</b></span></span>
+        <span class="tile__arrow" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 11 3M5 3h6v6" /></svg></span>
+      </a>
+    </nav>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

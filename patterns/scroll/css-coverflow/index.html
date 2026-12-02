@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CSS Coverflow</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      /* The focused sleeve as a plain number, so a keyframe animation can interpolate it. */
+      @property --f {
+        syntax: '<number>';
+        inherits: true;
+        initial-value: 0;
+      }
+
+      html,
+      body {
+        background: #f3ece3;
+      }
+      body {
+        color: #1c1520;
+      }
+
+      /* The page's own scroll is the timeline: --f runs from the first sleeve to the last. */
+      .run {
+        height: 440vh;
+      }
+      .stage {
+        --gap: 210px;
+        --depth: -230px;
+        --step: -70px;
+        --turn: -58deg;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: hidden;
+        background: radial-gradient(90% 70% at 50% 30%, #fbf5ee 0%, #f3ece3 55%, #e6d6cc 100%);
+      }
+      @keyframes focus {
+        to {
+          --f: 6;
+        }
+      }
+
+      .watermark {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 10%;
+        margin: 0;
+        text-align: center;
+        font: 300 clamp(5rem, 12vw, 10rem) / 1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.045em;
+        text-transform: uppercase;
+        color: rgba(28, 21, 32, 0.07);
+        user-select: none;
+      }
+      .space {
+        position: absolute;
+        inset: 0;
+        perspective: 1300px;
+        perspective-origin: 50% 44%;
+      }
+      .track {
+        position: absolute;
+        left: 50%;
+        top: 46%;
+        width: 0;
+        height: 0;
+        transform-style: preserve-3d;
+      }
+
+      /* Every sleeve derives its place from its signed distance to the focus: --d is the
+         distance, --c how far along the first step it is, --s its side. */
+      .sleeve {
+        --d: calc(var(--i) - var(--f));
+        --k: abs(var(--d));
+        --c: clamp(0, var(--k), 1);
+        --s: clamp(-1, var(--d), 1);
+        position: absolute;
+        left: -160px;
+        top: -160px;
+        width: 320px;
+        height: 320px;
+        margin: 0;
+        overflow: hidden;
+        border-radius: 6px;
+        background: #fff;
+        box-shadow: 0 34px 50px -28px rgba(70, 30, 60, 0.6);
+        transform: translate3d(calc(var(--d) * var(--gap)), 0, calc(var(--c) * var(--depth) + (var(--k) - var(--c)) * var(--step)))
+          rotateY(calc(var(--s) * var(--turn)));
+        -webkit-box-reflect: below 18px linear-gradient(transparent 55%, rgba(0, 0, 0, 0.2));
+      }
+      @supports (animation-timeline: scroll()) {
+        .sleeve,
+        .dots i {
+          animation: focus linear both;
+          animation-timeline: scroll(root);
+        }
+      }
+      .sleeve img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .sleeve figcaption {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 60px 18px 16px;
+        background: linear-gradient(rgba(20, 10, 20, 0), rgba(20, 10, 20, 0.82));
+        color: #f8f2ea;
+      }
+      .sleeve figcaption b {
+        display: block;
+        font: italic 400 24px / 1.1 var(--serif);
+        letter-spacing: -0.01em;
+      }
+      .sleeve figcaption span {
+        display: block;
+        margin-top: 6px;
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(248, 242, 234, 0.78);
+      }
+      /* Sleeves away from the centre wash into the page. */
+      .sleeve::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: #f3ece3;
+        opacity: calc(var(--c) * 0.5);
+        pointer-events: none;
+      }
+
+      .dots {
+        position: absolute;
+        left: 50%;
+        bottom: 8%;
+        display: flex;
+        gap: 8px;
+        transform: translateX(-50%);
+      }
+      .dots i {
+        --d: calc(var(--i) - var(--f));
+        width: 26px;
+        height: 3px;
+        border-radius: 2px;
+        background: #1c1520;
+        opacity: calc(0.18 + 0.82 * (1 - clamp(0, abs(var(--d)), 1)));
+        transform: scaleX(calc(0.5 + 0.5 * (1 - clamp(0, abs(var(--d)), 1))));
+      }
+
+      .bar {
+        position: absolute;
+        left: 6vw;
+        right: 6vw;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(28, 21, 32, 0.62);
+      }
+      .bar.top {
+        top: 34px;
+      }
+      .bar.foot {
+        bottom: 34px;
+      }
+      .bar b {
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        color: #1c1520;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="run">
+      <section class="stage">
+        <p class="watermark" aria-hidden="true">The Shelf</p>
+
+        <div class="space">
+          <div class="track">
+            <figure class="sleeve" style="--i: 0">
+              <img src="/assets/abstract-01.jpg" alt="Night Bus by Ada Reyes" />
+              <figcaption><b>Night Bus</b><span>Ada Reyes</span></figcaption>
+            </figure>
+            <figure class="sleeve" style="--i: 1">
+              <img src="/assets/abstract-05.jpg" alt="Low Tide by The Mariners" />
+              <figcaption><b>Low Tide</b><span>The Mariners</span></figcaption>
+            </figure>
+            <figure class="sleeve" style="--i: 2">
+              <img src="/assets/abstract-06.jpg" alt="Static Bloom by Kite Theory" />
+              <figcaption><b>Static Bloom</b><span>Kite Theory</span></figcaption>
+            </figure>
+            <figure class="sleeve" style="--i: 3">
+              <img src="/assets/abstract-02.jpg" alt="Sunbow by Paloma and Sons" />
+              <figcaption><b>Sunbow</b><span>Paloma &amp; Sons</span></figcaption>
+            </figure>
+            <figure class="sleeve" style="--i: 4">
+              <img src="/assets/abstract-03.jpg" alt="Current by Stripe Club" />
+              <figcaption><b>Current</b><span>Stripe Club</span></figcaption>
+            </figure>
+            <figure class="sleeve" style="--i: 5">
+              <img src="/assets/abstract-07.jpg" alt="Venn by Double Duo" />
+              <figcaption><b>Venn</b><span>Double Duo</span></figcaption>
+            </figure>
+            <figure class="sleeve" style="--i: 6">
+              <img src="/assets/abstract-08.jpg" alt="Tessera by Grid Choir" />
+              <figcaption><b>Tessera</b><span>Grid Choir</span></figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="dots" aria-hidden="true">
+          <i style="--i: 0"></i><i style="--i: 1"></i><i style="--i: 2"></i><i style="--i: 3"></i><i style="--i: 4"></i><i style="--i: 5"></i><i style="--i: 6"></i>
+        </div>
+
+        <header class="bar top"><span><b>Lamplight Records</b></span><span>New this week</span></header>
+        <footer class="bar foot"><span>Scroll to browse the shelf</span><span>LP · 12 inch · 2026</span></footer>
+      </section>
+    </main>
+  </body>
+</html>

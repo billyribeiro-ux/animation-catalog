@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hover Icon Bounce</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #131118;
+        color: #f5f1ea;
+        min-height: 100vh;
+      }
+      .shell {
+        min-height: 100vh;
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 2.3rem 4vw 2.6rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 2rem;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+      }
+      .eyebrow {
+        margin: 0 0 0.65rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #ff6b35;
+      }
+      h1 {
+        margin: 0;
+        font: 600 clamp(2.1rem, 4vw, 3.4rem) / 1.02 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      .note {
+        margin: 0;
+        max-width: 24rem;
+        font: 400 0.96rem / 1.55 var(--sans);
+        color: #9e97ab;
+        text-align: right;
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+      }
+      .bounce-tile {
+        --tint: #ff6b35;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 1.65rem 1.75rem 1.85rem;
+        border-radius: 22px;
+        background: #1c1924;
+        border: 1px solid rgba(245, 241, 234, 0.1);
+        cursor: pointer;
+        transition: border-color 0.3s ease, background-color 0.3s ease;
+      }
+      .bounce-tile[data-tint='mint'] {
+        --tint: #36d399;
+      }
+      .bounce-tile[data-tint='sky'] {
+        --tint: #4cc9f0;
+      }
+      .bounce-tile.is-hot {
+        border-color: var(--tint);
+        background: #231f2e;
+      }
+      .tile-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #8c8599;
+      }
+      .state-tag {
+        padding: 0.35rem 0.65rem;
+        border-radius: 999px;
+        background: rgba(245, 241, 234, 0.07);
+        color: #d7d1e0;
+        font-variant-numeric: tabular-nums;
+      }
+      .bounce-tile.is-hot .state-tag {
+        background: var(--tint);
+        color: #131118;
+        font-weight: 600;
+      }
+      .stage {
+        position: relative;
+        height: 228px;
+        margin: 1.2rem 0 1rem;
+        border-radius: 16px;
+        background: radial-gradient(circle at 50% 82%, rgba(245, 241, 234, 0.06), transparent 64%), #15121c;
+        border: 1px solid rgba(245, 241, 234, 0.07);
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding-bottom: 34px;
+        overflow: hidden;
+      }
+      .ruler {
+        position: absolute;
+        right: 16px;
+        top: 26px;
+        bottom: 34px;
+        width: 10px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        opacity: 0.32;
+        pointer-events: none;
+      }
+      .ruler i {
+        display: block;
+        height: 1px;
+        background: #f5f1ea;
+      }
+      .shadow-pad {
+        position: absolute;
+        bottom: 24px;
+        width: 86px;
+        height: 16px;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.72);
+        filter: blur(4px);
+        transform-origin: center center;
+        will-change: transform, opacity;
+      }
+      .impact-ring {
+        position: absolute;
+        bottom: 21px;
+        width: 96px;
+        height: 22px;
+        border-radius: 50%;
+        border: 2px solid var(--tint);
+        opacity: 0;
+        transform: scale(0.5);
+        pointer-events: none;
+        will-change: transform, opacity;
+      }
+      .icon-wrap {
+        position: relative;
+        width: 112px;
+        height: 112px;
+        transform-origin: 50% 92%;
+        will-change: transform;
+      }
+      .icon-wrap svg {
+        width: 100%;
+        height: 100%;
+      }
+      .tile-copy h2 {
+        margin: 0 0 0.45rem;
+        font: 600 1.24rem / 1.2 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .tile-copy p {
+        margin: 0;
+        font: 400 0.92rem / 1.55 var(--sans);
+        color: #9e97ab;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="header">
+        <div>
+          <p class="eyebrow">Studio Transfer · Actions</p>
+          <h1>Tactile icons with real ground weight</h1>
+        </div>
+        <p class="note">
+          Each icon lifts into a parabolic arc with squash-and-stretch elasticity, a reactive ground
+          shadow and an impact ring on touch-down.
+        </p>
+      </header>
+
+      <section class="tiles" aria-label="Interactive transfer actions">
+        <article class="bounce-tile" data-bounce data-tint="coral">
+          <div class="tile-head">
+            <span>ACTION · 01</span>
+            <span class="state-tag" data-elev>+00px</span>
+          </div>
+          <div class="stage">
+            <div class="ruler" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="shadow-pad" data-shadow aria-hidden="true"></div>
+            <div class="impact-ring" data-ring aria-hidden="true"></div>
+            <div class="icon-wrap" data-icon>
+              <svg viewBox="0 0 112 112" aria-hidden="true">
+                <rect x="14" y="14" width="84" height="84" rx="24" fill="#2c2638" stroke="#ff6b35" stroke-width="3" />
+                <path d="M56 30 V68" stroke="#f5f1ea" stroke-width="7" stroke-linecap="round" />
+                <path d="M39 53 L56 71 L73 53" fill="none" stroke="#ff6b35" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M34 81 H78" stroke="#f5f1ea" stroke-width="6" stroke-linecap="round" />
+              </svg>
+            </div>
+          </div>
+          <div class="tile-copy">
+            <h2>Export Bundle</h2>
+            <p>Package layered stems and checksums into a single signed release archive.</p>
+          </div>
+        </article>
+
+        <article class="bounce-tile" data-bounce data-tint="mint">
+          <div class="tile-head">
+            <span>ACTION · 02</span>
+            <span class="state-tag" data-elev>+00px</span>
+          </div>
+          <div class="stage">
+            <div class="ruler" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="shadow-pad" data-shadow aria-hidden="true"></div>
+            <div class="impact-ring" data-ring aria-hidden="true"></div>
+            <div class="icon-wrap" data-icon>
+              <svg viewBox="0 0 112 112" aria-hidden="true">
+                <rect x="14" y="14" width="84" height="84" rx="24" fill="#232c2c" stroke="#36d399" stroke-width="3" />
+                <path d="M56 28 C42 28 35 38 35 52 V65 L28 74 H84 L77 65 V52 C77 38 70 28 56 28 Z" fill="none" stroke="#f5f1ea" stroke-width="6" stroke-linejoin="round" />
+                <path d="M47 76 A9 9 0 0 0 65 76" fill="none" stroke="#36d399" stroke-width="6" stroke-linecap="round" />
+                <circle cx="77" cy="34" r="7" fill="#36d399" />
+              </svg>
+            </div>
+          </div>
+          <div class="tile-copy">
+            <h2>Chime Alert</h2>
+            <p>Notify studio collaborators the moment a mastering pass finishes rendering.</p>
+          </div>
+        </article>
+
+        <article class="bounce-tile" data-bounce data-tint="sky">
+          <div class="tile-head">
+            <span>ACTION · 03</span>
+            <span class="state-tag" data-elev>+00px</span>
+          </div>
+          <div class="stage">
+            <div class="ruler" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="shadow-pad" data-shadow aria-hidden="true"></div>
+            <div class="impact-ring" data-ring aria-hidden="true"></div>
+            <div class="icon-wrap" data-icon>
+              <svg viewBox="0 0 112 112" aria-hidden="true">
+                <rect x="14" y="14" width="84" height="84" rx="24" fill="#202836" stroke="#4cc9f0" stroke-width="3" />
+                <path d="M56 27 C68 38 73 53 71 71 L56 64 L41 71 C39 53 44 38 56 27 Z" fill="none" stroke="#f5f1ea" stroke-width="6" stroke-linejoin="round" />
+                <circle cx="56" cy="49" r="6" fill="#4cc9f0" />
+                <path d="M48 79 L56 88 L64 79" fill="none" stroke="#4cc9f0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+          </div>
+          <div class="tile-copy">
+            <h2>Publish Edge</h2>
+            <p>Promote the verified build across global edge mirrors with zero downtime.</p>
+          </div>
+        </article>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tooltip Flip Boundary</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f5f2eb;
+        color: #171614;
+      }
+      .topbar {
+        position: fixed;
+        inset: 0 0 auto 0;
+        z-index: 20;
+        height: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 5vw;
+        background: rgba(245, 242, 235, 0.92);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid rgba(23, 22, 20, 0.09);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .brand-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #c84b24;
+      }
+      .top-meta {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        font: 500 12px / 1 var(--sans);
+        color: #6b665c;
+      }
+      .top-meta strong {
+        color: #171614;
+        font-weight: 600;
+      }
+      .workspace {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 92px 5vw 42px;
+      }
+      .hero-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid rgba(23, 22, 20, 0.1);
+      }
+      .kicker {
+        margin: 0 0 0.75rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7c766a;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2rem, 3.8vw, 3.2rem) / 1.04 var(--serif);
+        letter-spacing: -0.025em;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(120px, 1fr));
+        gap: 1.5rem;
+      }
+      .metric {
+        padding-left: 1rem;
+        border-left: 1px solid rgba(23, 22, 20, 0.12);
+      }
+      .metric span {
+        display: block;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #7c766a;
+      }
+      .metric b {
+        display: block;
+        margin-top: 0.45rem;
+        font: 600 1.45rem / 1 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .controls-band {
+        margin-top: 158px;
+        padding: 1.25rem 1.5rem;
+        background: #fffdf9;
+        border: 1px solid rgba(23, 22, 20, 0.1);
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.25rem;
+        box-shadow: 0 8px 30px rgba(23, 22, 20, 0.04);
+      }
+      .band-copy h2 {
+        margin: 0;
+        font: 600 0.98rem / 1.2 var(--sans);
+      }
+      .band-copy p {
+        margin: 0.3rem 0 0;
+        font: 400 0.88rem / 1.4 var(--sans);
+        color: #6b665c;
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        flex-shrink: 0;
+      }
+      .btn {
+        position: relative;
+        padding: 0.68rem 1rem;
+        border-radius: 9px;
+        border: 1px solid rgba(23, 22, 20, 0.15);
+        background: #f5f2eb;
+        color: #171614;
+        font: 500 13px / 1 var(--sans);
+        white-space: nowrap;
+        cursor: pointer;
+        transition: border-color 0.2s, background 0.2s;
+      }
+      .btn:hover,
+      .btn.is-active {
+        border-color: #c84b24;
+        background: #fff5f1;
+        color: #9e3413;
+      }
+      .btn-primary {
+        background: #171614;
+        border-color: #171614;
+        color: #f5f2eb;
+      }
+      .btn-primary:hover,
+      .btn-primary.is-active {
+        background: #c84b24;
+        border-color: #c84b24;
+        color: #fffdf9;
+      }
+      .checks-grid {
+        margin-top: 1.5rem;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.1rem;
+      }
+      .card {
+        padding: 1.25rem 1.45rem;
+        background: #fffdf9;
+        border: 1px solid rgba(23, 22, 20, 0.09);
+        border-radius: 14px;
+      }
+      .card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.8rem;
+      }
+      .card-head h3 {
+        margin: 0;
+        font: 600 0.95rem / 1.2 var(--sans);
+      }
+      .pill {
+        padding: 0.28rem 0.6rem;
+        border-radius: 999px;
+        background: #eaf4ee;
+        color: #1c6b43;
+        font: 600 11px / 1 var(--sans);
+      }
+      .pill.warn {
+        background: #fdf1e6;
+        color: #a65115;
+      }
+      .row-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .row-list li {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.52rem 0;
+        border-top: 1px solid rgba(23, 22, 20, 0.07);
+        font: 400 0.86rem / 1.3 var(--sans);
+        color: #46423a;
+      }
+      .row-list li span:last-child {
+        font: 500 12px / 1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #171614;
+      }
+      .tooltip {
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 40;
+        width: 300px;
+        padding: 1rem 1.15rem;
+        border-radius: 12px;
+        background: #171614;
+        color: #f5f2eb;
+        box-shadow: 0 20px 44px rgba(23, 22, 20, 0.26), 0 0 0 1px rgba(255, 255, 255, 0.08);
+        pointer-events: none;
+        will-change: transform;
+      }
+      .tooltip-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.55rem;
+      }
+      .tooltip-title {
+        font: 600 13px / 1.2 var(--sans);
+        color: #fffdf9;
+      }
+      .tooltip-badge {
+        padding: 0.2rem 0.5rem;
+        border-radius: 999px;
+        background: rgba(200, 75, 36, 0.22);
+        color: #ff9c7d;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .tooltip-body {
+        margin: 0;
+        font: 400 12.5px / 1.55 var(--sans);
+        color: #c9c4ba;
+      }
+      .tooltip-foot {
+        margin-top: 0.75rem;
+        padding-top: 0.65rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #969084;
+      }
+      .tooltip-foot b {
+        color: #f5f2eb;
+        font-weight: 500;
+      }
+      .tooltip-arrow {
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        background: #171614;
+        transform: translateX(-50%) rotate(45deg);
+      }
+      .tooltip[data-placement='top'] .tooltip-arrow {
+        bottom: -6px;
+        top: auto;
+      }
+      .tooltip[data-placement='bottom'] .tooltip-arrow {
+        top: -6px;
+        bottom: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand"><span class="brand-dot"></span>Meridian Edge · Release 4.18</div>
+      <div class="top-meta">
+        <span>Cluster <strong>eu-west-2</strong></span>
+        <span>Canary <strong>12% traffic</strong></span>
+        <span>Window <strong>Healthy</strong></span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="hero-row">
+        <div>
+          <p class="kicker">Production Deployment · Build 4.18.2</p>
+          <h1>Canary promotion &amp; edge routing</h1>
+        </div>
+        <div class="metrics">
+          <div class="metric"><span>P95 Latency</span><b>18.4 ms</b></div>
+          <div class="metric"><span>Error Rate</span><b>0.01%</b></div>
+          <div class="metric"><span>Edge PoPs</span><b>34 / 34</b></div>
+        </div>
+      </section>
+
+      <section class="controls-band">
+        <div class="band-copy">
+          <h2>Rollout stage controls</h2>
+          <p>Hover any action or scroll past the top header to inspect placement boundary flips.</p>
+        </div>
+        <div class="actions">
+          <button
+            type="button"
+            class="btn btn-primary is-active"
+            data-tip-anchor
+            data-title="Promote Canary to 100%"
+            data-body="Shifts all 34 edge regions to build 4.18.2 with automatic 90-second error-budget rollback protection."
+            data-meta="ETA 14s · zero downtime"
+          >
+            Deploy Canary
+          </button>
+          <button
+            type="button"
+            class="btn"
+            data-tip-anchor
+            data-title="Traffic Split"
+            data-body="Holds 12% of production requests on the canary pool while mirroring synthetic telemetry across staging."
+            data-meta="12% / 88% active"
+          >
+            Traffic Split
+          </button>
+          <button
+            type="button"
+            class="btn"
+            data-tip-anchor
+            data-title="Drain Region"
+            data-body="Gradually moves active keep-alive sessions off eu-west-2 before recycling worker instances."
+            data-meta="340 active sockets"
+          >
+            Drain Region
+          </button>
+          <button
+            type="button"
+            class="btn"
+            data-tip-anchor
+            data-title="Instant Rollback"
+            data-body="Reverts the routing manifest to build 4.17.9 and invalidates edge cache keys across all regions."
+            data-meta="Manifest #8419 ready"
+          >
+            Rollback
+          </button>
+        </div>
+      </section>
+
+      <section class="checks-grid">
+        <article class="card">
+          <div class="card-head">
+            <h3>Regional latency budget</h3>
+            <span class="pill">All nominal</span>
+          </div>
+          <ul class="row-list">
+            <li><span>Frankfurt · fra-04</span><span>14.2 ms</span></li>
+            <li><span>London · lhr-09</span><span>16.8 ms</span></li>
+            <li><span>New York · iad-12</span><span>19.1 ms</span></li>
+            <li><span>Tokyo · nrt-03</span><span>21.5 ms</span></li>
+            <li><span>Sydney · syd-02</span><span>24.0 ms</span></li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h3>Verification gates</h3>
+            <span class="pill warn">1 advisory</span>
+          </div>
+          <ul class="row-list">
+            <li><span>TLS handshake regression</span><span>0.00% delta</span></li>
+            <li><span>Cold-start isolate budget</span><span>4.1 ms avg</span></li>
+            <li><span>Memory ceiling per worker</span><span>82 / 128 MB</span></li>
+            <li><span>Origin fallback ratio</span><span>0.04% hits</span></li>
+            <li><span>Signed manifest checksum</span><span>sha256 · verified</span></li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h3>Recent deployment events</h3>
+            <span class="pill">Live stream</span>
+          </div>
+          <ul class="row-list">
+            <li><span>Canary weight raised to 12%</span><span>14:22:08 UTC</span></li>
+            <li><span>Synthetic probes passed (34/34)</span><span>14:20:41 UTC</span></li>
+            <li><span>Worker image replicated</span><span>14:18:19 UTC</span></li>
+            <li><span>Build 4.18.2 signed by CI</span><span>14:16:02 UTC</span></li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h3>Rollback safeguards</h3>
+            <span class="pill">Armed</span>
+          </div>
+          <ul class="row-list">
+            <li><span>5xx spike threshold</span><span>&gt; 0.25% / 30s</span></li>
+            <li><span>P99 latency abort ceiling</span><span>&gt; 120 ms</span></li>
+            <li><span>Auto-revert window</span><span>90 seconds</span></li>
+            <li><span>Snapshot retention</span><span>Last 16 builds</span></li>
+          </ul>
+        </article>
+      </section>
+    </main>
+
+    <aside class="tooltip" data-tooltip data-placement="top" role="tooltip">
+      <div class="tooltip-arrow" data-arrow></div>
+      <div class="tooltip-head">
+        <span class="tooltip-title" data-tip-title>Promote Canary to 100%</span>
+        <span class="tooltip-badge" data-tip-badge>TOP</span>
+      </div>
+      <p class="tooltip-body" data-tip-body>
+        Shifts all 34 edge regions to build 4.18.2 with automatic 90-second error-budget rollback protection.
+      </p>
+      <div class="tooltip-foot">
+        <span data-tip-meta>ETA 14s · zero downtime</span>
+        <b data-tip-clearance>340px above</b>
+      </div>
+    </aside>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

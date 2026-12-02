@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sortable list</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #edf0f3;
+        --ink: #101519;
+        --muted: #69737d;
+        --line: rgb(16 21 25 / 0.09);
+        --accent: #0f8b7a;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+      }
+      .page {
+        max-width: 1180px;
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 56px 40px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 600px;
+        gap: 80px;
+        align-items: center;
+      }
+      .kicker {
+        margin: 0 0 22px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      h1 {
+        margin: 0 0 20px;
+        max-width: 12ch;
+        font: 300 clamp(2.8rem, 5vw, 4.4rem) / 0.98 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.96em / 0.98 var(--serif);
+        letter-spacing: -0.03em;
+        color: var(--accent);
+      }
+      .lede {
+        margin: 0 0 36px;
+        max-width: 40ch;
+        font: 400 1.08rem / 1.65 var(--sans);
+        color: #3a444d;
+      }
+      .stats {
+        display: flex;
+        gap: 40px;
+        padding-top: 20px;
+        border-top: 1px solid var(--line);
+      }
+      .stats div {
+        font: 500 11.5px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .stats strong {
+        display: block;
+        margin-bottom: 8px;
+        font: 500 1.8rem / 1 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+        color: var(--ink);
+      }
+
+      /* ---------- Board ---------- */
+      .board {
+        padding: 22px;
+        background: #fff;
+        border-radius: 18px;
+        box-shadow: 0 1px 0 rgb(16 21 25 / 0.03), 0 30px 70px -40px rgb(16 21 25 / 0.45);
+        transition: box-shadow 0.6s;
+      }
+      .board.is-live {
+        box-shadow: 0 1px 0 rgb(16 21 25 / 0.03), 0 40px 80px -36px rgb(15 139 122 / 0.4);
+      }
+      .board__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 6px 14px;
+      }
+      .board__head h2 {
+        margin: 0;
+        font: 600 1.1rem / 1 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.02em;
+      }
+      .state {
+        position: relative;
+        width: 140px;
+        height: 1.1em;
+        margin: 0;
+        overflow: hidden;
+        font: 500 12.5px / 1.1 var(--sans);
+        color: var(--muted);
+        text-align: right;
+      }
+      .state span {
+        position: absolute;
+        top: 0;
+        right: 0;
+        white-space: nowrap;
+      }
+      .list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 8px;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .row {
+        position: relative;
+        display: grid;
+        grid-template-columns: 34px 1fr 32px 10px;
+        align-items: center;
+        gap: 14px;
+        height: 60px;
+        padding: 0 16px 0 18px;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        cursor: grab;
+        transition: border-color 0.25s, background 0.25s;
+      }
+      .row:hover {
+        border-color: rgb(15 139 122 / 0.45);
+        background: #f7fbfa;
+      }
+      .row.is-drag {
+        cursor: grabbing;
+        border-color: var(--accent);
+        background: #fff;
+        box-shadow: 0 18px 36px -14px rgb(16 21 25 / 0.4);
+      }
+      .row__rank {
+        font: 500 13px / 1 var(--wide);
+        font-stretch: 112%;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .row.is-drag .row__rank {
+        color: var(--accent);
+      }
+      .row__title {
+        display: block;
+        margin-bottom: 4px;
+        font: 500 15px / 1.2 var(--sans);
+      }
+      .row__meta {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font: 400 12.5px / 1 var(--sans);
+        color: var(--muted);
+      }
+      .row__meta i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--c);
+      }
+      .row__owner {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #eef1f3;
+        color: #3a444d;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.04em;
+      }
+      .row__grip {
+        width: 10px;
+        height: 18px;
+        opacity: 0.35;
+        background: radial-gradient(circle, var(--ink) 1.3px, transparent 1.6px) 0 0 / 5px 6px;
+        transition: opacity 0.35s;
+      }
+      .board.is-live .row__grip {
+        opacity: 1;
+      }
+
+      @media (max-width: 980px) {
+        .page {
+          grid-template-columns: 1fr;
+          gap: 40px;
+          padding: 32px 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <section>
+        <p class="kicker">Sprint 14 · Planning</p>
+        <h1>Put the <em>important</em> work first.</h1>
+        <p class="lede">
+          Priorities move faster than plans. Pick up any row, drag it where it belongs and the rest make way; the
+          sprint renumbers itself as you go.
+        </p>
+        <div class="stats">
+          <div><strong>6</strong>Issues</div>
+          <div><strong>34</strong>Points</div>
+          <div><strong>2</strong>Designers</div>
+        </div>
+      </section>
+
+      <section class="board" data-board aria-label="Sprint priority">
+        <header class="board__head">
+          <h2>Delivery order</h2>
+          <p class="state"><span>Saved just now</span><span>Drag to reorder</span></p>
+        </header>
+        <ol class="list" data-list>
+          <li class="row">
+            <span class="row__rank">01</span>
+            <span><span class="row__title">Checkout redesign</span><span class="row__meta"><i style="--c: #0f8b7a"></i>Web · 8 pts · In review</span></span>
+            <span class="row__owner">LK</span>
+            <span class="row__grip" aria-hidden="true"></span>
+          </li>
+          <li class="row">
+            <span class="row__rank">02</span>
+            <span><span class="row__title">Onboarding flow v2</span><span class="row__meta"><i style="--c: #3b5bdb"></i>Product · 5 pts · In progress</span></span>
+            <span class="row__owner">MA</span>
+            <span class="row__grip" aria-hidden="true"></span>
+          </li>
+          <li class="row">
+            <span class="row__rank">03</span>
+            <span><span class="row__title">Design tokens documentation</span><span class="row__meta"><i style="--c: #f08c00"></i>System · 3 pts · To do</span></span>
+            <span class="row__owner">RS</span>
+            <span class="row__grip" aria-hidden="true"></span>
+          </li>
+          <li class="row">
+            <span class="row__rank">04</span>
+            <span><span class="row__title">Brand refresh: motion principles</span><span class="row__meta"><i style="--c: #d6336c"></i>Identity · 5 pts · To do</span></span>
+            <span class="row__owner">LK</span>
+            <span class="row__grip" aria-hidden="true"></span>
+          </li>
+          <li class="row">
+            <span class="row__rank">05</span>
+            <span><span class="row__title">Launch site: case studies</span><span class="row__meta"><i style="--c: #0f8b7a"></i>Web · 8 pts · Blocked</span></span>
+            <span class="row__owner">JB</span>
+            <span class="row__grip" aria-hidden="true"></span>
+          </li>
+          <li class="row">
+            <span class="row__rank">06</span>
+            <span><span class="row__title">Usability round 3</span><span class="row__meta"><i style="--c: #7048e8"></i>Research · 5 pts · To do</span></span>
+            <span class="row__owner">MA</span>
+            <span class="row__grip" aria-hidden="true"></span>
+          </li>
+        </ol>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

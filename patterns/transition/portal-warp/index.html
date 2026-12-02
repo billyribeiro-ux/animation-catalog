@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Portal Warp</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #06080f;
+        color: #eef3fb;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(105deg, rgba(6, 8, 15, 0.78) 0%, rgba(6, 8, 15, 0.25) 45%, rgba(6, 8, 15, 0.52) 100%),
+          linear-gradient(to top, rgba(6, 8, 15, 0.82) 0%, transparent 38%);
+      }
+      .topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 4;
+        display: flex;
+        justify-content: space-between;
+        padding: 1.6rem 5vw;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(238, 243, 251, 0.68);
+        pointer-events: none;
+      }
+      .topbar b {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #eef3fb;
+      }
+      .view {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 12vh 5vw 13vh;
+        pointer-events: none;
+        will-change: transform, opacity;
+      }
+      .view.is-hidden {
+        opacity: 0;
+        visibility: hidden;
+      }
+      .head {
+        max-width: 34rem;
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        margin: 0 0 1.2rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .tag::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+      .view--cyan .tag {
+        color: #7ee8ff;
+      }
+      .view--cyan .tag::before {
+        background: #7ee8ff;
+        box-shadow: 0 0 14px #7ee8ff;
+      }
+      .view--solar .tag {
+        color: #ffad66;
+      }
+      .view--solar .tag::before {
+        background: #ffad66;
+        box-shadow: 0 0 14px #ffad66;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6.4vw, 6.4rem) / 0.92 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: -0.04em;
+        text-shadow: 0 10px 36px rgba(0, 0, 0, 0.55);
+      }
+      h1 em {
+        font: italic 400 0.88em / 0.94 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .view--cyan h1 em {
+        color: #7ee8ff;
+      }
+      .view--solar h1 em {
+        color: #ffad66;
+      }
+      .foot-grid {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 3rem;
+      }
+      .lede {
+        margin: 0;
+        max-width: 34ch;
+        font: 400 1.02rem / 1.6 var(--sans);
+        color: rgba(238, 243, 251, 0.82);
+        text-shadow: 0 2px 16px rgba(0, 0, 0, 0.65);
+      }
+      .coords {
+        text-align: right;
+        font: 500 11px / 1.7 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(238, 243, 251, 0.72);
+      }
+      .coords strong {
+        display: block;
+        font-size: 13px;
+        color: #ffffff;
+      }
+      .dock {
+        position: fixed;
+        left: 50%;
+        bottom: 4.5vh;
+        transform: translateX(-50%);
+        z-index: 6;
+      }
+      .trigger {
+        appearance: none;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.95rem 1.7rem;
+        border-radius: 999px;
+        border: 1px solid rgba(126, 232, 255, 0.45);
+        background: rgba(9, 13, 24, 0.82);
+        backdrop-filter: blur(10px);
+        color: #eef3fb;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        box-shadow: 0 0 32px rgba(126, 232, 255, 0.18);
+        transition: border-color 0.4s ease, box-shadow 0.4s ease, transform 0.2s ease;
+      }
+      .trigger:hover {
+        transform: translateY(-1px);
+      }
+      .trigger.is-solar {
+        border-color: rgba(255, 173, 102, 0.55);
+        box-shadow: 0 0 32px rgba(255, 173, 102, 0.22);
+      }
+      .ring-icon {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 2px solid currentColor;
+        box-shadow: inset 0 0 6px currentColor;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" data-stage aria-hidden="true"></div>
+    <div class="scrim" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <span>Observatory Atlas</span>
+      <span data-sector>Sector 01 · <b>Meridian</b></span>
+    </header>
+
+    <section class="view view--cyan" data-view="0">
+      <div class="head">
+        <p class="tag">Aperture 01 · Cryo Lens</p>
+        <h1>Deep <em>Meridian</em></h1>
+      </div>
+      <div class="foot-grid">
+        <p class="lede">
+          A concentric gravity lens pulls the outer field into an angular swirl while opening an
+          event horizon onto the opposite hemisphere.
+        </p>
+        <div class="coords">
+          <strong>42.88° N · 014.12° W</strong>
+          Refractive Index 1.48<br />
+          Chromatic Split Active
+        </div>
+      </div>
+    </section>
+
+    <section class="view view--solar is-hidden" data-view="1" aria-hidden="true">
+      <div class="head">
+        <p class="tag">Aperture 02 · Perihelion</p>
+        <h1>Solar <em>Drift</em></h1>
+      </div>
+      <div class="foot-grid">
+        <p class="lede">
+          As the plasma rim sweeps past the corners, tangential twist unwinds back to a flat frame
+          and locks onto the warm horizon.
+        </p>
+        <div class="coords">
+          <strong>18.04° S · 112.76° E</strong>
+          Refractive Index 1.62<br />
+          Thermal Horizon Locked
+        </div>
+      </div>
+    </section>
+
+    <div class="dock">
+      <button class="trigger" type="button" data-trigger>
+        <span class="ring-icon" aria-hidden="true"></span>
+        <span data-label>Open Portal Warp</span>
+      </button>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scrollytelling Chart</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0f1318;
+        --panel: #151b22;
+        --ink: #f1eee6;
+        --muted: #8b95a3;
+        --line: rgba(241, 238, 230, 0.12);
+        --series: #ffcf5c;
+        --hot: #ff7a59;
+      }
+      html,
+      body {
+        background: var(--bg);
+      }
+      body {
+        color: var(--ink);
+      }
+
+      /* --- The pinned report ------------------------------------------------------------------ */
+      .report {
+        position: relative;
+        height: 100vh;
+        overflow: clip;
+      }
+      .site-head {
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 72px;
+        padding: 0 5vw;
+        font: 500 13px / 1 var(--sans);
+      }
+      .site-head .mark {
+        font: 700 15px / 1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: 0.2em;
+      }
+      .site-head .mark span {
+        margin-left: 10px;
+        font: italic 400 15px / 1 var(--serif);
+        letter-spacing: 0;
+        color: var(--muted);
+      }
+      .site-head nav {
+        display: flex;
+        gap: 28px;
+        color: var(--muted);
+      }
+      .site-head nav b {
+        color: var(--ink);
+        font-weight: 500;
+      }
+      .site-head .cta {
+        padding-bottom: 2px;
+        border-bottom: 1px solid var(--series);
+        color: var(--series);
+      }
+
+      .report-grid {
+        position: absolute;
+        inset: 100px 5vw 52px;
+        display: grid;
+        grid-template-columns: 4fr 7fr;
+        gap: 3vw;
+        align-items: center;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 0 22px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .kicker::before {
+        content: '';
+        width: 28px;
+        height: 1px;
+        background: var(--series);
+      }
+      .steps {
+        position: relative;
+        display: grid;
+      }
+      .step {
+        grid-area: 1 / 1;
+      }
+      .step:not(:first-child) {
+        opacity: 0;
+        visibility: hidden;
+      }
+      .step h2 {
+        margin: 0;
+        font: 300 clamp(2.2rem, 3.3vw, 3.2rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      .step h2 em {
+        font: italic 400 1em / 0.98 var(--serif);
+        letter-spacing: -0.02em;
+        color: var(--series);
+      }
+      .step p {
+        margin: 18px 0 0;
+        max-width: 34ch;
+        font: 400 1.02rem / 1.6 var(--sans);
+        color: var(--muted);
+      }
+
+      .rail {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin-top: 44px;
+      }
+      .seg {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+        transition: color 0.3s;
+      }
+      .seg i {
+        display: block;
+        margin-bottom: 10px;
+        font-style: normal;
+        font-variant-numeric: tabular-nums;
+      }
+      .seg .track {
+        height: 2px;
+        background: var(--line);
+      }
+      .seg .fill {
+        height: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: var(--series);
+      }
+      .seg.is-active {
+        color: var(--ink);
+      }
+
+      .chart-card {
+        margin: 0;
+        padding: 18px 18px 14px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--panel);
+      }
+      .chart {
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+      .chart .grid {
+        stroke: var(--line);
+        stroke-width: 1;
+      }
+      .chart .label {
+        fill: var(--muted);
+        font: 500 13px var(--sans);
+      }
+      .chart .series {
+        fill: none;
+        stroke: var(--series);
+        stroke-width: 3.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .chart .dot {
+        fill: var(--bg);
+        stroke: var(--series);
+        stroke-width: 2.5;
+      }
+      .chart .ring {
+        fill: none;
+        stroke: var(--series);
+        stroke-width: 1.5;
+      }
+      .chart .leader {
+        fill: none;
+        stroke: var(--series);
+        stroke-width: 1.5;
+        stroke-dasharray: 3 3;
+      }
+      .chart .callout rect {
+        fill: var(--series);
+      }
+      .chart .callout .value {
+        fill: #1a1405;
+        font: 700 26px var(--wide);
+        font-stretch: 112%;
+      }
+      .chart .callout .note {
+        fill: rgba(26, 20, 5, 0.74);
+        font: 500 12px var(--sans);
+      }
+      .chart .target {
+        stroke: var(--hot);
+        stroke-width: 1.5;
+        stroke-dasharray: 6 6;
+      }
+      .chart .target-label {
+        fill: var(--hot);
+        font: 500 12px var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .chart-card figcaption {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 10px;
+        padding: 0 6px;
+        font: 500 12px / 1.3 var(--sans);
+        color: var(--muted);
+      }
+      .chart-card figcaption i {
+        width: 18px;
+        height: 3px;
+        border-radius: 2px;
+        background: var(--series);
+      }
+      .chart-card figcaption em {
+        margin-left: auto;
+        font-style: normal;
+      }
+
+      /* --- The section the pin releases into -------------------------------------------------- */
+      .notes {
+        min-height: 150vh;
+        padding: 16vh 5vw 10vh;
+        border-top: 1px solid var(--line);
+      }
+      .notes h3 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 5vw, 4.8rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      .notes h3 em {
+        font: italic 400 0.95em / 1 var(--serif);
+        letter-spacing: -0.02em;
+        color: var(--series);
+      }
+      .notes .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 3vw;
+        margin-top: 8vh;
+      }
+      .notes h4 {
+        margin: 0 0 12px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--series);
+      }
+      .notes p {
+        margin: 0;
+        font: 400 1rem / 1.65 var(--sans);
+        color: var(--muted);
+      }
+
+      @media (max-width: 860px) {
+        .report-grid {
+          grid-template-columns: 1fr;
+          inset: 84px 5vw 36px;
+          align-content: center;
+          gap: 24px;
+        }
+        .site-head nav {
+          display: none;
+        }
+        .notes .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="report" data-scene>
+      <header class="site-head">
+        <div class="mark">NORDVIND<span>Energy review</span></div>
+        <nav><span>Markets</span><span>Policy</span><b>The grid</b><span>Archive</span></nav>
+        <a class="cta" href="#notes">Download the report</a>
+      </header>
+
+      <div class="report-grid">
+        <div class="story">
+          <p class="kicker">Annual report · The grid</p>
+          <div class="steps">
+            <article class="step">
+              <h2>A decade of <em>build-out</em></h2>
+              <p>Wind's share of Nordic electricity has grown almost sixfold since 2015, and no single year has gone backwards.</p>
+            </article>
+            <article class="step">
+              <h2>The 2020 <em>inflection</em></h2>
+              <p>Three offshore farms came online within a single year and pushed wind past a quarter of demand for the first time.</p>
+            </article>
+            <article class="step">
+              <h2>Where it <em>lands</em></h2>
+              <p>Last year wind supplied 47% of demand. The 2030 target is now within one build cycle's reach.</p>
+            </article>
+          </div>
+          <div class="rail" aria-hidden="true">
+            <div class="seg"><i>01</i>Growth<div class="track"><div class="fill"></div></div></div>
+            <div class="seg"><i>02</i>2020<div class="track"><div class="fill"></div></div></div>
+            <div class="seg"><i>03</i>Outlook<div class="track"><div class="fill"></div></div></div>
+          </div>
+        </div>
+
+        <figure class="chart-card">
+          <svg
+            class="chart"
+            data-chart
+            viewBox="0 0 720 400"
+            role="img"
+            aria-label="Line chart: the share of Nordic electricity demand met by wind rises from 8 percent in 2015 to 47 percent in 2024"
+          ></svg>
+          <figcaption><i></i>Share of demand met by wind<em>Source: Nordpool, 2025</em></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="notes" id="notes">
+      <p class="kicker">Method &amp; sources</p>
+      <h3>What the chart <em>leaves out</em></h3>
+      <div class="grid">
+        <div>
+          <h4>Capacity</h4>
+          <p>Nameplate capacity grew faster than the share did, because demand itself rose by nine per cent over the same decade.</p>
+        </div>
+        <div>
+          <h4>Curtailment</h4>
+          <p>On the windiest nights of 2024, 6.2 TWh was turned away for lack of transmission lines or storage to take it.</p>
+        </div>
+        <div>
+          <h4>Next report</h4>
+          <p>The 2026 edition adds hourly balances and the first full year of the two new interconnectors to the continent.</p>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

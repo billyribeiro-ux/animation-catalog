@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Light Flash Transition</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #0b0912;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 4.5vh 5.5vw 5vh;
+        pointer-events: none;
+        visibility: hidden;
+        z-index: 1;
+        will-change: transform;
+      }
+      .view.is-active {
+        pointer-events: auto;
+        visibility: visible;
+        z-index: 2;
+      }
+      .view--act1 {
+        background: radial-gradient(85% 85% at 75% 45%, #231336 0%, #0b0912 72%);
+        color: #f6f3fb;
+      }
+      .view--act2 {
+        background: radial-gradient(85% 85% at 28% 45%, #342010 0%, #110d0a 72%);
+        color: #fff7ec;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+      .top .tag {
+        color: #ff7b47;
+      }
+      .view--act2 .top .tag {
+        color: #ffbe55;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 5vw;
+        align-items: center;
+        min-height: 0;
+      }
+      .view--act2 .grid {
+        grid-template-columns: 0.95fr 1.05fr;
+      }
+      .kicker {
+        margin: 0 0 1.2rem;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #ff7b47;
+      }
+      .view--act2 .kicker {
+        color: #ffbe55;
+      }
+      h1 {
+        margin: 0;
+        font: 700 clamp(3.1rem, 6.4vw, 6.4rem) / 0.9 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        display: block;
+        font: italic 400 0.72em / 1 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #ff9c6e;
+      }
+      .view--act2 h1 em {
+        color: #ffcf75;
+      }
+      .lede {
+        margin: 1.5rem 0 2.3rem;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.62 var(--sans);
+        color: #b7aec7;
+      }
+      .view--act2 .lede {
+        color: #c9b9a5;
+      }
+      .cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 1rem 1.85rem;
+        border-radius: 4px;
+        background: #ff7b47;
+        color: #0b0912;
+        font: 700 13px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        transition: transform 0.2s ease, background 0.2s ease;
+      }
+      .cta:hover {
+        transform: translateY(-2px);
+        background: #ffb28d;
+      }
+      .view--act2 .cta {
+        background: #ffbe55;
+        color: #110d0a;
+      }
+      .view--act2 .cta:hover {
+        background: #ffe0a3;
+      }
+      .poster {
+        position: relative;
+        height: min(60vh, 470px);
+        border-radius: 6px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .poster img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .poster-label {
+        position: absolute;
+        right: 1.1rem;
+        bottom: 1.1rem;
+        padding: 0.45rem 0.75rem;
+        background: rgba(11, 9, 18, 0.8);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        opacity: 0.56;
+      }
+
+      /* Optical light flash layers — pure composited gradients, zero software filter stalls */
+      .flash-rig {
+        position: fixed;
+        inset: 0;
+        z-index: 25;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .flash-bloom {
+        position: absolute;
+        inset: -14%;
+        opacity: 0;
+        will-change: transform, opacity;
+        background: radial-gradient(
+          ellipse 64% 56% at 50% 48%,
+          rgba(255, 255, 255, 1) 0%,
+          rgba(255, 249, 224, 0.96) 24%,
+          rgba(255, 204, 118, 0.82) 50%,
+          rgba(255, 118, 54, 0.4) 76%,
+          rgba(16, 10, 18, 0) 100%
+        );
+      }
+      .flash-streak {
+        position: absolute;
+        left: -10%;
+        right: -10%;
+        top: 48%;
+        height: 20vh;
+        opacity: 0;
+        will-change: transform, opacity;
+        background: linear-gradient(
+          to bottom,
+          rgba(255, 220, 148, 0) 0%,
+          rgba(255, 232, 178, 0.62) 34%,
+          rgba(255, 255, 255, 0.99) 50%,
+          rgba(255, 212, 138, 0.62) 66%,
+          rgba(255, 152, 84, 0) 100%
+        );
+      }
+      .flash-ring {
+        position: absolute;
+        left: 50%;
+        top: 48%;
+        width: 72vmin;
+        height: 72vmin;
+        border-radius: 50%;
+        opacity: 0;
+        will-change: transform, opacity;
+        background: radial-gradient(
+          circle at 50% 50%,
+          rgba(255, 255, 255, 0) 56%,
+          rgba(255, 240, 196, 0.65) 65%,
+          rgba(255, 255, 255, 0.96) 69%,
+          rgba(255, 188, 104, 0.55) 75%,
+          rgba(255, 120, 56, 0) 84%
+        );
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="view view--act1 is-active" data-view="0">
+        <header class="top">
+          <span>Solstice Audio Visual</span>
+          <span class="tag">Berlin · Kraftwerk · 22:00</span>
+        </header>
+        <div class="grid">
+          <div class="copy">
+            <p class="kicker">Stage 01 // Frequency Pulse</p>
+            <h1>Ultra<em>violet</em></h1>
+            <p class="lede">
+              Modular synthesizers trigger high-output xenon strobes in lockstep with sub-bass
+              transients across the turbine hall.
+            </p>
+            <button class="cta" type="button" data-trigger>
+              <span>Switch to Act II</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          <figure class="poster" style="margin: 0">
+            <img src="/assets/abstract-06.jpg" alt="Glitch stage projection artwork" />
+            <figcaption class="poster-label">Set 01 · 128 BPM</figcaption>
+          </figure>
+        </div>
+        <footer class="foot">
+          <span>14 Nov 2026 · Main Turbine Hall</span>
+          <span>Live Strobe Rig · 120 kW</span>
+        </footer>
+      </section>
+
+      <section class="view view--act2" data-view="1">
+        <header class="top">
+          <span>Solstice Audio Visual</span>
+          <span class="tag">Berlin · Kraftwerk · 01:30</span>
+        </header>
+        <div class="grid">
+          <figure class="poster" style="margin: 0">
+            <img src="/assets/abstract-03.jpg" alt="Warm linear stripe visual composition" />
+            <figcaption class="poster-label">Set 02 · 134 BPM</figcaption>
+          </figure>
+          <div class="copy">
+            <p class="kicker">Stage 02 // Afterburn</p>
+            <h1>Solar <em>Flare</em></h1>
+            <p class="lede">
+              Tungsten blinders and amber laser arrays wash the concrete columns in heat as the
+              closing live set builds toward sunrise.
+            </p>
+            <button class="cta" type="button" data-trigger-back>
+              <span aria-hidden="true">←</span>
+              <span>Return to Act I</span>
+            </button>
+          </div>
+        </div>
+        <footer class="foot">
+          <span>15 Nov 2026 · Closing Performance</span>
+          <span>Anamorphic Array · Active</span>
+        </footer>
+      </section>
+    </main>
+
+    <div class="flash-rig" aria-hidden="true">
+      <div class="flash-bloom" data-bloom></div>
+      <div class="flash-streak" data-streak></div>
+      <div class="flash-ring" data-ring></div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

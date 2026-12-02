@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hover Icon Pulse Ring</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #eef2f7;
+        color: #0f172a;
+      }
+      .wrap {
+        max-width: 1180px;
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 4.5vh 4.5vw 5vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+        margin-bottom: 2.6rem;
+      }
+      .eyebrow {
+        margin: 0 0 0.7rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #1e5eff;
+      }
+      h1 {
+        margin: 0;
+        font: 500 clamp(2.1rem, 4.1vw, 3.4rem) / 1 var(--wide);
+        letter-spacing: -0.035em;
+      }
+      .lede {
+        margin: 0;
+        max-width: 36ch;
+        font: 400 0.95rem / 1.55 var(--sans);
+        color: #475569;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.75rem;
+      }
+      .node {
+        position: relative;
+        padding: 1.8rem 1.9rem 2rem;
+        border-radius: 18px;
+        background: #ffffff;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+        cursor: pointer;
+        overflow: hidden;
+        transition: border-color 0.35s ease, box-shadow 0.35s ease;
+      }
+      .node.is-emitting {
+        border-color: rgba(30, 94, 255, 0.38);
+        box-shadow: 0 18px 42px rgba(30, 94, 255, 0.12);
+      }
+      .node-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #64748b;
+      }
+      .badge-state {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.42rem;
+        padding: 0.34rem 0.65rem;
+        border-radius: 999px;
+        background: #f1f5f9;
+        color: #475569;
+        transition: background-color 0.25s ease, color 0.25s ease;
+      }
+      .badge-state::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #94a3b8;
+        transition: background-color 0.25s ease;
+      }
+      .node.is-emitting .badge-state {
+        background: rgba(30, 94, 255, 0.12);
+        color: #1e5eff;
+      }
+      .node.is-emitting .badge-state::before {
+        background: #1e5eff;
+      }
+      .radar {
+        position: relative;
+        width: 210px;
+        height: 210px;
+        margin: 1.2rem auto 1.4rem;
+        display: grid;
+        place-items: center;
+      }
+      .ring-field {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+      }
+      .ring {
+        position: absolute;
+        width: 82px;
+        height: 82px;
+        border-radius: 50%;
+        border: 2.5px solid #1e5eff;
+        background: radial-gradient(circle, rgba(30, 94, 255, 0.12), rgba(14, 165, 233, 0.02) 70%);
+        opacity: 0;
+      }
+      .orbit-guide {
+        position: absolute;
+        width: 176px;
+        height: 176px;
+        border-radius: 50%;
+        border: 1px dashed rgba(15, 23, 42, 0.14);
+        transition: border-color 0.35s ease;
+      }
+      .node.is-emitting .orbit-guide {
+        border-color: rgba(30, 94, 255, 0.28);
+      }
+      .core {
+        position: relative;
+        z-index: 2;
+        width: 82px;
+        height: 82px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: #1e293b;
+        color: #f8fafc;
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+        transition: background-color 0.3s ease, box-shadow 0.3s ease;
+      }
+      .node.is-emitting .core {
+        background: #1e5eff;
+        box-shadow: 0 12px 30px rgba(30, 94, 255, 0.38);
+      }
+      .core svg {
+        width: 34px;
+        height: 34px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.1;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      h2 {
+        margin: 0 0 0.5rem;
+        font: 600 1.24rem / 1.2 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .node p {
+        margin: 0;
+        font: 400 0.92rem / 1.56 var(--sans);
+        color: #475569;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="top">
+        <div>
+          <p class="eyebrow">Telemetry Mesh · Live Beacons</p>
+          <h1>Proximity nodes</h1>
+        </div>
+        <p class="lede">
+          Hover a station to wake its transceiver and emit concentric pulse rings around the active icon core.
+        </p>
+      </header>
+
+      <section class="grid">
+        <article class="node" data-pulse-card>
+          <div class="node-top"><span>NODE-01</span><span class="badge-state" data-state>Standby</span></div>
+          <div class="radar">
+            <div class="orbit-guide"></div>
+            <div class="ring-field" data-ring-field>
+              <span class="ring" data-ring></span>
+              <span class="ring" data-ring></span>
+              <span class="ring" data-ring></span>
+            </div>
+            <div class="core" data-core>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+                <path d="M 7.8 16.2 A 6 6 0 0 1 7.8 7.8" />
+                <path d="M 16.2 7.8 A 6 6 0 0 1 16.2 16.2" />
+                <path d="M 4.9 19.1 A 10 10 0 0 1 4.9 4.9" />
+                <path d="M 19.1 4.9 A 10 10 0 0 1 19.1 19.1" />
+              </svg>
+            </div>
+          </div>
+          <h2>Acoustic Beacon</h2>
+          <p>Broadcasts sub-second ping packets across the local sensor floor for indoor spatial lock.</p>
+        </article>
+
+        <article class="node" data-pulse-card>
+          <div class="node-top"><span>NODE-02</span><span class="badge-state" data-state>Standby</span></div>
+          <div class="radar">
+            <div class="orbit-guide"></div>
+            <div class="ring-field" data-ring-field>
+              <span class="ring" data-ring></span>
+              <span class="ring" data-ring></span>
+              <span class="ring" data-ring></span>
+            </div>
+            <div class="core" data-core>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" />
+                <path d="M 5 11 A 7 7 0 0 0 19 11" />
+                <line x1="12" y1="18" x2="12" y2="21" />
+                <line x1="8.5" y1="21" x2="15.5" y2="21" />
+              </svg>
+            </div>
+          </div>
+          <h2>Voice Relay</h2>
+          <p>Opens a low-latency duplex bridge whenever an operator hovers or latches the desk mic.</p>
+        </article>
+
+        <article class="node" data-pulse-card>
+          <div class="node-top"><span>NODE-03</span><span class="badge-state" data-state>Standby</span></div>
+          <div class="radar">
+            <div class="orbit-guide"></div>
+            <div class="ring-field" data-ring-field>
+              <span class="ring" data-ring></span>
+              <span class="ring" data-ring></span>
+              <span class="ring" data-ring></span>
+            </div>
+            <div class="core" data-core>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="8" />
+                <ellipse cx="12" cy="12" rx="3.4" ry="8" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+              </svg>
+            </div>
+          </div>
+          <h2>Edge Uplink</h2>
+          <p>Synchronizes telemetry snapshots with regional mirrors across twelve coastal gateways.</p>
+        </article>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

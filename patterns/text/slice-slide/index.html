@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Slice Slide</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101114;
+      }
+      .hero-track {
+        position: relative;
+        /* height is set from TRACK_VH in main.js */
+      }
+      .hero {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: hidden;
+        color: #f2efe9;
+      }
+      .plate {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+      }
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: #0d0e11;
+        opacity: 0.62;
+        pointer-events: none;
+      }
+      .headline {
+        position: absolute;
+        z-index: 2;
+        left: 7vw;
+        top: 50%;
+        transform: translateY(-50%);
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 800;
+        font-stretch: 118%;
+        font-size: clamp(4rem, 12.5vw, 12.5rem);
+        line-height: 0.95;
+        letter-spacing: -0.02em;
+        text-transform: uppercase;
+      }
+      .headline em {
+        font: italic 400 0.62em / 0.95 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.01em;
+        color: #ffb38a;
+      }
+      .slice {
+        position: relative;
+        display: block;
+        width: max-content;
+      }
+      .half {
+        display: block;
+        white-space: nowrap;
+        will-change: transform;
+        text-shadow: 0 2px 44px rgba(9, 10, 13, 0.55);
+      }
+      .half-top {
+        clip-path: inset(0 0 50% 0);
+      }
+      .half-bot {
+        position: absolute;
+        inset: 0;
+        clip-path: inset(49.85% 0 0 0);
+      }
+      .cut {
+        position: absolute;
+        left: -0.08em;
+        top: 50%;
+        width: calc(100% + 0.16em);
+        height: 1px;
+        background: #ff5a1f;
+        opacity: 0;
+      }
+      .chrome {
+        position: absolute;
+        z-index: 3;
+        inset: 0;
+        pointer-events: none;
+      }
+      .kicker {
+        position: absolute;
+        top: 5.5vh;
+        left: 7vw;
+        right: 7vw;
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #9a978e;
+      }
+      .kicker b {
+        color: #f2efe9;
+        font-weight: 500;
+      }
+      .rail {
+        position: absolute;
+        left: 7vw;
+        bottom: 6vh;
+        width: 210px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8c8a83;
+      }
+      .rail .label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f2efe9;
+      }
+      .rail .track {
+        height: 1px;
+        background: rgba(242, 239, 233, 0.22);
+      }
+      .rail .fill {
+        width: 100%;
+        height: 100%;
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+        background: #ff5a1f;
+      }
+      .note {
+        position: absolute;
+        right: 7vw;
+        top: 14vh;
+        max-width: 22rem;
+        text-align: right;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .note h2 {
+        margin: 0;
+        font: 300 clamp(1.5rem, 2.6vw, 2.4rem) / 1.1 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .note p {
+        margin: 0.7rem 0 0;
+        font: 400 0.92rem / 1.55 var(--sans);
+        color: #b9b6ad;
+      }
+      .after {
+        position: relative;
+        z-index: 4;
+        background: #f2eee6;
+        color: #17150f;
+        padding: 14vh 7vw 12vh;
+        display: grid;
+        grid-template-columns: 1.25fr 1fr;
+        gap: 5vw;
+        align-items: start;
+      }
+      .after h2 {
+        margin: 0 0 1.6rem;
+        font: 300 clamp(2rem, 4.4vw, 4rem) / 1.02 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .after h2 em {
+        font: italic 400 0.85em / 1 var(--serif);
+        color: #b8451a;
+      }
+      .after p {
+        margin: 0 0 1.1rem;
+        max-width: 46ch;
+        font: 400 1.04rem / 1.7 var(--sans);
+        color: #3d392f;
+      }
+      .after figure {
+        margin: 0;
+      }
+      .after img {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      .after figcaption {
+        margin-top: 0.8rem;
+        font: 500 11px / 1.5 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7b7566;
+      }
+      @media (max-width: 860px) {
+        .after {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="hero-track" data-track>
+      <section class="hero">
+        <figure class="plate" data-plate aria-hidden="true">
+          <img src="/assets/abstract-04.jpg" alt="" />
+        </figure>
+        <div class="overlay" data-overlay aria-hidden="true"></div>
+
+        <h1 class="headline">
+          <span class="slice" data-slice>
+            <span class="half half-top">Cut</span>
+            <span class="half half-bot">Cut</span>
+            <i class="cut" data-cut></i>
+          </span>
+          <span class="slice" data-slice>
+            <span class="half half-top">along the</span>
+            <span class="half half-bot">along the</span>
+            <i class="cut" data-cut></i>
+          </span>
+          <span class="slice" data-slice>
+            <span class="half half-top">grain<em>*</em></span>
+            <span class="half half-bot">grain<em>*</em></span>
+            <i class="cut" data-cut></i>
+          </span>
+        </h1>
+
+        <div class="chrome" aria-hidden="true">
+          <p class="kicker"><b>Ardent Type Foundry</b><span>Specimen 03 — Grotesk 800</span></p>
+          <div class="rail">
+            <div class="label"><span>Dismantle</span><b data-readout>000</b></div>
+            <div class="track"><div class="fill" data-fill></div></div>
+          </div>
+          <div class="note" data-note>
+            <h2>Every headline<br />can be taken apart</h2>
+            <p>Three slices, one cut each. The halves remember where they belong.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="after">
+      <div>
+        <h2>Two widths, <em>one contrarian streak</em></h2>
+        <p>
+          Grotesk 800 was drawn for headlines that have to survive bad printing and good
+          intentions. The counters stay open at poster sizes, the terminals are cut square, and
+          the whole family keeps its temper below 9 points.
+        </p>
+        <p>
+          The specimen you just scrolled through is set in the display width. Scroll back and
+          watch the slices realign — the effect is fully reversible, because the scroll is the
+          only clock.
+        </p>
+      </div>
+      <figure>
+        <img src="/assets/abstract-07.jpg" alt="Mosaic study in warm neutrals" />
+        <figcaption>Plate 12 — Mosaic study, 1963</figcaption>
+      </figure>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

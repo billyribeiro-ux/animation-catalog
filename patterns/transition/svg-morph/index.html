@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Loam — Flower studio and orchard</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #e7eee4;
+      }
+      .defs {
+        position: absolute;
+      }
+      .deck {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 10fr) minmax(0, 11fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        column-gap: 56px;
+        padding: 28px 56px 44px;
+        color: #15201a;
+      }
+      .bar {
+        grid-column: 1 / -1;
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .bar .meta {
+        color: #5f7265;
+      }
+      .bar .meta b {
+        font-weight: 500;
+        color: #15201a;
+      }
+      /* Both edits stack in one place; only the first is in flow and sets the height. */
+      .views {
+        grid-column: 1;
+        align-self: center;
+        position: relative;
+        min-height: 15.5rem;
+      }
+      .view + .view {
+        position: absolute;
+        inset: 0 auto auto 0;
+        visibility: hidden;
+      }
+      .kicker {
+        margin: 0 0 1.3rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #1f6f50;
+      }
+      .title {
+        margin: 0;
+        font: 300 clamp(2.6rem, 5.2vw, 4.9rem) / 0.98 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.035em;
+        text-wrap: balance;
+      }
+      .title em {
+        font: italic 400 0.96em / 0.98 var(--serif);
+        letter-spacing: -0.02em;
+        color: #1f6f50;
+      }
+      .text {
+        max-width: 24rem;
+        margin: 1.5rem 0 0;
+        font: 400 1.02rem / 1.65 var(--sans);
+        color: #3f5046;
+      }
+      .trigger {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 15.5rem;
+        margin-top: 2.4rem;
+        padding: 8px 20px 8px 8px;
+        border: 1px solid rgba(21, 32, 26, 0.32);
+        border-radius: 999px;
+        font: 500 14px / 1 var(--sans);
+        text-align: left;
+        transition:
+          border-color 0.35s,
+          background-color 0.35s;
+      }
+      .trigger:hover {
+        border-color: #15201a;
+        background: rgba(255, 255, 255, 0.45);
+      }
+      .trigger .icon {
+        flex: none;
+        width: 38px;
+        height: 38px;
+        padding: 8px;
+        border-radius: 50%;
+        background: #15201a;
+        color: #e7eee4;
+      }
+      .trigger .label--b {
+        position: absolute;
+        left: 60px;
+        top: 50%;
+        translate: 0 -50%;
+        visibility: hidden;
+        opacity: 0;
+        white-space: nowrap;
+      }
+      .stage {
+        grid-column: 2;
+        grid-row: 2;
+        position: relative;
+        align-self: center;
+        justify-self: center;
+      }
+      /* The clip path is an SVG path in box units, so the blob scales with the picture. */
+      .portrait {
+        position: relative;
+        width: min(30vw, 420px);
+        height: min(62vh, 520px);
+        clip-path: url(#blob-clip);
+        background: #cfdccf;
+      }
+      .portrait img,
+      .tint {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .portrait img {
+        object-fit: cover;
+      }
+      /* Halfway through the morph the blob rests on a flat tint, so the two pictures never overlap. */
+      .tint {
+        background: #c4673f;
+        visibility: hidden;
+        opacity: 0;
+      }
+      .plate--b {
+        visibility: hidden;
+        opacity: 0;
+      }
+      .ring {
+        position: absolute;
+        inset: -6%;
+        overflow: visible;
+        pointer-events: none;
+      }
+      .ring path {
+        fill: none;
+        stroke: #1f6f50;
+      }
+      .form {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        margin: 1.1rem 0 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #5f7265;
+      }
+      .form b {
+        font-weight: 600;
+        color: #15201a;
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id="blob-clip" clipPathUnits="objectBoundingBox"><path data-blob /></clipPath>
+      </defs>
+    </svg>
+
+    <main class="deck">
+      <header class="bar"><span>Loam</span><span class="meta">Spring edit — <b data-count>01</b> / 02</span></header>
+
+      <div class="views">
+        <section class="view" data-view aria-label="Morning edit">
+          <p class="kicker">No. 01 — Morning</p>
+          <h1 class="title">Grown slowly, <em>cut</em> daily</h1>
+          <p class="text">
+            Loam is a flower studio and a small orchard outside Porto. Each week we make one
+            arrangement around whatever is most itself that morning.
+          </p>
+        </section>
+        <section class="view" data-view aria-label="Evening edit" aria-hidden="true">
+          <p class="kicker">No. 02 — Evening</p>
+          <h1 class="title">Held in <em>good</em> light</h1>
+          <p class="text">
+            The evening edit is for rooms used after dark: deeper colours, heavier heads and
+            stems that hold their shape for a week.
+          </p>
+        </section>
+        <button class="trigger" type="button" data-toggle aria-pressed="false" aria-label="Show the evening edit">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7L20 7" />
+            <path d="M4 12L20 12" />
+            <path d="M4 17L20 17" />
+          </svg>
+          <span class="label label--a">See the evening edit</span>
+          <span class="label label--b">Back to the morning</span>
+        </button>
+      </div>
+
+      <div class="stage">
+        <div class="portrait">
+          <img class="plate plate--a" src="/assets/abstract-07.jpg" alt="Overlapping circles in green, orange and blue." />
+          <span class="tint" aria-hidden="true"></span>
+          <img class="plate plate--b" src="/assets/abstract-05.jpg" alt="Layered dunes in sand, terracotta and umber." />
+        </div>
+        <svg class="ring" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path data-ring stroke-width="0.005" /></svg>
+        <p class="form">Form <b data-form>01 · Pebble</b></p>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

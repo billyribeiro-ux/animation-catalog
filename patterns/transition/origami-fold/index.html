@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Origami Fold</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f2ede2;
+      }
+      .deck {
+        position: relative;
+        width: 100%;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 4.8vh 5.8vw;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        z-index: 1;
+      }
+      .view.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        z-index: 2;
+      }
+      .view--washi {
+        background: #f2ede2;
+        color: #171614;
+      }
+      .view--sumi {
+        background: #141820;
+        color: #f0ebe0;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        opacity: 0.62;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 5vw;
+        align-items: center;
+      }
+      .tag {
+        margin: 0 0 1.2rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .view--washi .tag {
+        color: #c84b31;
+      }
+      .view--sumi .tag {
+        color: #e4a95a;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6.2vw, 6.2rem) / 0.94 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.88em / 0.94 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .view--washi h1 em {
+        color: #c84b31;
+      }
+      .view--sumi h1 em {
+        color: #e4a95a;
+      }
+      .lede {
+        margin: 1.5rem 0 2.3rem;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.65 var(--sans);
+        opacity: 0.78;
+      }
+      .cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.95rem 1.7rem;
+        border: 1px solid currentColor;
+        background: transparent;
+        color: inherit;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.22s ease, color 0.22s ease;
+      }
+      .view--washi .cta:hover {
+        background: #171614;
+        color: #f2ede2;
+      }
+      .view--sumi .cta:hover {
+        background: #f0ebe0;
+        color: #141820;
+      }
+      .frame {
+        position: relative;
+        aspect-ratio: 16 / 11;
+        overflow: hidden;
+        box-shadow: 0 26px 56px rgba(0, 0, 0, 0.24);
+      }
+      .frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        opacity: 0.56;
+      }
+      .origami-stage {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        pointer-events: none;
+        perspective: 1850px;
+        perspective-origin: 50% 50%;
+        display: none;
+      }
+      .origami-stage.is-running {
+        display: block;
+      }
+      .origami-wing {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+      }
+      .origami-piece {
+        position: absolute;
+        inset: 0;
+        will-change: transform;
+      }
+      .facet-front,
+      .facet-back {
+        position: absolute;
+        inset: 0;
+      }
+      .facet-front .view {
+        opacity: 1;
+        visibility: visible;
+        position: absolute;
+        inset: 0;
+      }
+      .facet-shade {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .facet-back {
+        opacity: 0;
+        overflow: hidden;
+      }
+      .facet-back::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url('/assets/noise.png') repeat;
+        background-size: 280px;
+        opacity: 0.12;
+        mix-blend-mode: overlay;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="deck">
+      <section class="view view--washi is-active" data-view="0">
+        <header class="header">
+          <span>Ori Craft Atelier · Kyoto</span>
+          <span>Study 01 / 02</span>
+        </header>
+        <div class="layout">
+          <div>
+            <p class="tag">Blintz Base · Kozo Washi</p>
+            <h1>Diagonal<br /><em>Crease</em></h1>
+            <p class="lede">
+              All four corners fold inward along geometric diagonals onto a central diamond before
+              the folded figure splits cleanly down its vertical spine to open the next study.
+            </p>
+            <button class="cta" type="button" data-transition>Fold into Study 02 &#8594;</button>
+          </div>
+          <figure class="frame">
+            <img src="/assets/abstract-03.jpg" alt="Geometric linear architectural print" />
+          </figure>
+        </div>
+        <footer class="footer">
+          <span>Hand-dyed Vermilion Reverse</span>
+          <span>Crease Map 01</span>
+        </footer>
+      </section>
+
+      <section class="view view--sumi" data-view="1">
+        <header class="header">
+          <span>Ori Craft Atelier · Kyoto</span>
+          <span>Study 02 / 02</span>
+        </header>
+        <div class="layout">
+          <div>
+            <p class="tag">Sumi Ink · Faceted Form</p>
+            <h1>Folded<br /><em>Nocturne</em></h1>
+            <p class="lede">
+              When the winged diamond parts along its center seam, a deep indigo studio plate takes
+              the stage while preserving the exact geometric fold rhythm for the return move.
+            </p>
+            <button class="cta" type="button" data-transition>&#8592; Fold into Study 01</button>
+          </div>
+          <figure class="frame">
+            <img src="/assets/abstract-07.jpg" alt="Concentric radial geometry study" />
+          </figure>
+        </div>
+        <footer class="footer">
+          <span>Warm Sand Reverse Stock</span>
+          <span>Crease Map 02</span>
+        </footer>
+      </section>
+    </main>
+
+    <div class="origami-stage" data-origami-stage aria-hidden="true"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

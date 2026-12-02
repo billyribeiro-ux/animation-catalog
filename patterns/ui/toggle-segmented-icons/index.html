@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Toggle Segmented Icons</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        min-height: 100%;
+        background: #0d1212;
+        color: #eaf2ef;
+      }
+      .shell {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 2.5rem 5vw;
+      }
+      .workspace {
+        width: min(980px, 100%);
+        display: flex;
+        flex-direction: column;
+        gap: 1.8rem;
+        padding: 2.5rem 2.8rem;
+        border-radius: 28px;
+        background: #131b1b;
+        border: 1px solid rgba(234, 242, 239, 0.1);
+        box-shadow: 0 32px 72px rgba(0, 0, 0, 0.45);
+      }
+      .bar-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+      }
+      .kicker {
+        margin: 0 0 0.5rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #4ee2a8;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(1.8rem, 3vw, 2.5rem) / 1.04 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      .mode-tag {
+        padding: 0.5rem 0.9rem;
+        border-radius: 999px;
+        background: rgba(78, 226, 168, 0.12);
+        border: 1px solid rgba(78, 226, 168, 0.3);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #6df0bd;
+      }
+      .seg-track {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        padding: 8px;
+        border-radius: 20px;
+        background: #0a0f0f;
+        border: 1px solid rgba(234, 242, 239, 0.1);
+      }
+      .seg-pill {
+        position: absolute;
+        top: 8px;
+        bottom: 8px;
+        left: 8px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #21b884 0%, #14825d 100%);
+        box-shadow: 0 10px 28px rgba(33, 184, 132, 0.34);
+        pointer-events: none;
+        will-change: transform, width;
+      }
+      .seg-btn {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.7rem;
+        height: 68px;
+        border: none;
+        background: transparent;
+        color: #9cb3ac;
+        font: 600 0.88rem / 1 var(--sans);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: color 0.3s ease;
+      }
+      .seg-btn svg {
+        width: 24px;
+        height: 24px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .seg-btn.is-active {
+        color: #ffffff;
+      }
+      .preview {
+        display: grid;
+        gap: 0.95rem;
+        height: 268px;
+        padding: 1.1rem;
+        border-radius: 20px;
+        background: #0b1010;
+        border: 1px solid rgba(234, 242, 239, 0.08);
+      }
+      .preview[data-layout='grid'] {
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+      }
+      .preview[data-layout='split'] {
+        grid-template-columns: 1.45fr 1fr;
+        grid-template-rows: repeat(3, 1fr);
+      }
+      .preview[data-layout='split'] .tile:first-child {
+        grid-row: 1 / 4;
+      }
+      .preview[data-layout='focus'] {
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: 1.75fr 1fr;
+      }
+      .preview[data-layout='focus'] .tile:first-child {
+        grid-column: 1 / 4;
+      }
+      .preview[data-layout='strip'] {
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: 1fr;
+      }
+      .tile {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 1rem 1.15rem;
+        border-radius: 14px;
+        background: #152020;
+        border: 1px solid rgba(234, 242, 239, 0.09);
+      }
+      .tile:first-child {
+        background: linear-gradient(155deg, #192c29 0%, #121d1d 100%);
+        border-color: rgba(78, 226, 168, 0.28);
+      }
+      .tile-code {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #4ee2a8;
+      }
+      .tile-name {
+        font: 500 0.94rem / 1.2 var(--sans);
+        color: #dce8e4;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="workspace">
+        <header class="bar-head">
+          <div>
+            <p class="kicker">Atelier Studio · Viewport Switcher</p>
+            <h1>Workspace Layout</h1>
+          </div>
+          <span class="mode-tag" data-mode-tag>01 · GRID VIEW</span>
+        </header>
+
+        <div class="seg-track" role="tablist" aria-label="Workspace layout" data-seg-track>
+          <div class="seg-pill" data-pill aria-hidden="true"></div>
+
+          <button class="seg-btn is-active" type="button" role="tab" aria-selected="true" data-seg="0" data-mode="grid" data-title="01 · GRID VIEW">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="7.5" height="7.5" rx="1.8" />
+              <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8" />
+              <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8" />
+              <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8" />
+            </svg>
+            <span>Grid</span>
+          </button>
+
+          <button class="seg-btn" type="button" role="tab" aria-selected="false" data-seg="1" data-mode="split" data-title="02 · SPLIT VIEW">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="4" width="10" height="16" rx="2" />
+              <rect x="16" y="4" width="5" height="16" rx="1.5" />
+            </svg>
+            <span>Split</span>
+          </button>
+
+          <button class="seg-btn" type="button" role="tab" aria-selected="false" data-seg="2" data-mode="focus" data-title="03 · FOCUS CANVAS">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2.5" />
+              <circle cx="12" cy="12" r="3.2" />
+            </svg>
+            <span>Focus</span>
+          </button>
+
+          <button class="seg-btn" type="button" role="tab" aria-selected="false" data-seg="3" data-mode="strip" data-title="04 · FILMSTRIP">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="5" width="4.2" height="14" rx="1.2" />
+              <rect x="9.9" y="5" width="4.2" height="14" rx="1.2" />
+              <rect x="17.3" y="5" width="4.2" height="14" rx="1.2" />
+            </svg>
+            <span>Strip</span>
+          </button>
+        </div>
+
+        <div class="preview" data-preview data-layout="grid">
+          <div class="tile" data-tile>
+            <span class="tile-code">CANVAS 01</span>
+            <span class="tile-name">Primary Artboard</span>
+          </div>
+          <div class="tile" data-tile>
+            <span class="tile-code">LAYERS 02</span>
+            <span class="tile-name">Scene Hierarchy</span>
+          </div>
+          <div class="tile" data-tile>
+            <span class="tile-code">TOKENS 03</span>
+            <span class="tile-name">Color &amp; Type Scales</span>
+          </div>
+          <div class="tile" data-tile>
+            <span class="tile-code">TIMING 04</span>
+            <span class="tile-name">Motion Curves</span>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

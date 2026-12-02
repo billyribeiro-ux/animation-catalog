@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Loader Ripple</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f1ede4;
+        --surface: #fcfbf7;
+        --line: #e2ddd1;
+        --ink: #16211f;
+        --soft: #3d4a47;
+        --muted: #7a827e;
+        --teal: #0d7f73;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow: hidden;
+      }
+      a {
+        text-decoration: none;
+      }
+      .app {
+        display: grid;
+        grid-template-columns: 236px minmax(0, 1fr);
+        height: 100vh;
+      }
+
+      /* ---------- Sidebar ---------- */
+      .side {
+        display: flex;
+        flex-direction: column;
+        padding: 22px 14px 18px;
+        border-right: 1px solid var(--line);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 10px 20px;
+        font: 700 1.25rem / 1 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+      }
+      .brand svg {
+        width: 26px;
+        height: 26px;
+      }
+      .side nav {
+        display: grid;
+        gap: 2px;
+      }
+      .side__label {
+        margin: 16px 10px 6px;
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .side__link {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 38px;
+        padding: 0 10px;
+        border-radius: 8px;
+        font: 500 14px / 1 var(--sans);
+        color: var(--soft);
+      }
+      .side__link svg {
+        flex: none;
+        width: 18px;
+        height: 18px;
+      }
+      .side__link.is-active {
+        background: var(--surface);
+        color: var(--ink);
+        box-shadow:
+          0 1px 2px rgb(22 33 31 / 0.08),
+          0 0 0 1px var(--line);
+      }
+      .side__foot {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: auto;
+        padding: 14px 10px 0;
+        border-top: 1px solid var(--line);
+        font: 500 13px / 1.2 var(--sans);
+      }
+      .side__foot small {
+        display: block;
+        margin-top: 2px;
+        font-weight: 400;
+        color: var(--muted);
+      }
+      .avatar {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--teal);
+        color: #fff;
+        font: 600 11px / 1 var(--sans);
+      }
+
+      /* ---------- Main ---------- */
+      .main {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        padding: 22px 32px 28px;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 20px;
+      }
+      .topbar h1 {
+        margin: 0;
+        font: 600 1.35rem / 1 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .topbar p {
+        margin: 6px 0 0;
+        font: 400 13px / 1 var(--sans);
+        color: var(--muted);
+      }
+      .range {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface);
+        font: 500 13px / 1 var(--sans);
+      }
+      .grid {
+        flex: 1;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 296px;
+        gap: 20px;
+        min-height: 0;
+      }
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 20px 22px;
+      }
+      .panel__head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+      }
+      .panel__head h2 {
+        margin: 0;
+        font: 600 14px / 1 var(--sans);
+      }
+      .panel__head span {
+        font: 400 12px / 1 var(--sans);
+        color: var(--muted);
+      }
+      .panel--chart {
+        position: relative;
+        display: grid;
+        place-items: center;
+      }
+      .panel--chart .panel__head {
+        position: absolute;
+        inset: 20px 22px auto;
+      }
+      .stack {
+        display: grid;
+        gap: 20px;
+        min-height: 0;
+      }
+      .stat {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-top: 14px;
+      }
+      .stat b {
+        font: 300 2.5rem / 1 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.04em;
+      }
+      .stat em {
+        font: 600 12.5px / 1 var(--sans);
+        font-style: normal;
+        color: var(--teal);
+      }
+      .bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 5px;
+        height: 78px;
+        margin-top: 18px;
+      }
+      .bars i {
+        flex: 1;
+        border-radius: 3px;
+        background: #d5e9e4;
+      }
+      .bars i:last-child {
+        background: var(--teal);
+      }
+      .pages {
+        margin: 14px 0 0;
+        padding: 0;
+        list-style: none;
+        font: 400 13.5px / 1 var(--sans);
+      }
+      .pages li {
+        display: flex;
+        justify-content: space-between;
+        padding: 11px 0;
+        border-top: 1px solid var(--line);
+        color: var(--soft);
+      }
+      .pages li:first-child {
+        border-top: 0;
+      }
+      .pages b {
+        font-weight: 500;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ---------- The loader ---------- */
+      .loader {
+        display: grid;
+        justify-items: center;
+        gap: 4px;
+        text-align: center;
+      }
+      .loader svg {
+        width: 220px;
+        height: 220px;
+        overflow: visible;
+      }
+      .loader__ring {
+        fill: none;
+        stroke: var(--teal);
+      }
+      .loader__track {
+        fill: none;
+        stroke: var(--line);
+      }
+      .loader__core {
+        fill: var(--teal);
+      }
+      .loader__status {
+        margin: 10px 0 0;
+        font: 500 14px / 1 var(--sans);
+        color: var(--ink);
+      }
+      .loader__meta {
+        margin: 8px 0 0;
+        font: 400 12.5px / 1 var(--sans);
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .loader__meta b {
+        font-weight: 600;
+        color: var(--ink);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="side">
+        <a class="brand" href="#overview">
+          <svg viewBox="0 0 26 26" fill="none" aria-hidden="true">
+            <circle cx="13" cy="13" r="11" stroke="#0d7f73" stroke-width="2" />
+            <path d="M5 15c3-5 5 3 8-2s5 1 8-3" stroke="#16211f" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          Tide
+        </a>
+        <nav aria-label="Main">
+          <p class="side__label">Workspace</p>
+          <a class="side__link is-active" href="#overview">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2" width="6" height="6" rx="1.5" /><rect x="10" y="2" width="6" height="6" rx="1.5" /><rect x="2" y="10" width="6" height="6" rx="1.5" /><rect x="10" y="10" width="6" height="6" rx="1.5" /></svg>
+            Overview
+          </a>
+          <a class="side__link" href="#reports">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 15V9M9 15V3M15 15v-5" /></svg>
+            Reports
+          </a>
+          <a class="side__link" href="#segments">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="9" r="7" /><path d="M9 2v7l5 4" /></svg>
+            Segments
+          </a>
+          <a class="side__link" href="#funnels">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h14l-5.5 6.5V15l-3 1.5V9.5z" /></svg>
+            Funnels
+          </a>
+          <p class="side__label">Manage</p>
+          <a class="side__link" href="#team">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="6.5" cy="6" r="3" /><path d="M1.5 15.5c.5-3 2.5-4.5 5-4.5s4.5 1.5 5 4.5" /><path d="M12 3.4a3 3 0 0 1 0 5.2M13.5 11.2c1.8.6 2.7 2 3 4.3" /></svg>
+            Team
+          </a>
+          <a class="side__link" href="#billing">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="2" /><path d="M2 7.5h14" /></svg>
+            Billing
+          </a>
+        </nav>
+        <div class="side__foot">
+          <span class="avatar">AD</span>
+          <span>Ana Duarte<small>Growth lead</small></span>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <h1>Weekly overview</h1>
+            <p>Last updated 4 minutes ago</p>
+          </div>
+          <span class="range">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="11" height="10" rx="2" /><path d="M1.5 5.5h11M4.5 1v3M9.5 1v3" /></svg>
+            Nov 17 – Nov 23, 2026
+          </span>
+        </header>
+
+        <div class="grid">
+          <section class="panel panel--chart" aria-busy="true">
+            <div class="panel__head">
+              <h2>Retention by cohort</h2>
+              <span>12 weeks</span>
+            </div>
+            <div class="loader" role="status" aria-live="polite">
+              <svg viewBox="0 0 200 200" aria-hidden="true">
+                <circle class="loader__track" cx="100" cy="100" r="92" />
+                <circle class="loader__ring" data-ring cx="100" cy="100" r="10" />
+                <circle class="loader__ring" data-ring cx="100" cy="100" r="10" />
+                <circle class="loader__ring" data-ring cx="100" cy="100" r="10" />
+                <circle class="loader__ring" data-ring cx="100" cy="100" r="10" />
+                <circle class="loader__core" cx="100" cy="100" r="6" />
+              </svg>
+              <p class="loader__status">Compiling 12,480 events</p>
+              <p class="loader__meta"><b data-readout>8</b>% · about 20 seconds left</p>
+            </div>
+          </section>
+
+          <div class="stack">
+            <section class="panel">
+              <div class="panel__head">
+                <h2>Active users</h2>
+                <span>7 days</span>
+              </div>
+              <div class="stat"><b>8,214</b><em>↑ 4.2%</em></div>
+              <div class="bars" aria-hidden="true">
+                <i style="height: 42%"></i><i style="height: 58%"></i><i style="height: 50%"></i><i style="height: 66%"></i><i style="height: 74%"></i><i style="height: 62%"></i><i style="height: 100%"></i>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel__head">
+                <h2>Top pages</h2>
+                <span>Views</span>
+              </div>
+              <ul class="pages">
+                <li><span>/pricing</span><b>4,912</b></li>
+                <li><span>/docs/start</span><b>3,277</b></li>
+                <li><span>/changelog</span><b>2,140</b></li>
+                <li><span>/blog/cohorts</span><b>1,583</b></li>
+                <li><span>/templates</span><b>1,206</b></li>
+              </ul>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

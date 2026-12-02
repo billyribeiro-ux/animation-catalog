@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Unblur Progress</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f3efe6;
+      }
+      body {
+        color: #17150f;
+      }
+      .focus {
+        position: relative;
+        height: 100vh;
+        overflow: hidden;
+        background: #efe3cf;
+      }
+      .focus__img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        will-change: transform, filter;
+      }
+      .label-wrap {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+      }
+      .label {
+        margin: 0;
+        padding: 40px 56px 36px;
+        border-radius: 6px;
+        background: #f7eedd;
+        text-align: center;
+        box-shadow: 0 30px 80px rgba(60, 30, 10, 0.18);
+        will-change: transform, filter;
+      }
+      .label h1 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 6.6vw, 6rem)/0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      .label h1 em {
+        font: italic 400 0.96em/0.96 var(--serif);
+        letter-spacing: -0.02em;
+        color: #d1451b;
+      }
+      .label p {
+        margin: 18px 0 0;
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7a7365;
+      }
+      .finder {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #17150f;
+      }
+      .finder > i {
+        position: absolute;
+        width: 36px;
+        height: 36px;
+        border: 0 solid #17150f;
+      }
+      .finder > i:nth-child(1) {
+        left: 28px;
+        top: 28px;
+        border-left-width: 2px;
+        border-top-width: 2px;
+      }
+      .finder > i:nth-child(2) {
+        right: 28px;
+        top: 28px;
+        border-right-width: 2px;
+        border-top-width: 2px;
+      }
+      .finder > i:nth-child(3) {
+        left: 28px;
+        bottom: 28px;
+        border-left-width: 2px;
+        border-bottom-width: 2px;
+      }
+      .finder > i:nth-child(4) {
+        right: 28px;
+        bottom: 28px;
+        border-right-width: 2px;
+        border-bottom-width: 2px;
+      }
+      .chip {
+        position: absolute;
+        top: 32px;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: rgba(247, 238, 221, 0.92);
+      }
+      .chip--tl {
+        left: 80px;
+      }
+      .chip--tr {
+        right: 80px;
+      }
+      .lamp {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #e0a21b;
+      }
+      .finder.is-sharp .lamp {
+        background: #2e9e5b;
+      }
+      .meter {
+        position: absolute;
+        left: 50%;
+        bottom: 40px;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 10px 16px;
+        border-radius: 999px;
+        background: rgba(247, 238, 221, 0.92);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .meter__track {
+        position: relative;
+        width: 220px;
+        height: 2px;
+        background: rgba(23, 21, 15, 0.18);
+      }
+      .meter__track i {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: #17150f;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .meter b {
+        min-width: 4.2em;
+        text-align: right;
+        font-weight: 500;
+      }
+      .after {
+        min-height: 100vh;
+        padding: 72px 72px 64px;
+      }
+      .after__head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+      }
+      .eyebrow {
+        margin: 0;
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8a8273;
+      }
+      .after h2 {
+        margin: 14px 0 0;
+        font: 300 clamp(2rem, 3.6vw, 3rem)/1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 32px;
+        margin-top: 48px;
+      }
+      .card img {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        border-radius: 4px;
+      }
+      .card h3 {
+        margin: 18px 0 0;
+        font: 500 22px/1.2 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.02em;
+      }
+      .card p {
+        margin: 8px 0 0;
+        font: 400 15px/1.55 var(--sans);
+        color: #5c574c;
+      }
+      @media (max-width: 860px) {
+        .label {
+          padding: 28px 24px 24px;
+        }
+        .chip--tr,
+        .meter__track {
+          display: none;
+        }
+        .cards {
+          grid-template-columns: 1fr;
+        }
+        .after {
+          padding: 48px 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="focus" data-hero>
+      <img class="focus__img" data-sharp src="/assets/abstract-03.jpg" alt="" />
+      <div class="label-wrap">
+        <div class="label" data-label>
+          <h1>Everything falls<br />into <em>focus</em></h1>
+          <p>Print Quarterly · Issue 12 · Resolution</p>
+        </div>
+      </div>
+      <div class="finder" data-finder>
+        <i></i><i></i><i></i><i></i>
+        <div class="chip chip--tl"><span class="lamp"></span><span data-af>AF · seeking</span></div>
+        <div class="chip chip--tr">ISO 200 · 35 mm</div>
+        <div class="meter">
+          <span data-aperture>ƒ/22</span>
+          <span class="meter__track"><i data-fill></i></span>
+          <b data-readout>000</b>
+        </div>
+      </div>
+    </section>
+
+    <section class="after">
+      <div class="after__head">
+        <div>
+          <p class="eyebrow">Print Quarterly — Issue 12</p>
+          <h2>In this issue</h2>
+        </div>
+        <p class="eyebrow">Three essays on seeing</p>
+      </div>
+      <div class="cards">
+        <article class="card">
+          <img src="/assets/abstract-01.jpg" alt="Soft mesh gradient in blue and rose" />
+          <h3>The grain of paper</h3>
+          <p>Why every screen still wants a texture, and what happens to type when it gets one.</p>
+        </article>
+        <article class="card">
+          <img src="/assets/abstract-05.jpg" alt="Layered dunes in orange" />
+          <h3>Dunes as interface</h3>
+          <p>Reading a landscape the way we read a page: horizon first, then detail, then depth.</p>
+        </article>
+        <article class="card">
+          <img src="/assets/abstract-08.jpg" alt="Mosaic of coloured tiles" />
+          <h3>A mosaic of small decisions</h3>
+          <p>Colour systems built one tile at a time, until the whole wall agrees with itself.</p>
+        </article>
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

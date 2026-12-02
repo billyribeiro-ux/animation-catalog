@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hover Video Preview</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #141310;
+      }
+      body {
+        color: #efe9dc;
+      }
+      .page {
+        padding: 4.5vh 5vw 5vh;
+      }
+      .masthead {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .masthead b {
+        font: 700 15px / 1 var(--wide);
+        font-stretch: 116%;
+        letter-spacing: 0.14em;
+      }
+      .masthead span {
+        color: #98938a;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: 1fr minmax(0, 40ch);
+        align-items: end;
+        column-gap: 4vw;
+        padding: 3.2vh 0 3.4vh;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 0 2vh;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7fc7a6;
+      }
+      .kicker::before {
+        content: '';
+        width: 34px;
+        height: 2px;
+        background: currentColor;
+      }
+      h1 {
+        margin: 0;
+        font: 300 6.2vw / 0.92 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.045em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        margin-right: 0.08em;
+        font: italic 400 0.92em / 0.92 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.03em;
+        color: #7fc7a6;
+      }
+      .lede {
+        margin: 0;
+        font: 400 1rem / 1.55 var(--sans);
+        color: #b6b1a6;
+      }
+      .reel {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 22px;
+      }
+      .thumb {
+        position: relative;
+        aspect-ratio: 4 / 3;
+        overflow: hidden;
+        background: #1d1d24;
+        will-change: transform;
+      }
+      .thumb video,
+      .thumb .poster {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .thumb .poster {
+        z-index: 1;
+      }
+      /* One clip, three grades: straight, a negative pass and a mirrored detail crop. */
+      .card--negative :is(video, .poster) {
+        filter: invert(1);
+      }
+      .card--detail :is(video, .poster) {
+        transform: scaleX(-1) scale(1.4);
+        transform-origin: 58% 46%;
+        filter: grayscale(1) contrast(1.25);
+      }
+      .glass {
+        position: absolute;
+        z-index: 2;
+        inset: auto 0 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.6rem 0.9rem 0.8rem;
+        background: linear-gradient(transparent, rgba(12, 12, 15, 0.72));
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .state {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #d9d3c6;
+      }
+      .state::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #6b675f;
+        transition: background-color 0.3s;
+      }
+      .is-playing .state::before {
+        background: #7fc7a6;
+        box-shadow: 0 0 0 4px rgba(127, 199, 166, 0.25);
+      }
+      .card--negative .glass {
+        background: linear-gradient(transparent, rgba(239, 234, 220, 0.82));
+      }
+      .card--negative .glass .state,
+      .card--negative .glass .time {
+        color: #141310;
+      }
+      .time {
+        color: #a5a093;
+        font-variant-numeric: tabular-nums;
+      }
+      .card--negative .glass .state::before {
+        background: #8a867c;
+      }
+      .progress {
+        position: absolute;
+        z-index: 3;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        height: 2px;
+        background: #7fc7a6;
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+      }
+      .card h2 {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+        margin: 0.95rem 0 0;
+        font: 600 1.05rem / 1.3 var(--sans);
+        letter-spacing: 0.01em;
+      }
+      .card h2 span {
+        font: 400 13px / 1.3 var(--sans);
+        color: #98938a;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        gap: 2rem;
+        margin-top: 4.2vh;
+        padding-top: 18px;
+        border-top: 1px solid rgba(239, 233, 220, 0.16);
+        font: 400 13px / 1.5 var(--sans);
+        color: #98938a;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="masthead">
+        <b>Kinetic</b>
+        <span>Selected motion · 2021–2026</span>
+      </header>
+
+      <section class="hero">
+        <div>
+          <p class="kicker">Reel — three studies</p>
+          <h1>Work that <em>moves</em></h1>
+        </div>
+        <p class="lede">Rest on a card to run its loop and read the timecode; lift off and it settles back on the still.</p>
+      </section>
+
+      <section class="reel">
+        <article class="card" data-card>
+          <div class="thumb">
+            <video muted loop playsinline preload="auto">
+              <source src="/assets/sequence.mp4" type="video/mp4" />
+              <source src="/assets/sequence.webm" type="video/webm" />
+            </video>
+            <img class="poster" src="/assets/sequence/frame-000.jpg" alt="" />
+            <div class="glass"><span class="state" data-state>Still</span><span class="time" data-time>00:00.00</span></div>
+            <i class="progress" data-progress></i>
+          </div>
+          <h2>Chrome knot<span>Turntable · 01</span></h2>
+        </article>
+
+        <article class="card card--negative" data-card>
+          <div class="thumb">
+            <video muted loop playsinline preload="auto">
+              <source src="/assets/sequence.mp4" type="video/mp4" />
+              <source src="/assets/sequence.webm" type="video/webm" />
+            </video>
+            <img class="poster" src="/assets/sequence/frame-016.jpg" alt="" />
+            <div class="glass"><span class="state" data-state>Still</span><span class="time" data-time>00:00.53</span></div>
+            <i class="progress" data-progress></i>
+          </div>
+          <h2>Negative pass<span>Contact print · 02</span></h2>
+        </article>
+
+        <article class="card card--detail" data-card>
+          <div class="thumb">
+            <video muted loop playsinline preload="auto">
+              <source src="/assets/sequence.mp4" type="video/mp4" />
+              <source src="/assets/sequence.webm" type="video/webm" />
+            </video>
+            <img class="poster" src="/assets/sequence/frame-032.jpg" alt="" />
+            <div class="glass"><span class="state" data-state>Still</span><span class="time" data-time>00:01.06</span></div>
+            <i class="progress" data-progress></i>
+          </div>
+          <h2>Surface study<span>Detail crop · 03</span></h2>
+        </article>
+      </section>
+
+      <footer class="foot">
+        <span>Kinetic Studio · Direction and render</span>
+        <span>Loops: 48 frames at 30 fps</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

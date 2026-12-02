@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Norland Coast Railway</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #141518;
+        color: #eef0f4;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(300px, 5fr) 7fr;
+        align-items: center;
+        column-gap: 3.5vw;
+        padding: 0 6vw;
+        overflow: hidden;
+      }
+      .track {
+        height: 640vh;
+      }
+      .kicker {
+        margin: 0 0 1.6rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #8f96a2;
+      }
+      h1 {
+        margin: 0 0 1.6rem;
+        font: 300 clamp(2.6rem, 4.6vw, 4.6rem) / 1 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+      }
+      h1 em {
+        font: italic 400 0.86em / 1 var(--serif);
+        color: #e8b26a;
+      }
+      .lede {
+        margin: 0 0 2.6rem;
+        max-width: 30ch;
+        font: 400 15.5px / 1.7 var(--sans);
+        color: #b6bcc7;
+      }
+      .meta {
+        margin: 0;
+        display: grid;
+        gap: 1.1rem;
+      }
+      .meta div {
+        display: grid;
+        gap: 0.35rem;
+      }
+      .meta dt {
+        font: 500 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #767d89;
+      }
+      .meta dd {
+        margin: 0;
+        font: 400 14px / 1.4 var(--sans);
+        color: #e6e9ee;
+      }
+      .meta dd[data-km-wrap] {
+        font: 300 20px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        color: #e8b26a;
+      }
+      .wrap {
+        justify-self: end;
+        width: min(44vw, 120vh);
+      }
+      .frame {
+        position: relative;
+        height: 52vh;
+        max-height: 470px;
+        border: 13px solid #1d2025;
+        border-bottom: none;
+        border-radius: 20px 20px 0 0;
+        overflow: hidden;
+        background: #cfe0ec;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      .layer {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 300%;
+        height: 100%;
+        will-change: transform;
+      }
+      .layer svg {
+        width: 100%;
+        height: 100%;
+      }
+      .lay-sun {
+        width: 300%;
+      }
+      .sun {
+        position: absolute;
+        left: 30%;
+        top: 13%;
+        width: 74px;
+        height: 74px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 42% 38%, #fffbe9, #ffe9b8 66%, #ffd9a0);
+        box-shadow: 0 0 60px 22px rgba(255, 240, 200, 0.55);
+      }
+      .lay-far {
+        height: 52%;
+        bottom: 20%;
+      }
+      .sea {
+        position: absolute;
+        left: 0;
+        bottom: 14%;
+        width: 300%;
+        height: 12%;
+        background: linear-gradient(#87aec6, #5d87a5);
+        background-image: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0 2px, transparent 2px 26px), linear-gradient(#87aec6, #5d87a5);
+        will-change: transform;
+      }
+      .lay-hills {
+        height: 26%;
+        bottom: 12%;
+      }
+      .grass {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 300%;
+        height: 14%;
+        background-image: repeating-linear-gradient(78deg, rgba(24, 40, 26, 0.35) 0 26px, transparent 26px 74px), linear-gradient(#4f7350, #3c5c40);
+        will-change: transform;
+      }
+      .pole {
+        position: absolute;
+        bottom: 5%;
+        width: 9px;
+        background: #272e2a;
+        border-radius: 2px 2px 0 0;
+      }
+      .pole::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 7%;
+        transform: translateX(-50%);
+        width: 54px;
+        height: 5px;
+        background: #272e2a;
+      }
+      .pole::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 3%;
+        width: 5px;
+        height: 7px;
+        transform: translateX(-50%);
+        background: #272e2a;
+        box-shadow: -20px 0 0 #272e2a, 20px 0 0 #272e2a;
+      }
+      .lay-brush {
+        width: 400%;
+      }
+      .bush {
+        position: absolute;
+        bottom: -14%;
+        background: #22301f;
+        border-radius: 50% 46% 52% 48%;
+        filter: blur(6px);
+        opacity: 0.95;
+      }
+      .shade {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 9%;
+        background: linear-gradient(#2a2d33, #1e2126);
+        border-bottom: 2px solid #14161a;
+        z-index: 3;
+      }
+      .glass {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        background: linear-gradient(112deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 18%, transparent 34%, transparent 58%, rgba(255, 255, 255, 0.07) 74%, transparent 88%),
+          linear-gradient(to bottom, rgba(20, 22, 26, 0.22), transparent 22%);
+      }
+      .mullion {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        bottom: 0;
+        width: 13px;
+        transform: translateX(-50%);
+        background: linear-gradient(90deg, #33373d, #1d2025 55%, #2c3036);
+        z-index: 3;
+      }
+      .sill {
+        display: flex;
+        align-items: flex-end;
+        justify-content: flex-end;
+        gap: 1.3rem;
+        height: 64px;
+        padding: 0.8rem 1.6rem;
+        background: linear-gradient(#42474f, #23262c);
+        border: 13px solid #1d2025;
+        border-top: none;
+        border-radius: 0 0 8px 8px;
+        box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
+      }
+      .cup {
+        position: relative;
+        width: 30px;
+        height: 24px;
+        background: #e7e2d6;
+        border-radius: 2px 6px 8px 8px;
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+      }
+      .cup::before {
+        content: '';
+        position: absolute;
+        left: 2px;
+        right: 2px;
+        top: 0;
+        height: 5px;
+        border-radius: 50%;
+        background: #4a2f1d;
+      }
+      .cup::after {
+        content: '';
+        position: absolute;
+        right: -10px;
+        top: 4px;
+        width: 11px;
+        height: 12px;
+        border: 3px solid #e7e2d6;
+        border-radius: 50%;
+      }
+      .ticket {
+        padding: 0.5rem 0.8rem;
+        background: #efe9da;
+        border-left: 3px dashed #b9b2a0;
+        border-radius: 4px;
+        transform: rotate(-3deg);
+        font: 500 10px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #33302a;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+      }
+      .ticket b {
+        display: block;
+        font-size: 13px;
+        letter-spacing: 0.12em;
+      }
+      .ticket span {
+        opacity: 0.72;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <header class="copy">
+        <p class="kicker">Norland Coast Railway · 09:14</p>
+        <h1>The slow <em>coastal</em> line</h1>
+        <p class="lede">
+          Seven hours north along the fjord. The window does what windows do best: it turns
+          distance into cinema, one layer at a time.
+        </p>
+        <dl class="meta">
+          <div><dt>Departs</dt><dd>09:14 · Platform 2</dd></div>
+          <div><dt>Seat</dt><dd>12 A — window, forward facing</dd></div>
+          <div>
+            <dt>Distance covered</dt>
+            <dd data-km-wrap><span data-km>118.4</span> km</dd>
+          </div>
+        </dl>
+      </header>
+      <figure class="wrap">
+        <div class="frame">
+          <div class="scene">
+            <div class="layer lay-sun" data-speed="0.05"><span class="sun"></span></div>
+            <div class="layer lay-far" data-speed="0.16">
+              <svg viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
+                <polygon fill="#8ba7bd" points="0,300 0,150 90,104 210,164 330,72 470,150 610,96 770,172 910,120 1050,186 1200,132 1200,300" />
+                <rect x="322" y="40" width="12" height="44" fill="#8ba7bd" />
+                <polygon fill="#8ba7bd" points="316,40 340,40 328,22" />
+                <rect x="325" y="30" width="6" height="6" fill="#f6e2b8" />
+              </svg>
+            </div>
+            <div class="sea" data-speed="0.3"></div>
+            <div class="layer lay-hills" data-speed="0.5">
+              <svg viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
+                <polygon fill="#56795a" points="0,300 0,196 150,152 320,206 480,140 650,202 820,158 1010,214 1200,174 1200,300" />
+              </svg>
+            </div>
+            <div class="grass" data-speed="0.9"></div>
+            <div class="layer" data-speed="1.7" data-poles></div>
+            <div class="layer lay-brush" data-speed="2.6" data-brush></div>
+            <div class="glass"></div>
+            <div class="shade"></div>
+            <div class="mullion"></div>
+          </div>
+        </div>
+        <figcaption class="sill">
+          <span class="cup"></span>
+          <span class="ticket"><b>12A</b><span>Norland Coast</span></span>
+        </figcaption>
+      </figure>
+    </section>
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

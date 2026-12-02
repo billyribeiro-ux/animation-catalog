@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Circular Gallery</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f1ece2;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        color: #15130f;
+        background: radial-gradient(100% 80% at 50% 0%, #f6f2ea 0%, #f1ece2 60%, #e7e0d2 100%);
+      }
+      .bar {
+        position: absolute;
+        z-index: 200;
+        left: 6vw;
+        right: 6vw;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(21, 19, 15, 0.6);
+      }
+      .bar.top {
+        top: 34px;
+      }
+      .bar.foot {
+        bottom: 34px;
+      }
+      .bar b {
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        letter-spacing: 0.12em;
+        color: #15130f;
+      }
+
+      /* The dashed orbit is drawn by script in viewport units so it always matches the ring. */
+      .guide {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .guide ellipse {
+        fill: none;
+        stroke: #15130f;
+        stroke-width: 1;
+        stroke-dasharray: 2 9;
+        stroke-linecap: round;
+        opacity: 0.32;
+      }
+
+      .wheel {
+        position: absolute;
+        inset: 0;
+      }
+      .card {
+        position: absolute;
+        left: 50%;
+        top: 47%;
+        width: 208px;
+        height: 264px;
+        margin: -132px 0 0 -104px;
+        padding: 6px 6px 0;
+        background: #fffdf8;
+        box-shadow:
+          0 24px 44px -22px rgba(40, 28, 12, 0.55),
+          0 2px 4px rgba(40, 28, 12, 0.08);
+        will-change: transform;
+      }
+      .card img {
+        width: 196px;
+        height: 216px;
+        object-fit: cover;
+      }
+      .card figcaption {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 42px;
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #6b655a;
+      }
+      .card figcaption b {
+        font-weight: 500;
+        color: #2b46c7;
+      }
+
+      .hub {
+        position: absolute;
+        left: 50%;
+        top: calc(47% - 80px);
+        width: 360px;
+        margin-left: -180px;
+        text-align: center;
+        pointer-events: none;
+      }
+      .hub .kicker {
+        margin: 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7a7467;
+      }
+      .hub h1 {
+        margin: 10px 0 0;
+        font: italic 400 44px / 1 var(--serif);
+        letter-spacing: -0.01em;
+      }
+
+      .dots {
+        display: flex;
+        gap: 8px;
+      }
+      .dots i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: rgba(21, 19, 15, 0.22);
+        transition:
+          background 0.3s,
+          transform 0.3s;
+      }
+      .dots i.on {
+        background: #2b46c7;
+        transform: scale(1.5);
+      }
+      .foot-right {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .meter {
+        position: relative;
+        width: 140px;
+        height: 2px;
+        background: rgba(21, 19, 15, 0.16);
+      }
+      .meter i {
+        position: absolute;
+        inset: 0;
+        background: #2b46c7;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .track {
+        height: 520vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <svg class="guide" data-guide aria-hidden="true" viewBox="0 0 1280 720">
+        <ellipse data-orbit cx="640" cy="338" rx="435" ry="174" />
+      </svg>
+
+      <div class="wheel" data-wheel></div>
+
+      <div class="hub">
+        <p class="kicker">Now at the front</p>
+        <h1 data-name>Venn</h1>
+      </div>
+
+      <header class="bar top">
+        <span>Paper &amp; Co.</span>
+        <span>Wallpapers · Spring 2026</span>
+      </header>
+
+      <footer class="bar foot">
+        <span><b data-index>01</b> / <span data-total>00</span></span>
+        <span class="dots" data-dots aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="foot-right">
+          <span class="meter"><i data-fill></i></span>
+          <span>Scroll to turn the ring</span>
+        </span>
+      </footer>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

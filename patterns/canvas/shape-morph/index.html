@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shape Morph</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #0b0a14;
+      }
+      .hero {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        color: #f4f1ea;
+        background: radial-gradient(46% 58% at 50% 58.5%, #1d1636 0%, #0b0a14 70%);
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .intro {
+        position: absolute;
+        z-index: 2;
+        left: 50%;
+        top: 7.5vh;
+        transform: translateX(-50%);
+        text-align: center;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .kicker {
+        margin: 0;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #9a90d6;
+      }
+      h1 {
+        margin: 0.8rem 0 0;
+        font: 400 clamp(2.2rem, 3.6vw, 3.2rem) / 1.1 var(--serif);
+        letter-spacing: -0.02em;
+        color: #f1eefb;
+      }
+      h1 em {
+        color: #ff9ad5;
+      }
+      .legend {
+        position: absolute;
+        z-index: 2;
+        left: 6vw;
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+        gap: 1.15rem;
+      }
+      .legend button {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6c6694;
+        transition: color 0.5s;
+      }
+      .legend button::before {
+        content: '';
+        width: 18px;
+        height: 1px;
+        background: currentColor;
+        opacity: 0.5;
+        transition:
+          width 0.5s,
+          background-color 0.5s,
+          opacity 0.5s;
+      }
+      .legend button span {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.04em;
+        color: #4f4a78;
+      }
+      .legend button.is-active {
+        color: #f4f1ea;
+      }
+      .legend button.is-active::before {
+        width: 34px;
+        background: #ff9ad5;
+        opacity: 1;
+      }
+      .note {
+        position: absolute;
+        z-index: 2;
+        right: 6vw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(15rem, 22vw);
+        margin: 0;
+        font: 400 0.95rem / 1.6 var(--sans);
+        color: #b5b0d0;
+      }
+      .hud {
+        position: absolute;
+        z-index: 2;
+        left: 50%;
+        bottom: 5vh;
+        transform: translateX(-50%);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6c6694;
+        white-space: nowrap;
+      }
+      .hud b {
+        font-weight: 500;
+        color: #f4f1ea;
+      }
+      @media (max-aspect-ratio: 0.95) {
+        .legend {
+          top: auto;
+          bottom: 11vh;
+          left: 6vw;
+          right: 6vw;
+          transform: none;
+          flex-direction: row;
+          justify-content: center;
+          gap: 1.2rem;
+        }
+        .legend button span {
+          display: none;
+        }
+        .note,
+        .hud {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="hero">
+      <canvas class="scene" data-canvas aria-hidden="true"></canvas>
+      <header class="intro">
+        <p class="kicker">Forma — Generative identity</p>
+        <h1>One swarm, <em>four shapes</em></h1>
+      </header>
+      <nav class="legend" aria-label="Shape">
+        <button type="button" class="is-active" data-shape="0"><span>01</span>Circle</button>
+        <button type="button" data-shape="1"><span>02</span>Square</button>
+        <button type="button" data-shape="2"><span>03</span>Triangle</button>
+        <button type="button" data-shape="3"><span>04</span>Star</button>
+      </nav>
+      <p class="note">
+        Each particle takes the point with its own angle in the next shape, so the swarm turns
+        into the new outline instead of scrambling. Pick a shape to call it.
+      </p>
+      <div class="hud" aria-hidden="true">
+        <b data-shape-name>Circle</b> · <span data-dots>0</span> particles · holds 1.4 s
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pull to Refresh</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #e9edf3;
+        color: #101725;
+      }
+      .layout {
+        height: 100vh;
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: 0 5vw;
+        display: grid;
+        grid-template-columns: 0.95fr 1.05fr;
+        gap: 5vw;
+        align-items: center;
+      }
+      .copy .kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        margin: 0 0 1.4rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #2556eb;
+      }
+      .copy .kicker::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #2556eb;
+      }
+      .copy h1 {
+        margin: 0 0 1.4rem;
+        font: 500 clamp(2.6rem, 4.8vw, 4.6rem) / 0.98 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.04em;
+      }
+      .copy p {
+        margin: 0 0 2rem;
+        max-width: 36ch;
+        font: 400 1.04rem / 1.65 var(--sans);
+        color: #495569;
+      }
+      .telemetry {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+        max-width: 24rem;
+      }
+      .metric {
+        padding: 1rem 1.15rem;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid rgba(16, 23, 37, 0.08);
+      }
+      .metric span {
+        display: block;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6b7688;
+      }
+      .metric strong {
+        display: block;
+        margin-top: 0.45rem;
+        font: 600 1.25rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #101725;
+      }
+      .feed-shell {
+        position: relative;
+        height: min(620px, 86vh);
+        border-radius: 26px;
+        background: #f8fafd;
+        border: 1px solid rgba(16, 23, 37, 0.1);
+        box-shadow: 0 28px 70px rgba(16, 23, 37, 0.12);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        user-select: none;
+        touch-action: none;
+        cursor: grab;
+      }
+      .feed-shell:active {
+        cursor: grabbing;
+      }
+      .topbar {
+        position: relative;
+        z-index: 4;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.25rem 1.5rem;
+        background: #ffffff;
+        border-bottom: 1px solid rgba(16, 23, 37, 0.08);
+      }
+      .topbar h2 {
+        margin: 0;
+        font: 600 1.05rem / 1 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .topbar .sync-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        font: 500 12px / 1 var(--sans);
+        color: #5b677a;
+      }
+      .topbar .sync-badge i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #10b981;
+      }
+      .stage {
+        position: relative;
+        flex: 1;
+        overflow: hidden;
+      }
+      .pull-tray {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 88px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        background: linear-gradient(to bottom, #e6ecf8, #f8fafd);
+        pointer-events: none;
+      }
+      .spinner-wrap {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 6px 18px rgba(37, 86, 235, 0.18);
+        display: grid;
+        place-items: center;
+        transform: scale(0.6);
+        opacity: 0;
+      }
+      .spinner-svg {
+        width: 32px;
+        height: 32px;
+        display: block;
+      }
+      .ring-track {
+        fill: none;
+        stroke: rgba(37, 86, 235, 0.18);
+        stroke-width: 3.6;
+      }
+      .ring-arc {
+        fill: none;
+        stroke: #2556eb;
+        stroke-width: 3.6;
+        stroke-linecap: round;
+        transform-origin: 18px 18px;
+      }
+      .pull-label {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #2556eb;
+        opacity: 0;
+      }
+      .feed-list {
+        position: relative;
+        z-index: 2;
+        background: #f8fafd;
+        padding: 1.1rem 1.25rem;
+        display: grid;
+        gap: 0.85rem;
+        will-change: transform;
+      }
+      .card {
+        display: grid;
+        grid-template-columns: 56px 1fr auto;
+        gap: 1rem;
+        align-items: center;
+        padding: 1rem 1.1rem;
+        border-radius: 16px;
+        background: #ffffff;
+        border: 1px solid rgba(16, 23, 37, 0.07);
+        box-shadow: 0 4px 12px rgba(16, 23, 37, 0.04);
+      }
+      .card img {
+        width: 56px;
+        height: 56px;
+        border-radius: 12px;
+        object-fit: cover;
+        display: block;
+      }
+      .card h3 {
+        margin: 0 0 0.3rem;
+        font: 600 0.96rem / 1.25 var(--sans);
+        color: #101725;
+      }
+      .card p {
+        margin: 0;
+        font: 400 0.84rem / 1.4 var(--sans);
+        color: #5a6678;
+      }
+      .card time {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7d889a;
+      }
+      .card.fresh {
+        border-color: rgba(37, 86, 235, 0.3);
+        background: #f2f6ff;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="layout">
+      <section class="copy">
+        <p class="kicker">Tactile Feed Gesture</p>
+        <h1>Pull past the detent to sync</h1>
+        <p>
+          Drag downward on the dispatch stream to stretch the rubber-band header. The ring draws
+          with your pull distance, locks into a spinning detent past threshold, and springs shut
+          once new entries settle.
+        </p>
+        <div class="telemetry">
+          <div class="metric">
+            <span>Pull Distance</span>
+            <strong data-pull-readout>000 px</strong>
+          </div>
+          <div class="metric">
+            <span>Gesture Phase</span>
+            <strong data-phase-readout>IDLE</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="feed-shell" data-shell>
+        <header class="topbar">
+          <h2>Studio Dispatch</h2>
+          <span class="sync-badge"><i></i><span data-synced>Synced 2m ago</span></span>
+        </header>
+
+        <div class="stage">
+          <div class="pull-tray" data-tray aria-hidden="true">
+            <div class="spinner-wrap" data-spinner-wrap>
+              <svg class="spinner-svg" viewBox="0 0 36 36">
+                <circle class="ring-track" cx="18" cy="18" r="13"></circle>
+                <circle class="ring-arc" data-ring cx="18" cy="18" r="13"></circle>
+              </svg>
+            </div>
+            <span class="pull-label" data-pull-label>Pull to refresh</span>
+          </div>
+
+          <div class="feed-list" data-list>
+            <article class="card" data-first-card>
+              <img src="/assets/abstract-01.jpg" alt="Color field study" />
+              <div>
+                <h3>Autumn Palette Tokens</h3>
+                <p>Updated surface contrast values across light and slate themes.</p>
+              </div>
+              <time data-first-time>2m</time>
+            </article>
+            <article class="card">
+              <img src="/assets/abstract-04.jpg" alt="Grid composition" />
+              <div>
+                <h3>Spatial Grid Audit</h3>
+                <p>Modular baseline spacing locked for 1280px and 1440px viewports.</p>
+              </div>
+              <time>18m</time>
+            </article>
+            <article class="card">
+              <img src="/assets/abstract-07.jpg" alt="Circular motion plate" />
+              <div>
+                <h3>Spring Curves Library</h3>
+                <p>Added rubber-band overscroll constants for touch containers.</p>
+              </div>
+              <time>41m</time>
+            </article>
+            <article class="card">
+              <img src="/assets/abstract-08.jpg" alt="Mosaic pattern" />
+              <div>
+                <h3>Press Release Assets</h3>
+                <p>Fourteen high-resolution artwork plates ready for staging.</p>
+              </div>
+              <time>1h</time>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

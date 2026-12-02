@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flip Clock</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0e0d0b;
+        --fg: #efe8d8;
+        --muted: #8b8578;
+        --card: #efe8d8;
+        --card-hi: #f8f2e4;
+        --card-lo: #ddd3bd;
+        --ink: #17140f;
+        --accent: #e8431b;
+      }
+      body {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        background: radial-gradient(ellipse 70% 60% at 50% 42%, #1d1b17, var(--bg));
+        color: var(--fg);
+        text-align: center;
+      }
+      .scene {
+        padding: 32px 24px;
+      }
+      .kicker {
+        margin: 0 0 40px;
+        color: var(--muted);
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+      }
+      .clock {
+        --h: clamp(110px, 20vh, 148px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        font-size: calc(var(--h) / 1.3);
+      }
+      .group {
+        display: flex;
+        gap: 6px;
+        padding: 12px;
+        border-radius: 18px;
+        background: #0a0908;
+        box-shadow: 0 1px 0 rgb(255 255 255 / 0.05), 0 30px 60px rgb(0 0 0 / 0.5);
+      }
+
+      /* ---------- One digit: a settled top and bottom half, plus the two flaps that turn ---------- */
+      .digit {
+        position: relative;
+        width: 0.76em;
+        height: 1.3em;
+        perspective: 5em;
+        color: var(--ink);
+        font: 600 1em / 1.3 var(--wide);
+        font-stretch: 104%;
+        font-variant-numeric: tabular-nums;
+      }
+      .digit::after {
+        content: '';
+        position: absolute;
+        z-index: 3;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 1px;
+        margin-top: -0.5px;
+        background: rgb(23 20 15 / 0.6);
+      }
+      .half {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        height: 50%;
+        overflow: hidden;
+      }
+      /* Each half clips a full-height glyph, so it shows only its own part of the digit. */
+      .half b {
+        display: block;
+        height: 200%;
+        font-weight: inherit;
+        text-align: center;
+      }
+      .half--top {
+        top: 0;
+        border-radius: 0.07em 0.07em 0 0;
+        background: linear-gradient(var(--card-hi), var(--card));
+      }
+      .half--bottom {
+        bottom: 0;
+        border-radius: 0 0 0.07em 0.07em;
+        background: linear-gradient(var(--card), var(--card-lo));
+      }
+      .half--bottom b {
+        transform: translateY(-50%);
+      }
+      .leaf {
+        z-index: 2;
+        backface-visibility: hidden;
+      }
+      .leaf--top {
+        transform-origin: 50% 100%;
+      }
+      .leaf--bottom {
+        transform-origin: 50% 0%;
+      }
+      .colon {
+        display: flex;
+        flex-direction: column;
+        gap: 0.26em;
+      }
+      .colon i {
+        width: 0.1em;
+        height: 0.1em;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .date {
+        margin: 44px 0 0;
+        font: italic 400 1.6rem / 1.2 var(--serif);
+      }
+      .note {
+        max-width: 44ch;
+        margin: 14px auto 0;
+        color: var(--muted);
+        font: 400 0.95rem / 1.55 var(--sans);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scene">
+      <p class="kicker">Local time · Lisbon</p>
+      <div class="clock" data-clock role="timer" aria-label="Current time"></div>
+      <p class="date" data-date></p>
+      <p class="note">
+        Each digit is a split-flap card. The top half falls away on its hinge to reveal the new
+        number, then the bottom half drops in behind it, so every second turns in two beats.
+      </p>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

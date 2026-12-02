@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Card Mosaic Expand</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #101314;
+        color: #f3efe6;
+        overflow: hidden;
+      }
+      .page {
+        height: 100vh;
+        max-width: 1260px;
+        margin: 0 auto;
+        padding: 4.5vh 4vw;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 1.75rem;
+      }
+      .header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 2rem;
+      }
+      .kicker {
+        margin: 0 0 0.55rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #9cc08c;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(1.9rem, 3.2vw, 2.8rem) / 1.04 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .sub {
+        margin: 0;
+        font: 400 0.92rem / 1.45 var(--sans);
+        color: #939a96;
+      }
+      .mosaic {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: repeat(2, 240px);
+        grid-auto-flow: dense;
+        gap: 1rem;
+      }
+      .tile {
+        position: relative;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid rgba(243, 239, 230, 0.12);
+        background: #181d1e;
+        cursor: pointer;
+        grid-column: span 1;
+        grid-row: span 1;
+      }
+      .mosaic:not(.has-expanded) .tile[data-wide] {
+        grid-column: span 2;
+      }
+      .tile.is-expanded {
+        grid-column: span 2;
+        grid-row: span 2;
+        border-color: rgba(156, 192, 140, 0.5);
+        z-index: 5;
+      }
+      .tile img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.6s ease;
+      }
+      .tile:hover img {
+        transform: scale(1.04);
+      }
+      .tile-scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to top,
+          rgba(16, 19, 20, 0.9) 0%,
+          rgba(16, 19, 20, 0.35) 52%,
+          rgba(16, 19, 20, 0.16) 100%
+        );
+      }
+      .tile.is-expanded .tile-scrim {
+        background: linear-gradient(
+          to top,
+          rgba(16, 19, 20, 0.95) 0%,
+          rgba(16, 19, 20, 0.45) 58%,
+          rgba(16, 19, 20, 0.15) 100%
+        );
+      }
+      .tile-top {
+        position: absolute;
+        top: 1rem;
+        left: 1rem;
+        right: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .tile-code {
+        padding: 0.28rem 0.55rem;
+        border-radius: 6px;
+        background: rgba(16, 19, 20, 0.72);
+        border: 1px solid rgba(243, 239, 230, 0.16);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #e6e2d8;
+      }
+      .tile-close {
+        padding: 0.34rem 0.7rem;
+        border-radius: 999px;
+        background: #9cc08c;
+        color: #101314;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .tile.is-expanded .tile-close {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .tile-content {
+        position: absolute;
+        left: 1.25rem;
+        right: 1.25rem;
+        bottom: 1.15rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+      }
+      .tile-cat {
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #9cc08c;
+      }
+      .tile-title {
+        margin: 0;
+        font: 400 1.28rem / 1.15 var(--serif);
+        color: #f7f4ed;
+      }
+      .tile.is-expanded .tile-title {
+        font-size: 2rem;
+      }
+      .tile-detail {
+        display: none;
+        margin-top: 0.45rem;
+        max-width: 44ch;
+        font: 400 0.94rem / 1.58 var(--sans);
+        color: #cdd2ce;
+      }
+      .tile.is-expanded .tile-detail {
+        display: block;
+      }
+      .tile-specs {
+        display: none;
+        gap: 1.6rem;
+        margin-top: 0.7rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid rgba(243, 239, 230, 0.16);
+        font: 500 11px / 1.35 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #929a95;
+      }
+      .tile.is-expanded .tile-specs {
+        display: flex;
+      }
+      .tile-specs b {
+        display: block;
+        margin-top: 0.2rem;
+        color: #f3efe6;
+        letter-spacing: 0.03em;
+        text-transform: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="header">
+        <div>
+          <p class="kicker">Material Archive · Series 06</p>
+          <h1>Structural Surface Studies</h1>
+        </div>
+        <p class="sub">Select any mosaic tile to expand its full study while the grid reflows.</p>
+      </header>
+
+      <section class="mosaic" data-mosaic aria-label="Expandable material mosaic">
+        <article class="tile" data-mosaic-card="0" data-wide>
+          <img src="/assets/abstract-01.jpg" alt="Thermal Glaze study" />
+          <div class="tile-scrim"></div>
+          <div class="tile-top">
+            <span class="tile-code">M-01</span>
+            <span class="tile-close">Collapse ×</span>
+          </div>
+          <div class="tile-content">
+            <span class="tile-cat">Ceramic</span>
+            <h2 class="tile-title">Thermal Glaze</h2>
+            <p class="tile-detail">Kiln-fired mineral gradients tested under high-angle north light to chart subtle sheen transitions across curved wall tiles.</p>
+            <div class="tile-specs">
+              <span>Finish<b>Satin Vitreous</b></span>
+              <span>Thickness<b>14 mm</b></span>
+              <span>Origin<b>Kyoto</b></span>
+            </div>
+          </div>
+        </article>
+
+        <article class="tile" data-mosaic-card="1">
+          <img src="/assets/abstract-02.jpg" alt="Acoustic Ribs study" />
+          <div class="tile-scrim"></div>
+          <div class="tile-top">
+            <span class="tile-code">M-02</span>
+            <span class="tile-close">Collapse ×</span>
+          </div>
+          <div class="tile-content">
+            <span class="tile-cat">Plaster</span>
+            <h2 class="tile-title">Acoustic Ribs</h2>
+            <p class="tile-detail">Curved fluted gypsum profiles cast in silicone molds to diffuse mid-frequency reverberation across open gallery ceilings.</p>
+            <div class="tile-specs">
+              <span>Finish<b>Matte Mineral</b></span>
+              <span>Module<b>600 × 600 mm</b></span>
+              <span>Origin<b>Basel</b></span>
+            </div>
+          </div>
+        </article>
+
+        <article class="tile" data-mosaic-card="2">
+          <img src="/assets/abstract-06.jpg" alt="Signal Weave study" />
+          <div class="tile-scrim"></div>
+          <div class="tile-top">
+            <span class="tile-code">M-03</span>
+            <span class="tile-close">Collapse ×</span>
+          </div>
+          <div class="tile-content">
+            <span class="tile-cat">Metal</span>
+            <h2 class="tile-title">Signal Weave</h2>
+            <p class="tile-detail">Micro-perforated anodized aluminum sheets layered at slight offsets to generate directional moiré shading.</p>
+            <div class="tile-specs">
+              <span>Finish<b>Brushed Alloy</b></span>
+              <span>Gauge<b>2.4 mm</b></span>
+              <span>Origin<b>Milan</b></span>
+            </div>
+          </div>
+        </article>
+
+        <article class="tile" data-mosaic-card="3" data-wide>
+          <img src="/assets/abstract-05.jpg" alt="Sediment Cast study" />
+          <div class="tile-scrim"></div>
+          <div class="tile-top">
+            <span class="tile-code">M-04</span>
+            <span class="tile-close">Collapse ×</span>
+          </div>
+          <div class="tile-content">
+            <span class="tile-cat">Stone</span>
+            <h2 class="tile-title">Sediment Cast</h2>
+            <p class="tile-detail">Rammed earth and limestone aggregate poured in timed lifts, revealing quiet horizontal seams after honing.</p>
+            <div class="tile-specs">
+              <span>Finish<b>Honed Earth</b></span>
+              <span>Density<b>2,180 kg/m³</b></span>
+              <span>Origin<b>Oaxaca</b></span>
+            </div>
+          </div>
+        </article>
+
+        <article class="tile" data-mosaic-card="4" data-wide>
+          <img src="/assets/abstract-07.jpg" alt="Refractive Glass study" />
+          <div class="tile-scrim"></div>
+          <div class="tile-top">
+            <span class="tile-code">M-05</span>
+            <span class="tile-close">Collapse ×</span>
+          </div>
+          <div class="tile-content">
+            <span class="tile-cat">Optics</span>
+            <h2 class="tile-title">Refractive Glass</h2>
+            <p class="tile-detail">Slumped borosilicate rings engineered to soften direct western glare while preserving exterior horizon lines.</p>
+            <div class="tile-specs">
+              <span>Finish<b>Cast Clear</b></span>
+              <span>Transmittance<b>78%</b></span>
+              <span>Origin<b>Prague</b></span>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reflow Flip</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #e9ecf1;
+        --line: #dfe3ea;
+        --text: #111827;
+        --muted: #667085;
+        --cream: #f4f0e8;
+        --ink: #15130f;
+        --orange: #e2551f;
+      }
+      body {
+        height: 100vh;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+      }
+      .builder {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+      }
+      .bar {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        height: 56px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--line);
+        background: #fff;
+        font: 500 0.9rem / 1 var(--sans);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 700 1.1rem / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.03em;
+      }
+      .brand i {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: linear-gradient(135deg, #4f46e5, #22d3ee);
+      }
+      .crumb {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font-weight: 400;
+      }
+      .crumb::before {
+        content: '';
+        width: 1px;
+        height: 18px;
+        margin: 0 4px 0 2px;
+        background: var(--line);
+      }
+      .crumb b {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .tiers {
+        display: flex;
+        gap: 2px;
+        margin: 0 auto;
+        padding: 3px;
+        border-radius: 10px;
+        background: #f0f2f6;
+      }
+      .tier {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 32px;
+        padding: 0 12px 0 10px;
+        border-radius: 8px;
+        color: var(--muted);
+        font: 500 0.85rem / 1 var(--sans);
+        transition: color 0.2s, background 0.2s;
+      }
+      .tier svg {
+        width: 16px;
+        height: 16px;
+      }
+      .tier:hover {
+        color: var(--text);
+      }
+      .tier.is-on {
+        background: #fff;
+        color: var(--text);
+        box-shadow: 0 1px 2px rgb(17 24 39 / 0.14);
+      }
+      .bar__right {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .saved {
+        color: var(--muted);
+        font-weight: 400;
+      }
+      .publish {
+        height: 34px;
+        padding: 0 16px;
+        border-radius: 8px;
+        background: var(--ink);
+        color: #fff;
+        font: 600 0.85rem / 34px var(--sans);
+      }
+      .status {
+        flex: none;
+        display: flex;
+        justify-content: space-between;
+        height: 34px;
+        padding: 0 20px;
+        border-bottom: 1px solid rgb(17 24 39 / 0.06);
+        font: 500 12px / 34px var(--sans);
+        color: var(--muted);
+      }
+      .status output {
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+      }
+      .canvas {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        justify-content: center;
+        padding: 24px;
+        background-image: radial-gradient(rgb(17 24 39 / 0.11) 1px, transparent 1px);
+        background-size: 18px 18px;
+        background-position: 9px 9px;
+      }
+      /* The frame narrows around the page; the page itself is already laid out at its new width. */
+      .device {
+        display: flex;
+        justify-content: center;
+        width: 100%;
+        max-width: 1200px;
+        overflow: hidden;
+        border-radius: 14px;
+        background: var(--cream);
+        box-shadow: 0 0 0 1px rgb(17 24 39 / 0.1), 0 30px 50px -24px rgb(17 24 39 / 0.4);
+      }
+
+      /* ---------- The page being built. Its breakpoints answer to the artboard, not the window. ---------- */
+      .screen {
+        container-type: inline-size;
+        flex: none;
+        width: 100%;
+        overflow: hidden;
+        color: var(--ink);
+      }
+      .site-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 60px;
+        padding: 0 40px;
+        border-bottom: 1px solid rgb(21 19 15 / 0.12);
+      }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 700 1.15rem / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.03em;
+      }
+      .logo i {
+        width: 16px;
+        height: 16px;
+        border-radius: 50% 50% 50% 0;
+        background: var(--orange);
+        rotate: -45deg;
+      }
+      .site-nav nav {
+        display: flex;
+        gap: 26px;
+        font: 500 0.9rem / 1 var(--sans);
+      }
+      .site-nav nav a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .menu {
+        display: none;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        border: 1px solid rgb(21 19 15 / 0.2);
+        border-radius: 50%;
+      }
+      .menu i {
+        display: block;
+        width: 16px;
+        border-top: 2px solid currentColor;
+        box-shadow: 0 5px 0 currentColor;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+        gap: 48px;
+        align-items: center;
+        padding: 34px 40px 32px;
+      }
+      .hero__eyebrow {
+        margin: 0 0 14px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--orange);
+      }
+      .hero h1 {
+        margin: 0 0 16px;
+        font: 600 3.25rem / 1 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.04em;
+      }
+      .hero p {
+        margin: 0 0 26px;
+        font: 400 1.02rem / 1.55 var(--sans);
+        color: #4a463e;
+      }
+      .actions {
+        display: flex;
+        gap: 10px;
+      }
+      .actions a {
+        display: inline-flex;
+        align-items: center;
+        height: 44px;
+        padding: 0 20px;
+        border-radius: 999px;
+        font: 600 0.94rem / 1 var(--sans);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .actions .primary {
+        background: var(--ink);
+        color: var(--cream);
+      }
+      .actions .quiet {
+        border: 1px solid rgb(21 19 15 / 0.28);
+      }
+      .hero__art {
+        height: 300px;
+        margin: 0;
+        overflow: hidden;
+        border-radius: 14px;
+        background: #ddd4c2;
+      }
+      .hero__art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        padding: 0 40px 32px;
+      }
+      .card {
+        padding: 16px 18px;
+        border: 1px solid rgb(21 19 15 / 0.12);
+        border-radius: 12px;
+        background: rgb(255 255 255 / 0.55);
+      }
+      .card h3 {
+        margin: 0 0 6px;
+        font: 600 0.98rem / 1.2 var(--sans);
+      }
+      .card p {
+        margin: 0;
+        font: 400 0.88rem / 1.5 var(--sans);
+        color: #4a463e;
+      }
+      /* The same breakpoints the switcher uses: 900 and 640. */
+      @container (max-width: 899px) {
+        .hero {
+          grid-template-columns: 1fr;
+          gap: 24px;
+          padding: 28px 32px;
+        }
+        .hero__art {
+          height: 220px;
+        }
+        .cards {
+          padding: 0 32px 28px;
+        }
+      }
+      @container (max-width: 639px) {
+        .site-nav {
+          height: 54px;
+          padding: 0 18px;
+        }
+        .site-nav nav {
+          display: none;
+        }
+        .menu {
+          display: grid;
+        }
+        .hero {
+          gap: 18px;
+          padding: 24px 18px;
+        }
+        .hero__art {
+          height: 180px;
+        }
+        .cards {
+          grid-template-columns: 1fr;
+          padding: 0 18px 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="builder">
+      <header class="bar">
+        <span class="brand"><i></i>Foundry</span>
+        <span class="crumb">Pages <span>/</span> <b>Home</b></span>
+        <div class="tiers" role="group" aria-label="Preview width">
+          <button class="tier" type="button" data-tier="desktop" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="2" y="3.5" width="20" height="14" rx="2" /><path d="M8 21h8M12 17.5V21" /></svg>
+            Desktop
+          </button>
+          <button class="tier" type="button" data-tier="tablet" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5" /><path d="M10.5 18.5h3" /></svg>
+            Tablet
+          </button>
+          <button class="tier" type="button" data-tier="mobile" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5" /><path d="M11 18.5h2" /></svg>
+            Mobile
+          </button>
+        </div>
+        <div class="bar__right">
+          <span class="saved">Saved just now</span>
+          <button class="publish" type="button">Publish</button>
+        </div>
+      </header>
+      <div class="status"><span>Hero · 2 sections</span><span>Artboard <output data-readout>1200 px</output></span></div>
+
+      <section class="canvas" data-canvas>
+        <div class="device" data-device>
+          <div class="screen" data-screen>
+            <header class="site-nav" data-flip="text">
+              <span class="logo"><i></i>Harbor</span>
+              <nav>
+                <a href="#product">Product</a><a href="#pricing">Pricing</a><a href="#journal">Journal</a><a href="#company">Company</a>
+              </nav>
+              <button class="menu" type="button" aria-label="Menu"><i></i></button>
+            </header>
+            <div class="hero">
+              <div>
+                <p class="hero__eyebrow" data-flip="text">Harbor 2.0 is in public beta</p>
+                <h1 data-flip="text">Build calm software.</h1>
+                <p data-flip="text">Harbor is the workspace where plans, docs and decisions live together, so your team spends less time searching and more time shipping.</p>
+                <div class="actions" data-flip="text">
+                  <a class="primary" href="#start">Start free</a>
+                  <a class="quiet" href="#pricing">See pricing</a>
+                </div>
+              </div>
+              <figure class="hero__art" data-flip="box">
+                <img src="/assets/abstract-02.jpg" alt="Concentric arcs in ink, vermilion and ochre on cream" />
+              </figure>
+            </div>
+            <div class="cards">
+              <article class="card" data-flip="box">
+                <h3>Fast by default</h3>
+                <p>Every page opens in under 50 ms, even when there are ten thousand of them.</p>
+              </article>
+              <article class="card" data-flip="box">
+                <h3>Offline first</h3>
+                <p>Keep writing on the train. Changes sync the moment you are back online.</p>
+              </article>
+              <article class="card" data-flip="box">
+                <h3>Yours alone</h3>
+                <p>End-to-end encrypted, exportable at any time, in formats you can still open in ten years.</p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

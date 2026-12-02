@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Table Sticky Header Shadow</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f5f2eb;
+        color: #191714;
+      }
+      .shell {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 48px 40px 72px;
+      }
+      .masthead {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 32px;
+        padding-bottom: 28px;
+        border-bottom: 1px solid rgba(25, 23, 20, 0.12);
+      }
+      .kicker {
+        margin: 0 0 10px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8a5a36;
+      }
+      .masthead h1 {
+        margin: 0;
+        font: 400 clamp(2.1rem, 3.8vw, 3.2rem) / 1.02 var(--serif);
+        letter-spacing: -0.025em;
+        color: #191714;
+      }
+      .masthead p.sub {
+        margin: 10px 0 0;
+        max-width: 46ch;
+        font: 400 15px / 1.55 var(--sans);
+        color: #5c564c;
+      }
+      .summary-strip {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(120px, 1fr));
+        gap: 18px;
+        flex-shrink: 0;
+      }
+      .stat {
+        padding: 14px 18px;
+        background: #ece7dc;
+        border: 1px solid rgba(25, 23, 20, 0.08);
+        border-radius: 10px;
+      }
+      .stat span {
+        display: block;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #6f685c;
+        margin-bottom: 7px;
+      }
+      .stat strong {
+        font: 600 20px / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        color: #191714;
+      }
+      .ledger-section {
+        margin-top: 32px;
+        position: relative;
+      }
+      .ledger-table {
+        background: #fbf9f5;
+        border: 1px solid rgba(25, 23, 20, 0.12);
+        border-radius: 14px;
+      }
+      .table-grid {
+        display: grid;
+        grid-template-columns: 92px 2.1fr 1.15fr 1fr 1.15fr 130px;
+        align-items: center;
+        gap: 16px;
+        padding: 0 26px;
+      }
+      .sticky-head {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        height: 58px;
+        background: #ede8dd;
+        border-top-left-radius: 13px;
+        border-top-right-radius: 13px;
+        border-bottom: 1px solid rgba(25, 23, 20, 0.12);
+        transition: background-color 0.25s ease, border-radius 0.25s ease, border-color 0.25s ease;
+      }
+      .sticky-head.is-stuck {
+        background: #ffffff;
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
+        border-bottom-color: rgba(25, 23, 20, 0.22);
+      }
+      .head-shadow {
+        position: absolute;
+        left: -1px;
+        right: -1px;
+        top: 0;
+        bottom: 0;
+        pointer-events: none;
+        opacity: 0;
+        box-shadow:
+          0 16px 34px -4px rgba(18, 14, 9, 0.28),
+          0 6px 14px -2px rgba(18, 14, 9, 0.18),
+          0 2px 4px 0 rgba(18, 14, 9, 0.12);
+      }
+      .head-shadow::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 100%;
+        height: 36px;
+        background: linear-gradient(
+          to bottom,
+          rgba(18, 14, 9, 0.22),
+          rgba(18, 14, 9, 0.08) 42%,
+          transparent
+        );
+      }
+      .head-progress {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: #b85124;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        opacity: 0;
+      }
+      .col-label {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #5e574c;
+      }
+      .col-label.num {
+        text-align: right;
+      }
+      .col-status-head {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      .pin-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 8px;
+        border-radius: 999px;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #6b6357;
+        background: rgba(25, 23, 20, 0.06);
+        transition: background-color 0.25s ease, color 0.25s ease;
+      }
+      .pin-pill::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #9f9686;
+        transition: background-color 0.25s ease;
+      }
+      .sticky-head.is-stuck .pin-pill {
+        color: #9e3f16;
+        background: rgba(184, 81, 36, 0.12);
+      }
+      .sticky-head.is-stuck .pin-pill::before {
+        background: #b85124;
+      }
+      .ledger-row {
+        min-height: 62px;
+        border-bottom: 1px solid rgba(25, 23, 20, 0.08);
+        font: 400 14px / 1.35 var(--sans);
+        background: #fbf9f5;
+      }
+      .ledger-row:nth-child(even) {
+        background: #f7f4ed;
+      }
+      .ledger-row:last-child {
+        border-bottom: 0;
+        border-bottom-left-radius: 13px;
+        border-bottom-right-radius: 13px;
+      }
+      .cell-id {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7b7366;
+      }
+      .cell-project strong {
+        display: block;
+        font: 600 14px / 1.25 var(--sans);
+        color: #191714;
+      }
+      .cell-project span {
+        display: block;
+        margin-top: 2px;
+        font: 400 12px / 1.2 var(--sans);
+        color: #756e62;
+      }
+      .cell-phase {
+        color: #464037;
+      }
+      .cell-num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        font-weight: 500;
+        color: #191714;
+      }
+      .cell-date {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        color: #5d564c;
+      }
+      .badge {
+        justify-self: end;
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 10px;
+        border-radius: 999px;
+        font: 600 11px / 1 var(--sans);
+      }
+      .badge.settled {
+        background: #e4efe6;
+        color: #215b32;
+      }
+      .badge.review {
+        background: #f5ead9;
+        color: #8c4d14;
+      }
+      .badge.scheduled {
+        background: #e8ebf2;
+        color: #32466e;
+      }
+      .ledger-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 20px;
+        padding: 16px 22px;
+        background: #ece7dc;
+        border-radius: 10px;
+        font: 500 13px / 1.4 var(--sans);
+        color: #544e44;
+      }
+      .ledger-foot strong {
+        color: #191714;
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="masthead">
+        <div>
+          <p class="kicker">Meridian Architecture · Fiscal Q4</p>
+          <h1>Capital Works Ledger</h1>
+          <p class="sub">
+            Disbursements across active civic and timber structures. Scroll the ledger to keep
+            column headers locked above the passing rows.
+          </p>
+        </div>
+        <div class="summary-strip">
+          <div class="stat">
+            <span>Disbursed</span>
+            <strong>$4.82M</strong>
+          </div>
+          <div class="stat">
+            <span>Line Items</span>
+            <strong>26</strong>
+          </div>
+          <div class="stat">
+            <span>Cleared</span>
+            <strong>84.6%</strong>
+          </div>
+        </div>
+      </header>
+
+      <section class="ledger-section" data-ledger>
+        <div class="ledger-table" role="table" aria-label="Capital Works Ledger">
+          <div class="table-grid sticky-head" role="row" data-sticky-head>
+            <div class="head-shadow" data-head-shadow aria-hidden="true"></div>
+            <div class="head-progress" data-head-progress aria-hidden="true"></div>
+            <div class="col-label" role="columnheader">Ref</div>
+            <div class="col-label" role="columnheader">Commission &amp; Contractor</div>
+            <div class="col-label" role="columnheader">Phase</div>
+            <div class="col-label num" role="columnheader">Amount</div>
+            <div class="col-label num" role="columnheader">Issued</div>
+            <div class="col-status-head" role="columnheader">
+              <span class="pin-pill" data-pin-pill>Flush</span>
+            </div>
+          </div>
+          <div role="rowgroup" data-rows></div>
+        </div>
+
+        <footer class="ledger-foot">
+          <span>Audited against Meridian Cost Schedule Rev. 14</span>
+          <strong>Net Q4 Total · $4,824,600</strong>
+        </footer>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

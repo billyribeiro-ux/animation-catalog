@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bar Chart Race</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0c1017;
+        color: #eef2f8;
+      }
+      .stage {
+        min-height: 100vh;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2.6rem 4.5vw;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 1.6rem;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+      }
+      .kicker {
+        margin: 0 0 0.5rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #79879e;
+      }
+      h1 {
+        margin: 0;
+        font: 500 clamp(1.9rem, 3.3vw, 2.85rem) / 1.05 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+      }
+      .total-box {
+        text-align: right;
+      }
+      .total-label {
+        display: block;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #748299;
+      }
+      .total-val {
+        font: 600 1.45rem / 1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        color: #f4f7fc;
+      }
+      .btn {
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 10px;
+        padding: 0.65rem 1.05rem;
+        background: rgba(255, 255, 255, 0.05);
+        color: #e6ecf5;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .board {
+        position: relative;
+        background: #121822;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 20px;
+        padding: 1.8rem 2.1rem 1.5rem;
+        overflow: hidden;
+      }
+      .axis {
+        display: grid;
+        grid-template-columns: 165px 1fr;
+        margin-bottom: 0.9rem;
+      }
+      .axis-ticks {
+        position: relative;
+        height: 18px;
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6b7990;
+      }
+      .race-area {
+        position: relative;
+        height: 372px;
+      }
+      .gridlines {
+        position: absolute;
+        left: 165px;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        display: flex;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      .gridlines span {
+        width: 1px;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.055);
+      }
+      .bar-row {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 48px;
+        display: grid;
+        grid-template-columns: 165px 1fr;
+        align-items: center;
+        will-change: transform;
+      }
+      .cat-meta {
+        padding-right: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.55rem;
+        text-align: right;
+      }
+      .rank-badge {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6f7d94;
+        width: 20px;
+      }
+      .cat-name {
+        font: 600 13.5px / 1.15 var(--sans);
+        color: #dde4ef;
+      }
+      .bar-track {
+        position: relative;
+        height: 38px;
+        display: flex;
+        align-items: center;
+      }
+      .bar-fill {
+        height: 100%;
+        border-radius: 6px 10px 10px 6px;
+        min-width: 10px;
+        position: relative;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      }
+      .bar-val {
+        margin-left: 12px;
+        font: 600 13.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        color: #f0f4fa;
+        white-space: nowrap;
+      }
+      .year-watermark {
+        position: absolute;
+        right: 2rem;
+        bottom: 1.5rem;
+        text-align: right;
+        pointer-events: none;
+      }
+      .year-big {
+        display: block;
+        font: 700 clamp(3.4rem, 6.2vw, 5.4rem) / 0.9 var(--wide);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.04em;
+        color: rgba(238, 242, 248, 0.2);
+      }
+      .year-leader {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8c9bb3;
+      }
+      .timeline {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-top: 1.2rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7c8aa3;
+      }
+      .tl-bar {
+        flex: 1;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+      .tl-fill {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, #38bdf8, #f59e0b, #34d399);
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <header class="head">
+        <div>
+          <p class="kicker">Atlas Energy Index · Installed Capacity (GW)</p>
+          <h1>Clean Power Bar Race</h1>
+        </div>
+        <div class="controls">
+          <div class="total-box">
+            <span class="total-label">Combined Capacity</span>
+            <span class="total-val" data-total>0 GW</span>
+          </div>
+          <button class="btn" type="button" data-toggle>Pause</button>
+        </div>
+      </header>
+
+      <section class="board" aria-label="Animated bar race chart">
+        <div class="axis">
+          <span></span>
+          <div class="axis-ticks" data-ticks></div>
+        </div>
+        <div class="race-area" data-race>
+          <div class="gridlines"><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="year-watermark">
+          <span class="year-leader" data-leader>Leader</span>
+          <span class="year-big" data-year>2016</span>
+        </div>
+        <div class="timeline">
+          <span>2016</span>
+          <div class="tl-bar"><div class="tl-fill" data-tl-fill></div></div>
+          <span>2026</span>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

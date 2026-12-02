@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Terminal Boot Loader</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #080b0a;
+        color: #d6e4dd;
+      }
+      .stage {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 4vh 5vw;
+        background: radial-gradient(70% 60% at 50% 45%, rgba(74, 246, 153, 0.08), transparent 70%);
+      }
+      .terminal {
+        width: min(860px, 100%);
+        border-radius: 16px;
+        border: 1px solid rgba(74, 246, 153, 0.22);
+        background: #0d1210;
+        box-shadow: 0 32px 84px rgba(0, 0, 0, 0.65);
+        overflow: hidden;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .chrome {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.9rem 1.35rem;
+        background: #0a0e0c;
+        border-bottom: 1px solid rgba(74, 246, 153, 0.14);
+        font-size: 12px;
+        color: #6b8075;
+      }
+      .lights {
+        display: flex;
+        gap: 0.45rem;
+      }
+      .lights i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #23302a;
+      }
+      .lights i:first-child {
+        background: #4af699;
+        box-shadow: 0 0 8px rgba(74, 246, 153, 0.6);
+      }
+      .body {
+        padding: 1.6rem 1.8rem;
+        min-height: 360px;
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .banner {
+        color: #4af699;
+        margin-bottom: 0.6rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+      }
+      .log-line {
+        display: grid;
+        grid-template-columns: 94px 86px 1fr;
+        gap: 0.8rem;
+        align-items: baseline;
+        opacity: 0;
+      }
+      .ts,
+      .badge {
+        white-space: nowrap;
+      }
+      .ts {
+        color: #5d7368;
+        font-variant-numeric: tabular-nums;
+      }
+      .badge {
+        font-weight: 600;
+      }
+      .badge.ok {
+        color: #4af699;
+      }
+      .badge.info {
+        color: #f5c451;
+      }
+      .msg {
+        color: #d6e4dd;
+      }
+      .cursor {
+        display: inline-block;
+        width: 8px;
+        height: 14px;
+        margin-left: 6px;
+        vertical-align: -2px;
+        background: #4af699;
+        animation: blink 0.8s steps(2) infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0;
+        }
+      }
+      .foot {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 1.2rem;
+        padding: 1rem 1.8rem;
+        background: #0a0e0c;
+        border-top: 1px solid rgba(74, 246, 153, 0.14);
+        font-size: 12px;
+        color: #859c90;
+      }
+      .bar {
+        position: relative;
+        height: 6px;
+        border-radius: 999px;
+        background: #1a2420;
+        overflow: hidden;
+      }
+      .bar-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        background: #4af699;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .pct {
+        color: #4af699;
+        font-variant-numeric: tabular-nums;
+        min-width: 4ch;
+        text-align: right;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="terminal" aria-label="System boot sequence">
+        <header class="chrome">
+          <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+          <span>aegis-node-04 — ttyS0 — 115200</span>
+          <span>BOOTLOADER v6.4</span>
+        </header>
+
+        <div class="body" data-log>
+          <div class="banner">AEGIS KERNEL 6.4.12-LTS · INITIALIZING RUNTIME</div>
+        </div>
+
+        <footer class="foot">
+          <span data-phase>Mounting subsystems</span>
+          <div class="bar"><div class="bar-fill" data-fill></div></div>
+          <span class="pct" data-pct>0%</span>
+        </footer>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

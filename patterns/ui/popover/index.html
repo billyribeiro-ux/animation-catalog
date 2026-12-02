@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Popover</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      body {
+        background: #0f1113;
+        color: #ecebe7;
+      }
+      a {
+        text-decoration: none;
+      }
+      .page {
+        min-height: 100vh;
+        padding: 0 48px;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 72px;
+        border-bottom: 1px solid rgb(236 235 231 / 0.08);
+      }
+      .wordmark {
+        font: 700 1.2rem / 1 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: -0.035em;
+      }
+      .nav {
+        display: flex;
+        gap: 26px;
+        font: 500 0.86rem / 1 var(--sans);
+        color: #8d939b;
+      }
+      .nav .is-current {
+        color: #ecebe7;
+      }
+      .head {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 40px;
+        padding: 34px 0 24px;
+      }
+      .eyebrow {
+        margin: 0 0 10px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #ff8a3d;
+      }
+      .head h1 {
+        margin: 0;
+        font: 300 clamp(2rem, 3.8vw, 3.2rem) / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.045em;
+      }
+      .head h1 em {
+        font: italic 400 0.95em / 1 var(--serif);
+        letter-spacing: -0.02em;
+        color: #ffb48c;
+      }
+
+      /* ---------- Toolbar. The popover hangs from the right edge of its anchor ---------- */
+      .tools {
+        position: relative;
+        display: flex;
+        gap: 8px;
+      }
+      .tool {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        height: 42px;
+        padding: 0 16px;
+        border: 1px solid rgb(236 235 231 / 0.16);
+        border-radius: 999px;
+        font: 500 0.88rem / 1 var(--sans);
+        transition: background-color 0.25s, color 0.25s, border-color 0.25s;
+      }
+      .tool:hover,
+      .tool[aria-expanded="true"] {
+        background: #ecebe7;
+        border-color: #ecebe7;
+        color: #0f1113;
+      }
+      .tool svg {
+        width: 14px;
+        height: 14px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .tool b {
+        padding: 3px 7px;
+        border-radius: 999px;
+        background: rgb(255 138 61 / 0.16);
+        color: #ff8a3d;
+        font: 600 0.72rem / 1 var(--sans);
+      }
+      .tool:hover b {
+        background: rgb(255 138 61 / 0.26);
+      }
+
+      .table {
+        overflow: hidden;
+        border: 1px solid rgb(236 235 231 / 0.08);
+        border-radius: 16px;
+        background: #14161a;
+      }
+      .table__head,
+      .request {
+        display: grid;
+        grid-template-columns: 2fr 1fr 120px 130px;
+        gap: 24px;
+        align-items: center;
+        padding: 14px 24px;
+      }
+      .table__head {
+        background: #171a1e;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #6f757e;
+      }
+      .request {
+        border-top: 1px solid rgb(236 235 231 / 0.06);
+        font: 400 0.94rem / 1.3 var(--sans);
+        transition: background-color 0.2s;
+      }
+      .request:hover {
+        background: rgb(236 235 231 / 0.03);
+      }
+      .request__who {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .request__who i {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #22262b;
+        color: #b9bec6;
+        font: 600 0.72rem / 1 var(--sans);
+        font-style: normal;
+      }
+      .request__who b {
+        display: block;
+        font-weight: 500;
+      }
+      .request__who small {
+        color: #8d939b;
+      }
+      .request time,
+      .request__id {
+        color: #8d939b;
+        font-variant-numeric: tabular-nums;
+      }
+      .request__amount {
+        font: 500 1rem / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.02em;
+      }
+      .request__state {
+        justify-self: end;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: rgb(255 138 61 / 0.12);
+        color: #ff9d5c;
+        font: 500 0.72rem / 1 var(--sans);
+      }
+
+      /* ---------- Popover ---------- */
+      .pop {
+        position: absolute;
+        top: calc(100% + 12px);
+        right: 0;
+        z-index: 20;
+        width: 312px;
+        padding: 10px;
+        border: 1px solid rgb(236 235 231 / 0.12);
+        border-radius: 14px;
+        background: #17191d;
+        box-shadow: 0 30px 50px -20px rgb(0 0 0 / 0.7);
+        visibility: hidden;
+        opacity: 0;
+        transform-origin: 100% 0;
+      }
+      .pop__title {
+        margin: 6px 10px 8px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #6f757e;
+      }
+      .pop__item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 10px;
+        border-radius: 9px;
+        text-align: left;
+        font: 400 0.9rem / 1 var(--sans);
+        color: #d6d5d0;
+        transition: background-color 0.15s;
+      }
+      .pop__item:hover {
+        background: rgb(236 235 231 / 0.06);
+      }
+      .pop__item.is-selected {
+        color: #ecebe7;
+      }
+      .pop__item svg {
+        width: 14px;
+        height: 14px;
+        margin-left: auto;
+        fill: none;
+        stroke: #ff8a3d;
+        stroke-width: 2.4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        opacity: 0;
+      }
+      .pop__item.is-selected svg {
+        opacity: 1;
+      }
+      .pop__rule {
+        height: 1px;
+        margin: 8px 10px;
+        background: rgb(236 235 231 / 0.08);
+      }
+      .pop__segment {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        margin-bottom: 4px;
+        padding: 4px;
+        border-radius: 10px;
+        background: rgb(236 235 231 / 0.06);
+      }
+      .pop__segment button {
+        height: 32px;
+        border-radius: 7px;
+        font: 500 0.82rem / 1 var(--sans);
+        color: #8d939b;
+        transition: background-color 0.2s, color 0.2s;
+      }
+      .pop__segment button.is-selected {
+        background: #2a2e34;
+        color: #ecebe7;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="top">
+        <a class="wordmark" href="/">Ledger</a>
+        <nav class="nav">
+          <a href="#payments">Payments</a>
+          <a href="#cards">Cards</a>
+          <a class="is-current" href="#approvals">Approvals</a>
+          <a href="#reports">Reports</a>
+        </nav>
+      </header>
+
+      <div class="head">
+        <div>
+          <p class="eyebrow">Treasury · This week</p>
+          <h1>Waiting for your <em>sign-off</em></h1>
+        </div>
+        <div class="tools">
+          <button class="tool" type="button">Filter<b>3</b></button>
+          <button class="tool" type="button" aria-expanded="false" aria-controls="sort-pop" data-anchor>
+            <span data-label>Sort: Newest first</span>
+            <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5 7 9l3.5-3.5" /></svg>
+          </button>
+          <div class="pop" id="sort-pop" role="dialog" aria-label="Sort and density" data-pop>
+            <p class="pop__title">Order</p>
+            <button class="pop__item is-selected" type="button" data-order="Newest first">Newest first<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" /></svg></button>
+            <button class="pop__item" type="button" data-order="Oldest first">Oldest first<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" /></svg></button>
+            <button class="pop__item" type="button" data-order="Amount: high to low">Amount: high to low<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" /></svg></button>
+            <button class="pop__item" type="button" data-order="Amount: low to high">Amount: low to high<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" /></svg></button>
+            <div class="pop__rule"></div>
+            <p class="pop__title">Density</p>
+            <div class="pop__segment">
+              <button class="is-selected" type="button" data-density>Comfortable</button>
+              <button type="button" data-density>Compact</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="table" aria-label="Payment requests">
+        <div class="table__head"><span>Request</span><span>Asked</span><span>Amount</span><span>Status</span></div>
+        <div class="request">
+          <div class="request__who"><i>AR</i><span><b>Software · Figma annual</b><small>Ana Ribeiro · #4128</small></span></div>
+          <time>8 minutes ago</time><span class="request__amount">€1,248.00</span><span class="request__state">Waiting</span>
+        </div>
+        <div class="request">
+          <div class="request__who"><i>TL</i><span><b>Travel · Offsite flights</b><small>Tomás Lima · #4127</small></span></div>
+          <time>24 minutes ago</time><span class="request__amount">€2,960.40</span><span class="request__state">Waiting</span>
+        </div>
+        <div class="request">
+          <div class="request__who"><i>PN</i><span><b>Premises · Studio rent, December</b><small>Priya Nair · #4125</small></span></div>
+          <time>1 hour ago</time><span class="request__amount">€4,200.00</span><span class="request__state">Waiting</span>
+        </div>
+        <div class="request">
+          <div class="request__who"><i>JL</i><span><b>Equipment · Two 27-inch monitors</b><small>Jonas Lindqvist · #4123</small></span></div>
+          <time>3 hours ago</time><span class="request__amount">€890.00</span><span class="request__state">Waiting</span>
+        </div>
+        <div class="request">
+          <div class="request__who"><i>MZ</i><span><b>Software · Error tracking renewal</b><small>Mei-Ling Zhao · #4121</small></span></div>
+          <time>5 hours ago</time><span class="request__amount">€640.00</span><span class="request__state">Waiting</span>
+        </div>
+        <div class="request">
+          <div class="request__who"><i>RC</i><span><b>Catering · Design week lunch</b><small>Rafael Costa · #4119</small></span></div>
+          <time>Yesterday</time><span class="request__amount">€412.60</span><span class="request__state">Waiting</span>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

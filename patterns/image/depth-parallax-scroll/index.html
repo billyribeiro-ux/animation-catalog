@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Depth Parallax Scroll</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0c10;
+        color: #f2ede4;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(10, 12, 16, 0.56), transparent 26%, transparent 66%, rgba(10, 12, 16, 0.78)),
+          linear-gradient(to right, rgba(10, 12, 16, 0.52), transparent 44%, rgba(10, 12, 16, 0.36));
+      }
+      .topbar {
+        position: fixed;
+        z-index: 3;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 2rem 5vw;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(242, 237, 228, 0.72);
+        pointer-events: none;
+      }
+      .topbar b {
+        font-weight: 500;
+        color: #e89c63;
+      }
+      .caption {
+        position: fixed;
+        z-index: 3;
+        max-width: 36rem;
+        pointer-events: none;
+      }
+      .caption.left {
+        left: 5vw;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+      .caption.center {
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        max-width: 44rem;
+      }
+      .caption.right {
+        right: 5vw;
+        bottom: 18vh;
+        text-align: right;
+      }
+      .eyebrow {
+        margin: 0 0 1rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #ffbe86;
+        text-shadow: 0 2px 14px rgba(10, 12, 16, 0.85);
+      }
+      .caption h1,
+      .caption h2 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6.4vw, 6.4rem) / 0.94 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+        text-shadow: 0 8px 34px rgba(10, 12, 16, 0.65);
+      }
+      .caption h1 em,
+      .caption h2 em {
+        font: italic 400 0.88em / 0.94 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #f3c196;
+      }
+      .caption p.body {
+        margin: 1.2rem 0 0;
+        max-width: 28rem;
+        font: 400 1rem / 1.55 var(--sans);
+        color: rgba(242, 237, 228, 0.84);
+        text-shadow: 0 2px 18px rgba(10, 12, 16, 0.72);
+      }
+      .caption.center p.body {
+        margin-inline: auto;
+      }
+      .caption.right p.body {
+        margin-left: auto;
+      }
+      .hud {
+        position: fixed;
+        z-index: 3;
+        left: 5vw;
+        right: 5vw;
+        bottom: 5vh;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        pointer-events: none;
+      }
+      .meter {
+        width: 220px;
+      }
+      .meter-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(242, 237, 228, 0.65);
+      }
+      .meter-row b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f2ede4;
+      }
+      .meter-track {
+        position: relative;
+        height: 2px;
+        background: rgba(242, 237, 228, 0.2);
+      }
+      .meter-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #e89c63;
+      }
+      .telemetry {
+        display: flex;
+        gap: 2.2rem;
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(242, 237, 228, 0.72);
+      }
+      .telemetry span {
+        display: block;
+        color: rgba(242, 237, 228, 0.44);
+        font-size: 10px;
+      }
+      .track {
+        position: relative;
+        z-index: 4;
+        height: 460vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="scrim" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <span>Atlas of Relief · 46.8°N</span>
+      <span>Depth Map Parallax · <b>2.5D</b></span>
+    </header>
+
+    <section class="caption left" data-caption>
+      <p class="eyebrow">01 · Foreground Ridge</p>
+      <h1>Reading the<br /><em>relief</em></h1>
+      <p class="body">
+        A single photograph and its grayscale depth map separate into near and distant planes as
+        the scroll shifts the virtual vantage point.
+      </p>
+    </section>
+
+    <section class="caption center" data-caption>
+      <p class="eyebrow">02 · Midground Traverse</p>
+      <h2>Parallax in <em>layers</em></h2>
+      <p class="body">
+        Bright pixels carry near ridges across the frame while dark pixels anchor the horizon,
+        creating spatial depth without a 3D mesh.
+      </p>
+    </section>
+
+    <section class="caption right" data-caption>
+      <p class="eyebrow">03 · Summit Focus</p>
+      <h2>Across the <em>basin</em></h2>
+      <p class="body">
+        Iterative occlusion lookup keeps ridge silhouettes crisp while the focal plane glides from
+        valley floor to crest.
+      </p>
+    </section>
+
+    <div class="hud" aria-hidden="true">
+      <div class="meter">
+        <div class="meter-row">
+          <span>Traverse</span>
+          <b data-readout>000%</b>
+        </div>
+        <div class="meter-track"><div class="meter-fill" data-fill></div></div>
+      </div>
+      <div class="telemetry">
+        <div><span>Parallax X</span><b data-offset>-0.85</b></div>
+        <div><span>Focal Plane</span><b data-plane>0.25</b></div>
+      </div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Multi-Color Curtain Transition</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f7f5f0;
+        color: #111111;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1fr 1.05fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 7vh 6vw;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        z-index: 1;
+      }
+      .view.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        z-index: 2;
+      }
+      .view--gallery {
+        background: #f7f5f0;
+        color: #111111;
+      }
+      .view--archive {
+        background: #141115;
+        color: #f6f2eb;
+      }
+      .swatches {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 2.2rem;
+      }
+      .swatches span {
+        width: 24px;
+        height: 6px;
+        border-radius: 1px;
+      }
+      .label {
+        margin: 0 0 1rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        opacity: 0.6;
+      }
+      h1 {
+        margin: 0;
+        font: 500 clamp(3rem, 6.2vw, 6.4rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.9em / 0.94 var(--serif);
+        color: #e6482e;
+      }
+      .view--archive h1 em {
+        color: #f2b705;
+      }
+      .copy p.lede {
+        margin: 1.8rem 0 2.6rem;
+        max-width: 37ch;
+        font: 400 1.05rem / 1.65 var(--sans);
+        opacity: 0.78;
+      }
+      .trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 1rem 1.8rem;
+        border: 0;
+        border-radius: 3px;
+        background: #111111;
+        color: #f7f5f0;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: transform 0.25s ease, background 0.25s ease;
+      }
+      .trigger:hover {
+        transform: translateY(-2px);
+        background: #e6482e;
+      }
+      .view--archive .trigger {
+        background: #f2b705;
+        color: #141115;
+      }
+      .view--archive .trigger:hover {
+        background: #f6f2eb;
+      }
+      .poster {
+        position: relative;
+        height: min(76vh, 570px);
+        overflow: hidden;
+      }
+      .poster img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .poster-cap {
+        position: absolute;
+        right: 1.2rem;
+        bottom: 1.2rem;
+        padding: 0.45rem 0.75rem;
+        background: rgba(17, 17, 17, 0.85);
+        color: #f7f5f0;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .curtain-stack {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .curtain-panel {
+        position: absolute;
+        inset: 0;
+        will-change: transform;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="view view--gallery is-active" data-view="0">
+        <div class="copy">
+          <div class="swatches" aria-hidden="true">
+            <span style="background: #1b254b"></span>
+            <span style="background: #0f766e"></span>
+            <span style="background: #f2b705"></span>
+            <span style="background: #e6482e"></span>
+          </div>
+          <p class="label">Biennial 2026 &mdash; Hall A</p>
+          <h1>Chromatic<br /><em>Passage</em></h1>
+          <p class="lede">
+            Four stacked full-bleed color curtains sweep across the stage at staggered intervals,
+            peeling back in reverse order so every pigment flashes across the frame.
+          </p>
+          <button class="trigger" type="button" data-transition-trigger>
+            <span>Next Gallery</span><span aria-hidden="true">&rarr;</span>
+          </button>
+        </div>
+        <figure class="poster">
+          <img src="/assets/abstract-07.jpg" alt="Bold geometric circles artwork" />
+          <figcaption class="poster-cap">Series 01 &mdash; Primary Studies</figcaption>
+        </figure>
+      </section>
+
+      <section class="view view--archive" data-view="1">
+        <div class="copy">
+          <div class="swatches" aria-hidden="true">
+            <span style="background: #e6482e"></span>
+            <span style="background: #f2b705"></span>
+            <span style="background: #0f766e"></span>
+            <span style="background: #1b254b"></span>
+          </div>
+          <p class="label">Biennial 2026 &mdash; Hall B</p>
+          <h1>Spectrum<br /><em>Archive</em></h1>
+          <p class="lede">
+            Layering four overlapping panels creates a trailing chromatic ribbon during exit while
+            guaranteeing a solid, flash-free cover at the moment the route swaps.
+          </p>
+          <button class="trigger" type="button" data-transition-trigger>
+            <span aria-hidden="true">&larr;</span><span>First Gallery</span>
+          </button>
+        </div>
+        <figure class="poster">
+          <img src="/assets/abstract-06.jpg" alt="Chromatic glitch artwork" />
+          <figcaption class="poster-cap">Series 02 &mdash; Darkroom Prints</figcaption>
+        </figure>
+      </section>
+    </main>
+
+    <div class="curtain-stack" data-curtain-stack aria-hidden="true"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

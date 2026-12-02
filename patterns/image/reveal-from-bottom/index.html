@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reveal From Bottom</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f5f2eb;
+        color: #141311;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 32px 5vw 34px;
+        overflow: hidden;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 16px;
+        border-bottom: 1px solid rgba(20, 19, 17, 0.14);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6e6a61;
+      }
+      .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+      }
+      .topbar b {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #b84a27;
+      }
+      .spread {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 0.88fr 1.52fr;
+        gap: 4vw;
+        align-items: end;
+        padding-top: 24px;
+        min-height: 0;
+      }
+      .editorial {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: 100%;
+        gap: 1.5rem;
+      }
+      .editorial h1 {
+        margin: 0;
+        font: 400 clamp(2.3rem, 4.1vw, 3.9rem) / 0.98 var(--serif);
+        letter-spacing: -0.025em;
+        color: #141311;
+      }
+      .editorial h1 em {
+        font-style: italic;
+        color: #b84a27;
+      }
+      .lede {
+        margin: 1rem 0 0;
+        max-width: 34ch;
+        font: 400 0.96rem / 1.58 var(--sans);
+        color: #534f46;
+      }
+      .plates-right {
+        display: grid;
+        grid-template-columns: 1.18fr 0.82fr;
+        gap: 2.2vw;
+        align-items: end;
+        height: 100%;
+      }
+      .plate {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .plate-frame {
+        position: relative;
+        overflow: hidden;
+        background: #e6e0d4;
+        border: 1px solid rgba(20, 19, 17, 0.16);
+      }
+      .plate-primary .plate-frame {
+        height: 55vh;
+        min-height: 320px;
+      }
+      .plate-secondary .plate-frame {
+        height: 44vh;
+        min-height: 250px;
+      }
+      .plate-companion .plate-frame {
+        height: 25vh;
+        min-height: 165px;
+      }
+      .plate-mat {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 16px;
+        pointer-events: none;
+      }
+      .mat-head {
+        display: flex;
+        justify-content: space-between;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(20, 19, 17, 0.45);
+      }
+      .mat-num {
+        align-self: center;
+        font: italic 400 clamp(2rem, 3.2vw, 3rem) / 1 var(--serif);
+        color: rgba(20, 19, 17, 0.16);
+      }
+      .mat-baseline {
+        height: 1px;
+        background: rgba(184, 74, 39, 0.35);
+      }
+      .plate-mover {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        will-change: transform;
+      }
+      .plate-mover img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        will-change: transform;
+      }
+      .plate-caption {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font: 500 11px / 1.3 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #141311;
+      }
+      .plate-caption span:last-child {
+        font: 400 11px / 1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #777166;
+      }
+      .progress-line {
+        position: relative;
+        height: 2px;
+        background: rgba(20, 19, 17, 0.12);
+      }
+      .progress-fill {
+        position: absolute;
+        inset: 0;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #b84a27;
+      }
+      .track {
+        position: relative;
+        z-index: 0;
+        height: 320vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header class="topbar">
+        <span>Architectural Monograph · Series II</span>
+        <div class="topbar-right">
+          <span>Bottom-Edge Aperture</span>
+          <b data-readout>00%</b>
+        </div>
+      </header>
+
+      <main class="spread">
+        <div class="editorial">
+          <div>
+            <h1>Stillness in <em>elevation</em></h1>
+            <p class="lede">
+              Each plate rises cleanly from beneath its masked lower edge, turning a static grid
+              into a deliberate architectural sequence as the page advances.
+            </p>
+          </div>
+
+          <figure class="plate plate-companion" style="margin: 0">
+            <div class="plate-frame">
+              <div class="plate-mat" aria-hidden="true">
+                <div class="mat-head"><span>Aperture 03</span><span>Rising</span></div>
+                <span class="mat-num">03</span>
+                <div class="mat-baseline"></div>
+              </div>
+              <div class="plate-mover" data-mover>
+                <img src="/assets/abstract-08.jpg" alt="Pavilion Mosaic" data-img />
+              </div>
+            </div>
+            <figcaption class="plate-caption">
+              <span>03 — Pavilion Mosaic</span>
+              <span>Plate III</span>
+            </figcaption>
+            <div class="progress-line"><div class="progress-fill" data-bar></div></div>
+          </figure>
+        </div>
+
+        <div class="plates-right">
+          <figure class="plate plate-primary" style="margin: 0">
+            <div class="plate-frame">
+              <div class="plate-mat" aria-hidden="true">
+                <div class="mat-head"><span>Aperture 01</span><span>Lead Plate</span></div>
+                <span class="mat-num">01</span>
+                <div class="mat-baseline"></div>
+              </div>
+              <div class="plate-mover" data-mover>
+                <img src="/assets/abstract-05.jpg" alt="Dune Horizon" data-img />
+              </div>
+            </div>
+            <figcaption class="plate-caption">
+              <span>01 — Dune Horizon</span>
+              <span>Plate I</span>
+            </figcaption>
+            <div class="progress-line"><div class="progress-fill" data-bar></div></div>
+          </figure>
+
+          <figure class="plate plate-secondary" style="margin: 0">
+            <div class="plate-frame">
+              <div class="plate-mat" aria-hidden="true">
+                <div class="mat-head"><span>Aperture 02</span><span>Study</span></div>
+                <span class="mat-num">02</span>
+                <div class="mat-baseline"></div>
+              </div>
+              <div class="plate-mover" data-mover>
+                <img src="/assets/abstract-02.jpg" alt="Radial Archive" data-img />
+              </div>
+            </div>
+            <figcaption class="plate-caption">
+              <span>02 — Radial Archive</span>
+              <span>Plate II</span>
+            </figcaption>
+            <div class="progress-line"><div class="progress-fill" data-bar></div></div>
+          </figure>
+        </div>
+      </main>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

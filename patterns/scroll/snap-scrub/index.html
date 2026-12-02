@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Focus, in Five States</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html {
+        scroll-snap-type: y mandatory;
+      }
+      html,
+      body {
+        background: #111a33;
+      }
+      body {
+        color: #f2efe7;
+      }
+      .wash {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        background: #111a33;
+      }
+      .grain {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        opacity: 0.07;
+        background: url('/assets/noise.png') repeat;
+        background-size: 300px;
+        mix-blend-mode: overlay;
+      }
+      .story {
+        position: relative;
+        z-index: 2;
+      }
+      .panel {
+        height: 100vh;
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
+        position: relative;
+      }
+      .copy {
+        position: absolute;
+        max-width: 30rem;
+      }
+      .copy .num {
+        margin: 0;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.3em;
+        color: rgba(242, 239, 231, 0.55);
+      }
+      .copy h2 {
+        margin: 1rem 0 0;
+        font: 300 clamp(2.2rem, 4.2vw, 3.8rem) / 1.02 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      .copy h2 em {
+        font: italic 400 0.9em / 1.02 var(--serif);
+        letter-spacing: -0.02em;
+        color: #ffb38a;
+      }
+      .copy p {
+        margin: 1.2rem 0 0;
+        font: 400 1.02rem / 1.62 var(--sans);
+        color: rgba(242, 239, 231, 0.78);
+        max-width: 34ch;
+      }
+      .pos-a {
+        left: 6vw;
+        bottom: 13vh;
+      }
+      .pos-b {
+        right: 6vw;
+        top: 17vh;
+        text-align: right;
+      }
+      .pos-b p {
+        margin-left: auto;
+      }
+      .pos-c {
+        left: 6vw;
+        top: 17vh;
+      }
+      .hud {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+      }
+      .hud .title {
+        position: absolute;
+        top: 6vh;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.32em;
+        text-transform: uppercase;
+        color: rgba(242, 239, 231, 0.6);
+      }
+      .roll {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        height: 24vh;
+        overflow: hidden;
+      }
+      .stack {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        will-change: transform;
+      }
+      .stack span {
+        height: 24vh;
+        display: flex;
+        align-items: center;
+        font: 800 14.5vh / 1 var(--wide);
+        font-stretch: 116%;
+        letter-spacing: -0.02em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        color: #f2efe7;
+      }
+      .meter {
+        position: absolute;
+        left: 6vw;
+        bottom: 6vh;
+        width: 200px;
+      }
+      .meter .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 9px;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: rgba(242, 239, 231, 0.55);
+      }
+      .meter .label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f2efe7;
+      }
+      .meter .line {
+        position: relative;
+        height: 1px;
+        background: rgba(242, 239, 231, 0.22);
+      }
+      .meter .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #ffb38a;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wash" data-wash aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <div class="hud" aria-hidden="true">
+      <p class="title">A field guide to focus</p>
+      <div class="roll" data-roll>
+        <div class="stack" data-stack>
+          <span>Prepare</span>
+          <span>Begin</span>
+          <span>Deep</span>
+          <span>Break</span>
+          <span>Return</span>
+        </div>
+      </div>
+      <div class="meter">
+        <div class="label"><span>State</span><b data-count>01</b></div>
+        <div class="line"><div class="fill" data-fill></div></div>
+      </div>
+    </div>
+
+    <main class="story">
+      <section class="panel">
+        <div class="copy pos-a">
+          <p class="num">01 / 05</p>
+          <h2>Close the <em>loops</em></h2>
+          <p>
+            The session starts when the last tab closes. Ten minutes of nothing is part of the
+            method, not a delay before it.
+          </p>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="copy pos-b">
+          <p class="num">02 / 05</p>
+          <h2>One <em>door</em></h2>
+          <p>
+            Choose the single task that makes the rest noise. Write it where you can see it
+            from across the room.
+          </p>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="copy pos-c">
+          <p class="num">03 / 05</p>
+          <h2>The long <em>middle</em></h2>
+          <p>
+            Past the twenty-minute wall the work goes quiet. Keep going; the quiet is the
+            signal that the good part has begun.
+          </p>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="copy pos-a">
+          <p class="num">04 / 05</p>
+          <h2>Look <em>far</em> away</h2>
+          <p>
+            Stand up, find the horizon, let the eyes reset. Five minutes outside beats twenty
+            more at the desk.
+          </p>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="copy pos-b">
+          <p class="num">05 / 05</p>
+          <h2>Land <em>it</em></h2>
+          <p>
+            Come back to one line: what ships today? Write the answer down before the day
+            answers for you.
+          </p>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

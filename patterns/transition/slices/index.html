@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Atlas Journal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --fg: #f3efe6;
+        --mute: rgba(243, 239, 230, 0.68);
+        --glow: #ffc9a0;
+      }
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #0a0d18;
+        color: var(--fg);
+      }
+      ::selection {
+        background: var(--glow);
+        color: #0a0d18;
+      }
+
+      /* Pages: each picture is assembled from vertical slices ------------------------------ */
+      .view {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .view[hidden] {
+        display: none;
+      }
+      .slices {
+        position: absolute;
+        inset: 0;
+      }
+      .slices i {
+        position: absolute;
+        top: -1px;
+        bottom: -1px;
+        background-repeat: no-repeat;
+        will-change: transform;
+      }
+      .shade {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(to top, rgba(8, 11, 22, 0.8), rgba(8, 11, 22, 0) 58%),
+          linear-gradient(to bottom, rgba(8, 11, 22, 0.48), rgba(8, 11, 22, 0) 26%);
+        opacity: 0;
+      }
+      .story {
+        position: absolute;
+        left: 6vw;
+        bottom: 10vh;
+        max-width: 46rem;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 0 1.4rem;
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--mute);
+      }
+      .kicker::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--glow);
+      }
+      .display {
+        margin: 0 0 1.3rem;
+        font: 300 clamp(3rem, 7.2vw, 7.6rem)/0.92 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+        text-shadow: 0 2px 30px rgba(8, 11, 22, 0.45);
+      }
+      .display em {
+        font: italic 400 0.94em/0.92 var(--serif);
+        letter-spacing: -0.02em;
+        text-transform: none;
+        color: var(--glow);
+      }
+      .mask {
+        display: block;
+        overflow: hidden;
+        margin-bottom: -0.1em;
+        padding-bottom: 0.1em;
+      }
+      .mask > span {
+        display: block;
+      }
+      .lede {
+        max-width: 38ch;
+        margin: 0 0 1.8rem;
+        font: 400 1.1rem/1.55 var(--sans);
+        color: var(--fg);
+        text-shadow: 0 1px 16px rgba(8, 11, 22, 0.6);
+      }
+      .action {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding-bottom: 9px;
+        border-bottom: 1px solid rgba(243, 239, 230, 0.38);
+        font: 500 14px/1 var(--sans);
+        letter-spacing: 0.04em;
+        transition: border-color 0.3s ease;
+      }
+      .action:hover {
+        border-color: var(--glow);
+      }
+      .action svg {
+        width: 18px;
+        height: 10px;
+        transition: transform 0.4s cubic-bezier(0.2, 0.7, 0, 1);
+      }
+      .action:hover svg {
+        transform: translateX(5px);
+      }
+      .meta {
+        position: absolute;
+        right: 6vw;
+        bottom: 10vh;
+        margin: 0;
+        text-align: right;
+        font: 500 12px/1.7 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--mute);
+      }
+      .meta b {
+        display: block;
+        font-weight: 500;
+        color: var(--fg);
+      }
+
+      /* Masthead ---------------------------------------------------------------------------- */
+      .topbar {
+        position: fixed;
+        z-index: 3;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4.4vh 6vw;
+      }
+      .wordmark {
+        font: 600 16px/1 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: 0.16em;
+        text-decoration: none;
+        text-transform: uppercase;
+      }
+      .nav {
+        display: flex;
+        align-items: center;
+        gap: 2.4rem;
+      }
+      .nav a {
+        position: relative;
+        font: 500 13px/1 var(--sans);
+        letter-spacing: 0.04em;
+        text-decoration: none;
+        color: var(--mute);
+        transition: color 0.3s ease;
+      }
+      .nav a:hover,
+      .nav a.is-active {
+        color: var(--fg);
+      }
+      .nav a.is-active::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -8px;
+        height: 2px;
+        background: var(--glow);
+      }
+      .index {
+        padding-left: 2rem;
+        border-left: 1px solid rgba(243, 239, 230, 0.28);
+        font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+      }
+      .index b {
+        color: var(--glow);
+        font-weight: 500;
+      }
+
+      /* Content waits for its entrance */
+      [data-in],
+      [data-line] {
+        opacity: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="view" data-view="north" data-image="/assets/abstract-01.jpg" aria-label="Issue 14, the north">
+      <div class="slices" role="img" aria-label="A blue winter sky fading into pink over the coast"></div>
+      <div class="shade" aria-hidden="true"></div>
+      <div class="story">
+        <p class="kicker" data-in>Issue 14 · The north</p>
+        <h1 class="display">
+          <span class="mask"><span data-line>Chasing the</span></span>
+          <span class="mask"><span data-line><em>blue</em> hour</span></span>
+        </h1>
+        <p class="lede" data-in>
+          Three weeks above the Arctic Circle, where the sun rises at eleven and is gone again by two.
+        </p>
+        <p data-in>
+          <button class="action" type="button" data-trigger data-go="desert">
+            Next issue: the desert
+            <svg viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M0 5h16M12 1l4 4-4 4" /></svg>
+          </button>
+        </p>
+      </div>
+      <p class="meta" data-in><b>68.4° N · 14.9° E</b>Lofoten, February</p>
+    </section>
+
+    <section class="view" data-view="desert" data-image="/assets/abstract-05.jpg" aria-label="Issue 15, the desert" hidden>
+      <div class="slices" role="img" aria-label="Layered dunes in apricot, rust and plum under a pale sky"></div>
+      <div class="shade" aria-hidden="true"></div>
+      <div class="story">
+        <p class="kicker" data-in>Issue 15 · The desert</p>
+        <h1 class="display">
+          <span class="mask"><span data-line>Dunes that</span></span>
+          <span class="mask"><span data-line><em>breathe</em> at dusk</span></span>
+        </h1>
+        <p class="lede" data-in>
+          A night walk across the erg, when the sand lets go of the day's heat and the ridge lines turn to velvet.
+        </p>
+        <p data-in>
+          <button class="action" type="button" data-go="north">
+            Previous issue: the north
+            <svg viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M0 5h16M12 1l4 4-4 4" /></svg>
+          </button>
+        </p>
+      </div>
+      <p class="meta" data-in><b>23.4° N · 12.0° E</b>Libyan Desert, April</p>
+    </section>
+
+    <header class="topbar">
+      <a class="wordmark" href="#" data-go="north">Atlas Journal</a>
+      <nav class="nav" aria-label="Issues">
+        <a href="#" class="is-active" data-go="north">The north</a>
+        <a href="#" data-go="desert">The desert</a>
+        <span class="index"><b data-issue>14</b> / 15</span>
+      </nav>
+    </header>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

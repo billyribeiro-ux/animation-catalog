@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tape Glitch Transition</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #090a0d;
+        color: #f3f1ec;
+      }
+      .deck {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 7vh 6vw;
+        background: var(--bg);
+        opacity: 0;
+        visibility: hidden;
+        z-index: 1;
+      }
+      .view.is-active {
+        opacity: 1;
+        visibility: visible;
+        z-index: 2;
+      }
+      .view[data-view='0'] {
+        --bg: #0b0c10;
+        --accent-c: #ff5938;
+      }
+      .view[data-view='1'] {
+        --bg: #0e1018;
+        --accent-c: #4de2c5;
+      }
+      .copy {
+        position: relative;
+        z-index: 2;
+        max-width: 36rem;
+      }
+      .meta {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin: 0 0 1.6rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8f96a3;
+      }
+      .meta .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent-c);
+        box-shadow: 0 0 12px var(--accent-c);
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6.2vw, 6.2rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.88em / 0.94 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: var(--accent-c);
+      }
+      .lede {
+        margin: 1.6rem 0 2.4rem;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.62 var(--sans);
+        color: #b4bac6;
+      }
+      .trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.9rem 1.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.05);
+        color: #f3f1ec;
+        font: 500 13px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: border-color 0.25s ease, background 0.25s ease;
+      }
+      .trigger:hover {
+        border-color: var(--accent-c);
+        background: rgba(255, 255, 255, 0.1);
+      }
+      .frame {
+        position: relative;
+        aspect-ratio: 16 / 10;
+        border-radius: 6px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+      }
+      .frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .frame::after {
+        content: attr(data-code);
+        position: absolute;
+        left: 1rem;
+        bottom: 0.9rem;
+        padding: 0.35rem 0.6rem;
+        background: rgba(9, 10, 13, 0.72);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #e6e8ee;
+      }
+      .glitch-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 10;
+        pointer-events: none;
+      }
+      .hud {
+        position: fixed;
+        left: 6vw;
+        right: 6vw;
+        bottom: 4vh;
+        z-index: 12;
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7c8390;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="deck">
+      <section class="view is-active" data-view="0">
+        <div class="copy">
+          <p class="meta"><span class="dot"></span><span>Reel 04 · SP Mode</span></p>
+          <h1>Magnetic <em>Signal</em></h1>
+          <p class="lede">
+            Analog tape loses sync between tracks before locking onto the next recording. Horizontal
+            tearing, chroma bleed and head-switching noise bridge the cut.
+          </p>
+          <button class="trigger" type="button" data-trigger>Switch Reel →</button>
+        </div>
+        <figure class="frame" data-code="CH-04 // 00:18:42">
+          <img src="/assets/abstract-06.jpg" alt="Glitched abstract tape bands" />
+        </figure>
+      </section>
+
+      <section class="view" data-view="1">
+        <div class="copy">
+          <p class="meta"><span class="dot"></span><span>Reel 05 · LP Mode</span></p>
+          <h1>Chroma <em>Drift</em></h1>
+          <p class="lede">
+            Once the capstan settles, the incoming channel snaps into phase and the scanline
+            interference clears back into a clean broadcast frame.
+          </p>
+          <button class="trigger" type="button" data-trigger>Return to Reel 04 →</button>
+        </div>
+        <figure class="frame" data-code="CH-05 // 01:04:19">
+          <img src="/assets/abstract-01.jpg" alt="Iridescent mesh gradient" />
+        </figure>
+      </section>
+
+      <canvas class="glitch-canvas" data-canvas aria-hidden="true"></canvas>
+
+      <div class="hud" aria-hidden="true">
+        <span>VHS // TRACKING AUTO</span>
+        <span data-status>PLAY · REEL 04</span>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

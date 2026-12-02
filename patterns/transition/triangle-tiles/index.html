@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Triangle Tiles Transition</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f3efe7;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 4.5vh 5.5vw 5vh;
+        pointer-events: none;
+        visibility: hidden;
+        z-index: 1;
+      }
+      .view.is-active {
+        pointer-events: auto;
+        visibility: visible;
+        z-index: 2;
+      }
+      .view.is-entering {
+        visibility: visible;
+        z-index: 3;
+      }
+      .view--light {
+        background: #f3efe7;
+        color: #141413;
+      }
+      .view--dark {
+        background: #121316;
+        color: #f3efe7;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 2.2vh;
+        border-bottom: 1px solid currentColor;
+        border-color: rgba(20, 20, 19, 0.14);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .view--dark .topbar {
+        border-color: rgba(243, 239, 231, 0.14);
+      }
+      .topbar span:last-child {
+        opacity: 0.62;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 5vw;
+        align-items: center;
+        min-height: 0;
+        padding: 4vh 0;
+      }
+      .view--dark .hero {
+        grid-template-columns: 0.95fr 1.05fr;
+      }
+      .eyebrow {
+        margin: 0 0 1.4rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #d9481c;
+      }
+      .view--dark .eyebrow {
+        color: #e8a838;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 6.2vw, 6.2rem) / 0.93 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.88em / 0.95 var(--serif);
+        letter-spacing: -0.02em;
+        color: #d9481c;
+      }
+      .view--dark h1 em {
+        color: #e8a838;
+      }
+      .lede {
+        margin: 1.6rem 0 2.4rem;
+        max-width: 38ch;
+        font: 400 1.05rem / 1.65 var(--sans);
+        color: #46433c;
+      }
+      .view--dark .lede {
+        color: #a6a8ae;
+      }
+      .cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem 1.75rem;
+        border-radius: 2px;
+        background: #141413;
+        color: #f3efe7;
+        font: 500 13px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        transition: transform 0.25s ease, background 0.25s ease;
+      }
+      .cta:hover {
+        transform: translateY(-2px);
+        background: #d9481c;
+      }
+      .view--dark .cta {
+        background: #e8a838;
+        color: #121316;
+      }
+      .view--dark .cta:hover {
+        background: #f3efe7;
+      }
+      .plate {
+        position: relative;
+        height: min(60vh, 470px);
+        overflow: hidden;
+        border-radius: 3px;
+        background: #1c1d20;
+      }
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .plate-tag {
+        position: absolute;
+        left: 1.2rem;
+        bottom: 1.2rem;
+        padding: 0.45rem 0.75rem;
+        background: rgba(18, 19, 22, 0.78);
+        color: #f3efe7;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        font: 400 12px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        opacity: 0.58;
+      }
+      .tiles-overlay {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 20;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="view view--light is-active" data-view="0">
+        <header class="topbar">
+          <span>Kronos Architecture Archive</span>
+          <span>Gallery 01 / 02</span>
+        </header>
+        <div class="hero">
+          <div class="copy">
+            <p class="eyebrow">Exhibition · Autumn 2026</p>
+            <h1>Faceted <em>Stone</em> &amp; Light</h1>
+            <p class="lede">
+              Triangulated limestone facades cut sunlight into sharp planes across the courtyard,
+              turning static masonry into an instrument of shadow and angle.
+            </p>
+            <button class="cta" type="button" data-trigger>
+              <span>Next Exhibition</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          <figure class="plate" style="margin: 0">
+            <img src="/assets/abstract-08.jpg" alt="Geometric mosaic facade study" />
+            <figcaption class="plate-tag">Plate 01 · Tessellated Relief</figcaption>
+          </figure>
+        </div>
+        <footer class="foot">
+          <span>Zurich Kunsthalle · Wing North</span>
+          <span>47.3769° N, 8.5417° E</span>
+        </footer>
+      </section>
+
+      <section class="view view--dark" data-view="1">
+        <header class="topbar">
+          <span>Kronos Architecture Archive</span>
+          <span>Gallery 02 / 02</span>
+        </header>
+        <div class="hero">
+          <figure class="plate" style="margin: 0">
+            <img src="/assets/abstract-02.jpg" alt="Curved architectural arc study" />
+            <figcaption class="plate-tag">Plate 02 · Acoustic Vaults</figcaption>
+          </figure>
+          <div class="copy">
+            <p class="eyebrow">Exhibition · Winter 2026</p>
+            <h1>Nocturne in <em>Brass</em> Arcs</h1>
+            <p class="lede">
+              Cast bronze ribs span thirty meters without columns, guiding sound toward the center
+              of the hall where warm reflections hold every chord.
+            </p>
+            <button class="cta" type="button" data-trigger-back>
+              <span aria-hidden="true">←</span>
+              <span>Return to Stone</span>
+            </button>
+          </div>
+        </div>
+        <footer class="foot">
+          <span>Zurich Kunsthalle · Wing South</span>
+          <span>Curated by M. Lindholm</span>
+        </footer>
+      </section>
+    </main>
+
+    <svg class="tiles-overlay" data-tiles aria-hidden="true"></svg>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

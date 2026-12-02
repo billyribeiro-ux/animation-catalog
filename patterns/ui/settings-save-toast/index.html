@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Settings Save Toast</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0c0f16;
+        color: #eef2f8;
+        min-height: 100vh;
+      }
+      .layout {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 2.2rem 2rem 3rem;
+        display: grid;
+        grid-template-columns: 220px 1fr;
+        gap: 2.2rem;
+      }
+      .side-title {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #64748b;
+        margin: 0 0 1rem 0.75rem;
+      }
+      .side-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+      }
+      .side-item {
+        padding: 0.62rem 0.85rem;
+        border-radius: 9px;
+        font: 500 13.5px / 1.2 var(--sans);
+        color: #94a3b8;
+      }
+      .side-item.active {
+        background: #171c29;
+        color: #f8fafc;
+        box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.14);
+      }
+      .panel {
+        position: relative;
+        background: #131722;
+        border: 1px solid #23293b;
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      .sync-line {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 3px;
+        background: linear-gradient(90deg, #6366f1, #34d399);
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.5rem 1.8rem 1.25rem;
+        border-bottom: 1px solid #202636;
+      }
+      .panel-head h1 {
+        margin: 0;
+        font: 600 1.35rem / 1.1 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .panel-head p {
+        margin: 0.35rem 0 0;
+        font: 400 13px / 1.4 var(--sans);
+        color: #8b95ab;
+      }
+      .dirty-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.38rem 0.75rem;
+        border-radius: 999px;
+        background: rgba(245, 158, 11, 0.14);
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        color: #fbbf24;
+        font: 600 12px / 1 var(--sans);
+      }
+      .dirty-pill.saved {
+        background: rgba(16, 185, 129, 0.14);
+        border-color: rgba(16, 185, 129, 0.36);
+        color: #34d399;
+      }
+      .form-body {
+        padding: 1.5rem 1.8rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.35rem;
+      }
+      .field-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.2rem;
+      }
+      .field label {
+        display: flex;
+        justify-content: space-between;
+        font: 500 12.5px / 1 var(--sans);
+        color: #cbd5e1;
+        margin-bottom: 0.5rem;
+      }
+      .mod-tag {
+        color: #fbbf24;
+        font-size: 11px;
+        font-weight: 600;
+        transition: opacity 0.3s ease;
+      }
+      .field input,
+      .field select {
+        width: 100%;
+        height: 40px;
+        padding: 0 0.85rem;
+        border-radius: 9px;
+        border: 1px solid #293146;
+        background: #0d1018;
+        color: #f1f5f9;
+        font: 400 13.5px / 1 var(--sans);
+      }
+      .field.modified input {
+        border-color: rgba(245, 158, 11, 0.5);
+      }
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.95rem 1.1rem;
+        border-radius: 11px;
+        background: #0f131d;
+        border: 1px solid #202636;
+      }
+      .toggle-row strong {
+        display: block;
+        font: 500 13.5px / 1.2 var(--sans);
+      }
+      .toggle-row span {
+        font: 400 12.5px / 1.4 var(--sans);
+        color: #8b95ab;
+      }
+      .switch {
+        width: 44px;
+        height: 24px;
+        border-radius: 999px;
+        background: #6366f1;
+        position: relative;
+        flex: none;
+      }
+      .switch::after {
+        content: '';
+        position: absolute;
+        top: 3px;
+        right: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #ffffff;
+      }
+      .action-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.15rem 1.8rem;
+        background: #0f131d;
+        border-top: 1px solid #202636;
+      }
+      .action-note {
+        font: 400 13px / 1 var(--sans);
+        color: #8b95ab;
+      }
+      .action-btns {
+        display: flex;
+        gap: 0.7rem;
+      }
+      .btn-ghost {
+        height: 40px;
+        padding: 0 1.05rem;
+        border-radius: 9px;
+        border: 1px solid #2b3348;
+        background: transparent;
+        color: #cbd5e1;
+        font: 500 13.5px / 1 var(--sans);
+        cursor: pointer;
+      }
+      .btn-save {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.55rem;
+        min-width: 152px;
+        height: 40px;
+        padding: 0 1.25rem;
+        border-radius: 9px;
+        border: none;
+        background: #6366f1;
+        color: #ffffff;
+        font: 600 13.5px / 1 var(--sans);
+        cursor: pointer;
+      }
+      .spinner {
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-top-color: #ffffff;
+        display: none;
+      }
+      /* Floating Save Toast */
+      .toast {
+        position: fixed;
+        right: 2rem;
+        bottom: 2rem;
+        z-index: 40;
+        width: 392px;
+        background: #141b26;
+        border: 1px solid rgba(52, 211, 153, 0.38);
+        border-radius: 14px;
+        box-shadow: 0 24px 56px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.04);
+        overflow: hidden;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .toast-inner {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.9rem;
+        padding: 1.05rem 1.15rem 1.1rem;
+      }
+      .toast-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: rgba(16, 185, 129, 0.16);
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .toast-icon svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: #34d399;
+        stroke-width: 2.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .toast-copy {
+        flex: 1;
+      }
+      .toast-copy strong {
+        display: block;
+        font: 600 14px / 1.25 var(--sans);
+        color: #f8fafc;
+      }
+      .toast-copy span {
+        display: block;
+        margin-top: 0.28rem;
+        font: 400 12.5px / 1.4 var(--sans);
+        color: #94a3b8;
+      }
+      .toast-undo {
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 7px;
+        color: #e2e8f0;
+        font: 600 12px / 1 var(--sans);
+        padding: 0.45rem 0.68rem;
+        cursor: pointer;
+        align-self: center;
+      }
+      .toast-timer {
+        height: 3px;
+        background: rgba(52, 211, 153, 0.16);
+      }
+      .toast-timer-fill {
+        height: 100%;
+        width: 100%;
+        background: #34d399;
+        transform-origin: 0 50%;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <aside>
+        <div class="side-title">Kestrel Console</div>
+        <nav class="side-nav">
+          <div class="side-item active">Workspace General</div>
+          <div class="side-item">Members &amp; Roles</div>
+          <div class="side-item">Deployment Regions</div>
+          <div class="side-item">Webhooks &amp; Events</div>
+          <div class="side-item">Audit Log</div>
+        </nav>
+      </aside>
+
+      <section class="panel">
+        <div class="sync-line" data-sync aria-hidden="true"></div>
+        <header class="panel-head">
+          <div>
+            <h1>Workspace Settings</h1>
+            <p>Configure default edge routing, custom domains, and deploy notifications.</p>
+          </div>
+          <span class="dirty-pill" data-pill>2 unsaved changes</span>
+        </header>
+
+        <div class="form-body">
+          <div class="field-grid">
+            <div class="field modified" data-mod>
+              <label>Workspace Name <span class="mod-tag" data-mod-tag>Modified</span></label>
+              <input type="text" value="Kestrel Production" />
+            </div>
+            <div class="field modified" data-mod>
+              <label>Primary Custom Domain <span class="mod-tag" data-mod-tag>Modified</span></label>
+              <input type="text" value="edge.kestrel.systems" />
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label>Default Edge Cluster</label>
+              <select>
+                <option selected>Frankfurt (eu-central-1)</option>
+                <option>Virginia (us-east-1)</option>
+                <option>Tokyo (ap-northeast-1)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Failover Threshold</label>
+              <select>
+                <option selected>250 ms · Automatic reroute</option>
+                <option>500 ms · Standard</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Zero-downtime configuration rollout</strong>
+              <span>Validate schema across all 4 edge clusters before promoting changes live.</span>
+            </div>
+            <div class="switch" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <footer class="action-bar">
+          <span class="action-note" data-note>Last synced 14 minutes ago by Marcus H.</span>
+          <div class="action-btns">
+            <button class="btn-ghost" type="button" data-reset>Discard</button>
+            <button class="btn-save" type="button" data-save>
+              <span class="spinner" data-spinner aria-hidden="true"></span>
+              <span data-save-label>Save changes</span>
+            </button>
+          </div>
+        </footer>
+      </section>
+    </div>
+
+    <div class="toast" data-toast role="status" aria-live="polite">
+      <div class="toast-inner">
+        <div class="toast-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M5 13l4.5 4.5L19 7.5" data-check></path>
+          </svg>
+        </div>
+        <div class="toast-copy">
+          <strong>Workspace settings saved</strong>
+          <span>Propagated to 4 edge clusters · Revision #419</span>
+        </div>
+        <button class="toast-undo" type="button" data-undo>Undo</button>
+      </div>
+      <div class="toast-timer" aria-hidden="true">
+        <div class="toast-timer-fill" data-timer></div>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

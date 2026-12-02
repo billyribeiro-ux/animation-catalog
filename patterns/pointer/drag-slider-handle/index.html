@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Drag Slider Handle</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101216;
+        color: #f2efe8;
+        overflow: hidden;
+      }
+      .shell {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 4vw;
+        align-items: center;
+        padding: 5vh 6vw;
+      }
+      .visual {
+        position: relative;
+        aspect-ratio: 16 / 11;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: #171a21;
+      }
+      .visual img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        will-change: transform, filter;
+      }
+      .visual-badge {
+        position: absolute;
+        left: 1.2rem;
+        bottom: 1.2rem;
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.65rem 1rem;
+        border-radius: 999px;
+        background: rgba(16, 18, 22, 0.8);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+      }
+      .visual-badge .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #eaa546;
+        box-shadow: 0 0 12px rgba(234, 165, 70, 0.8);
+      }
+      .panel {
+        display: flex;
+        flex-direction: column;
+        gap: 2.2rem;
+      }
+      .eyebrow {
+        margin: 0 0 0.7rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8c929f;
+      }
+      .panel h1 {
+        margin: 0;
+        font: 400 clamp(2.2rem, 4vw, 3.6rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      .panel .desc {
+        margin: 0.9rem 0 0;
+        max-width: 38ch;
+        font: 400 0.98rem / 1.56 var(--sans);
+        color: #9ba2b0;
+      }
+      .instrument {
+        padding: 1.8rem 1.8rem 2rem;
+        border-radius: 16px;
+        background: #171a20;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      }
+      .readout-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 1.8rem;
+      }
+      .readout-label {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8d94a2;
+      }
+      .readout-value {
+        font: 500 2.5rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: -0.04em;
+        color: #f2efe8;
+      }
+      .readout-value span {
+        font-size: 1rem;
+        color: #eaa546;
+        margin-left: 0.35rem;
+      }
+      .track-wrap {
+        position: relative;
+        height: 74px;
+        display: flex;
+        align-items: center;
+        user-select: none;
+      }
+      .track {
+        position: relative;
+        width: 100%;
+        height: 10px;
+        border-radius: 999px;
+        background: #252a33;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55);
+      }
+      .track-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #c66828, #f0b557);
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .handle {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        width: 58px;
+        height: 44px;
+        margin-top: -22px;
+        margin-left: -29px;
+        border-radius: 12px;
+        background: linear-gradient(180deg, #323742, #1d2028);
+        border: 1.5px solid rgba(240, 181, 87, 0.85);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), 0 0 0 4px rgba(240, 181, 87, 0.12);
+        cursor: grab;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+      }
+      .handle:active {
+        cursor: grabbing;
+      }
+      .handle i {
+        display: block;
+        width: 2px;
+        height: 16px;
+        border-radius: 2px;
+        background: #f0b557;
+      }
+      .ticks {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 0.8rem;
+      }
+      .tick {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.45rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6d7482;
+        transition: color 0.25s ease;
+      }
+      .tick::before {
+        content: '';
+        width: 1px;
+        height: 9px;
+        background: currentColor;
+      }
+      .tick.is-active {
+        color: #f0b557;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <figure class="visual">
+        <img src="/assets/abstract-05.jpg" alt="Studio exposure plate" data-plate />
+        <figcaption class="visual-badge">
+          <span class="dot"></span>
+          <span data-plate-caption>DETENT 2 / 7 · EXPOSURE -2.0 EV</span>
+        </figcaption>
+      </figure>
+
+      <section class="panel">
+        <div>
+          <p class="eyebrow">KinoGrade — Tactile Exposure Control</p>
+          <h1>Calibrated inertia detents</h1>
+          <p class="desc">
+            Drag and throw the machined handle along the rail. Momentum carries it across stops
+            before magnetic inertia locks cleanly onto the nearest exposure detent.
+          </p>
+        </div>
+
+        <div class="instrument" data-slider-stage>
+          <div class="readout-row">
+            <span class="readout-label">EXPOSURE BIAS</span>
+            <div class="readout-value"><b data-ev>-2.0</b><span>EV</span></div>
+          </div>
+
+          <div class="track-wrap" data-track-wrap>
+            <div class="track" data-track>
+              <div class="track-fill" data-fill></div>
+            </div>
+            <div class="handle" data-handle aria-label="Exposure slider handle">
+              <i></i><i></i><i></i>
+            </div>
+          </div>
+
+          <div class="ticks" data-ticks></div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

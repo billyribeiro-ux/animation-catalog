@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wireframe to Solid</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0c0906;
+      }
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        background: radial-gradient(90% 70% at 50% 56%, #1e140b 0%, #0c0906 62%);
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .grain {
+        position: fixed;
+        inset: -20%;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.11;
+        background: url('/assets/noise.png') repeat;
+        background-size: 320px;
+        mix-blend-mode: overlay;
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(12, 9, 6, 0.65), transparent 26%, transparent 72%, rgba(12, 9, 6, 0.7)),
+          radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(12, 9, 6, 0.6));
+      }
+      .head {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        top: 9vh;
+        max-width: 31rem;
+      }
+      .kicker {
+        margin: 0 0 1.2rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #8a6a45;
+      }
+      .head h1 {
+        margin: 0;
+        font: 300 clamp(2.4rem, 5vw, 5rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+        color: #f0e6d8;
+      }
+      .head h1 em {
+        font: italic 400 0.88em / 1 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #d98a3f;
+      }
+      .head .lede {
+        margin: 1.1rem 0 0;
+        max-width: 34ch;
+        font: 400 0.98rem / 1.55 var(--sans);
+        color: #a89a86;
+      }
+      .phases {
+        position: fixed;
+        z-index: 3;
+        right: 6vw;
+        bottom: 14vh;
+        width: 18rem;
+        height: 7rem;
+      }
+      .phase {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        text-align: right;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .phase .idx {
+        display: block;
+        margin-bottom: 0.5rem;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.3em;
+        color: #8a6a45;
+      }
+      .phase h3 {
+        margin: 0;
+        font: italic 400 clamp(1.5rem, 2.6vw, 2.4rem) / 1 var(--serif);
+        color: #e8cdb0;
+      }
+      .readout {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        bottom: 8vh;
+        width: 220px;
+      }
+      .readout .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 9px;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8a6a45;
+      }
+      .readout .label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f0e6d8;
+      }
+      .readout .bar {
+        position: relative;
+        height: 2px;
+        background: rgba(240, 230, 216, 0.14);
+      }
+      .readout .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+        background: #d98a3f;
+      }
+      .values {
+        margin-top: 10px;
+        display: flex;
+        gap: 1.2rem;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        color: #8a6a45;
+      }
+      .values b {
+        color: #f0e6d8;
+        font-weight: 500;
+      }
+      .scroll-track {
+        position: relative;
+        z-index: 4;
+        height: 520vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="backdrop" aria-hidden="true"></div>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header class="head">
+      <p class="kicker">Atelier Structura — study 12</p>
+      <h1>First the lattice,<br /><em>then the stone</em></h1>
+      <p class="lede">
+        The same crystal geometry rendered twice: an amber wireframe that hands its surface over
+        to a flat-shaded solid as the page scrolls. Structure becomes material.
+      </p>
+    </header>
+
+    <div class="phases" aria-hidden="true">
+      <div class="phase" data-phase>
+        <span class="idx">I</span>
+        <h3>the lattice</h3>
+      </div>
+      <div class="phase" data-phase>
+        <span class="idx">II</span>
+        <h3>the weave</h3>
+      </div>
+      <div class="phase" data-phase>
+        <span class="idx">III</span>
+        <h3>the stone</h3>
+      </div>
+    </div>
+
+    <div class="readout" aria-hidden="true">
+      <div class="label"><span>Solid</span><b data-readout>000</b></div>
+      <div class="bar"><div class="fill" data-fill></div></div>
+      <div class="values">
+        <span>WIRE <b data-wire>100%</b></span>
+        <span>SURFACE <b data-solid>0%</b></span>
+      </div>
+    </div>
+
+    <div class="scroll-track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

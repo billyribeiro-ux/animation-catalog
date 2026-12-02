@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scroll-linked Marquee</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --ink: #141417;
+        --cream: #f3efe4;
+        --blue: #2b3cff;
+        --muted: rgba(243, 239, 228, 0.62);
+      }
+      html,
+      body {
+        background: var(--ink);
+        overflow-x: clip;
+      }
+      body {
+        color: var(--cream);
+      }
+
+      .site-head {
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 72px;
+        padding: 0 5vw;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .site-head .mark {
+        font: 700 15px / 1 var(--wide);
+        font-stretch: 120%;
+        letter-spacing: 0.2em;
+      }
+      .site-head nav {
+        display: flex;
+        gap: 28px;
+        color: var(--muted);
+      }
+      .site-head nav b {
+        color: var(--cream);
+        font-weight: 500;
+      }
+      .site-head b {
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* --- Hero ------------------------------------------------------------------------------- */
+      .hero {
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .hero-copy {
+        flex: 1;
+        display: grid;
+        align-content: center;
+        justify-items: start;
+        padding: 12vh 5vw 4vh;
+      }
+      .kicker {
+        margin: 0 0 2.4vh;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .hero h1 {
+        margin: 0;
+        max-width: 12ch;
+        font: 300 clamp(3rem, 7.6vw, 7.6rem) / 0.94 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.04em;
+      }
+      .hero h1 em {
+        font: italic 400 0.95em / 0.94 var(--serif);
+        letter-spacing: -0.02em;
+        color: #9fb0ff;
+      }
+      .lede {
+        max-width: 46ch;
+        margin: 3.6vh 0 0;
+        font: 400 1.1rem / 1.55 var(--sans);
+        color: var(--muted);
+      }
+      .lede b {
+        color: var(--cream);
+        font-weight: 500;
+      }
+
+      /* --- The strips --------------------------------------------------------------------------- */
+      .band {
+        --size: 17vh;
+        overflow: clip;
+        padding: 1.6vh 0;
+      }
+      .band--small {
+        --size: 13vh;
+      }
+      .train {
+        display: flex;
+        width: max-content;
+        will-change: transform;
+      }
+      .group {
+        flex: none;
+        white-space: nowrap;
+        font: 800 var(--size) / 1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      .band--blue {
+        background: var(--blue);
+        color: var(--cream);
+      }
+      .band--paper {
+        background: var(--cream);
+        color: var(--blue);
+      }
+      .band--ink {
+        background: var(--ink);
+        color: var(--cream);
+      }
+      .is-outline .group {
+        color: transparent;
+        -webkit-text-stroke: 2px var(--cream);
+      }
+      .is-blue {
+        background: transparent;
+        color: var(--blue);
+      }
+
+      .strips {
+        position: relative;
+        height: 100vh;
+        display: grid;
+        align-content: center;
+        background: var(--ink);
+      }
+      .meta {
+        position: absolute;
+        left: 5vw;
+        right: 5vw;
+        bottom: 3.5vh;
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .meta b {
+        color: var(--cream);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* --- Closing ---------------------------------------------------------------------------- */
+      .closing {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: var(--cream);
+        color: var(--ink);
+      }
+      .closing-grid {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        gap: 5vw;
+        align-items: center;
+        padding: 6vh 5vw;
+      }
+      .closing h2 {
+        margin: 0;
+        font: 300 clamp(2.4rem, 5vw, 4.8rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      .closing h2 em {
+        font: italic 400 0.95em / 1 var(--serif);
+        letter-spacing: -0.02em;
+        color: var(--blue);
+      }
+      .closing .notes {
+        display: grid;
+        gap: 22px;
+      }
+      .closing .notes div {
+        padding-top: 14px;
+        border-top: 1px solid rgba(20, 20, 23, 0.16);
+      }
+      .closing .notes h3 {
+        margin: 0 0 6px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--blue);
+      }
+      .closing .notes p {
+        margin: 0;
+        font: 400 0.98rem / 1.6 var(--sans);
+        color: #44454b;
+      }
+      .closing footer {
+        display: flex;
+        justify-content: space-between;
+        padding: 0 5vw 3.5vh;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #44454b;
+      }
+
+      @media (max-width: 860px) {
+        .site-head nav {
+          display: none;
+        }
+        .closing-grid {
+          grid-template-columns: 1fr;
+          gap: 28px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-head">
+      <span class="mark">Offset</span>
+      <nav><span>Work</span><span>Type</span><b>Index</b></nav>
+      <span>Scroll <b data-readout>0000</b> px</span>
+    </header>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="kicker">Studio Offset · Type in motion</p>
+        <h1>It moves when <em>you</em> move.</h1>
+        <p class="lede">These strips have <b>no clock</b>. Each one's position is worked out from the scroll offset alone, so it stops the instant you do and runs backwards when you scroll up.</p>
+      </div>
+      <div class="band band--paper band--small" data-strip data-speed="0.45" aria-hidden="true">
+        <div class="train"><span class="group">Scroll-linked type — no timer —&nbsp;</span></div>
+      </div>
+    </section>
+
+    <section class="strips" aria-label="Scroll-linked type strips">
+      <div class="band band--blue" data-strip data-speed="0.6" aria-hidden="true">
+        <div class="train"><span class="group">Linked to scroll — not to time —&nbsp;</span></div>
+      </div>
+      <div class="band band--paper" data-strip data-speed="-0.35" aria-hidden="true">
+        <div class="train"><span class="group">Every pixel counts&nbsp;·&nbsp;</span></div>
+      </div>
+      <div class="band band--ink is-outline" data-strip data-speed="0.8" aria-hidden="true">
+        <div class="train"><span class="group">Stop scrolling and it stops —&nbsp;</span></div>
+      </div>
+      <div class="meta">
+        <span>Scroll offset <b data-readout>0000</b> px</span>
+        <span>No clock · No loop · x = f(scroll)</span>
+      </div>
+    </section>
+
+    <section class="closing">
+      <div class="band band--small is-blue" data-strip data-speed="0.5" aria-hidden="true">
+        <div class="train"><span class="group">Where it earns its keep&nbsp;·&nbsp;</span></div>
+      </div>
+      <div class="closing-grid">
+        <h2>Built for the <em>scroll bar</em>, not the second hand.</h2>
+        <div class="notes">
+          <div>
+            <h3>Readable at rest</h3>
+            <p>Time-based marquees drift away from the reader. A scroll-linked strip holds still until it is asked to move.</p>
+          </div>
+          <div>
+            <h3>Reversible</h3>
+            <p>Scrolling up plays the strip back exactly, so nothing is ever missed by scrolling the wrong way.</p>
+          </div>
+          <div>
+            <h3>Honest about cost</h3>
+            <p>Nothing animates while the page is idle, which keeps the main thread free and the battery where it belongs.</p>
+          </div>
+        </div>
+      </div>
+      <footer><span>Studio Offset — Bergen</span><span>Index, 2026</span></footer>
+    </section>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

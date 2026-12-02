@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crossfade Scenes</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0d0a08;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(10, 8, 6, 0.55), transparent 30%, transparent 68%, rgba(10, 8, 6, 0.65)),
+          radial-gradient(120% 90% at 50% 50%, transparent 58%, rgba(10, 8, 6, 0.55));
+      }
+      .grain {
+        position: fixed;
+        inset: -50%;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.14;
+        background: url('/assets/noise.png') repeat;
+        background-size: 340px;
+        mix-blend-mode: overlay;
+        animation: grain 0.9s steps(4) infinite;
+      }
+      @keyframes grain {
+        to {
+          transform: translate(5%, -4%);
+        }
+      }
+      header {
+        position: fixed;
+        z-index: 3;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding: 30px 4vw 0;
+        pointer-events: none;
+      }
+      .brand {
+        font: 700 15px / 1 var(--wide);
+        letter-spacing: 0.34em;
+        color: #f2ede4;
+      }
+      nav {
+        display: flex;
+        gap: 2.4rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8f8a80;
+      }
+      .caption {
+        position: fixed;
+        z-index: 3;
+        max-width: 30rem;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .caption .kicker {
+        margin: 0 0 1rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+      }
+      .caption h2 {
+        margin: 0;
+        font: 300 clamp(2.5rem, 5.4vw, 5.4rem) / 0.95 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+        color: #f4efe6;
+      }
+      .caption h2 em {
+        font: italic 400 0.8em / 0.95 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+      }
+      .caption p {
+        margin: 1.1rem 0 0;
+        font: 400 0.98rem / 1.6 var(--sans);
+        color: #b5afa4;
+        max-width: 26rem;
+        text-shadow: 0 1px 18px rgba(10, 8, 6, 0.7);
+      }
+      .caption.one {
+        left: 6vw;
+        top: 28vh;
+      }
+      .caption.one .kicker {
+        color: #c7a27a;
+      }
+      .caption.one em {
+        color: #ffb38a;
+      }
+      .caption.two {
+        right: 6vw;
+        top: 26vh;
+        text-align: right;
+      }
+      .caption.two .kicker {
+        color: #7fc4bc;
+      }
+      .caption.two em {
+        color: #8fd8d0;
+      }
+      .caption.two p {
+        margin-left: auto;
+      }
+      .caption.three {
+        left: 6vw;
+        top: 32vh;
+      }
+      .caption.three .kicker {
+        color: #a7a294;
+      }
+      .caption.three em {
+        color: #d9d4c8;
+      }
+      .rail {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        bottom: 6vh;
+        width: 230px;
+        pointer-events: none;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8f8a80;
+      }
+      .rail .label b {
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f2ede4;
+      }
+      .rail .trackbar {
+        position: relative;
+        height: 2px;
+        background: rgba(242, 237, 228, 0.16);
+      }
+      .rail .fill {
+        position: absolute;
+        inset: 0;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #ffb38a;
+      }
+      .track {
+        position: relative;
+        z-index: 4;
+        height: 600vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <header>
+      <span class="brand">MERIDIAN</span>
+      <nav>
+        <span>Halls</span>
+        <span>Visit</span>
+        <span>Membership</span>
+      </nav>
+    </header>
+
+    <section class="caption one" data-caption>
+      <p class="kicker">Hall 01 · Ember</p>
+      <h2>Wrought in <em>ember</em></h2>
+      <p>A single forged knot turns slowly under a low amber sun. The hall keeps the heat of its casting.</p>
+    </section>
+    <section class="caption two" data-caption>
+      <p class="kicker">Hall 02 · Tide</p>
+      <h2>Suspended in <em>tide</em></h2>
+      <p>A chrome sphere holds the room's reflection. Pillars rise around it like pilings at slack water.</p>
+    </section>
+    <section class="caption three" data-caption>
+      <p class="kicker">Hall 03 · Bone</p>
+      <h2>The <em>bone</em> archive</h2>
+      <p>Twelve studies orbit a single monolith. The light in this room never fully arrives.</p>
+    </section>
+
+    <div class="rail" aria-hidden="true">
+      <div class="label"><span data-chapter>01 · Ember hall</span><b data-readout>000</b></div>
+      <div class="trackbar"><div class="fill" data-fill></div></div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

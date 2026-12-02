@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Long-Press Menu</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f5f3ee;
+        color: #171614;
+      }
+      .board {
+        position: relative;
+        min-height: 100vh;
+        padding: 5.5vh 5.5vw;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        user-select: none;
+        overflow: hidden;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+      }
+      .kicker {
+        margin: 0 0 0.65rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7c776e;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2rem, 3.8vw, 3.4rem) / 1 var(--wide);
+        letter-spacing: -0.035em;
+      }
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.62rem 1rem;
+        border-radius: 999px;
+        border: 1px solid rgba(23, 22, 20, 0.14);
+        background: #ffffff;
+        font: 500 12px / 1 var(--sans);
+        color: #3d3b36;
+      }
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #2f54eb;
+      }
+      .grid {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 2rem;
+        margin: 3.5vh 0;
+      }
+      .asset-card {
+        position: relative;
+        border-radius: 20px;
+        background: #ffffff;
+        border: 1px solid rgba(23, 22, 20, 0.09);
+        box-shadow: 0 12px 32px rgba(23, 22, 20, 0.06);
+        overflow: hidden;
+        cursor: pointer;
+        touch-action: none;
+        transition: opacity 0.3s ease;
+      }
+      .asset-card.is-dimmed {
+        opacity: 0.42;
+      }
+      .asset-card.is-active {
+        z-index: 10;
+        border-color: rgba(47, 84, 235, 0.55);
+        box-shadow: 0 28px 64px rgba(15, 18, 28, 0.28);
+      }
+      .thumb {
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+        background: #1a1b1f;
+      }
+      .thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        pointer-events: none;
+      }
+      .card-body {
+        padding: 1.15rem 1.3rem 1.3rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .card-title {
+        margin: 0;
+        font: 600 1rem / 1.25 var(--sans);
+      }
+      .card-sub {
+        margin: 0.25rem 0 0;
+        font: 400 0.85rem / 1.4 var(--sans);
+        color: #6e6a62;
+      }
+      .card-hint {
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #2f54eb;
+        padding: 0.38rem 0.65rem;
+        border-radius: 999px;
+        background: rgba(47, 84, 235, 0.09);
+      }
+      .scrim {
+        position: fixed;
+        inset: 0;
+        background: rgba(20, 21, 26, 0.26);
+        backdrop-filter: blur(2px);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 4;
+      }
+      .hold-ring {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 68px;
+        height: 68px;
+        margin: -34px 0 0 -34px;
+        pointer-events: none;
+        z-index: 20;
+        opacity: 0;
+      }
+      .context-menu {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 244px;
+        padding: 0.55rem;
+        border-radius: 18px;
+        background: rgba(20, 22, 29, 0.94);
+        color: #f5f4f0;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 28px 64px rgba(12, 14, 20, 0.36);
+        z-index: 30;
+        opacity: 0;
+        pointer-events: none;
+        transform-origin: 50% 0%;
+      }
+      .context-menu.is-open {
+        pointer-events: auto;
+      }
+      .menu-header {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.45rem 0.7rem 0.6rem;
+        margin-bottom: 0.3rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #939bb0;
+      }
+      .menu-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        padding: 0.7rem 0.75rem;
+        border: 0;
+        border-radius: 11px;
+        background: transparent;
+        color: #eef0f6;
+        font: 500 13.5px / 1 var(--sans);
+        cursor: pointer;
+        text-align: left;
+        transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+      }
+      .menu-item kbd {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8b93a8;
+      }
+      .menu-item.is-hovered,
+      .menu-item:hover {
+        background: #2f54eb;
+        color: #ffffff;
+        transform: translateX(3px);
+      }
+      .menu-item.is-hovered kbd,
+      .menu-item:hover kbd {
+        color: rgba(255, 255, 255, 0.85);
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        font: 400 13px / 1.4 var(--sans);
+        color: #77736a;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="board" data-board>
+      <header class="topbar">
+        <div>
+          <p class="kicker">Curated Library · Press &amp; Hold Actions</p>
+          <h1>Hold any plate to surface actions</h1>
+        </div>
+        <div class="status-pill"><span class="status-dot"></span><span data-status>Press and hold a card (380 ms)</span></div>
+      </header>
+
+      <section class="grid" aria-label="Artwork cards">
+        <article class="asset-card" data-card data-name="Arc Study 02">
+          <div class="thumb"><img src="/assets/abstract-02.jpg" alt="Layered warm arcs" /></div>
+          <div class="card-body">
+            <div>
+              <h2 class="card-title">Arc Study 02</h2>
+              <p class="card-sub">Vector relief · 1600×1000</p>
+            </div>
+            <span class="card-hint">Hold</span>
+          </div>
+        </article>
+
+        <article class="asset-card" data-card data-primary-card data-name="Signal Lattice 06">
+          <div class="thumb"><img src="/assets/abstract-06.jpg" alt="Chromatic signal lattice" /></div>
+          <div class="card-body">
+            <div>
+              <h2 class="card-title">Signal Lattice 06</h2>
+              <p class="card-sub">Editorial hero · 1600×1000</p>
+            </div>
+            <span class="card-hint">Hold</span>
+          </div>
+        </article>
+
+        <article class="asset-card" data-card data-name="Orbital Grid 07">
+          <div class="thumb"><img src="/assets/abstract-07.jpg" alt="Concentric circles composition" /></div>
+          <div class="card-body">
+            <div>
+              <h2 class="card-title">Orbital Grid 07</h2>
+              <p class="card-sub">Print proof · 1600×1000</p>
+            </div>
+            <span class="card-hint">Hold</span>
+          </div>
+        </article>
+      </section>
+
+      <footer class="foot">
+        <span>Release early to cancel · Hold and slide down to select an action</span>
+        <span>4 contextual actions · Escape to close</span>
+      </footer>
+    </main>
+
+    <div class="scrim" data-scrim aria-hidden="true"></div>
+
+    <svg class="hold-ring" data-ring viewBox="0 0 68 68" aria-hidden="true">
+      <circle cx="34" cy="34" r="28" fill="rgba(47, 84, 235, 0.1)" stroke="rgba(47, 84, 235, 0.25)" stroke-width="3" />
+      <circle data-ring-arc cx="34" cy="34" r="28" fill="none" stroke="#2f54eb" stroke-width="3.5" stroke-linecap="round" transform="rotate(-90 34 34)" />
+    </svg>
+
+    <nav class="context-menu" data-menu aria-label="Plate actions">
+      <div class="menu-header"><span data-menu-title>Signal Lattice 06</span><span>Actions</span></div>
+      <button class="menu-item" type="button" data-action="Pin to board"><span>Pin to board</span><kbd>P</kbd></button>
+      <button class="menu-item" type="button" data-action="Duplicate plate"><span>Duplicate plate</span><kbd>D</kbd></button>
+      <button class="menu-item" type="button" data-action="Copy share link"><span>Copy share link</span><kbd>L</kbd></button>
+      <button class="menu-item" type="button" data-action="Export high-res"><span>Export high-res</span><kbd>E</kbd></button>
+    </nav>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

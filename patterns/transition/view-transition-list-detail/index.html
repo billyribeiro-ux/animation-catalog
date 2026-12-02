@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Meridian — An index of quiet places</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #ece8df;
+        --fg: #17211c;
+        --muted: #6f7a72;
+        --line: rgba(23, 33, 28, 0.16);
+        --soft: #dfd9cc;
+        --accent: #c2471f;
+        --vt-dur: 640ms;
+        --vt-ease: cubic-bezier(0.65, 0, 0.15, 1);
+      }
+      html,
+      body {
+        background: var(--bg);
+        color: var(--fg);
+      }
+      ::selection {
+        background: var(--accent);
+        color: var(--bg);
+      }
+
+      /* View transitions ---------------------------------------------------------------------- */
+      ::view-transition-group(*) {
+        animation-duration: var(--vt-dur);
+        animation-timing-function: var(--vt-ease);
+      }
+      /* Shared picture and title travel above the pages. */
+      ::view-transition-group(place-image),
+      ::view-transition-group(place-title) {
+        z-index: 10;
+      }
+      /* The picture moves and re-crops instead of stretching. */
+      ::view-transition-old(place-image),
+      ::view-transition-new(place-image) {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        overflow: clip;
+        animation: none;
+        mix-blend-mode: normal;
+      }
+      /* The masthead stays exactly still. */
+      ::view-transition-group(site-header),
+      ::view-transition-old(site-header),
+      ::view-transition-new(site-header) {
+        animation: none;
+      }
+      ::view-transition-old(site-header) {
+        opacity: 0;
+      }
+      /* The pages themselves leave quickly and arrive with a directional rise. */
+      html[data-nav]::view-transition-old(root) {
+        animation: 280ms cubic-bezier(0.4, 0, 1, 1) both vt-out;
+      }
+      html[data-nav='forward']::view-transition-new(root) {
+        animation: 560ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both vt-in-forward;
+      }
+      html[data-nav='back']::view-transition-new(root) {
+        animation: 560ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both vt-in-back;
+      }
+      @keyframes vt-out {
+        to {
+          opacity: 0;
+        }
+      }
+      @keyframes vt-in-forward {
+        from {
+          opacity: 0;
+          transform: translateY(40px);
+        }
+      }
+      @keyframes vt-in-back {
+        from {
+          opacity: 0;
+          transform: translateY(-40px);
+        }
+      }
+
+      /* Masthead ------------------------------------------------------------------------------ */
+      .top {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 5vw;
+        background: var(--bg);
+        view-transition-name: site-header;
+      }
+      .mark {
+        font: 600 20px / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.025em;
+        text-decoration: none;
+      }
+      .mark span {
+        margin-left: 3px;
+        font: 500 9px / 0 var(--sans);
+        color: var(--accent);
+      }
+      .top__nav {
+        display: flex;
+        gap: 2.4rem;
+      }
+      .top__nav a {
+        font: 500 13px / 1 var(--sans);
+        letter-spacing: 0.04em;
+        text-decoration: none;
+        color: var(--muted);
+        transition: color 0.3s ease;
+      }
+      .top__nav a:hover,
+      .top__nav a.is-active {
+        color: var(--fg);
+      }
+
+      /* Index ---------------------------------------------------------------------------------- */
+      .index {
+        padding: 3vh 5vw 8vh;
+      }
+      .index__head {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 4vw;
+        align-items: end;
+        margin-bottom: 3.4vh;
+      }
+      .index__title {
+        margin: 0;
+        font: 300 clamp(2.6rem, 5.6vw, 5.4rem) / 0.96 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.04em;
+      }
+      .index__title em {
+        font: italic 400 0.96em / 0.96 var(--serif);
+        letter-spacing: -0.03em;
+        color: var(--accent);
+      }
+      .index__intro {
+        max-width: 40ch;
+        margin: 0 0 0.3em;
+        font: 400 1.02rem / 1.6 var(--sans);
+        color: var(--fg);
+      }
+      .rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border-top: 1px solid var(--line);
+      }
+      .row {
+        position: relative;
+        display: grid;
+        grid-template-columns: 150px 1.5fr 1fr 44px;
+        gap: 28px;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        color: inherit;
+        text-decoration: none;
+      }
+      .row__figure {
+        width: 150px;
+        aspect-ratio: 3 / 2;
+        margin: 0;
+        overflow: hidden;
+        border-radius: 8px;
+        background: var(--soft);
+      }
+      .row__figure img,
+      .detail__figure img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.9s cubic-bezier(0.2, 0.7, 0, 1);
+      }
+      .row:hover .row__figure img {
+        transform: scale(1.07);
+      }
+      .row__num,
+      .detail__num {
+        display: block;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+      }
+      .row__title {
+        margin: 6px 0 4px;
+        font: 400 clamp(1.4rem, 2.3vw, 1.9rem) / 1.05 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.03em;
+      }
+      .row__region {
+        font: 400 13px / 1.4 var(--sans);
+        color: var(--muted);
+      }
+      .row__meta {
+        margin: 0;
+        font: 400 13.5px / 1.5 var(--sans);
+        color: var(--fg);
+      }
+      .row__arrow {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        transition:
+          background 0.3s ease,
+          color 0.3s ease,
+          transform 0.5s cubic-bezier(0.2, 0.7, 0, 1);
+      }
+      .row__arrow svg {
+        width: 16px;
+        height: 12px;
+      }
+      .row:hover .row__arrow {
+        background: var(--fg);
+        color: var(--bg);
+        transform: translateX(6px);
+      }
+
+      /* Detail --------------------------------------------------------------------------------- */
+      .detail {
+        padding: 2vh 5vw 10vh;
+      }
+      .detail__bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+      .back {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        height: 40px;
+        padding: 0 18px 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        font: 500 13px / 1 var(--sans);
+        transition:
+          background 0.3s ease,
+          color 0.3s ease;
+      }
+      .back:hover {
+        background: var(--fg);
+        color: var(--bg);
+      }
+      .back svg {
+        width: 16px;
+        height: 12px;
+      }
+      .detail__figure {
+        aspect-ratio: 16 / 7;
+        max-height: 46vh;
+        margin: 0;
+        overflow: hidden;
+        border-radius: 8px;
+        background: var(--soft);
+      }
+      .detail__head {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 4vw;
+        align-items: end;
+        margin: 26px 0 30px;
+      }
+      .detail__title {
+        margin: 10px 0 0;
+        font: 300 clamp(2.6rem, 5.2vw, 5rem) / 0.98 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.04em;
+      }
+      .detail__tagline {
+        margin: 0;
+        font: italic 400 clamp(1.15rem, 1.7vw, 1.4rem) / 1.45 var(--serif);
+        color: var(--accent);
+      }
+      .detail__grid {
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 5vw;
+        padding-top: 26px;
+        border-top: 1px solid var(--line);
+      }
+      .detail__body p {
+        margin: 0 0 1.1em;
+        font: 400 1.05rem / 1.75 var(--sans);
+      }
+      .detail__next {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 8px;
+        font: 500 14px / 1 var(--sans);
+        color: var(--accent);
+      }
+      .detail__next svg {
+        width: 18px;
+        height: 12px;
+      }
+      .facts {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .facts li {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 13px 0;
+        border-bottom: 1px solid var(--line);
+        font: 400 14px / 1.4 var(--sans);
+      }
+      .facts dt {
+        color: var(--muted);
+      }
+      .facts dd {
+        margin: 0;
+        font-weight: 500;
+        text-align: right;
+      }
+
+      @media (max-width: 860px) {
+        .top__nav {
+          display: none;
+        }
+        .index__head,
+        .detail__head,
+        .detail__grid {
+          grid-template-columns: 1fr;
+          gap: 16px;
+        }
+        .row {
+          grid-template-columns: 96px 1fr 40px;
+          gap: 16px;
+        }
+        .row__figure {
+          width: 96px;
+        }
+        .row__meta {
+          display: none;
+        }
+        .detail__figure {
+          aspect-ratio: 4 / 3;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <a class="mark" href="#">Meridian<span>®</span></a>
+      <nav class="top__nav" aria-label="Primary">
+        <a href="#" class="is-active">Index</a>
+        <a href="#">Guides</a>
+        <a href="#">About</a>
+      </nav>
+    </header>
+
+    <main class="index">
+      <div class="index__head">
+        <h1 class="index__title">An index of <em>quiet</em> places</h1>
+        <p class="index__intro">
+          Four towns and islands worth the detour, chosen for what they ask of you: arrive
+          early, walk slowly, stay longer than you planned.
+        </p>
+      </div>
+
+      <ul class="rows">
+        <li>
+          <a class="row" href="#setenil" data-place="0">
+            <figure class="row__figure"><img src="/assets/abstract-05.jpg" alt="Layered dunes in peach, rust and umber" /></figure>
+            <div>
+              <span class="row__num">№ 01</span>
+              <h2 class="row__title">Setenil de las Bodegas</h2>
+              <span class="row__region">Andalusia, Spain</span>
+            </div>
+            <p class="row__meta">White houses tucked under a rock gorge, where a few streets become caves.</p>
+            <span class="row__arrow" aria-hidden="true"><svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M0 6h14M10 1l5 5-5 5" /></svg></span>
+          </a>
+        </li>
+        <li>
+          <a class="row" href="#gasadalur" data-place="1">
+            <figure class="row__figure"><img src="/assets/abstract-01.jpg" alt="A dark mesh of blue, coral and teal light" /></figure>
+            <div>
+              <span class="row__num">№ 02</span>
+              <h2 class="row__title">Gásadalur</h2>
+              <span class="row__region">Vágar, Faroe Islands</span>
+            </div>
+            <p class="row__meta">A valley that holds the fog until noon, and a waterfall that drops into the sea.</p>
+            <span class="row__arrow" aria-hidden="true"><svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M0 6h14M10 1l5 5-5 5" /></svg></span>
+          </a>
+        </li>
+        <li>
+          <a class="row" href="#naoshima" data-place="2">
+            <figure class="row__figure"><img src="/assets/abstract-07.jpg" alt="Overlapping circles in green, navy and orange on cream" /></figure>
+            <div>
+              <span class="row__num">№ 03</span>
+              <h2 class="row__title">Naoshima</h2>
+              <span class="row__region">Kagawa, Japan</span>
+            </div>
+            <p class="row__meta">An island of art houses and quiet concrete, a ferry ride from Uno.</p>
+            <span class="row__arrow" aria-hidden="true"><svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M0 6h14M10 1l5 5-5 5" /></svg></span>
+          </a>
+        </li>
+        <li>
+          <a class="row" href="#chefchaouen" data-place="3">
+            <figure class="row__figure"><img src="/assets/abstract-08.jpg" alt="Bright tilted squares on black, like tiles in sun" /></figure>
+            <div>
+              <span class="row__num">№ 04</span>
+              <h2 class="row__title">Chefchaouen</h2>
+              <span class="row__region">Rif, Morocco</span>
+            </div>
+            <p class="row__meta">A hill town painted in a hundred blues, at its best an hour before sunset.</p>
+            <span class="row__arrow" aria-hidden="true"><svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M0 6h14M10 1l5 5-5 5" /></svg></span>
+          </a>
+        </li>
+      </ul>
+    </main>
+
+    <main class="detail" hidden>
+      <div class="detail__bar">
+        <button class="back" type="button" data-back>
+          <svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M16 6H2M6 1L1 6l5 5" /></svg>
+          Back to index
+        </button>
+        <span class="detail__num" data-num>№ 01</span>
+      </div>
+
+      <figure class="detail__figure"><img src="/assets/abstract-05.jpg" alt="" /></figure>
+
+      <div class="detail__head">
+        <div>
+          <span class="detail__num" data-region>Andalusia, Spain</span>
+          <h1 class="detail__title" data-title>Setenil de las Bodegas</h1>
+        </div>
+        <p class="detail__tagline" data-tagline></p>
+      </div>
+
+      <div class="detail__grid">
+        <div>
+          <div class="detail__body" data-body></div>
+          <button class="detail__next" type="button" data-next>
+            Next place: <span data-next-name></span>
+            <svg viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M0 6h16M12 1l5 5-5 5" /></svg>
+          </button>
+        </div>
+        <ul class="facts" data-facts></ul>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

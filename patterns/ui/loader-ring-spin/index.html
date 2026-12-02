@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Loader Ring Spin</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #141416;
+        --panel: #1c1c1f;
+        --card: #26262a;
+        --ink: #ebebee;
+        --muted: #8d8d97;
+        --line: rgb(255 255 255 / 0.08);
+        --accent: #a59bff;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        min-height: 100vh;
+      }
+      .app {
+        display: grid;
+        grid-template-rows: 48px minmax(0, 1fr);
+        height: 100vh;
+        min-height: 560px;
+        font: 500 0.82rem / 1 var(--sans);
+      }
+
+      /* ---------- App shell ---------- */
+      .bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--line);
+        background: var(--panel);
+      }
+      .bar__group {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .mark {
+        width: 18px;
+        height: 18px;
+        border-radius: 5px;
+        background: linear-gradient(135deg, #ff8a5c, var(--accent));
+      }
+      .bar__file {
+        font-weight: 600;
+      }
+      .bar__state {
+        color: var(--muted);
+      }
+      .avatars {
+        display: flex;
+      }
+      .avatars i {
+        width: 24px;
+        height: 24px;
+        margin-left: -7px;
+        border: 2px solid var(--panel);
+        border-radius: 50%;
+        background: #e0a27a;
+      }
+      .avatars i:nth-child(2) {
+        background: #8fb7e0;
+      }
+      .avatars i:nth-child(3) {
+        background: #9fd0a8;
+      }
+      .chip {
+        display: inline-grid;
+        place-items: center;
+        height: 30px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        color: var(--muted);
+      }
+      .chip--primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #15132e;
+        font-weight: 600;
+      }
+      .body {
+        display: grid;
+        grid-template-columns: 232px minmax(0, 1fr);
+        min-height: 0;
+      }
+      .panel {
+        padding: 16px 10px;
+        border-right: 1px solid var(--line);
+        background: var(--panel);
+      }
+      .panel__title {
+        margin: 14px 10px 8px;
+        font: 600 0.68rem / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .panel__title:first-child {
+        margin-top: 0;
+      }
+      .rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .rows li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 32px;
+        padding: 0 10px;
+        border-radius: 6px;
+        color: var(--muted);
+      }
+      .rows li.is-on {
+        background: rgb(255 255 255 / 0.07);
+        color: var(--ink);
+      }
+      .rows i {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        background: var(--c, #6f6f7a);
+      }
+      .canvas {
+        position: relative;
+        overflow: hidden;
+        background-color: #19191c;
+        background-image: radial-gradient(rgb(255 255 255 / 0.1) 1px, transparent 1px);
+        background-size: 20px 20px;
+      }
+      .board {
+        position: absolute;
+        overflow: hidden;
+        border: 1px solid rgb(255 255 255 / 0.16);
+        border-radius: 4px;
+      }
+      .board::before {
+        content: attr(data-name);
+        position: absolute;
+        left: 0;
+        top: -22px;
+        font: 500 0.74rem / 1 var(--sans);
+        color: var(--muted);
+      }
+      .board img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.7;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: rgb(12 12 14 / 0.66);
+      }
+
+      /* ---------- Dialog with the spinner ring ---------- */
+      .dialog {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        translate: -50% -50%;
+        width: 380px;
+        padding: 40px 32px 26px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--card);
+        text-align: center;
+        box-shadow: 0 30px 70px -20px rgb(0 0 0 / 0.75);
+      }
+      .ring {
+        display: block;
+        margin: 0 auto 26px;
+        overflow: visible;
+        will-change: transform;
+      }
+      .ring circle {
+        fill: none;
+        stroke-width: 9;
+      }
+      .ring__track {
+        stroke: rgb(255 255 255 / 0.09);
+      }
+      .ring__sweep {
+        stroke: var(--accent);
+        stroke-linecap: round;
+      }
+      .dialog h1 {
+        margin: 0 0 8px;
+        font: 600 1.3rem / 1.2 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.02em;
+      }
+      .dialog > p {
+        margin: 0;
+        font: 400 0.9rem / 1.5 var(--sans);
+        color: var(--muted);
+      }
+      .facts {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        margin-top: 26px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+      }
+      .facts div + div {
+        border-left: 1px solid var(--line);
+      }
+      .facts dt {
+        font: 500 0.7rem / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .facts dd {
+        margin: 6px 0 0;
+        font: 600 1rem / 1 var(--wide);
+        font-stretch: 106%;
+        font-variant-numeric: tabular-nums;
+      }
+
+      @media (max-width: 760px) {
+        .body {
+          grid-template-columns: 1fr;
+        }
+        .panel {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="bar">
+        <div class="bar__group">
+          <span class="mark"></span>
+          <span class="bar__file">Brand kit — Northwind</span>
+          <span class="bar__state">Opening…</span>
+        </div>
+        <div class="bar__group">
+          <div class="avatars" aria-label="Three collaborators"><i></i><i></i><i></i></div>
+          <span class="chip">Comment</span>
+          <span class="chip chip--primary">Share</span>
+        </div>
+      </header>
+
+      <div class="body">
+        <aside class="panel">
+          <p class="panel__title">Pages</p>
+          <ul class="rows">
+            <li class="is-on"><i style="--c: #ff8a5c"></i>01 · Cover</li>
+            <li><i style="--c: #a59bff"></i>02 · Colour</li>
+            <li><i style="--c: #8fb7e0"></i>03 · Type</li>
+          </ul>
+          <p class="panel__title">Layers</p>
+          <ul class="rows">
+            <li><i style="--c: #6f6f7a"></i>Hero <span>Frame</span></li>
+            <li><i style="--c: #6f6f7a"></i>Wordmark <span>Vector</span></li>
+            <li><i style="--c: #6f6f7a"></i>Swatches <span>Group</span></li>
+            <li><i style="--c: #6f6f7a"></i>Type scale <span>Text</span></li>
+          </ul>
+        </aside>
+
+        <div class="canvas">
+          <div class="board" data-name="Cover" style="left: 9%; top: 17%; width: 280px; height: 360px">
+            <img src="/assets/abstract-02.jpg" alt="" />
+          </div>
+          <div class="board" data-name="Colour" style="right: 8%; top: 24%; width: 340px; height: 230px">
+            <img src="/assets/abstract-01.jpg" alt="" />
+          </div>
+          <div class="scrim"></div>
+
+          <div class="dialog" role="status" aria-live="polite">
+            <svg class="ring" data-ring viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+              <circle class="ring__track" cx="60" cy="60" r="52" />
+              <circle class="ring__sweep" data-sweep cx="60" cy="60" r="52" stroke-dasharray="0.01 327" />
+            </svg>
+            <h1>Opening Brand kit</h1>
+            <p>Syncing components from the team library</p>
+            <dl class="facts">
+              <div><dt>Components</dt><dd>142</dd></div>
+              <div><dt>Fonts</dt><dd>6</dd></div>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

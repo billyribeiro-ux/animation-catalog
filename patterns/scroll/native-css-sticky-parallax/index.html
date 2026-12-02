@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sticky Parallax</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        /* Tunables. Each layer has a start (-from: its place in the scene) and a pin offset
+           (-top: where it sticks in the viewport). The gap between them is how far it travels,
+           so layers with different gaps arrive at different moments: that is the parallax. */
+        --scene-height: 300vh;
+        --gutter: 6vw;
+        --photo-top: 0vh;
+        --title-from: 58vh;
+        --title-top: 12vh;
+        --title-height: 30vh;
+        --title-lead: 40vh; /* how much earlier the headline lets go than the rest */
+        --card-from: 122vh;
+        --card-top: 26vh;
+        --card-height: 58vh;
+        --card-width: 32vw;
+        --caption-from: 170vh;
+        --caption-top: 56vh;
+        --caption-height: 34vh;
+        --paper: #0d0d0f;
+        --cream: #f4f1ea;
+        --muted: rgba(244, 241, 234, 0.64);
+        --sun: #ffc59a;
+      }
+      html,
+      body {
+        background: var(--paper);
+        color: var(--cream);
+      }
+      figure,
+      h1,
+      h2,
+      p,
+      ul {
+        margin: 0;
+      }
+      ul {
+        padding: 0;
+        list-style: none;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .scene {
+        position: relative;
+        height: var(--scene-height);
+      }
+      .slot {
+        position: absolute;
+        left: 0;
+        right: 0;
+      }
+      .slot > * {
+        position: sticky;
+      }
+      /* A slot spans from its layer's start to where that layer lets go. Each bottom is
+         "where the pinned layer ends" (100vh - top - height), so plate, caption and photo
+         leave together with the end of the scene; the headline adds --title-lead to go first. */
+      .slot--photo {
+        top: var(--photo-top);
+        bottom: 0;
+        z-index: 1;
+      }
+      .slot--card {
+        top: var(--card-from);
+        bottom: calc(100vh - var(--card-top) - var(--card-height));
+        z-index: 2;
+      }
+      .slot--caption {
+        top: var(--caption-from);
+        bottom: calc(100vh - var(--caption-top) - var(--caption-height));
+        z-index: 3;
+      }
+      .slot--title {
+        top: var(--title-from);
+        bottom: calc(100vh - var(--title-top) - var(--title-height) + var(--title-lead));
+        z-index: 4;
+      }
+
+      .photo {
+        top: var(--photo-top);
+        height: 100vh;
+        overflow: hidden;
+        background: #2a1710;
+      }
+      .photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 50% 70%;
+      }
+      .photo__shade {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          180deg,
+          rgba(13, 13, 15, 0.68) 0%,
+          rgba(13, 13, 15, 0.16) 22%,
+          rgba(13, 13, 15, 0.06) 50%,
+          rgba(13, 13, 15, 0.74) 100%
+        );
+      }
+      .masthead {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding: 3.4vh var(--gutter);
+        font: 600 12px / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .masthead span:nth-child(2) {
+        color: var(--muted);
+      }
+
+      .title {
+        top: var(--title-top);
+        height: var(--title-height);
+        padding: 0 var(--gutter);
+        text-shadow: 0 2px 28px rgba(0, 0, 0, 0.5);
+      }
+      .title__kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        font: 600 12px / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .title__kicker::before {
+        content: '';
+        width: 34px;
+        height: 1px;
+        background: var(--sun);
+      }
+      h1 {
+        max-width: 54vw;
+        margin-top: 1.8vh;
+        font: 500 clamp(2.8rem, 7.6vw, 8rem) / 0.95 var(--serif);
+        letter-spacing: -0.03em;
+      }
+      h1 em {
+        font-style: italic;
+        font-weight: 400;
+        color: var(--sun);
+      }
+
+      .card {
+        top: var(--card-top);
+        width: var(--card-width);
+        height: var(--card-height);
+        margin-left: auto;
+        margin-right: var(--gutter);
+        overflow: hidden;
+        border-radius: 18px;
+        background: #2a1710;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+      }
+      .card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .card figcaption {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        justify-content: space-between;
+        padding: 6vh 1.5rem 1.3rem;
+        background: linear-gradient(180deg, rgba(13, 13, 15, 0), rgba(13, 13, 15, 0.82));
+        font: 500 12px / 1.4 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .card figcaption span {
+        color: var(--muted);
+      }
+
+      .caption {
+        top: var(--caption-top);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: var(--caption-height);
+        max-width: 58vw;
+        padding: 0 var(--gutter);
+        text-shadow: 0 1px 18px rgba(0, 0, 0, 0.45);
+      }
+      .caption__label {
+        font: 600 12px / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--sun);
+      }
+      .caption__text {
+        max-width: 46ch;
+        margin-top: 1.6vh;
+        font: 400 clamp(1rem, 1.3vw, 1.35rem) / 1.45 var(--sans);
+      }
+      .meta {
+        display: flex;
+        gap: 3.2rem;
+        padding-top: 1.8vh;
+        border-top: 1px solid rgba(244, 241, 234, 0.3);
+        font: 500 11px / 1.3 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .meta b {
+        display: block;
+        margin-bottom: 0.35rem;
+        font: 600 14px / 1.2 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: 0.04em;
+        color: var(--cream);
+      }
+
+      .outro {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-content: center;
+        gap: 2.2vh 4vw;
+        min-height: 50vh;
+        padding: 7vh var(--gutter);
+        background: var(--paper);
+      }
+      .outro__label {
+        grid-column: 1 / -1;
+        font: 600 12px / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .outro h2 {
+        font: 500 clamp(2rem, 4.6vw, 4.6rem) / 1 var(--serif);
+        letter-spacing: -0.03em;
+      }
+      .outro h2 em {
+        font-style: italic;
+        font-weight: 400;
+        color: var(--sun);
+      }
+      .outro a {
+        align-self: end;
+        justify-self: end;
+        padding-bottom: 0.6rem;
+        border-bottom: 1px solid rgba(244, 241, 234, 0.4);
+        font: 500 13px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      /* Narrow screens: no pinning, the layers simply stack in reading order. */
+      @media (max-width: 760px) {
+        .scene {
+          height: auto;
+        }
+        .slot,
+        .slot > * {
+          position: static;
+          width: auto;
+          height: auto;
+          max-width: none;
+          margin: 0;
+        }
+        .photo {
+          height: 64vh;
+        }
+        .title {
+          padding: 5vh var(--gutter) 0;
+        }
+        h1 {
+          max-width: none;
+        }
+        .card {
+          height: 70vw;
+          margin: 4vh var(--gutter) 0;
+        }
+        .caption {
+          padding: 5vh var(--gutter) 6vh;
+        }
+        .meta {
+          flex-wrap: wrap;
+          gap: 1.2rem 2rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="scene" aria-label="The slow road south">
+        <div class="slot slot--photo">
+          <div class="photo">
+            <img src="/assets/abstract-05.jpg" alt="Layered dunes in peach, orange and rust under a pale sky" />
+            <div class="photo__shade" aria-hidden="true"></div>
+            <header class="masthead">
+              <span>Meridian Journal</span>
+              <span>Field Guide 14</span>
+              <span>Menu</span>
+            </header>
+          </div>
+        </div>
+
+        <div class="slot slot--title">
+          <div class="title">
+            <p class="title__kicker">Atacama, Chile</p>
+            <h1>The slow<br /><em>road south</em></h1>
+          </div>
+        </div>
+
+        <div class="slot slot--card">
+          <figure class="card">
+            <img src="/assets/depth-color.jpg" alt="A sun setting over layered mountain ridges" />
+            <figcaption><b>Plate 04</b><span>Valle de la Luna</span></figcaption>
+          </figure>
+        </div>
+
+        <div class="slot slot--caption">
+          <div class="caption">
+            <p class="caption__label">Field notes</p>
+            <p class="caption__text">
+              Fourteen days from San Pedro to the salt flats with no plan beyond the next water
+              fill. What the altitude takes in breath it returns in light.
+            </p>
+            <ul class="meta">
+              <li><b>1,240 km</b>Distance</li>
+              <li><b>4,320 m</b>Highest camp</li>
+              <li><b>06:40</b>First light</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="outro">
+        <p class="outro__label">Next in the journal</p>
+        <h2>Salt flats at <em>dawn</em></h2>
+        <a href="#">Continue reading</a>
+      </section>
+    </main>
+  </body>
+</html>

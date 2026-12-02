@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Draw SVG Path</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --paper: #f3eee3;
+        --ink: #1c2a24;
+        --muted: #6d736a;
+        --soft: #3f4a42;
+        --accent: #d9481c;
+      }
+      html,
+      body {
+        background: var(--paper);
+      }
+      body {
+        color: var(--ink);
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      /* Survey-paper grid */
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(28, 42, 36, 0.07) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(28, 42, 36, 0.07) 1px, transparent 1px);
+        background-size: 80px 80px;
+      }
+      .map {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .map.ghost {
+        opacity: 0.18;
+      }
+      .map path {
+        fill: none;
+        stroke: var(--ink);
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .map path.index {
+        stroke-width: 2.6;
+      }
+      .map path.route {
+        stroke: var(--accent);
+        stroke-width: 4;
+      }
+      .map .mark {
+        fill: var(--paper);
+        stroke: var(--accent);
+        stroke-width: 2.5;
+      }
+      .map .summit {
+        fill: var(--accent);
+        stroke: none;
+      }
+      .map text {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        fill: var(--ink);
+        paint-order: stroke;
+        stroke: var(--paper);
+        stroke-width: 5px;
+        stroke-linejoin: round;
+      }
+      .map text.accent {
+        fill: var(--accent);
+        font-weight: 600;
+      }
+      /* The lines surface out of the left margin, where the copy sits, and out of the top strip */
+      .veil {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(to bottom, var(--paper) 0%, rgba(243, 238, 227, 0) 15%),
+          linear-gradient(100deg, var(--paper) 0%, var(--paper) 22%, rgba(243, 238, 227, 0) 52%);
+      }
+      .sheet {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 44px 64px 48px;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .head b {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .head span {
+        padding: 6px 10px;
+        background: var(--paper);
+      }
+      .copy {
+        max-width: 30rem;
+      }
+      h1 {
+        margin: 0 0 28px;
+        font: 300 clamp(2.6rem, 4.8vw, 4.6rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.94em / 1 var(--serif);
+        letter-spacing: -0.02em;
+        color: var(--accent);
+      }
+      .notes {
+        display: grid;
+      }
+      .note {
+        grid-area: 1 / 1;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .note:first-child {
+        opacity: 1;
+        visibility: visible;
+      }
+      .note h2 {
+        margin: 0 0 10px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      .note p {
+        margin: 0;
+        max-width: 34ch;
+        font: 400 1.02rem / 1.6 var(--sans);
+        color: var(--soft);
+      }
+      .foot {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+      .rail {
+        width: 260px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .rail .label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.04em;
+        color: var(--ink);
+      }
+      .rail .label i {
+        font-style: normal;
+      }
+      .rail .track {
+        height: 2px;
+        background: rgba(28, 42, 36, 0.16);
+      }
+      .rail .fill {
+        display: block;
+        height: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: var(--accent);
+      }
+      .legend {
+        display: grid;
+        gap: 9px;
+        margin: 0;
+        padding: 16px 18px;
+        list-style: none;
+        background: var(--paper);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .legend li {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .legend i {
+        display: block;
+        width: 44px;
+        border-top: 2px solid var(--ink);
+      }
+      .legend .index i {
+        border-top-width: 3.5px;
+      }
+      .legend .route i {
+        border-color: var(--accent);
+      }
+      .track {
+        position: relative;
+        height: 520vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true">
+      <svg class="map" data-map viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice"></svg>
+      <div class="veil"></div>
+    </div>
+
+    <div class="sheet">
+      <header class="head">
+        <b>Nordmark Survey</b>
+        <span>Sheet 07 · Scale 1:25 000 · Contour interval 100 m</span>
+      </header>
+
+      <div class="copy">
+        <h1>The mountain,<br />read in <em>lines</em></h1>
+        <div class="notes">
+          <div class="note">
+            <h2>01 · Contours</h2>
+            <p>Nine rings, nine heights. Where the lines crowd together the ground falls away steeply; where they wander, it is flat enough to walk.</p>
+          </div>
+          <div class="note">
+            <h2>02 · The route</h2>
+            <p>One stroke from camp to summit. It is inked last so the shape of the hill is legible before the way up appears.</p>
+          </div>
+          <div class="note">
+            <h2>03 · Marks</h2>
+            <p>Spot heights and waypoints land as the route settles, giving the eye somewhere to arrive.</p>
+          </div>
+        </div>
+      </div>
+
+      <footer class="foot">
+        <div class="rail">
+          <div class="label"><span>Strokes drawn</span><b><i data-count>00</i> / 10</b></div>
+          <div class="track"><i class="fill" data-fill></i></div>
+        </div>
+        <ul class="legend">
+          <li><i></i>Contour · 100 m</li>
+          <li class="index"><i></i>Index contour · 500 m</li>
+          <li class="route"><i></i>Route · 5.8 km</li>
+        </ul>
+      </footer>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

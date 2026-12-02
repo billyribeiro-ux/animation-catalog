@@ -1,0 +1,246 @@
+#!/usr/bin/env node
+// Builds catalog.json, index.html and the pattern list inside README.md from the
+// pattern.json files. Run after adding or changing a pattern:
+//   node tools/build.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT, listPatterns, patternProblems } from './lib.mjs';
+import { renderTodo, survey } from './progress.mjs';
+
+// Patterns still being written (bad metadata, missing files) are skipped with a warning
+// rather than blocking the gallery; pass --strict to make them fail the build instead.
+const all = listPatterns();
+const broken = all.filter((pattern) => patternProblems(pattern).length);
+if (broken.length && process.argv.includes('--strict')) {
+  for (const pattern of broken) console.error(`✗ ${pattern.id}: ${patternProblems(pattern).join('; ')}`);
+  process.exit(1);
+}
+for (const pattern of broken) console.error(`skipped ${pattern.id}: ${patternProblems(pattern).join('; ')}`);
+const patterns = all.filter((pattern) => !broken.includes(pattern));
+// Verified means the gate passed and no source file changed afterwards, so a pattern an
+// author is still editing never appears in the gallery as finished.
+const isVerified = (pattern) => {
+  const reportFile = path.join(ROOT, 'reports', `${pattern.id}.json`);
+  if (!fs.existsSync(reportFile)) return false;
+  const report = JSON.parse(fs.readFileSync(reportFile, 'utf8'));
+  const verifiedAt = Date.parse(report.verifiedAt ?? '');
+  if (report.ok !== true || !Number.isFinite(verifiedAt)) return false;
+  const dir = path.join(ROOT, pattern.dir);
+  return fs.readdirSync(dir).every((name) => /^(?:preview-|thumb-)/.test(name) || fs.statSync(path.join(dir, name)).mtimeMs <= verifiedAt + 1000);
+};
+const entry = (pattern) => ({
+  id: pattern.id,
+  category: pattern.category,
+  path: `/${pattern.dir}/`,
+  summary: pattern.summary.trim(),
+  tags: pattern.tags.map((tag) => tag.trim()),
+  libs: pattern.libs,
+  knobs: pattern.knobs ?? [],
+  interaction: pattern.interaction ?? 'scroll',
+  verified: isVerified(pattern),
+});
+const catalog = patterns.map(entry);
+fs.writeFileSync(path.join(ROOT, 'catalog.json'), JSON.stringify(catalog, null, 2) + '\n');
+// What is left, per category (TODO.md), and the counts shown in the gallery header.
+const progress = survey();
+fs.writeFileSync(path.join(ROOT, 'TODO.md'), renderTodo(progress));
+const count = (value) => value.toLocaleString('en-US');
+
+const escape = (text) => String(text).replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
+const categories = [...new Set(catalog.map((pattern) => pattern.category))];
+const tags = [...new Set(catalog.flatMap((pattern) => pattern.tags))].sort();
+// The gallery shows finished patterns only; the rest are counted, not previewed.
+const shown = catalog.filter((pattern) => pattern.verified);
+const pending = catalog.filter((pattern) => !pattern.verified);
+const cards = shown.map((pattern) => `        <article class="card" data-id="${escape(pattern.id)}" data-path="${pattern.path}" data-tags="${escape(pattern.tags.join('|'))}" data-libs="${escape(pattern.libs.join('|'))}" data-text="${escape(`${pattern.id} ${pattern.summary} ${pattern.tags.join(' ')}`.toLowerCase())}">
+          <div class="strip">
+            ${[0, 1, 2].map((index) => `<img src="${pattern.path}preview-${index}.jpg" alt="" loading="lazy" />`).join('\n            ')}
+            <iframe class="live" title="${escape(pattern.id)}" loading="lazy"></iframe>
+          </div>
+          <div class="body">
+            <h2>${escape(pattern.id)}</h2>
+            <p>${escape(pattern.summary)}</p>
+            <div class="meta">
+              <span class="libs">${pattern.libs.map(escape).join(' · ')}</span>
+              <span class="badge ${pattern.verified ? 'ok' : 'no'}">${pattern.verified ? 'verified' : 'unverified'}</span>
+            </div>
+            <div class="tags">${pattern.tags.map((tag) => `<button class="tag" data-tag="${escape(tag)}">${escape(tag)}</button>`).join('')}</div>
+          ${pattern.knobs.length ? `<details><summary>Tune</summary><ul>${pattern.knobs.map((knob) => `<li><code>${escape(knob.name)}</code> ${escape(knob.description)}</li>`).join('')}</ul></details>` : ''}
+          <div class="actions">
+              <a href="${pattern.path}" target="_blank" rel="noopener">Open ↗</a>
+              <button class="play">Play live</button>
+            </div>
+          </div>
+        </article>`).join('\n');
+
+const html = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Motion Catalog</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <style>
+      :root { color-scheme: dark; --line: #26262b; --mute: #9a978f; }
+      body { background: #0b0b0c; }
+      header { position: sticky; top: 0; z-index: 5; padding: 18px 28px 14px; background: rgba(11, 11, 12, .92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+      .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+      h1 { margin: 0; font: 600 18px/1 var(--sans); letter-spacing: -.01em; }
+      h1 span { color: var(--mute); font-weight: 400; margin-left: 8px; }
+      input { flex: 1 1 260px; max-width: 460px; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: #141416; color: var(--ink); font: 14px var(--sans); }
+      select { padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line); background: #141416; color: var(--ink); font: 13px var(--sans); }
+      /* Tags: one scrollable rail of the commonest tags, the rest behind a button in a panel
+         that overlays the grid instead of pushing it down. */
+      .tagbar { position: relative; display: flex; align-items: center; gap: 10px; margin-top: 8px; font: 12px var(--sans); color: var(--mute); }
+      .tags__label { flex: none; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+      .rail { flex: 1 1 auto; min-width: 0; display: flex; gap: 6px; padding: 2px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+      .rail::-webkit-scrollbar { display: none; }
+      .chip, .tag { flex: none; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: #141416; color: var(--mute); font: 12px var(--sans); cursor: pointer; }
+      .chip:hover, .tag:hover { color: var(--ink); border-color: #3a3a40; }
+      .chip.on { color: #0b0b0c; background: #ffb08a; border-color: #ffb08a; }
+      .tags__more { flex: none; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: #141416; color: var(--mute); font: 12px var(--sans); cursor: pointer; }
+      .tags__more:hover, .tags__more[aria-expanded="true"] { color: #ffb08a; border-color: #6a4a3a; }
+      .panel { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 6; display: none; max-height: min(52vh, 440px); overflow-y: auto; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #101012; box-shadow: 0 22px 44px -20px rgba(0, 0, 0, .9); flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+      .panel.open { display: flex; }
+      .progress { margin: 10px 0 0; font: 12.5px/1.8 var(--sans); color: var(--mute); }
+      .progress b { color: var(--ink); }
+      .pcat { margin-right: 12px; white-space: nowrap; color: var(--mute); }
+      .pcat:hover { color: var(--ink); text-decoration: underline; }
+      .pcat.now { color: #ffb08a; font-weight: 600; }
+      .pcat.fin { color: #8fd6a0; }
+      main { padding: 22px 28px 60px; display: grid; gap: 22px; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+      .card { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #101012; }
+      .strip { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
+      .strip img, .strip iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+      .strip img { opacity: 0; transition: opacity .6s; }
+      .card:hover .strip img, .card:focus-within .strip img { animation: cycle 2.7s infinite; }
+      .strip img:nth-child(1) { animation-delay: 0s; }
+      .strip img:nth-child(2) { animation-delay: .9s; }
+      .strip img:nth-child(3) { animation-delay: 1.8s; }
+      .card:not(.playing) .strip img:first-child { opacity: 1; animation: none; }
+      .card.playing .strip img { display: none; }
+      .strip iframe { display: none; }
+      .card.playing .strip iframe { display: block; }
+      @keyframes cycle { 0%, 30% { opacity: 1; } 38%, 92% { opacity: 0; } 100% { opacity: 1; } }
+      .body { padding: 14px 16px 16px; display: grid; gap: 8px; }
+      h2 { margin: 0; font: 500 15px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); }
+      p { margin: 0; font: 13px/1.5 var(--sans); color: #c9c6be; }
+      .meta { display: flex; justify-content: space-between; gap: 10px; font: 12px var(--sans); color: var(--mute); }
+      .badge.ok { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #1b2a1f; color: #8fd6a0; }
+      .badge.no { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #2a1f1b; color: #e0a080; }
+      .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+      details { font: 12.5px/1.5 var(--sans); color: var(--mute); }
+      summary { cursor: pointer; color: #c9c6be; }
+      ul { margin: 6px 0 0; padding-left: 18px; }
+      code { color: var(--ink); }
+      .actions { display: flex; gap: 14px; font: 13px var(--sans); margin-top: 2px; }
+      a, .play { color: #ffb08a; text-decoration: none; }
+      a:hover, .play:hover { text-decoration: underline; }
+      .empty { grid-column: 1 / -1; color: var(--mute); font: 14px var(--sans); }
+      .wip { margin: 0 28px 40px; font: 13px/1.7 var(--sans); color: var(--mute); }
+      .wip summary { cursor: pointer; color: #c9c6be; }
+      .wip code { margin-right: 10px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="row">
+        <h1>Motion Catalog<span id="count">${shown.length}</span></h1>
+        <input id="search" type="search" placeholder="Search by name, effect or tag  ( / )" autocomplete="off" />
+        <select id="category"><option value="">All categories</option>${categories.map((category) => `<option>${category}</option>`).join('')}</select>
+        <select id="lib"><option value="">All libraries</option>${[...new Set(catalog.flatMap((pattern) => pattern.libs))].sort().map((lib) => `<option>${escape(lib)}</option>`).join('')}</select>
+      </div>
+      <p class="progress"><b>${count(progress.done)}</b> of ${count(progress.total)} verified · one category at a time: ${progress.categories.map((category) => `<a class="pcat${category.name === progress.current ? ' now' : category.done === category.total ? ' fin' : ''}" href="#" data-category="${category.name}">${category.name} ${count(category.done)}/${count(category.total)}</a>`).join('')} · <a href="/TODO.md">full checklist</a></p>
+      <div class="tagbar">
+        <span class="tags__label">Tags</span>
+        <div class="rail" id="rail"></div>
+        <button class="tags__more" id="more" type="button" aria-expanded="false" aria-controls="panel">All ${tags.length} tags ▾</button>
+        <div class="panel" id="panel">${tags.map((tag) => `<button class="chip" data-tag="${escape(tag)}">${escape(tag)}</button>`).join('')}</div>
+      </div>
+    </header>
+    <main id="grid">
+${cards}
+    </main>
+${pending.length ? `    <details class="wip">
+      <summary>${pending.length} ${pending.length === 1 ? 'pattern is' : 'patterns are'} still being written, hidden until verified</summary>
+      <p>${pending.map((pattern) => `<code>${escape(pattern.id)}</code>`).join(' ')}</p>
+    </details>` : ''}
+    <script>
+      const cards = [...document.querySelectorAll('.card')];
+      const state = { q: '', tag: '', category: '', lib: '' };
+      const search = document.getElementById('search');
+      const apply = () => {
+        let shown = 0;
+        for (const card of cards) {
+          const ok = (!state.q || card.dataset.text.includes(state.q)) &&
+            (!state.tag || card.dataset.tags.split('|').includes(state.tag)) &&
+            (!state.category || card.dataset.id.startsWith(state.category + '.')) &&
+            (!state.lib || card.dataset.libs.split('|').includes(state.lib));
+          card.hidden = !ok;
+          if (ok) shown++;
+        }
+        document.getElementById('count').textContent = shown + ' of ${shown.length}';
+        drawRail();
+      };
+      // The rail carries the commonest tags plus the active one; the panel behind the button has all of them.
+      const rail = document.getElementById('rail');
+      const panel = document.getElementById('panel');
+      const more = document.getElementById('more');
+      const counts = new Map();
+      for (const card of cards) for (const tag of card.dataset.tags.split('|')) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+      const popular = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 18).map(([tag]) => tag);
+      const drawRail = () => {
+        const active = state.tag && !popular.includes(state.tag) ? [state.tag] : [];
+        rail.replaceChildren(...[...active, ...popular].map((tag) => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = state.tag === tag ? 'chip on' : 'chip';
+          chip.dataset.tag = tag;
+          chip.textContent = tag;
+          return chip;
+        }));
+        [...panel.querySelectorAll('.chip')].forEach((chip) => { chip.className = state.tag === chip.dataset.tag ? 'chip on' : 'chip'; });
+      };
+      const setPanel = (open) => { panel.classList.toggle('open', open); more.setAttribute('aria-expanded', String(open)); };
+      more.addEventListener('click', () => setPanel(!panel.classList.contains('open')));
+      document.addEventListener('keydown', (event) => { if (event.key === 'Escape') setPanel(false); });
+      search.addEventListener('input', () => { state.q = search.value.trim().toLowerCase(); apply(); });
+      document.getElementById('category').addEventListener('change', (event) => { state.category = event.target.value; apply(); });
+      document.getElementById('lib').addEventListener('change', (event) => { state.lib = event.target.value; apply(); });
+      document.addEventListener('click', (event) => {
+        if (!event.target.closest('.tagbar')) setPanel(false);
+        // Chips in the rail and the panel, and the tag buttons on a card, all filter by tag.
+        const tag = event.target.closest('.chip, .tag');
+        if (tag) { state.tag = state.tag === tag.dataset.tag ? '' : tag.dataset.tag; setPanel(false); apply(); }
+        const category = event.target.closest('.pcat');
+        if (category) { event.preventDefault(); state.category = category.dataset.category; document.getElementById('category').value = state.category; apply(); }
+        const play = event.target.closest('.play');
+        if (play) {
+          const card = play.closest('.card');
+          if (!card.classList.contains('playing')) card.querySelector('iframe').src = card.dataset.path;
+          card.classList.toggle('playing');
+          play.textContent = card.classList.contains('playing') ? 'Stop' : 'Play live';
+        }
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') setPanel(false);
+        if (event.key === '/' && document.activeElement !== search) { event.preventDefault(); search.focus(); }
+      });
+      apply();
+    </script>
+  </body>
+</html>
+`;
+fs.writeFileSync(path.join(ROOT, 'index.html'), html);
+
+// README list
+const readmeFile = path.join(ROOT, 'README.md');
+const readme = fs.readFileSync(readmeFile, 'utf8');
+const lines = [
+  '| Pattern | What it does | Libraries | Verified |',
+  '| --- | --- | --- | --- |',
+  ...catalog.map((pattern) => `| \`${pattern.id}\` | ${pattern.summary.replace(/\|/g, '\\|')} | ${pattern.libs.join(', ')} | ${pattern.verified ? 'yes' : 'no'} |`),
+];
+const next = readme.replace(/(<!-- BEGIN AUTO -->)[\s\S]*(<!-- END AUTO -->)/, `$1\n${lines.join('\n')}\n$2`);
+fs.writeFileSync(readmeFile, next);
+console.log(`built catalog.json, index.html, README list: ${catalog.length} patterns, ${catalog.filter((pattern) => pattern.verified).length} verified`);

@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Film Rewind Transition</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #ebe6dc;
+        color: #171614;
+      }
+
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1fr 1.12fr;
+        gap: 4vw;
+        padding: 7vh 6vw;
+        align-items: center;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 1;
+        will-change: transform, opacity;
+      }
+
+      .view.is-active {
+        opacity: 1;
+        pointer-events: auto;
+        z-index: 2;
+      }
+
+      .view--archive {
+        background: #ebe6dc;
+        color: #171614;
+      }
+
+      .view--darkroom {
+        background: #131317;
+        color: #f2ede3;
+      }
+
+      .copy {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1.4rem;
+      }
+
+      .slate {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.4rem 0.75rem;
+        border: 1px solid rgba(23, 22, 20, 0.25);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #b83d1c;
+      }
+
+      .view--darkroom .slate {
+        border-color: rgba(242, 237, 227, 0.22);
+        color: #e4ab3b;
+      }
+
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.8rem, 5.8vw, 5.4rem) / 0.94 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.04em;
+      }
+
+      h1 em {
+        font: italic 400 0.88em / 0.94 var(--serif);
+        color: #b83d1c;
+      }
+
+      .view--darkroom h1 em {
+        color: #e4ab3b;
+      }
+
+      .lede {
+        margin: 0;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.64 var(--sans);
+        color: #4a463f;
+      }
+
+      .view--darkroom .lede {
+        color: #a9a69f;
+      }
+
+      .trigger {
+        appearance: none;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        margin-top: 0.45rem;
+        padding: 0.95rem 1.7rem;
+        border: 1.5px solid #171614;
+        background: #171614;
+        color: #f4efe6;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        transition: background 0.2s ease, border-color 0.2s ease;
+      }
+
+      .trigger:hover {
+        background: #b83d1c;
+        border-color: #b83d1c;
+      }
+
+      .view--darkroom .trigger {
+        border-color: #e4ab3b;
+        background: #e4ab3b;
+        color: #131317;
+      }
+
+      .view--darkroom .trigger:hover {
+        background: #f2ede3;
+        border-color: #f2ede3;
+      }
+
+      .preview-card {
+        position: relative;
+        height: min(74vh, 540px);
+        overflow: hidden;
+        border: 1px solid rgba(23, 22, 20, 0.22);
+        background: #141312;
+      }
+
+      .view--darkroom .preview-card {
+        border-color: rgba(242, 237, 227, 0.18);
+      }
+
+      .preview-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .tc-bar {
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+        display: flex;
+        justify-content: space-between;
+        padding: 0.55rem 0.85rem;
+        background: rgba(16, 15, 14, 0.84);
+        color: #f2ede3;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      /* 35mm Rewind Reel Overlay */
+      .rewind-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 25;
+        pointer-events: none;
+        opacity: 0;
+        background: #0b0a09;
+        overflow: hidden;
+      }
+
+      .reel-window {
+        position: absolute;
+        inset: 0 76px;
+        overflow: hidden;
+        background: #090908;
+      }
+
+      .film-strip {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        display: flex;
+        flex-direction: column;
+        will-change: transform;
+      }
+
+      .film-cell {
+        position: relative;
+        width: 100%;
+        height: 82vh;
+        flex: 0 0 82vh;
+        border-bottom: 24px solid #090908;
+        box-sizing: border-box;
+        overflow: hidden;
+        background: #141210;
+      }
+
+      .film-cell img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        filter: contrast(1.08) saturate(0.82);
+      }
+
+      .cell-code {
+        position: absolute;
+        left: 22px;
+        top: 18px;
+        padding: 0.35rem 0.65rem;
+        background: rgba(9, 9, 8, 0.78);
+        color: #f3c669;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+      }
+
+      .sprocket-rail {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 76px;
+        background: #0d0c0b;
+        z-index: 4;
+        overflow: hidden;
+        border-color: rgba(243, 198, 105, 0.2);
+      }
+
+      .sprocket-rail--left {
+        left: 0;
+        border-right: 1px solid rgba(243, 198, 105, 0.2);
+      }
+
+      .sprocket-rail--right {
+        right: 0;
+        border-left: 1px solid rgba(243, 198, 105, 0.2);
+      }
+
+      .sprocket-track {
+        position: absolute;
+        inset: -120px 0;
+        background-image: repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 18px,
+          #e8e1d2 18px,
+          #e8e1d2 50px,
+          transparent 50px,
+          transparent 84px
+        );
+        background-size: 32px 84px;
+        background-position: center 0;
+        background-repeat: repeat-y;
+        opacity: 0.85;
+        will-change: transform;
+      }
+
+      .scratch-canvas {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        width: 100%;
+        height: 100%;
+      }
+
+      .rew-hud {
+        position: absolute;
+        top: 28px;
+        right: 102px;
+        z-index: 6;
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        padding: 0.85rem 1.35rem;
+        border: 1.5px solid rgba(243, 198, 105, 0.72);
+        background: rgba(11, 10, 9, 0.92);
+        color: #f6efe2;
+        font: 700 16px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      }
+
+      .rew-hud .badge {
+        color: #ff6a3d;
+      }
+
+      .rew-hud .tc {
+        color: #f3c669;
+        min-width: 11ch;
+        text-align: right;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="view view--archive is-active" data-view="0">
+        <div class="copy">
+          <span class="slate">Scene 04 · Final Cut · 35mm</span>
+          <h1>Pull the reel <em>backward</em></h1>
+          <p class="lede">
+            Sprocket rails lock around the gate as the filmstrip whips in reverse across
+            successive frames, rolling the timecode back to the opening take before braking clean.
+          </p>
+          <button class="trigger" type="button" data-trigger>◀◀ Rewind to Scene 01</button>
+        </div>
+        <figure class="preview-card">
+          <img src="/assets/abstract-08.jpg" alt="Geometric archival mosaic frame" />
+          <figcaption class="tc-bar">
+            <span>ROLL 04 / FRAME 36A</span>
+            <span>00:04:18:22</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="view view--darkroom" data-view="1" aria-hidden="true">
+        <div class="copy">
+          <span class="slate">Scene 01 · Opening Take · 35mm</span>
+          <h1>Back at the <em>head</em> slate</h1>
+          <p class="lede">
+            Once the reverse run brakes inside the projector gate, the perforations retract and
+            the opening composition settles into sharp focus.
+          </p>
+          <button class="trigger" type="button" data-trigger>◀◀ Rewind to Scene 04</button>
+        </div>
+        <figure class="preview-card">
+          <img src="/assets/abstract-04.jpg" alt="Minimal dot matrix darkroom frame" />
+          <figcaption class="tc-bar">
+            <span>ROLL 01 / FRAME 01A</span>
+            <span>00:01:00:00</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <div class="rewind-overlay" data-overlay aria-hidden="true">
+        <div class="sprocket-rail sprocket-rail--left">
+          <div class="sprocket-track" data-sprocket></div>
+        </div>
+        <div class="sprocket-rail sprocket-rail--right">
+          <div class="sprocket-track" data-sprocket></div>
+        </div>
+
+        <div class="reel-window">
+          <div class="film-strip" data-strip>
+            <div class="film-cell"><img src="/assets/abstract-04.jpg" alt="" /><span class="cell-code">01A · 00:01:00:00</span></div>
+            <div class="film-cell"><img src="/assets/abstract-03.jpg" alt="" /><span class="cell-code">11A · 00:01:44:12</span></div>
+            <div class="film-cell"><img src="/assets/abstract-07.jpg" alt="" /><span class="cell-code">19A · 00:02:29:06</span></div>
+            <div class="film-cell"><img src="/assets/abstract-02.jpg" alt="" /><span class="cell-code">24A · 00:03:08:18</span></div>
+            <div class="film-cell"><img src="/assets/abstract-05.jpg" alt="" /><span class="cell-code">31A · 00:03:49:10</span></div>
+            <div class="film-cell"><img src="/assets/abstract-08.jpg" alt="" /><span class="cell-code">36A · 00:04:18:22</span></div>
+          </div>
+        </div>
+
+        <canvas class="scratch-canvas" data-canvas></canvas>
+
+        <div class="rew-hud">
+          <span class="badge" data-hud-label>◀◀ REW 16×</span>
+          <span class="tc" data-timecode>00:04:18:22</span>
+        </div>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

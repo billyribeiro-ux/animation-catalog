@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reveal Circle From Cursor</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0c0e13;
+        color: #f2efe9;
+      }
+      .shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 30px 5vw 32px;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 16px;
+        border-bottom: 1px solid rgba(242, 239, 233, 0.12);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8d93a1;
+      }
+      .topbar b {
+        color: #e6a95c;
+        font-weight: 500;
+      }
+      .layout {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 0.82fr 1.68fr;
+        gap: 4vw;
+        align-items: center;
+        padding-top: 22px;
+      }
+      .copy {
+        display: flex;
+        flex-direction: column;
+        gap: 1.35rem;
+      }
+      .kicker {
+        margin: 0;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #e6a95c;
+      }
+      .copy h1 {
+        margin: 0;
+        font: 400 clamp(2.5rem, 4.4vw, 4.2rem) / 0.98 var(--serif);
+        letter-spacing: -0.025em;
+      }
+      .copy h1 em {
+        font-style: italic;
+        color: #e6a95c;
+      }
+      .copy p {
+        margin: 0;
+        max-width: 32ch;
+        font: 400 0.98rem / 1.62 var(--sans);
+        color: #9ba1b0;
+      }
+      .origin-panel {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+        padding-top: 1.15rem;
+        border-top: 1px solid rgba(242, 239, 233, 0.12);
+      }
+      .origin-panel span {
+        display: block;
+        margin-bottom: 0.4rem;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #737a89;
+      }
+      .origin-panel b {
+        font: 500 1rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f2efe9;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: 1.55fr 0.85fr;
+        gap: 2vw;
+        align-items: stretch;
+      }
+      .card {
+        position: relative;
+        height: 515px;
+        border: 1px solid rgba(242, 239, 233, 0.15);
+        background: #121620;
+        overflow: hidden;
+        cursor: pointer;
+        user-select: none;
+      }
+      .card-base {
+        position: absolute;
+        inset: 0;
+      }
+      .card-base img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: grayscale(1) brightness(0.26) contrast(1.18);
+      }
+      .card-base-grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(to right, rgba(242, 239, 233, 0.045) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(242, 239, 233, 0.045) 1px, transparent 1px);
+        background-size: 44px 44px;
+        pointer-events: none;
+      }
+      .card-reveal {
+        position: absolute;
+        inset: 0;
+        clip-path: circle(0px at 50% 50%);
+        will-change: clip-path;
+        pointer-events: none;
+      }
+      .card-reveal img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        will-change: transform;
+      }
+      .iris-ring {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 0;
+        height: 0;
+        border-radius: 50%;
+        border: 1.5px solid rgba(230, 169, 92, 0.9);
+        box-shadow: 0 0 24px rgba(230, 169, 92, 0.35), inset 0 0 18px rgba(230, 169, 92, 0.22);
+        transform: translate(-50%, -50%);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 3;
+      }
+      .entry-dot {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #e6a95c;
+        box-shadow: 0 0 0 5px rgba(230, 169, 92, 0.25);
+        transform: translate(-50%, -50%);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 4;
+      }
+      .card-chrome {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 22px 24px;
+        pointer-events: none;
+        background: linear-gradient(
+          to bottom,
+          rgba(12, 14, 19, 0.62) 0%,
+          rgba(12, 14, 19, 0.14) 24%,
+          transparent 48%,
+          rgba(12, 14, 19, 0.35) 70%,
+          rgba(12, 14, 19, 0.92) 100%
+        );
+      }
+      .card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(242, 239, 233, 0.88);
+        text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
+      }
+      .card-pill {
+        padding: 5px 9px;
+        border: 1px solid rgba(230, 169, 92, 0.55);
+        background: rgba(12, 14, 19, 0.72);
+        color: #e6a95c;
+      }
+      .card-foot h2 {
+        margin: 0 0 0.35rem;
+        font: 400 clamp(1.45rem, 2.2vw, 2rem) / 1.08 var(--serif);
+        color: #f2efe9;
+        text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
+      }
+      .card-foot p {
+        margin: 0;
+        font: 400 0.86rem / 1.4 var(--sans);
+        color: rgba(242, 239, 233, 0.84);
+        text-shadow: 0 1px 10px rgba(0, 0, 0, 0.75);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <span>Chromatic Observatory · Folio 05</span>
+        <span>Iris State <b data-status>Standby</b></span>
+      </header>
+
+      <main class="layout">
+        <section class="copy">
+          <p class="kicker">Directional Iris Mask</p>
+          <h1>Circle from <em>entry</em></h1>
+          <p>
+            Crossing the border of either plate anchors a circular clip aperture to that exact
+            entry coordinate, sweeping full color outward across the frame.
+          </p>
+          <div class="origin-panel">
+            <div>
+              <span>Entry Origin</span>
+              <b data-origin>— , —</b>
+            </div>
+            <div>
+              <span>Aperture Radius</span>
+              <b data-radius>0%</b>
+            </div>
+          </div>
+        </section>
+
+        <section class="cards">
+          <article class="card" data-card data-primary>
+            <div class="card-base">
+              <img src="/assets/abstract-02.jpg" alt="Orbital Arcs monochrome study" />
+              <div class="card-base-grid" aria-hidden="true"></div>
+            </div>
+            <div class="card-reveal" data-reveal>
+              <img src="/assets/abstract-02.jpg" alt="Orbital Arcs color study" data-reveal-img />
+            </div>
+            <div class="iris-ring" data-ring aria-hidden="true"></div>
+            <div class="entry-dot" data-dot aria-hidden="true"></div>
+            <div class="card-chrome">
+              <div class="card-top">
+                <span>Plate 01 · Featured</span>
+                <span class="card-pill" data-pill>Hover to reveal</span>
+              </div>
+              <div class="card-foot">
+                <h2>Orbital Arcs</h2>
+                <p>Luminous pigment study anchored to the pointer's border entry.</p>
+              </div>
+            </div>
+          </article>
+
+          <article class="card" data-card>
+            <div class="card-base">
+              <img src="/assets/abstract-06.jpg" alt="Signal Split monochrome study" />
+              <div class="card-base-grid" aria-hidden="true"></div>
+            </div>
+            <div class="card-reveal" data-reveal>
+              <img src="/assets/abstract-06.jpg" alt="Signal Split color study" data-reveal-img />
+            </div>
+            <div class="iris-ring" data-ring aria-hidden="true"></div>
+            <div class="entry-dot" data-dot aria-hidden="true"></div>
+            <div class="card-chrome">
+              <div class="card-top">
+                <span>Plate 02</span>
+                <span class="card-pill" data-pill>Hover</span>
+              </div>
+              <div class="card-foot">
+                <h2>Signal Split</h2>
+                <p>Chromatic interference print.</p>
+              </div>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

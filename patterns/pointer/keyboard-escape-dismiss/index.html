@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Keyboard Escape Dismiss</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0f1116;
+        color: #f2f1ed;
+      }
+      .workspace {
+        position: relative;
+        min-height: 100vh;
+        overflow: hidden;
+        padding: 3.5vh 4vw 10vh;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+      }
+      .chrome {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .brand h1 {
+        margin: 0;
+        font: 600 1.05rem / 1 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .brand span {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8c92a2;
+        padding: 0.35rem 0.6rem;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .stack-pills {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .pill {
+        padding: 0.42rem 0.78rem;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.04);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6b7282;
+        transition: all 0.25s ease;
+      }
+      .pill.is-open {
+        color: #d8dce6;
+        border-color: rgba(255, 255, 255, 0.22);
+      }
+      .pill.is-top {
+        color: #ffffff;
+        border-color: #ff6b4a;
+        background: rgba(255, 107, 74, 0.18);
+      }
+      .canvas-area {
+        position: relative;
+        flex: 1;
+        min-height: 520px;
+        border-radius: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: #151821;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 1fr 310px;
+      }
+      .artboard {
+        position: relative;
+        padding: 2.2rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .art-frame {
+        position: relative;
+        width: 100%;
+        max-width: 720px;
+        aspect-ratio: 16 / 10;
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      }
+      .art-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .art-meta {
+        display: flex;
+        justify-content: space-between;
+        max-width: 720px;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8c92a2;
+      }
+      /* Layer 1: Inspector Drawer */
+      .layer-drawer {
+        position: relative;
+        z-index: 10;
+        padding: 1.6rem;
+        border-left: 1px solid rgba(255, 255, 255, 0.1);
+        background: #191d28;
+        display: flex;
+        flex-direction: column;
+        gap: 1.2rem;
+      }
+      .layer-tag {
+        display: inline-flex;
+        align-items: center;
+        justify-content: space-between;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8b93a7;
+      }
+      .layer-tag b {
+        color: #ff6b4a;
+      }
+      .layer-card {
+        transition: border-color 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease;
+      }
+      .layer-card.is-recessed {
+        opacity: 0.65;
+      }
+      .layer-card.is-active-top {
+        border-color: rgba(255, 107, 74, 0.72) !important;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 107, 74, 0.45);
+        opacity: 1;
+      }
+      .slider-row {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+      }
+      .slider-row label {
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--sans);
+        color: #c2c7d4;
+      }
+      .bar {
+        height: 6px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        border-radius: 99px;
+        background: #6aa6ff;
+      }
+      /* Layer 2: Export Modal */
+      .layer-modal {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 440px;
+        transform: translate(-56%, -52%);
+        z-index: 20;
+        padding: 1.65rem;
+        border-radius: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: #1f2432;
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.62);
+      }
+      .layer-modal h2 {
+        margin: 0.8rem 0 0.45rem;
+        font: 600 1.25rem / 1.2 var(--sans);
+      }
+      .layer-modal p {
+        margin: 0 0 1.2rem;
+        font: 400 0.9rem / 1.55 var(--sans);
+        color: #9fa6b8;
+      }
+      .export-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.65rem;
+      }
+      .export-opt {
+        padding: 0.75rem;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.04);
+        font: 600 12px / 1.2 var(--sans);
+      }
+      .export-opt small {
+        display: block;
+        margin-top: 0.25rem;
+        font-weight: 400;
+        color: #8c94a8;
+      }
+      /* Layer 3: Confirmation Popover */
+      .layer-popover {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 340px;
+        transform: translate(-22%, -26%);
+        z-index: 30;
+        padding: 1.45rem;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 107, 74, 0.65);
+        background: #272d3f;
+        box-shadow: 0 32px 80px rgba(0, 0, 0, 0.72);
+      }
+      .layer-popover h3 {
+        margin: 0.75rem 0 0.4rem;
+        font: 600 1.05rem / 1.25 var(--sans);
+      }
+      .layer-popover p {
+        margin: 0 0 1rem;
+        font: 400 0.86rem / 1.5 var(--sans);
+        color: #b4bbcc;
+      }
+      .pop-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.6rem;
+      }
+      .pop-btn {
+        padding: 0.52rem 0.9rem;
+        border-radius: 9px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.06);
+        color: #f2f1ed;
+        font: 600 12px / 1 var(--sans);
+      }
+      .pop-btn.primary {
+        background: #ff6b4a;
+        border-color: #ff6b4a;
+        color: #131110;
+      }
+      /* Bottom Keyboard Dock */
+      .dock {
+        position: fixed;
+        left: 50%;
+        bottom: 22px;
+        transform: translateX(-50%);
+        z-index: 40;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.6rem 0.85rem;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(22, 25, 34, 0.92);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      }
+      .keycap {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.62rem 1rem;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: linear-gradient(180deg, #2b3142, #1f2432);
+        color: #f2f1ed;
+        font: 600 12.5px / 1 var(--sans);
+        cursor: pointer;
+        box-shadow: 0 3px 0 #0c0e14;
+      }
+      .keycap.is-pressed {
+        transform: translateY(2px);
+        border-color: #ff6b4a;
+        background: #ff6b4a;
+        color: #121110;
+        box-shadow: 0 1px 0 #0c0e14;
+      }
+      .keycap.accent {
+        border-color: rgba(255, 107, 74, 0.55);
+      }
+      .keycap kbd {
+        font: 700 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        padding: 0.18rem 0.42rem;
+        border-radius: 5px;
+        background: rgba(255, 255, 255, 0.12);
+      }
+      .dock-note {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9ba3b6;
+        padding: 0 0.4rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="workspace">
+      <header class="chrome">
+        <div class="brand">
+          <h1>Chroma Studio · Plate 04</h1>
+          <span data-stack-count>3 / 3 layers open</span>
+        </div>
+        <div class="stack-pills" aria-label="Open layer stack">
+          <span class="pill is-open" data-pill="0">01 Inspector</span>
+          <span class="pill is-open" data-pill="1">02 Export</span>
+          <span class="pill is-open is-top" data-pill="2">03 Confirm</span>
+        </div>
+      </header>
+
+      <section class="canvas-area">
+        <div class="artboard">
+          <div class="art-frame">
+            <img src="/assets/abstract-04.jpg" alt="Geometric dot-grid artwork on studio artboard" />
+          </div>
+          <div class="art-meta">
+            <span>ARTBOARD · 1600 × 1000 px · sRGB</span>
+            <span>LIFO ESCAPE STACK · TOPMOST LAYER DISMISSES FIRST</span>
+          </div>
+        </div>
+
+        <!-- Layer 1 -->
+        <aside class="layer-drawer layer-card is-recessed" data-layer="0">
+          <div class="layer-tag"><span>Layer 01 · Inspector</span><b>Bottom</b></div>
+          <div class="slider-row"><label><span>Exposure</span><span>+0.42 EV</span></label><div class="bar"><i style="width: 68%"></i></div></div>
+          <div class="slider-row"><label><span>Halftone Pitch</span><span>18 lpi</span></label><div class="bar"><i style="width: 52%"></i></div></div>
+          <div class="slider-row"><label><span>Warmth</span><span>+14 K</span></label><div class="bar"><i style="width: 74%"></i></div></div>
+          <div class="slider-row"><label><span>Grain Floor</span><span>12%</span></label><div class="bar"><i style="width: 34%"></i></div></div>
+        </aside>
+
+        <!-- Layer 2 -->
+        <div class="layer-modal layer-card is-recessed" data-layer="1" role="dialog" aria-label="Export settings">
+          <div class="layer-tag"><span>Layer 02 · Export Modal</span><b>Middle</b></div>
+          <h2>Publish Plate 04</h2>
+          <p>Choose output color profile and resolution before syncing to the shared release bucket.</p>
+          <div class="export-grid">
+            <div class="export-opt">AVIF<small>Lossless · 2× DPI</small></div>
+            <div class="export-opt">PNG-16<small>Print master</small></div>
+            <div class="export-opt">SVG<small>Vector grid</small></div>
+          </div>
+        </div>
+
+        <!-- Layer 3 -->
+        <div class="layer-popover layer-card is-active-top" data-layer="2" role="alertdialog" aria-label="Overwrite confirmation">
+          <div class="layer-tag"><span>Layer 03 · Confirm Popover</span><b>Active Top</b></div>
+          <h3>Overwrite published build?</h3>
+          <p>Release v2.4 already exists on the CDN. Press Escape to dismiss this confirmation first.</p>
+          <div class="pop-actions">
+            <span class="pop-btn">Keep current</span>
+            <span class="pop-btn primary">Overwrite</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="dock">
+        <button class="keycap" type="button" data-esc-one><kbd>Esc</kbd><span>Dismiss top</span></button>
+        <button class="keycap accent" type="button" data-esc-sequence><kbd>Esc ×2</kbd><span>Step sequence</span></button>
+        <button class="keycap" type="button" data-restore><span>Restore all</span></button>
+        <span class="dock-note" data-log>Press Esc key</span>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

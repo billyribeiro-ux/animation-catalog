@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tiles Tilt Toward Cursor</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0e0d0c;
+        color: #f2ece3;
+      }
+      .studio {
+        width: 100vw;
+        height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 1.8rem 4.5vw 1.6rem;
+        box-sizing: border-box;
+      }
+      .header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding-bottom: 1.2rem;
+        border-bottom: 1px solid rgba(242, 236, 227, 0.12);
+      }
+      .header h1 {
+        margin: 0;
+        font: 300 clamp(1.9rem, 3.4vw, 3rem) / 0.98 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .header h1 em {
+        font: italic 400 0.88em / 0.98 var(--serif);
+        color: #e59a5c;
+      }
+      .header p {
+        margin: 0.4rem 0 0;
+        font: 400 0.92rem / 1.4 var(--sans);
+        color: #9b9388;
+      }
+      .readout {
+        display: flex;
+        gap: 1.8rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8f877d;
+      }
+      .readout b {
+        color: #f2ece3;
+        font-weight: 500;
+      }
+      .readout b.warm {
+        color: #e59a5c;
+      }
+      .wall-stage {
+        position: relative;
+        display: grid;
+        place-items: center;
+        padding: 1.5rem 0;
+        min-height: 0;
+      }
+      .wall {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        grid-template-rows: repeat(4, 1fr);
+        gap: 12px;
+        perspective: 1100px;
+      }
+      .tile {
+        position: relative;
+        border-radius: 6px;
+        background: linear-gradient(145deg, #211e1b 0%, #151311 100%);
+        border: 1px solid rgba(242, 236, 227, 0.1);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+        transform-style: preserve-3d;
+        will-change: transform, border-color, box-shadow;
+        overflow: hidden;
+      }
+      .tile-sheen {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(circle at 50% 50%, rgba(229, 154, 92, 0.52), rgba(229, 154, 92, 0.08) 55%, transparent 80%);
+      }
+      .tile-rib {
+        position: absolute;
+        left: 16%;
+        right: 16%;
+        top: 50%;
+        height: 1px;
+        background: rgba(242, 236, 227, 0.12);
+        pointer-events: none;
+      }
+      .tile-rib::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: -9px;
+        width: 1px;
+        height: 19px;
+        background: rgba(242, 236, 227, 0.12);
+      }
+      .tile-pin {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 6px;
+        height: 6px;
+        margin: -3px 0 0 -3px;
+        border-radius: 50%;
+        background: rgba(242, 236, 227, 0.25);
+        pointer-events: none;
+      }
+      .tile-code {
+        position: absolute;
+        left: 0.65rem;
+        top: 0.55rem;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: rgba(242, 236, 227, 0.38);
+        pointer-events: none;
+      }
+      .tile-deg {
+        position: absolute;
+        right: 0.65rem;
+        bottom: 0.55rem;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: rgba(229, 154, 92, 0.55);
+        pointer-events: none;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7b746b;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="studio">
+      <header class="header">
+        <div>
+          <h1>Kinetic Louver <em>Wall</em></h1>
+          <p>Twenty-eight anodized panels pivot in 3D toward the pointer with radial Gaussian falloff.</p>
+        </div>
+        <div class="readout">
+          <span>Focus <b class="warm" data-focus>REST</b></span>
+          <span>Max Tilt <b data-peak>0.0°</b></span>
+        </div>
+      </header>
+
+      <main class="wall-stage">
+        <div class="wall" data-wall></div>
+      </main>
+
+      <footer class="footer">
+        <span>Facade Study · 7 × 4 Array</span>
+        <span>Specular light tracks active pointer coordinates</span>
+      </footer>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

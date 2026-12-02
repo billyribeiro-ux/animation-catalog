@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Segmented scroll progress</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f4f1ea;
+        --ink: #17150f;
+        --accent: #b3401f;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+      }
+      .kicker {
+        margin: 0 0 18px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+
+      /* ---------- Fixed indicator: one segment per chapter, inverting whatever is beneath ---------- */
+      .top {
+        position: fixed;
+        inset: 0 0 auto 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        gap: 32px;
+        height: 64px;
+        padding: 0 40px;
+        color: #fff;
+        mix-blend-mode: difference;
+        pointer-events: none;
+      }
+      .top > * {
+        pointer-events: auto;
+      }
+      .top__brand {
+        font: 600 1.05rem / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.02em;
+        text-decoration: none;
+      }
+      .segs {
+        flex: 1;
+        max-width: 520px;
+        margin: 0 auto;
+        display: flex;
+        gap: 6px;
+      }
+      .seg {
+        position: relative;
+        flex: 1;
+        height: 20px;
+        cursor: pointer;
+      }
+      .seg::before {
+        content: '';
+        position: absolute;
+        inset: 8px 0;
+        border-radius: 2px;
+        background: rgb(255 255 255 / 0.3);
+      }
+      .seg__fill {
+        position: absolute;
+        inset: 8px 0;
+        border-radius: 2px;
+        background: #fff;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .seg::after {
+        content: attr(data-title);
+        position: absolute;
+        left: 50%;
+        bottom: calc(100% + 6px);
+        transform: translateX(-50%) translateY(4px);
+        padding: 6px 9px;
+        border-radius: 6px;
+        background: #fff;
+        color: #111;
+        font: 500 12px / 1 var(--sans);
+        white-space: nowrap;
+        opacity: 0;
+        transition: opacity 0.2s, transform 0.2s;
+        pointer-events: none;
+      }
+      .seg:hover::after {
+        opacity: 1;
+        transform: translateX(-50%);
+      }
+      .top__readout {
+        min-width: 150px;
+        margin: 0;
+        text-align: right;
+        font: 500 12px / 1.4 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .top__readout b {
+        font-weight: 600;
+      }
+      [data-name] {
+        display: inline-block;
+      }
+
+      /* ---------- Essay ---------- */
+      .cover {
+        min-height: 100vh;
+        padding: 140px 40px 60px;
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        text-align: center;
+      }
+      .cover h1 {
+        margin: 0 0 22px;
+        max-width: 20ch;
+        font: 300 clamp(2.6rem, 6vw, 5.6rem) / 0.98 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.045em;
+      }
+      h1 em {
+        font: italic 400 0.96em / 0.98 var(--serif);
+        letter-spacing: -0.03em;
+        color: var(--accent);
+      }
+      .cover p {
+        margin: 0;
+        max-width: 52ch;
+        font: 400 1.2rem / 1.6 var(--serif);
+        color: #4a453b;
+      }
+      .chapter {
+        max-width: 1120px;
+        min-height: 110vh;
+        margin: 0 auto;
+        padding: 140px 40px 110px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+        gap: 64px;
+      }
+      .chapter__side {
+        position: sticky;
+        top: 110px;
+        align-self: start;
+      }
+      .chapter__num {
+        font: 600 4.6rem / 1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.05em;
+        color: var(--accent);
+      }
+      .chapter h2 {
+        margin: 14px 0 0;
+        font: 300 clamp(2rem, 3.6vw, 3.2rem) / 1.02 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.04em;
+      }
+      .chapter__body p {
+        margin: 0 0 1.4em;
+        font: 400 1.17rem / 1.75 var(--serif);
+      }
+      .chapter__body p:first-child::first-letter {
+        float: left;
+        margin: 0.08em 0.12em 0 0;
+        font: 600 3.6em / 0.8 var(--serif);
+        color: var(--accent);
+      }
+      .chapter__body blockquote {
+        margin: 2em 0;
+        padding-left: 22px;
+        border-left: 3px solid var(--accent);
+        font: italic 400 1.9rem / 1.3 var(--serif);
+        color: var(--accent);
+      }
+      .chapter__body figure {
+        margin: 2em 0;
+      }
+      .chapter__body img {
+        width: 100%;
+        border-radius: 6px;
+      }
+      .tone-dark {
+        background: #141416;
+        color: #f0ede6;
+        --accent: #f2b04a;
+      }
+      .tone-dark p {
+        color: #d6d1c7;
+      }
+      .tone-sage {
+        background: #e3e9e2;
+        --accent: #1f5f4a;
+      }
+      .tone-sand {
+        background: #efe6d6;
+        --accent: #8a2d55;
+      }
+      .tone-ink {
+        background: #101014;
+        color: #f0ede6;
+        --accent: #c9b8ff;
+      }
+      .tone-ink p {
+        color: #d6d1c7;
+      }
+
+      @media (max-width: 860px) {
+        .top__readout {
+          display: none;
+        }
+        .chapter {
+          grid-template-columns: 1fr;
+          gap: 32px;
+          padding: 110px 20px;
+        }
+        .chapter__side {
+          position: static;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <a class="top__brand" href="/">Kiln — Journal</a>
+      <nav class="segs" aria-label="Chapters">
+        <button type="button" class="seg" data-title="01 · Haste" data-seg aria-label="Chapter 1, Haste"><span class="seg__fill" data-fill></span></button>
+        <button type="button" class="seg" data-title="02 · The constant interface" data-seg aria-label="Chapter 2, The constant interface"><span class="seg__fill" data-fill></span></button>
+        <button type="button" class="seg" data-title="03 · Designing for dwell" data-seg aria-label="Chapter 3, Designing for dwell"><span class="seg__fill" data-fill></span></button>
+        <button type="button" class="seg" data-title="04 · Motion that explains" data-seg aria-label="Chapter 4, Motion that explains"><span class="seg__fill" data-fill></span></button>
+        <button type="button" class="seg" data-title="05 · A slower web" data-seg aria-label="Chapter 5, A slower web"><span class="seg__fill" data-fill></span></button>
+      </nav>
+      <p class="top__readout"><b data-count>01 / 05</b><br /><span data-name>Haste</span></p>
+    </header>
+
+    <main>
+      <section class="cover">
+        <p class="kicker">Essay · 14 min read</p>
+        <h1>The slow web: a field guide to <em>calmer</em> interfaces</h1>
+        <p>
+          Speed is a feeling, not a frame rate. Five short chapters on making websites that respect the people using them.
+        </p>
+      </section>
+
+      <section class="chapter" data-chapter data-title="Haste">
+        <aside class="chapter__side">
+          <span class="chapter__num">01</span>
+          <h2>Haste is not speed</h2>
+        </aside>
+        <div class="chapter__body">
+          <p>
+            Nobody has ever left a website because it felt too calm. They leave because it was slow, or loud, or
+            because it made them feel late. Those are different failures, and only one of them is fixed by speed.
+          </p>
+          <blockquote>Speed is a feeling. Frame rate is only one of its ingredients.</blockquote>
+          <p>
+            We learned to measure performance in milliseconds and began to mistake the number for the experience. A
+            page can paint in six hundred milliseconds and still feel frantic: banners sliding, cards rotating, a chat
+            window clearing its throat before you have read the headline.
+          </p>
+        </div>
+      </section>
+
+      <section class="chapter tone-dark" data-chapter data-title="The constant interface">
+        <aside class="chapter__side">
+          <span class="chapter__num">02</span>
+          <h2>The constant interface</h2>
+        </aside>
+        <div class="chapter__body">
+          <p>
+            Motion asks for attention, and attention is the one thing a reader cannot refund. Every loop on a page is
+            a small tax levied again and again on the part of the eye that was trying to read.
+          </p>
+          <p>
+            The fix is rarely to remove animation. It is to give it a reason and a rest: an entrance that happens
+            once, a state change that explains itself, and then stillness until the next thing that deserves the reader.
+          </p>
+          <figure><img src="/assets/abstract-04.jpg" alt="An orange dot grid fading across a black field" /></figure>
+        </div>
+      </section>
+
+      <section class="chapter tone-sage" data-chapter data-title="Designing for dwell">
+        <aside class="chapter__side">
+          <span class="chapter__num">03</span>
+          <h2>Designing for dwell</h2>
+        </aside>
+        <div class="chapter__body">
+          <p>
+            Calmer interfaces are not slower interfaces. They are ones where the pace is set by the person in front
+            of the screen. Long reads, generous line heights and a page that lets you stop scrolling without losing
+            your place all add up to the same message: you are in charge of the clock.
+          </p>
+          <p>Dwell time is the honest metric. It cannot be bought with a countdown timer, only earned by making the next paragraph worth starting.</p>
+          <figure><img src="/assets/abstract-02.jpg" alt="Terracotta arcs radiating across cream paper" /></figure>
+        </div>
+      </section>
+
+      <section class="chapter tone-sand" data-chapter data-title="Motion that explains">
+        <aside class="chapter__side">
+          <span class="chapter__num">04</span>
+          <h2>Motion that explains</h2>
+        </aside>
+        <div class="chapter__body">
+          <p>
+            The best transitions are arguments. A panel that opens from the button that summoned it tells you where
+            it came from and where it will return. A list that reorders under your thumb shows you what changed
+            instead of insisting that it did.
+          </p>
+          <blockquote>Animate the relationship between things, and let the things themselves hold still.</blockquote>
+          <p>
+            When motion explains structure it can be generous. When it decorates, it should be brief, quiet and rare
+            enough to stay a treat.
+          </p>
+        </div>
+      </section>
+
+      <section class="chapter tone-ink" data-chapter data-title="A slower web">
+        <aside class="chapter__side">
+          <span class="chapter__num">05</span>
+          <h2>A slower web</h2>
+        </aside>
+        <div class="chapter__body">
+          <p>
+            None of this is nostalgia for a slower internet. It is a request for a more considerate one, where speed
+            is spent on getting out of the way instead of on getting noticed.
+          </p>
+          <p>Make the page arrive quickly. Then let it rest. That is the whole field guide; everything else is an implementation detail.</p>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

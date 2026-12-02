@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hover Image Follow</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #17120d;
+        --fg: #ece3d2;
+        --dim: #a3988a;
+        --accent: #ff8a4c;
+        --peek-width: 264px;
+      }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+      }
+      a {
+        color: inherit;
+      }
+      .page {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        padding: 26px 48px 30px;
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .brand {
+        font: 400 19px / 1 var(--serif);
+        font-style: italic;
+        letter-spacing: 0;
+        text-transform: none;
+      }
+      .bar nav {
+        display: flex;
+        gap: 34px;
+      }
+      .bar nav a {
+        color: var(--dim);
+        transition: color 0.3s ease;
+      }
+      .bar nav a:hover {
+        color: var(--fg);
+      }
+      .hero {
+        flex: 1;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 290px;
+        align-items: center;
+        gap: 64px;
+        padding: 12px 0;
+      }
+      .kicker {
+        margin: 0 0 26px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--dim);
+      }
+      h1 {
+        margin: 0;
+        max-width: 17ch;
+        font: 400 clamp(2.3rem, 4.5vw, 4.1rem) / 1.22 var(--serif);
+        letter-spacing: -0.015em;
+      }
+      h1 a {
+        font-style: italic;
+        color: var(--accent);
+        text-decoration: none;
+        border-bottom: 1px solid rgba(255, 138, 76, 0.4);
+        padding-bottom: 1px;
+        transition: border-color 0.35s ease;
+      }
+      h1 a:hover {
+        border-color: var(--accent);
+      }
+      .aside {
+        margin: 0;
+        font: 400 15px / 1.65 var(--sans);
+        color: var(--dim);
+      }
+      .aside h2 {
+        margin: 0 0 14px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--fg);
+      }
+      .aside ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .aside li {
+        padding: 12px 0;
+        border-top: 1px solid rgba(236, 227, 210, 0.14);
+      }
+      .aside li span {
+        display: block;
+        margin-top: 3px;
+        font-size: 13px;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 18px;
+        border-top: 1px solid rgba(236, 227, 210, 0.14);
+        font: 400 13px / 1.5 var(--sans);
+        color: var(--dim);
+      }
+      .foot p {
+        margin: 0;
+      }
+      .foot a {
+        color: var(--fg);
+        text-decoration: none;
+      }
+
+      /* The floating picture. Layers: position, drift, scale, then one image per link. */
+      .peek {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: var(--peek-width);
+        aspect-ratio: 4 / 3;
+        z-index: 30;
+        pointer-events: none;
+        visibility: hidden;
+        will-change: transform;
+      }
+      .peek__float,
+      .peek__frame {
+        position: absolute;
+        inset: 0;
+      }
+      .peek__frame {
+        overflow: hidden;
+        border-radius: 4px;
+        background: #261d15;
+        box-shadow:
+          0 34px 60px -24px rgba(0, 0, 0, 0.75),
+          0 3px 8px rgba(0, 0, 0, 0.45);
+      }
+      .peek__frame img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        clip-path: inset(100% 0% 0% 0%);
+        will-change: clip-path, transform;
+      }
+
+      @media (max-width: 860px) {
+        .page {
+          padding: 20px 22px 26px;
+        }
+        .hero {
+          grid-template-columns: 1fr;
+          gap: 34px;
+        }
+        .peek {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="bar">
+        <a class="brand" href="/">Atelier Lumen</a>
+        <nav aria-label="Primary">
+          <a href="/work">Work</a>
+          <a href="/studio">Studio</a>
+          <a href="/contact">Contact</a>
+        </nav>
+      </header>
+
+      <section class="hero">
+        <div>
+          <p class="kicker">Sound, motion and image for screens</p>
+          <h1>
+            We shape the <a href="/work/sound" data-peek="sound">sound</a> of a brand, the
+            <a href="/work/motion" data-peek="motion">motion</a> of an interface and the
+            <a href="/work/image" data-peek="image">image</a> that stays with you after the screen
+            goes dark.
+          </h1>
+        </div>
+        <aside class="aside">
+          <h2>Currently</h2>
+          <ul>
+            <li>Northlight<span>Score and sound identity for a six-part series</span></li>
+            <li>Paper Planes<span>Title sequence, 90 seconds</span></li>
+            <li>Low Tide<span>Interactive installation, Lisbon</span></li>
+          </ul>
+        </aside>
+      </section>
+
+      <footer class="foot">
+        <p>Rua da Prata 80, Lisbon<br />Working worldwide</p>
+        <p><a href="mailto:hello@atelierlumen.studio">hello@atelierlumen.studio</a></p>
+      </footer>
+    </main>
+
+    <div class="peek" aria-hidden="true">
+      <div class="peek__float">
+        <div class="peek__frame">
+          <img data-peek-img="sound" src="/assets/abstract-01.jpg" alt="" />
+          <img data-peek-img="motion" src="/assets/abstract-04.jpg" alt="" />
+          <img data-peek-img="image" src="/assets/abstract-06.jpg" alt="" />
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

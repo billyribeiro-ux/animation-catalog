@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Timepicker Columns Roll</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f3efe7;
+        color: #181612;
+        min-height: 100vh;
+      }
+      .shell {
+        min-height: 100vh;
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 4.5vh 5vw;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 5vw;
+        align-items: center;
+      }
+      .kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin: 0 0 1.4rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7c7465;
+      }
+      .kicker::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #c84b24;
+      }
+      h1 {
+        margin: 0 0 1.2rem;
+        font: 400 clamp(2.4rem, 4.4vw, 4.2rem) / 1.02 var(--wide);
+        letter-spacing: -0.035em;
+        color: #181612;
+      }
+      h1 em {
+        font: italic 400 0.96em / 1 var(--serif);
+        color: #c84b24;
+      }
+      .lede {
+        margin: 0 0 2.2rem;
+        max-width: 40ch;
+        font: 400 1rem / 1.65 var(--sans);
+        color: #544e43;
+      }
+      .meta-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem 1.25rem;
+        border-radius: 14px;
+        background: #fbf9f4;
+        border: 1px solid rgba(24, 22, 18, 0.1);
+        margin-bottom: 1.5rem;
+      }
+      .meta-card .label {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #847c6d;
+        margin-bottom: 0.35rem;
+      }
+      .meta-card .date {
+        font: 500 0.98rem / 1.2 var(--sans);
+        color: #181612;
+      }
+      .readout {
+        font: 600 1.65rem / 1 var(--wide);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+        color: #c84b24;
+      }
+      .presets {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+      }
+      .preset-btn {
+        appearance: none;
+        border: 1px solid rgba(24, 22, 18, 0.14);
+        background: #fbf9f4;
+        color: #181612;
+        padding: 0.7rem 1.05rem;
+        border-radius: 999px;
+        font: 500 0.86rem / 1 var(--sans);
+        cursor: pointer;
+        transition: background 0.2s, border-color 0.2s, color 0.2s;
+      }
+      .preset-btn:hover {
+        border-color: #c84b24;
+      }
+      .preset-btn.is-active {
+        background: #181612;
+        border-color: #181612;
+        color: #f7f4ed;
+      }
+      .preset-btn[data-preset='afternoon'] {
+        border-color: rgba(200, 75, 36, 0.45);
+      }
+
+      /* Picker panel */
+      .picker-card {
+        background: #ffffff;
+        border-radius: 24px;
+        border: 1px solid rgba(24, 22, 18, 0.1);
+        box-shadow: 0 28px 60px -32px rgba(24, 22, 18, 0.22);
+        padding: 1.75rem 1.75rem 1.5rem;
+      }
+      .picker-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 1.25rem;
+      }
+      .picker-title {
+        font: 600 1rem / 1.2 var(--sans);
+        color: #181612;
+      }
+      .picker-tz {
+        font: 500 12px / 1 var(--sans);
+        color: #847c6d;
+      }
+      .col-labels {
+        display: grid;
+        grid-template-columns: 1fr 1fr 0.88fr;
+        gap: 0.75rem;
+        margin-bottom: 0.65rem;
+        padding: 0 0.25rem;
+      }
+      .col-labels span {
+        text-align: center;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #938a7a;
+      }
+      .wheel-stage {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1fr 1fr 0.88fr;
+        gap: 0.75rem;
+        height: 270px;
+        padding: 0 0.25rem;
+        perspective: 720px;
+      }
+      .selection-band {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 54px;
+        transform: translateY(-50%);
+        border-radius: 14px;
+        background: #f5f0e7;
+        border: 1px solid rgba(200, 75, 36, 0.26);
+        pointer-events: none;
+        z-index: 0;
+      }
+      .colon {
+        position: absolute;
+        left: 34.8%;
+        top: 50%;
+        transform: translate(-50%, -54%);
+        font: 600 1.7rem / 1 var(--wide);
+        color: #c84b24;
+        z-index: 3;
+        pointer-events: none;
+      }
+      .wheel-col {
+        position: relative;
+        height: 100%;
+        overflow: hidden;
+        z-index: 1;
+        cursor: ns-resize;
+        user-select: none;
+        mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%);
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%);
+      }
+      .wheel-track {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        will-change: transform;
+      }
+      .wheel-item {
+        height: 54px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font: 600 1.85rem / 1 var(--wide);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+        color: #181612;
+        cursor: pointer;
+        transform-origin: center center;
+        will-change: transform, opacity;
+      }
+      .wheel-col[data-col='period'] .wheel-item {
+        font-size: 1.2rem;
+        letter-spacing: 0.08em;
+      }
+      .wheel-item.is-selected {
+        color: #c84b24;
+      }
+      .picker-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 1.35rem;
+        padding-top: 1.1rem;
+        border-top: 1px solid rgba(24, 22, 18, 0.08);
+      }
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        font: 500 0.84rem / 1 var(--sans);
+        color: #544e43;
+      }
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #2f8f5b;
+      }
+      .confirm-btn {
+        appearance: none;
+        border: none;
+        border-radius: 12px;
+        background: #c84b24;
+        color: #ffffff;
+        padding: 0.78rem 1.3rem;
+        font: 600 0.88rem / 1 var(--sans);
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="intro">
+        <p class="kicker">Atelier Calendar · Session Booking</p>
+        <h1>Roll directly into the <em>right slot</em></h1>
+        <p class="lede">
+          Three independent cylindrical drums spin into alignment with perspective falloff and
+          staggered deceleration. Pick a preset slot or scroll any column to dial in a custom time.
+        </p>
+
+        <div class="meta-card">
+          <div>
+            <div class="label">Selected session</div>
+            <div class="date" data-slot-label>Thursday, May 14 · Morning Review</div>
+          </div>
+          <div class="readout" data-readout>09:30 AM</div>
+        </div>
+
+        <div class="presets" role="group" aria-label="Quick time presets">
+          <button class="preset-btn is-active" type="button" data-preset="morning" data-h="8" data-m="6" data-p="0" data-label="Thursday, May 14 · Morning Review">
+            Morning · 09:30 AM
+          </button>
+          <button class="preset-btn" type="button" data-preset="afternoon" data-h="3" data-m="9" data-p="1" data-label="Thursday, May 14 · Afternoon Critique">
+            Afternoon · 04:45 PM
+          </button>
+          <button class="preset-btn" type="button" data-preset="evening" data-h="7" data-m="3" data-p="1" data-label="Thursday, May 14 · Studio Wrap">
+            Evening · 08:15 PM
+          </button>
+        </div>
+      </section>
+
+      <section class="picker-card" aria-label="Time picker">
+        <div class="picker-head">
+          <span class="picker-title">Start time</span>
+          <span class="picker-tz">Europe / Lisbon (WEST)</span>
+        </div>
+
+        <div class="col-labels" aria-hidden="true">
+          <span>Hour</span>
+          <span>Minute</span>
+          <span>Period</span>
+        </div>
+
+        <div class="wheel-stage">
+          <div class="selection-band" data-band aria-hidden="true"></div>
+          <div class="colon" aria-hidden="true">:</div>
+
+          <div class="wheel-col" data-col="hour" aria-label="Hour">
+            <div class="wheel-track"></div>
+          </div>
+          <div class="wheel-col" data-col="minute" aria-label="Minute">
+            <div class="wheel-track"></div>
+          </div>
+          <div class="wheel-col" data-col="period" aria-label="Period">
+            <div class="wheel-track"></div>
+          </div>
+        </div>
+
+        <div class="picker-foot">
+          <span class="status-pill"><span class="status-dot"></span><span data-status>Room B available</span></span>
+          <button class="confirm-btn" type="button" data-confirm>Hold 09:30 AM</button>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

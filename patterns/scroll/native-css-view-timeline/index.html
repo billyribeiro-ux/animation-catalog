@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Native CSS View Timeline</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #eef3f1;
+        --ink: #0e1f1c;
+        --muted: #5b726b;
+        --accent: #0f8a6a;
+        --surface: #fbfcfa;
+        --line: rgba(14, 31, 28, 0.14);
+        --pad: 6vw;
+        --rise: 2.5rem; /* how far a revealing element travels up */
+        --drift: 36vh; /* total travel of a hero layer with depth 1 */
+      }
+      html,
+      body {
+        background: var(--bg);
+      }
+      body {
+        color: var(--ink);
+      }
+
+      /* --- Progress: a hairline tied to the document's own scroll timeline (pure state) ----------- */
+      .progress {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 30;
+        height: 3px;
+        background: var(--accent);
+        transform-origin: 0 50%;
+        scale: 0 1;
+        pointer-events: none;
+      }
+      @supports (animation-timeline: scroll()) {
+        .progress {
+          animation: read linear both;
+          animation-timeline: scroll(root block);
+        }
+      }
+      @keyframes read {
+        from {
+          scale: 0 1;
+        }
+        to {
+          scale: 1 1;
+        }
+      }
+
+      .site-head {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 60px;
+        padding: 0 var(--pad);
+        font: 500 13px / 1 var(--sans);
+      }
+      .site-head .mark {
+        font: 700 15px / 1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: 0.22em;
+      }
+      .site-head .mark i {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin-right: 10px;
+        border-radius: 50% 50% 50% 0;
+        background: var(--accent);
+      }
+      .site-head nav {
+        display: flex;
+        gap: 28px;
+        color: var(--muted);
+      }
+      .site-head nav b {
+        color: var(--ink);
+        font-weight: 500;
+      }
+
+      /* --- Hero: the section is its own named view timeline; layers ride it by depth --------------- */
+      .hero {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1.05fr 1fr;
+        align-items: center;
+        gap: 5vw;
+        min-height: 112vh;
+        min-height: 112svh;
+        padding: 13vh var(--pad) 12vh;
+        overflow: clip;
+        view-timeline: --hero block;
+      }
+      .layer {
+        --depth: 0;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 0 20px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .kicker::before {
+        content: '';
+        width: 28px;
+        height: 1px;
+        background: var(--accent);
+      }
+      .hero h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 6.6vw, 6.4rem) / 0.94 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.045em;
+      }
+      .hero h1 em {
+        font: italic 400 0.95em / 0.94 var(--serif);
+        letter-spacing: -0.025em;
+        color: var(--accent);
+      }
+      .hero .lede {
+        margin: 26px 0 0;
+        max-width: 36ch;
+        font: 400 1.05rem / 1.6 var(--sans);
+        color: var(--muted);
+      }
+      .hero .lede a {
+        color: var(--ink);
+        text-decoration: none;
+        border-bottom: 1px solid var(--ink);
+      }
+      .hero .visual {
+        position: relative;
+        justify-self: end;
+        width: min(100%, 440px);
+      }
+      .frame {
+        overflow: clip;
+        border-radius: 22px;
+        aspect-ratio: 4 / 4.6;
+        max-height: 66vh;
+        background: #dfe8e4;
+        view-timeline: --frame block;
+      }
+      .frame img {
+        width: 100%;
+        height: 124%;
+        margin-top: -12%;
+        object-fit: cover;
+      }
+      .hero .chip {
+        position: absolute;
+        left: -34px;
+        bottom: 30px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        border-radius: 999px;
+        background: var(--ink);
+        color: var(--bg);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.06em;
+        box-shadow: 0 18px 36px -18px rgba(14, 31, 28, 0.6);
+      }
+      .hero .chip::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #5ef0b3;
+      }
+      .hero .note {
+        position: absolute;
+        right: 0;
+        top: -38px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+      }
+
+      /* --- Statement ------------------------------------------------------------------------------ */
+      .statement {
+        padding: 12vh var(--pad);
+      }
+      .statement p {
+        margin: 0;
+        max-width: 22ch;
+        font: 300 clamp(2.2rem, 4.6vw, 4.4rem) / 1.04 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.04em;
+      }
+      .statement p em {
+        font: italic 400 0.95em / 1.04 var(--serif);
+        letter-spacing: -0.02em;
+        color: var(--accent);
+      }
+      .statement p span {
+        display: block;
+        margin-top: 1.2rem;
+        max-width: 44ch;
+        font: 400 1rem / 1.65 var(--sans);
+        letter-spacing: 0;
+        color: var(--muted);
+      }
+
+      /* --- Cards: each one reveals on its own view timeline, staggered by --i --------------------- */
+      .cards {
+        padding: 6vh var(--pad) 14vh;
+      }
+      .cards .head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        margin-bottom: 4vh;
+      }
+      .cards h2 {
+        margin: 0;
+        font: 300 clamp(2rem, 3.8vw, 3.6rem) / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+      }
+      .cards .head p {
+        margin: 0 0 4px;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: var(--muted);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 22px;
+      }
+      .card {
+        --i: 0;
+        padding: 12px 12px 28px;
+        border-radius: 18px;
+        background: var(--surface);
+      }
+      .card:nth-child(2) {
+        --i: 1;
+      }
+      .card:nth-child(3) {
+        --i: 2;
+      }
+      .card img {
+        width: 100%;
+        aspect-ratio: 3 / 2;
+        border-radius: 12px;
+        object-fit: cover;
+      }
+      .card h3 {
+        margin: 22px 18px 0;
+        font: 300 1.9rem / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+      }
+      .card p {
+        margin: 12px 18px 0;
+        font: 400 0.96rem / 1.6 var(--sans);
+        color: var(--muted);
+      }
+      .card a {
+        display: inline-block;
+        margin: 20px 18px 0;
+        padding-bottom: 3px;
+        border-bottom: 1px solid var(--ink);
+        font: 500 13px / 1 var(--sans);
+        text-decoration: none;
+      }
+
+      .closing {
+        padding: 12vh var(--pad) 8vh;
+        background: var(--ink);
+        color: var(--bg);
+      }
+      .closing p {
+        margin: 0;
+        max-width: 18ch;
+        font: 300 clamp(2.6rem, 6vw, 5.8rem) / 0.98 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.04em;
+      }
+      .closing p em {
+        font: italic 400 0.95em / 0.98 var(--serif);
+        letter-spacing: -0.02em;
+        color: #5ef0b3;
+      }
+      .closing footer {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 10vh;
+        padding-top: 18px;
+        border-top: 1px solid rgba(238, 243, 241, 0.24);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #9fb3ad;
+      }
+
+      /* --- The scroll-driven rules: only where the engine supports them and motion is welcome ----- */
+      @media (prefers-reduced-motion: no-preference) {
+        @supports (animation-timeline: view()) {
+          .layer {
+            animation: layer-drift linear both;
+            animation-timeline: --hero;
+            animation-range: cover;
+          }
+          .frame img {
+            animation: frame-drift linear both;
+            animation-timeline: --frame;
+            animation-range: cover 10% cover 90%;
+          }
+          .card {
+            animation: rise linear both;
+            animation-timeline: view();
+            animation-range: entry calc(var(--i) * 6%) cover calc(34% + var(--i) * 6%);
+          }
+          .cards .head > * {
+            animation: rise linear both;
+            animation-timeline: view();
+            animation-range: entry 0% entry 100%;
+          }
+        }
+      }
+      /* No `to`: each animation settles on the element's own computed value. */
+      @keyframes layer-drift {
+        from {
+          translate: 0 calc(var(--depth) * var(--drift) * -1);
+        }
+        to {
+          translate: 0 calc(var(--depth) * var(--drift));
+        }
+      }
+      @keyframes frame-drift {
+        from {
+          translate: 0 -8%;
+        }
+        to {
+          translate: 0 8%;
+        }
+      }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          translate: 0 var(--rise);
+        }
+      }
+
+      @media (max-width: 860px) {
+        .hero {
+          grid-template-columns: 1fr;
+          min-height: 0;
+          padding-top: 12vh;
+        }
+        .hero .visual {
+          justify-self: start;
+          width: min(100%, 360px);
+        }
+        .hero .chip {
+          left: 12px;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .site-head nav {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="progress" aria-hidden="true"></div>
+    <header class="site-head">
+      <div class="mark"><i></i>VERDANT</div>
+      <nav><b>Services</b><span>Work</span><span>Studio</span><span>Contact</span></nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="copy layer" style="--depth: 0.2">
+          <p class="kicker">Verdant — digital gardeners</p>
+          <h1>Grown in the browser, <em>not bolted on</em></h1>
+          <p class="lede">Everything that moves on this page is styled, not scripted. <a href="#services">See how we work</a> with the platform instead of around it.</p>
+        </div>
+        <div class="visual layer" style="--depth: -0.45">
+          <span class="note">animation-timeline: view()</span>
+          <div class="frame">
+            <img src="/assets/abstract-04.jpg" alt="Orange dots swelling across a black field" />
+          </div>
+          <span class="chip">No JavaScript on this page</span>
+        </div>
+      </section>
+
+      <section class="statement">
+        <p>
+          Motion that costs <em>nothing</em> to run.
+          <span>Scroll-driven animations are resolved by the browser's compositor from the scroll position itself, so they stay in step with the finger or the wheel and add no main-thread work.</span>
+        </p>
+      </section>
+
+      <section class="cards" id="services">
+        <div class="head">
+          <h2>What we tend</h2>
+          <p>Three services · 2026</p>
+        </div>
+        <div class="grid">
+          <article class="card">
+            <img src="/assets/abstract-07.jpg" alt="Overlapping circles in green, navy and orange" />
+            <h3>Design systems</h3>
+            <p>Tokens, components and motion rules that grow with the product instead of against it.</p>
+            <a href="#services">Explore</a>
+          </article>
+          <article class="card">
+            <img src="/assets/abstract-02.jpg" alt="Concentric arcs in ink, red and amber" />
+            <h3>Performance gardens</h3>
+            <p>We prune bundles, defer the unnecessary and plant what the first paint truly needs.</p>
+            <a href="#services">Explore</a>
+          </article>
+          <article class="card">
+            <img src="/assets/abstract-05.jpg" alt="Layered dunes in peach, salmon and rust" />
+            <h3>Accessible motion</h3>
+            <p>Every effect respects reduced motion and falls back to a page that is complete at rest.</p>
+            <a href="#services">Explore</a>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <section class="closing">
+      <p>Plant less. <em>Cultivate more.</em></p>
+      <footer><span>Verdant Studio</span><span>CSS scroll-driven animations · zero scripts</span></footer>
+    </section>
+  </body>
+</html>

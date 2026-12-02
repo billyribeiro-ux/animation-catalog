@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Carousel Parallax Inner</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0e0f11;
+        color: #f2ede4;
+      }
+      .shell {
+        min-height: 100vh;
+        display: grid;
+        grid-template-rows: auto auto 1fr auto;
+        padding: 26px 0 32px;
+        gap: 20px;
+        overflow-x: hidden;
+      }
+      .topbar,
+      .header,
+      .footer {
+        padding-inline: clamp(28px, 5vw, 64px);
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 16px;
+        border-bottom: 1px solid rgba(242, 237, 228, 0.1);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8b877f;
+      }
+      .topbar strong {
+        color: #f2ede4;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 24px;
+      }
+      .header h1 {
+        margin: 0;
+        font: 300 clamp(2rem, 3.8vw, 3.5rem) / 0.96 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+      }
+      .header h1 em {
+        font: italic 400 0.92em / 1 var(--serif);
+        color: #dc6d3b;
+      }
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      .telemetry {
+        padding: 9px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(242, 237, 228, 0.12);
+        background: rgba(255, 255, 255, 0.03);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        color: #b4afa6;
+      }
+      .telemetry strong {
+        color: #dc6d3b;
+      }
+      .nav-btns {
+        display: flex;
+        gap: 8px;
+      }
+      .nav-btn {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        border: 1px solid rgba(242, 237, 228, 0.18);
+        display: grid;
+        place-items: center;
+        font-size: 16px;
+        color: #f2ede4;
+        background: rgba(255, 255, 255, 0.03);
+        transition: border-color 0.2s ease, background 0.2s ease;
+      }
+      .nav-btn:hover {
+        border-color: #dc6d3b;
+        background: rgba(220, 109, 59, 0.14);
+      }
+      .viewport {
+        position: relative;
+        overflow: hidden;
+        cursor: grab;
+        user-select: none;
+        touch-action: pan-y;
+        display: flex;
+        align-items: center;
+      }
+      .viewport.is-dragging {
+        cursor: grabbing;
+      }
+      .track {
+        display: flex;
+        gap: 28px;
+        padding-inline: clamp(28px, 5vw, 64px);
+        will-change: transform;
+      }
+      .slide {
+        flex: 0 0 clamp(460px, 50vw, 640px);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .frame {
+        position: relative;
+        aspect-ratio: 16 / 10;
+        border-radius: 16px;
+        overflow: hidden;
+        background: #181a1f;
+        border: 1px solid rgba(242, 237, 228, 0.12);
+      }
+      .parallax-img {
+        position: relative;
+        left: -28%;
+        width: 156%;
+        max-width: none;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+        -webkit-user-drag: none;
+        will-change: transform;
+      }
+      .frame-badge {
+        position: absolute;
+        top: 16px;
+        left: 16px;
+        padding: 6px 11px;
+        border-radius: 999px;
+        background: rgba(14, 15, 17, 0.72);
+        border: 1px solid rgba(242, 237, 228, 0.14);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #f2ede4;
+      }
+      .shift-pill {
+        position: absolute;
+        right: 16px;
+        bottom: 16px;
+        padding: 6px 11px;
+        border-radius: 999px;
+        background: rgba(14, 15, 17, 0.76);
+        border: 1px solid rgba(220, 109, 59, 0.4);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f2ede4;
+      }
+      .meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        padding-inline: 4px;
+      }
+      .meta h2 {
+        margin: 0;
+        font: 500 1.25rem / 1.15 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .meta span {
+        font: 400 0.88rem / 1 var(--sans);
+        color: #9b968c;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 24px;
+      }
+      .rail {
+        flex: 1;
+        max-width: 360px;
+        height: 2px;
+        background: rgba(242, 237, 228, 0.14);
+        position: relative;
+      }
+      .rail-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        background: #dc6d3b;
+        transform-origin: 0 50%;
+        transform: scaleX(0.2);
+      }
+      .hint {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8b877f;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <span><strong>Nordic Light</strong> Field Studies</span>
+        <span>Drag or Step · Inner Image Parallax</span>
+      </header>
+
+      <section class="header">
+        <h1>Frames with <em>inner</em> depth</h1>
+        <div class="header-right">
+          <div class="telemetry">TRACK <strong data-track-px>0px</strong> · SHIFT <strong data-parallax-pct>0.0%</strong></div>
+          <div class="nav-btns">
+            <button class="nav-btn" type="button" data-prev aria-label="Previous slide">←</button>
+            <button class="nav-btn" type="button" data-next aria-label="Next slide">→</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="viewport" data-viewport>
+        <div class="track" data-track>
+          <article class="slide" data-slide>
+            <div class="frame">
+              <img class="parallax-img" data-parallax src="/assets/abstract-05.jpg" alt="Dune strata light study" />
+              <span class="frame-badge">01 · FJORD</span>
+              <span class="shift-pill" data-shift>0.0%</span>
+            </div>
+            <div class="meta">
+              <h2>Windward Strata</h2>
+              <span>Lofoten Ridge · 35mm</span>
+            </div>
+          </article>
+
+          <article class="slide" data-slide>
+            <div class="frame">
+              <img class="parallax-img" data-parallax src="/assets/abstract-01.jpg" alt="Warm atmospheric gradient" />
+              <span class="frame-badge">02 · DUSK</span>
+              <span class="shift-pill" data-shift>0.0%</span>
+            </div>
+            <div class="meta">
+              <h2>Amber Low Sun</h2>
+              <span>Reykjanes · 50mm</span>
+            </div>
+          </article>
+
+          <article class="slide" data-slide>
+            <div class="frame">
+              <img class="parallax-img" data-parallax src="/assets/abstract-02.jpg" alt="Concentric curved light arcs" />
+              <span class="frame-badge">03 · COVE</span>
+              <span class="shift-pill" data-shift>0.0%</span>
+            </div>
+            <div class="meta">
+              <h2>Tidal Arcs</h2>
+              <span>Faroe Basin · 28mm</span>
+            </div>
+          </article>
+
+          <article class="slide" data-slide>
+            <div class="frame">
+              <img class="parallax-img" data-parallax src="/assets/abstract-06.jpg" alt="Atmospheric horizontal horizon bands" />
+              <span class="frame-badge">04 · SQUALL</span>
+              <span class="shift-pill" data-shift>0.0%</span>
+            </div>
+            <div class="meta">
+              <h2>Drift Line</h2>
+              <span>Svalbard · 85mm</span>
+            </div>
+          </article>
+
+          <article class="slide" data-slide>
+            <div class="frame">
+              <img class="parallax-img" data-parallax src="/assets/abstract-07.jpg" alt="Circular ice lens reflections" />
+              <span class="frame-badge">05 · ICE</span>
+              <span class="shift-pill" data-shift>0.0%</span>
+            </div>
+            <div class="meta">
+              <h2>Glacial Lens</h2>
+              <span>Jostedal · 40mm</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <div class="rail"><div class="rail-fill" data-fill></div></div>
+        <span class="hint">Drag horizontally to parallax inner artwork</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

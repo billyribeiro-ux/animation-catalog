@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tilt Shift</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0a10;
+        color: #fbf7ee;
+      }
+      .stage {
+        --band: 10%;
+        --feather: 13%;
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .photo,
+      .soft {
+        position: absolute;
+        inset: 0;
+      }
+      .photo img,
+      .soft img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      /* The blurred copy shows everywhere except a feathered band around --band. */
+      .soft {
+        pointer-events: none;
+        -webkit-mask-image: linear-gradient(
+          to bottom,
+          #000 0%,
+          #000 calc(var(--band) - var(--feather)),
+          transparent var(--band),
+          transparent var(--band),
+          #000 calc(var(--band) + var(--feather)),
+          #000 100%
+        );
+        mask-image: linear-gradient(
+          to bottom,
+          #000 0%,
+          #000 calc(var(--band) - var(--feather)),
+          transparent var(--band),
+          transparent var(--band),
+          #000 calc(var(--band) + var(--feather)),
+          #000 100%
+        );
+      }
+      .soft img {
+        transform: scale(1.05);
+      }
+      .vignette {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to bottom,
+          rgba(11, 10, 16, 0.5),
+          rgba(11, 10, 16, 0) 24%,
+          rgba(11, 10, 16, 0) 68%,
+          rgba(11, 10, 16, 0.65)
+        );
+        pointer-events: none;
+      }
+      .focus {
+        position: absolute;
+        z-index: 3;
+        left: 4vw;
+        right: 4vw;
+        top: var(--band);
+        height: 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.8);
+      }
+      .focus::before,
+      .focus::after {
+        content: '';
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        border: 0 solid #fff;
+      }
+      .focus::before {
+        left: 0;
+        top: -7px;
+        border-left-width: 1px;
+        border-top-width: 1px;
+      }
+      .focus::after {
+        right: 0;
+        bottom: -7px;
+        border-right-width: 1px;
+        border-bottom-width: 1px;
+      }
+      .focus .tag {
+        position: absolute;
+        right: 16px;
+        top: 10px; /* the line has no height, so the tag is placed below it from the top */
+        padding: 5px 8px;
+        background: rgba(11, 10, 16, 0.6);
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .bar {
+        position: absolute;
+        z-index: 4;
+        left: 4vw;
+        right: 4vw;
+        top: 5vh;
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        text-shadow: 0 1px 10px rgba(11, 10, 16, 0.5);
+      }
+      .title {
+        position: absolute;
+        z-index: 4;
+        left: 4vw;
+        bottom: 6vh;
+        max-width: 46rem;
+      }
+      .title h1 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 7vw, 7.4rem) / 0.92 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+        text-shadow: 0 2px 24px rgba(11, 10, 16, 0.55);
+      }
+      .title h1 em {
+        font: italic 400 0.92em / 0.92 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        margin-right: 0.1em; /* the slanted last glyph eats the space before the next word */
+        color: #ffd9a8;
+      }
+      .title p {
+        margin: 1rem 0 0;
+        max-width: 36ch;
+        font: 400 1rem / 1.55 var(--sans);
+        color: #ece6dc;
+        text-shadow: 0 1px 10px rgba(11, 10, 16, 0.6);
+      }
+      .meter {
+        position: absolute;
+        z-index: 4;
+        right: 4vw;
+        bottom: 6vh;
+        width: 180px;
+      }
+      .meter .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #e2dccf;
+      }
+      .meter b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        color: #fff;
+      }
+      .meter .rail {
+        position: relative;
+        height: 1px;
+        background: rgba(255, 255, 255, 0.35);
+      }
+      .meter .dot {
+        position: absolute;
+        top: -4px;
+        left: 0;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.2);
+        translate: -50% 0;
+      }
+      .spacer {
+        height: 300vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="photo"><img src="/assets/depth-color.jpg" alt="Layered mountains at dusk under a low sun" /></div>
+      <div class="soft" aria-hidden="true"><img src="/assets/depth-color.jpg" alt="" /></div>
+      <div class="vignette" aria-hidden="true"></div>
+      <div class="focus" aria-hidden="true"><span class="tag">Focus</span></div>
+
+      <header class="bar"><span>Field Optics · Tilt / Shift</span><span>f/2.8 · 1/250 · ISO 100</span></header>
+
+      <section class="title">
+        <h1>A <em>small</em> world</h1>
+        <p>Only one band of the picture is sharp. Scroll to pull that plane of focus through the scene, and the landscape shrinks to a model of itself.</p>
+      </section>
+
+      <div class="meter" aria-hidden="true">
+        <div class="label"><span>Focus</span><b data-readout>010</b></div>
+        <div class="rail"><span class="dot" data-dot></span></div>
+      </div>
+    </div>
+    <div class="spacer" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

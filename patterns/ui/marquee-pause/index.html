@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Marquee that pauses on hover</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f3eee4;
+        --ink: #1a1712;
+        --muted: #837a6b;
+        --line: rgb(26 23 18 / 0.14);
+        --accent: #c2542b;
+        --paper: #fffdf8;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+      }
+      .page {
+        min-height: 100vh;
+        padding: 44px 0 30px;
+        display: flex;
+        flex-direction: column;
+      }
+      .head {
+        width: 100%;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 40px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 40px;
+      }
+      .kicker {
+        margin: 0 0 22px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 5vw, 4.6rem) / 0.98 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.96em / 0.98 var(--serif);
+        letter-spacing: -0.03em;
+        color: var(--accent);
+      }
+      .head__side {
+        display: grid;
+        justify-items: start;
+        gap: 18px;
+        max-width: 34ch;
+        padding-bottom: 4px;
+      }
+      .lede {
+        margin: 0;
+        font: 400 1.05rem / 1.6 var(--sans);
+        color: #4b453a;
+      }
+      .hold {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        height: 42px;
+        padding: 0 18px 0 14px;
+        border-radius: 999px;
+        background: var(--ink);
+        color: #fff;
+        font: 500 14px / 1 var(--sans);
+        transition: background 0.25s;
+      }
+      .hold:hover {
+        background: #332d25;
+      }
+      .hold__icon {
+        position: relative;
+        width: 14px;
+        height: 14px;
+      }
+      .hold__icon svg {
+        position: absolute;
+        inset: 0;
+        width: 14px;
+        height: 14px;
+        fill: currentColor;
+        transition: opacity 0.3s, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .hold.is-paused .hold__pause,
+      .hold:not(.is-paused) .hold__play {
+        opacity: 0;
+        transform: scale(0.4) rotate(-90deg);
+      }
+
+      /* ---------- Shelf ---------- */
+      .shelf {
+        margin-top: 40px;
+        padding: 24px 0 28px;
+        overflow: hidden;
+        -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+        mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+      }
+      .track {
+        display: flex;
+        width: max-content;
+        will-change: transform;
+      }
+      .group {
+        display: flex;
+        gap: 28px;
+        margin: 0;
+        padding: 0 28px 0 0;
+        list-style: none;
+      }
+      .card {
+        flex: none;
+        width: 236px;
+      }
+      .card > a {
+        position: relative;
+        display: grid;
+        gap: 10px;
+        color: inherit;
+        text-decoration: none;
+        transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.5s;
+      }
+      .card__frame {
+        margin: 0;
+        padding: 10px;
+        background: var(--paper);
+        box-shadow: 0 1px 1px rgb(26 23 18 / 0.06), 0 12px 28px -14px rgb(26 23 18 / 0.35);
+        transition: box-shadow 0.55s;
+      }
+      .card__frame img {
+        width: 100%;
+        aspect-ratio: 4 / 5;
+        object-fit: cover;
+      }
+      .card__title {
+        font: italic 500 1.3rem / 1.1 var(--serif);
+      }
+      .card__meta {
+        font: 400 13px / 1.2 var(--sans);
+        color: var(--muted);
+      }
+      .card__view {
+        position: absolute;
+        top: 18px;
+        right: 18px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font: 500 12px / 1 var(--sans);
+        opacity: 0;
+        transform: translateY(6px);
+        transition: opacity 0.4s, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      /* While the shelf is still, the print under the pointer steps forward and the rest fade back. */
+      .shelf.is-still:hover .card:not(:hover) > a {
+        opacity: 0.38;
+      }
+      .shelf.is-still .card:hover > a {
+        transform: translateY(-12px);
+      }
+      .shelf.is-still .card:hover .card__frame {
+        box-shadow: 0 2px 2px rgb(26 23 18 / 0.06), 0 30px 50px -20px rgb(26 23 18 / 0.5);
+      }
+      .shelf.is-still .card:hover .card__view {
+        opacity: 1;
+        transform: none;
+      }
+      .foot {
+        width: 100%;
+        max-width: 1120px;
+        margin: auto auto 0;
+        padding: 26px 40px 0;
+        border-top: 1px solid var(--line);
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      @media (max-width: 860px) {
+        .head {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 20px;
+        }
+        .foot {
+          flex-direction: column;
+          gap: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="head">
+        <div>
+          <p class="kicker">Halo Prints · New arrivals</p>
+          <h1>Fresh off the <em>press.</em></h1>
+        </div>
+        <div class="head__side">
+          <p class="lede">Nine limited runs, numbered and signed. Hover the shelf to hold it still and take a closer look.</p>
+          <button type="button" class="hold" data-toggle aria-pressed="false" aria-label="Pause the marquee">
+            <span class="hold__icon" aria-hidden="true">
+              <svg class="hold__pause" viewBox="0 0 14 14"><path d="M3 2h3v10H3zM8 2h3v10H8z" /></svg>
+              <svg class="hold__play" viewBox="0 0 14 14"><path d="M3.5 1.5l9 5.5-9 5.5z" /></svg>
+            </span>
+            <span data-toggle-label>Pause</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="shelf" data-marquee aria-label="New prints">
+        <div class="track" data-track>
+          <ul class="group">
+            <li class="card">
+              <a href="#print-halo">
+                <figure class="card__frame"><img src="/assets/abstract-01.jpg" alt="Halo, a soft indigo and coral gradient" /></figure>
+                <span class="card__title">Halo</span><span class="card__meta">Aiko Mori · €48</span>
+                <span class="card__view">View print</span>
+              </a>
+            </li>
+            <li class="card">
+              <a href="#print-orbit">
+                <figure class="card__frame"><img src="/assets/abstract-02.jpg" alt="Orbit, terracotta arcs on cream" /></figure>
+                <span class="card__title">Orbit</span><span class="card__meta">Rui Costa · €52</span>
+                <span class="card__view">View print</span>
+              </a>
+            </li>
+            <li class="card">
+              <a href="#print-undertow">
+                <figure class="card__frame"><img src="/assets/abstract-03.jpg" alt="Undertow, rust and cream stripes" /></figure>
+                <span class="card__title">Undertow</span><span class="card__meta">Nils Foss · €44</span>
+                <span class="card__view">View print</span>
+              </a>
+            </li>
+            <li class="card">
+              <a href="#print-signal">
+                <figure class="card__frame"><img src="/assets/abstract-04.jpg" alt="Signal, an orange dot grid on black" /></figure>
+                <span class="card__title">Signal</span><span class="card__meta">Ada Lindqvist · €48</span>
+                <span class="card__view">View print</span>
+              </a>
+            </li>
+            <li class="card">
+              <a href="#print-dune">
+                <figure class="card__frame"><img src="/assets/abstract-05.jpg" alt="Dune, layered terracotta hills" /></figure>
+                <span class="card__title">Dune</span><span class="card__meta">Maya Haddad · €40</span>
+                <span class="card__view">View print</span>
+              </a>
+            </li>
+            <li class="card">
+              <a href="#print-static">
+                <figure class="card__frame"><img src="/assets/abstract-06.jpg" alt="Static, pale and magenta glitch bars" /></figure>
+                <span class="card__title">Static</span><span class="card__meta">Jonas Weber · €56</span>
+                <span class="card__view">View print</span>
+              </a>
+            </li>
+            <li class="card">
+              <a href="#print-bloom">
+                <figure class="card__frame"><img src="/assets/abstract-07.jpg" alt="Bloom, overlapping green and orange circles" /></figure>
+                <span class="card__title">Bloom</span><span class="card__meta">Priya Nair · €46</span>
+                <span class="card__view">View print</span>
+              </a>
+            </li>
+            <li class="card">
+              <a href="#print-facet">
+                <figure class="card__frame"><img src="/assets/abstract-08.jpg" alt="Facet, a mosaic of coloured tiles" /></figure>
+                <span class="card__title">Facet</span><span class="card__meta">Tomás Ruiz · €54</span>
+                <span class="card__view">View print</span>
+              </a>
+            </li>
+            <li class="card">
+              <a href="#print-vista">
+                <figure class="card__frame"><img src="/assets/depth-color.jpg" alt="Vista, a hazy layered landscape" /></figure>
+                <span class="card__title">Vista</span><span class="card__meta">Elin Sørensen · €50</span>
+                <span class="card__view">View print</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <footer class="foot">
+        <span>Free shipping in the EU over €75</span>
+        <span>240 gsm cotton paper · Editions of 50</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

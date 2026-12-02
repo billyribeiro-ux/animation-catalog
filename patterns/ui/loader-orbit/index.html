@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Loader Orbit</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f7faff;
+        --surface: #fff;
+        --ink: #0d1b33;
+        --muted: #64748c;
+        --line: #e2e9f5;
+        --accent: #2f7cf6;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        min-height: 100vh;
+      }
+      a {
+        text-decoration: none;
+      }
+      .page {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        height: 100vh;
+        min-height: 600px;
+      }
+
+      /* ---------- App chrome ---------- */
+      .top {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        height: 72px;
+        padding: 0 40px;
+        font: 500 0.9rem / 1 var(--sans);
+      }
+      .brand {
+        justify-self: start;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 700 1.2rem / 1 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+      }
+      .brand i {
+        width: 12px;
+        height: 12px;
+        border: 3px solid var(--accent);
+        border-radius: 50%;
+      }
+      .nav {
+        display: flex;
+        gap: 32px;
+      }
+      .nav a {
+        color: var(--muted);
+        transition: color 0.25s;
+      }
+      .nav a:hover,
+      .nav a[aria-current] {
+        color: var(--ink);
+      }
+      .top__right {
+        justify-self: end;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        height: 36px;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface);
+        font: 500 0.84rem / 1 var(--sans);
+        transition: border-color 0.25s;
+      }
+      .pill:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .avatar {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #dce9ff;
+        font: 600 0.78rem / 1 var(--sans);
+        color: #1d4fd8;
+      }
+
+      /* ---------- Sync stage: two rings of dots turning around a centre mark ---------- */
+      .stage {
+        display: grid;
+        place-items: center;
+        background: radial-gradient(circle at 50% 46%, #e4eeff 0, transparent 44%);
+      }
+      .loader {
+        text-align: center;
+      }
+      .orbits {
+        position: relative;
+        width: 240px;
+        height: 240px;
+        margin: 0 auto 44px;
+      }
+      .path {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        translate: -50% -50%;
+        width: calc(var(--r) * 2);
+        height: calc(var(--r) * 2);
+        border: 1px dashed rgb(47 124 246 / 0.26);
+        border-radius: 50%;
+      }
+      .orbit {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        translate: -50% -50%;
+        will-change: transform;
+      }
+      /* An arm is the orbit's centre; its dot sits at the far end of a radius. */
+      .orbit i {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 0;
+        height: 0;
+      }
+      .orbit b {
+        position: absolute;
+        display: block;
+        border-radius: 50%;
+        background: var(--dot, var(--accent));
+        will-change: transform;
+      }
+      .core {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        translate: -50% -50%;
+        display: grid;
+        place-items: center;
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: var(--ink);
+        color: #fff;
+        font: 700 1.5rem / 1 var(--wide);
+        font-stretch: 112%;
+        box-shadow: 0 14px 30px -12px rgb(13 27 51 / 0.55);
+      }
+      .loader h1 {
+        margin: 0 0 10px;
+        font: 600 2rem / 1.15 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+      }
+      .loader p {
+        margin: 0;
+        font: 400 1rem / 1.5 var(--sans);
+        color: var(--muted);
+      }
+      .loader p strong {
+        font-weight: 600;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 40px 28px;
+        font: 400 0.84rem / 1 var(--sans);
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .foot p {
+        display: flex;
+        gap: 28px;
+        margin: 0;
+      }
+      .foot p span {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .foot p i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .foot p i.is-queued {
+        background: #c3cfdf;
+      }
+
+      @media (max-width: 760px) {
+        .nav {
+          display: none;
+        }
+        .top,
+        .foot {
+          padding-inline: 20px;
+        }
+        .foot {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="top">
+        <a class="brand" href="/"><i></i>Nimbus</a>
+        <nav class="nav" aria-label="Main">
+          <a href="#files" aria-current="page">Files</a>
+          <a href="#recent">Recent</a>
+          <a href="#shared">Shared</a>
+          <a href="#trash">Trash</a>
+        </nav>
+        <div class="top__right">
+          <span class="pill">Pause sync</span>
+          <span class="avatar" aria-label="Jonas Kjaer">JK</span>
+        </div>
+      </header>
+
+      <main class="stage">
+        <div class="loader" role="status" aria-live="polite">
+          <div class="orbits">
+            <i class="path" style="--r: 96px" aria-hidden="true"></i>
+            <i class="path" style="--r: 54px" aria-hidden="true"></i>
+            <div class="orbit" data-orbit="96 10 12" aria-hidden="true"></div>
+            <div class="orbit" data-orbit="54 6 9" style="--dot: #1a58cf" aria-hidden="true"></div>
+            <span class="core" data-core aria-hidden="true">N</span>
+          </div>
+          <h1>Syncing your files</h1>
+          <p><strong>128</strong> of 412 files · about 20 seconds left</p>
+        </div>
+      </main>
+
+      <footer class="foot">
+        <p>
+          <span><i aria-hidden="true"></i>Uploading 3</span>
+          <span><i class="is-queued" aria-hidden="true"></i>Queued 409</span>
+        </p>
+        <p>Started 09:41 · 1.2 MB/s</p>
+      </footer>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

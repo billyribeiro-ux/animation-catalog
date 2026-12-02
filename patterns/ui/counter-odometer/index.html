@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Counter Odometer</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0a0e14;
+        --fg: #f0ede6;
+        --muted: #8b93a0;
+        --soft: #c2c8d0;
+        --line: rgb(240 237 230 / 0.12);
+        --amber: #ffb547;
+      }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .wrap {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 0 48px;
+      }
+      .kicker {
+        margin: 0 0 18px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 72px;
+        padding: 0 48px;
+        border-bottom: 1px solid var(--line);
+      }
+      .wordmark {
+        font: 600 1.2rem / 1 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+      }
+      .wordmark em {
+        font: italic 400 0.85em / 1 var(--serif);
+        color: var(--amber);
+      }
+      .topbar nav {
+        display: flex;
+        gap: 28px;
+        font: 500 0.92rem / 1 var(--sans);
+        color: var(--muted);
+      }
+      .topbar nav a:first-child {
+        color: var(--fg);
+      }
+
+      /* ---------- Hero ---------- */
+      .hero {
+        display: flex;
+        flex-direction: column;
+        min-height: 760px;
+      }
+      .hero__copy {
+        padding-top: 48px;
+      }
+      .hero h1 {
+        margin: 0 0 20px;
+        font: 300 clamp(2.8rem, 5.6vw, 5.8rem) / 0.98 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.045em;
+      }
+      .hero h1 em {
+        font: italic 400 0.94em / 0.98 var(--serif);
+        letter-spacing: -0.03em;
+        color: var(--amber);
+      }
+      .hero__lede {
+        margin: 0;
+        max-width: 46ch;
+        font: 400 1.1rem / 1.6 var(--serif);
+        color: var(--soft);
+      }
+      .hero__art {
+        margin: auto 0 0;
+        height: 320px;
+        overflow: hidden;
+      }
+      .hero__art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      /* ---------- Count-up statistics ---------- */
+      .stats {
+        padding: 100px 0 60px;
+        border-top: 1px solid var(--line);
+      }
+      .stats__grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 40px;
+      }
+      .stat b {
+        display: inline-block;
+        font: 300 clamp(2.6rem, 5.6vw, 5.2rem) / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.045em;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .stat b em {
+        font: italic 400 0.8em / 1 var(--serif);
+        color: var(--amber);
+      }
+      .stat p {
+        margin: 14px 0 0;
+        max-width: 22ch;
+        font: 400 0.95rem / 1.45 var(--sans);
+        color: var(--muted);
+      }
+
+      /* ---------- Odometer ---------- */
+      .odometer {
+        padding: 130px 0 120px;
+        border-top: 1px solid var(--line);
+      }
+      .odometer__label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 26px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .odometer__label i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--amber);
+        box-shadow: 0 0 0 4px rgb(255 181 71 / 0.18);
+      }
+      /* Each digit sits in a one-line-high window; the strip behind it rolls to the next digit. */
+      .odo {
+        display: flex;
+        align-items: flex-end;
+        line-height: 1;
+        font: 300 clamp(3.6rem, 11.5vw, 9.5rem) / 1 var(--wide);
+        font-stretch: 104%;
+        font-variant-numeric: tabular-nums;
+        color: var(--amber);
+      }
+      .odo > span {
+        display: block;
+        height: 1em;
+        line-height: 1;
+      }
+      .odo__col {
+        width: 1ch;
+        overflow: hidden;
+        text-align: center;
+      }
+      .odo__strip {
+        display: block;
+      }
+      .odo__strip span {
+        display: block;
+        height: 1em;
+      }
+      .odometer__unit {
+        margin: 28px 0 0;
+        font: 400 0.95rem / 1.5 var(--sans);
+        color: var(--muted);
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      .foot {
+        padding: 40px 0 96px;
+        border-top: 1px solid var(--line);
+      }
+      .foot__cols {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 32px;
+        font: 400 0.9rem / 1.6 var(--sans);
+        color: var(--muted);
+      }
+      .foot__cols b {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--fg);
+        font-weight: 600;
+      }
+
+      @media (max-width: 860px) {
+        .topbar,
+        .wrap {
+          padding-left: 20px;
+          padding-right: 20px;
+        }
+        .topbar nav {
+          display: none;
+        }
+        .stats__grid,
+        .foot__cols {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="wordmark" href="/">Northwind<em>°</em></a>
+      <nav aria-label="Primary">
+        <a href="#report">Impact report</a>
+        <a href="#generation">Generation</a>
+        <a href="#grid">Grid</a>
+        <a href="#news">News</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="wrap hero__copy">
+          <p class="kicker">Impact report · 2026</p>
+          <h1>The year in <em>numbers.</em></h1>
+          <p class="hero__lede">
+            Twelve months of wind, sun and steady engineering, measured the only way we know how: by counting.
+          </p>
+        </div>
+        <figure class="hero__art"><img src="/assets/abstract-08.jpg" alt="A dense mosaic of coloured tiles" /></figure>
+      </section>
+
+      <section class="stats" data-stats>
+        <div class="wrap stats__grid">
+          <div class="stat">
+            <b data-count>12,480</b>
+            <p>Trees planted on restored peatland · goal 20,000</p>
+          </div>
+          <div class="stat">
+            <b data-count>98.6%</b>
+            <p>Fleet uptime across three wind farms</p>
+          </div>
+          <div class="stat">
+            <b data-count>$3.2M</b>
+            <p>Saved on customer bills this year</p>
+          </div>
+          <div class="stat">
+            <b data-count>214</b>
+            <p>Substations reporting to the platform</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="odometer" data-odometer-section>
+        <div class="wrap">
+          <p class="odometer__label"><i aria-hidden="true"></i>Live · Clean energy delivered</p>
+          <div class="odo" data-odometer>48,216,304</div>
+          <p class="odometer__unit">kWh since January, read from 214 substations every few seconds.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot__cols">
+        <div><b>Northwind Energy AS</b>Verftsveien 12<br />4013 Stavanger, Norway</div>
+        <div><b>Download</b><a href="#pdf">Full report (PDF, 6.4 MB)<br />Data tables (XLSX)</a></div>
+        <div><b>Press</b><a href="mailto:press@northwind.energy">press@northwind.energy</a><br />+47 51 20 30 40</div>
+      </div>
+    </footer>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

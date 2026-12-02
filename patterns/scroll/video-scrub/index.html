@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Video Scrub</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #efeae1;
+        --ink: #15130f;
+        --muted: #6f685c;
+        --accent: #b8451a;
+        --line: rgba(21, 19, 15, 0.16);
+        --pad: 6vw;
+      }
+      html,
+      body {
+        background: var(--bg);
+      }
+      body {
+        color: var(--ink);
+      }
+      .site-head {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 64px;
+        padding: 0 var(--pad);
+        font: 500 13px / 1 var(--sans);
+      }
+      .site-head .mark {
+        font: 700 15px / 1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: 0.22em;
+      }
+      .site-head .mark i {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        margin-right: 10px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .site-head nav {
+        display: flex;
+        gap: 28px;
+        color: var(--muted);
+      }
+      .site-head nav b {
+        color: var(--ink);
+        font-weight: 500;
+      }
+
+      /* --- The pinned scene: the film sits in a frame; scroll is the playhead ------------------- */
+      .scene {
+        position: relative;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        height: 100vh;
+        height: 100svh;
+        padding: 88px var(--pad) 40px;
+        overflow: clip;
+      }
+      .scene-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 0 14px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .kicker::before {
+        content: '';
+        width: 28px;
+        height: 1px;
+        background: var(--accent);
+      }
+      .scene-head h1 {
+        margin: 0;
+        font: 300 clamp(2rem, 3.8vw, 3.6rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      .scene-head h1 em {
+        font: italic 400 0.95em / 1 var(--serif);
+        letter-spacing: -0.02em;
+        color: var(--accent);
+      }
+      .scene-head p {
+        margin: 0 0 6px;
+        max-width: 34ch;
+        text-align: right;
+        font: 400 0.95rem / 1.5 var(--sans);
+        color: var(--muted);
+      }
+      .stage {
+        position: relative;
+        display: grid;
+        place-items: center;
+        min-height: 0;
+        padding: 22px 0;
+      }
+      .film {
+        position: relative;
+        width: min(100%, 1000px);
+        max-height: 100%;
+        aspect-ratio: 8 / 5;
+        border-radius: 18px;
+        overflow: clip;
+        background: #1c2029;
+        box-shadow:
+          0 50px 80px -50px rgba(21, 19, 15, 0.7),
+          0 0 0 1px rgba(21, 19, 15, 0.1);
+      }
+      .film video {
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        object-fit: cover;
+      }
+      .film .caption {
+        position: absolute;
+        left: 22px;
+        bottom: 20px;
+        color: #eef1f5;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
+      }
+      .film .caption small {
+        display: block;
+        margin-bottom: 6px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #9ad7ff;
+      }
+      .film .caption span {
+        font: italic 400 1.25rem / 1.2 var(--serif);
+      }
+      .film .timecode {
+        position: absolute;
+        right: 18px;
+        top: 16px;
+        padding: 7px 10px;
+        border-radius: 6px;
+        background: rgba(14, 16, 20, 0.72);
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        color: #eef1f5;
+      }
+      .scene-foot {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 28px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+      }
+      .clock {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        font-variant-numeric: tabular-nums;
+      }
+      .clock b {
+        font: 300 2.6rem / 1 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .clock span {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+      }
+      .rail {
+        height: 2px;
+        background: var(--line);
+      }
+      .rail i {
+        display: block;
+        height: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: var(--accent);
+      }
+      .scene-foot .frames {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .scene-foot .frames b {
+        color: var(--ink);
+        font-weight: 500;
+      }
+
+      /* --- Notes that follow the scene ----------------------------------------------------------- */
+      .notes {
+        position: relative;
+        z-index: 1;
+        padding: 10vh var(--pad);
+        background: var(--ink);
+        color: var(--bg);
+      }
+      .notes h2 {
+        margin: 0 0 4vh;
+        max-width: 22ch;
+        font: 300 clamp(2.2rem, 4.6vw, 4.4rem) / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.04em;
+      }
+      .notes h2 em {
+        font: italic 400 0.95em / 1 var(--serif);
+        letter-spacing: -0.02em;
+        color: #f0a48c;
+      }
+      .notes p {
+        margin: 0;
+        max-width: 52ch;
+        font: 400 1rem / 1.7 var(--sans);
+        color: #b7b1a5;
+      }
+
+      @media (max-width: 860px) {
+        .scene-head p {
+          display: none;
+        }
+        .scene-foot {
+          grid-template-columns: auto 1fr;
+        }
+        .scene-foot .frames {
+          display: none;
+        }
+        .site-head nav {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-head">
+      <div class="mark"><i></i>ATELIER NORD</div>
+      <nav><b>Films</b><span>Objects</span><span>Studio</span><span>Contact</span></nav>
+    </header>
+
+    <section class="scene" data-scene>
+      <div class="scene-head">
+        <div>
+          <p class="kicker">Film 07 — Turntable</p>
+          <h1>One turn, <em>your pace</em></h1>
+        </div>
+        <p>A muted clip stands in for hundreds of stills. Scroll is the playhead: the piece turns only as fast as you move and rewinds when you come back.</p>
+      </div>
+
+      <div class="stage">
+        <div class="film">
+          <video data-video src="/assets/sequence.mp4" poster="/assets/sequence/frame-000.jpg" muted playsinline preload="auto"></video>
+          <div class="caption" aria-hidden="true">
+            <small>Take 03 · 30 fps</small>
+            <span>Torus knot, polished</span>
+          </div>
+          <div class="timecode" aria-hidden="true"><b data-time>00.00</b> s</div>
+        </div>
+      </div>
+
+      <div class="scene-foot">
+        <div class="clock"><b data-time-2>00.00</b><span>/ 01.60 s</span></div>
+        <div class="rail" aria-hidden="true"><i data-fill></i></div>
+        <div class="frames">Frame <b data-frame>01</b> / 48</div>
+      </div>
+    </section>
+
+    <section class="notes">
+      <h2>Scrub a film the way you would <em>flip a flipbook</em></h2>
+      <p>
+        Encode the clip with a keyframe on every frame so each seek lands at once, keep it short and muted, and preload it fully. The page never presses play: it only moves the playhead, which is why the motion feels attached to your hand.
+      </p>
+    </section>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

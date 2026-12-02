@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lyrics Sync</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #0b1019;
+        color: #edf1f8;
+        overflow: hidden;
+      }
+
+      .player {
+        position: relative;
+        height: 100vh;
+        display: grid;
+        grid-template-columns: minmax(290px, 34%) 1fr;
+        gap: 5vw;
+        padding: 6vh 6vw;
+        background:
+          radial-gradient(62% 62% at 16% 36%, rgba(78, 152, 255, 0.2), transparent 68%),
+          radial-gradient(50% 50% at 84% 72%, rgba(124, 92, 255, 0.14), transparent 70%),
+          #0b1019;
+      }
+
+      .deck {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 1.45rem;
+        max-width: 360px;
+      }
+
+      .cover-wrap {
+        position: relative;
+        aspect-ratio: 1 / 1;
+        width: 100%;
+        max-width: 310px;
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 24px 60px rgba(3, 6, 14, 0.72);
+      }
+
+      .cover-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .cover-tag {
+        position: absolute;
+        left: 14px;
+        bottom: 14px;
+        padding: 0.4rem 0.78rem;
+        border-radius: 999px;
+        background: rgba(8, 12, 20, 0.92);
+        border: 1px solid rgba(140, 196, 255, 0.34);
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #9bd0ff;
+      }
+
+      .song-info h1 {
+        margin: 0;
+        font: 600 clamp(1.5rem, 2.3vw, 2.1rem) / 1.1 var(--wide);
+        letter-spacing: -0.03em;
+        color: #f6f8fc;
+      }
+
+      .song-info p {
+        margin: 0.45rem 0 0;
+        font: 400 0.96rem / 1.4 var(--sans);
+        color: #8c98ad;
+      }
+
+      .playhead-box {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        max-width: 310px;
+      }
+
+      .rail {
+        position: relative;
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        cursor: pointer;
+      }
+
+      .rail-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        border-radius: 999px;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: linear-gradient(90deg, #5da4ff, #9fd1ff);
+      }
+
+      .rail-thumb {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 0 14px rgba(124, 185, 255, 0.95);
+        transform: translate(-50%, -50%);
+      }
+
+      .rail-times {
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7d8aa0;
+      }
+
+      .rail-times b {
+        color: #edf1f8;
+        font-weight: 600;
+      }
+
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .btn-round {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.62rem 1.25rem;
+        border-radius: 999px;
+        background: #edf1f8;
+        color: #0b1019;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+      }
+
+      .btn-round:hover {
+        background: #8cc4ff;
+      }
+
+      .btn-step {
+        padding: 0.6rem 0.92rem;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #b4c0d4;
+      }
+
+      .btn-step:hover {
+        border-color: rgba(140, 196, 255, 0.6);
+        color: #ffffff;
+      }
+
+      .lyrics-pane {
+        position: relative;
+        height: 100%;
+        overflow: hidden;
+        padding: 0 3.2rem 0 2.6rem;
+        border-left: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .lyrics-pane::before,
+      .lyrics-pane::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 18%;
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      .lyrics-pane::before {
+        top: 0;
+        background: linear-gradient(to bottom, #0b1019 0%, rgba(11, 16, 25, 0) 100%);
+      }
+
+      .lyrics-pane::after {
+        bottom: 0;
+        background: linear-gradient(to top, #0b1019 0%, rgba(11, 16, 25, 0) 100%);
+      }
+
+      .playhead-guide {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 40%;
+        transform: translateY(-50%);
+        display: flex;
+        align-items: center;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .playhead-pip {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #7ab8ff;
+        box-shadow: 0 0 16px rgba(122, 184, 255, 0.95);
+        margin-left: -6px;
+        flex: none;
+      }
+
+      .playhead-beam {
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(90deg, rgba(122, 184, 255, 0.45), rgba(122, 184, 255, 0) 55%);
+      }
+
+      .lyrics-list {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        gap: 1.85rem;
+        padding: 4vh 0;
+        will-change: transform;
+      }
+
+      .lyric-row {
+        display: grid;
+        grid-template-columns: 56px 1fr;
+        align-items: baseline;
+        gap: 1.25rem;
+        text-align: left;
+        opacity: 0.38;
+        transform-origin: left center;
+        will-change: transform, opacity;
+      }
+
+      .lyric-row:hover {
+        opacity: 0.78;
+      }
+
+      .lyric-ts {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8fa2be;
+        letter-spacing: 0.04em;
+      }
+
+      .lyric-body {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .lyric-text {
+        font: 600 clamp(1.3rem, 2.15vw, 1.92rem) / 1.22 var(--wide);
+        letter-spacing: -0.025em;
+        color: #c5d4ea;
+        transition: color 0.3s ease;
+      }
+
+      .lyric-meter {
+        position: relative;
+        height: 3px;
+        width: 100%;
+        max-width: 360px;
+        background: rgba(122, 184, 255, 0.16);
+        border-radius: 999px;
+        overflow: hidden;
+        opacity: 0;
+        transition: opacity 0.25s ease;
+      }
+
+      .lyric-meter-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: linear-gradient(90deg, #5da4ff, #a9d6ff);
+      }
+
+      .lyric-row[data-state='past'] {
+        opacity: 0.42;
+      }
+
+      .lyric-row[data-state='active'] {
+        opacity: 1;
+      }
+
+      .lyric-row[data-state='active'] .lyric-ts {
+        color: #8cc4ff;
+      }
+
+      .lyric-row[data-state='active'] .lyric-text {
+        color: #ffffff;
+        text-shadow: 0 0 28px rgba(122, 184, 255, 0.35);
+      }
+
+      .lyric-row[data-state='active'] .lyric-meter {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="player">
+      <aside class="deck">
+        <div class="cover-wrap">
+          <img src="/assets/abstract-02.jpg" alt="" />
+          <span class="cover-tag">Synced Lyrics · Hi-Res</span>
+        </div>
+
+        <div class="song-info">
+          <h1>Blue Meridian</h1>
+          <p>Kestrel Trio · Signals from the Harbor</p>
+        </div>
+
+        <div class="playhead-box">
+          <div class="rail" data-rail role="slider" aria-label="Playhead">
+            <div class="rail-fill" data-rail-fill></div>
+            <div class="rail-thumb" data-rail-thumb></div>
+          </div>
+          <div class="rail-times">
+            <b data-elapsed>01:12</b>
+            <span data-line-badge>LINE 01 / 08</span>
+            <span data-total>01:22</span>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="btn-round" type="button" data-toggle>Pause</button>
+          <button class="btn-step" type="button" data-prev>Prev</button>
+          <button class="btn-step" type="button" data-next>Next</button>
+        </div>
+      </aside>
+
+      <section class="lyrics-pane" data-pane aria-label="Synchronized lyrics">
+        <div class="playhead-guide" data-guide aria-hidden="true">
+          <span class="playhead-pip"></span>
+          <span class="playhead-beam"></span>
+        </div>
+        <div class="lyrics-list" data-list></div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

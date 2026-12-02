@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Progress Readout</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f7f4ec;
+        --ink: #1b1a17;
+        --muted: #74705f;
+        --accent: #d9431f;
+        --rule: rgba(27, 26, 23, 0.16);
+        --rail: 236px;
+      }
+      html,
+      body {
+        background: var(--bg);
+      }
+      body {
+        color: var(--ink);
+      }
+      .site-head {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 58px;
+        padding: 0 5vw;
+        font: 500 13px / 1 var(--sans);
+        background: linear-gradient(var(--bg) 70%, rgba(247, 244, 236, 0));
+      }
+      .site-head .mark {
+        font: 700 14px / 1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: 0.24em;
+      }
+      .site-head .meta {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+      }
+
+      /* --- Progress: a hairline across the top, the numbers in the left rail -------------------- */
+      .progress {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 21;
+        height: 3px;
+        background: var(--accent);
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        pointer-events: none;
+      }
+      .rail {
+        position: fixed;
+        left: 5vw;
+        top: 50%;
+        translate: 0 -50%;
+        z-index: 10;
+        width: var(--rail);
+      }
+      .rail .label {
+        margin: 0 0 8px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .rail .percent {
+        display: flex;
+        align-items: baseline;
+        font: 300 4.6rem / 0.9 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.045em;
+        font-variant-numeric: tabular-nums;
+      }
+      .rail .percent i {
+        margin-left: 6px;
+        font: italic 400 1.6rem / 1 var(--serif);
+        color: var(--accent);
+      }
+      .rail .chapter {
+        margin-top: 26px;
+        padding-top: 18px;
+        border-top: 1px solid var(--rule);
+      }
+      .rail .count {
+        margin: 0 0 8px;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: var(--muted);
+      }
+      .rail .count b {
+        color: var(--ink);
+        font-weight: 500;
+      }
+      .rail .name {
+        margin: 0;
+        overflow: hidden;
+        font: italic 400 1.5rem / 1.15 var(--serif);
+      }
+      .rail .name span {
+        display: block;
+      }
+      .rail .marks {
+        display: flex;
+        gap: 4px;
+        margin-top: 22px;
+      }
+      .rail .marks i {
+        display: block;
+        width: 34px;
+        height: 2px;
+        background: var(--rule);
+        transition: background 0.35s;
+      }
+      .rail .marks i.is-on {
+        background: var(--ink);
+      }
+
+      /* --- The essay ------------------------------------------------------------------------------ */
+      .essay {
+        padding: 13vh 5vw 14vh calc(5vw + var(--rail) + 5vw);
+      }
+      .chapter {
+        max-width: 640px;
+        padding-bottom: 16vh;
+      }
+      .chapter h2,
+      .chapter h1 {
+        margin: 0 0 1.1rem;
+        font: 300 clamp(2.6rem, 5.2vw, 5rem) / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.04em;
+      }
+      .chapter h1 em,
+      .chapter h2 em {
+        font: italic 400 0.95em / 1 var(--serif);
+        letter-spacing: -0.02em;
+        color: var(--accent);
+      }
+      .chapter .number {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin: 0 0 1.4rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: var(--muted);
+      }
+      .chapter .number::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: var(--rule);
+      }
+      .chapter .lede {
+        margin: 0 0 1.6rem;
+        font: 400 clamp(1.3rem, 2.1vw, 1.8rem) / 1.42 var(--serif);
+      }
+      .chapter .byline {
+        display: flex;
+        gap: 18px;
+        margin: 0 0 3.4rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .chapter p {
+        margin: 0 0 1.35rem;
+        font: 400 1.12rem / 1.75 var(--sans);
+        color: #2c2a24;
+      }
+      .chapter p:first-of-type::first-letter {
+        float: left;
+        margin: 0.08em 0.12em 0 0;
+        font: 400 3.9em / 0.8 var(--serif);
+        color: var(--accent);
+      }
+      .chapter blockquote {
+        margin: 4.5rem 0;
+        padding: 0 0 0 1.6rem;
+        border-left: 2px solid var(--accent);
+        font: 400 clamp(1.5rem, 2.6vw, 2.2rem) / 1.3 var(--serif);
+      }
+      .chapter blockquote cite {
+        display: block;
+        margin-top: 1rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        font-style: normal;
+        color: var(--muted);
+      }
+      .chapter figure {
+        width: min(58vw, calc(100vw - 5vw - var(--rail) - 10vw));
+        margin: 4.5rem 0 4.5rem 0;
+      }
+      .chapter figure div {
+        aspect-ratio: 16 / 8;
+        overflow: clip;
+        border-radius: 4px;
+      }
+      .chapter img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .chapter figcaption {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 10px;
+        font: 500 11px / 1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        color: var(--muted);
+      }
+      .chapter ul {
+        margin: 0 0 1.6rem;
+        padding: 0;
+        list-style: none;
+      }
+      .chapter ul li {
+        display: flex;
+        gap: 16px;
+        padding: 12px 0;
+        border-top: 1px solid var(--rule);
+        font: 400 1.05rem / 1.5 var(--sans);
+      }
+      .chapter ul li b {
+        min-width: 2.4rem;
+        font: 500 12px / 1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--accent);
+      }
+      .colophon {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 20px;
+        border-top: 1px solid var(--rule);
+        font: 500 12px / 1.5 var(--sans);
+        letter-spacing: 0.06em;
+        color: var(--muted);
+      }
+
+      @media (max-width: 900px) {
+        .rail {
+          display: none;
+        }
+        .essay {
+          padding-left: 6vw;
+          padding-right: 6vw;
+        }
+        .chapter {
+          max-width: none;
+        }
+        .chapter figure {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="progress" data-bar aria-hidden="true"></div>
+    <header class="site-head">
+      <div class="mark">MARGINALIA</div>
+      <div class="meta">Essays on making websites · Issue 08</div>
+    </header>
+
+    <aside class="rail" aria-hidden="true">
+      <p class="label">Read</p>
+      <div class="percent"><span data-percent>000</span><i>%</i></div>
+      <div class="chapter">
+        <p class="count">Chapter <b data-count>01 / 05</b></p>
+        <p class="name"><span data-name>Opening</span></p>
+        <div class="marks"><i class="is-on"></i><i></i><i></i><i></i><i></i></div>
+      </div>
+    </aside>
+
+    <main class="essay">
+      <section class="chapter" data-chapter="Opening">
+        <p class="number">Essay — 12 min read</p>
+        <h1>The case for a <em>slower</em> web</h1>
+        <p class="lede">Speed is not how fast a page loads. It is how little it makes you wait for the next thought.</p>
+        <div class="byline"><span>By Ines Vidal</span><span>March 2026</span></div>
+        <p>
+          We measure the web in milliseconds and then spend the result badly. A page that arrives in four hundred milliseconds and then staggers its headings for two seconds has not been fast; it has been impatient with your attention and then slow with its content. The number on the dashboard improved. The reading did not.
+        </p>
+        <p>
+          This essay is about the other speed: the pace at which a page lets you think. It is a property of rhythm, of restraint and of trust, and almost none of it shows up in a trace.
+        </p>
+        <figure>
+          <div><img src="/assets/abstract-05.jpg" alt="Layered dunes in peach, salmon and rust" /></div>
+          <figcaption><span>Fig. 1 — Layers settle in order</span><span>Marginalia archive</span></figcaption>
+        </figure>
+      </section>
+
+      <section class="chapter" data-chapter="Weight">
+        <p class="number">01</p>
+        <h2>Weight</h2>
+        <p>
+          Every request is a promise that something will be worth the wait. Most pages break that promise quietly: a font for a single word, a tracker that learns nothing, a hero video that autoplays into a tab nobody is looking at. Remove them and nothing visible changes, except that the page stops asking for patience it has not earned.
+        </p>
+        <blockquote>
+          A kilobyte is small. A thousand of them, each defending itself as small, are the reason the progress bar exists.
+          <cite>Ines Vidal</cite>
+        </blockquote>
+        <p>
+          Weight is the easiest of the four to act on, because it can be counted. Set a budget before the first sketch, publish it next to the design tokens, and treat an overrun as a design review, not a optimisation ticket at the end.
+        </p>
+      </section>
+
+      <section class="chapter" data-chapter="Timing">
+        <p class="number">02</p>
+        <h2>Timing</h2>
+        <p>
+          Motion on the web is mostly pacing. Two hundred milliseconds is a blink; four hundred is a breath; anything past seven hundred starts to feel like waiting for permission. Entrance animations should sit inside the blink, and the things people came to read should never be last in the queue.
+        </p>
+        <figure>
+          <div><img src="/assets/abstract-02.jpg" alt="Concentric arcs in ink, red and amber" /></div>
+          <figcaption><span>Fig. 2 — Curves, not straight lines</span><span>Easing study</span></figcaption>
+        </figure>
+        <ul>
+          <li><b>0–200</b><span>Hovers, toggles, presses. Instant enough to feel like part of the hand.</span></li>
+          <li><b>200–400</b><span>Entrances, panels, reveals. One breath, out-quad, never a bounce.</span></li>
+          <li><b>400+</b><span>Reserved for page-level changes, where a little ceremony helps orientation.</span></li>
+        </ul>
+        <p>
+          The numbers matter less than the consistency. A site where everything takes the same breath feels calm, even when it is not particularly fast.
+        </p>
+      </section>
+
+      <section class="chapter" data-chapter="Restraint">
+        <p class="number">03</p>
+        <h2>Restraint</h2>
+        <p>
+          The most common mistake is not a slow animation. It is the tenth animation on a screen that needed two. Each one asks the eye to follow, and the eye can only follow one thing at a time. Choose the moment that deserves the attention and let everything else simply be there.
+        </p>
+        <blockquote>
+          Animate the verb. Leave the nouns alone.
+          <cite>Studio rule, no. 4</cite>
+        </blockquote>
+        <p>
+          Restraint also means respecting the reader who asks for less. A reduced-motion preference is not an edge case to be tolerated; it is the clearest description of what the page looks like without its makeup, and it should still be a good page.
+        </p>
+      </section>
+
+      <section class="chapter" data-chapter="Rhythm">
+        <p class="number">04</p>
+        <h2>Rhythm</h2>
+        <p>
+          Read a well-set page and you can feel the beat: heading, breath, paragraph, figure, breath. Scroll-linked motion works only when it keeps that beat, arriving as the eye arrives and resting when the reader rests. The progress rule at the top of this page is the quietest version of the idea. It moves only when you do.
+        </p>
+        <figure>
+          <div><img src="/assets/abstract-07.jpg" alt="Overlapping circles in green, navy and orange" /></div>
+          <figcaption><span>Fig. 3 — Overlaps make the rhythm</span><span>Layout study</span></figcaption>
+        </figure>
+        <p>
+          A slower web is not a lazy one. It is a web that has decided what deserves to move, and moves only that.
+        </p>
+        <div class="colophon">
+          <span>Marginalia — essays on making websites</span>
+          <span>Issue 08 · Spring 2026</span>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

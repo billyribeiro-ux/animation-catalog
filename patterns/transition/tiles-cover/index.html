@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aperture — Gallery</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f4f4f1;
+        --ink: #141414;
+        --mute: #6d6d68;
+        --cobalt: #1f3bff;
+        --rule: rgba(20, 20, 20, 0.16);
+      }
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      ::selection {
+        background: var(--cobalt);
+        color: var(--bg);
+      }
+
+      /* Pages ------------------------------------------------------------------------------- */
+      .view {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3vh;
+        padding: 13vh 5vw 10vh;
+      }
+      .view[hidden] {
+        display: none;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0;
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--mute);
+      }
+      .kicker::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        background: var(--cobalt);
+      }
+      .display {
+        margin: 0;
+        font: 800 clamp(3rem, 8vw, 8.4rem)/0.9 var(--wide);
+        font-stretch: 120%;
+        letter-spacing: -0.045em;
+        text-transform: uppercase;
+      }
+      .display em {
+        font-style: normal;
+        color: var(--cobalt);
+      }
+      .mask {
+        display: block;
+        overflow: hidden;
+        margin-bottom: -0.08em;
+        padding-bottom: 0.08em;
+      }
+      .mask > span {
+        display: block;
+      }
+      .row {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 1.3fr 0.7fr;
+        gap: 5vw;
+        align-items: end;
+      }
+      .view--flip .row {
+        grid-template-columns: 0.7fr 1.3fr;
+      }
+      .view--flip .wide {
+        order: 2;
+      }
+      .wide {
+        align-self: stretch;
+        max-height: 28vh;
+        margin: 0;
+        overflow: hidden;
+        background: #dcddd8;
+      }
+      .wide img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .lede {
+        max-width: 34ch;
+        margin: 0 0 1.5rem;
+        font: 400 1.08rem/1.55 var(--sans);
+        color: #3b3b37;
+      }
+      .action {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        height: 52px;
+        padding: 0 24px;
+        border-radius: 999px;
+        background: var(--ink);
+        color: var(--bg);
+        font: 500 14px/1 var(--sans);
+        letter-spacing: 0.01em;
+        transition:
+          background 0.3s ease,
+          transform 0.3s cubic-bezier(0.2, 0.7, 0, 1);
+      }
+      .action:hover {
+        background: var(--cobalt);
+      }
+      .action:active {
+        transform: scale(0.97);
+      }
+      .action svg {
+        width: 18px;
+        height: 10px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 3vw;
+        padding-top: 14px;
+        border-top: 1px solid var(--rule);
+        font: 500 11px/1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--mute);
+      }
+      .stats b {
+        display: block;
+        margin-bottom: 8px;
+        font: 700 1.6rem/1 var(--wide);
+        font-stretch: 116%;
+        letter-spacing: -0.03em;
+        color: var(--ink);
+      }
+
+      /* Masthead ---------------------------------------------------------------------------- */
+      .topbar {
+        position: fixed;
+        z-index: 3;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4.2vh 5vw;
+      }
+      .wordmark {
+        font: 700 19px/1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.03em;
+        text-decoration: none;
+      }
+      .wordmark::after {
+        content: '';
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        margin-left: 5px;
+        border-radius: 50%;
+        background: var(--cobalt);
+      }
+      .nav {
+        display: flex;
+        gap: 2.4rem;
+      }
+      .nav a {
+        position: relative;
+        font: 500 13px/1 var(--sans);
+        letter-spacing: 0.04em;
+        text-decoration: none;
+        color: var(--mute);
+        transition: color 0.3s ease;
+      }
+      .nav a:hover,
+      .nav a.is-active {
+        color: var(--ink);
+      }
+      .nav a.is-active::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -8px;
+        height: 2px;
+        background: var(--cobalt);
+      }
+
+      /* Cover ------------------------------------------------------------------------------- */
+      .cover {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .tiles {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        grid-template-rows: repeat(5, 1fr);
+      }
+      .tiles i {
+        display: block;
+        background: var(--ink);
+        box-shadow: 0 0 0 1px var(--ink); /* neighbours overlap, so no hairlines show through */
+        transform: scale(0);
+      }
+      .tiles i.is-hot {
+        background: var(--cobalt);
+        box-shadow: 0 0 0 1px var(--cobalt);
+      }
+      .mark {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 14px;
+        text-align: center;
+        color: var(--bg);
+        opacity: 0;
+        visibility: hidden;
+      }
+      .mark__name {
+        font: 300 clamp(3rem, 9vw, 9rem)/1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.045em;
+      }
+      .mark__note {
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: rgba(244, 244, 241, 0.74);
+      }
+
+      /* Content waits for its entrance */
+      [data-in],
+      [data-line] {
+        opacity: 0;
+      }
+      [data-frame] {
+        clip-path: inset(0 0 100% 0);
+      }
+
+      @media (max-width: 860px) {
+        .row,
+        .view--flip .row {
+          grid-template-columns: 1fr;
+          align-items: start;
+        }
+        .view--flip .wide {
+          order: 0;
+        }
+        .wide {
+          max-height: 24vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="view" data-view="exhibitions" aria-label="Exhibitions">
+      <p class="kicker" data-in>Exhibitions · 14 March – 28 June</p>
+      <h1 class="display">
+        <span class="mask"><span data-line>Light, in</span></span>
+        <span class="mask"><span data-line>nine <em>rooms</em></span></span>
+      </h1>
+      <div class="row">
+        <figure class="wide" data-frame>
+          <img src="/assets/abstract-07.jpg" alt="Overlapping translucent discs in green, navy and orange" />
+        </figure>
+        <div class="side">
+          <p class="lede" data-in>
+            Nine artists working with glass, projection and daylight. Each room is tuned to the hour, so no two visits see the same show.
+          </p>
+          <p data-in>
+            <button class="action" type="button" data-trigger data-go="visit">
+              Plan your visit
+              <svg viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M0 5h16M12 1l4 4-4 4" /></svg>
+            </button>
+          </p>
+        </div>
+      </div>
+      <div class="stats">
+        <p data-in><b>09</b>Rooms</p>
+        <p data-in><b>34</b>Works</p>
+        <p data-in><b>Free</b>Under 26</p>
+      </div>
+    </section>
+
+    <section class="view view--flip" data-view="visit" aria-label="Visit" hidden>
+      <p class="kicker" data-in>Visit · Oude Kijk in 't Jatstraat 4, Groningen</p>
+      <h1 class="display">
+        <span class="mask"><span data-line>Open six</span></span>
+        <span class="mask"><span data-line>days a <em>week</em></span></span>
+      </h1>
+      <div class="row">
+        <div class="side">
+          <p class="lede" data-in>
+            Tuesday to Sunday, ten until six. On Thursday evenings we stay open until nine, with a tour of the nine rooms at seven.
+          </p>
+          <p data-in>
+            <button class="action" type="button" data-go="exhibitions">
+              Back to exhibitions
+              <svg viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M0 5h16M12 1l4 4-4 4" /></svg>
+            </button>
+          </p>
+        </div>
+        <figure class="wide" data-frame>
+          <img src="/assets/abstract-08.jpg" alt="A wall of coloured tiles turning on their centres" />
+        </figure>
+      </div>
+      <div class="stats">
+        <p data-in><b>€12</b>Standard ticket</p>
+        <p data-in><b>19:00</b>Thursday tour</p>
+        <p data-in><b>120 m</b>From the station</p>
+      </div>
+    </section>
+
+    <header class="topbar">
+      <a class="wordmark" href="#" data-go="exhibitions">Aperture</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#" class="is-active" data-go="exhibitions">Exhibitions</a>
+        <a href="#" data-go="visit">Visit</a>
+      </nav>
+    </header>
+
+    <div class="cover" aria-hidden="true">
+      <div class="tiles"></div>
+      <div class="mark">
+        <span class="mark__name">Aperture</span>
+        <span class="mark__note" data-ride-note>Plan your visit</span>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,197 @@
+#!/usr/bin/env node
+// Review aid: checks each script parses, then prints each pattern's gate result and writes
+// contact-sheet images with a row per pattern and its three captured frames left to right.
+//
+//   node tools/sheet.mjs [--wait[=seconds]] [--big] <id | category | substring> [more ...]
+//
+// The gate runs by itself shortly after an edit (tools/watch.mjs), so after writing a batch:
+// run this with --wait, read the image(s), and fix only what they show.
+//   --wait[=seconds]  block until every listed pattern has a gate report newer than its files
+//                     (default 540, under the 600-second limit of a foreground shell call; one
+//                     gate is shared by every author, so a round can take ten minutes under
+//                     load), covering "wait for the gate, then show me"
+//   --big             draw each frame at 512x288 instead of 320x180, at most three rows per
+//                     image, for text-heavy pages. The sheet stays under the size at which
+//                     image viewers downscale it, so the frames keep their detail.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { BROWSER_ARGS, ROOT, launchChromium, listPatterns, load, patternProblems, sleep } from './lib.mjs';
+
+const args = process.argv.slice(2);
+const waitFlag = args.findIndex((arg) => arg === '--wait' || arg.startsWith('--wait='));
+const waitSeconds = waitFlag === -1 ? 0 : Number(args[waitFlag].split('=')[1] ?? 540);
+if (waitFlag !== -1) args.splice(waitFlag, 1);
+const big = args.includes('--big');
+const selected = [...new Map(args.filter((arg) => arg !== '--big').flatMap((arg) => listPatterns(arg)).map((pattern) => [pattern.id, pattern])).values()];
+if (!selected.length) {
+  console.error('No patterns match. Usage: node tools/sheet.mjs [--wait[=seconds]] [--big] <id | category | substring> [more ...]');
+  process.exit(2);
+}
+
+const reportOf = (id) => {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(ROOT, 'reports', `${id}.json`), 'utf8'));
+  } catch {
+    return null;
+  }
+};
+const sourceTime = (pattern) =>
+  Math.max(...fs.readdirSync(path.join(ROOT, pattern.dir)).filter((name) => !/^(?:preview-|thumb-)/.test(name)).map((name) => fs.statSync(path.join(ROOT, pattern.dir, name)).mtimeMs));
+// A report only describes the current files if it was written after the last edit. A crashed
+// probe (`crashed: true`) says nothing about the page, and the watcher retries it at once, so
+// `--wait` keeps waiting for that retry instead of returning a row marked `↻`.
+const gated = (pattern) => {
+  const report = reportOf(pattern.id);
+  return !!report && report.crashed !== true && Date.parse(report.verifiedAt) + 1000 >= sourceTime(pattern);
+};
+if (waitSeconds) {
+  const pending = selected.filter((pattern) => !patternProblems(pattern).length);
+  const deadline = Date.now() + waitSeconds * 1000;
+  while (!pending.every(gated) && Date.now() < deadline) await sleep(5000);
+}
+
+// How the gate drove the page, so the reviewer knows what each frame shows and when it was taken.
+const labelOf = (pattern, report) => {
+  const interaction = pattern.interaction ?? 'scroll';
+  const stops = Array.isArray(pattern.stops) && pattern.stops.length === 3 ? pattern.stops : [0, 0.5, 1];
+  const detail = interaction === 'scroll' ? stops.map((stop) => `${Math.round(stop * 100)}%`).join('/') : interaction === 'drag' ? `${pattern.target ?? ''} ${pattern.drag ?? 'left'}${report?.dragPx ? ` ${report.dragPx}px` : ''}` : interaction === 'type' ? `${pattern.target ?? ''} "${pattern.text ?? ''}"` : (pattern.target ?? '');
+  // The first frame is the state before any interaction, so it has no elapsed time of its own.
+  const times = (report?.capturedMs ?? []).map((value) => (Number.isFinite(value) ? Math.round(value) : 'before'));
+  // Share of the frame that changed between consecutive frames, and how much of each frame
+  // is painted (differs from its most common colour): a frame that is one flat field scores low.
+  const pairs = ['0→1', '1→2', '0→2'];
+  const changed = (report?.changed ?? []).map((value, index) => `${(value * 100).toFixed(value < 0.01 ? 3 : 1)}% (${pairs[index] ?? index})`);
+  const painted = (report?.painted ?? []).map((value, index) => `${Math.round(value * 100)}% (${index})`);
+  // Times are measured from the start of the interaction, or from page load for a
+  // self-running page, whose first frame waits for its start delay.
+  const delay = report?.startDelayMs > 0 ? ` after load (first frame held back ${report.startDelayMs} ms)` : '';
+  const origin = report?.interaction === 'time' ? '' : ' after the interaction';
+  return [
+    `${interaction}${detail ? ` ${detail}` : ''}`,
+    times.length ? `frames at ${times.join('/')} ms${origin}${delay}` : '',
+    changed.length ? `changed ${changed.join('/')}` : '',
+    painted.length ? `painted ${painted.join('/')}` : '',
+  ].filter(Boolean).join(' · ');
+};
+
+const WIDTH = big ? 512 : 320;
+const HEIGHT = big ? 288 : 180;
+const GAP = 6;
+const ROWS_PER_SHEET = big ? 3 : 6;
+// A script that does not parse never reaches the gate's more useful checks, so say so at once.
+const syntaxError = (file) => {
+  if (!fs.existsSync(file)) return null;
+  const copy = path.join(os.tmpdir(), `sheet-syntax-${process.pid}.mjs`);
+  fs.copyFileSync(file, copy);
+  const result = spawnSync(process.execPath, ['--check', copy], { encoding: 'utf8' });
+  fs.rmSync(copy, { force: true });
+  if (result.status === 0) return null;
+  const lines = result.stderr.split('\n');
+  return `${path.basename(file)}:${(lines[0] ?? '').split(':').pop()} ${String(lines[1] ?? '').trim()} ${lines.find((line) => /Error/.test(line)) ?? ''}`.slice(0, 200);
+};
+const rows = [];
+const labels = new Map();
+for (const pattern of selected) {
+  const problems = [...patternProblems(pattern)];
+  const syntax = syntaxError(path.join(ROOT, pattern.dir, 'main.js'));
+  if (syntax) problems.push(`main.js does not parse: ${syntax}`);
+  const report = reportOf(pattern.id);
+  const status = problems.length
+    ? `✗ fix pattern.json or files: ${problems.join('; ')}`
+    : !report
+      ? '… not gated yet (the gate runs by itself within a few minutes of an edit)'
+      : !gated(pattern)
+        ? '… gated before the last edit; waiting for a fresh pass'
+        : report.ok !== true
+          ? report.crashed === true
+            ? '↻ the probe crashed (the shared browser died), which says nothing about the page; the gate runs again by itself'
+            : `✗ ${report.problems.join('; ')}`
+          : '✓';
+  const notes = (report?.warnings ?? []).length ? `  ⚠ ${report.warnings.join('; ')}` : '';
+  const label = labelOf(pattern, report);
+  console.log(`${pattern.id}  ${status}${status === '✓' ? notes : ''}  [${label}]`);
+  if (fs.existsSync(path.join(ROOT, pattern.dir, 'thumb-0.png'))) {
+    rows.push(pattern);
+    labels.set(pattern.id, label);
+  }
+}
+
+if (rows.length) {
+  const { PNG } = await load('pngjs');
+  // The big sheet is cut from the full-size frames; only the browser here can decode JPEG.
+  const frames = new Map();
+  if (big) {
+    const files = rows.flatMap((pattern) => [0, 1, 2].map((column) => path.join(ROOT, pattern.dir, `preview-${column}.jpg`))).filter((file) => fs.existsSync(file));
+    const { chromium } = await load('playwright');
+    const browser = await launchChromium(chromium, { args: BROWSER_ARGS });
+    try {
+      const page = await browser.newPage();
+      for (let at = 0; at < files.length; at += 6) {
+        const images = files.slice(at, at + 6).map((file) => `data:image/jpeg;base64,${fs.readFileSync(file).toString('base64')}`);
+        const pngs = await page.evaluate(async ({ images, width, height }) => {
+          const out = [];
+          for (const source of images) {
+            const image = new Image();
+            await new Promise((resolve, reject) => {
+              image.onload = resolve;
+              image.onerror = () => reject(new Error('a preview frame failed to decode'));
+              image.src = source;
+            });
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(image, 0, 0, width, height);
+            out.push(canvas.toDataURL('image/png'));
+          }
+          return out;
+        }, { images, width: WIDTH, height: HEIGHT });
+        files.slice(at, at + 6).forEach((file, index) => frames.set(file, PNG.sync.read(Buffer.from(pngs[index].split(',')[1], 'base64'))));
+      }
+    } finally {
+      await browser.close();
+    }
+  }
+  const frameAt = (pattern, column) => {
+    const file = path.join(ROOT, pattern.dir, big ? `preview-${column}.jpg` : `thumb-${column}.png`);
+    return big ? frames.get(file) : fs.existsSync(file) ? PNG.sync.read(fs.readFileSync(file)) : null;
+  };
+  fs.mkdirSync('/tmp/catalog-check', { recursive: true });
+  const stamp = Date.now().toString(36);
+  // The first pattern's name goes in the file name, so parallel authors can tell sheets apart.
+  const base = `sheet-${rows[0].id.replace('.', '-')}-${stamp}`;
+  console.log(`\nSheet${rows.length > ROWS_PER_SHEET ? 's' : ''} (one row per pattern, frames left to right; how the gate drove each one in brackets):`);
+  for (let first = 0, sheetNumber = 1; first < rows.length; first += ROWS_PER_SHEET, sheetNumber++) {
+    const group = rows.slice(first, first + ROWS_PER_SHEET);
+    const sheet = new PNG({ width: GAP + 3 * (WIDTH + GAP), height: GAP + group.length * (HEIGHT + GAP) });
+    for (let i = 0; i < sheet.data.length; i += 4) {
+      sheet.data[i] = 20;
+      sheet.data[i + 1] = 20;
+      sheet.data[i + 2] = 22;
+      sheet.data[i + 3] = 255;
+    }
+    group.forEach((pattern, row) => {
+      for (const column of [0, 1, 2]) {
+        const thumb = frameAt(pattern, column);
+        if (!thumb) continue;
+        const x0 = GAP + column * (WIDTH + GAP);
+        const y0 = GAP + row * (HEIGHT + GAP);
+        for (let y = 0; y < Math.min(HEIGHT, thumb.height); y++) {
+          for (let x = 0; x < Math.min(WIDTH, thumb.width); x++) {
+            const from = (y * thumb.width + x) * 4;
+            const to = ((y0 + y) * sheet.width + x0 + x) * 4;
+            sheet.data[to] = thumb.data[from];
+            sheet.data[to + 1] = thumb.data[from + 1];
+            sheet.data[to + 2] = thumb.data[from + 2];
+          }
+        }
+      }
+    });
+    const out = path.join('/tmp/catalog-check', `${base}${rows.length > ROWS_PER_SHEET ? `-${sheetNumber}` : ''}.png`);
+    fs.writeFileSync(out, PNG.sync.write(sheet));
+    console.log(`${out}`);
+    group.forEach((pattern, index) => console.log(`  ${first + index + 1}. ${pattern.id}${gated(pattern) ? '' : '  (frames are from an older run; wait for a fresh pass)'}`));
+  }
+  if (!big) console.log('A row too small to judge (text collisions, thin lines): rerun with --big, or open that pattern\'s preview-1.jpg.');
+}

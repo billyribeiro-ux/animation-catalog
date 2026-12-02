@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Map Zoom</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f6f1e4;
+      }
+      /* The canvas covers the whole stage so map units are screen pixels at 1x; the panel sits on top. */
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        color: #1d1a14;
+      }
+      .panel {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        width: 360px;
+        padding: 40px 36px 24px;
+        overflow: hidden;
+        background: #f6f1e4;
+        border-right: 1px solid rgba(60, 48, 24, 0.14);
+      }
+      .kicker {
+        margin: 0 0 16px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #d9482b;
+      }
+      h1 {
+        margin: 0;
+        font: 300 44px / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.95em var(--serif);
+        letter-spacing: -0.02em;
+        color: #2f7f8b;
+      }
+      .lede {
+        margin: 14px 0 0;
+        font: 400 14px / 1.6 var(--sans);
+        color: #5c5548;
+      }
+      .stops {
+        list-style: none;
+        margin: 22px 0 0;
+        padding: 0;
+      }
+      .stops li {
+        display: grid;
+        grid-template-columns: 28px 1fr;
+        column-gap: 14px;
+        padding: 10px 0;
+        border-top: 1px solid rgba(60, 48, 24, 0.14);
+        opacity: 0.42;
+      }
+      .stops li:first-child {
+        opacity: 1;
+      }
+      .stops .n {
+        grid-row: span 2;
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border: 1.5px solid #d9482b;
+        border-radius: 50%;
+        font: 600 13px / 1 var(--sans);
+        color: #d9482b;
+      }
+      .stops h2 {
+        margin: 1px 0 0;
+        font: 600 15px / 1.2 var(--sans);
+      }
+      .stops p {
+        margin: 4px 0 0;
+        font: 400 13px / 1.5 var(--sans);
+        color: #5c5548;
+      }
+      .mini {
+        margin: auto 0 0;
+        padding-top: 16px;
+      }
+      .mini svg {
+        display: block;
+        width: 100%;
+        border-radius: 6px;
+        background: #cfe4e3;
+        box-shadow: 0 0 0 1px rgba(60, 48, 24, 0.18);
+      }
+      .mini .view {
+        fill: rgba(217, 72, 43, 0.08);
+        stroke: #d9482b;
+        stroke-width: 1.5;
+        vector-effect: non-scaling-stroke;
+      }
+      .mini figcaption {
+        margin: 8px 0 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8a8172;
+      }
+      .map {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        background: #cfe4e3;
+      }
+      .canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      /* Map labels: a pale halo keeps them readable over streets and coastlines. */
+      .canvas text {
+        font-family: var(--sans);
+        font-weight: 500;
+        fill: #2a2620;
+        paint-order: stroke;
+        stroke: #f8f3e6;
+        stroke-width: 0.26em;
+        stroke-linejoin: round;
+      }
+      .canvas text.sea {
+        font-family: var(--serif);
+        font-style: italic;
+        font-weight: 400;
+        fill: #3f7c88;
+        stroke: none;
+        letter-spacing: 0.04em;
+      }
+      .canvas text.spaced {
+        font-weight: 600;
+        letter-spacing: 0.34em;
+        fill: #4a8790;
+        stroke: none;
+      }
+      .canvas text.num {
+        fill: #d9482b;
+        font-weight: 600;
+        stroke: none;
+      }
+      .canvas .mark {
+        fill: #f8f3e6;
+        stroke: #d9482b;
+        stroke-width: 1.5;
+        vector-effect: non-scaling-stroke;
+      }
+      /* Hairlines stay hairlines at every zoom. */
+      .canvas [data-level] path,
+      .canvas [data-level] rect,
+      .canvas [data-level] circle {
+        vector-effect: non-scaling-stroke;
+      }
+      .tools {
+        position: absolute;
+        right: 28px;
+        bottom: 24px;
+        display: flex;
+        align-items: flex-end;
+        gap: 22px;
+        padding: 12px 18px 14px;
+        border: 1px solid rgba(60, 48, 24, 0.14);
+        border-radius: 6px;
+        background: rgba(246, 241, 228, 0.94);
+      }
+      .tools span {
+        display: block;
+        margin-bottom: 6px;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8a8172;
+      }
+      .tools b {
+        font: 300 22px / 1 var(--wide);
+        font-stretch: 112%;
+      }
+      .scale {
+        display: block;
+        overflow: visible;
+      }
+      .scale path {
+        fill: none;
+        stroke: #1d1a14;
+        stroke-width: 1.2;
+      }
+      .scale text {
+        font: 500 11px var(--sans);
+        fill: #1d1a14;
+      }
+      .compass {
+        position: relative;
+        width: 34px;
+        height: 34px;
+        margin-bottom: 14px;
+        border: 1px solid rgba(60, 48, 24, 0.3);
+        border-radius: 50%;
+      }
+      .compass::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 6px;
+        border: 5px solid transparent;
+        border-bottom: 15px solid #d9482b;
+        transform: translateX(-50%);
+      }
+      .compass::after {
+        content: 'N';
+        position: absolute;
+        left: 50%;
+        bottom: -15px;
+        transform: translateX(-50%);
+        font: 600 10px / 1 var(--sans);
+        color: #5c5548;
+      }
+      .track {
+        height: 600vh;
+      }
+      @media (max-width: 900px) {
+        .panel {
+          inset: auto 0 0 0;
+          width: auto;
+          padding: 18px 20px 20px;
+          border-top: 1px solid rgba(60, 48, 24, 0.14);
+          border-right: 0;
+          background: rgba(246, 241, 228, 0.94);
+        }
+        .kicker,
+        .lede,
+        .mini,
+        .stops p {
+          display: none;
+        }
+        h1 {
+          font-size: 30px;
+        }
+        .stops {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 12px;
+          margin-top: 14px;
+        }
+        .tools {
+          right: 14px;
+          bottom: 150px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <aside class="panel">
+        <p class="kicker">Field guide · No. 04</p>
+        <h1>Meridian <em>Bay</em></h1>
+        <p class="lede">
+          Three stops on one island. Scroll to dive from the whole archipelago to the end of the
+          breakwater.
+        </p>
+        <ol class="stops">
+          <li data-stop>
+            <span class="n">1</span>
+            <div>
+              <h2>The archipelago</h2>
+              <p>Nine islands guard a landlocked sea; the ferry docks on the largest.</p>
+            </div>
+          </li>
+          <li data-stop>
+            <span class="n">2</span>
+            <div>
+              <h2>Coral Harbour</h2>
+              <p>A grid of streets around the Custom House, three piers and a fish market.</p>
+            </div>
+          </li>
+          <li data-stop>
+            <span class="n">3</span>
+            <div>
+              <h2>Lantern Point</h2>
+              <p>The lighthouse at the end of the breakwater, lit by hand since 1871.</p>
+            </div>
+          </li>
+        </ol>
+        <figure class="mini">
+          <svg viewBox="0 0 1280 720" aria-hidden="true">
+            <g data-mini></g>
+            <rect class="view" data-view x="0" y="0" width="1280" height="720"></rect>
+          </svg>
+          <figcaption>Overview · the frame is what you see</figcaption>
+        </figure>
+      </aside>
+
+      <div class="map">
+        <svg class="canvas" data-canvas viewBox="0 0 1280 720" aria-hidden="true">
+          <!-- Detail tiers, back to front. Script sets opacity and font-size on each tier. -->
+          <g data-camera>
+            <g data-level="world"></g>
+            <g data-level="fine"></g>
+            <g data-level="streets"></g>
+            <g data-level="blocks"></g>
+            <g data-level="markers" font-size="12">
+              <g data-marker data-x="790" data-y="318" transform="translate(790 318)">
+                <circle class="mark" r="9"></circle>
+                <text class="num" y="4.3" text-anchor="middle">1</text>
+              </g>
+              <g data-marker data-x="925" data-y="432" transform="translate(925 432)">
+                <circle class="mark" r="9"></circle>
+                <text class="num" y="4.3" text-anchor="middle">2</text>
+              </g>
+              <g data-marker data-x="1018" data-y="486" transform="translate(1018 486)">
+                <circle class="mark" r="9"></circle>
+                <text class="num" y="4.3" text-anchor="middle">3</text>
+              </g>
+            </g>
+            <g data-level="title" data-px="30"></g>
+            <g data-level="far" data-px="13"></g>
+            <g data-level="mid" data-px="14"></g>
+            <g data-level="near" data-px="12"></g>
+          </g>
+        </svg>
+
+        <div class="tools" aria-hidden="true">
+          <div><span>Zoom</span><b data-zoom>×1.0</b></div>
+          <svg class="scale" viewBox="0 0 150 36" width="150" height="36">
+            <path data-bar d="M0 8V20H100V8"></path>
+            <text data-scale x="0" y="34">1 km</text>
+          </svg>
+          <div class="compass"></div>
+        </div>
+      </div>
+    </section>
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

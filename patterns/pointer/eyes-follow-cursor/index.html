@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Eyes Follow Cursor</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f3ede2;
+        color: #171614;
+      }
+      .stage {
+        position: relative;
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: minmax(280px, 0.9fr) 1.2fr;
+        align-items: center;
+        gap: 4vw;
+        padding: 6vh 6vw;
+        overflow: hidden;
+      }
+      .copy {
+        position: relative;
+        z-index: 2;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7d7466;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6.2vw, 5.8rem) / 0.94 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.92em / 0.94 var(--serif);
+        color: #d14d24;
+      }
+      .lede {
+        margin: 1.6rem 0 2.2rem;
+        max-width: 34ch;
+        font: 400 1.05rem / 1.65 var(--sans);
+        color: #4a453d;
+      }
+      .telemetry {
+        display: inline-grid;
+        grid-template-columns: repeat(3, auto);
+        gap: 1.6rem;
+        padding: 0.9rem 1.3rem;
+        border: 1px solid rgba(23, 22, 20, 0.14);
+        border-radius: 14px;
+        background: rgba(255, 252, 245, 0.72);
+      }
+      .telemetry div {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+      }
+      .telemetry span {
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7d7466;
+      }
+      .telemetry b {
+        font: 600 15px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #171614;
+      }
+      .cast {
+        position: relative;
+        z-index: 2;
+        display: grid;
+        grid-template-columns: 1.25fr 0.9fr;
+        grid-template-rows: auto auto;
+        gap: 1.4rem;
+        align-items: stretch;
+      }
+      .card {
+        position: relative;
+        border-radius: 28px;
+        padding: 1.6rem;
+        border: 1px solid rgba(23, 22, 20, 0.1);
+        overflow: hidden;
+      }
+      .card-hero {
+        grid-row: span 2;
+        background: #1d2228;
+        color: #f3ede2;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 460px;
+      }
+      .card-warm {
+        background: #e26338;
+        color: #171614;
+        min-height: 220px;
+      }
+      .card-sage {
+        background: #cad6c2;
+        color: #171614;
+        min-height: 220px;
+      }
+      .card-tag {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        opacity: 0.72;
+      }
+      .creature {
+        width: 100%;
+        height: auto;
+        display: block;
+        margin: auto 0;
+        overflow: visible;
+      }
+      .beacon {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 34px;
+        height: 34px;
+        margin: -17px 0 0 -17px;
+        border-radius: 50%;
+        border: 1.5px solid #d14d24;
+        background: rgba(209, 77, 36, 0.12);
+        pointer-events: none;
+        z-index: 10;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+      .beacon::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 6px;
+        height: 6px;
+        margin: -3px 0 0 -3px;
+        border-radius: 50%;
+        background: #d14d24;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-stage>
+      <div class="copy">
+        <p class="kicker">Atelier Kibo · Interactive Cast</p>
+        <h1>Every glance <em>tracks</em> the room</h1>
+        <p class="lede">
+          Three geometric characters compute polar gaze vectors from each socket to the pointer,
+          clamping iris travel inside the sclera while brows and heads lean subtly toward motion.
+        </p>
+        <div class="telemetry">
+          <div><span>Gaze angle</span><b data-angle>+032°</b></div>
+          <div><span>Convergence</span><b data-dist>420 px</b></div>
+          <div><span>Focus state</span><b data-state>Scanning</b></div>
+        </div>
+      </div>
+
+      <section class="cast" aria-label="Interactive characters">
+        <article class="card card-hero">
+          <span class="card-tag">01 · Nocturne Owl</span>
+          <svg class="creature" viewBox="0 0 320 340" aria-hidden="true">
+            <g data-head="10">
+              <path d="M56 320 C56 170 72 64 160 64 C248 64 264 170 264 320 Z" fill="#2c333d" />
+              <path d="M74 96 L96 40 L132 78 Z" fill="#2c333d" />
+              <path d="M246 96 L224 40 L188 78 Z" fill="#2c333d" />
+              <path d="M90 258 C122 288 198 288 230 258 C222 304 196 322 160 322 C124 322 98 304 90 258 Z" fill="#3a4350" />
+              <!-- Left eye -->
+              <g data-eye data-radius="19">
+                <circle cx="116" cy="166" r="46" fill="#f7f3ea" />
+                <g data-pupil>
+                  <circle cx="116" cy="166" r="24" fill="#d96b38" />
+                  <circle cx="116" cy="166" r="13" fill="#13161b" />
+                  <circle cx="108" cy="158" r="5" fill="#ffffff" />
+                </g>
+              </g>
+              <!-- Right eye -->
+              <g data-eye data-radius="19">
+                <circle cx="204" cy="166" r="46" fill="#f7f3ea" />
+                <g data-pupil>
+                  <circle cx="204" cy="166" r="24" fill="#d96b38" />
+                  <circle cx="204" cy="166" r="13" fill="#13161b" />
+                  <circle cx="196" cy="158" r="5" fill="#ffffff" />
+                </g>
+              </g>
+              <!-- Brows & beak -->
+              <path data-brow d="M76 112 Q116 98 148 118" fill="none" stroke="#f3ede2" stroke-width="7" stroke-linecap="round" />
+              <path data-brow d="M244 112 Q204 98 172 118" fill="none" stroke="#f3ede2" stroke-width="7" stroke-linecap="round" />
+              <polygon points="160,196 144,224 176,224" fill="#f0b64e" />
+            </g>
+          </svg>
+          <span class="card-tag">Dual socket · ±19px iris travel</span>
+        </article>
+
+        <article class="card card-warm">
+          <span class="card-tag">02 · Terracotta</span>
+          <svg class="creature" viewBox="0 0 260 170" aria-hidden="true">
+            <g data-head="7">
+              <rect x="26" y="24" width="208" height="128" rx="64" fill="#191816" />
+              <g data-eye data-radius="14">
+                <circle cx="94" cy="88" r="32" fill="#fbf7ef" />
+                <g data-pupil>
+                  <circle cx="94" cy="88" r="16" fill="#2c6f62" />
+                  <circle cx="94" cy="88" r="9" fill="#121212" />
+                  <circle cx="88" cy="83" r="3.5" fill="#ffffff" />
+                </g>
+              </g>
+              <g data-eye data-radius="14">
+                <circle cx="166" cy="88" r="32" fill="#fbf7ef" />
+                <g data-pupil>
+                  <circle cx="166" cy="88" r="16" fill="#2c6f62" />
+                  <circle cx="166" cy="88" r="9" fill="#121212" />
+                  <circle cx="160" cy="83" r="3.5" fill="#ffffff" />
+                </g>
+              </g>
+            </g>
+          </svg>
+        </article>
+
+        <article class="card card-sage">
+          <span class="card-tag">03 · Cyclops Mint</span>
+          <svg class="creature" viewBox="0 0 260 170" aria-hidden="true">
+            <g data-head="8">
+              <path d="M44 156 C44 48 80 18 130 18 C180 18 216 48 216 156 Z" fill="#223029" />
+              <g data-eye data-radius="21">
+                <circle cx="130" cy="88" r="46" fill="#fcfaf4" />
+                <g data-pupil>
+                  <circle cx="130" cy="88" r="24" fill="#3a6be0" />
+                  <circle cx="130" cy="88" r="13" fill="#0d1322" />
+                  <circle cx="122" cy="80" r="5" fill="#ffffff" />
+                </g>
+              </g>
+            </g>
+          </svg>
+        </article>
+      </section>
+
+      <div class="beacon" data-beacon aria-hidden="true"></div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

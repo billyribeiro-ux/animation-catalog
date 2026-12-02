@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Split Pane</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --soft: #f4f5f7;
+        --line: #e4e7ec;
+        --text: #111827;
+        --muted: #667085;
+        --accent: #4f46e5;
+        --accent-soft: rgb(79 70 229 / 0.1);
+        --code: #15161c;
+      }
+      body {
+        height: 100vh;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+      }
+      .is-dragging {
+        cursor: col-resize;
+        user-select: none;
+      }
+      .app {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+      }
+      .top {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        height: 56px;
+        padding: 0 20px;
+        border-bottom: 1px solid var(--line);
+        font: 500 0.9rem / 1 var(--sans);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 700 1.15rem / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.03em;
+      }
+      .brand i {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: conic-gradient(from 220deg, #4f46e5, #22d3ee, #4f46e5);
+      }
+      .ver {
+        padding: 4px 8px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font: 600 12px / 1 var(--sans);
+      }
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 300px;
+        height: 36px;
+        margin: 0 auto;
+        padding: 0 10px 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--soft);
+        color: var(--muted);
+        font-weight: 400;
+      }
+      .search svg {
+        width: 15px;
+        height: 15px;
+      }
+      .search kbd {
+        margin-left: auto;
+        padding: 3px 6px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: #fff;
+        font: 500 11px / 1 var(--sans);
+      }
+      .top__links {
+        display: flex;
+        gap: 22px;
+      }
+      .top__links a {
+        color: var(--muted);
+        text-decoration: none;
+      }
+      .avatar {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #f59e0b, #ef4444);
+      }
+      .body {
+        flex: 1;
+        display: flex;
+        min-height: 0;
+      }
+
+      /* ---------- Side pane: its width is what animates; the contents keep a fixed width so labels never re-wrap ---------- */
+      .pane {
+        flex: none;
+        width: 272px;
+        overflow: hidden;
+        background: var(--soft);
+      }
+      .pane__in {
+        min-width: 272px;
+        padding: 26px 14px;
+      }
+      .group + .group {
+        margin-top: 26px;
+      }
+      .group h3 {
+        margin: 0 0 8px 10px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .group a {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 2px;
+        padding: 8px 10px;
+        border-radius: 7px;
+        color: #344054;
+        text-decoration: none;
+        font: 400 0.92rem / 1.3 var(--sans);
+        white-space: nowrap;
+      }
+      .group a:hover {
+        background: #e8eaef;
+      }
+      .group a.is-on {
+        background: #fff;
+        color: var(--accent);
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgb(17 24 39 / 0.08), 0 0 0 1px var(--line);
+      }
+      .group a small {
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: #dcfce7;
+        color: #15803d;
+        font: 600 10px / 1 var(--sans);
+      }
+
+      /* ---------- Divider with the collapse control ---------- */
+      .divider {
+        position: relative;
+        flex: none;
+        width: 1px;
+        background: var(--line);
+        cursor: col-resize;
+        touch-action: none;
+        transition: background 0.2s;
+      }
+      .divider::before {
+        content: '';
+        position: absolute;
+        inset: 0 -5px;
+      }
+      .divider:hover,
+      .is-dragging .divider {
+        background: rgb(79 70 229 / 0.6);
+      }
+      .toggle {
+        position: absolute;
+        top: 18px;
+        left: 50%;
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        margin-left: -13px;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: #fff;
+        color: var(--muted);
+        box-shadow: 0 1px 2px rgb(17 24 39 / 0.1);
+        transition: color 0.2s, border-color 0.2s;
+      }
+      .toggle:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .toggle svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      /* ---------- Article ---------- */
+      .article {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        justify-content: center;
+        overflow: auto;
+      }
+      .prose {
+        width: 100%;
+        max-width: 660px;
+        padding: 40px 40px 56px;
+      }
+      .crumbs {
+        margin: 0 0 18px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.03em;
+        color: var(--muted);
+      }
+      .crumbs b {
+        color: var(--accent);
+      }
+      h1 {
+        margin: 0 0 12px;
+        font: 600 2.6rem / 1.05 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+      }
+      .lede {
+        margin: 0 0 26px;
+        font: 400 1.08rem / 1.6 var(--sans);
+        color: #344054;
+      }
+      h2 {
+        margin: 30px 0 8px;
+        font: 600 1.12rem / 1.3 var(--sans);
+      }
+      .prose > p:not(.lede) {
+        margin: 0 0 10px;
+        font: 400 0.96rem / 1.7 var(--sans);
+        color: #344054;
+      }
+      code {
+        padding: 2px 6px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: var(--soft);
+        font: 500 0.84em / 1.3 ui-monospace, 'SF Mono', Menlo, monospace;
+      }
+      pre {
+        margin: 12px 0 16px;
+        padding: 14px 18px;
+        border-radius: 10px;
+        background: var(--code);
+        color: #e5e7eb;
+        font: 400 0.85rem / 1.75 ui-monospace, 'SF Mono', Menlo, monospace;
+      }
+      pre .c {
+        color: #7c8296;
+      }
+      pre .k {
+        color: #a5b4fc;
+      }
+      .next {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 22px;
+      }
+      .next a {
+        display: block;
+        padding: 14px 16px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        text-decoration: none;
+        transition: border-color 0.2s;
+      }
+      .next a:hover {
+        border-color: var(--accent);
+      }
+      .next span {
+        display: block;
+        font: 500 12px / 1 var(--sans);
+        color: var(--muted);
+      }
+      .next strong {
+        display: block;
+        margin-top: 6px;
+        font: 600 0.96rem / 1.3 var(--sans);
+        color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="top">
+        <a class="brand" href="/"><i></i>Relay</a>
+        <span class="ver">v3.2</span>
+        <div class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          Search documentation
+          <kbd>⌘K</kbd>
+        </div>
+        <nav class="top__links"><a href="#api">API reference</a><a href="#changelog">Changelog</a></nav>
+        <span class="avatar" aria-label="Grace Okafor"></span>
+      </header>
+
+      <div class="body">
+        <aside class="pane" data-pane>
+          <div class="pane__in" data-pane-content>
+            <nav class="group">
+              <h3>Getting started</h3>
+              <a href="#introduction">Introduction</a>
+              <a class="is-on" href="#installation" aria-current="page">Installation</a>
+              <a href="#quickstart">Quickstart</a>
+              <a href="#core-concepts">Core concepts</a>
+            </nav>
+            <nav class="group">
+              <h3>Guides</h3>
+              <a href="#authenticating">Authenticating</a>
+              <a href="#webhooks">Webhooks <small>New</small></a>
+              <a href="#rate-limits">Rate limits</a>
+              <a href="#errors">Errors</a>
+            </nav>
+            <nav class="group">
+              <h3>Resources</h3>
+              <a href="#sdks">SDKs</a>
+              <a href="#cli">CLI</a>
+              <a href="#examples">Examples</a>
+            </nav>
+          </div>
+        </aside>
+
+        <div class="divider" data-divider>
+          <button class="toggle" type="button" data-toggle aria-label="Collapse sidebar" aria-expanded="true">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
+          </button>
+        </div>
+
+        <main class="article">
+          <article class="prose">
+            <p class="crumbs">Docs / Getting started / <b>Installation</b></p>
+            <h1>Installation</h1>
+            <p class="lede">Relay ships as a single binary with no runtime dependencies. Install the CLI, sign in once, and every project on the machine can publish.</p>
+
+            <h2>1. Install the CLI</h2>
+            <p>The installer picks the right build for your platform, verifies its checksum and adds <code>relay</code> to your path.</p>
+            <pre><span class="c"># macOS and Linux</span>
+curl -fsSL get.relay.dev | sh
+
+<span class="c"># confirm it is on the path</span>
+relay <span class="k">--version</span></pre>
+
+            <h2>2. Authenticate</h2>
+            <p>Signing in opens a browser window and stores a scoped token in your keychain. It never touches a plain-text file.</p>
+            <pre>relay login
+<span class="c">✔ Signed in as grace@acme.co</span></pre>
+
+            <div class="next">
+              <a href="#quickstart"><span>Up next</span><strong>Quickstart →</strong></a>
+              <a href="#cli"><span>Reference</span><strong>CLI commands →</strong></a>
+            </div>
+          </article>
+        </main>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fold</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --paper: #f3ebdc;
+        --paper-back: #e2d7c1;
+        --ink: #1b1813;
+        --rust: #b8451a;
+        --pine: #102b24;
+        --cream: #efe6d2;
+        --gold: #e3a958;
+      }
+      html,
+      body {
+        background: var(--pine);
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .page {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 0.82fr 1fr;
+        color: var(--cream);
+      }
+      .page-art {
+        margin: 0;
+        overflow: hidden;
+      }
+      .page-art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .page-copy {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 10vh 6vw 8vh;
+      }
+      .page .kicker {
+        margin: 0 0 1.4rem;
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--gold);
+      }
+      .page h2 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 6.2vw, 7rem) / 0.95 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      .page em {
+        font: italic 400 0.98em / 0.95 var(--serif);
+        letter-spacing: -0.02em;
+        color: var(--gold);
+      }
+      .page .lede {
+        margin: 1.6rem 0 0;
+        max-width: 30ch;
+        font: 400 1.06rem / 1.6 var(--sans);
+        color: #b9c6bd;
+      }
+      .button {
+        display: inline-block;
+        margin-top: 2rem;
+        padding: 0.95rem 1.5rem;
+        border-radius: 999px;
+        background: var(--gold);
+        color: var(--pine);
+        font: 500 13px/1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        text-decoration: none;
+      }
+      .folio {
+        display: flex;
+        justify-content: space-between;
+        width: 100%;
+        margin: auto 0 0;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(239, 230, 210, 0.25);
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #9fb0a4;
+      }
+      .dim {
+        position: absolute;
+        inset: 0;
+        background: #04110d;
+        opacity: 0.62;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        perspective: 1400px;
+        perspective-origin: 50% 50%;
+        transform-style: preserve-3d;
+      }
+      .seg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: calc(100% / var(--segments));
+        transform-origin: 50% 0;
+        transform-style: preserve-3d;
+      }
+      .seg .seg {
+        top: 100%;
+        height: 100%;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        backface-visibility: hidden;
+      }
+      .front {
+        overflow: hidden;
+        background: var(--paper);
+        color: var(--ink);
+      }
+      .back {
+        background: var(--paper-back);
+        transform: rotateX(180deg);
+      }
+      .front::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        background: linear-gradient(to bottom, rgba(60, 40, 20, 0.14), rgba(60, 40, 20, 0) 10%);
+        pointer-events: none;
+      }
+      .front::after,
+      .back::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: #1b120a;
+        pointer-events: none;
+      }
+      .front::after {
+        opacity: var(--shade, 0); /* set per segment: tilted bands darken, upright ones barely do */
+      }
+      .back::after {
+        opacity: var(--shade-back, 0);
+      }
+      .sheet {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: calc(var(--segments) * 100%);
+        display: flex;
+        flex-direction: column;
+        padding: 5vh 6vw 4vh;
+      }
+      .sheet::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url('/assets/noise.png') repeat;
+        background-size: 180px;
+        opacity: 0.07;
+        pointer-events: none;
+      }
+      .sheet-head,
+      .sheet-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #5a5044;
+      }
+      .sheet-head {
+        padding-bottom: 2.4vh;
+        border-bottom: 1px solid rgba(27, 24, 19, 0.25);
+      }
+      .sheet h1 {
+        margin: 4vh 0 0;
+        font: 300 clamp(2.6rem, 7.2vw, 8rem) / 0.94 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      .sheet h1 em {
+        font: italic 400 0.98em / 0.94 var(--serif);
+        letter-spacing: -0.02em;
+        color: var(--rust);
+      }
+      .columns {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 3vw;
+        max-width: 58rem;
+        margin-top: 4.5vh;
+      }
+      .columns p {
+        margin: 0;
+        font: 400 1rem / 1.65 var(--serif);
+        color: #3a342c;
+      }
+      .sheet-foot {
+        margin-top: auto;
+        padding-top: 2.4vh;
+        border-top: 1px solid rgba(27, 24, 19, 0.25);
+      }
+      .sheet-foot b {
+        font: 300 2.4rem / 1 var(--wide);
+        letter-spacing: -0.03em;
+        color: var(--ink);
+      }
+      .cue {
+        position: absolute;
+        z-index: 3;
+        left: 50%;
+        bottom: 1.6rem;
+        translate: -50% 0;
+        display: grid;
+        justify-items: center;
+        gap: 0.6rem;
+        color: var(--ink);
+        font: 500 11px/1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+      .cue i {
+        position: relative;
+        width: 44px;
+        height: 1px;
+        background: rgba(27, 24, 19, 0.3);
+      }
+      .cue i::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--rust);
+        transform-origin: 0 50%;
+        animation: grow 1.8s ease-in-out infinite;
+      }
+      @keyframes grow {
+        0%,
+        100% {
+          transform: scaleX(0.15);
+        }
+        50% {
+          transform: scaleX(1);
+        }
+      }
+      .track {
+        height: 320vh;
+      }
+      @media (max-width: 720px) {
+        .columns {
+          grid-template-columns: 1fr;
+        }
+        .page {
+          grid-template-columns: 1fr;
+        }
+        .page-art {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <section class="page">
+        <figure class="page-art">
+          <img src="/assets/abstract-05.jpg" alt="Layered terracotta dunes under a cream sky" />
+        </figure>
+        <div class="page-copy">
+          <p class="kicker">Chapter two</p>
+          <h2>Keep <em>reading</em></h2>
+          <p class="lede">The essay continues below the fold: on where attention goes when nothing is asking for it.</p>
+          <a class="button" href="#">Continue</a>
+          <p class="folio"><span>13</span><span>Field Notes · Winter</span></p>
+        </div>
+      </section>
+
+      <div class="dim" data-dim></div>
+
+      <div class="scene" data-scene>
+        <div class="seg" data-seg>
+          <div class="face front">
+            <article class="sheet" data-sheet>
+              <header class="sheet-head"><span>Field Notes</span><span>No. 12 · Winter</span></header>
+              <h1>The art of<br /><em>slowing down</em></h1>
+              <div class="columns">
+                <p>We treat attention as the one resource that never renews. This issue is about the things that ask for less of it: a long walk, a slow stew, a page that takes its time.</p>
+                <p>Twelve contributors, ninety pages, no notifications. Read it in an afternoon or make it last a month; every essay is built to be picked back up.</p>
+              </div>
+              <footer class="sheet-foot"><span>Photographs by Anna Merz</span><span>Read time 6 min</span><b>12</b></footer>
+            </article>
+          </div>
+          <div class="face back"></div>
+        </div>
+      </div>
+
+      <div class="cue" data-cue aria-hidden="true"><span>Scroll to turn the page</span><i></i></div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

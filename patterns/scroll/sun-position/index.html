@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sun Position</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #04060f;
+      }
+      .scene {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
+      }
+      .sky {
+        position: absolute;
+        inset: 0;
+      }
+      .stars {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+      }
+      .stars span {
+        position: absolute;
+        border-radius: 50%;
+        background: #dfe8ff;
+        animation: twinkle var(--dur, 3s) ease-in-out var(--delay, 0s) infinite;
+      }
+      @keyframes twinkle {
+        0%,
+        100% {
+          opacity: 0.2;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+      .horizon-glow {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 74vw;
+        height: 20vh;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(255, 148, 76, 0.5), rgba(255, 148, 76, 0) 76%);
+      }
+      .sun-glow {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 46vmin;
+        height: 46vmin;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(255, 186, 110, 0.5), rgba(255, 186, 110, 0) 74%);
+      }
+      .sun {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 8.5vmin;
+        height: 8.5vmin;
+        border-radius: 50%;
+      }
+      .moon {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 6vmin;
+        height: 6vmin;
+        border-radius: 50%;
+        opacity: 0;
+        background: radial-gradient(circle at 62% 36%, #f6f8fd, #ccd6e6 56%, #97a3ba 88%);
+        box-shadow: 0 0 34px 10px rgba(214, 226, 255, 0.28);
+      }
+      .hills {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        height: 34vh;
+        display: block;
+      }
+      .topveil {
+        position: fixed;
+        inset: 0 0 auto 0;
+        height: 16vh;
+        z-index: 2;
+        pointer-events: none;
+        background: linear-gradient(to bottom, rgba(4, 6, 15, 0.5), rgba(4, 6, 15, 0));
+      }
+      .grain {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.07;
+        background: url('/assets/noise.png') repeat;
+        background-size: 340px;
+        mix-blend-mode: overlay;
+      }
+      .hud {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        top: 7vh;
+      }
+      .hud .kicker {
+        margin: 0 0 1.1rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #9aa0ae;
+      }
+      .hud .clock {
+        font: 300 clamp(2.6rem, 5vw, 4.6rem) / 1 var(--wide);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.02em;
+        color: #f4f1ea;
+      }
+      .hud .phase {
+        margin-top: 0.55rem;
+        font: italic 400 1.05rem / 1 var(--serif);
+        color: #ffb38a;
+      }
+      .caption {
+        position: fixed;
+        z-index: 3;
+        max-width: 33rem;
+        opacity: 0;
+        visibility: hidden;
+        text-shadow: 0 2px 22px rgba(4, 6, 15, 0.7), 0 0 2px rgba(4, 6, 15, 0.55);
+      }
+      .caption.left {
+        left: 6vw;
+        bottom: 21vh;
+      }
+      .caption.right {
+        right: 6vw;
+        bottom: 21vh;
+        text-align: right;
+      }
+      .caption.center {
+        left: 0;
+        right: 0;
+        bottom: 25vh;
+        text-align: center;
+      }
+      .caption.center .inner {
+        max-width: 42rem;
+        margin: 0 auto;
+      }
+      .caption h2 {
+        margin: 0;
+        font: 300 clamp(2.4rem, 6.4vw, 6.2rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+        color: #f7f4ee;
+      }
+      .caption h2 em {
+        font: italic 400 0.85em / 0.94 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.01em;
+        color: #ffb38a;
+      }
+      .caption p {
+        margin: 1rem 0 0;
+        font: 400 1rem / 1.55 var(--sans);
+        color: #c3c7d0;
+      }
+      .caption.center p {
+        max-width: 34rem;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      .caption.live {
+        opacity: 1;
+        visibility: visible;
+      }
+      .rail {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        bottom: 6vh;
+        width: 220px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 9px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #868b96;
+      }
+      .rail .label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f4f1ea;
+      }
+      .rail .track {
+        position: relative;
+        height: 1px;
+        background: rgba(244, 241, 234, 0.2);
+      }
+      .rail .track i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        display: block;
+        width: 100%;
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+        background: #ffb38a;
+      }
+      .track-spacer {
+        position: relative;
+        z-index: 4;
+        height: 640vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scene" aria-hidden="true">
+      <div class="sky" data-sky></div>
+      <div class="stars" data-stars></div>
+      <div class="horizon-glow" data-horizon></div>
+      <div class="sun-glow" data-glow></div>
+      <div class="sun" data-sun></div>
+      <div class="moon" data-moon></div>
+      <svg class="hills" viewBox="0 0 1440 400" preserveAspectRatio="none">
+        <path data-hill fill="#20263c" d="M0 176 C 190 108 360 148 540 118 C 720 88 880 148 1060 118 C 1220 92 1340 132 1440 104 L1440 400 L0 400 Z" />
+        <path data-hill fill="#171d30" d="M0 246 C 170 200 330 232 500 208 C 680 184 850 240 1030 216 C 1210 192 1350 236 1440 212 L1440 400 L0 400 Z" />
+        <path data-hill fill="#10141f" d="M0 316 C 210 276 390 308 570 288 C 770 266 950 318 1150 296 C 1300 280 1390 306 1440 292 L1440 400 L0 400 Z" />
+      </svg>
+    </div>
+    <div class="topveil" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <section class="caption left live" data-caption>
+      <h2>First <em>light</em></h2>
+      <p>The sun clears the eastern ridge at 05:40 and the valley warms from the river up.</p>
+    </section>
+    <section class="caption right" data-caption>
+      <h2>Meridian</h2>
+      <p>At noon the light flattens and colour reads true, from ridge line to water.</p>
+    </section>
+    <section class="caption center" data-caption>
+      <div class="inner">
+        <h2>The blue <em>hour</em></h2>
+        <p>Past the ridge the sun lets go; the stars take the shift and the valley goes quiet.</p>
+      </div>
+    </section>
+
+    <div class="hud" aria-hidden="true">
+      <p class="kicker">Ridgeline Observatory — a sundial for the scroll</p>
+      <div class="clock" data-clock>05:40</div>
+      <div class="phase" data-phase>Dawn</div>
+    </div>
+
+    <div class="rail" aria-hidden="true">
+      <div class="label"><span>Day progress</span><b data-readout>000</b></div>
+      <div class="track"><i data-fill></i></div>
+    </div>
+
+    <div class="track-spacer" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

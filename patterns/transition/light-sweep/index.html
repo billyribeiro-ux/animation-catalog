@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Light Sweep Transition</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #0b0d14;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 4.5vh 5.5vw 5vh;
+        pointer-events: none;
+        visibility: hidden;
+        z-index: 1;
+      }
+      .view.is-active {
+        pointer-events: auto;
+        visibility: visible;
+        z-index: 2;
+      }
+      .view.is-entering {
+        visibility: visible;
+        z-index: 3;
+      }
+      .view--dusk {
+        background: #0b0d14;
+        color: #f4f1ea;
+      }
+      .view--day {
+        background: #f4efe6;
+        color: #161513;
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .bar .meta {
+        opacity: 0.56;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 5vw;
+        align-items: center;
+        min-height: 0;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #f0c47a;
+      }
+      .view--day .kicker {
+        color: #b85c24;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 6.4vw, 6.4rem) / 0.94 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.9em / 0.96 var(--serif);
+        color: #f0c47a;
+      }
+      .view--day h1 em {
+        color: #b85c24;
+      }
+      .lede {
+        margin: 1.6rem 0 2.4rem;
+        max-width: 39ch;
+        font: 400 1.06rem / 1.66 var(--sans);
+        color: #aeb4c2;
+      }
+      .view--day .lede {
+        color: #4b463d;
+      }
+      .cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.95rem 1.8rem;
+        border-radius: 999px;
+        border: 1px solid rgba(240, 196, 122, 0.45);
+        background: rgba(240, 196, 122, 0.12);
+        color: #f8e5be;
+        font: 500 13px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        transition: background 0.25s ease, transform 0.25s ease;
+      }
+      .cta:hover {
+        background: rgba(240, 196, 122, 0.24);
+        transform: translateY(-2px);
+      }
+      .view--day .cta {
+        border-color: rgba(22, 21, 19, 0.24);
+        background: #161513;
+        color: #f6f1e7;
+      }
+      .view--day .cta:hover {
+        background: #b85c24;
+        border-color: #b85c24;
+      }
+      .frame {
+        position: relative;
+        height: min(62vh, 480px);
+        overflow: hidden;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .view--day .frame {
+        border-color: rgba(22, 21, 19, 0.12);
+      }
+      .frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .caption {
+        position: absolute;
+        inset: auto 0 0 0;
+        padding: 1.1rem 1.35rem;
+        background: linear-gradient(to top, rgba(9, 11, 16, 0.8), transparent);
+        color: #f4f1ea;
+        font: 500 11px / 1.3 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        font: 400 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        opacity: 0.55;
+      }
+
+      /* Volumetric slanted band of light — crisp compositor-only gradient layer */
+      .beam {
+        position: fixed;
+        top: -16vh;
+        bottom: -16vh;
+        left: 0;
+        width: 38vw;
+        z-index: 20;
+        pointer-events: none;
+        opacity: 0;
+        will-change: transform, opacity;
+        background: linear-gradient(
+          90deg,
+          rgba(240, 146, 48, 0) 0%,
+          rgba(245, 162, 62, 0.36) 20%,
+          rgba(255, 208, 112, 0.82) 38%,
+          rgba(255, 252, 236, 0.99) 48%,
+          rgba(255, 255, 255, 1) 50%,
+          rgba(255, 252, 236, 0.99) 52%,
+          rgba(255, 214, 130, 0.8) 62%,
+          rgba(130, 198, 255, 0.38) 80%,
+          rgba(130, 198, 255, 0) 100%
+        );
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="view view--dusk is-active" data-view="0">
+        <header class="bar">
+          <span>Solara Lighting Atelier</span>
+          <span class="meta">01 · Nocturnal Study</span>
+        </header>
+        <div class="layout">
+          <div class="copy" data-copy>
+            <p class="kicker">2700K · Warm Meridian</p>
+            <h1>Sculpted by <em>dusk</em></h1>
+            <p class="lede">
+              Low-angle architectural fixtures graze raw sand-cast plaster, leaving deep shadow
+              pockets that give the room its hush after sunset.
+            </p>
+            <button class="cta" type="button" data-trigger>
+              <span>Shift to Daylight</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          <figure class="frame" style="margin: 0">
+            <img src="/assets/abstract-05.jpg" alt="Warm sculpted dunes in twilight" />
+            <figcaption class="caption">Series I · Amber Grazing Beam</figcaption>
+          </figure>
+        </div>
+        <footer class="footer">
+          <span>Milan Showroom · Via Solferino</span>
+          <span>Luminous Flux · 1,420 lm</span>
+        </footer>
+      </section>
+
+      <section class="view view--day" data-view="1">
+        <header class="bar">
+          <span>Solara Lighting Atelier</span>
+          <span class="meta">02 · Daylight Study</span>
+        </header>
+        <div class="layout">
+          <div class="copy" data-copy>
+            <p class="kicker">5400K · Solar Zenith</p>
+            <h1>Diffused in <em>morning</em></h1>
+            <p class="lede">
+              Micro-prismatic glass louvers soften direct daylight into an even ambient wash,
+              letting mineral pigments read with natural clarity.
+            </p>
+            <button class="cta" type="button" data-trigger-back>
+              <span aria-hidden="true">←</span>
+              <span>Return to Dusk</span>
+            </button>
+          </div>
+          <figure class="frame" style="margin: 0">
+            <img src="/assets/abstract-01.jpg" alt="Soft luminous daylight gradient" />
+            <figcaption class="caption">Series II · Prismatic Zenith Skylight</figcaption>
+          </figure>
+        </div>
+        <footer class="footer">
+          <span>Milan Showroom · Atrium Gallery</span>
+          <span>Color Rendering · CRI 98</span>
+        </footer>
+      </section>
+    </main>
+
+    <div class="beam" data-beam aria-hidden="true"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

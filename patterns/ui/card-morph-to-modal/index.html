@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Card Morph to Modal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f5f3ee;
+        color: #161513;
+      }
+      .page {
+        min-height: 100vh;
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 5vh 5vw 8vh;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 3rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(22, 21, 19, 0.12);
+      }
+      .topbar h1 {
+        margin: 0;
+        font: 400 clamp(1.9rem, 3.2vw, 2.8rem) / 1 var(--wide);
+        letter-spacing: -0.035em;
+      }
+      .topbar span {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #777165;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.8rem;
+      }
+      .slot {
+        min-height: 390px;
+      }
+      .card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        border-radius: 18px;
+        overflow: hidden;
+        background: #ffffff;
+        border: 1px solid rgba(22, 21, 19, 0.1);
+        box-shadow: 0 12px 32px rgba(22, 21, 19, 0.08);
+        cursor: pointer;
+      }
+      .card-media {
+        height: 220px;
+        overflow: hidden;
+        background: #e6e2d8;
+      }
+      .card-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .card-content {
+        padding: 1.4rem 1.5rem 1.6rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+        flex: 1;
+      }
+      .card-cat {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #b44b24;
+      }
+      .card-title {
+        margin: 0;
+        font: 500 1.45rem / 1.15 var(--wide);
+        letter-spacing: -0.025em;
+      }
+      .card-lead {
+        margin: 0;
+        font: 400 0.94rem / 1.55 var(--sans);
+        color: #544f46;
+      }
+      .modal-extra {
+        display: none;
+        margin-top: 1.1rem;
+        padding-top: 1.1rem;
+        border-top: 1px solid rgba(22, 21, 19, 0.1);
+        opacity: 0;
+      }
+      .modal-specs {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        margin-bottom: 1.1rem;
+      }
+      .modal-specs small {
+        display: block;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7d776a;
+        margin-bottom: 0.35rem;
+      }
+      .modal-specs strong {
+        font: 600 0.96rem / 1.2 var(--sans);
+      }
+      .close-btn {
+        appearance: none;
+        border: 1px solid rgba(22, 21, 19, 0.2);
+        background: #161513;
+        color: #f5f3ee;
+        padding: 0.65rem 1.2rem;
+        border-radius: 999px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        background: rgba(16, 15, 13, 0.56);
+        backdrop-filter: blur(8px);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .backdrop.is-visible {
+        pointer-events: auto;
+      }
+      .modal-host {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        display: grid;
+        place-items: center;
+        padding: 4vh 5vw;
+        pointer-events: none;
+      }
+      .modal-host .card {
+        pointer-events: auto;
+        width: min(860px, 90vw);
+        height: auto;
+        max-height: 84vh;
+        flex-direction: row;
+        box-shadow: 0 36px 90px rgba(0, 0, 0, 0.34);
+        cursor: default;
+      }
+      .modal-host .card-media {
+        width: 46%;
+        height: auto;
+        min-height: 400px;
+      }
+      .modal-host .card-content {
+        width: 54%;
+        padding: 2.2rem 2.4rem;
+        justify-content: center;
+      }
+      .modal-host .card-title {
+        font-size: 2.1rem;
+      }
+      .modal-host .modal-extra {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="topbar">
+        <h1>Edition Prints</h1>
+        <span>Select any card to inspect</span>
+      </header>
+
+      <section class="grid">
+        <div class="slot" data-slot="0">
+          <article class="card" data-morph-card data-id="0">
+            <div class="card-media"><img src="/assets/abstract-03.jpg" alt="Linear Horizon print" /></div>
+            <div class="card-content">
+              <span class="card-cat">Serigraph · 01</span>
+              <h2 class="card-title">Linear Horizon</h2>
+              <p class="card-lead">Six-pass pigment screenprint on 310 gsm cotton rag paper.</p>
+              <div class="modal-extra" data-extra>
+                <div class="modal-specs">
+                  <div><small>Edition</small><strong>40 signed</strong></div>
+                  <div><small>Format</small><strong>50 × 70 cm</strong></div>
+                  <div><small>Price</small><strong>$320</strong></div>
+                </div>
+                <p class="card-lead" style="margin-bottom: 1.2rem;">
+                  Hand-pulled in Zurich using archival mineral inks with deckled edges and blind-embossed colophon.
+                </p>
+                <button class="close-btn" type="button" data-close>Close preview</button>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="slot" data-slot="1">
+          <article class="card" data-morph-card data-id="1">
+            <div class="card-media"><img src="/assets/abstract-04.jpg" alt="Dot Matrix Study print" /></div>
+            <div class="card-content">
+              <span class="card-cat">Lithograph · 02</span>
+              <h2 class="card-title">Halftone Field</h2>
+              <p class="card-lead">Offset stone lithograph exploring optical density and rhythm.</p>
+              <div class="modal-extra" data-extra>
+                <div class="modal-specs">
+                  <div><small>Edition</small><strong>25 signed</strong></div>
+                  <div><small>Format</small><strong>60 × 80 cm</strong></div>
+                  <div><small>Price</small><strong>$410</strong></div>
+                </div>
+                <p class="card-lead" style="margin-bottom: 1.2rem;">
+                  Printed on natural white Hahnemühle rag with subtle metallic overprint along the upper register.
+                </p>
+                <button class="close-btn" type="button" data-close>Close preview</button>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="slot" data-slot="2">
+          <article class="card" data-morph-card data-id="2">
+            <div class="card-media"><img src="/assets/abstract-08.jpg" alt="Chromatic Mosaic print" /></div>
+            <div class="card-content">
+              <span class="card-cat">Risograph · 03</span>
+              <h2 class="card-title">Chromatic Mosaic</h2>
+              <p class="card-lead">Soy-ink layered overprint with deliberate registration drift.</p>
+              <div class="modal-extra" data-extra>
+                <div class="modal-specs">
+                  <div><small>Edition</small><strong>60 numbered</strong></div>
+                  <div><small>Format</small><strong>42 × 59 cm</strong></div>
+                  <div><small>Price</small><strong>$180</strong></div>
+                </div>
+                <p class="card-lead" style="margin-bottom: 1.2rem;">
+                  Each sheet carries unique drum-pressure texture across four translucent ink drums.
+                </p>
+                <button class="close-btn" type="button" data-close>Close preview</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <div class="backdrop" data-backdrop></div>
+    <div class="modal-host" data-modal-host></div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

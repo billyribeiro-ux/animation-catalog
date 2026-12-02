@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Card Flip</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      body {
+        background: #e9ecef;
+        color: #14171c;
+      }
+      a {
+        text-decoration: none;
+      }
+      .app {
+        display: grid;
+        grid-template-columns: 264px minmax(0, 1fr);
+        min-height: 100vh;
+      }
+
+      /* ---------- Decks ---------- */
+      .side {
+        display: flex;
+        flex-direction: column;
+        padding: 28px 20px 24px;
+        background: #f7f8f9;
+        border-right: 1px solid #dfe3e8;
+      }
+      .brand {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 34px;
+        padding: 0 10px;
+        font: 700 1.25rem / 1 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+      }
+      .brand span {
+        font: 500 0.75rem / 1 var(--sans);
+        letter-spacing: 0;
+        color: #8a919b;
+      }
+      .side h2 {
+        margin: 0 10px 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8a919b;
+      }
+      .decks {
+        display: grid;
+        gap: 4px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .deck {
+        display: grid;
+        gap: 6px;
+        padding: 12px;
+        border-radius: 10px;
+        font: 500 0.92rem / 1.2 var(--sans);
+        color: #30353d;
+        transition: background-color 0.2s;
+      }
+      .deck:hover {
+        background: #eceff2;
+      }
+      .deck.is-current,
+      .deck.is-current:hover {
+        background: #14171c;
+        color: #fff;
+      }
+      .deck small {
+        font: 400 0.76rem / 1 var(--sans);
+        color: #8a919b;
+      }
+      .deck.is-current small {
+        color: #a3a9b3;
+      }
+      .streak {
+        margin-top: auto;
+        padding: 16px 14px;
+        border-radius: 12px;
+        background: #fff4d6;
+      }
+      .streak strong {
+        display: block;
+        font: 600 1.5rem / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      .streak span {
+        display: block;
+        margin-top: 6px;
+        font: 400 0.8rem / 1.4 var(--sans);
+        color: #6f6242;
+      }
+
+      /* ---------- Session ---------- */
+      .main {
+        display: flex;
+        flex-direction: column;
+        padding: 28px 48px 30px;
+      }
+      .crumb {
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.04em;
+        color: #6b7280;
+      }
+      .main h1 {
+        margin: 10px 0 14px;
+        font: 500 2.1rem / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      .meter {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 14px;
+        align-items: center;
+      }
+      .meter__track {
+        height: 4px;
+        border-radius: 2px;
+        background: #d6dbe1;
+        overflow: hidden;
+      }
+      .meter__fill {
+        width: 37.5%;
+        height: 100%;
+        border-radius: 2px;
+        background: #1f4fd8;
+      }
+      .meter span {
+        font: 500 0.82rem / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        color: #30353d;
+      }
+
+      /* ---------- The card. Two faces share one wrapper that turns in 3D ---------- */
+      .stage {
+        --w: 640px;
+        --h: 416px;
+        position: relative;
+        flex: 1;
+        display: grid;
+        place-items: center;
+        padding: 26px 0 22px;
+      }
+      .stack {
+        position: absolute;
+        top: calc(50% - var(--h) / 2);
+        left: calc(50% - var(--w) / 2);
+        width: var(--w);
+        height: var(--h);
+        border: 1px solid #dfe3e8;
+        border-radius: 20px;
+        background: #fff;
+      }
+      .stack:first-child {
+        transform: translateY(16px) rotate(-3.5deg);
+      }
+      .stack:nth-child(2) {
+        transform: translateY(8px) rotate(2.2deg);
+      }
+      .flip {
+        position: relative;
+        width: var(--w);
+        height: var(--h);
+        perspective: 1600px;
+        cursor: pointer;
+        outline: none;
+      }
+      .flip:focus-visible {
+        outline: 3px solid #1f4fd8;
+        outline-offset: 6px;
+      }
+      .flip__inner {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 28px 34px;
+        border-radius: 20px;
+        overflow: hidden;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        box-shadow: 0 30px 50px -24px rgb(20 23 28 / 0.35);
+      }
+      .face--front {
+        background: #fbfaf7;
+        border: 1px solid #e6e2d8;
+        color: #14171c;
+      }
+      /* The back is turned away until the wrapper rotates it into view */
+      .face--back {
+        background: #17255c;
+        color: #f5f6ff;
+        transform: rotateY(180deg);
+        pointer-events: none;
+      }
+      .flip.is-flipped .face--back {
+        pointer-events: auto;
+      }
+      .face__row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.06em;
+        color: #7a7f88;
+      }
+      .face--back .face__row {
+        color: #929be0;
+      }
+      .tag {
+        display: inline-grid;
+        place-items: center;
+        height: 26px;
+        padding: 0 10px;
+        border-radius: 999px;
+        background: #1f4fd8;
+        color: #fff;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.08em;
+      }
+      .tag--light {
+        background: #f5f6ff;
+        color: #17255c;
+      }
+      .face__center {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .word {
+        margin: 0;
+        font: 400 5rem / 1 var(--serif);
+        letter-spacing: -0.03em;
+      }
+      .ipa {
+        margin: 14px 0 0;
+        font: 400 1.15rem / 1 var(--sans);
+        color: #7a7f88;
+      }
+      .meaning {
+        margin: 0;
+        max-width: 22ch;
+        font: 500 2.05rem / 1.18 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.03em;
+      }
+      .example {
+        margin: 22px 0 0;
+        font: italic 400 1.2rem / 1.45 var(--serif);
+        color: #c7cdf5;
+      }
+      .example span {
+        margin-left: 10px;
+        font: 400 0.95rem / 1 var(--sans);
+        font-style: normal;
+        color: #929be0;
+      }
+
+      .controls {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 24px;
+      }
+      .tip {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font: 500 0.8rem / 1 var(--sans);
+        color: #6b7280;
+      }
+      .tip--right {
+        justify-content: flex-end;
+      }
+      .tip svg {
+        width: 16px;
+        height: 16px;
+      }
+      .grades {
+        display: flex;
+        gap: 8px;
+      }
+      .grade {
+        display: grid;
+        gap: 4px;
+        justify-items: center;
+        min-width: 96px;
+        padding: 10px 18px;
+        border: 1px solid #d6dbe1;
+        border-radius: 12px;
+        background: #fff;
+        font: 600 0.92rem / 1 var(--sans);
+        transition: transform 0.2s, border-color 0.2s;
+      }
+      .grade small {
+        font: 500 0.72rem / 1 var(--sans);
+        color: #8a919b;
+      }
+      .grade:hover {
+        transform: translateY(-2px);
+        border-color: #b9c0c9;
+      }
+      .grade--primary,
+      .grade--primary:hover {
+        background: #1f4fd8;
+        border-color: #1f4fd8;
+        color: #fff;
+      }
+      .grade--primary small {
+        color: #b9c6f5;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="side">
+        <div class="brand">tilde<span>v2.4</span></div>
+        <section>
+          <h2>Decks</h2>
+          <ul class="decks">
+            <li><a class="deck is-current" href="#feelings"><span>Feelings</span><small>Portuguese · 18 of 48 due</small></a></li>
+            <li><a class="deck" href="#market"><span>Food &amp; market</span><small>Portuguese · 31 of 40</small></a></li>
+            <li><a class="deck" href="#katakana"><span>Katakana</span><small>Japanese · 9 of 46</small></a></li>
+            <li><a class="deck" href="#idioms"><span>Idioms</span><small>Dutch · 44 of 60</small></a></li>
+          </ul>
+        </section>
+        <div class="streak">
+          <strong>12-day streak</strong>
+          <span>Review 30 more cards to keep it going.</span>
+        </div>
+      </aside>
+
+      <main class="main">
+        <div class="crumb"><span>Portuguese · Feelings</span><span>Today · 18 due</span></div>
+        <h1>Feelings</h1>
+        <div class="meter">
+          <div class="meter__track"><div class="meter__fill"></div></div>
+          <span>18 of 48</span>
+        </div>
+
+        <div class="stage">
+          <div class="stack" aria-hidden="true"></div>
+          <div class="stack" aria-hidden="true"></div>
+          <div class="flip" data-flip tabindex="0" role="button" aria-pressed="false" aria-label="Flashcard: turn over to see the meaning">
+            <div class="flip__inner">
+              <div class="face face--front">
+                <div class="face__row"><span class="tag">PT</span><span>noun</span></div>
+                <div class="face__center">
+                  <p class="word">saudade</p>
+                  <p class="ipa">/sawˈdadʒi/</p>
+                </div>
+                <div class="face__row"><span>Card 18 of 48</span><span>Added 4 March</span></div>
+              </div>
+              <div class="face face--back" aria-hidden="true">
+                <div class="face__row"><span class="tag tag--light">EN</span><span>noun</span></div>
+                <div class="face__center">
+                  <p class="meaning">A longing for something or someone gone, with no promise of return.</p>
+                  <p class="example">“Tenho saudade do mar.” <span>I miss the sea.</span></p>
+                </div>
+                <div class="face__row"><span>Card 18 of 48</span><span>Seen 6 times</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <p class="tip">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8a5 5 0 0 1-9 3M3 8a5 5 0 0 1 9-3M12 2v3h-3M4 14v-3h3" /></svg>
+            Hover to turn over
+          </p>
+          <div class="grades">
+            <button class="grade" type="button">Again<small>10m</small></button>
+            <button class="grade grade--primary" type="button">Good<small>1d</small></button>
+            <button class="grade" type="button">Easy<small>4d</small></button>
+          </div>
+          <p class="tip tip--right">Space to reveal</p>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

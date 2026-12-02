@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Toggle Expand Collapse Sidebar</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f1f3f7;
+        color: #101828;
+      }
+      .app {
+        height: 100vh;
+        display: flex;
+        overflow: hidden;
+      }
+
+      /* Collapsible sidebar */
+      .sidebar {
+        flex-shrink: 0;
+        width: 268px;
+        background: #ffffff;
+        border-right: 1px solid #e2e6ef;
+        display: flex;
+        flex-direction: column;
+        padding: 20px 16px;
+        overflow: hidden;
+        will-change: width;
+      }
+      .sidebar-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 4px 6px 20px;
+        border-bottom: 1px solid #eef0f5;
+        margin-bottom: 18px;
+      }
+      .brand-mark {
+        flex-shrink: 0;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: #4f46e5;
+        color: #ffffff;
+        display: grid;
+        place-items: center;
+      }
+      .brand-text {
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .brand-text strong {
+        display: block;
+        font: 600 15px / 1.15 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .brand-text span {
+        font: 500 11px / 1 var(--sans);
+        color: #667085;
+      }
+      .nav-section {
+        margin-bottom: 18px;
+      }
+      .nav-heading {
+        padding: 0 11px 8px;
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #98a2b3;
+        white-space: nowrap;
+      }
+      .nav-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        height: 42px;
+        padding: 0 11px;
+        border-radius: 10px;
+        color: #475467;
+        font: 500 14px / 1 var(--sans);
+        white-space: nowrap;
+        overflow: hidden;
+        transition: background 0.18s ease, color 0.18s ease;
+      }
+      .nav-item:hover {
+        background: #f5f7fb;
+        color: #101828;
+      }
+      .nav-item.is-active {
+        background: #eef2ff;
+        color: #4338ca;
+      }
+      .nav-icon {
+        flex-shrink: 0;
+        width: 22px;
+        height: 22px;
+        display: grid;
+        place-items: center;
+      }
+      .nav-icon svg {
+        width: 19px;
+        height: 19px;
+      }
+      .nav-label {
+        flex: 1;
+        text-align: left;
+      }
+      .nav-pill {
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: #f2f4f7;
+        color: #475467;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .nav-item.is-active .nav-pill {
+        background: #dde4ff;
+        color: #4338ca;
+      }
+      .sidebar-foot {
+        margin-top: auto;
+        padding-top: 16px;
+        border-top: 1px solid #eef0f5;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding-left: 4px;
+        overflow: hidden;
+      }
+      .avatar {
+        flex-shrink: 0;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #101828;
+        color: #ffffff;
+        display: grid;
+        place-items: center;
+        font: 600 12px / 1 var(--sans);
+      }
+      .user-info {
+        white-space: nowrap;
+      }
+      .user-info strong {
+        display: block;
+        font: 600 13px / 1.2 var(--sans);
+      }
+      .user-info span {
+        font: 400 11.5px / 1 var(--sans);
+        color: #667085;
+      }
+
+      /* Fluid workspace */
+      .main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 22px 32px 28px;
+        gap: 22px;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .topbar-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .toggle-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        height: 38px;
+        padding: 0 14px;
+        border-radius: 10px;
+        background: #ffffff;
+        border: 1px solid #d5dbe7;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+        font: 600 13px / 1 var(--sans);
+        color: #1d2939;
+      }
+      .toggle-btn:hover {
+        border-color: #4f46e5;
+        color: #4f46e5;
+      }
+      .toggle-chevron {
+        display: inline-flex;
+        width: 16px;
+        height: 16px;
+        transform-origin: 50% 50%;
+      }
+      .page-title {
+        margin: 0;
+        font: 600 20px / 1 var(--wide);
+        letter-spacing: -0.025em;
+      }
+      .mode-chip {
+        padding: 7px 12px;
+        border-radius: 999px;
+        background: #ffffff;
+        border: 1px solid #e2e6ef;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #4f46e5;
+      }
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+      }
+      .kpi {
+        background: #ffffff;
+        border-radius: 16px;
+        border: 1px solid #e4e8f0;
+        padding: 20px 22px;
+      }
+      .kpi-label {
+        font: 500 12px / 1 var(--sans);
+        color: #667085;
+      }
+      .kpi-value {
+        margin: 12px 0 8px;
+        font: 600 28px / 1 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .kpi-delta {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: #ecfdf3;
+        color: #027a48;
+        font: 600 11.5px / 1 var(--sans);
+      }
+      .board {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 1.35fr 1fr;
+        gap: 18px;
+      }
+      .panel {
+        background: #ffffff;
+        border-radius: 16px;
+        border: 1px solid #e4e8f0;
+        padding: 22px 24px;
+        display: flex;
+        flex-direction: column;
+      }
+      .panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+      .panel-head h2 {
+        margin: 0;
+        font: 600 15px / 1 var(--sans);
+      }
+      .panel-head span {
+        font: 500 12px / 1 var(--sans);
+        color: #667085;
+      }
+      .bars {
+        flex: 1;
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        align-items: end;
+        gap: 12px;
+        padding-top: 12px;
+      }
+      .bar-col {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 10px;
+      }
+      .bar-track {
+        width: 100%;
+        flex: 1;
+        border-radius: 10px;
+        background: #f4f6fa;
+        display: flex;
+        align-items: flex-end;
+        overflow: hidden;
+      }
+      .bar-fill {
+        width: 100%;
+        border-radius: 10px;
+        background: linear-gradient(180deg, #6366f1 0%, #4338ca 100%);
+      }
+      .bar-col span {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #98a2b3;
+      }
+      .rows {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 13px 14px;
+        border-radius: 12px;
+        background: #f8f9fc;
+        border: 1px solid #eef1f7;
+      }
+      .row strong {
+        display: block;
+        font: 600 13.5px / 1.25 var(--sans);
+      }
+      .row span {
+        font: 400 12px / 1 var(--sans);
+        color: #667085;
+      }
+      .row-tag {
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: #eef2ff;
+        color: #4338ca;
+        font: 600 11px / 1 var(--sans);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar" data-sidebar aria-label="Workspace navigation">
+        <div class="sidebar-brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M4 17L10 7l4 6 3-4 3 8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div class="brand-text" data-fade-el>
+            <strong>Meridian</strong>
+            <span>Analytics Studio</span>
+          </div>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-heading" data-fade-el>Workspace</div>
+          <ul class="nav-list">
+            <li>
+              <button class="nav-item is-active" type="button" data-nav>
+                <span class="nav-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
+                </span>
+                <span class="nav-label" data-fade-el>Overview</span>
+              </button>
+            </li>
+            <li>
+              <button class="nav-item" type="button" data-nav>
+                <span class="nav-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 7h18M3 12h18M3 17h12" stroke-linecap="round" /></svg>
+                </span>
+                <span class="nav-label" data-fade-el>Deployments</span>
+                <span class="nav-pill" data-fade-el>12</span>
+              </button>
+            </li>
+            <li>
+              <button class="nav-item" type="button" data-nav>
+                <span class="nav-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 19V5m0 14h16M8 15l3-4 4 2 4-6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </span>
+                <span class="nav-label" data-fade-el>Telemetry</span>
+              </button>
+            </li>
+            <li>
+              <button class="nav-item" type="button" data-nav>
+                <span class="nav-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" stroke-linecap="round" /></svg>
+                </span>
+                <span class="nav-label" data-fade-el>Incidents</span>
+                <span class="nav-pill" data-fade-el>3</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-heading" data-fade-el>System</div>
+          <ul class="nav-list">
+            <li>
+              <button class="nav-item" type="button" data-nav>
+                <span class="nav-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1" stroke-linecap="round" /><circle cx="9.5" cy="7" r="3.5" /><path d="M21 19v-1a3.5 3.5 0 0 0-2.6-3.4" stroke-linecap="round" /></svg>
+                </span>
+                <span class="nav-label" data-fade-el>Team</span>
+              </button>
+            </li>
+            <li>
+              <button class="nav-item" type="button" data-nav>
+                <span class="nav-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1z" /></svg>
+                </span>
+                <span class="nav-label" data-fade-el>Settings</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <div class="sidebar-foot">
+          <div class="avatar">CL</div>
+          <div class="user-info" data-fade-el>
+            <strong>Clara Lind</strong>
+            <span>Design Lead</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button
+              class="toggle-btn"
+              type="button"
+              data-toggle-sidebar
+              aria-expanded="true"
+              aria-label="Toggle sidebar"
+            >
+              <span class="toggle-chevron" data-chevron aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M10 3.5L5.5 8L10 12.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <span data-toggle-label>Collapse Sidebar</span>
+            </button>
+            <h1 class="page-title">Overview</h1>
+          </div>
+          <span class="mode-chip" data-mode-chip>Expanded · 268px</span>
+        </header>
+
+        <section class="kpis">
+          <article class="kpi">
+            <div class="kpi-label">Edge Requests · 24h</div>
+            <div class="kpi-value">4.82M</div>
+            <span class="kpi-delta">+14.2% vs prior week</span>
+          </article>
+          <article class="kpi">
+            <div class="kpi-label">Median TTFB</div>
+            <div class="kpi-value">24 ms</div>
+            <span class="kpi-delta">-6 ms faster</span>
+          </article>
+          <article class="kpi">
+            <div class="kpi-label">Cache Hit Ratio</div>
+            <div class="kpi-value">98.7%</div>
+            <span class="kpi-delta">All 14 regions nominal</span>
+          </article>
+        </section>
+
+        <section class="board">
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Throughput by Hour</h2>
+              <span>UTC · Last 8 intervals</span>
+            </div>
+            <div class="bars">
+              <div class="bar-col"><div class="bar-track"><div class="bar-fill" style="height: 54%"></div></div><span>08h</span></div>
+              <div class="bar-col"><div class="bar-track"><div class="bar-fill" style="height: 68%"></div></div><span>10h</span></div>
+              <div class="bar-col"><div class="bar-track"><div class="bar-fill" style="height: 82%"></div></div><span>12h</span></div>
+              <div class="bar-col"><div class="bar-track"><div class="bar-fill" style="height: 75%"></div></div><span>14h</span></div>
+              <div class="bar-col"><div class="bar-track"><div class="bar-fill" style="height: 92%"></div></div><span>16h</span></div>
+              <div class="bar-col"><div class="bar-track"><div class="bar-fill" style="height: 86%"></div></div><span>18h</span></div>
+              <div class="bar-col"><div class="bar-track"><div class="bar-fill" style="height: 64%"></div></div><span>20h</span></div>
+              <div class="bar-col"><div class="bar-track"><div class="bar-fill" style="height: 71%"></div></div><span>22h</span></div>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Recent Deployments</h2>
+              <span>Production</span>
+            </div>
+            <div class="rows">
+              <div class="row">
+                <div><strong>meridian-web · v3.18</strong><span>Promoted by Clara · 12m ago</span></div>
+                <span class="row-tag">Live</span>
+              </div>
+              <div class="row">
+                <div><strong>edge-router · v2.9</strong><span>Canary verified · 48m ago</span></div>
+                <span class="row-tag">Live</span>
+              </div>
+              <div class="row">
+                <div><strong>telemetry-ingest · v1.4</strong><span>Schema migrated · 3h ago</span></div>
+                <span class="row-tag">Stable</span>
+              </div>
+              <div class="row">
+                <div><strong>design-tokens · v4.2</strong><span>24 icons updated · 6h ago</span></div>
+                <span class="row-tag">Stable</span>
+              </div>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

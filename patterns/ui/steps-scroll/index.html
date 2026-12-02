@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Process steps that light up on scroll</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f7f5f0;
+        --ink: #15130f;
+        --muted: #7a746a;
+        --line: rgb(21 19 15 / 0.14);
+        --accent: #e2452b;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+      }
+      .track {
+        position: relative; /* its height, 100vh plus the walk, is set from main.js */
+      }
+      .stage {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: hidden;
+        padding: 56px 64px;
+        display: flex;
+        flex-direction: column;
+      }
+      .stage__top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 40px;
+      }
+      .kicker {
+        margin: 0 0 22px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      h1 {
+        margin: 0;
+        max-width: 15ch;
+        font: 300 clamp(2.2rem, 4vw, 3.5rem) / 1.02 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.96em / 1.02 var(--serif);
+        letter-spacing: -0.03em;
+        color: var(--accent);
+      }
+      .readout {
+        flex: none;
+        padding-top: 4px;
+        text-align: right;
+      }
+      .readout__count {
+        display: block;
+        height: 1em;
+        font: 600 5.5rem / 1 var(--wide);
+        font-stretch: 116%;
+        letter-spacing: -0.05em;
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+      }
+      .readout__name {
+        display: block;
+        margin-top: 10px;
+        font: 500 12px / 1.3 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      /* ---------- Steps ---------- */
+      .steps {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        margin-top: auto;
+        padding-bottom: 24px;
+      }
+      .rail {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 23px;
+        height: 2px;
+        background: var(--line);
+      }
+      .rail__fill {
+        position: absolute;
+        inset: 0;
+        background: var(--accent);
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .rail__head {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        width: 14px;
+        height: 14px;
+        margin: -7px 0 0 -7px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 0 6px rgb(228 69 43 / 0.16);
+      }
+      .step {
+        position: relative;
+        padding-right: 32px;
+        opacity: 0.34;
+      }
+      .node {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        border: 1.5px solid var(--ink);
+        border-radius: 50%;
+        background: var(--bg);
+        font: 600 13px / 1 var(--wide);
+        font-stretch: 112%;
+        font-variant-numeric: tabular-nums;
+      }
+      .step.is-first {
+        opacity: 1;
+      }
+      .step.is-first .node {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--bg);
+      }
+      .step__week {
+        display: block;
+        margin: 26px 0 8px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      .step h2 {
+        margin: 0 0 10px;
+        font: 600 1.5rem / 1.1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+      }
+      .step p {
+        margin: 0;
+        max-width: 30ch;
+        font: 400 15px / 1.55 var(--sans);
+        color: #45403a;
+      }
+
+      @media (max-width: 900px) {
+        .stage {
+          padding: 32px 20px;
+        }
+        .steps {
+          grid-template-columns: 1fr 1fr;
+          gap: 32px 0;
+        }
+        .rail,
+        .readout {
+          display: none;
+        }
+        .step {
+          opacity: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" data-track>
+      <section class="stage">
+        <header class="stage__top">
+          <div>
+            <p class="kicker">How we work · Four moves</p>
+            <h1>From brief to launch in <em>four</em> moves.</h1>
+          </div>
+          <div class="readout">
+            <span class="readout__count" data-count>01</span>
+            <span class="readout__name" data-name>Discover</span>
+          </div>
+        </header>
+
+        <div class="steps">
+          <div class="rail" aria-hidden="true">
+            <span class="rail__fill" data-fill></span>
+            <span class="rail__head" data-head></span>
+          </div>
+
+          <article class="step is-first" data-step="Discover">
+            <span class="node">01</span>
+            <span class="step__week">Weeks 1–2</span>
+            <h2>Discover</h2>
+            <p>A week of interviews and audits. We map what your users need and what your team can realistically ship.</p>
+          </article>
+          <article class="step" data-step="Define">
+            <span class="node">02</span>
+            <span class="step__week">Week 3</span>
+            <h2>Define</h2>
+            <p>Together we cut the scope to the one journey that matters. You sign off on a brief with a measurable goal.</p>
+          </article>
+          <article class="step" data-step="Design">
+            <span class="node">03</span>
+            <span class="step__week">Weeks 4–8</span>
+            <h2>Design</h2>
+            <p>Weekly drops of working screens. You see real decisions every Friday, never one big reveal at the end.</p>
+          </article>
+          <article class="step" data-step="Launch">
+            <span class="node">04</span>
+            <span class="step__week">Weeks 9–10</span>
+            <h2>Launch</h2>
+            <p>We ship alongside your engineers, watch the first sessions and keep tuning until the numbers move.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

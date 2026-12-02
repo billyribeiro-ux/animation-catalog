@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Icon Drawer Accordion</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0c0e12;
+        color: #edf0f5;
+        overflow: hidden;
+      }
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 6;
+        background: rgba(6, 8, 12, 0.56);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .drawer {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 76px;
+        z-index: 10;
+        background: #12161f;
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 28px 0 72px rgba(0, 0, 0, 0.65);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .drawer-brand {
+        height: 84px;
+        padding: 0 14px;
+        display: grid;
+        grid-template-columns: 48px 1fr;
+        align-items: center;
+        gap: 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        flex-shrink: 0;
+      }
+      .brand-icon {
+        width: 38px;
+        height: 38px;
+        margin: 0 auto;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        color: #0c0e12;
+        display: grid;
+        place-items: center;
+        font: 800 15px / 1 var(--wide);
+      }
+      .brand-meta {
+        white-space: nowrap;
+        opacity: 0;
+      }
+      .brand-meta strong {
+        display: block;
+        font: 600 14px / 1.15 var(--sans);
+        color: #f3f6fb;
+      }
+      .brand-meta span {
+        display: block;
+        margin-top: 3px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #828d9f;
+      }
+      .drawer-nav {
+        padding: 64px 0 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex: 1;
+      }
+      .acc-group {
+        position: relative;
+      }
+      .acc-trigger {
+        width: 100%;
+        height: 52px;
+        padding: 0 14px;
+        border: 0;
+        background: transparent;
+        color: #939eb0;
+        display: grid;
+        grid-template-columns: 48px 1fr 20px;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        text-align: left;
+        transition: color 0.2s ease, background 0.2s ease;
+      }
+      .acc-group.is-open .acc-trigger {
+        color: #f8fafc;
+        background: rgba(245, 158, 11, 0.1);
+      }
+      .acc-icon {
+        width: 38px;
+        height: 38px;
+        margin: 0 auto;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        background: rgba(255, 255, 255, 0.04);
+        color: #9ba7ba;
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+      .acc-group.is-open .acc-icon {
+        background: rgba(245, 158, 11, 0.18);
+        color: #fbbf24;
+      }
+      .acc-label {
+        font: 500 14px / 1 var(--sans);
+        white-space: nowrap;
+        opacity: 0;
+      }
+      .acc-chevron {
+        display: grid;
+        place-items: center;
+        color: #6b7688;
+        opacity: 0;
+      }
+      .acc-group.is-open .acc-chevron {
+        color: #fbbf24;
+      }
+      .acc-panel {
+        height: 0;
+        overflow: hidden;
+      }
+      .acc-list {
+        list-style: none;
+        margin: 0;
+        padding: 4px 16px 8px 68px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .acc-sub {
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 10px;
+        border-radius: 7px;
+        font: 400 13px / 1 var(--sans);
+        color: #9ba7ba;
+        white-space: nowrap;
+        text-decoration: none;
+        transition: color 0.2s ease, background 0.2s ease;
+      }
+      .acc-sub:hover,
+      .acc-sub.is-highlighted {
+        color: #fef3c7;
+        background: rgba(245, 158, 11, 0.12);
+      }
+      .acc-sub span {
+        font: 500 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6f7c91;
+      }
+      .drawer-foot {
+        height: 68px;
+        padding: 0 14px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        display: grid;
+        grid-template-columns: 48px 1fr;
+        align-items: center;
+        gap: 10px;
+      }
+      .avatar {
+        width: 34px;
+        height: 34px;
+        margin: 0 auto;
+        border-radius: 50%;
+        background: #232a38;
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        display: grid;
+        place-items: center;
+        font: 600 12px / 1 var(--sans);
+        color: #fbbf24;
+      }
+      .user-meta {
+        white-space: nowrap;
+        opacity: 0;
+      }
+      .user-meta strong {
+        display: block;
+        font: 500 13px / 1.2 var(--sans);
+      }
+      .user-meta span {
+        display: block;
+        font: 400 11px / 1.2 var(--sans);
+        color: #778296;
+      }
+      .workspace {
+        margin-left: 76px;
+        height: 100vh;
+        padding: 36px 44px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      .ws-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+      .ws-kicker {
+        margin: 0 0 8px;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #f59e0b;
+      }
+      .ws-head h1 {
+        margin: 0;
+        font: 600 1.85rem / 1.1 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .ws-pill {
+        padding: 9px 14px;
+        border-radius: 999px;
+        background: #141923;
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #fcd34d;
+      }
+      .kpi-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+      }
+      .kpi {
+        padding: 20px;
+        border-radius: 14px;
+        background: #131720;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .kpi span {
+        display: block;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #7f8b9e;
+      }
+      .kpi strong {
+        display: block;
+        margin-top: 10px;
+        font: 600 1.65rem / 1 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .kpi em {
+        display: block;
+        margin-top: 8px;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #34d399;
+      }
+      .dash-grid {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 20px;
+        flex: 1;
+        min-height: 0;
+      }
+      .panel {
+        padding: 24px;
+        border-radius: 16px;
+        background: #131720;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .panel h2 {
+        margin: 0;
+        font: 600 14px / 1 var(--sans);
+        color: #d6dde8;
+        display: flex;
+        justify-content: space-between;
+      }
+      .panel h2 span {
+        font: 500 11.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f59e0b;
+      }
+      .chart-box {
+        flex: 1;
+        border-radius: 12px;
+        background: #0e121a;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        padding: 16px;
+        display: flex;
+        align-items: flex-end;
+      }
+      .chart-box svg {
+        width: 100%;
+        height: 100%;
+      }
+      .events {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .ev-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 13px 14px;
+        border-radius: 10px;
+        background: #0e121a;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        font: 500 13px / 1.2 var(--sans);
+      }
+      .ev-row small {
+        display: block;
+        margin-top: 4px;
+        font: 400 11.5px / 1 var(--sans);
+        color: #778397;
+      }
+      .ev-tag {
+        padding: 5px 9px;
+        border-radius: 6px;
+        background: rgba(245, 158, 11, 0.12);
+        color: #fbbf24;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scrim" data-scrim aria-hidden="true"></div>
+    <aside class="drawer" data-drawer aria-label="Workspace navigation">
+      <div class="drawer-brand">
+        <div class="brand-icon">P</div>
+        <div class="brand-meta" data-drawer-text>
+          <strong>Pulse Telemetry</strong>
+          <span>prod-eu-core</span>
+        </div>
+      </div>
+
+      <nav class="drawer-nav">
+        <div class="acc-group" data-group="0" data-section-name="Overview">
+          <button class="acc-trigger" type="button">
+            <span class="acc-icon">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <rect x="3" y="3" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6" />
+                <rect x="11" y="3" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6" />
+                <rect x="3" y="11" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6" />
+                <rect x="11" y="11" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6" />
+              </svg>
+            </span>
+            <span class="acc-label" data-drawer-text>Overview</span>
+            <span class="acc-chevron" data-chevron>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M5 3.5L8.5 7L5 10.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+          </button>
+          <div class="acc-panel" data-panel>
+            <ul class="acc-list">
+              <li><a class="acc-sub is-highlighted" href="#summary">Cluster Summary <span>12</span></a></li>
+              <li><a class="acc-sub" href="#health">Region Health <span>99.9%</span></a></li>
+              <li><a class="acc-sub" href="#quotas">Service Quotas <span>48%</span></a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="acc-group" data-group="1" data-section-name="Pipelines">
+          <button class="acc-trigger" type="button">
+            <span class="acc-icon">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <circle cx="5" cy="5" r="2.2" stroke="currentColor" stroke-width="1.6" />
+                <circle cx="15" cy="10" r="2.2" stroke="currentColor" stroke-width="1.6" />
+                <circle cx="5" cy="15" r="2.2" stroke="currentColor" stroke-width="1.6" />
+                <path d="M7.2 5.8L12.8 9.2M7.2 14.2L12.8 10.8" stroke="currentColor" stroke-width="1.6" />
+              </svg>
+            </span>
+            <span class="acc-label" data-drawer-text>Pipelines</span>
+            <span class="acc-chevron" data-chevron>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M5 3.5L8.5 7L5 10.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+          </button>
+          <div class="acc-panel" data-panel>
+            <ul class="acc-list">
+              <li><a class="acc-sub is-highlighted" href="#queue">Build Queue <span>4 active</span></a></li>
+              <li><a class="acc-sub" href="#artifacts">Artifacts <span>214</span></a></li>
+              <li><a class="acc-sub" href="#runners">Edge Runners <span>18</span></a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="acc-group" data-group="2" data-section-name="Deployments">
+          <button class="acc-trigger" type="button">
+            <span class="acc-icon">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <path d="M10 3L16.5 6.8V13.2L10 17L3.5 13.2V6.8L10 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                <path d="M10 10L16.5 6.8M10 10V17M10 10L3.5 6.8" stroke="currentColor" stroke-width="1.6" />
+              </svg>
+            </span>
+            <span class="acc-label" data-drawer-text>Deployments</span>
+            <span class="acc-chevron" data-chevron>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M5 3.5L8.5 7L5 10.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+          </button>
+          <div class="acc-panel" data-panel>
+            <ul class="acc-list">
+              <li><a class="acc-sub is-highlighted" href="#releases">Release History <span>v4.18</span></a></li>
+              <li><a class="acc-sub" href="#canary">Canary Splits <span>10%</span></a></li>
+              <li><a class="acc-sub" href="#rollbacks">Instant Rollback <span>ready</span></a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="acc-group" data-group="3" data-section-name="Observability">
+          <button class="acc-trigger" type="button">
+            <span class="acc-icon">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <path d="M2.5 11.5H6L8.2 5.5L11.8 14.5L14 9.5H17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="acc-label" data-drawer-text>Observability</span>
+            <span class="acc-chevron" data-chevron>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M5 3.5L8.5 7L5 10.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+          </button>
+          <div class="acc-panel" data-panel>
+            <ul class="acc-list">
+              <li><a class="acc-sub is-highlighted" href="#traces">Live Traces <span>14.2k/s</span></a></li>
+              <li><a class="acc-sub" href="#logs">Log Stream <span>live</span></a></li>
+              <li><a class="acc-sub" href="#alerts">Latency Alerts <span>2 open</span></a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="acc-group" data-group="4" data-section-name="Security">
+          <button class="acc-trigger" type="button">
+            <span class="acc-icon">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <path d="M10 2.8L16 5.4V10.1C16 13.7 13.5 16.4 10 17.5C6.5 16.4 4 13.7 4 10.1V5.4L10 2.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="acc-label" data-drawer-text>Security</span>
+            <span class="acc-chevron" data-chevron>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M5 3.5L8.5 7L5 10.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+          </button>
+          <div class="acc-panel" data-panel>
+            <ul class="acc-list">
+              <li><a class="acc-sub is-highlighted" href="#keys">Access Keys <span>rotated</span></a></li>
+              <li><a class="acc-sub" href="#audit">Audit Trail <span>SOC2</span></a></li>
+              <li><a class="acc-sub" href="#policies">Role Policies <span>16 rules</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+
+      <div class="drawer-foot">
+        <div class="avatar">NK</div>
+        <div class="user-meta" data-drawer-text>
+          <strong>Nadia Kowalski</strong>
+          <span>Staff SRE · EU</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="workspace" data-workspace>
+      <header class="ws-head">
+        <div>
+          <p class="ws-kicker">Telemetry Control Plane</p>
+          <h1>Cluster Operations</h1>
+        </div>
+        <div class="ws-pill" data-active-pill>Rail collapsed · Hover drawer</div>
+      </header>
+
+      <section class="kpi-row">
+        <div class="kpi">
+          <span>Request Throughput</span>
+          <strong>84.2k / s</strong>
+          <em>+6.4% vs 24h</em>
+        </div>
+        <div class="kpi">
+          <span>P99 Ingress Latency</span>
+          <strong>18.4 ms</strong>
+          <em>-2.1 ms improved</em>
+        </div>
+        <div class="kpi">
+          <span>Error Budget Left</span>
+          <strong>98.7%</strong>
+          <em>30-day window</em>
+        </div>
+        <div class="kpi">
+          <span>Active Edge Nodes</span>
+          <strong>144 / 144</strong>
+          <em>All zones healthy</em>
+        </div>
+      </section>
+
+      <section class="dash-grid">
+        <div class="panel">
+          <h2>Ingress Latency Distribution <span>p50 / p95 / p99</span></h2>
+          <div class="chart-box">
+            <svg viewBox="0 0 600 220" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="amberFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.34" />
+                  <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <line x1="0" y1="55" x2="600" y2="55" stroke="rgba(255,255,255,0.06)" />
+              <line x1="0" y1="115" x2="600" y2="115" stroke="rgba(255,255,255,0.06)" />
+              <line x1="0" y1="175" x2="600" y2="175" stroke="rgba(255,255,255,0.06)" />
+              <path d="M0 160 C60 152, 110 120, 170 126 C230 132, 280 88, 340 96 C400 104, 460 66, 520 74 C555 78, 580 58, 600 62 L600 220 L0 220 Z" fill="url(#amberFill)" />
+              <path d="M0 160 C60 152, 110 120, 170 126 C230 132, 280 88, 340 96 C400 104, 460 66, 520 74 C555 78, 580 58, 600 62" fill="none" stroke="#f59e0b" stroke-width="2.5" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Recent Audit Events <span>Live feed</span></h2>
+          <div class="events">
+            <div class="ev-row">
+              <div><strong>Canary promoted to 100%</strong><small>prod-eu-core · release v4.18.2</small></div>
+              <span class="ev-tag">DEPLOY</span>
+            </div>
+            <div class="ev-row">
+              <div><strong>Trace sampler tuned to 15%</strong><small>observability-ingest · 14.2k spans/s</small></div>
+              <span class="ev-tag">TRACE</span>
+            </div>
+            <div class="ev-row">
+              <div><strong>HSM envelope key rotated</strong><small>kms-eu-west · zero failed handshakes</small></div>
+              <span class="ev-tag">SEC</span>
+            </div>
+            <div class="ev-row">
+              <div><strong>Edge runner pool scaled +4</strong><small>pipeline-workers · queue cleared</small></div>
+              <span class="ev-tag">BUILD</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

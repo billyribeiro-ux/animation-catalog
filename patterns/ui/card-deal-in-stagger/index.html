@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Card Deal-In Stagger</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #efeae0;
+        color: #1a1714;
+        overflow: hidden;
+      }
+      .table {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: 100vh;
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 4.5vh 4.5vw 5vh;
+      }
+      .topbar {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 2rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid rgba(26, 23, 20, 0.14);
+      }
+      .kicker {
+        margin: 0 0 0.65rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #c24d2c;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2rem, 3.6vw, 3.1rem) / 1.02 var(--serif);
+        letter-spacing: -0.025em;
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+      }
+      .status {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #6c6459;
+      }
+      .deal-btn {
+        padding: 0.9rem 1.55rem;
+        border-radius: 999px;
+        background: #1a1714;
+        color: #f6f2ea;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        box-shadow: 0 10px 24px rgba(26, 23, 20, 0.18);
+        transition: background-color 0.25s, transform 0.2s;
+      }
+      .deal-btn:hover {
+        background: #c24d2c;
+      }
+      .mat {
+        position: relative;
+        flex: 1;
+        margin-top: 2.2rem;
+        border-radius: 22px;
+        border: 1px solid rgba(26, 23, 20, 0.1);
+        background:
+          radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.42), rgba(226, 218, 203, 0.35)),
+          #e8e1d3;
+        padding: 2.2rem 2.4rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .slots {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 1.4rem;
+        align-items: stretch;
+        height: 330px;
+      }
+      .slot {
+        position: relative;
+        border-radius: 14px;
+        border: 1.5px dashed rgba(26, 23, 20, 0.18);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: rgba(26, 23, 20, 0.3);
+      }
+      .mat-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 1.25rem;
+        font: 500 12px / 1.4 var(--sans);
+        color: #6b6357;
+      }
+      .shoe-anchor {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.8rem;
+      }
+      .shoe-mark {
+        width: 14px;
+        height: 14px;
+        border-radius: 4px;
+        border: 1.5px solid #c24d2c;
+        background: rgba(194, 77, 44, 0.14);
+      }
+      .card-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .card {
+        position: absolute;
+        top: 0;
+        left: 0;
+        border-radius: 14px;
+        background: #fbf9f4;
+        border: 1px solid rgba(26, 23, 20, 0.14);
+        padding: 0.7rem;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 14px 30px rgba(26, 23, 20, 0.14);
+        transform-origin: center center;
+        will-change: transform;
+        pointer-events: auto;
+      }
+      .card-art {
+        position: relative;
+        flex: 1;
+        border-radius: 9px;
+        overflow: hidden;
+        background: #231f1b;
+      }
+      .card-art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .card-num {
+        position: absolute;
+        top: 0.55rem;
+        left: 0.55rem;
+        padding: 0.25rem 0.5rem;
+        border-radius: 6px;
+        background: rgba(26, 23, 20, 0.75);
+        color: #f6f2ea;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .card-body {
+        padding: 0.75rem 0.2rem 0.15rem;
+      }
+      .card-body h2 {
+        margin: 0;
+        font: 600 0.96rem / 1.2 var(--sans);
+        letter-spacing: -0.015em;
+        color: #1a1714;
+      }
+      .card-body p {
+        margin: 0.3rem 0 0;
+        font: 400 0.78rem / 1.35 var(--sans);
+        color: #746c60;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="table">
+      <header class="topbar">
+        <div>
+          <p class="kicker">Atelier Editions · Folio 09</p>
+          <h1>Seasonal Monograph Prints</h1>
+        </div>
+        <div class="actions">
+          <span class="status" data-status>Deck stacked · 0 / 5</span>
+          <button type="button" class="deal-btn" data-deal>Deal cards</button>
+        </div>
+      </header>
+
+      <section class="mat" data-mat>
+        <div class="slots">
+          <div class="slot" data-slot="0">I</div>
+          <div class="slot" data-slot="1">II</div>
+          <div class="slot" data-slot="2">III</div>
+          <div class="slot" data-slot="3">IV</div>
+          <div class="slot" data-slot="4">V</div>
+        </div>
+
+        <div class="mat-footer">
+          <div class="shoe-anchor" data-shoe>
+            <span class="shoe-mark"></span>
+            <span>Dealer stack · Linen archival stock, 320 gsm</span>
+          </div>
+          <span>Click button to deal or gather the spread</span>
+        </div>
+
+        <div class="card-layer" data-layer>
+          <article class="card" data-card="0">
+            <div class="card-art">
+              <img src="/assets/abstract-01.jpg" alt="Chromatic Drift print" />
+              <span class="card-num">01</span>
+            </div>
+            <div class="card-body">
+              <h2>Chromatic Drift</h2>
+              <p>Lithograph · Ed. of 40</p>
+            </div>
+          </article>
+          <article class="card" data-card="1">
+            <div class="card-art">
+              <img src="/assets/abstract-02.jpg" alt="Solar Arcs print" />
+              <span class="card-num">02</span>
+            </div>
+            <div class="card-body">
+              <h2>Solar Arcs</h2>
+              <p>Screenprint · Ed. of 25</p>
+            </div>
+          </article>
+          <article class="card" data-card="2">
+            <div class="card-art">
+              <img src="/assets/abstract-03.jpg" alt="Meridian Bands print" />
+              <span class="card-num">03</span>
+            </div>
+            <div class="card-body">
+              <h2>Meridian Bands</h2>
+              <p>Risograph · Ed. of 60</p>
+            </div>
+          </article>
+          <article class="card" data-card="3">
+            <div class="card-art">
+              <img src="/assets/abstract-05.jpg" alt="Ochre Dunes print" />
+              <span class="card-num">04</span>
+            </div>
+            <div class="card-body">
+              <h2>Ochre Dunes</h2>
+              <p>Giclée · Ed. of 30</p>
+            </div>
+          </article>
+          <article class="card" data-card="4">
+            <div class="card-art">
+              <img src="/assets/abstract-08.jpg" alt="Tessera Study print" />
+              <span class="card-num">05</span>
+            </div>
+            <div class="card-body">
+              <h2>Tessera Study</h2>
+              <p>Archival ink · Ed. of 50</p>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

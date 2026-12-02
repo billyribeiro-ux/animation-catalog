@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Candlestick Sequence Reveal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0d13;
+        color: #edf1f7;
+        margin: 0;
+        min-height: 100vh;
+      }
+      .terminal {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 30px 36px;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 16px;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+      .pair {
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+      }
+      .symbol {
+        margin: 0;
+        font: 600 1.7rem / 1 var(--wide);
+        letter-spacing: -0.02em;
+        color: #f6f8fb;
+      }
+      .symbol span {
+        color: #6b7688;
+        font-weight: 400;
+      }
+      .price {
+        font: 600 1.7rem / 1 var(--wide);
+        font-variant-numeric: tabular-nums;
+        color: #24cf91;
+      }
+      .delta {
+        padding: 5px 10px;
+        border-radius: 6px;
+        background: rgba(36, 207, 145, 0.14);
+        color: #34e0a1;
+        font: 600 12px / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+      }
+      .delta.is-down {
+        background: rgba(240, 82, 102, 0.16);
+        color: #ff6b7e;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .tf-group {
+        display: inline-flex;
+        padding: 3px;
+        border-radius: 8px;
+        background: #121722;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .tf-btn {
+        padding: 6px 11px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: #7c8799;
+        font: 500 12px / 1 var(--sans);
+        cursor: pointer;
+      }
+      .tf-btn.is-active {
+        background: #1f2737;
+        color: #f3f6fb;
+      }
+      .replay-btn {
+        padding: 9px 14px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: #141a26;
+        color: #e6ebf4;
+        font: 500 12px / 1 var(--sans);
+        cursor: pointer;
+      }
+      .replay-btn:hover {
+        background: #1c2434;
+      }
+      .panel {
+        background: #10141d;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+        padding: 18px 20px 14px;
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
+      }
+      .ohlc-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 12px;
+        margin-bottom: 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7f8b9e;
+      }
+      .ohlc-values {
+        display: flex;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+      .ohlc-values b {
+        color: #e5ebf3;
+        font-weight: 500;
+        margin-left: 4px;
+      }
+      .ma-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: #e5b757;
+      }
+      .ma-swatch {
+        width: 14px;
+        height: 2px;
+        background: #e5b757;
+      }
+      .chart-svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .grid-h {
+        stroke: rgba(255, 255, 255, 0.055);
+        stroke-width: 1;
+      }
+      .grid-v {
+        stroke: rgba(255, 255, 255, 0.035);
+        stroke-width: 1;
+      }
+      .axis-lbl {
+        fill: #6a7588;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .ma-line {
+        fill: none;
+        stroke: #e5b757;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .guide-line {
+        stroke: #24cf91;
+        stroke-width: 1;
+        opacity: 0.7;
+      }
+      .guide-text {
+        fill: #07130f;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .footer-stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+      }
+      .stat-card {
+        background: #10141d;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 10px;
+        padding: 12px 16px;
+      }
+      .stat-k {
+        display: block;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #6b7689;
+        margin-bottom: 6px;
+      }
+      .stat-v {
+        font: 600 1.05rem / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        color: #edf1f7;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="terminal">
+      <header class="header">
+        <div class="pair">
+          <h1 class="symbol">NVX <span>/ USD</span></h1>
+          <span class="price" data-price>$184.60</span>
+          <span class="delta" data-delta>+1.82%</span>
+        </div>
+        <div class="controls">
+          <div class="tf-group" data-tfs>
+            <button class="tf-btn" type="button">5m</button>
+            <button class="tf-btn is-active" type="button">15m</button>
+            <button class="tf-btn" type="button">1H</button>
+            <button class="tf-btn" type="button">4H</button>
+          </div>
+          <button class="replay-btn" type="button" data-replay>Replay Session</button>
+        </div>
+      </header>
+
+      <section class="panel">
+        <div class="ohlc-bar">
+          <div class="ohlc-values">
+            <span>O<b data-o>182.40</b></span>
+            <span>H<b data-h>185.10</b></span>
+            <span>L<b data-l>181.90</b></span>
+            <span>C<b data-c>184.60</b></span>
+            <span>Bars<b data-count>01 / 28</b></span>
+          </div>
+          <span class="ma-badge"><span class="ma-swatch"></span>EMA 5</span>
+        </div>
+
+        <svg class="chart-svg" viewBox="0 0 1080 430" role="img" aria-label="Sequential candlestick chart reveal" data-svg>
+          <g data-grid></g>
+          <g data-volumes></g>
+          <g data-candles></g>
+          <path class="ma-line" data-ma></path>
+          <g data-guide>
+            <line class="guide-line" x1="20" y1="200" x2="1008" y2="200" data-guide-line></line>
+            <rect x="1010" y="189" width="66" height="22" rx="4" fill="#24cf91" data-guide-pill></rect>
+            <text class="guide-text" x="1043" y="204" text-anchor="middle" data-guide-text>184.60</text>
+          </g>
+          <g data-axes></g>
+        </svg>
+      </section>
+
+      <section class="footer-stats">
+        <div class="stat-card">
+          <span class="stat-k">Session Open</span>
+          <span class="stat-v">$181.20</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-k">Running High</span>
+          <span class="stat-v" data-run-high>$185.10</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-k">Running Low</span>
+          <span class="stat-v" data-run-low>$180.60</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-k">Cumulative Vol</span>
+          <span class="stat-v" data-run-vol>142K</span>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

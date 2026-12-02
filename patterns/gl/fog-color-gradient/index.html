@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fog Colour Gradient</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #181c30;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(12, 14, 24, 0.55), transparent 28%, transparent 70%, rgba(12, 14, 24, 0.62)),
+          radial-gradient(125% 95% at 50% 50%, transparent 56%, rgba(12, 14, 24, 0.6));
+      }
+      .grain {
+        position: fixed;
+        inset: -50%;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.1;
+        background: url('/assets/noise.png') repeat;
+        background-size: 360px;
+        mix-blend-mode: overlay;
+      }
+      .caption {
+        position: fixed;
+        z-index: 3;
+        max-width: 34rem;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .caption.center {
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        max-width: 46rem;
+      }
+      .caption.left {
+        left: 6vw;
+        top: 24vh;
+      }
+      .caption h2 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 6.6vw, 6.4rem) / 0.94 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+        color: #f2e9dc;
+        text-shadow: 0 2px 26px rgba(10, 12, 20, 0.75);
+      }
+      .caption h2 em {
+        font: italic 400 0.82em / 0.94 var(--serif);
+        text-transform: none;
+        color: #e8a15e;
+      }
+      .caption p {
+        margin: 1.1rem auto 0;
+        max-width: 26rem;
+        font: 400 1rem / 1.55 var(--sans);
+        color: #c4b8a6;
+        text-shadow: 0 1px 14px rgba(10, 12, 20, 0.75);
+      }
+      .rail {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        bottom: 6vh;
+        width: 200px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #9a8d7a;
+      }
+      .rail .label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f2e9dc;
+      }
+      .rail .track {
+        position: relative;
+        height: 1px;
+        background: rgba(242, 233, 220, 0.22);
+      }
+      .rail .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #e8a15e;
+      }
+      .track {
+        position: relative;
+        z-index: 4;
+        height: 500vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <section class="caption center" data-caption>
+      <h2>Amber at your <em>feet</em></h2>
+      <p>The haze beside the camera is warm — lantern light scattered close at hand, grading into dusk as it recedes.</p>
+    </section>
+    <section class="caption left" data-caption>
+      <h2>Indigo at the <em>end</em></h2>
+      <p>Depth grades the same air into dusk blue, while the far portal still burns through.</p>
+    </section>
+
+    <div class="rail" aria-hidden="true">
+      <div class="label"><span>Travel</span><b data-readout>0.0 m</b></div>
+      <div class="track"><div class="fill" data-fill></div></div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

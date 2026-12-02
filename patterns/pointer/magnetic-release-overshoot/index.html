@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Magnetic Release Overshoot</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0c0d11;
+        color: #f3efe6;
+      }
+      .page {
+        min-height: 100vh;
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 36px 5vw 42px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 24px;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 32px;
+      }
+      .eyebrow {
+        margin: 0 0 12px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8f94a3;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.5rem, 5vw, 4.6rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.9em / 0.94 var(--serif);
+        color: #c6ff4a;
+      }
+      .copy {
+        max-width: 34ch;
+        margin: 0;
+        font: 400 0.98rem / 1.55 var(--sans);
+        color: #a1a6b4;
+      }
+      .arena {
+        position: relative;
+        height: 450px;
+        border-radius: 22px;
+        background:
+          radial-gradient(circle at 1px 1px, rgba(243, 239, 230, 0.08) 1px, transparent 0) 0 0 / 28px 28px,
+          linear-gradient(180deg, #13151c 0%, #0f1117 100%);
+        border: 1px solid rgba(243, 239, 230, 0.11);
+        overflow: hidden;
+      }
+      .tethers {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 2;
+      }
+      .socket {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        border: 1.5px dashed rgba(243, 239, 230, 0.36);
+        pointer-events: none;
+        z-index: 1;
+      }
+      .socket::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 8px;
+        height: 8px;
+        margin: -4px 0 0 -4px;
+        border-radius: 50%;
+        background: rgba(243, 239, 230, 0.55);
+      }
+      .orb {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: #1a1d27;
+        border: 1.5px solid rgba(243, 239, 230, 0.22);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        text-align: center;
+        z-index: 3;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+        will-change: transform;
+      }
+      .orb-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        pointer-events: none;
+        will-change: transform;
+      }
+      .orb-idx {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #8f94a3;
+      }
+      .orb-title {
+        font: 500 1.05rem / 1.1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.02em;
+        color: #f3efe6;
+      }
+      .orb-state {
+        padding: 3px 8px;
+        border-radius: 999px;
+        font: 600 9.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        background: rgba(243, 239, 230, 0.08);
+        color: #a6abb8;
+      }
+      .orb[data-mode='pull'] {
+        background: #c6ff4a;
+        border-color: #c6ff4a;
+        box-shadow: 0 20px 54px rgba(198, 255, 74, 0.25);
+      }
+      .orb[data-mode='pull'] .orb-idx,
+      .orb[data-mode='pull'] .orb-title {
+        color: #0c0d11;
+      }
+      .orb[data-mode='pull'] .orb-state {
+        background: rgba(12, 13, 17, 0.14);
+        color: #0c0d11;
+      }
+      .orb[data-mode='rebound'] {
+        background: #231719;
+        border-color: #ff5c38;
+        box-shadow: 0 18px 48px rgba(255, 92, 56, 0.3);
+      }
+      .orb[data-mode='rebound'] .orb-idx {
+        color: #ff9f89;
+      }
+      .orb[data-mode='rebound'] .orb-state {
+        background: #ff5c38;
+        color: #0c0d11;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid rgba(243, 239, 230, 0.1);
+        padding-top: 16px;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #848996;
+      }
+      .legend {
+        display: flex;
+        gap: 20px;
+      }
+      .dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 7px;
+        vertical-align: middle;
+      }
+      .dot.lime {
+        background: #c6ff4a;
+      }
+      .dot.coral {
+        background: #ff5c38;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="top">
+        <div>
+          <p class="eyebrow">Atelier Kinetik — Action Dock</p>
+          <h1>Magnetic snap &amp; <em>rebound</em></h1>
+        </div>
+        <p class="copy">
+          Approach any medallion to stretch it off its origin socket. Cross its capture threshold
+          and an under-damped spring whips it past center before settling.
+        </p>
+      </header>
+
+      <section class="arena" data-arena aria-label="Magnetic release arena">
+        <svg class="tethers" data-tethers aria-hidden="true"></svg>
+      </section>
+
+      <footer class="footer">
+        <div class="legend">
+          <span><i class="dot lime"></i>MAGNETIC PULL</span>
+          <span><i class="dot coral"></i>ELASTIC OVERSHOOT</span>
+        </div>
+        <span data-telemetry>DISPLACEMENT 00px · STATE REST</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

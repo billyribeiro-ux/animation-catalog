@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hand-Drawn Frame</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #efe8d8;
+      }
+      .matte {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        background: #efe8d8;
+        transition: background 0.45s ease;
+      }
+      .matte.is-dark {
+        background: #100f14;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 4.5vw;
+        padding: 13vh 8.5vw 10vh;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 1;
+      }
+      .view.is-active {
+        opacity: 1;
+        pointer-events: auto;
+        z-index: 2;
+      }
+      .view--light {
+        background: #f8f3e8;
+        color: #161513;
+      }
+      .view--dark {
+        background: #18171e;
+        color: #f6f0e3;
+      }
+      .copy {
+        max-width: 31rem;
+      }
+      .issue {
+        margin: 0 0 1.4rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .view--light .issue {
+        color: #1d4ed8;
+      }
+      .view--dark .issue {
+        color: #f06439;
+      }
+      h1 {
+        margin: 0;
+        font: 500 clamp(2.7rem, 5.2vw, 5.1rem) / 0.96 var(--wide);
+        font-stretch: 105%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        display: inline-block;
+        font: italic 400 0.98em / 0.98 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .view--light h1 em {
+        color: #1d4ed8;
+      }
+      .view--dark h1 em {
+        color: #f06439;
+      }
+      .lede {
+        margin: 1.7rem 0 0;
+        max-width: 35ch;
+        font: 400 1.02rem / 1.68 var(--sans);
+      }
+      .view--light .lede {
+        color: #4a463e;
+      }
+      .view--dark .lede {
+        color: #b4afa8;
+      }
+      .colophon {
+        display: flex;
+        gap: 2.2rem;
+        margin-top: 2.1rem;
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        opacity: 0.72;
+      }
+      .artwork {
+        position: relative;
+        width: 100%;
+        height: min(60vh, 455px);
+        overflow: hidden;
+      }
+      .artwork img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .artwork-tag {
+        position: absolute;
+        left: 0.9rem;
+        bottom: 0.9rem;
+        padding: 0.42rem 0.72rem;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        background: rgba(22, 21, 19, 0.8);
+        color: #f8f3e8;
+      }
+      .frame-canvas {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .topbar {
+        position: fixed;
+        top: 26px;
+        left: 0;
+        right: 0;
+        z-index: 30;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.1rem 8.5vw;
+        pointer-events: none;
+      }
+      .brand {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #161513;
+        transition: color 0.35s ease;
+      }
+      .topbar.is-dark .brand {
+        color: #f6f0e3;
+      }
+      .trigger {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.78rem 1.4rem;
+        border: 2px solid #161513;
+        border-radius: 999px;
+        background: #1d4ed8;
+        color: #f8f3e8;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.35s ease, color 0.35s ease, border-color 0.35s ease, transform 0.2s ease;
+      }
+      .trigger:hover {
+        transform: translateY(-1px);
+      }
+      .topbar.is-dark .trigger {
+        background: #f06439;
+        color: #16151b;
+        border-color: #f6f0e3;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="matte" data-matte></div>
+
+    <header class="topbar" data-topbar>
+      <div class="brand">Zine Press · Riso Annual</div>
+      <button class="trigger" type="button" data-trigger>
+        <span data-trigger-label>Turn to Issue 10</span>
+        <span aria-hidden="true">↻</span>
+      </button>
+    </header>
+
+    <main class="stage" data-stage>
+      <article class="view view--light is-active" data-view="0">
+        <div class="copy">
+          <p class="issue">Issue 09 · Cobalt &amp; Newsprint</p>
+          <h1>Hand-Inked <em>Line Boil</em></h1>
+          <p class="lede">
+            An organic double-pass ink frame wobbles around the spread at classic animation cadence,
+            cinching inward with lively sketched strokes whenever the page turns to the next issue.
+          </p>
+          <div class="colophon">
+            <span>8 FPS Boil</span>
+            <span>Soy Ink · Cobalt</span>
+          </div>
+        </div>
+        <figure class="artwork" data-artwork>
+          <img src="/assets/abstract-08.jpg" alt="Hand-printed mosaic risograph study" loading="eager" />
+          <figcaption class="artwork-tag">Plate 09 — Print Mosaic</figcaption>
+        </figure>
+      </article>
+
+      <article class="view view--dark" data-view="1">
+        <div class="copy">
+          <p class="issue">Issue 10 · Vermilion &amp; Charcoal</p>
+          <h1>Wobbling <em>Aperture</em></h1>
+          <p class="lede">
+            Every corner overshoots slightly like a felt-tip marker on rough rag board, re-inking in
+            bright vermilion as the frame springs back open around the nocturnal proof.
+          </p>
+          <div class="colophon">
+            <span>8 FPS Boil</span>
+            <span>Soy Ink · Vermilion</span>
+          </div>
+        </div>
+        <figure class="artwork" data-artwork>
+          <img src="/assets/abstract-04.jpg" alt="Textured risograph dot field" loading="eager" />
+          <figcaption class="artwork-tag">Plate 10 — Halftone Grid</figcaption>
+        </figure>
+      </article>
+    </main>
+
+    <canvas class="frame-canvas" data-canvas aria-hidden="true"></canvas>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

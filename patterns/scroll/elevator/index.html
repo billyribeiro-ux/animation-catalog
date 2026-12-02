@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Halvard Tower — Cutaway</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #eae4d8;
+        color: #201b12;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(280px, 34vw) 1fr;
+        column-gap: 4vw;
+        align-items: center;
+        padding: 0 5vw;
+        overflow: hidden;
+      }
+      .track {
+        height: 700vh;
+      }
+      .kick {
+        margin: 0 0 2vh;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #7d7466;
+      }
+      .num {
+        font: 800 clamp(6rem, 14vw, 11.5rem) / 0.9 var(--wide);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+      }
+      .of {
+        margin: 1.2vh 0 0;
+        font: 500 12px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7d7466;
+      }
+      .rail {
+        position: relative;
+        width: 30px;
+        height: 28vh;
+        margin-top: 4vh;
+      }
+      .rail .bar {
+        position: absolute;
+        left: 14px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: rgba(32, 27, 18, 0.22);
+        background-image: linear-gradient(to bottom, #201b12 2px, transparent 2px);
+        background-size: 100% calc(100% / 11);
+      }
+      .rail .dot {
+        position: absolute;
+        left: 8px;
+        top: 0;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #c2451e;
+        border: 3px solid #eae4d8;
+        box-shadow: 0 0 0 1px rgba(194, 69, 30, 0.45);
+        transform: translateY(-50%);
+      }
+      .hint {
+        margin: 3.5vh 0 0;
+        max-width: 24ch;
+        font: italic 400 15px / 1.5 var(--serif);
+        color: #6d6455;
+      }
+      .shaft {
+        position: relative;
+        height: 72vh;
+        max-height: 660px;
+        border: 12px solid #201b12;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #f4efe6;
+        background-image: linear-gradient(rgba(32, 27, 18, 0.055) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(32, 27, 18, 0.055) 1px, transparent 1px);
+        background-size: 26px 26px;
+      }
+      .floors {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        will-change: transform;
+      }
+      .floor,
+      .band {
+        position: relative;
+        border-bottom: 3px solid #201b12;
+      }
+      .band.ground {
+        background: #e0d7c4;
+      }
+      .tag {
+        position: absolute;
+        left: 14px;
+        top: 12px;
+        font: 500 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        color: #8a8071;
+        z-index: 2;
+      }
+      .ghost {
+        position: absolute;
+        right: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        font: 800 44px / 1 var(--wide);
+        color: rgba(32, 27, 18, 0.08);
+      }
+      .it {
+        position: absolute;
+      }
+      .it.desk {
+        width: 70px;
+        height: 30px;
+        background: #7a5b38;
+        border-radius: 3px;
+        box-shadow: 0 4px 0 rgba(32, 27, 18, 0.16);
+      }
+      .it.bed {
+        width: 96px;
+        height: 30px;
+        background: #bf6b4a;
+        border-radius: 6px 6px 2px 2px;
+      }
+      .it.bed::before {
+        content: '';
+        position: absolute;
+        left: 6px;
+        top: -10px;
+        width: 26px;
+        height: 12px;
+        background: #e8dcc6;
+        border-radius: 3px;
+      }
+      .it.sofa {
+        width: 88px;
+        height: 34px;
+        background: #7c8a6e;
+        border-radius: 8px 8px 3px 3px;
+      }
+      .it.table {
+        width: 56px;
+        height: 26px;
+        background: #55402a;
+        border-radius: 3px;
+      }
+      .it.shelf {
+        width: 64px;
+        height: 92px;
+        background: #55402a;
+        border-radius: 2px;
+      }
+      .it.shelf::before {
+        content: '';
+        position: absolute;
+        inset: 8px 6px;
+        background: repeating-linear-gradient(to bottom, #e8dcc6 0 3px, transparent 3px 20px);
+        opacity: 0.85;
+      }
+      .it.plant {
+        width: 30px;
+        height: 44px;
+      }
+      .it.plant::before {
+        content: '';
+        position: absolute;
+        left: 6px;
+        bottom: 0;
+        width: 18px;
+        height: 16px;
+        background: #b3552e;
+        border-radius: 2px 2px 4px 4px;
+      }
+      .it.plant::after {
+        content: '';
+        position: absolute;
+        left: 2px;
+        bottom: 13px;
+        width: 26px;
+        height: 26px;
+        background: #5f7d4f;
+        border-radius: 50% 50% 45% 45%;
+      }
+      .it.tree {
+        width: 56px;
+        height: 110px;
+      }
+      .it.tree::before {
+        content: '';
+        position: absolute;
+        left: 24px;
+        bottom: 0;
+        width: 8px;
+        height: 34px;
+        background: #55402a;
+      }
+      .it.tree::after {
+        content: '';
+        position: absolute;
+        left: 2px;
+        bottom: 28px;
+        width: 52px;
+        height: 64px;
+        background: #4d6b45;
+        border-radius: 48% 52% 50% 50%;
+      }
+      .it.rug {
+        width: 110px;
+        height: 12px;
+        background: #d8c9ae;
+        border-radius: 6px;
+      }
+      .it.counter {
+        width: 120px;
+        height: 52px;
+        background: #8d9199;
+        border-radius: 3px;
+      }
+      .it.counter::before {
+        content: '';
+        position: absolute;
+        left: -4px;
+        right: -4px;
+        top: -6px;
+        height: 6px;
+        background: #201b12;
+        border-radius: 2px;
+      }
+      .it.door {
+        width: 44px;
+        height: 66px;
+        background: #201b12;
+        border-radius: 4px 4px 0 0;
+      }
+      .it.door::before {
+        content: '';
+        position: absolute;
+        right: 7px;
+        top: 30px;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #c2451e;
+      }
+      .it.tank {
+        width: 56px;
+        height: 60px;
+        background: #7a5b38;
+        border-radius: 6px;
+      }
+      .it.tank::before {
+        content: '';
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        bottom: -12px;
+        height: 12px;
+        background: repeating-linear-gradient(90deg, #55402a 0 6px, transparent 6px 22px);
+      }
+      .it.tank::after {
+        content: '';
+        position: absolute;
+        left: -4px;
+        right: -4px;
+        top: -16px;
+        height: 16px;
+        background: #55402a;
+        clip-path: polygon(0 100%, 50% 0, 100% 100%);
+      }
+      .it.mast {
+        width: 4px;
+        height: 110px;
+        background: #201b12;
+      }
+      .it.mast::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: -7px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        transform: translateX(-50%);
+        background: #c2451e;
+      }
+      .band.roof::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 14px;
+        background: #201b12;
+      }
+      .titleblock {
+        position: absolute;
+        left: 5vw;
+        bottom: 5vh;
+        display: flex;
+        gap: 1.4rem;
+        padding: 0.65rem 1rem;
+        border: 1px solid rgba(32, 27, 18, 0.32);
+        border-radius: 4px;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7d7466;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <aside class="cab">
+        <p class="kick">Halvard Tower — Section A–A</p>
+        <div class="num" data-num>01</div>
+        <p class="of">of twelve · cab 2 · ascending</p>
+        <div class="rail"><i class="bar"></i><i class="dot" data-dot></i></div>
+        <p class="hint">Ride the cab — the scroll is the motor.</p>
+      </aside>
+      <div class="shaft" data-shaft>
+        <div class="floors" data-floors></div>
+      </div>
+      <div class="titleblock">
+        <span>Section A–A</span>
+        <span>Scale 1:200</span>
+        <span>12 floors · cutaway</span>
+      </div>
+    </section>
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

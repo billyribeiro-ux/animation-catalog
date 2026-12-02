@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Waveform Scrub</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      body {
+        background: #efeae0;
+        color: #17140f;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 64px;
+        padding: 0 40px;
+        border-bottom: 1px solid rgb(23 20 15 / 0.09);
+      }
+      .wordmark {
+        font: 700 1.15rem / 1 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: -0.035em;
+        text-decoration: none;
+      }
+      .nav {
+        display: flex;
+        gap: 28px;
+        font: 500 0.86rem / 1 var(--sans);
+        color: #7d766a;
+      }
+      .nav [aria-current] {
+        color: #17140f;
+      }
+      .main {
+        padding: 34px 40px 44px;
+      }
+      .head {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 32px;
+        margin-bottom: 26px;
+      }
+      .eyebrow {
+        margin: 0 0 10px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #cf4728;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2rem, 3.6vw, 3rem) / 1.05 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .meta {
+        margin: 0;
+        font: 400 0.88rem / 1.6 var(--sans);
+        color: #7d766a;
+        text-align: right;
+      }
+      .meta b {
+        display: block;
+        color: #17140f;
+        font-weight: 500;
+      }
+
+      .player {
+        padding: 44px 30px 22px;
+        border: 1px solid rgb(23 20 15 / 0.08);
+        border-radius: 22px;
+        background: #fffdf8;
+        box-shadow: 0 40px 70px -50px rgb(23 20 15 / 0.55);
+      }
+
+      /* The waveform: three stacked copies of the same bars, each clipped to its range. */
+      .wave {
+        position: relative;
+        height: 160px;
+        margin: 0 4px;
+        cursor: pointer;
+        touch-action: none;
+        outline: none;
+      }
+      .wave:focus-visible {
+        border-radius: 8px;
+        box-shadow: 0 0 0 2px #cf4728;
+      }
+      .layer {
+        position: absolute;
+        inset: 0;
+      }
+      .layer svg {
+        width: 100%;
+        height: 100%;
+      }
+      .layer path {
+        fill: none;
+        stroke-width: 6;
+        stroke-linecap: round;
+      }
+      .layer--base .bars {
+        stroke: #e3dccc;
+      }
+      .layer--played {
+        clip-path: inset(0 100% 0 0);
+      }
+      .layer--played .bars {
+        stroke: #e2492b;
+      }
+      .layer--played .sheen {
+        stroke: url(#sheen);
+      }
+      .layer--preview {
+        clip-path: inset(0 50% 0 50%);
+        opacity: 0;
+      }
+      .layer--preview .bars {
+        stroke: #f5a992;
+      }
+      .pin {
+        position: absolute;
+        top: -10px;
+        bottom: -10px;
+        left: 0;
+        width: 2px;
+        margin-left: -1px;
+        border-radius: 2px;
+        background: #17140f;
+        pointer-events: none;
+      }
+      .pin::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 14px;
+        height: 14px;
+        margin: -7px 0 0 -7px;
+        border-radius: 50%;
+        background: #17140f;
+        box-shadow: 0 0 0 3px #fffdf8;
+      }
+      .guide {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 1px;
+        background: rgb(23 20 15 / 0.45);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .bubble {
+        position: absolute;
+        top: -36px;
+        left: 0;
+        padding: 7px 10px;
+        border-radius: 8px;
+        background: #17140f;
+        color: #fffdf8;
+        font: 600 12px / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .transport {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-top: 22px;
+      }
+      .play {
+        display: grid;
+        place-items: center;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        background: #17140f;
+        color: #fffdf8;
+        transition: transform 0.2s;
+      }
+      .play:hover {
+        transform: scale(1.06);
+      }
+      .play svg {
+        width: 18px;
+        height: 18px;
+        fill: currentColor;
+      }
+      .play .i-play {
+        display: none;
+      }
+      .play.is-paused .i-play {
+        display: block;
+      }
+      .play.is-paused .i-pause {
+        display: none;
+      }
+      .skip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 32px;
+        padding: 0 10px 0 6px;
+        border-radius: 999px;
+        font: 500 12px / 1 var(--sans);
+        color: #5d574d;
+        transition: background-color 0.2s;
+      }
+      .skip:hover {
+        background: rgb(23 20 15 / 0.06);
+      }
+      .skip svg {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .time {
+        min-width: 46px;
+        text-align: center;
+        font: 500 15px / 1 var(--wide);
+        font-stretch: 106%;
+        font-variant-numeric: tabular-nums;
+      }
+      .time--dim {
+        min-width: 56px;
+        color: #9a9284;
+        text-align: left;
+      }
+      .spacer {
+        flex: 1;
+      }
+      .chip {
+        padding: 7px 11px;
+        border: 1px solid rgb(23 20 15 / 0.12);
+        border-radius: 999px;
+        font: 500 12px / 1 var(--sans);
+        color: #5d574d;
+      }
+
+      .marks {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 10px;
+        margin-top: 24px;
+        padding-top: 20px;
+        border-top: 1px solid rgb(23 20 15 / 0.08);
+      }
+      .marks__label {
+        margin-right: 6px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #9a9284;
+      }
+      .mark {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 32px;
+        padding: 0 12px 0 11px;
+        border: 1px solid rgb(23 20 15 / 0.12);
+        border-radius: 999px;
+        font: 500 13px / 1 var(--sans);
+        color: #4a453c;
+        transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+      }
+      .mark time {
+        color: #9a9284;
+        font-variant-numeric: tabular-nums;
+        transition: color 0.2s;
+      }
+      .mark:hover {
+        background: rgb(23 20 15 / 0.05);
+      }
+      .mark.is-current {
+        border-color: #e2492b;
+        background: rgb(226 73 43 / 0.07);
+        color: #e2492b;
+      }
+      .mark.is-current time {
+        color: #cf4728;
+      }
+
+      .facts {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+        margin: 22px 0 0;
+      }
+      .facts div {
+        padding: 14px 18px;
+        border: 1px solid rgb(23 20 15 / 0.08);
+        border-radius: 14px;
+      }
+      .facts dt {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #9a9284;
+      }
+      .facts dd {
+        margin: 8px 0 0;
+        font: 500 1rem / 1.2 var(--wide);
+        font-stretch: 104%;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <a class="wordmark" href="/">Tape</a>
+      <nav class="nav" aria-label="Studio"><span>Episodes</span><span aria-current="page">Studio</span><span>Transcript</span><span>Analytics</span></nav>
+    </header>
+
+    <main class="main">
+      <div class="head">
+        <div>
+          <p class="eyebrow">Now editing · Saved 12 s ago</p>
+          <h1>The slow web, and why it lasts</h1>
+        </div>
+        <p class="meta"><b>Episode 14 · with Robin Ahlström</b>Recorded in Lisbon · 48 min · Stereo</p>
+      </div>
+
+      <section class="player" aria-label="Episode player">
+        <div class="wave" data-wave role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="204" aria-valuenow="45" aria-valuetext="0:45 of 3:24">
+          <div class="layer layer--base"><svg viewBox="0 0 1120 160" preserveAspectRatio="none" aria-hidden="true"><path class="bars" data-bars /></svg></div>
+          <div class="layer layer--played" data-played>
+            <svg viewBox="0 0 1120 160" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="sheen" gradientUnits="userSpaceOnUse" x1="-180" y1="0" x2="0" y2="0">
+                  <stop offset="0" stop-color="#fff" stop-opacity="0" />
+                  <stop offset="0.5" stop-color="#fff" stop-opacity="0.55" />
+                  <stop offset="1" stop-color="#fff" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <path class="bars" data-bars />
+              <path class="sheen" data-bars />
+            </svg>
+          </div>
+          <div class="layer layer--preview" data-preview><svg viewBox="0 0 1120 160" preserveAspectRatio="none" aria-hidden="true"><path class="bars" data-bars /></svg></div>
+          <span class="guide" data-guide></span>
+          <span class="bubble" data-bubble>1:42</span>
+          <span class="pin" data-pin></span>
+        </div>
+
+        <div class="transport">
+          <button class="skip" type="button" data-skip="-15" aria-label="Back 15 seconds"><svg viewBox="0 0 16 16"><path d="M6.7 2.8 3.6 5.2l3.1 2.4" /><path d="M3.6 5.2h6.2a3.3 3.3 0 0 1 0 6.6H7.5" /></svg>15</button>
+          <button class="play" type="button" data-play aria-label="Pause"><svg class="i-pause" viewBox="0 0 18 18"><path d="M4.5 3h3v12h-3zM10.5 3h3v12h-3z" /></svg><svg class="i-play" viewBox="0 0 18 18"><path d="M5 3.2v11.6L15 9z" /></svg></button>
+          <button class="skip" type="button" data-skip="15" aria-label="Forward 15 seconds"><svg viewBox="0 0 16 16"><path d="M9.3 2.8l3.1 2.4-3.1 2.4" /><path d="M12.4 5.2H6.2a3.3 3.3 0 0 0 0 6.6h2.3" /></svg>15</button>
+          <span class="time" data-elapsed>0:45</span>
+          <span class="time time--dim" data-remaining>−2:39</span>
+          <span class="spacer"></span>
+          <span class="chip">1.5×</span>
+          <span class="chip">Noise removal on</span>
+          <span class="chip">Take 3</span>
+        </div>
+
+        <div class="marks" aria-label="Markers">
+          <span class="marks__label">Markers</span>
+          <button class="mark" type="button" data-marker="0"><time>00:00</time>Intro</button>
+          <button class="mark" type="button" data-marker="38"><time>00:38</time>Cold open</button>
+          <button class="mark" type="button" data-marker="74"><time>01:14</time>What slow means</button>
+          <button class="mark" type="button" data-marker="131"><time>02:11</time>Letters, not feeds</button>
+          <button class="mark" type="button" data-marker="187"><time>03:07</time>Credits</button>
+        </div>
+      </section>
+
+      <dl class="facts">
+        <div><dt>Scheduled release</dt><dd>Thursday · 06:00 CET</dd></div>
+        <div><dt>Loudness</dt><dd>−16 LUFS · peaks −1 dB</dd></div>
+        <div><dt>Music</dt><dd>None · voice only</dd></div>
+      </dl>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

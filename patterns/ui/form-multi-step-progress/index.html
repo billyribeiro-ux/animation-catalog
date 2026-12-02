@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Multi-Step Form Progress</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f4f1ea;
+        color: #171512;
+      }
+      .shell {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: minmax(260px, 0.85fr) minmax(0, 1.35fr);
+        align-items: center;
+        gap: clamp(2rem, 5vw, 5rem);
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 3rem 5vw;
+      }
+      .intro .kicker {
+        margin: 0 0 1.25rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8c4228;
+      }
+      .intro h1 {
+        margin: 0 0 1.2rem;
+        font: 400 clamp(2.2rem, 3.6vw, 3.3rem) / 1.05 var(--serif);
+        letter-spacing: -0.025em;
+        color: #171512;
+      }
+      .intro p {
+        margin: 0 0 2rem;
+        font: 400 0.98rem / 1.65 var(--sans);
+        color: #5b554b;
+        max-width: 34ch;
+      }
+      .meta-strip {
+        display: flex;
+        align-items: center;
+        gap: 1.4rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid rgba(23, 21, 18, 0.12);
+        font: 500 12px / 1.3 var(--sans);
+        color: #6b6459;
+      }
+      .meta-strip strong {
+        display: block;
+        margin-bottom: 0.2rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #171512;
+      }
+      .card {
+        background: #ffffff;
+        border: 1px solid rgba(23, 21, 18, 0.1);
+        border-radius: 18px;
+        padding: 2rem 2.2rem 1.8rem;
+        box-shadow: 0 22px 50px -24px rgba(23, 21, 18, 0.16);
+      }
+      .card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 1.6rem;
+      }
+      .step-counter {
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        color: #c84b24;
+      }
+      .step-caption {
+        font: 500 12px / 1 var(--sans);
+        color: #7c756a;
+      }
+      .stepper {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        margin-bottom: 2.1rem;
+      }
+      .rail-track {
+        position: absolute;
+        top: 16px;
+        left: 12.5%;
+        right: 12.5%;
+        height: 2px;
+        background: #e7e2d8;
+        z-index: 0;
+      }
+      .rail-fill {
+        position: absolute;
+        inset: 0;
+        background: #c84b24;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .step-node {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.55rem;
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        color: #8b8377;
+        font: 500 12px / 1 var(--sans);
+      }
+      .node-dot {
+        position: relative;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #ffffff;
+        border: 2px solid #dcd6ca;
+        display: grid;
+        place-items: center;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7a7267;
+        transition: border-color 0.3s ease, background-color 0.3s ease, color 0.3s ease;
+      }
+      .node-halo {
+        position: absolute;
+        inset: -6px;
+        border-radius: 50%;
+        border: 1.5px solid #c84b24;
+        opacity: 0;
+        transform: scale(0.7);
+        pointer-events: none;
+      }
+      .node-check {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        opacity: 0;
+        transform: scale(0.5);
+      }
+      .step-node.is-active {
+        color: #171512;
+      }
+      .step-node.is-active .node-dot {
+        border-color: #c84b24;
+        color: #c84b24;
+        background: #fff6f2;
+      }
+      .step-node.is-done {
+        color: #171512;
+      }
+      .step-node.is-done .node-dot {
+        border-color: #c84b24;
+        background: #c84b24;
+        color: #ffffff;
+      }
+      .step-node.is-done .node-num {
+        opacity: 0;
+      }
+      .step-node.is-done .node-check {
+        opacity: 1;
+        transform: scale(1);
+      }
+      .stage-viewport {
+        position: relative;
+        overflow: hidden;
+        min-height: 274px;
+      }
+      .step-panel {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1.1rem;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .step-panel.is-current {
+        position: relative;
+        opacity: 1;
+        visibility: visible;
+      }
+      .panel-title {
+        margin: 0;
+        font: 600 1.25rem / 1.25 var(--sans);
+        letter-spacing: -0.02em;
+        color: #171512;
+      }
+      .panel-sub {
+        margin: -0.6rem 0 0.25rem;
+        font: 400 0.9rem / 1.5 var(--sans);
+        color: #6d665b;
+      }
+      .field-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.95rem;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+      }
+      .field.full {
+        grid-column: 1 / -1;
+      }
+      .field label {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #5b554b;
+      }
+      .field input,
+      .field select {
+        height: 44px;
+        padding: 0 0.9rem;
+        border: 1px solid #dbd5c9;
+        border-radius: 10px;
+        background: #fbfaf7;
+        font: 400 0.95rem / 1 var(--sans);
+        color: #171512;
+        outline: none;
+      }
+      .field input:focus,
+      .field select:focus {
+        border-color: #c84b24;
+        background: #ffffff;
+      }
+      .pill-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.55rem;
+      }
+      .pill {
+        padding: 0.58rem 0.9rem;
+        border-radius: 999px;
+        border: 1px solid #dbd5c9;
+        background: #fbfaf7;
+        font: 500 0.85rem / 1 var(--sans);
+        color: #3f3a33;
+      }
+      .pill.selected {
+        border-color: #c84b24;
+        background: #fff3ee;
+        color: #9e3413;
+      }
+      .summary-box {
+        border: 1px solid #e7e2d8;
+        border-radius: 12px;
+        padding: 1rem 1.15rem;
+        background: #faf8f3;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.85rem;
+        font: 400 0.88rem / 1.45 var(--sans);
+      }
+      .summary-box span {
+        display: block;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #847c70;
+        margin-bottom: 0.25rem;
+      }
+      .card-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 1.6rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid #ece7dd;
+      }
+      .btn-ghost {
+        padding: 0.72rem 1.15rem;
+        border-radius: 10px;
+        border: 1px solid #dbd5c9;
+        background: transparent;
+        color: #4f4940;
+        font: 500 0.9rem / 1 var(--sans);
+        cursor: pointer;
+      }
+      .btn-ghost:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .btn-primary {
+        padding: 0.8rem 1.55rem;
+        border-radius: 10px;
+        border: 0;
+        background: #171512;
+        color: #f9f7f2;
+        font: 600 0.9rem / 1 var(--sans);
+        letter-spacing: 0.01em;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        transition: background-color 0.25s ease;
+      }
+      .btn-primary:hover {
+        background: #c84b24;
+      }
+      @media (max-width: 880px) {
+        .shell {
+          grid-template-columns: 1fr;
+          padding: 2rem 5vw;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="intro">
+        <p class="kicker">Atelier North · Client Intake</p>
+        <h1>Start a new architectural commission</h1>
+        <p>
+          Share the site, schedule and deliverables so our studio can prepare a tailored proposal
+          within forty-eight hours.
+        </p>
+        <div class="meta-strip">
+          <div><strong>Response</strong>Within 2 business days</div>
+          <div><strong>Availability</strong>Q3 &amp; Q4 Commissions</div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Commission brief form">
+        <div class="card-top">
+          <span class="step-counter" data-step-counter>STEP 01 / 04</span>
+          <span class="step-caption" data-step-caption>Project Scope</span>
+        </div>
+
+        <nav class="stepper" aria-label="Form progress">
+          <div class="rail-track" aria-hidden="true">
+            <div class="rail-fill" data-rail-fill></div>
+          </div>
+          <button type="button" class="step-node is-active" data-step-node="0">
+            <span class="node-dot">
+              <span class="node-halo" data-halo></span>
+              <span class="node-num">01</span>
+              <svg class="node-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3.2 8.4L6.6 11.6L12.8 4.8" />
+              </svg>
+            </span>
+            <span>Scope</span>
+          </button>
+          <button type="button" class="step-node" data-step-node="1">
+            <span class="node-dot">
+              <span class="node-halo" data-halo></span>
+              <span class="node-num">02</span>
+              <svg class="node-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3.2 8.4L6.6 11.6L12.8 4.8" />
+              </svg>
+            </span>
+            <span>Schedule</span>
+          </button>
+          <button type="button" class="step-node" data-step-node="2">
+            <span class="node-dot">
+              <span class="node-halo" data-halo></span>
+              <span class="node-num">03</span>
+              <svg class="node-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3.2 8.4L6.6 11.6L12.8 4.8" />
+              </svg>
+            </span>
+            <span>Deliverables</span>
+          </button>
+          <button type="button" class="step-node" data-step-node="3">
+            <span class="node-dot">
+              <span class="node-halo" data-halo></span>
+              <span class="node-num">04</span>
+              <svg class="node-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3.2 8.4L6.6 11.6L12.8 4.8" />
+              </svg>
+            </span>
+            <span>Review</span>
+          </button>
+        </nav>
+
+        <div class="stage-viewport" data-stage>
+          <div class="step-panel is-current" data-panel="0">
+            <h2 class="panel-title" data-stagger>Project scope &amp; site</h2>
+            <p class="panel-sub" data-stagger>Tell us what we are shaping and where it sits.</p>
+            <div class="field-grid">
+              <div class="field" data-stagger>
+                <label for="project-name">Project name</label>
+                <input id="project-name" type="text" value="Creekside Pavilion" />
+              </div>
+              <div class="field" data-stagger>
+                <label for="site-city">Location</label>
+                <input id="site-city" type="text" value="Portland, Oregon" />
+              </div>
+              <div class="field full" data-stagger>
+                <label>Commission type</label>
+                <div class="pill-row">
+                  <span class="pill selected">Residential New Build</span>
+                  <span class="pill">Adaptive Reuse</span>
+                  <span class="pill">Interior Architecture</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-panel" data-panel="1">
+            <h2 class="panel-title" data-stagger>Schedule &amp; construction budget</h2>
+            <p class="panel-sub" data-stagger>An approximate window helps us align studio capacity.</p>
+            <div class="field-grid">
+              <div class="field" data-stagger>
+                <label for="target-start">Target groundbreaking</label>
+                <input id="target-start" type="text" value="October 2026" />
+              </div>
+              <div class="field" data-stagger>
+                <label for="budget-band">Estimated budget</label>
+                <select id="budget-band">
+                  <option>$750k – $1.2M</option>
+                  <option selected>$1.2M – $2.5M</option>
+                  <option>$2.5M+</option>
+                </select>
+              </div>
+              <div class="field full" data-stagger>
+                <label>Permitting status</label>
+                <div class="pill-row">
+                  <span class="pill selected">Land acquired</span>
+                  <span class="pill">Survey complete</span>
+                  <span class="pill">Feasibility needed</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-panel" data-panel="2">
+            <h2 class="panel-title" data-stagger>Team &amp; studio deliverables</h2>
+            <p class="panel-sub" data-stagger>Select the disciplines you want our studio to coordinate.</p>
+            <div class="field-grid">
+              <div class="field" data-stagger>
+                <label for="lead-contact">Primary contact</label>
+                <input id="lead-contact" type="text" value="Hannah Lindqvist" />
+              </div>
+              <div class="field" data-stagger>
+                <label for="lead-email">Contact email</label>
+                <input id="lead-email" type="email" value="hannah@creekside.co" />
+              </div>
+              <div class="field full" data-stagger>
+                <label>Included phases</label>
+                <div class="pill-row">
+                  <span class="pill selected">Concept &amp; Massing</span>
+                  <span class="pill selected">Millwork &amp; Lighting</span>
+                  <span class="pill">Landscape</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-panel" data-panel="3">
+            <h2 class="panel-title" data-stagger>Review commission brief</h2>
+            <p class="panel-sub" data-stagger>Confirm the details below before sending to the partners.</p>
+            <div class="summary-box" data-stagger>
+              <div><span>Project</span>Creekside Pavilion</div>
+              <div><span>Location</span>Portland, Oregon</div>
+              <div><span>Target Start</span>October 2026</div>
+              <div><span>Budget Band</span>$1.2M – $2.5M</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-foot">
+          <button type="button" class="btn-ghost" data-prev disabled>Back</button>
+          <button type="button" class="btn-primary" data-next>
+            <span data-next-label>Continue to Schedule</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

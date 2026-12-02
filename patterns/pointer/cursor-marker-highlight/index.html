@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cursor Marker Highlight</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f7f4ec;
+        color: #171614;
+        overflow: hidden;
+      }
+      .sheet {
+        height: 100vh;
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        gap: 4vw;
+        padding: 3rem 5vw;
+        align-items: start;
+      }
+      .margin {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: calc(100vh - 6rem);
+        padding-right: 2rem;
+        border-right: 1px solid rgba(23, 22, 20, 0.14);
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 500 11px / 1.4 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #797265;
+      }
+      .margin-title {
+        margin: 0;
+        font: 600 1.35rem / 1.15 var(--wide);
+        letter-spacing: -0.025em;
+      }
+      .margin-note {
+        margin: 1rem 0 0;
+        font: 400 0.88rem / 1.55 var(--sans);
+        color: #5c564b;
+      }
+      .counter-box {
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(23, 22, 20, 0.14);
+      }
+      .counter-label {
+        display: block;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #797265;
+        margin-bottom: 0.45rem;
+      }
+      .counter-val {
+        display: block;
+        font: 500 2rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #171614;
+      }
+      .clear-btn {
+        margin-top: 1.2rem;
+        padding: 0.5rem 0.9rem;
+        border: 1px solid rgba(23, 22, 20, 0.24);
+        border-radius: 999px;
+        background: transparent;
+        color: #171614;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background-color 0.2s ease, border-color 0.2s ease;
+      }
+      .clear-btn:hover {
+        background: #ffe44d;
+        border-color: #171614;
+      }
+      .essay {
+        position: relative;
+        max-width: 52rem;
+        padding: 0.6rem 1.2rem 1.8rem;
+      }
+      .essay h1 {
+        margin: 0 0 1.6rem;
+        font: 300 clamp(2.4rem, 4.4vw, 3.8rem) / 1.02 var(--wide);
+        font-stretch: 105%;
+        letter-spacing: -0.035em;
+      }
+      .essay p {
+        margin: 0 0 1.35rem;
+        font: 400 clamp(1.22rem, 1.85vw, 1.55rem) / 1.55 var(--serif);
+        color: #1d1b18;
+      }
+      .word {
+        position: relative;
+        display: inline;
+        padding: 0.05em 0.1em;
+        margin: 0 -0.04em;
+        border-radius: 3px;
+        background-image: linear-gradient(104deg, rgba(255, 228, 77, 0.96) 0%, rgba(255, 236, 102, 0.9) 85%, rgba(255, 214, 51, 0.94) 100%);
+        background-repeat: no-repeat;
+        background-size: 0% 84%;
+        background-position: 0 82%;
+        transition: background-size 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .word.is-marked {
+        background-size: 100% 84%;
+      }
+      .marker-cursor {
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 40;
+        pointer-events: none;
+        will-change: transform;
+      }
+      .marker-nib {
+        position: relative;
+        width: 24px;
+        height: 44px;
+        transform: translate(-30%, -82%) rotate(-24deg);
+        transform-origin: 30% 88%;
+        filter: drop-shadow(0 8px 14px rgba(23, 22, 20, 0.18));
+        transition: transform 0.2s ease;
+      }
+      .marker-cursor.is-drawing .marker-nib {
+        transform: translate(-30%, -82%) rotate(-18deg) scale(1.08);
+      }
+      .marker-halo {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 54px;
+        height: 18px;
+        border-radius: 4px;
+        background: rgba(255, 228, 77, 0.58);
+        transform: translate(-50%, -50%) rotate(-4deg);
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="sheet">
+      <aside class="margin">
+        <div>
+          <p class="kicker">Reader Marginalia · No. 14</p>
+          <h2 class="margin-title">Chisel-Tip Highlighter</h2>
+          <p class="margin-note">
+            Glide the pointer across any line of the essay to paint warm fluorescent ink behind
+            the words you pass.
+          </p>
+        </div>
+
+        <div class="counter-box">
+          <span class="counter-label">Words Highlighted</span>
+          <b class="counter-val" data-count>00</b>
+          <button class="clear-btn" type="button" data-clear>Clear Marks</button>
+        </div>
+      </aside>
+
+      <article class="essay" data-essay>
+        <h1 data-markable>On Attention and the Ink Left Behind</h1>
+        <p data-markable>
+          Every careful reader leaves a quiet map across the page. A single stroke of yellow
+          changes the rhythm of a paragraph, pulling one sentence forward while letting the
+          surrounding commentary settle into calm context.
+        </p>
+        <p data-markable>
+          Unlike a rigid selection box, a chisel-tip marker moves with the hand. Crossing a
+          phrase paints the paper beneath each word in sequence, keeping the letterforms crisp
+          and legible against the warm fluorescent wash.
+        </p>
+        <p data-markable>
+          Return to an annotated passage days later and the eye lands immediately on the
+          fragments that mattered most, turning static editorial prose into a living study
+          surface shaped by the reader.
+        </p>
+      </article>
+    </main>
+
+    <div class="marker-cursor" data-marker aria-hidden="true">
+      <div class="marker-halo"></div>
+      <svg class="marker-nib" viewBox="0 0 28 52" fill="none">
+        <path d="M8 2H20L22 30H6L8 2Z" fill="#1d1b18" stroke="#171614" stroke-width="1.5" />
+        <rect x="7" y="18" width="14" height="7" fill="#ffe44d" />
+        <path d="M6 30H22L19 39H9L6 30Z" fill="#d9d3c5" stroke="#171614" stroke-width="1.4" />
+        <path d="M9 39H19L15 50L7.5 47L9 39Z" fill="#ffe44d" stroke="#171614" stroke-width="1.4" stroke-linejoin="round" />
+      </svg>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

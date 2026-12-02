@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paper Fold</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f4efe6;
+      }
+      .deck {
+        position: relative;
+        width: 100%;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 4.5vh 5.5vw;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        z-index: 1;
+      }
+      .view.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        z-index: 2;
+      }
+      .view--paper {
+        background: #f4efe6;
+        color: #161412;
+      }
+      .view--indigo {
+        background: #131924;
+        color: #ede8df;
+      }
+      .masthead {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 1.2rem;
+        border-bottom: 1px solid currentColor;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        opacity: 0.72;
+      }
+      .spread {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 4.5vw;
+        align-items: center;
+      }
+      .meta {
+        margin: 0 0 1.2rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .view--paper .meta {
+        color: #b44621;
+      }
+      .view--indigo .meta {
+        color: #e69d5c;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.8rem, 6vw, 6.2rem) / 0.94 var(--serif);
+        letter-spacing: -0.035em;
+      }
+      .lede {
+        margin: 1.5rem 0 2.2rem;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.65 var(--sans);
+        opacity: 0.78;
+      }
+      .cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.95rem 1.6rem;
+        border: 1px solid currentColor;
+        background: transparent;
+        color: inherit;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+      .view--paper .cta:hover {
+        background: #161412;
+        color: #f4efe6;
+      }
+      .view--indigo .cta:hover {
+        background: #ede8df;
+        color: #131924;
+      }
+      .plate {
+        position: relative;
+        aspect-ratio: 16 / 11;
+        overflow: hidden;
+        border: 1px solid rgba(128, 128, 128, 0.24);
+      }
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .colophon {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(128, 128, 128, 0.28);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.6;
+      }
+      .fold-stage {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        pointer-events: none;
+        perspective: 1650px;
+        perspective-origin: 50% 50%;
+        display: none;
+      }
+      .fold-stage.is-running {
+        display: block;
+      }
+      .fold-cast {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 90px;
+        background: linear-gradient(to right, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.14) 45%, transparent);
+        pointer-events: none;
+      }
+      .fold-joint {
+        position: absolute;
+        top: 0;
+        height: 100%;
+        transform-style: preserve-3d;
+        transform-origin: left center;
+      }
+      .fold-face {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        backface-visibility: visible;
+      }
+      .fold-slice {
+        position: absolute;
+        top: 0;
+        height: 100%;
+      }
+      .fold-slice .view {
+        opacity: 1;
+        visibility: visible;
+        position: absolute;
+        inset: 0;
+      }
+      .fold-shade {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .fold-crease {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: 0;
+        width: 2px;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="deck">
+      <section class="view view--paper is-active" data-view="0">
+        <header class="masthead">
+          <span>Broadsheet Architecture Press</span>
+          <span>Folio 01 — Material Crease</span>
+        </header>
+        <div class="spread">
+          <div>
+            <p class="meta">Monograph Issue 14</p>
+            <h1>Weight of Uncoated Stock</h1>
+            <p class="lede">
+              Four vertical folds compress an entire printed broadsheet down to pocket scale,
+              catching directional daylight along every alternating ridge and valley.
+            </p>
+            <button class="cta" type="button" data-transition>Fold to Folio 02 &#8594;</button>
+          </div>
+          <div class="plate">
+            <img src="/assets/abstract-04.jpg" alt="Geometric dot matrix architectural study" />
+          </div>
+        </div>
+        <footer class="colophon">
+          <span>120 gsm Cotton Rag · Offset Litho</span>
+          <span>Page 01 / 02</span>
+        </footer>
+      </section>
+
+      <section class="view view--indigo" data-view="1">
+        <header class="masthead">
+          <span>Broadsheet Architecture Press</span>
+          <span>Folio 02 — Structural Span</span>
+        </header>
+        <div class="spread">
+          <div>
+            <p class="meta">Monograph Issue 15</p>
+            <h1>Pleated Concrete &amp; Light</h1>
+            <p class="lede">
+              Borrowed directly from concertina paper models, thin folded roof shells span wide
+              auditoriums without interior columns by turning sheet geometry into stiffness.
+            </p>
+            <button class="cta" type="button" data-transition>&#8592; Fold to Folio 01</button>
+          </div>
+          <div class="plate">
+            <img src="/assets/abstract-03.jpg" alt="Graphic architectural stripe composition" />
+          </div>
+        </div>
+        <footer class="colophon">
+          <span>Indigo Plate · Folded Shell Archive</span>
+          <span>Page 02 / 02</span>
+        </footer>
+      </section>
+    </main>
+
+    <div class="fold-stage" data-fold-stage aria-hidden="true"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Meridian Cloud — Timed Feature Tabs</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #090b10;
+        color: #f1f4f9;
+      }
+      .page {
+        max-width: 1140px;
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 40px 44px 48px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .top {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 28px;
+      }
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 10px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #2ee6a6;
+      }
+      .eyebrow::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #2ee6a6;
+        box-shadow: 0 0 12px rgba(46, 230, 166, 0.7);
+      }
+      h1 {
+        margin: 0;
+        font: 500 clamp(2rem, 3.6vw, 3.1rem) / 1.02 var(--wide);
+        font-stretch: 105%;
+        letter-spacing: -0.03em;
+      }
+      .cycle-meta {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8b95a7;
+      }
+      .cycle-meta strong {
+        color: #f1f4f9;
+      }
+      .tablist {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 22px;
+      }
+      .tab {
+        position: relative;
+        text-align: left;
+        padding: 18px 20px 22px;
+        border-radius: 14px;
+        background: #10141f;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        overflow: hidden;
+        transition: border-color 0.3s ease, background-color 0.3s ease;
+      }
+      .tab:hover {
+        border-color: rgba(255, 255, 255, 0.16);
+      }
+      .tab.is-active {
+        background: #141a28;
+        border-color: rgba(46, 230, 166, 0.34);
+      }
+      .tab-wash {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(46, 230, 166, 0.12), rgba(46, 230, 166, 0.03));
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        pointer-events: none;
+      }
+      .tab-head {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .tab-idx {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #697489;
+      }
+      .tab.is-active .tab-idx {
+        color: #2ee6a6;
+      }
+      .tab-pct {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #697489;
+      }
+      .tab.is-active .tab-pct {
+        color: #c5f9e6;
+      }
+      .tab-label {
+        position: relative;
+        display: block;
+        font: 600 15px / 1.2 var(--sans);
+        color: #9ba5b7;
+        margin-bottom: 4px;
+      }
+      .tab.is-active .tab-label {
+        color: #f6f8fc;
+      }
+      .tab-sub {
+        position: relative;
+        display: block;
+        font: 400 12px / 1.35 var(--sans);
+        color: #677286;
+      }
+      .tab.is-active .tab-sub {
+        color: #98a4b8;
+      }
+      .progress-track {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 4px;
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .progress-fill {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, #1bb68a, #2ee6a6 75%, #8effd4);
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        box-shadow: 0 0 14px rgba(46, 230, 166, 0.65);
+      }
+      .stage {
+        position: relative;
+        min-height: 368px;
+        border-radius: 20px;
+        background: #10141f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+      .panel {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1fr 1.12fr;
+        gap: 36px;
+        padding: 36px 40px;
+        align-items: center;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .panel.is-active {
+        pointer-events: auto;
+      }
+      .metric-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(46, 230, 166, 0.1);
+        border: 1px solid rgba(46, 230, 166, 0.25);
+        color: #6bf2c3;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        margin-bottom: 16px;
+      }
+      .panel h2 {
+        margin: 0 0 12px;
+        font: 500 28px / 1.12 var(--wide);
+        letter-spacing: -0.025em;
+      }
+      .panel p {
+        margin: 0 0 24px;
+        font: 400 15px / 1.62 var(--sans);
+        color: #9ba5b7;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .stat-k {
+        display: block;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #6a758a;
+        margin-bottom: 6px;
+      }
+      .stat-v {
+        font: 600 18px / 1.1 var(--wide);
+        color: #f1f4f9;
+      }
+      .media {
+        position: relative;
+        height: 294px;
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: #0c1018;
+      }
+      .media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform-origin: 50% 50%;
+      }
+      .media-scrubber {
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: rgba(9, 11, 16, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(8px);
+      }
+      .scrubber-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #b7c1d3;
+      }
+      .scrubber-bar {
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        overflow: hidden;
+      }
+      .scrubber-fill {
+        height: 100%;
+        width: 100%;
+        background: #2ee6a6;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="top">
+        <div>
+          <p class="eyebrow">Meridian Runtime · Automated Mesh</p>
+          <h1>Deploy once, observe everywhere</h1>
+        </div>
+        <div class="cycle-meta">
+          <span>Active cycle</span>
+          <strong data-clock>01 / 04 · 00%</strong>
+        </div>
+      </header>
+
+      <div class="tablist" role="tablist" aria-label="Platform capabilities">
+        <button class="tab is-active" role="tab" aria-selected="true" data-tab="0">
+          <div class="tab-wash" data-wash></div>
+          <div class="tab-head">
+            <span class="tab-idx">01</span>
+            <span class="tab-pct" data-pct>0%</span>
+          </div>
+          <span class="tab-label">Edge Routing</span>
+          <span class="tab-sub">Anycast ingress in 42 pops</span>
+          <div class="progress-track"><div class="progress-fill" data-fill></div></div>
+        </button>
+
+        <button class="tab" role="tab" aria-selected="false" data-tab="1">
+          <div class="tab-wash" data-wash></div>
+          <div class="tab-head">
+            <span class="tab-idx">02</span>
+            <span class="tab-pct" data-pct>0%</span>
+          </div>
+          <span class="tab-label">Live Snapshots</span>
+          <span class="tab-sub">Sub-second state forks</span>
+          <div class="progress-track"><div class="progress-fill" data-fill></div></div>
+        </button>
+
+        <button class="tab" role="tab" aria-selected="false" data-tab="2">
+          <div class="tab-wash" data-wash></div>
+          <div class="tab-head">
+            <span class="tab-idx">03</span>
+            <span class="tab-pct" data-pct>0%</span>
+          </div>
+          <span class="tab-label">Zero-Downtime Sync</span>
+          <span class="tab-sub">Atomic schema rollouts</span>
+          <div class="progress-track"><div class="progress-fill" data-fill></div></div>
+        </button>
+
+        <button class="tab" role="tab" aria-selected="false" data-tab="3">
+          <div class="tab-wash" data-wash></div>
+          <div class="tab-head">
+            <span class="tab-idx">04</span>
+            <span class="tab-pct" data-pct>0%</span>
+          </div>
+          <span class="tab-label">Trace Telemetry</span>
+          <span class="tab-sub">Full-resolution spans</span>
+          <div class="progress-track"><div class="progress-fill" data-fill></div></div>
+        </button>
+      </div>
+
+      <section class="stage">
+        <article class="panel is-active" role="tabpanel" data-panel="0">
+          <div>
+            <span class="metric-pill">p99 latency · 11.4 ms</span>
+            <h2>Route traffic to the nearest healthy compute node</h2>
+            <p>Meridian inspects regional health probes every 200 milliseconds and shifts connections gracefully before a single request times out.</p>
+            <div class="stats">
+              <div><span class="stat-k">Edge Locations</span><span class="stat-v">42 Regions</span></div>
+              <div><span class="stat-k">Failover Time</span><span class="stat-v">&lt; 180 ms</span></div>
+            </div>
+          </div>
+          <div class="media">
+            <img src="/assets/abstract-03.jpg" alt="Edge routing stream visualization" data-img />
+            <div class="media-scrubber">
+              <div class="scrubber-row"><span>EDGE MESH PROBE</span><span data-media-readout>00%</span></div>
+              <div class="scrubber-bar"><div class="scrubber-fill" data-media-fill></div></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel" role="tabpanel" data-panel="1">
+          <div>
+            <span class="metric-pill">clone speed · 340 ms</span>
+            <h2>Branch production data safely for every preview</h2>
+            <p>Copy-on-write storage volumes let every pull request boot against realistic datasets without duplicating terabytes or slowing down primary writes.</p>
+            <div class="stats">
+              <div><span class="stat-k">Storage Overhead</span><span class="stat-v">Delta only</span></div>
+              <div><span class="stat-k">Retention Window</span><span class="stat-v">30 Days</span></div>
+            </div>
+          </div>
+          <div class="media">
+            <img src="/assets/abstract-04.jpg" alt="Snapshot node lattice visualization" data-img />
+            <div class="media-scrubber">
+              <div class="scrubber-row"><span>SNAPSHOT FORK SYNC</span><span data-media-readout>00%</span></div>
+              <div class="scrubber-bar"><div class="scrubber-fill" data-media-fill></div></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel" role="tabpanel" data-panel="2">
+          <div>
+            <span class="metric-pill">migrations · lock-free</span>
+            <h2>Promote schema updates without draining traffic</h2>
+            <p>Shadow writers verify every query plan in real time and flip pointers atomically once replica lag drops to zero across all active clusters.</p>
+            <div class="stats">
+              <div><span class="stat-k">Rollback Speed</span><span class="stat-v">Instant</span></div>
+              <div><span class="stat-k">Write Uptime</span><span class="stat-v">99.999%</span></div>
+            </div>
+          </div>
+          <div class="media">
+            <img src="/assets/abstract-06.jpg" alt="Synchronized cluster rollout visualization" data-img />
+            <div class="media-scrubber">
+              <div class="scrubber-row"><span>CLUSTER PROMOTION</span><span data-media-readout>00%</span></div>
+              <div class="scrubber-bar"><div class="scrubber-fill" data-media-fill></div></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel" role="tabpanel" data-panel="3">
+          <div>
+            <span class="metric-pill">sampling · 100% tail</span>
+            <h2>Inspect slow requests down to the SQL statement</h2>
+            <p>Distributed traces stream straight from edge workers to storage queries so engineers diagnose regressions in seconds rather than hours.</p>
+            <div class="stats">
+              <div><span class="stat-k">Ingest Rate</span><span class="stat-v">2.4M spans/s</span></div>
+              <div><span class="stat-k">Query Time</span><span class="stat-v">~90 ms</span></div>
+            </div>
+          </div>
+          <div class="media">
+            <img src="/assets/abstract-08.jpg" alt="Telemetry trace mosaic visualization" data-img />
+            <div class="media-scrubber">
+              <div class="scrubber-row"><span>TRACE STREAM BUFFER</span><span data-media-readout>00%</span></div>
+              <div class="scrubber-bar"><div class="scrubber-fill" data-media-fill></div></div>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

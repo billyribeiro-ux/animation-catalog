@@ -1,0 +1,256 @@
+# Authoring brief
+
+You are authoring patterns for a served catalog of animation and scroll techniques at
+`/Users/billyribeiro/clones/animation-catalog`. Each pattern is one small, self-contained,
+working demo page that a designer browses and later asks for by name (for example
+`scroll.horizontal-gallery`). Quality matters more than speed: every pattern must look like
+a section of a real, well-designed website and must pass the browser quality gate.
+
+## Start here (read before writing anything)
+
+1. `SPEC.md` — the authoring spec: page skeleton (import map), rules, assets, `pattern.json`,
+   verification. Follow it exactly.
+2. `REFERENCE.md` — three patterns that pass the gate, reproduced in full: a three.js scene
+   scrubbed by scroll, SplitText line reveals, and a pure canvas page. Read it once instead of
+   opening other patterns' files; its "Lessons" are summarised below.
+3. Write every pattern from your own knowledge of the technique. This catalog is built from
+   the author's own learned patterns: do not open, read or rely on the installed skills under
+   `~/.agents/skills` (such as `animaxxing`, `frontend-atlas`, `gsap-*` or `threejs-*`), and
+   do not set a `recipe` field in `pattern.json`. The vendored libraries' own source under
+   `vendor/` is fine to consult for API details.
+
+## Workflow
+
+Every model turn is expensive: the service that runs authors is rate-limited and the plan has
+a usage quota, so fewer turns per pattern means more patterns get finished. **The gate runs by
+itself**: within a few minutes of your last edit a watcher checks the pattern and writes its
+result. You never need to run `verify.mjs` yourself, and you never need to write a polling
+loop: `sheet.mjs --wait` does the waiting. Work in batches of six.
+
+1. **Write six patterns in two steps.** For each pattern, create `patterns/<category>/<name>/`
+   and issue the `Write` calls for `index.html`, `main.js` and `pattern.json` together in ONE
+   message (three patterns per message, three `Write` calls each). A pattern that needs no
+   script omits `main.js`, lists only `index.html` in `files` and sets `"libs": ["css"]`.
+2. **Run ONE command for all six:**
+   `cd /Users/billyribeiro/clones/animation-catalog && node tools/sheet.mjs --wait --big <id> <id> <id> <id> <id> <id>`
+   It checks that each script parses, waits for the gate, prints each pattern's result (`✓`,
+   `✗` with the reasons) and how the gate drove the page (for example `scroll 0%/50%/100%`
+   or `hover .card`, with the time of each captured frame), and writes a single contact-sheet
+   image with a row per pattern, its three captured frames left to right at 640×360. Drop
+   `--big` only to save tokens on pages with no small text.
+3. **Read that one image** and judge each row like a design director: is the effect
+   unmistakable, is the composition strong in all three frames, is text legible, does
+   anything look broken, cramped or accidental? Open a full-size `preview-1.jpg` only when a
+   row still looks wrong on the big sheet and you need the detail to fix it.
+4. **Fix in one step what the sheet shows** (gate failures, and frames where something is
+   broken or illegible), then run the same command again for only the ids you changed; the
+   gate is shared, and re-checking untouched patterns keeps others waiting. One round of
+   polish is enough: restyling a row that already reads well costs more than it gives. When
+   every row is `✓`, stop and report.
+
+## Hard constraints
+
+- Create files only under `patterns/<category>/` for the patterns assigned to you. Other
+  authors work in the same catalog at the same time. Do not modify `tools/`, `vendor/`,
+  `shared/`, `assets/`, `SPEC.md`, `README.md`, `index.html`, `catalog.json`, `backlog.json`,
+  or patterns that are not yours, and do not leave stray files (such as probe scripts) in a
+  category folder. Do not read the installed skills under
+  `/Users/billyribeiro/.agents/skills/` or `/Users/billyribeiro/.zcode/skills/`. Do not run
+  `tools/build.mjs`, `tools/backlog.mjs assign` (beyond your first claim),
+  `tools/make-assets.mjs`, `tools/watch.mjs` or any git command.
+- No network, no CDNs, no package installs, no npm/pnpm. Everything needed is vendored.
+- The gate runs headless Chrome with software WebGL, shared by many authors at once. If it
+  reports a Chrome launch failure or lock timeout, wait a few seconds and run it again.
+  Keep 3D and shaders modest: pixel ratio ≤ 1.5, under ~150k triangles, around 10k–30k
+  particles, raymarch steps ≤ 80, at most two post passes.
+- Use the exact import map from SPEC. Canonical GSAP imports are extensionless
+  (`gsap/ScrollTrigger`, `gsap/Flip`, `gsap/Draggable` …); Lenis is `import Lenis from 'lenis'`.
+
+## Lessons from the reference patterns
+
+- ScrollTrigger maps scroll progress onto a scrubbed timeline's *full* duration. Drive a
+  scroll track with one timeline (or timelines that all span 0–1), not several of different
+  lengths.
+- If the 50% frame lands on a degenerate moment (a card edge-on, a fold passing exactly
+  through the centre), set `"stops"` in `pattern.json` so the mid frame shows the effect.
+- ScrollTrigger measures a trigger's rotated bounding box, which quietly shifts the scrub
+  window. Trigger on an untransformed wrapper and rotate what is inside it.
+- In the vendored GSAP, `gsap.utils.degToRad`, `radToDeg` and `lerp` do not exist although the
+  docs list them; use `value * Math.PI / 180` and `a + (b - a) * t` (or `gsap.utils.interpolate`
+  for numbers). `clamp`, `mapRange`, `toArray` and colour `interpolate` do work.
+- JavaScript refuses a unary minus directly before `**`: `-x ** 2` is a syntax error that stops
+  the whole script. Write `-(x ** 2)`, for example `Math.exp(-(((x - c) / w) ** 2))`.
+- A sticky layer can only leave at the bottom edge of its containing block. Layers that share
+  one container therefore leave at different moments and collide: give each its own wrapper
+  whose `bottom` is computed from where the layer is pinned (`100vh − top − height`).
+- The gate only scrolls the window. A nested scroller (a horizontal row with its own scroll
+  timeline) never moves unless a few lines of script copy the vertical progress into its
+  `scrollLeft`; say so in the `summary`.
+- The gate's stops are soft: anything that scrolls the window on its own (ScrollTrigger `snap`,
+  a smooth-scroll library, `scroll-behavior: smooth` on the root) can carry the page past the
+  intended stop, and the gate then captures the settled wrong state as a pass. Leave `snap`
+  out of a pattern meant to be scrubbed, or keep the page on native scrolling.
+- Full-screen layers that are each opaque outside their own radius only ever show the
+  innermost one. Concentric bands need every layer but the last to be an annulus, with an
+  inner and an outer radius.
+- A reveal that expands from the centre to cover the viewport needs half the viewport's
+  diagonal, `Math.hypot(width / 2, height / 2)`; the full diagonal doubles every radius.
+- An effect that only exists while the scroll is moving (velocity skew, speed lines) needs a
+  low `settleMs` and `"maxSettleMs": 0`, which captures as soon as the jump has landed
+  (about 0.3 s after it under the gate). With any larger `maxSettleMs` the gate waits another
+  round and the burst has decayed by the first frame. A page with an ambient loop never
+  settles either, so it should set `"maxSettleMs": 0` as well: otherwise the gate burns the
+  whole 3.5 s at every stop, on a gate that every author shares.
+- `mix-blend-mode` is silently disabled when any ancestor of the blended element creates a
+  stacking context (`z-index`, `transform`, `filter`, `opacity` below 1, `isolation`): the
+  blend is then isolated against a transparent backdrop. Keep the blended element in the same
+  stacking context as what it must blend with.
+- The gate fails a page that shows `undefined`, `NaN` or `[object Object]` as text. The usual
+  cause is a caption read from a field that was never stored (`mesh.userData.name`), often
+  after replacing the object wholesale.
+- Do not put a starting state inside a scrubbed timeline as `timeline.set(el, {...}, 0)`: at
+  scroll 0 the gate's first frame can still show the CSS-hidden state. Set the starting state
+  with a plain `gsap.set` before building the timeline, and keep the timeline for motion.
+- A self-running page is first captured 0.25 s after load, and under software WebGL a heavy
+  scene may still be compiling then, which gives a blank first frame. Render one frame
+  synchronously when the scene is built, and set `"firstMs"` (for example 900) if the first
+  frame still comes too early.
+- Register every GSAP plugin a pattern uses. An unregistered one (a `scrollTrigger` in the
+  tween vars without `gsap.registerPlugin(ScrollTrigger)`) is reported only as a console
+  warning, and the page then renders frozen at its final state; the gate fails on that warning.
+- In a repeating timeline a `gsap.fromTo` renders its from-state the moment it is built,
+  which hides the target until its turn comes: pass `immediateRender: false`. Position
+  tweens with explicit times; empty-object spacer tweens (`tl.to({}, { duration })`) did not
+  hold their duration in the vendored GSAP.
+- Keep `scrub` values at 2 seconds or less so the gate captures settled frames; add
+  `settleMs` in `pattern.json` when a pattern needs longer to load or warm up.
+- Put tunables in a clearly marked block of named constants at the top of `main.js` and list
+  them as `knobs`.
+- Split text after `document.fonts.ready`; with SplitText use `autoSplit: true` and return
+  the animation from `onSplit` so re-splits on resize stay clean. `autoSplit` re-splits on
+  resize only for line-based splits; a chars-only split needs its own resize handling.
+- `gsap.ticker` and `requestAnimationFrame` callbacks hand you milliseconds: divide by 1000
+  before treating them as seconds.
+- For hover, click and time patterns the gate captures two frames about 0.65 s and 1.3 s after
+  the interaction starts (or `stepMs` and twice that), measured on the wall clock. On the
+  shared gate the first of those can land 0.2–0.8 s later than asked, so give a click
+  transition a duration of roughly 1.5–2.5 s and an ease that keeps it visibly mid-flight
+  anywhere in that window. The gate does not wait for it to finish. The gate
+  also fails a pattern whose last frame has far less on screen than its first, because a
+  transition that ends on an emptied page still counts as "changed".
+- Give every pattern real content: typography, spacing, imagery. Vary art direction (dark
+  and light themes, serif and sans) so a category does not look repetitive.
+- Wrap up `pattern.json`: a specific `summary` (what moves, what drives it, when to use it),
+  useful `tags`, accurate `libs`, and `knobs` named after constants in the code.
+
+## Bugs the gate keeps catching
+
+- A CSS property beats the presentation attribute it mirrors. If script sets an SVG attribute
+  (`stroke-dasharray`, `points`, `r`, `d` …), no stylesheet rule may set the same property.
+- SVG shape geometry (`points`, `cx`, `r`, `d`) takes numbers, never percentages. Give masks and
+  clips pixel coordinates measured from the stage, or size them with CSS `clip-path`.
+- A canvas needs a wrapper with real size. An empty `<div>` is 0px tall: give the stage
+  `position: absolute; inset: 0` (or `width/height: 100%`) before measuring it for the renderer.
+- `gsap.set()` returns a tween, so it cannot be chained: write two `gsap.set()` calls.
+- Call `SplitText.create` once per element and reuse the `.chars` it returns; splitting the
+  same element again leaves the earlier chars detached.
+- OGL is not three.js. It adds nothing to a shader, so declare what a shader uses yourself
+  (`attribute vec3 position; attribute vec2 uv; uniform mat4 modelViewMatrix;
+  uniform mat4 projectionMatrix;`), attach objects with `setParent()` (there is no
+  `scene.add`), and set the clear colour with `gl.clearColor(r, g, b, a)`. A camera placed on
+  the positive z axis already faces the origin; `camera.lookAt()` on it pointed the wrong way
+  in one pattern. OGL reports a shader that fails to compile as a console warning, which the
+  gate does not show: a page with no errors and an empty canvas means a broken shader.
+- Two stacked siblings with the same `z-index` stack in markup order. Give the card that must
+  be in front the higher `z-index`, or the click will act on a card the visitor cannot see.
+- A frame loop schedules its own next frame: `requestAnimationFrame(frame)` goes inside
+  `frame`. A loop started only once from the bottom of the file draws a single frame, which
+  the first resize then clears, leaving a blank canvas with no error in the console.
+- A one-line clip window must clip, not translate: roll the text by moving an inner stack,
+  and remember `yPercent` is relative to the element's own height (two lines means −50, not
+  −100).
+- Later siblings paint over earlier ones, so a notch or backdrop goes before the label it
+  frames, or behind it in `z-index`.
+- A selector used by the script must match only the elements it drives: if arcs and a period
+  switch both carry `data-seg`, the arc code also hits the switch.
+- The gate's software rendering may run a heavy canvas page at 3–8 fps, and one gate is shared
+  by every author, so a round can take ten minutes. A loop that advances by
+  `Math.min(0.05, dt)` then stretches its motion across the captured frames: integrate in
+  wall-clock sub-steps, or drive the choreography from timestamps, and keep the per-frame
+  draw count modest. `sheet.mjs` prints the time of each captured frame; believe those times,
+  not the nominal ones in the table above.
+- A `time` pattern's first frame can land 1.4–2.3 s after load instead of at `firstMs` (0.25 s)
+  when the shared gate is busy. An entrance of about 2 s is then over before the second frame,
+  and one of about 3 s shows the same finished page in all three frames and fails as "never
+  changes". Let a build-in run about 4–5 s, or keep something moving after it (a loop, a
+  drift, a ticking readout).
+- The gate hovers or clicks the centre of the target element. Build a pointer-reactive scene
+  around the point that centre will land on (the viewport centre for a full-screen target).
+  For `hover` it then moves the pointer on to a second point inside the target (30% across,
+  70% down) before the second frame, so an effect that follows the pointer shows two positions
+  without any idle drift of its own.
+- In a timeline that carries a `scrollTrigger`, a tween without a duration gets GSAP's default
+  half second, so it finishes halfway down the scroll range while later tweens are still
+  waiting. Give the timeline `defaults: { duration: 1 }` and position everything in seconds
+  on a 0–1 scale.
+- A light page needs its background on both roots: `html, body { background: … }`. Setting it
+  on `html` alone leaves the dark `--paper` from `shared/base.css` on `body`.
+- The gate needs about 0.15% of the frame to change between captures. Effects that live in a
+  small element (a loader, a typing cursor, a thin border glow) legitimately change less: show
+  the effect clearly in the frames and set `"minChange": 0.0005` in `pattern.json`. A
+  deliberately sparse screen (a preloader with one small mark) may set `"minPainted": 0.002`
+  to lower the "frames look blank" bar; never use it to pass a page that renders nothing.
+
+## Choosing the interaction
+
+| Interaction | Use when | What the gate does |
+| --- | --- | --- |
+| `scroll` (default) | Scroll drives the effect | Captures the top of the page first, then scrolls to 50% and 100% (or your `"stops": [0, x, y]`) and captures each settled frame. Leave no trailing padding after the last section: a stop that lands on blank space fails |
+| `time` | The effect plays by itself | Captures 0.25 s after load (`firstMs` to hold that back; up to about 2 s later on a busy gate), then about 0.9 s and 1.6 s — the frames must still differ, so loop or last ≥ 4 s |
+| `hover` | The pointer drives it | Moves to the center of the first `"target"` element in 12 steps, captures, moves on to a second point inside it (30% across, 70% down), waits, captures again |
+| `click` | A control triggers it | Clicks the first `"target"` element, captures, waits, captures again |
+| `drag` | Pressing and moving drives it | Presses at the center of the first `"target"` element, drags halfway toward `"drag"` (`left` by default, or `right`, `up`, `down`), captures, drags to the end (`"dragPx"`, else 40% of the target across that axis), captures, then releases |
+| `type` | Typing into a field drives it | Clicks the first `"target"` element (name the input or textarea), types half of `"text"`, captures, types the rest, captures |
+
+- Hover, click, drag and type targets must be visible in the first viewport at 1280×720.
+- Declare `type` for a search box, a live filter or an autocomplete: the target is the field
+  itself, and `"text"` is a short query (two or three words) whose first half already changes
+  the page. Do not focus the field by script on load; the gate's click does that.
+- Declare `drag` for a pattern whose real interaction is pressing and moving (a slider thumb,
+  a swipe, a sortable row, a pull-to-refresh): the gate then exercises the same pointer-down,
+  pointer-move and pointer-up code a visitor does. Name the draggable element as the target,
+  because the gate presses at its center. What the gate cannot do is multi-touch (a pinch) or
+  a held button combined with hovering elsewhere: such patterns still work for a person, but
+  for the gate show an ambient drift, sway or loop while hovered (declare `hover` on the
+  draggable area) or run on their own (`time`), and say so in the `summary`.
+- Effects that snap back the instant the pointer stops are hard to capture: let them follow the
+  pointer smoothly (a lerp or spring that is still travelling half a second after the pointer
+  moves on), settle gently, or keep a subtle ambient motion while hovered.
+- `gsap.killTweensOf(items)` does not interrupt the children of a staggered tween created on
+  that array (each child's target is one element, so the arrays do not match). To interrupt a
+  staggered hover tween, keep the tween (`const tween = gsap.to(items, { stagger })`) and call
+  `tween.kill()`.
+- Patterns must respond to programmatic `window.scrollTo`. When Lenis drives scrolling, do
+  not block native scroll.
+- For `<video>` scrubbing use `preload="auto"`, `muted`, `playsinline`, wait for `loadeddata`
+  and set `currentTime` from scroll progress.
+
+## Assets
+
+| Path | Contents |
+| --- | --- |
+| `/assets/abstract-01.jpg` … `abstract-08.jpg` | 1600×1000 abstract artwork |
+| `/assets/depth-color.jpg`, `/assets/depth-map.jpg` | A layered landscape and its depth map (dark = far) |
+| `/assets/noise.png` | 512×512 smooth grayscale noise |
+| `/assets/sequence/frame-000.jpg` … `frame-047.jpg` | 48 frames, 1200×750, a chrome form turning |
+| `/assets/sequence.mp4`, `/assets/sequence.webm` | The same sequence as video |
+
+Fonts from `shared/base.css`: `var(--sans)` (Inter), `var(--wide)` (Mona Sans; variable
+weight 200–900 and width 75–125%), `var(--serif)` (Lora). Colors: `var(--ink)`,
+`var(--paper)`, `var(--accent)`, or your own.
+
+## Report
+
+When finished, reply with only: the pattern ids you completed with `✓`, any you could not
+complete with the reason, and anything the catalog tooling should improve. Do not paste
+file contents.

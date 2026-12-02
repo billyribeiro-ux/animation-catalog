@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Audio Bars</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0b1211;
+        --panel: #111a18;
+        --fg: #eef6f1;
+        --muted: #859790;
+        --line: rgb(255 255 255 / 0.08);
+        --mint: #9be8c6;
+        --peach: #f6b26b;
+        --accent: #f08a3c;
+      }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        min-height: 100vh;
+      }
+      :focus-visible {
+        outline: 2px solid var(--mint);
+        outline-offset: 3px;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 40px;
+        height: 64px;
+        padding: 0 40px;
+        border-bottom: 1px solid var(--line);
+        font: 500 14px / 1 var(--sans);
+      }
+      .wordmark {
+        font: 800 1.1rem / 1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.03em;
+      }
+      .wordmark span {
+        color: var(--accent);
+      }
+      .top nav {
+        display: flex;
+        gap: 22px;
+        color: var(--muted);
+      }
+      .top a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .top a:hover,
+      .top a.is-active {
+        color: var(--fg);
+      }
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        width: 260px;
+        height: 36px;
+        margin-left: auto;
+        padding: 0 13px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel);
+        color: var(--muted);
+        font: 400 13px / 1 var(--sans);
+      }
+      .search svg {
+        width: 15px;
+        height: 15px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+      }
+
+      .player {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 312px;
+        gap: 32px;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 32px 40px 48px;
+      }
+      .now {
+        padding: 28px 32px 30px;
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        background: radial-gradient(120% 90% at 50% 110%, rgb(240 138 60 / 0.16), transparent 60%), var(--panel);
+      }
+      .meta {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+      }
+      .cover {
+        flex: none;
+        width: 112px;
+        height: 112px;
+        border-radius: 10px;
+        box-shadow: 0 18px 36px rgb(0 0 0 / 0.4);
+      }
+      .kicker {
+        margin: 0 0 10px;
+        color: var(--accent);
+        font: 600 11.5px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 0;
+        font: 500 clamp(2.4rem, 4.6vw, 4rem) / 1 var(--wide);
+        letter-spacing: -0.045em;
+      }
+      .meta p:last-child {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font: 400 15px / 1.3 var(--sans);
+      }
+
+      /* ---------- Spectrum: one full-height bar per band, scaled from its base ---------- */
+      .spectrum {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        gap: 7px;
+        height: 224px;
+        margin: 32px -6px 26px;
+        padding: 0 6px;
+      }
+      .spectrum i {
+        height: 100%;
+        border-radius: 3px;
+        background: color-mix(in oklab, var(--mint), var(--peach) calc(var(--u) * 100%));
+        transform: scaleY(0.07);
+        transform-origin: 50% 100%;
+        will-change: transform;
+      }
+
+      .timeline {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        color: var(--muted);
+        font: 500 12.5px / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+      }
+      .track {
+        position: relative;
+        flex: 1;
+        height: 4px;
+        border-radius: 2px;
+        background: rgb(255 255 255 / 0.12);
+      }
+      .track i {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: var(--fg);
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 26px;
+        margin-top: 18px;
+      }
+      .controls button {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        color: var(--muted);
+        transition: color 0.2s, background-color 0.2s;
+      }
+      .controls button:hover {
+        background: rgb(255 255 255 / 0.06);
+        color: var(--fg);
+      }
+      .controls svg {
+        width: 22px;
+        height: 22px;
+        fill: currentColor;
+      }
+      .play {
+        width: 60px !important;
+        height: 60px !important;
+        background: var(--accent);
+        color: #1a1008 !important;
+      }
+      .play:hover {
+        background: #ff9a4d !important;
+      }
+      .play .i-play {
+        display: none;
+      }
+      .is-paused .play .i-play {
+        display: block;
+      }
+      .is-paused .play .i-pause {
+        display: none;
+      }
+
+      .queue h2 {
+        margin: 4px 12px 14px;
+        color: var(--muted);
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .queue ol {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .queue li {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 12px;
+        border-radius: 10px;
+        font: 500 14px / 1.2 var(--sans);
+      }
+      .queue li:hover,
+      .queue li.is-current {
+        background: var(--panel);
+      }
+      .queue li.is-current em {
+        color: var(--accent);
+        font-style: normal;
+      }
+      .queue span {
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .queue small {
+        display: block;
+        margin-top: 3px;
+        color: var(--muted);
+        font-size: 12.5px;
+        font-weight: 400;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <a class="wordmark" href="#">Resonance<span>.</span></a>
+      <nav>
+        <a class="is-active" href="#">Home</a>
+        <a href="#">Library</a>
+        <a href="#">Radio</a>
+      </nav>
+      <div class="search"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5 14 14" /></svg>Search artists, albums, tracks</div>
+    </header>
+
+    <main class="player" data-player>
+      <section class="now" aria-label="Now playing">
+        <div class="meta">
+          <img class="cover" src="/assets/abstract-07.jpg" alt="Overlap album cover: overlapping green, navy, blue and orange circles" />
+          <div>
+            <p class="kicker">Now playing</p>
+            <h1>Second Sun</h1>
+            <p>Iris Okonkwo · Overlap · 2026</p>
+          </div>
+        </div>
+
+        <div class="spectrum" data-spectrum aria-hidden="true"></div>
+
+        <div class="timeline">
+          <span data-elapsed>0:00</span>
+          <div class="track"><i data-fill></i></div>
+          <span>4:05</span>
+        </div>
+        <div class="controls">
+          <button type="button" aria-label="Repeat"><svg viewBox="0 0 24 24"><path d="M4 9a3 3 0 0 1 3-3h9v3l4-4-4-4v3H7a5 5 0 0 0-5 5v1h2zM20 15a3 3 0 0 1-3 3H8v-3l-4 4 4 4v-3h9a5 5 0 0 0 5-5v-1h-2z"/></svg></button>
+          <button type="button" aria-label="Previous track"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5l-9 7 9 7z"/></svg></button>
+          <button class="play" type="button" data-toggle aria-label="Pause">
+            <svg class="i-pause" viewBox="0 0 24 24"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/></svg>
+            <svg class="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15L20 12z"/></svg>
+          </button>
+          <button type="button" aria-label="Next track"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l9 7-9 7z"/></svg></button>
+          <button type="button" aria-label="Queue"><svg viewBox="0 0 24 24"><path d="M4 6h2v2H4zM8 6h12v2H8zM4 11h2v2H4zM8 11h12v2H8zM4 16h2v2H4zM8 16h12v2H8z"/></svg></button>
+        </div>
+      </section>
+
+      <aside class="queue">
+        <h2>Up next</h2>
+        <ol>
+          <li class="is-current"><span>01</span><div><em>Second Sun</em><small>Iris Okonkwo</small></div><span>4:05</span></li>
+          <li><span>02</span><div>Tidal Memory<small>Iris Okonkwo</small></div><span>3:22</span></li>
+          <li><span>03</span><div>Glasshouse<small>Nils Petter Dahl</small></div><span>5:10</span></li>
+          <li><span>04</span><div>Paper Moon<small>Suki &amp; The Tides</small></div><span>2:58</span></li>
+          <li><span>05</span><div>Northern Line<small>Iris Okonkwo</small></div><span>3:47</span></li>
+        </ol>
+      </aside>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ink Bleed</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f4efe4;
+        color: #161513;
+      }
+      .sheets {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.08fr 0.92fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 11vh 6vw 12vh;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .view.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+      .view--paper {
+        background:
+          radial-gradient(90% 80% at 20% 15%, rgba(255, 252, 245, 0.7), transparent 60%),
+          #f3eee2;
+        color: #161513;
+      }
+      .view--sumi {
+        background:
+          radial-gradient(85% 75% at 78% 22%, rgba(42, 54, 82, 0.35), transparent 65%),
+          #0c1018;
+        color: #f0eadc;
+      }
+      .copy {
+        max-width: 34rem;
+      }
+      .stamp-row {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        margin-bottom: 1.5rem;
+      }
+      .seal {
+        display: inline-grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 3px;
+        font: 600 11px / 1 var(--serif);
+        letter-spacing: 0.04em;
+      }
+      .view--paper .seal {
+        background: #c73d27;
+        color: #f4efe4;
+      }
+      .view--sumi .seal {
+        background: #d8a350;
+        color: #0c1018;
+      }
+      .eyebrow {
+        margin: 0;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        opacity: 0.64;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.8rem, 6vw, 5.9rem) / 0.96 var(--serif);
+        letter-spacing: -0.03em;
+      }
+      h1 em {
+        font-style: italic;
+      }
+      .view--paper h1 em {
+        color: #c73d27;
+      }
+      .view--sumi h1 em {
+        color: #d8a350;
+      }
+      .lede {
+        margin: 1.7rem 0 2.3rem;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.7 var(--sans);
+        opacity: 0.8;
+      }
+      .colophon {
+        display: grid;
+        grid-template-columns: repeat(3, auto);
+        gap: 2.2rem;
+        padding-top: 1.3rem;
+        border-top: 1px solid rgba(128, 122, 112, 0.3);
+        font: 500 12px / 1.5 var(--sans);
+      }
+      .colophon span {
+        display: block;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.55;
+        margin-bottom: 0.3rem;
+      }
+      .plate {
+        position: relative;
+        padding: 1.2rem;
+        border: 1px solid rgba(128, 122, 112, 0.26);
+        background: rgba(255, 255, 255, 0.38);
+      }
+      .view--sumi .plate {
+        background: rgba(255, 255, 255, 0.04);
+      }
+      .plate img {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        display: block;
+      }
+      .plate figcaption {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 0.85rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        opacity: 0.62;
+      }
+      .ink-stage {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+      }
+      .ink-stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 6;
+        display: flex;
+        justify-content: space-between;
+        padding: 1.5rem 6vw;
+        pointer-events: none;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #635d52;
+        transition: color 0.35s ease;
+      }
+      .topbar.is-dark {
+        color: #9ba1b2;
+      }
+      .controls {
+        position: fixed;
+        left: 6vw;
+        bottom: 5.5vh;
+        z-index: 7;
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+      }
+      .trigger {
+        appearance: none;
+        border: 0;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.95rem 1.65rem;
+        border-radius: 999px;
+        background: #161513;
+        color: #f4efe4;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.17em;
+        text-transform: uppercase;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+        transition: background 0.35s ease, color 0.35s ease, transform 0.2s ease;
+      }
+      .trigger:hover {
+        transform: translateY(-1px);
+      }
+      .trigger.is-dark {
+        background: #d8a350;
+        color: #0c1018;
+      }
+      .note {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #6b655a;
+        transition: color 0.35s ease;
+      }
+      .note.is-dark {
+        color: #9ba1b2;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar" data-topbar>
+      <span>Kuro Press · Folio IV</span>
+      <span data-folio>Sheet 01 · Uncoated Cotton</span>
+    </header>
+
+    <main class="sheets">
+      <section class="view view--paper is-active" data-view="0">
+        <div class="copy">
+          <div class="stamp-row">
+            <span class="seal">I</span>
+            <p class="eyebrow">First Impression · Cold Press</p>
+          </div>
+          <h1>Pigment drawn by <em>capillary</em> grain</h1>
+          <p class="lede">
+            When pine-soot ink touches unsized cotton fiber, it races unevenly along the paper
+            tooth—leaving a feathery wet halo and a dark tide-line before saturating the sheet.
+          </p>
+          <div class="colophon">
+            <div><span>Stock</span>310gsm Kozo</div>
+            <div><span>Ink</span>Sumi Indigo #0C</div>
+            <div><span>Press</span>Woodblock Study</div>
+          </div>
+        </div>
+        <figure class="plate">
+          <img src="/assets/abstract-01.jpg" alt="Warm botanical print study on cream paper" />
+          <figcaption><span>Plate 01</span><span>Dry Cotton Surface</span></figcaption>
+        </figure>
+      </section>
+
+      <section class="view view--sumi" data-view="1" aria-hidden="true">
+        <div class="copy">
+          <div class="stamp-row">
+            <span class="seal">II</span>
+            <p class="eyebrow">Second Impression · Saturated Indigo</p>
+          </div>
+          <h1>Night settled into <em>linen</em></h1>
+          <p class="lede">
+            Once the dark wash overtakes the margin and dries matte, gold-ochre ink and warm
+            parchment lettering surface cleanly across the indigo ground.
+          </p>
+          <div class="colophon">
+            <div><span>Stock</span>Dyed Sumi Rag</div>
+            <div><span>Ink</span>Ochre &amp; Chalk</div>
+            <div><span>Press</span>Reverse Relief</div>
+          </div>
+        </div>
+        <figure class="plate">
+          <img src="/assets/abstract-08.jpg" alt="Mosaic nocturne print plate" />
+          <figcaption><span>Plate 02</span><span>Saturated Indigo Sheet</span></figcaption>
+        </figure>
+      </section>
+    </main>
+
+    <div class="ink-stage" data-stage aria-hidden="true"></div>
+
+    <div class="controls">
+      <button class="trigger" type="button" data-trigger>
+        <span data-label>Bleed Sumi Ink</span>
+        <span aria-hidden="true">→</span>
+      </button>
+      <span class="note" data-note>Capillary Absorption · 4 Seeds</span>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scrub SVG Filter</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0c0f;
+      }
+      .defs {
+        position: absolute;
+        width: 0;
+        height: 0;
+      }
+      .photo {
+        position: fixed;
+        inset: -56px;
+        z-index: 0;
+        background: url('/assets/abstract-01.jpg') center / cover no-repeat;
+        filter: url(#develop);
+      }
+      .veil {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background: linear-gradient(
+          100deg,
+          rgba(8, 9, 12, 0.85) 4%,
+          rgba(8, 9, 12, 0.5) 36%,
+          rgba(8, 9, 12, 0.16) 64%,
+          rgba(8, 9, 12, 0.42) 100%
+        );
+      }
+      .grain {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.13;
+        background: url('/assets/noise.png') repeat;
+        background-size: 320px;
+        mix-blend-mode: overlay;
+      }
+      .hud {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        top: 11vh;
+        max-width: 37rem;
+      }
+      .hud .kicker {
+        margin: 0 0 1.2rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #9a958a;
+      }
+      .hud h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 7vw, 6.4rem) / 0.98 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.03em;
+        color: #f0ebe0;
+      }
+      .hud h1 em {
+        font: italic 400 0.88em / 0.98 var(--serif);
+        color: #e0a458;
+      }
+      .hud .lede {
+        margin: 1.4rem 0 0;
+        max-width: 40ch;
+        font: 400 1.02rem / 1.6 var(--sans);
+        color: #b5b0a5;
+      }
+      .params {
+        margin-top: 2.2rem;
+        display: grid;
+        gap: 0.7rem;
+        width: max-content;
+      }
+      .param {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #b5b0a5;
+      }
+      .param .k {
+        width: 4ch;
+        text-transform: uppercase;
+        letter-spacing: 0.16em;
+      }
+      .param i {
+        display: block;
+        width: 130px;
+        height: 2px;
+        background: rgba(240, 235, 224, 0.16);
+      }
+      .param i b {
+        display: block;
+        height: 100%;
+        background: #e0a458;
+        transform: scaleX(1);
+        transform-origin: 0 50%;
+      }
+      .param output {
+        min-width: 7ch;
+        text-align: right;
+      }
+      .caption {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        bottom: 15vh;
+        max-width: 27rem;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .caption h2 {
+        margin: 0;
+        font: 300 clamp(2rem, 4.4vw, 4rem) / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.02em;
+        text-transform: uppercase;
+        color: #f0ebe0;
+      }
+      .caption p {
+        margin: 0.8rem 0 0;
+        font: 400 1rem / 1.6 var(--sans);
+        color: #c0bbb0;
+        text-shadow: 0 1px 14px rgba(8, 9, 12, 0.8);
+      }
+      .caption.live {
+        opacity: 1;
+        visibility: visible;
+      }
+      .rail {
+        position: fixed;
+        z-index: 3;
+        right: 6vw;
+        bottom: 6vh;
+        width: 220px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 9px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8f8a80;
+      }
+      .rail .label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f0ebe0;
+      }
+      .rail .bar-track {
+        position: relative;
+        height: 1px;
+        background: rgba(240, 235, 224, 0.2);
+      }
+      .rail .bar-track i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        display: block;
+        width: 100%;
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+        background: #e0a458;
+      }
+      .scroll-track {
+        position: relative;
+        height: 620vh;
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="defs" aria-hidden="true" focusable="false">
+      <filter id="develop" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+        <feColorMatrix data-sat in="SourceGraphic" type="saturate" values="0.15" result="s" />
+        <feColorMatrix data-hue in="s" type="hueRotate" values="150" result="h" />
+        <feGaussianBlur data-blur in="h" stdDeviation="26" />
+      </filter>
+    </svg>
+
+    <div class="photo" aria-hidden="true"></div>
+    <div class="veil" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="hud">
+      <p class="kicker">Darkroom — plate 04</p>
+      <h1>The latent <em>image</em></h1>
+      <p class="lede">
+        Scroll to develop. Blur, hue and saturation are keyed to your depth in the bath;
+        the plate resolves as you go.
+      </p>
+      <div class="params">
+        <div class="param"><span class="k">Blur</span><i><b data-bar-blur></b></i><output data-val-blur>26.0 px</output></div>
+        <div class="param"><span class="k">Hue</span><i><b data-bar-hue></b></i><output data-val-hue>150°</output></div>
+        <div class="param"><span class="k">Sat</span><i><b data-bar-sat></b></i><output data-val-sat>0.15</output></div>
+      </div>
+    </header>
+
+    <section class="caption live" data-caption>
+      <h2>Latent</h2>
+      <p>The plate goes into the bath — colour shifted hard, every edge asleep under the blur.</p>
+    </section>
+    <section class="caption" data-caption>
+      <h2>Emergence</h2>
+      <p>Halfway down, the hue drifts home and edges begin to keep their shape.</p>
+    </section>
+    <section class="caption" data-caption>
+      <h2>Fixed</h2>
+      <p>Full stop. The image holds its colour out of the tray, and the plate is done.</p>
+    </section>
+
+    <div class="rail" aria-hidden="true">
+      <div class="label"><span>Bath</span><b data-readout>000</b></div>
+      <div class="bar-track"><i data-fill></i></div>
+    </div>
+
+    <div class="scroll-track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

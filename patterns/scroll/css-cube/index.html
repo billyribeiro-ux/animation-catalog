@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CSS Cube</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --paper: #e9e5dc;
+        --ink: #17171a;
+        --muted: #6f6a60;
+        --cream: #f4f1ea;
+        --orange: #ff5a1f;
+        --cobalt: #2d5bff;
+        --size: min(50vh, 30vw, 420px); /* edge length of the cube */
+        --half: calc(var(--size) / 2);
+        --turn: cubic-bezier(0.7, 0, 0.3, 1); /* easing of each quarter turn */
+      }
+      html,
+      body {
+        background: var(--paper);
+      }
+      /* The scroll range of this section is what turns the cube a full turn. */
+      .journey {
+        height: 640vh;
+      }
+      .stage {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: hidden;
+        color: var(--ink);
+      }
+      .masthead {
+        position: absolute;
+        left: 6vw;
+        right: 6vw;
+        top: 5vh;
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .copy {
+        position: absolute;
+        left: 6vw;
+        top: 50%;
+        width: min(42vw, 36rem);
+        transform: translateY(-50%);
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--orange);
+      }
+      h1 {
+        margin: 0;
+        max-width: 13ch;
+        font: 300 clamp(2.4rem, 4.4vw, 4.4rem) / 1.02 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.95em var(--serif);
+        letter-spacing: -0.02em;
+        color: var(--orange);
+      }
+      .lede {
+        margin: 1.4rem 0 0;
+        max-width: 36ch;
+        font: 400 1rem / 1.6 var(--sans);
+        color: #4a463f;
+      }
+      .steps {
+        list-style: none;
+        margin: 2.2rem 0 0;
+        padding: 0;
+        border-top: 1px solid rgba(23, 23, 26, 0.14);
+      }
+      .steps li {
+        display: grid;
+        grid-template-columns: 2.4rem 1fr auto;
+        column-gap: 0.8rem;
+        align-items: baseline;
+        padding: 0.78rem 0;
+        border-bottom: 1px solid rgba(23, 23, 26, 0.14);
+        animation: var(--on) linear both;
+        animation-timeline: scroll(root);
+      }
+      .steps b {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+      }
+      .steps strong {
+        font: 500 1.1rem / 1 var(--wide);
+        font-stretch: 106%;
+      }
+      .steps small {
+        font: 400 0.85rem / 1 var(--sans);
+        color: var(--muted);
+      }
+      .steps li:nth-child(1) {
+        --on: on-1;
+      }
+      .steps li:nth-child(2) {
+        --on: on-2;
+      }
+      .steps li:nth-child(3) {
+        --on: on-3;
+      }
+      .steps li:nth-child(4) {
+        --on: on-4;
+      }
+      /* The active step is the face that is turned to the reader. */
+      @keyframes on-1 {
+        0%,
+        12% {
+          opacity: 1;
+        }
+        25%,
+        87% {
+          opacity: 0.38;
+        }
+        100% {
+          opacity: 1;
+        }
+      }
+      @keyframes on-2 {
+        0%,
+        12% {
+          opacity: 0.38;
+        }
+        25%,
+        37% {
+          opacity: 1;
+        }
+        50%,
+        100% {
+          opacity: 0.38;
+        }
+      }
+      @keyframes on-3 {
+        0%,
+        37% {
+          opacity: 0.38;
+        }
+        50%,
+        62% {
+          opacity: 1;
+        }
+        75%,
+        100% {
+          opacity: 0.38;
+        }
+      }
+      @keyframes on-4 {
+        0%,
+        75% {
+          opacity: 0.38;
+        }
+        87%,
+        100% {
+          opacity: 1;
+        }
+      }
+
+      .scene {
+        position: absolute;
+        left: 50vw;
+        top: 0;
+        width: 50vw;
+        height: 100vh;
+        perspective: 1300px;
+        perspective-origin: 50% 42%;
+      }
+      .backdrop {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font: 800 46vh / 1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.06em;
+        color: transparent;
+        -webkit-text-stroke: 1.5px rgba(23, 23, 26, 0.13);
+      }
+      .backdrop span {
+        grid-area: 1 / 1;
+        animation: var(--show) linear both;
+        animation-timeline: scroll(root);
+      }
+      .backdrop span:nth-child(1) {
+        --show: show-1;
+      }
+      .backdrop span:nth-child(2) {
+        --show: show-2;
+      }
+      .backdrop span:nth-child(3) {
+        --show: show-3;
+      }
+      .backdrop span:nth-child(4) {
+        --show: show-4;
+      }
+      @keyframes show-1 {
+        0%,
+        12% {
+          opacity: 1;
+        }
+        20%,
+        95% {
+          opacity: 0;
+        }
+        100% {
+          opacity: 1;
+        }
+      }
+      @keyframes show-2 {
+        0%,
+        17% {
+          opacity: 0;
+        }
+        25%,
+        37% {
+          opacity: 1;
+        }
+        45%,
+        100% {
+          opacity: 0;
+        }
+      }
+      @keyframes show-3 {
+        0%,
+        42% {
+          opacity: 0;
+        }
+        50%,
+        62% {
+          opacity: 1;
+        }
+        70%,
+        100% {
+          opacity: 0;
+        }
+      }
+      @keyframes show-4 {
+        0%,
+        67% {
+          opacity: 0;
+        }
+        75%,
+        87% {
+          opacity: 1;
+        }
+        95%,
+        100% {
+          opacity: 0;
+        }
+      }
+      .shadow {
+        position: absolute;
+        left: 50%;
+        top: calc(50% + var(--half) * 1.3);
+        width: calc(var(--size) * 1.5);
+        height: calc(var(--size) * 0.26);
+        margin: calc(var(--size) * -0.13) 0 0 calc(var(--size) * -0.75);
+        border-radius: 50%;
+        background: radial-gradient(ellipse at center, rgba(23, 23, 26, 0.36), rgba(23, 23, 26, 0) 68%);
+      }
+      /* The cube: scroll progress maps to a quarter turn with a hold on every face. */
+      .cube {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: var(--size);
+        height: var(--size);
+        margin: calc(var(--half) * -1) 0 0 calc(var(--half) * -1);
+        transform-style: preserve-3d;
+        animation: turn linear both;
+        animation-timeline: scroll(root);
+      }
+      @keyframes turn {
+        0%,
+        12% {
+          transform: rotateX(-22deg) rotateY(0deg);
+          animation-timing-function: var(--turn);
+        }
+        25%,
+        37% {
+          transform: rotateX(-22deg) rotateY(-90deg);
+          animation-timing-function: var(--turn);
+        }
+        50%,
+        62% {
+          transform: rotateX(-22deg) rotateY(-180deg);
+          animation-timing-function: var(--turn);
+        }
+        75%,
+        87% {
+          transform: rotateX(-22deg) rotateY(-270deg);
+          animation-timing-function: var(--turn);
+        }
+        100% {
+          transform: rotateX(-22deg) rotateY(-360deg);
+        }
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: calc(var(--size) * 0.08);
+        backface-visibility: hidden;
+      }
+      .face b {
+        font: 800 calc(var(--size) * 0.24) / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.05em;
+      }
+      .face strong {
+        display: block;
+        font: 600 calc(var(--size) * 0.085) / 1.05 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.02em;
+      }
+      .face small {
+        display: block;
+        margin-top: 0.6em;
+        max-width: 22ch;
+        font: 400 calc(var(--size) * 0.038) / 1.45 var(--sans);
+        opacity: 0.8;
+      }
+      .face--a {
+        background: var(--orange);
+        color: #1a120c;
+        transform: rotateY(0deg) translateZ(var(--half));
+      }
+      .face--b {
+        background: var(--ink);
+        color: var(--cream);
+        transform: rotateY(90deg) translateZ(var(--half));
+      }
+      .face--c {
+        background: var(--cream);
+        color: var(--ink);
+        box-shadow: inset 0 0 0 1px rgba(23, 23, 26, 0.12);
+        transform: rotateY(180deg) translateZ(var(--half));
+      }
+      .face--d {
+        background: var(--cobalt);
+        color: #f4f6ff;
+        transform: rotateY(-90deg) translateZ(var(--half));
+      }
+      .face--top {
+        background: #d2ccbe;
+        transform: rotateX(90deg) translateZ(var(--half));
+      }
+      .face--bottom {
+        background: #0d0d10;
+        transform: rotateX(-90deg) translateZ(var(--half));
+      }
+      .progress {
+        position: absolute;
+        left: 6vw;
+        right: 6vw;
+        bottom: 6vh;
+        display: flex;
+        align-items: center;
+        gap: 1.4rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .progress .track {
+        position: relative;
+        flex: 1;
+        height: 1px;
+        background: rgba(23, 23, 26, 0.18);
+      }
+      .progress .fill {
+        position: absolute;
+        inset: 0;
+        background: var(--ink);
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        animation: fill linear both;
+        animation-timeline: scroll(root);
+      }
+      @keyframes fill {
+        from {
+          transform: scaleX(0);
+        }
+        to {
+          transform: scaleX(1);
+        }
+      }
+      .cue {
+        animation: cue linear both;
+        animation-timeline: scroll(root);
+      }
+      @keyframes cue {
+        0%,
+        4% {
+          opacity: 1;
+        }
+        14%,
+        100% {
+          opacity: 0;
+        }
+      }
+      @media (max-width: 860px) {
+        :root {
+          --size: min(36vh, 44vw);
+        }
+        .copy {
+          top: 13vh;
+          width: 88vw;
+          transform: none;
+        }
+        .lede {
+          display: none;
+        }
+        .steps {
+          display: grid;
+          grid-template-columns: repeat(4, auto);
+          gap: 1.2rem;
+          border-top: 0;
+          margin-top: 1.4rem;
+        }
+        .steps li {
+          grid-template-columns: auto;
+          row-gap: 0.3rem;
+          border-bottom: 0;
+          padding: 0;
+        }
+        .steps small {
+          display: none;
+        }
+        .scene {
+          left: 0;
+          top: 44vh;
+          width: 100vw;
+          height: 56vh;
+          perspective-origin: 50% 30%;
+        }
+        .backdrop {
+          font-size: 42vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="journey">
+      <section class="stage">
+        <div class="masthead"><span>Halide Studio</span><span>Process · Four stages</span></div>
+
+        <div class="copy">
+          <p class="kicker">How we work</p>
+          <h1>Every project has <em>four sides</em>.</h1>
+          <p class="lede">
+            Scroll is the only motor. A CSS scroll timeline turns the cube a quarter at a time,
+            holds on each face, then carries on. There is no JavaScript in this section.
+          </p>
+          <ol class="steps">
+            <li><b>01</b><strong>Discover</strong><small>Weeks 1–2</small></li>
+            <li><b>02</b><strong>Define</strong><small>Week 3</small></li>
+            <li><b>03</b><strong>Design</strong><small>Weeks 4–9</small></li>
+            <li><b>04</b><strong>Deliver</strong><small>Week 10 on</small></li>
+          </ol>
+        </div>
+
+        <div class="scene">
+          <div class="backdrop"><span>01</span><span>02</span><span>03</span><span>04</span></div>
+          <div class="shadow"></div>
+          <div class="cube">
+            <section class="face face--a">
+              <b>01</b>
+              <div><strong>Discover</strong><small>Interviews, field visits and a long read of the brief.</small></div>
+            </section>
+            <section class="face face--b">
+              <b>02</b>
+              <div><strong>Define</strong><small>One page that says what we are making, and for whom.</small></div>
+            </section>
+            <section class="face face--c">
+              <b>03</b>
+              <div><strong>Design</strong><small>Prototypes in the browser, tested on the street.</small></div>
+            </section>
+            <section class="face face--d">
+              <b>04</b>
+              <div><strong>Deliver</strong><small>Handover, launch and a season of measuring.</small></div>
+            </section>
+            <div class="face face--top"></div>
+            <div class="face face--bottom"></div>
+          </div>
+        </div>
+
+        <div class="progress">
+          <span>One full turn</span>
+          <div class="track"><div class="fill"></div></div>
+          <span class="cue">Scroll to turn</span>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

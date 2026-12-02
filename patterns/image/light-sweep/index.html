@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Light Sweep</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f3f0e8;
+        color: #171512;
+      }
+      .gallery {
+        max-width: 1260px;
+        margin: 0 auto;
+        min-height: 100vh;
+        padding: 2.2rem 4vw 2.8rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 2rem;
+      }
+      .masthead {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 1.1rem;
+        border-bottom: 1px solid rgba(23, 21, 18, 0.14);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6b655a;
+      }
+      .masthead b {
+        color: #171512;
+        font-weight: 600;
+      }
+      .spread {
+        display: grid;
+        grid-template-columns: 0.92fr 1.38fr;
+        gap: 3.4vw;
+        align-items: end;
+      }
+      .editorial {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 2.2rem;
+      }
+      .kicker {
+        margin: 0 0 1rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #a95a2a;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.5rem, 4.4vw, 4.4rem) / 0.98 var(--serif);
+        letter-spacing: -0.03em;
+      }
+      h1 em {
+        font-style: italic;
+        color: #a95a2a;
+      }
+      .lede {
+        margin: 1.25rem 0 0;
+        max-width: 34ch;
+        font: 400 0.98rem / 1.62 var(--sans);
+        color: #4f4a41;
+      }
+      .sub-plates {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.2rem;
+      }
+      .plate {
+        display: block;
+        cursor: pointer;
+      }
+      .media {
+        position: relative;
+        overflow: hidden;
+        background: #1c1a17;
+        border-radius: 3px;
+        box-shadow: 0 18px 44px rgba(23, 21, 18, 0.12);
+      }
+      .feature-card .media {
+        aspect-ratio: 16 / 10.6;
+      }
+      .sub-plates .media {
+        aspect-ratio: 4 / 3;
+      }
+      .media img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        will-change: transform;
+      }
+      /* Keep sheen layers in the same stacking context as the image so screen blending holds. */
+      .sheen-wash {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(
+          68% 68% at var(--hx, 50%) var(--hy, 45%),
+          rgba(255, 248, 232, 0.32),
+          rgba(255, 240, 215, 0.08) 52%,
+          transparent 80%
+        );
+        mix-blend-mode: screen;
+      }
+      .sweep-beam {
+        position: absolute;
+        top: -45%;
+        bottom: -45%;
+        left: 0;
+        width: 42%;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 250, 240, 0) 0%,
+          rgba(255, 244, 224, 0.16) 18%,
+          rgba(255, 250, 242, 0.68) 38%,
+          rgba(255, 255, 255, 0.98) 48%,
+          rgba(255, 246, 230, 0.84) 55%,
+          rgba(255, 236, 206, 0.28) 68%,
+          rgba(255, 252, 245, 0.65) 75%,
+          rgba(255, 248, 236, 0.12) 84%,
+          rgba(255, 248, 235, 0) 100%
+        );
+        mix-blend-mode: screen;
+        will-change: transform, opacity;
+      }
+      .sweep-glint {
+        position: absolute;
+        top: -45%;
+        bottom: -45%;
+        left: 0;
+        width: 18%;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0) 0%,
+          rgba(255, 244, 226, 0.42) 38%,
+          rgba(255, 255, 255, 0.92) 52%,
+          rgba(255, 242, 220, 0.34) 68%,
+          rgba(255, 255, 255, 0) 100%
+        );
+        mix-blend-mode: screen;
+        will-change: transform, opacity;
+      }
+      .sweep-edge {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        border: 1px solid rgba(255, 250, 240, 0.72);
+        border-radius: 3px;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+      }
+      .meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-top: 0.75rem;
+        padding-top: 0.65rem;
+        border-top: 1px solid rgba(23, 21, 18, 0.14);
+      }
+      .meta strong {
+        font: 500 0.92rem / 1.2 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .meta span {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #777064;
+      }
+      .sub-plates .meta strong {
+        font-size: 0.82rem;
+      }
+      @media (max-width: 900px) {
+        .spread {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="gallery">
+      <header class="masthead">
+        <span><b>Atelier Verre</b> · Monograph 08</span>
+        <span>Gloss Varnish Plates · Hover Surface</span>
+      </header>
+
+      <section class="spread">
+        <div class="editorial">
+          <div>
+            <p class="kicker">Specular Inspection</p>
+            <h1>Light across the <em>plate</em></h1>
+            <p class="lede">
+              A tilted specular band and trailing reflection glide across glossy photography on
+              hover, catching the eye like gallery lighting over varnished paper.
+            </p>
+          </div>
+
+          <div class="sub-plates">
+            <article class="plate" data-sweep-card>
+              <div class="media">
+                <img src="/assets/abstract-03.jpg" alt="Linear tonal study" />
+                <div class="sheen-wash" aria-hidden="true"></div>
+                <div class="sweep-beam" aria-hidden="true"></div>
+                <div class="sweep-glint" aria-hidden="true"></div>
+                <div class="sweep-edge" aria-hidden="true"></div>
+              </div>
+              <div class="meta">
+                <strong>Plate 02 · Striation</strong>
+                <span>40 × 30 cm</span>
+              </div>
+            </article>
+
+            <article class="plate" data-sweep-card>
+              <div class="media">
+                <img src="/assets/abstract-01.jpg" alt="Chromatic atmospheric gradient plate" />
+                <div class="sheen-wash" aria-hidden="true"></div>
+                <div class="sweep-beam" aria-hidden="true"></div>
+                <div class="sweep-glint" aria-hidden="true"></div>
+                <div class="sweep-edge" aria-hidden="true"></div>
+              </div>
+              <div class="meta">
+                <strong>Plate 03 · Field</strong>
+                <span>40 × 30 cm</span>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <article class="plate feature-card" data-sweep-card>
+          <div class="media">
+            <img src="/assets/abstract-04.jpg" alt="Halftone wave silkscreen plate" />
+            <div class="sheen-wash" aria-hidden="true"></div>
+            <div class="sweep-beam" aria-hidden="true"></div>
+            <div class="sweep-glint" aria-hidden="true"></div>
+            <div class="sweep-edge" aria-hidden="true"></div>
+          </div>
+          <div class="meta">
+            <strong>Plate 01 · Halftone Wave</strong>
+            <span>Archival Pigment · Satin Gloss</span>
+          </div>
+        </article>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

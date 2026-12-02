@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stepper Dots Progress</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f6f2ea;
+        color: #191612;
+      }
+      .page {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 32px 36px;
+      }
+      .wizard {
+        width: 100%;
+        max-width: 860px;
+        background: #ffffff;
+        border-radius: 22px;
+        border: 1px solid rgba(25, 22, 18, 0.09);
+        box-shadow: 0 24px 60px rgba(25, 22, 18, 0.06);
+        padding: 36px 44px 34px;
+      }
+      .wizard-top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 34px;
+      }
+      .brand {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8b8273;
+      }
+      .step-meta {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font: 500 13px / 1 var(--sans);
+        color: #6c6457;
+      }
+      .step-meta b {
+        font: 600 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #c84b24;
+      }
+
+      /* Dots stepper rail */
+      .stepper {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        margin-bottom: 34px;
+      }
+      .rail-track,
+      .rail-fill {
+        position: absolute;
+        top: 15px;
+        left: 12.5%;
+        right: 12.5%;
+        height: 4px;
+        border-radius: 999px;
+      }
+      .rail-track {
+        background: #eae4d9;
+      }
+      .rail-fill {
+        background: #c84b24;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .step-btn {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 13px;
+        text-align: center;
+      }
+      .dot-shell {
+        position: relative;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #ffffff;
+        border: 2.5px solid #dcd4c6;
+        display: grid;
+        place-items: center;
+        will-change: transform, border-color;
+      }
+      .dot-halo {
+        position: absolute;
+        inset: -8px;
+        border-radius: 50%;
+        background: rgba(200, 75, 36, 0.16);
+        transform: scale(0.6);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .dot-fill {
+        position: absolute;
+        inset: 3px;
+        border-radius: 50%;
+        background: #c84b24;
+        transform: scale(0);
+        pointer-events: none;
+      }
+      .dot-core {
+        position: relative;
+        z-index: 2;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #c9bfb0;
+      }
+      .step-label {
+        font: 600 13px / 1.2 var(--sans);
+        color: #8f8678;
+      }
+      .step-sub {
+        display: block;
+        margin-top: 3px;
+        font: 400 11.5px / 1 var(--sans);
+        color: #b0a798;
+      }
+
+      /* Panel viewport */
+      .panel-stage {
+        position: relative;
+        height: 256px;
+        border-top: 1px solid rgba(25, 22, 18, 0.08);
+        border-bottom: 1px solid rgba(25, 22, 18, 0.08);
+        overflow: hidden;
+      }
+      .panel {
+        position: absolute;
+        inset: 0;
+        padding: 28px 0;
+        display: grid;
+        grid-template-columns: 1.05fr 1fr;
+        gap: 36px;
+        align-items: center;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .panel h2 {
+        margin: 0;
+        font: 400 28px / 1.12 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .panel p {
+        margin: 12px 0 0;
+        font: 400 14px / 1.6 var(--sans);
+        color: #5e564a;
+      }
+      .field-group {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .field {
+        padding: 13px 16px;
+        border-radius: 12px;
+        background: #faf7f2;
+        border: 1px solid rgba(25, 22, 18, 0.09);
+      }
+      .field label {
+        display: block;
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8a8172;
+        margin-bottom: 6px;
+      }
+      .field-val {
+        font: 500 15px / 1.2 var(--sans);
+        color: #191612;
+      }
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+      .swatch {
+        padding: 14px 12px;
+        border-radius: 12px;
+        border: 1.5px solid rgba(25, 22, 18, 0.1);
+        background: #faf7f2;
+      }
+      .swatch.is-picked {
+        border-color: #c84b24;
+        background: #fff6f2;
+      }
+      .swatch-chip {
+        width: 100%;
+        height: 36px;
+        border-radius: 8px;
+        margin-bottom: 10px;
+      }
+      .swatch span {
+        font: 600 12px / 1 var(--sans);
+        color: #2f2a22;
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 24px;
+      }
+      .btn-ghost {
+        padding: 12px 20px;
+        border-radius: 999px;
+        border: 1px solid rgba(25, 22, 18, 0.16);
+        font: 500 14px / 1 var(--sans);
+        color: #4c463c;
+        transition: opacity 0.2s ease, background 0.2s ease;
+      }
+      .btn-ghost:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 13px 26px;
+        border-radius: 999px;
+        background: #191612;
+        color: #f6f2ea;
+        font: 500 14px / 1 var(--sans);
+        transition: background 0.2s ease;
+      }
+      .btn-primary:hover {
+        background: #c84b24;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <section class="wizard" aria-label="Studio setup stepper">
+        <header class="wizard-top">
+          <span class="brand">Vellum · Studio Setup</span>
+          <div class="step-meta">
+            <span data-step-counter>Step 1 of 4</span>
+            <b data-progress-pct>0%</b>
+          </div>
+        </header>
+
+        <div class="stepper" role="tablist" aria-label="Setup steps">
+          <div class="rail-track" aria-hidden="true"></div>
+          <div class="rail-fill" data-rail-fill aria-hidden="true"></div>
+
+          <button class="step-btn" type="button" data-step="0">
+            <span class="dot-shell">
+              <span class="dot-halo"></span>
+              <span class="dot-fill"></span>
+              <span class="dot-core"></span>
+            </span>
+            <span class="step-label">Workspace<span class="step-sub">Basics</span></span>
+          </button>
+
+          <button class="step-btn" type="button" data-step="1">
+            <span class="dot-shell">
+              <span class="dot-halo"></span>
+              <span class="dot-fill"></span>
+              <span class="dot-core"></span>
+            </span>
+            <span class="step-label">Palette<span class="step-sub">Identity</span></span>
+          </button>
+
+          <button class="step-btn" type="button" data-step="2">
+            <span class="dot-shell">
+              <span class="dot-halo"></span>
+              <span class="dot-fill"></span>
+              <span class="dot-core"></span>
+            </span>
+            <span class="step-label">Domain<span class="step-sub">Routing</span></span>
+          </button>
+
+          <button class="step-btn" type="button" data-step="3">
+            <span class="dot-shell">
+              <span class="dot-halo"></span>
+              <span class="dot-fill"></span>
+              <span class="dot-core"></span>
+            </span>
+            <span class="step-label">Launch<span class="step-sub">Publish</span></span>
+          </button>
+        </div>
+
+        <div class="panel-stage">
+          <article class="panel" data-panel="0">
+            <div>
+              <h2>Name your editorial workspace</h2>
+              <p>Sets the default repository slug, publication header, and contributor invite link across your team.</p>
+            </div>
+            <div class="field-group">
+              <div class="field">
+                <label>Publication Name</label>
+                <div class="field-val">Monolith Press</div>
+              </div>
+              <div class="field">
+                <label>Primary Region</label>
+                <div class="field-val">Europe West · Frankfurt</div>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel" data-panel="1">
+            <div>
+              <h2>Choose a studio color system</h2>
+              <p>Accent tokens propagate automatically across headings, pull quotes, and interactive status indicators.</p>
+            </div>
+            <div class="swatches">
+              <div class="swatch is-picked">
+                <div class="swatch-chip" style="background: #c84b24"></div>
+                <span>Terracotta</span>
+              </div>
+              <div class="swatch">
+                <div class="swatch-chip" style="background: #235347"></div>
+                <span>Pine</span>
+              </div>
+              <div class="swatch">
+                <div class="swatch-chip" style="background: #2b4478"></div>
+                <span>Cobalt</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel" data-panel="2">
+            <div>
+              <h2>Connect a custom domain</h2>
+              <p>Automatic TLS certificates and edge caching provision within seconds of DNS verification.</p>
+            </div>
+            <div class="field-group">
+              <div class="field">
+                <label>Primary Host</label>
+                <div class="field-val">edition.monolith.press</div>
+              </div>
+              <div class="field">
+                <label>TLS Certificate</label>
+                <div class="field-val">ECDSA P-256 · Auto-renew</div>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel" data-panel="3">
+            <div>
+              <h2>Ready to publish Issue 01</h2>
+              <p>All four setup stages are verified. Deploy your workspace to global edge nodes in one click.</p>
+            </div>
+            <div class="field-group">
+              <div class="field">
+                <label>Build Status</label>
+                <div class="field-val">42 routes pre-rendered · 0 warnings</div>
+              </div>
+              <div class="field">
+                <label>Visibility</label>
+                <div class="field-val">Public · Indexed</div>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <footer class="actions">
+          <button class="btn-ghost" type="button" data-prev disabled>Back</button>
+          <button class="btn-primary" type="button" data-next>
+            <span data-next-label>Continue to Palette</span>
+            <span aria-hidden="true">&rarr;</span>
+          </button>
+        </footer>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

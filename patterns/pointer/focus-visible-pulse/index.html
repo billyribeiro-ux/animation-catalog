@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Focus-Visible Pulse</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0d12;
+        color: #eef2f7;
+      }
+      .console {
+        min-height: 100vh;
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 6vh 5vw;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2.6rem;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+      }
+      .kicker {
+        margin: 0 0 0.7rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6b768b;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.1rem, 4.2vw, 3.8rem) / 0.98 var(--wide);
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font-style: normal;
+        color: #38e2ff;
+      }
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+      }
+      .modality {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.72rem 1.05rem;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: #131720;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9ba6ba;
+        transition: border-color 0.25s ease, color 0.25s ease, background 0.25s ease;
+      }
+      .modality .led {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #475063;
+      }
+      .modality.is-keyboard {
+        border-color: rgba(56, 226, 255, 0.55);
+        background: rgba(56, 226, 255, 0.1);
+        color: #8df0ff;
+      }
+      .modality.is-keyboard .led {
+        background: #38e2ff;
+        box-shadow: 0 0 12px #38e2ff;
+      }
+      .modality.is-pointer {
+        border-color: rgba(242, 166, 90, 0.45);
+        background: rgba(242, 166, 90, 0.09);
+        color: #f6c289;
+      }
+      .modality.is-pointer .led {
+        background: #f2a65a;
+      }
+      .tab-key {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.72rem 1.15rem;
+        border-radius: 12px;
+        border: 1px solid rgba(56, 226, 255, 0.45);
+        background: linear-gradient(180deg, #1b2230, #131823);
+        color: #eef2f7;
+        font: 600 13px / 1 var(--sans);
+        cursor: pointer;
+        box-shadow: 0 4px 0 #07090d, inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      }
+      .tab-key kbd {
+        padding: 0.2rem 0.48rem;
+        border-radius: 6px;
+        background: rgba(56, 226, 255, 0.16);
+        color: #38e2ff;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .deck {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.4rem;
+      }
+      .module {
+        position: relative;
+        text-align: left;
+        padding: 1.6rem 1.45rem;
+        border-radius: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: #131720;
+        color: #eef2f7;
+        cursor: pointer;
+        outline: none;
+        transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+      }
+      .module[aria-pressed='true'] .power {
+        background: #f2a65a;
+        box-shadow: 0 0 10px rgba(242, 166, 90, 0.7);
+      }
+      .module.is-kb-focus {
+        border-color: #38e2ff;
+        background: #16212f;
+        box-shadow: 0 0 0 2px rgba(56, 226, 255, 0.55), 0 18px 46px rgba(56, 226, 255, 0.18);
+      }
+      .pulse-ring {
+        position: absolute;
+        inset: -2px;
+        border-radius: 20px;
+        border: 2.5px solid #38e2ff;
+        background: rgba(56, 226, 255, 0.08);
+        pointer-events: none;
+        opacity: 0;
+      }
+      .mod-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+      }
+      .mod-index {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #6b768b;
+      }
+      .power {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #2f3747;
+        transition: background 0.2s ease, box-shadow 0.2s ease;
+      }
+      .mod-title {
+        margin: 0 0 0.45rem;
+        font: 600 1.2rem / 1.2 var(--sans);
+      }
+      .mod-sub {
+        margin: 0;
+        font: 400 0.88rem / 1.5 var(--sans);
+        color: #8f9bb0;
+      }
+      .mod-meter {
+        margin-top: 1.4rem;
+        height: 4px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+      .mod-meter i {
+        display: block;
+        height: 100%;
+        width: 42%;
+        border-radius: 99px;
+        background: #4e596e;
+        transition: background 0.25s ease, width 0.35s ease;
+      }
+      .module.is-kb-focus .mod-meter i {
+        background: #38e2ff;
+        width: 82%;
+      }
+      .legend {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        font: 400 0.9rem / 1.5 var(--sans);
+        color: #7c879c;
+      }
+      .legend b {
+        color: #d6deeb;
+        font-weight: 500;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="console">
+      <header class="topbar">
+        <div>
+          <p class="kicker">Aether DSP · Focus-Visible Modality</p>
+          <h1>Pulse for <em>keyboard</em> focus only</h1>
+        </div>
+        <div class="toolbar">
+          <div class="modality" data-modality>
+            <span class="led"></span>
+            <span data-modality-text>Idle · Press Tab or click</span>
+          </div>
+          <button class="tab-key" type="button" data-tab-sim>
+            <kbd>⇥ Tab</kbd>
+            <span>Step keyboard focus</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="deck" aria-label="Audio bus modules">
+        <button class="module" type="button" aria-pressed="true" data-module data-name="Preamp Drive">
+          <span class="pulse-ring" data-pulse-a aria-hidden="true"></span>
+          <span class="pulse-ring" data-pulse-b aria-hidden="true"></span>
+          <div class="mod-head"><span class="mod-index">BUS 01</span><span class="power"></span></div>
+          <h2 class="mod-title">Preamp Drive</h2>
+          <p class="mod-sub">Transformer warmth at +4.2 dBu input trim.</p>
+          <div class="mod-meter"><i></i></div>
+        </button>
+
+        <button class="module" type="button" aria-pressed="true" data-module data-name="Spatialize">
+          <span class="pulse-ring" data-pulse-a aria-hidden="true"></span>
+          <span class="pulse-ring" data-pulse-b aria-hidden="true"></span>
+          <div class="mod-head"><span class="mod-index">BUS 02</span><span class="power"></span></div>
+          <h2 class="mod-title">Spatialize</h2>
+          <p class="mod-sub">Binaural stereo width and early reflection room.</p>
+          <div class="mod-meter"><i></i></div>
+        </button>
+
+        <button class="module" type="button" aria-pressed="false" data-module data-name="Noise Floor">
+          <span class="pulse-ring" data-pulse-a aria-hidden="true"></span>
+          <span class="pulse-ring" data-pulse-b aria-hidden="true"></span>
+          <div class="mod-head"><span class="mod-index">BUS 03</span><span class="power"></span></div>
+          <h2 class="mod-title">Noise Floor</h2>
+          <p class="mod-sub">Adaptive downward expander set at -58 dBFS.</p>
+          <div class="mod-meter"><i></i></div>
+        </button>
+
+        <button class="module" type="button" aria-pressed="true" data-module data-name="True Peak">
+          <span class="pulse-ring" data-pulse-a aria-hidden="true"></span>
+          <span class="pulse-ring" data-pulse-b aria-hidden="true"></span>
+          <div class="mod-head"><span class="mod-index">BUS 04</span><span class="power"></span></div>
+          <h2 class="mod-title">True Peak</h2>
+          <p class="mod-sub">Brickwall output ceiling locked to -1.0 dBTP.</p>
+          <div class="mod-meter"><i></i></div>
+        </button>
+      </section>
+
+      <footer class="legend">
+        <span><b>Keyboard (Tab / Arrows):</b> radiates concentric cyan :focus-visible rings.</span>
+        <span><b>Pointer click:</b> toggles bus silently without triggering the focus pulse.</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

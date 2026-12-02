@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Speed Lines Transition</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #f7f5f0;
+        color: #0e0e11;
+      }
+
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 72px 1fr 1.08fr;
+        gap: 3vw;
+        padding: 6vh 5vw 6vh 3vw;
+        align-items: center;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 1;
+        will-change: transform, opacity;
+      }
+
+      .view.is-active {
+        opacity: 1;
+        pointer-events: auto;
+        z-index: 2;
+      }
+
+      .view--light {
+        background: #f7f5f0;
+        color: #0e0e11;
+      }
+
+      .view--dark {
+        background: #0c0d11;
+        color: #f4f3ee;
+      }
+
+      .spine {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 76vh;
+        padding: 1.2rem 0;
+        border-left: 2px solid currentColor;
+        font: 700 11px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        opacity: 0.72;
+      }
+
+      .copy {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1.4rem;
+      }
+
+      .eyebrow {
+        margin: 0;
+        font: 700 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #d92638;
+      }
+
+      .view--dark .eyebrow {
+        color: #35e0be;
+      }
+
+      h1 {
+        margin: 0;
+        font: 800 clamp(2.9rem, 6.4vw, 6rem) / 0.9 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.045em;
+        text-transform: uppercase;
+      }
+
+      h1 span {
+        display: block;
+        font-weight: 300;
+        font-stretch: 92%;
+      }
+
+      .lede {
+        margin: 0;
+        max-width: 36ch;
+        font: 400 1.04rem / 1.62 var(--sans);
+        color: #42424a;
+      }
+
+      .view--dark .lede {
+        color: #a9aeb8;
+      }
+
+      .trigger {
+        appearance: none;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        margin-top: 0.5rem;
+        padding: 1rem 1.8rem;
+        border: 2px solid #0e0e11;
+        background: #0e0e11;
+        color: #f7f5f0;
+        font: 700 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+
+      .trigger:hover {
+        background: #d92638;
+        border-color: #d92638;
+      }
+
+      .view--dark .trigger {
+        border-color: #35e0be;
+        background: #35e0be;
+        color: #0c0d11;
+      }
+
+      .view--dark .trigger:hover {
+        background: #f4f3ee;
+        border-color: #f4f3ee;
+      }
+
+      .frame {
+        position: relative;
+        height: min(76vh, 560px);
+        overflow: hidden;
+        border: 2px solid #0e0e11;
+        background: #141418;
+      }
+
+      .view--dark .frame {
+        border-color: rgba(244, 243, 238, 0.22);
+      }
+
+      .frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .stamp {
+        position: absolute;
+        top: 18px;
+        right: 18px;
+        padding: 0.45rem 0.8rem;
+        background: #d92638;
+        color: #fff;
+        font: 800 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+
+      .view--dark .stamp {
+        background: #35e0be;
+        color: #0c0d11;
+      }
+
+      .speed-canvas {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="view view--light is-active" data-view="0">
+        <aside class="spine">
+          <span>Shūchūsen · Vol. 01</span>
+          <span>Velocity Cut</span>
+        </aside>
+        <div class="copy">
+          <p class="eyebrow">Chapter 01 / Kinetic Focus</p>
+          <h1>Impact <span>in ink</span></h1>
+          <p class="lede">
+            Tapered radial speed lines converge from the margins at 24 frames a second,
+            collapsing perspective onto the focal point before exploding into the next scene.
+          </p>
+          <button class="trigger" type="button" data-trigger>Trigger Rush →</button>
+        </div>
+        <div class="frame">
+          <img src="/assets/abstract-03.jpg" alt="High-contrast diagonal graphic stripes" />
+          <span class="stamp">24 FPS Burst</span>
+        </div>
+      </section>
+
+      <section class="view view--dark" data-view="1" aria-hidden="true">
+        <aside class="spine">
+          <span>Shūchūsen · Vol. 02</span>
+          <span>Afterimage</span>
+        </aside>
+        <div class="copy">
+          <p class="eyebrow">Chapter 02 / Shockwave</p>
+          <h1>Zero <span>hesitation</span></h1>
+          <p class="lede">
+            As the radial wedges snap back toward the edges, the incoming view lands from a
+            tight zoom, carrying the momentum of the cut right into the headline.
+          </p>
+          <button class="trigger" type="button" data-trigger>← Back to Chapter 01</button>
+        </div>
+        <div class="frame">
+          <img src="/assets/abstract-06.jpg" alt="Dark kinetic glitch lines artwork" />
+          <span class="stamp">Impact Resolved</span>
+        </div>
+      </section>
+
+      <canvas class="speed-canvas" data-canvas aria-hidden="true"></canvas>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

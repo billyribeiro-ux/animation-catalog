@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Form File Dropzone Pulse</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #edf0f5;
+        color: #0f172a;
+      }
+      .shell {
+        min-height: 100vh;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 5vh 4vw;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .crumb {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #64748b;
+      }
+      .crumb strong {
+        color: #2563eb;
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: 280px 1fr;
+        gap: 1.8rem;
+        background: #ffffff;
+        border: 1px solid #dbe2ec;
+        border-radius: 22px;
+        padding: 2rem;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.07);
+      }
+      .tray-head {
+        font: 600 11.5px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #64748b;
+        margin-bottom: 0.9rem;
+      }
+      .tray-sub {
+        margin: 0 0 1.4rem;
+        font: 400 13.5px / 1.5 var(--sans);
+        color: #475569;
+      }
+      .file-stack {
+        display: grid;
+        gap: 0.8rem;
+      }
+      .file-tile {
+        position: relative;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.85rem;
+        border-radius: 14px;
+        background: #f8fafc;
+        border: 1.5px solid #cbd5e1;
+        cursor: grab;
+        user-select: none;
+        touch-action: none;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      }
+      .file-tile:hover {
+        border-color: #2563eb;
+      }
+      .file-tile.is-dragging {
+        cursor: grabbing;
+        background: #ffffff;
+        border-color: #2563eb;
+        box-shadow: 0 22px 44px rgba(37, 99, 235, 0.24);
+      }
+      .file-tile.is-muted {
+        cursor: default;
+        opacity: 0.65;
+      }
+      .thumb {
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
+        object-fit: cover;
+        flex: none;
+      }
+      .file-name {
+        font: 600 13.5px / 1.25 var(--sans);
+        color: #0f172a;
+      }
+      .file-meta {
+        font: 500 12px / 1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #64748b;
+      }
+      .dropzone {
+        position: relative;
+        min-height: 360px;
+        border-radius: 18px;
+        background: #f8fafc;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 2.5rem 2rem;
+        overflow: hidden;
+        transition: background-color 0.3s ease;
+      }
+      .dropzone.is-over {
+        background: #eff6ff;
+      }
+      .dropzone.is-dropped {
+        background: #ecfdf5;
+      }
+      .dash-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .dash-rect {
+        fill: none;
+        stroke: #cbd5e1;
+        stroke-width: 2;
+        transition: stroke 0.25s ease;
+      }
+      .dropzone.is-over .dash-rect {
+        stroke: #2563eb;
+        stroke-width: 2.5;
+      }
+      .dropzone.is-dropped .dash-rect {
+        stroke: #059669;
+      }
+      .halo-stage {
+        position: relative;
+        width: 96px;
+        height: 96px;
+        display: grid;
+        place-items: center;
+        margin-bottom: 1.4rem;
+      }
+      .pulse-ring {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 2px solid #2563eb;
+        background: rgba(37, 99, 235, 0.14);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .icon-core {
+        position: relative;
+        z-index: 2;
+        width: 68px;
+        height: 68px;
+        border-radius: 20px;
+        background: #ffffff;
+        border: 1.5px solid #dbe2ec;
+        display: grid;
+        place-items: center;
+        color: #334155;
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+        transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+      }
+      .dropzone.is-over .icon-core {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+      }
+      .dropzone.is-dropped .icon-core {
+        background: #059669;
+        border-color: #059669;
+        color: #ffffff;
+      }
+      .icon-core svg {
+        width: 28px;
+        height: 28px;
+      }
+      .drop-title {
+        position: relative;
+        z-index: 2;
+        margin: 0 0 0.45rem;
+        font: 600 1.25rem / 1.2 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .drop-sub {
+        position: relative;
+        z-index: 2;
+        margin: 0 0 1.4rem;
+        font: 400 0.92rem / 1.5 var(--sans);
+        color: #64748b;
+        max-width: 34ch;
+      }
+      .status-pill {
+        position: relative;
+        z-index: 2;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.48rem 0.95rem;
+        border-radius: 999px;
+        background: #ffffff;
+        border: 1px solid #dbe2ec;
+        font: 500 12.5px / 1 var(--sans);
+        color: #475569;
+        transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+      }
+      .dropzone.is-over .status-pill {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+      }
+      .dropzone.is-dropped .status-pill {
+        background: #059669;
+        border-color: #059669;
+        color: #ffffff;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <div class="crumb">
+        <span>Cadence DAM · Projects / Autumn Campaign / Raw Assets</span>
+        <strong>Import Media</strong>
+      </div>
+
+      <section class="workspace">
+        <aside>
+          <div class="tray-head">Export Tray</div>
+          <p class="tray-sub">
+            Drag a local file or grab a prepared render below and hold it over the intake zone.
+          </p>
+          <div class="file-stack">
+            <div class="file-tile is-muted">
+              <img class="thumb" src="/assets/abstract-06.jpg" alt="" />
+              <div>
+                <div class="file-name">key-visual-plate.exr</div>
+                <div class="file-meta">24.1 MB · Queued</div>
+              </div>
+            </div>
+            <div class="file-tile is-muted">
+              <img class="thumb" src="/assets/abstract-01.jpg" alt="" />
+              <div>
+                <div class="file-name">grade-lut-v4.cube</div>
+                <div class="file-meta">1.2 MB · Queued</div>
+              </div>
+            </div>
+            <div class="file-tile" data-drag-file>
+              <img class="thumb" src="/assets/abstract-02.jpg" alt="" />
+              <div>
+                <div class="file-name">campaign-hero-4k.raw</div>
+                <div class="file-meta">18.4 MB · Drag into zone →</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="dropzone" data-dropzone>
+          <svg class="dash-svg" aria-hidden="true">
+            <rect class="dash-rect" data-dash-rect x="3" y="3" rx="16" ry="16" />
+          </svg>
+
+          <div class="halo-stage">
+            <span class="pulse-ring" data-ring></span>
+            <span class="pulse-ring" data-ring></span>
+            <span class="pulse-ring" data-ring></span>
+            <div class="icon-core" data-icon-core>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 16V4" />
+                <path d="M7 9l5-5 5 5" />
+                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+              </svg>
+            </div>
+          </div>
+
+          <h2 class="drop-title" data-drop-title>Drop master assets here</h2>
+          <p class="drop-sub" data-drop-sub>
+            Supports RAW, EXR, ProRes and TIFF up to 2 GB per transfer.
+          </p>
+          <span class="status-pill" data-pill>Waiting for files</span>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

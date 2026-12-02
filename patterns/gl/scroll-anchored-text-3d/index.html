@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hangar 4 — Wayfinding</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0b0e;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(10, 11, 14, 0.6), transparent 26%, transparent 72%, rgba(10, 11, 14, 0.7)),
+          radial-gradient(115% 90% at 50% 50%, transparent 55%, rgba(10, 11, 14, 0.6));
+      }
+      .grain {
+        position: fixed;
+        inset: -50%;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.12;
+        background: url('/assets/noise.png') repeat;
+        background-size: 320px;
+        mix-blend-mode: overlay;
+      }
+      .kicker {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        right: 6vw;
+        top: 5vh;
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6f7681;
+      }
+      .kicker span:last-child {
+        font: italic 400 14px / 1 var(--serif);
+        letter-spacing: 0;
+        text-transform: none;
+        color: #b9c0a6;
+      }
+      .caption {
+        position: fixed;
+        z-index: 3;
+        max-width: 24rem;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .caption.left {
+        left: 6vw;
+        bottom: 16vh;
+      }
+      .caption.right {
+        right: 6vw;
+        bottom: 18vh;
+        text-align: right;
+      }
+      .caption.center {
+        left: 50%;
+        bottom: 8vh;
+        transform: translateX(-50%);
+        text-align: center;
+      }
+      .caption h2 {
+        margin: 0;
+        font: 400 clamp(1.7rem, 3.2vw, 2.8rem) / 1.05 var(--serif);
+        letter-spacing: -0.02em;
+        color: #eef2e4;
+      }
+      .caption h2 span {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        color: #d8ff4a;
+        display: block;
+        margin-bottom: 0.7rem;
+      }
+      .caption p {
+        margin: 0.8rem 0 0;
+        font: 400 0.95rem / 1.5 var(--sans);
+        color: #8f97a3;
+      }
+      .caption.center p {
+        margin: 0.8rem auto 0;
+        max-width: 26rem;
+      }
+      .caption.right p {
+        margin-left: auto;
+      }
+      .rail {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        bottom: 6vh;
+        width: 210px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6f7681;
+      }
+      .rail .label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #d8ff4a;
+        letter-spacing: 0.08em;
+      }
+      .rail .bar {
+        position: relative;
+        height: 1px;
+        background: rgba(238, 242, 228, 0.16);
+      }
+      .rail .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #d8ff4a;
+      }
+      .track {
+        position: relative;
+        z-index: 4;
+        height: 620vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="kicker">
+      <span>Wayfinding — Hangar 4</span>
+      <span>type painted into world space</span>
+    </header>
+
+    <section class="caption left" data-caption>
+      <h2><span>01 · PLACED</span>Words that live in the room</h2>
+      <p>Every slab is a plane at real coordinates. The camera moves; the words stay put.</p>
+    </section>
+    <section class="caption right" data-caption>
+      <h2><span>02 · PASSING</span>Parallax proves the anchor</h2>
+      <p>Near slabs sweep past the lens; the far wall of type crawls.</p>
+    </section>
+    <section class="caption center" data-caption>
+      <h2><span>03 · END OF RUN</span>The last word turns to face you</h2>
+      <p>Still exactly where it was placed — you simply arrived.</p>
+    </section>
+
+    <div class="rail" aria-hidden="true">
+      <div class="label"><span>Run depth</span><b data-readout>00m</b></div>
+      <div class="bar"><div class="fill" data-fill></div></div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lens Flare</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #10131c;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(16, 19, 28, 0.5), transparent 26%, transparent 72%, rgba(16, 19, 28, 0.65)),
+          radial-gradient(120% 90% at 50% 50%, transparent 58%, rgba(16, 19, 28, 0.5));
+      }
+      .kicker {
+        position: fixed;
+        z-index: 3;
+        top: 4.5vh;
+        left: 6vw;
+        right: 6vw;
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7e8494;
+      }
+      .caption {
+        position: fixed;
+        z-index: 3;
+        max-width: 32rem;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .caption.center {
+        left: 50%;
+        top: 30%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        max-width: 44rem;
+      }
+      .caption.left {
+        left: 6vw;
+        bottom: 18vh;
+        text-shadow: 0 2px 24px rgba(16, 19, 28, 0.85), 0 0 2px rgba(16, 19, 28, 0.6);
+      }
+      .caption.right {
+        right: 6vw;
+        top: 24vh;
+        text-align: right;
+        text-shadow: 0 2px 24px rgba(16, 19, 28, 0.85), 0 0 2px rgba(16, 19, 28, 0.6);
+      }
+      .caption h2 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 7vw, 7rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+        color: #f4f1ea;
+      }
+      .caption h2 em {
+        font: italic 400 0.82em / 0.94 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #ffc48a;
+      }
+      .caption p {
+        margin: 1rem 0 0;
+        font: 400 1rem / 1.55 var(--sans);
+        color: #a8adb9;
+        max-width: 26rem;
+      }
+      .caption.right p {
+        margin-left: auto;
+      }
+      .caption.center p {
+        margin: 1rem auto 0;
+      }
+      .rail {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        bottom: 6vh;
+        width: 200px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7e8494;
+      }
+      .rail .label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f4f1ea;
+      }
+      .rail .track {
+        position: relative;
+        height: 1px;
+        background: rgba(244, 241, 234, 0.18);
+      }
+      .rail .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #ffc48a;
+      }
+      .readout {
+        position: fixed;
+        z-index: 3;
+        right: 6vw;
+        bottom: 6vh;
+        text-align: right;
+        font: 500 11px / 2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7e8494;
+      }
+      .readout b {
+        font-weight: 500;
+        color: #f4f1ea;
+      }
+      .track {
+        position: relative;
+        z-index: 4;
+        height: 560vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header class="kicker"><span>Karst pass, dawn</span><span>Scroll to raise the sun</span></header>
+
+    <section class="caption center" data-caption>
+      <h2>Before <em>the sun</em></h2>
+      <p>The ridge still holds the night; the lens has nothing to catch.</p>
+    </section>
+    <section class="caption left" data-caption>
+      <h2>The pass lets it through</h2>
+      <p>Clear the sill of the mountains and the flare blooms — ghosts strung along the axis to the light.</p>
+    </section>
+    <section class="caption right" data-caption>
+      <h2>Golden <em>hour</em></h2>
+      <p>High and unobstructed, the flare spreads wide and warm across the frame.</p>
+    </section>
+
+    <div class="rail" aria-hidden="true">
+      <div class="label"><span>Sunrise</span><b data-progress>000</b></div>
+      <div class="track"><div class="fill" data-fill></div></div>
+    </div>
+    <div class="readout" data-readout aria-hidden="true">SUN −4.0°</div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

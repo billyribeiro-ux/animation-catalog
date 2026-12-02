@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Press Ripple</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #17130e;
+        --cream: #f3ead9;
+        --amber: #f5b342;
+        --muted: #a3978a;
+        --line: rgba(243, 234, 217, 0.14);
+      }
+      html,
+      body {
+        background: var(--bg);
+        color: var(--cream);
+      }
+      .page {
+        min-height: 100vh;
+        padding: 28px 64px 40px;
+        display: flex;
+        flex-direction: column;
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--line);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .brand {
+        font: 700 17px / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.01em;
+        color: var(--cream);
+      }
+      .split {
+        flex: 1;
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) auto;
+        gap: 6vw;
+        align-items: center;
+        padding: 3vh 0;
+      }
+      .kicker {
+        margin: 0 0 18px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--amber);
+      }
+      h1 {
+        margin: 0 0 20px;
+        font: 300 clamp(3rem, 6.4vw, 5.8rem) / 0.96 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 500 0.98em / 0.96 var(--serif);
+        letter-spacing: -0.02em;
+        color: var(--amber);
+      }
+      .lede {
+        margin: 0 0 44px;
+        max-width: 40ch;
+        font: 400 1.18rem / 1.6 var(--sans);
+        color: var(--muted);
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 36px;
+      }
+
+      /* ---- Control ----------------------------------------------------------------------------- */
+      .field {
+        position: relative;
+      }
+      .cta {
+        position: relative;
+        isolation: isolate;
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        height: 72px;
+        padding: 0 36px;
+        border-radius: 999px;
+        background: var(--cream);
+        color: var(--bg);
+        font: 600 17px / 1 var(--sans);
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+        will-change: transform;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .cta:focus-visible {
+        outline: 2px solid var(--amber);
+        outline-offset: 8px;
+      }
+      .cta__label {
+        position: relative;
+        z-index: 1;
+      }
+      /* The ink stays inside the control; the rings are free to leave it. Both paint behind
+         the label but above the control's own surface. */
+      .cta__clip {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .pulse,
+      .cta__ring,
+      .cta__ink {
+        position: absolute;
+        border-radius: 50%;
+        pointer-events: none;
+      }
+      .pulse {
+        inset: -2px;
+        z-index: -1;
+        border: 2px solid var(--amber);
+        border-radius: 999px;
+        opacity: 0;
+      }
+      .cta__ring {
+        z-index: -1;
+        border: 2px solid var(--amber);
+      }
+      .cta__ink {
+        background: var(--bg);
+      }
+      .quiet {
+        font: 500 15px / 1 var(--sans);
+        color: var(--cream);
+        text-decoration: none;
+        padding-bottom: 6px;
+        border-bottom: 1px solid rgba(243, 234, 217, 0.5);
+        transition:
+          color 0.2s,
+          border-color 0.2s;
+      }
+      .quiet:hover,
+      .quiet:focus-visible {
+        color: var(--amber);
+        border-color: var(--amber);
+      }
+      .fine {
+        margin: 24px 0 0;
+        font: 400 13px / 1.5 var(--sans);
+        color: var(--muted);
+      }
+
+      /* ---- Ticket ------------------------------------------------------------------------------ */
+      .ticket {
+        width: 340px;
+        padding: 14px 14px 22px;
+        border-radius: 16px;
+        background: var(--cream);
+        color: var(--bg);
+        transform: rotate(3deg);
+        box-shadow: 0 50px 80px -40px rgba(0, 0, 0, 0.75);
+      }
+      .ticket img {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        border-radius: 8px;
+      }
+      .ticket__body {
+        display: grid;
+        gap: 6px;
+        padding: 18px 10px 0;
+      }
+      .ticket__body b {
+        font: 800 30px / 1 var(--wide);
+        font-stretch: 116%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      .ticket__body span {
+        font: 500 14px / 1.35 var(--sans);
+        color: #5a4f43;
+      }
+      .ticket__tear {
+        display: flex;
+        justify-content: space-between;
+        margin: 18px 10px 0;
+        padding-top: 14px;
+        border-top: 2px dashed rgba(23, 19, 14, 0.3);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      @media (max-width: 900px) {
+        .page {
+          padding: 24px 24px 40px;
+        }
+        .split {
+          grid-template-columns: 1fr;
+          gap: 48px;
+          align-items: start;
+        }
+        .ticket {
+          justify-self: start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="bar">
+        <span class="brand">Motion Camp</span>
+        <span>12–14 June · Lisbon</span>
+      </header>
+
+      <section class="split">
+        <div class="copy">
+          <p class="kicker">Early bird ends Friday</p>
+          <h1>Reserve your <em>seat</em>.</h1>
+          <p class="lede">
+            Three days of talks and workshops with the people behind the interfaces you admire.
+            Two hundred seats, one room, no livestream.
+          </p>
+          <div class="actions">
+            <div class="field">
+              <button class="cta" type="button" data-press>
+                <span class="cta__clip" aria-hidden="true"></span>
+                <span class="pulse" aria-hidden="true"></span>
+                <span class="pulse" aria-hidden="true"></span>
+                <span class="pulse" aria-hidden="true"></span>
+                <span class="cta__label">Get tickets — €89</span>
+              </button>
+            </div>
+            <a class="quiet" href="/schedule">See the schedule</a>
+          </div>
+          <p class="fine">Includes all workshops, lunch and the closing party.</p>
+        </div>
+
+        <aside class="ticket" aria-label="Admission ticket">
+          <img src="/assets/abstract-04.jpg" alt="A wave of orange dots on black" />
+          <div class="ticket__body">
+            <b>Motion Camp</b>
+            <span>12–14 June 2026 · Fábrica do Braço de Prata, Lisbon</span>
+          </div>
+          <div class="ticket__tear"><span>Admit one</span><span>№ 0184</span></div>
+        </aside>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

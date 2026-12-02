@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Card Border Beam</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #08090e;
+        color: #f2f4f8;
+        overflow: hidden;
+      }
+      .page {
+        height: 100vh;
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: 5.5vh 4vw;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2.6rem;
+      }
+      .header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 2rem;
+      }
+      .kicker {
+        margin: 0 0 0.7rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #ff9c52;
+      }
+      h1 {
+        margin: 0;
+        font: 500 clamp(2rem, 3.6vw, 3.1rem) / 1.04 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+      }
+      .sub {
+        margin: 0;
+        max-width: 38ch;
+        font: 400 0.96rem / 1.55 var(--sans);
+        color: #8f96a6;
+        text-align: right;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.8rem;
+        align-items: stretch;
+      }
+      .beam-card {
+        position: relative;
+        border-radius: 20px;
+      }
+      .beam-halo {
+        position: absolute;
+        inset: -3px;
+        border-radius: 23px;
+        overflow: hidden;
+        filter: blur(16px);
+        opacity: 0.32;
+        pointer-events: none;
+      }
+      .beam-card.is-featured .beam-halo {
+        opacity: 0.72;
+      }
+      .beam-frame {
+        position: relative;
+        height: 100%;
+        border-radius: 20px;
+        padding: 2px;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .beam-card.is-featured .beam-frame {
+        padding: 2.5px;
+        background: rgba(255, 168, 96, 0.14);
+      }
+      .beam-rotor {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 240%;
+        aspect-ratio: 1;
+        margin-left: -120%;
+        margin-top: -120%;
+        pointer-events: none;
+        will-change: transform;
+      }
+      .beam-rotor.warm {
+        background: conic-gradient(
+          from 0deg,
+          transparent 0deg,
+          transparent 265deg,
+          rgba(255, 77, 109, 0.25) 295deg,
+          #ff5d6c 325deg,
+          #ff9f43 346deg,
+          #fff5dc 356deg,
+          transparent 360deg
+        );
+      }
+      .beam-rotor.cool {
+        background: conic-gradient(
+          from 0deg,
+          transparent 0deg,
+          transparent 275deg,
+          rgba(86, 152, 255, 0.2) 305deg,
+          #4d8dff 332deg,
+          #89d4ff 350deg,
+          #eef8ff 357deg,
+          transparent 360deg
+        );
+      }
+      .card-inner {
+        position: relative;
+        z-index: 1;
+        height: 100%;
+        border-radius: 18px;
+        background: linear-gradient(180deg, #12151f 0%, #0d0f17 100%);
+        padding: 2rem 1.85rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 1.6rem;
+      }
+      .beam-card.is-featured .card-inner {
+        background: linear-gradient(180deg, #161926 0%, #0f111a 100%);
+      }
+      .tier-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .tier-name {
+        font: 600 1rem / 1 var(--sans);
+        color: #f2f4f8;
+      }
+      .badge {
+        padding: 0.3rem 0.6rem;
+        border-radius: 999px;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        background: rgba(255, 159, 67, 0.14);
+        border: 1px solid rgba(255, 159, 67, 0.4);
+        color: #ffb870;
+      }
+      .price {
+        margin: 1.1rem 0 0.5rem;
+        display: flex;
+        align-items: baseline;
+        gap: 0.35rem;
+      }
+      .price strong {
+        font: 500 2.8rem / 1 var(--wide);
+        letter-spacing: -0.04em;
+        color: #ffffff;
+      }
+      .price span {
+        font: 400 0.88rem / 1 var(--sans);
+        color: #7d8596;
+      }
+      .desc {
+        margin: 0;
+        font: 400 0.9rem / 1.55 var(--sans);
+        color: #98a0b0;
+      }
+      .list {
+        list-style: none;
+        margin: 0;
+        padding: 1.25rem 0 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        flex-direction: column;
+        gap: 0.72rem;
+        font: 400 0.88rem / 1.35 var(--sans);
+        color: #c5cbd8;
+      }
+      .list li {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+      .list li::before {
+        content: '';
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #5c9bff;
+        flex: none;
+      }
+      .beam-card.is-featured .list li::before {
+        background: #ff9f43;
+      }
+      .cta {
+        width: 100%;
+        padding: 0.85rem 1rem;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.04);
+        font: 500 0.88rem / 1 var(--sans);
+        color: #f2f4f8;
+        text-align: center;
+      }
+      .beam-card.is-featured .cta {
+        border-color: transparent;
+        background: linear-gradient(90deg, #ff6b6b 0%, #ff9f43 100%);
+        color: #101116;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="header">
+        <div>
+          <p class="kicker">Compute Cloud · Plans</p>
+          <h1>Scale without cold starts</h1>
+        </div>
+        <p class="sub">Predictable clusters with sub-millisecond routing across 24 edge regions.</p>
+      </header>
+
+      <section class="grid" aria-label="Pricing tiers">
+        <article class="beam-card" data-beam-card="0">
+          <div class="beam-halo" aria-hidden="true">
+            <div class="beam-rotor cool" data-rotor></div>
+          </div>
+          <div class="beam-frame">
+            <div class="beam-rotor cool" data-rotor></div>
+            <div class="card-inner">
+              <div>
+                <div class="tier-row">
+                  <span class="tier-name">Starter</span>
+                </div>
+                <div class="price"><strong>$29</strong><span>/ month</span></div>
+                <p class="desc">For side projects and staging clusters that need instant previews.</p>
+                <ul class="list">
+                  <li>4 dedicated edge workers</li>
+                  <li>120 GB global bandwidth</li>
+                  <li>Automated branch previews</li>
+                </ul>
+              </div>
+              <button type="button" class="cta">Start with Starter</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="beam-card is-featured" data-beam-card="1">
+          <div class="beam-halo" aria-hidden="true">
+            <div class="beam-rotor warm" data-rotor></div>
+          </div>
+          <div class="beam-frame">
+            <div class="beam-rotor warm" data-rotor></div>
+            <div class="card-inner">
+              <div>
+                <div class="tier-row">
+                  <span class="tier-name">Studio</span>
+                  <span class="badge">Most Popular</span>
+                </div>
+                <div class="price"><strong>$89</strong><span>/ month</span></div>
+                <p class="desc">High-throughput production routing with live telemetry and failover.</p>
+                <ul class="list">
+                  <li>Unlimited concurrent workers</li>
+                  <li>2 TB global edge transfer</li>
+                  <li>Real-time trace &amp; anomaly alerts</li>
+                </ul>
+              </div>
+              <button type="button" class="cta">Deploy Studio</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="beam-card" data-beam-card="2">
+          <div class="beam-halo" aria-hidden="true">
+            <div class="beam-rotor cool" data-rotor></div>
+          </div>
+          <div class="beam-frame">
+            <div class="beam-rotor cool" data-rotor></div>
+            <div class="card-inner">
+              <div>
+                <div class="tier-row">
+                  <span class="tier-name">Enterprise</span>
+                </div>
+                <div class="price"><strong>$290</strong><span>/ month</span></div>
+                <p class="desc">Isolated single-tenant regions with custom compliance and SLA.</p>
+                <ul class="list">
+                  <li>Private VPC &amp; regional pinning</li>
+                  <li>Custom burst limits &amp; SOC2</li>
+                  <li>Dedicated solutions engineer</li>
+                </ul>
+              </div>
+              <button type="button" class="cta">Contact sales</button>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

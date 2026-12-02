@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kanban Column Highlight Drop</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0e14;
+        color: #edf1f7;
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+      .stage {
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 4vh 3.5vw 5vh;
+      }
+      .header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        margin-bottom: 1.7rem;
+      }
+      .eyebrow {
+        margin: 0 0 0.45rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #778399;
+      }
+      h1 {
+        margin: 0;
+        font: 600 clamp(1.75rem, 2.8vw, 2.4rem) / 1.06 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .target-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.52rem 0.9rem;
+        border-radius: 999px;
+        background: #141923;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        font: 500 12px / 1 var(--sans);
+        color: #b4bfd1;
+      }
+      .target-chip b {
+        color: #edf1f7;
+        font-weight: 600;
+      }
+
+      .board {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.25rem;
+        align-items: stretch;
+      }
+      .drop-col {
+        position: relative;
+        border-radius: 18px;
+        background: #131822;
+        border: 1.5px solid rgba(255, 255, 255, 0.08);
+        padding: 1.1rem;
+        min-height: 515px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        --col-rgb: 129, 140, 248;
+        --col-hex: #818cf8;
+      }
+      .drop-col[data-stage='staging'] {
+        --col-rgb: 245, 158, 11;
+        --col-hex: #f59e0b;
+      }
+      .drop-col[data-stage='production'] {
+        --col-rgb: 52, 211, 153;
+        --col-hex: #34d399;
+      }
+      .col-accent-bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 3px;
+        background: var(--col-hex);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+      .col-glow {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(360px circle at 50% var(--glow-y, 40%), rgba(var(--col-rgb), 0.24), transparent 72%);
+      }
+      .col-head {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+      }
+      .col-name {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font: 600 0.92rem / 1 var(--sans);
+      }
+      .col-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--col-hex);
+        box-shadow: 0 0 10px rgba(var(--col-rgb), 0.65);
+      }
+      .col-badge {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        padding: 0.26rem 0.55rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.07);
+        color: #9aa6ba;
+      }
+      .drop-banner {
+        position: relative;
+        z-index: 2;
+        height: 0;
+        opacity: 0;
+        overflow: hidden;
+        margin-bottom: 0;
+        border-radius: 12px;
+        border: 1.5px dashed rgba(var(--col-rgb), 0.72);
+        background: rgba(var(--col-rgb), 0.14);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.04em;
+        color: var(--col-hex);
+      }
+      .card-stack {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+        flex: 1;
+      }
+      .pipeline-card {
+        position: relative;
+        border-radius: 13px;
+        padding: 1rem 1.05rem;
+        background: #1a2130;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        cursor: grab;
+        user-select: none;
+        touch-action: none;
+      }
+      .pipeline-card.is-dragging {
+        cursor: grabbing;
+        z-index: 50;
+        background: #20293b;
+        border-color: rgba(255, 255, 255, 0.3);
+        box-shadow: 0 28px 50px -14px rgba(0, 0, 0, 0.68);
+      }
+      .card-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.55rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8290a8;
+      }
+      .env-tag {
+        padding: 0.22rem 0.48rem;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.06);
+        color: #cbd5e6;
+        font: 600 10px / 1 var(--sans);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+      .pipeline-card h2 {
+        margin: 0 0 0.45rem;
+        font: 600 0.96rem / 1.32 var(--sans);
+        color: #f3f6fb;
+      }
+      .pipeline-card p {
+        margin: 0 0 0.85rem;
+        font: 400 0.82rem / 1.45 var(--sans);
+        color: #8f9bb0;
+      }
+      .card-foot {
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 var(--sans);
+        color: #778399;
+      }
+      .origin-placeholder {
+        border-radius: 13px;
+        border: 1.5px dashed rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.02);
+        box-sizing: border-box;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <header class="header">
+        <div>
+          <p class="eyebrow">Release Pipeline · Cluster US-East</p>
+          <h1>Deployment Lanes</h1>
+        </div>
+        <div class="target-chip">Active drop lane: <b data-lane-label>None</b></div>
+      </header>
+
+      <section class="board" aria-label="Deployment columns">
+        <div class="drop-col" data-stage="queued" data-label="Queued">
+          <div class="col-accent-bar"></div>
+          <div class="col-glow"></div>
+          <div class="col-head">
+            <span class="col-name"><span class="col-dot"></span>Queued</span>
+            <span class="col-badge" data-count>2</span>
+          </div>
+          <div class="drop-banner">Drop to hold in Queued</div>
+          <div class="card-stack">
+            <article class="pipeline-card" data-drag-card>
+              <div class="card-meta"><span>REL-409</span><span class="env-tag">v2.18.0</span></div>
+              <h2>Edge cache invalidator</h2>
+              <p>Region-scoped purge batching with 40ms p99 propagation across 18 POPs.</p>
+              <div class="card-foot"><span>Checks passing</span><span>14 commits</span></div>
+            </article>
+            <article class="pipeline-card">
+              <div class="card-meta"><span>REL-412</span><span class="env-tag">v2.18.1</span></div>
+              <h2>Session token rotation</h2>
+              <p>Dual-key verification window with automatic revocation audit log.</p>
+              <div class="card-foot"><span>Awaiting QA</span><span>6 commits</span></div>
+            </article>
+          </div>
+        </div>
+
+        <div class="drop-col" data-stage="staging" data-label="Staging">
+          <div class="col-accent-bar"></div>
+          <div class="col-glow"></div>
+          <div class="col-head">
+            <span class="col-name"><span class="col-dot"></span>Staging</span>
+            <span class="col-badge" data-count>2</span>
+          </div>
+          <div class="drop-banner">Drop here to promote to Staging</div>
+          <div class="card-stack">
+            <article class="pipeline-card">
+              <div class="card-meta"><span>REL-404</span><span class="env-tag">v2.17.4</span></div>
+              <h2>Billing ledger webhooks</h2>
+              <p>Idempotent invoice replay handler with strict schema validation.</p>
+              <div class="card-foot"><span>Soaking 2h</span><span>9 commits</span></div>
+            </article>
+            <article class="pipeline-card">
+              <div class="card-meta"><span>REL-406</span><span class="env-tag">v2.17.5</span></div>
+              <h2>Search index warm-up</h2>
+              <p>Zero-downtime blue/green swap for trigram suggestion shards.</p>
+              <div class="card-foot"><span>Canary 15%</span><span>5 commits</span></div>
+            </article>
+          </div>
+        </div>
+
+        <div class="drop-col" data-stage="production" data-label="Production">
+          <div class="col-accent-bar"></div>
+          <div class="col-glow"></div>
+          <div class="col-head">
+            <span class="col-name"><span class="col-dot"></span>Production</span>
+            <span class="col-badge" data-count>2</span>
+          </div>
+          <div class="drop-banner">Drop here to ship to Production</div>
+          <div class="card-stack">
+            <article class="pipeline-card">
+              <div class="card-meta"><span>REL-398</span><span class="env-tag">v2.17.2</span></div>
+              <h2>Media proxy AVIF encoder</h2>
+              <p>Adaptive quality tiers reducing hero payload size by 38%.</p>
+              <div class="card-foot"><span>Live · 100%</span><span>11 commits</span></div>
+            </article>
+            <article class="pipeline-card">
+              <div class="card-meta"><span>REL-401</span><span class="env-tag">v2.17.3</span></div>
+              <h2>Realtime presence fanout</h2>
+              <p>Delta-compressed cursor frames over multiplexed WebSockets.</p>
+              <div class="card-foot"><span>Live · 100%</span><span>8 commits</span></div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

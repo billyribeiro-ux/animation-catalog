@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Typing on Scroll</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #d9d0bf;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        background: radial-gradient(120% 100% at 50% 0%, #e6ded0 0%, #d9d0bf 55%, #cfc5b2 100%);
+        color: #1b1813;
+      }
+      .bar {
+        position: absolute;
+        left: 6vw;
+        right: 6vw;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(27, 24, 19, 0.62);
+      }
+      .bar.top {
+        top: 34px;
+      }
+      .bar.foot {
+        bottom: 34px;
+      }
+      .readout {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .readout b {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        letter-spacing: 0.1em;
+        color: #1b1813;
+      }
+      .meter {
+        position: relative;
+        width: 140px;
+        height: 2px;
+        background: rgba(27, 24, 19, 0.18);
+      }
+      .meter i {
+        position: absolute;
+        inset: 0;
+        background: #d6401f;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+
+      /* The sheet keeps its layout from a transparent ghost of the whole passage; the typed
+         text is painted over it, so nothing reflows while characters appear. */
+      .sheet {
+        position: relative;
+        width: min(740px, 88vw);
+        min-height: 560px;
+        padding: 44px 60px 64px;
+        background: #f8f5ee;
+        box-shadow:
+          0 0 0 1px rgba(60, 45, 30, 0.08),
+          0 30px 60px -24px rgba(60, 45, 30, 0.5),
+          0 2px 6px rgba(60, 45, 30, 0.12);
+      }
+      .sheet::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        right: 0;
+        height: 6px;
+        background: #d6401f;
+      }
+      .sheet::after {
+        content: '';
+        position: absolute;
+        inset: 10px -10px -10px 10px;
+        z-index: -1;
+        background: #ebe5d8;
+        box-shadow: 0 8px 20px -10px rgba(60, 45, 30, 0.4);
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        margin: 0 0 26px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #857d6e;
+      }
+      .line {
+        position: relative;
+        margin: 0;
+      }
+      .ghost {
+        color: transparent;
+      }
+      .typed {
+        position: absolute;
+        inset: 0;
+      }
+      h1.line {
+        font: 500 44px / 1.14 var(--serif);
+        letter-spacing: -0.015em;
+      }
+      p.line {
+        margin-top: 22px;
+        font: 400 17px / 1.68 var(--sans);
+        color: #2b2822;
+      }
+      p.line.sign {
+        margin-top: 30px;
+        font: italic 400 21px / 1.3 var(--serif);
+        color: #1b1813;
+      }
+      .caret {
+        display: none;
+        width: 0.52em;
+        height: 1.05em;
+        margin-left: 2px;
+        vertical-align: -0.16em;
+        background: #d6401f;
+      }
+      .is-active .caret {
+        display: inline-block;
+      }
+      .is-done .caret {
+        display: none;
+      }
+      .stamp {
+        position: absolute;
+        right: 56px;
+        bottom: 44px;
+        padding: 9px 14px 8px;
+        border: 2px solid #d6401f;
+        border-radius: 4px;
+        color: #d6401f;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .track {
+        height: 500vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header class="bar top">
+        <span>Motion desk</span>
+        <span>Transcription · Note 07</span>
+      </header>
+
+      <article class="sheet">
+        <p class="head"><span>Studio note</span><span>Tuesday · 09:40</span></p>
+        <h1 class="line" data-type>Type it as they arrive.</h1>
+        <p class="line" data-type>
+          A typing effect tied to scroll turns reading into a rhythm the reader controls. Each
+          character appears in the order it was written, and scrolling back erases it, so a line
+          can be replayed until it lands.
+        </p>
+        <p class="line" data-type>
+          Keep the passage short and the stakes high: a promise, a definition, a line of
+          dialogue. Reserve it for the one sentence you want read slowly, and let the rest of
+          the page simply be there.
+        </p>
+        <p class="line sign" data-type>— The motion desk</p>
+        <div class="stamp" data-stamp>End of note</div>
+      </article>
+
+      <footer class="bar foot">
+        <div class="readout">
+          <b><span data-count>000</span> / <span data-total>000</span></b>
+          <span class="meter"><i data-fill></i></span>
+          <span>Typed</span>
+        </div>
+        <span>Scroll to type · scroll back to erase</span>
+      </footer>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

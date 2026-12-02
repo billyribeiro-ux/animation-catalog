@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Noise Dissolve</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0f0b10;
+        color: #e6dcc8;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background: radial-gradient(70% 80% at 60% 50%, transparent 45%, rgba(15, 11, 16, 0.8) 100%);
+      }
+      .masthead {
+        position: fixed;
+        z-index: 2;
+        left: 6vw;
+        right: 6vw;
+        top: 5vh;
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7d7266;
+      }
+      .copy {
+        position: fixed;
+        z-index: 2;
+        left: 6vw;
+        top: 17vh;
+        width: min(30rem, 34vw);
+        height: 15rem;
+      }
+      .line {
+        position: absolute;
+        inset: 0 auto auto 0;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .kicker {
+        display: block;
+        margin-bottom: 1.2rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #ff7a2a;
+      }
+      h2 {
+        margin: 0;
+        font: 300 clamp(2.5rem, 6vw, 6rem) / 0.92 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      h2 em {
+        font: italic 400 0.84em / 0.92 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #ff7a2a;
+      }
+      p {
+        margin: 1.1rem 0 0;
+        max-width: 23rem;
+        font: 400 1rem / 1.5 var(--sans);
+        color: #a79c8c;
+      }
+      .meter {
+        position: fixed;
+        z-index: 2;
+        left: 6vw;
+        bottom: 6vh;
+        width: 220px;
+      }
+      .meter .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7d7266;
+      }
+      .meter .label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        color: #e6dcc8;
+      }
+      .meter .track {
+        position: relative;
+        height: 2px;
+        background: rgba(230, 220, 200, 0.18);
+      }
+      .meter .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #ff6a1e;
+      }
+      .field {
+        position: fixed;
+        z-index: 2;
+        right: 6vw;
+        bottom: 6vh;
+        font: 400 12px / 1.7 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.04em;
+        color: #7d7266;
+        text-align: right;
+      }
+      .field b {
+        font-weight: 500;
+        color: #e6dcc8;
+      }
+      .track {
+        position: relative;
+        z-index: 3;
+        height: 600vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header class="masthead"><span>Foundry</span><span>Erosion series — No. 09</span></header>
+
+    <div class="copy">
+      <div class="line">
+        <span class="kicker">01 — Closed</span>
+        <h2>Whole</h2>
+        <p>The shell is one surface. Every point on it already has a value in a noise field, waiting under a threshold the scroll has not reached.</p>
+      </div>
+      <div class="line">
+        <span class="kicker">02 — Erosion</span>
+        <h2>Half<br /><em>gone</em></h2>
+        <p>As the threshold rises, fragments fall away wherever the field dips below it. The ragged band where it bites is drawn as ember and white heat.</p>
+      </div>
+      <div class="line">
+        <span class="kicker">03 — Revealed</span>
+        <h2>Inside<br /><em>out</em></h2>
+        <p>A second sculpture waited inside the shell. Dissolving toward a reveal keeps every stop of the scroll a full composition.</p>
+      </div>
+    </div>
+
+    <div class="meter" aria-hidden="true">
+      <div class="label"><span>Threshold</span><b data-readout>0.00</b></div>
+      <div class="track"><div class="fill" data-fill></div></div>
+    </div>
+    <div class="field" aria-hidden="true">field = <b>noise × 0.45</b><br />+ <b>climb × 0.55</b></div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

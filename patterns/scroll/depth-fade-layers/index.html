@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Depth Fade Layers</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --ink: #2a1c3a;
+        --cream: #f6efe2;
+        --accent: #ffd98a;
+      }
+      html,
+      body {
+        background: #1d1b39;
+      }
+      body {
+        color: var(--cream);
+      }
+
+      /* --- The landscape ------------------------------------------------------------------------ */
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: clip;
+      }
+      /* An out-of-focus copy of the picture stands in for the planes that are not in yet. */
+      .haze {
+        position: absolute;
+        inset: -48px;
+        background: url('/assets/depth-color.jpg') center / cover no-repeat;
+        filter: blur(22px);
+      }
+      /* Each plane is the full picture, masked to one band of depth by the script. */
+      .layer {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        object-fit: cover;
+        -webkit-mask-size: cover;
+        mask-size: cover;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+      }
+      .veil {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(20, 16, 40, 0.88) 0%, rgba(20, 16, 40, 0.44) 34%, rgba(20, 16, 40, 0) 64%);
+        pointer-events: none;
+      }
+
+      .site-head {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 6;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 72px;
+        padding: 0 6vw;
+        font: 500 13px / 1 var(--sans);
+        color: var(--ink);
+      }
+      .site-head .mark {
+        font: 700 15px / 1 var(--wide);
+        font-stretch: 120%;
+        letter-spacing: 0.2em;
+      }
+      .site-head nav {
+        display: flex;
+        gap: 28px;
+        opacity: 0.72;
+      }
+      .site-head .cta {
+        padding-bottom: 2px;
+        border-bottom: 1px solid currentColor;
+      }
+
+      .caption {
+        position: fixed;
+        left: 6vw;
+        bottom: 9vh;
+        z-index: 5;
+      }
+      .caption h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 7vw, 7rem) / 0.9 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.045em;
+        text-transform: uppercase;
+        text-shadow: 0 2px 24px rgba(20, 16, 40, 0.45);
+      }
+      .caption h1 em {
+        font: italic 400 0.86em / 0.9 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: var(--accent);
+      }
+      .caption p {
+        margin: 20px 0 0;
+        max-width: 44ch;
+        font: 400 1.05rem / 1.55 var(--sans);
+        color: rgba(246, 239, 226, 0.86);
+      }
+
+      .legend {
+        position: fixed;
+        right: 6vw;
+        bottom: 9vh;
+        z-index: 5;
+        display: grid;
+        gap: 16px;
+        min-width: 250px;
+      }
+      .legend .row {
+        display: grid;
+        grid-template-columns: 28px 1fr;
+        align-items: center;
+        gap: 0 12px;
+        opacity: 0.38;
+        transition: opacity 0.4s;
+      }
+      .legend .row.is-on {
+        opacity: 1;
+      }
+      .legend i {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-style: normal;
+        color: var(--accent);
+      }
+      .legend b {
+        display: block;
+        font: 500 13px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .legend small {
+        display: block;
+        margin-top: 6px;
+        font: 400 12px / 1.4 var(--sans);
+        color: rgba(246, 239, 226, 0.74);
+      }
+      .legend .bar {
+        grid-column: 2;
+        height: 2px;
+        margin-top: 8px;
+        background: rgba(246, 239, 226, 0.24);
+      }
+      .legend .bar span {
+        display: block;
+        height: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: var(--accent);
+      }
+
+      .track {
+        height: 300vh;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .legend .row {
+          opacity: 1;
+        }
+        .legend .bar span {
+          transform: none;
+        }
+      }
+      @media (max-width: 860px) {
+        .site-head nav,
+        .legend {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true">
+      <div class="haze"></div>
+      <img class="layer" data-layer="background" data-mask="background" src="/assets/depth-color.jpg" alt="" />
+      <img class="layer" data-layer="midground" data-mask="midground" src="/assets/depth-color.jpg" alt="" />
+      <img class="layer" data-layer="foreground" data-mask="foreground" src="/assets/depth-color.jpg" alt="" />
+      <div class="veil"></div>
+    </div>
+
+    <header class="site-head">
+      <span class="mark">HØGFJELL</span>
+      <nav><span>Trails</span><span>Cabins</span><span>Seasons</span></nav>
+      <a class="cta" href="#trail">Plan a trip</a>
+    </header>
+
+    <div class="caption">
+      <h1>Above the<br /><em>tree line</em></h1>
+      <p>Three planes of landscape come into focus from the horizon to the valley floor. Each one lands with a little more travel than the last, which is how the eye knows it is nearer.</p>
+    </div>
+
+    <div class="legend" aria-hidden="true">
+      <div class="row"><i>01</i><b>Background<small>Sky, sun and the far range</small></b><div class="bar"><span></span></div></div>
+      <div class="row"><i>02</i><b>Midground<small>The middle ridges</small></b><div class="bar"><span></span></div></div>
+      <div class="row"><i>03</i><b>Foreground<small>The valley walls</small></b><div class="bar"><span></span></div></div>
+    </div>
+
+    <div class="track" id="trail" data-track></div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

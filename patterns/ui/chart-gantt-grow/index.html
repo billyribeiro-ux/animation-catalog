@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gantt Timeline Grow</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0f1218;
+        color: #edf0f6;
+        margin: 0;
+        min-height: 100vh;
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 28px 36px;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 16px;
+      }
+      .top {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px;
+      }
+      .kicker {
+        margin: 0 0 6px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7c879c;
+      }
+      h1 {
+        margin: 0;
+        font: 600 clamp(1.75rem, 2.8vw, 2.35rem) / 1.08 var(--wide);
+        letter-spacing: -0.03em;
+        color: #f4f6fa;
+      }
+      .top-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .pill {
+        padding: 7px 12px;
+        border-radius: 999px;
+        background: #171c26;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        font: 500 12px / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        color: #b7c0d1;
+      }
+      .pill strong {
+        color: #f4f6fa;
+      }
+      .btn {
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: #1a202d;
+        color: #edf0f6;
+        font: 500 12px / 1 var(--sans);
+        cursor: pointer;
+      }
+      .btn:hover {
+        background: #232b3c;
+      }
+      .board {
+        background: #151923;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        padding: 18px 22px 16px;
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.36);
+      }
+      .legend-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 14px;
+        margin-bottom: 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .phases {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font: 500 12px / 1 var(--sans);
+        color: #9ba5b8;
+      }
+      .phase {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 3px;
+      }
+      .sprint-tag {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7c879c;
+      }
+      .gantt-svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .row-band {
+        fill: rgba(255, 255, 255, 0.018);
+      }
+      .week-line {
+        stroke: rgba(255, 255, 255, 0.055);
+        stroke-width: 1;
+      }
+      .divider {
+        stroke: rgba(255, 255, 255, 0.09);
+        stroke-width: 1;
+      }
+      .week-lbl {
+        fill: #7f8a9f;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .task-title {
+        fill: #e8ecf4;
+        font: 500 13px / 1 var(--sans);
+      }
+      .task-meta {
+        fill: #778296;
+        font: 500 11px / 1 var(--sans);
+      }
+      .bar-lbl {
+        fill: #0d1117;
+        font: 700 11px / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+      }
+      .dep-line {
+        fill: none;
+        stroke: rgba(173, 186, 210, 0.42);
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .playhead-line {
+        stroke: #f5b841;
+        stroke-width: 1.5;
+      }
+      .playhead-lbl {
+        fill: #131008;
+        font: 700 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="top">
+        <div>
+          <p class="kicker">Northstar Platform · Release 4.2 Roadmap</p>
+          <h1>12-Week Delivery Schedule</h1>
+        </div>
+        <div class="top-actions">
+          <span class="pill">Active Sprint <strong data-week>W02</strong></span>
+          <span class="pill">Scheduled <strong data-count>2 / 8</strong></span>
+          <button class="btn" type="button" data-replay>Replay Timeline</button>
+        </div>
+      </header>
+
+      <section class="board">
+        <div class="legend-bar">
+          <div class="phases">
+            <span class="phase"><span class="dot" style="background:#7c8aff"></span>Architecture</span>
+            <span class="phase"><span class="dot" style="background:#f27c54"></span>Design Systems</span>
+            <span class="phase"><span class="dot" style="background:#2dd4bf"></span>Core Runtime</span>
+            <span class="phase"><span class="dot" style="background:#f5b841"></span>QA & Launch</span>
+          </div>
+          <span class="sprint-tag">Q3 Cycle · Critical Path 12 Weeks</span>
+        </div>
+
+        <svg class="gantt-svg" viewBox="0 0 1100 446" role="img" aria-label="Animated Gantt chart with bars growing along a 12-week timeline" data-svg>
+          <g data-grid></g>
+          <g data-deps></g>
+          <g data-bars></g>
+          <g data-milestone></g>
+          <g data-playhead>
+            <line class="playhead-line" x1="270" y1="32" x2="270" y2="432" data-head-line></line>
+            <rect x="248" y="8" width="44" height="20" rx="5" fill="#f5b841" data-head-pill></rect>
+            <text class="playhead-lbl" x="270" y="21.5" text-anchor="middle" data-head-text>W01</text>
+          </g>
+        </svg>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

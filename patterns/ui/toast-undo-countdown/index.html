@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Toast Undo Countdown</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0c1018;
+        color: #edf2f8;
+      }
+      .app {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 5vh 5vw;
+        gap: 2.2rem;
+      }
+      .top-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+      }
+      .kicker {
+        margin: 0 0 0.85rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #f97352;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.1rem, 3.8vw, 3.4rem) / 0.98 var(--wide);
+        letter-spacing: -0.035em;
+      }
+      .archive-btn {
+        padding: 0.72rem 1.15rem;
+        border: 1px solid rgba(237, 242, 248, 0.16);
+        border-radius: 10px;
+        background: #161d2b;
+        color: #edf2f8;
+        font: 500 13px / 1 var(--sans);
+        cursor: pointer;
+      }
+      .asset-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.25rem;
+      }
+      .asset-card {
+        border-radius: 16px;
+        overflow: hidden;
+        background: #141a26;
+        border: 1px solid rgba(237, 242, 248, 0.09);
+      }
+      .asset-card.is-archived {
+        opacity: 0.42;
+        border-style: dashed;
+        border-color: rgba(249, 115, 82, 0.45);
+      }
+      .asset-thumb {
+        height: 148px;
+        width: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .asset-meta {
+        padding: 0.95rem 1.1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .asset-meta strong {
+        display: block;
+        font: 500 14px / 1.25 var(--sans);
+      }
+      .asset-meta small {
+        display: block;
+        margin-top: 0.22rem;
+        font: 400 12px / 1 var(--sans);
+        color: #8290a6;
+      }
+      .pill {
+        padding: 0.34rem 0.62rem;
+        border-radius: 999px;
+        background: rgba(237, 242, 248, 0.08);
+        font: 600 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9db0ca;
+        text-transform: uppercase;
+      }
+      .pill.warn {
+        background: rgba(249, 115, 82, 0.16);
+        color: #ff9c82;
+      }
+      .undo-toast {
+        position: relative;
+        overflow: hidden;
+        border-radius: 18px;
+        background: #161e2e;
+        border: 1px solid rgba(249, 115, 82, 0.34);
+        box-shadow: 0 26px 64px rgba(0, 0, 0, 0.5);
+        padding: 1.35rem 1.6rem 1.65rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+      }
+      .countdown-wash {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(249, 115, 82, 0.22), rgba(249, 115, 82, 0.08));
+        transform-origin: 0 50%;
+        pointer-events: none;
+      }
+      .countdown-track {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 6px;
+        background: rgba(237, 242, 248, 0.1);
+      }
+      .countdown-bar {
+        height: 100%;
+        width: 100%;
+        transform-origin: 0 50%;
+        background: linear-gradient(90deg, #ff5e3a, #ff9966);
+      }
+      .toast-left {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 1.15rem;
+      }
+      .ring-wrap {
+        position: relative;
+        width: 48px;
+        height: 48px;
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .ring-wrap svg {
+        position: absolute;
+        inset: 0;
+        width: 48px;
+        height: 48px;
+        transform: rotate(-90deg);
+      }
+      .ring-sec {
+        font: 600 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ffab92;
+      }
+      .toast-copy strong {
+        display: block;
+        font: 600 16px / 1.25 var(--sans);
+        color: #ffffff;
+      }
+      .toast-copy span {
+        display: block;
+        margin-top: 0.28rem;
+        font: 400 13.5px / 1.35 var(--sans);
+        color: #a6b4c9;
+      }
+      .toast-right {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+      }
+      .timer-readout {
+        font: 600 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ff9c82;
+        min-width: 5.8rem;
+        text-align: right;
+      }
+      .undo-btn {
+        padding: 0.78rem 1.35rem;
+        border: 0;
+        border-radius: 11px;
+        background: #edf2f8;
+        color: #0c1018;
+        font: 700 13.5px / 1 var(--sans);
+        letter-spacing: 0.02em;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <header class="top-bar">
+        <div>
+          <p class="kicker">Nordic Archive · Asset Manager</p>
+          <h1>Reversible deletion with a live grace window</h1>
+        </div>
+        <button type="button" class="archive-btn" data-replay>Restart Countdown</button>
+      </header>
+
+      <section class="asset-grid" aria-label="Media Library">
+        <article class="asset-card">
+          <img class="asset-thumb" src="/assets/abstract-01.jpg" alt="Mesh gradient study plate" />
+          <div class="asset-meta">
+            <div>
+              <strong>plate-01-gradient.exr</strong>
+              <small>48.2 MB · Linear sRGB</small>
+            </div>
+            <span class="pill">Active</span>
+          </div>
+        </article>
+        <article class="asset-card is-archived" data-archived-card>
+          <img class="asset-thumb" src="/assets/abstract-05.jpg" alt="Dunes texture study plate" />
+          <div class="asset-meta">
+            <div>
+              <strong>plate-05-dunes.exr</strong>
+              <small>62.8 MB · Queued for trash</small>
+            </div>
+            <span class="pill warn" data-card-pill>Deleting</span>
+          </div>
+        </article>
+        <article class="asset-card">
+          <img class="asset-thumb" src="/assets/abstract-08.jpg" alt="Mosaic pattern study plate" />
+          <div class="asset-meta">
+            <div>
+              <strong>plate-08-mosaic.exr</strong>
+              <small>39.4 MB · Linear sRGB</small>
+            </div>
+            <span class="pill">Active</span>
+          </div>
+        </article>
+      </section>
+
+      <section class="undo-toast" role="status" aria-live="polite" data-toast>
+        <div class="countdown-wash" data-wash aria-hidden="true"></div>
+        <div class="toast-left">
+          <div class="ring-wrap" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none">
+              <circle cx="24" cy="24" r="20" stroke="rgba(237, 242, 248, 0.14)" stroke-width="3" />
+              <circle data-ring cx="24" cy="24" r="20" stroke="#f97352" stroke-width="3" stroke-linecap="round" />
+            </svg>
+            <span class="ring-sec" data-ring-sec>3.6</span>
+          </div>
+          <div class="toast-copy">
+            <strong data-toast-title>Moved plate-05-dunes.exr to trash</strong>
+            <span data-toast-sub>Permanent deletion runs when the countdown bar empties</span>
+          </div>
+        </div>
+
+        <div class="toast-right">
+          <span class="timer-readout" data-readout>3.6s left</span>
+          <button type="button" class="undo-btn" data-undo>Undo</button>
+        </div>
+
+        <div class="countdown-track" aria-hidden="true">
+          <div class="countdown-bar" data-bar></div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

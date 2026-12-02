@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rotary Dial Knob</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0e1013;
+        color: #f0ede6;
+      }
+      .console {
+        height: 100vh;
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: 0 5vw;
+        display: grid;
+        grid-template-columns: 0.95fr 1.05fr;
+        gap: 5vw;
+        align-items: center;
+      }
+      .info .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        margin: 0 0 1.4rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #ff6b2b;
+      }
+      .info .tag::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #ff6b2b;
+        box-shadow: 0 0 10px rgba(255, 107, 43, 0.7);
+      }
+      .info h1 {
+        margin: 0 0 1.3rem;
+        font: 400 clamp(2.6rem, 4.8vw, 4.5rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      .info p {
+        margin: 0 0 2.2rem;
+        max-width: 36ch;
+        font: 400 1.02rem / 1.65 var(--sans);
+        color: #969ba6;
+      }
+      .meters {
+        padding: 1.35rem 1.5rem;
+        border-radius: 16px;
+        background: #15181d;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .meters-head {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #828894;
+      }
+      .meters-head b {
+        color: #f0ede6;
+      }
+      .bars {
+        display: grid;
+        grid-template-columns: repeat(16, 1fr);
+        gap: 6px;
+        height: 62px;
+        align-items: end;
+      }
+      .bars i {
+        display: block;
+        height: 18%;
+        border-radius: 3px;
+        background: #242932;
+        transition: background 0.12s ease;
+      }
+      .bars i.lit {
+        background: #ff6b2b;
+        box-shadow: 0 0 12px rgba(255, 107, 43, 0.35);
+      }
+      .bars i.hot {
+        background: #ff3b30;
+        box-shadow: 0 0 14px rgba(255, 59, 48, 0.5);
+      }
+      .dial-deck {
+        position: relative;
+        padding: 2.6rem 2.4rem 2.2rem;
+        border-radius: 28px;
+        background: linear-gradient(155deg, #1b1e24, #121418);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 36px 80px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        user-select: none;
+        touch-action: none;
+      }
+      .deck-top {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.4rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7c828e;
+      }
+      .deck-top b {
+        color: #ff6b2b;
+      }
+      .dial-stage {
+        position: relative;
+        width: 310px;
+        height: 310px;
+        display: grid;
+        place-items: center;
+      }
+      .led-ring {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .knob-well {
+        position: relative;
+        width: 204px;
+        height: 204px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 28%, #262a33, #0e1014 74%);
+        box-shadow:
+          inset 0 6px 14px rgba(0, 0, 0, 0.7),
+          0 16px 34px rgba(0, 0, 0, 0.65),
+          0 0 0 1px rgba(255, 255, 255, 0.06);
+        display: grid;
+        place-items: center;
+      }
+      .knob-rotor {
+        position: relative;
+        width: 176px;
+        height: 176px;
+        border-radius: 50%;
+        background:
+          radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.14), transparent 48%),
+          conic-gradient(from 0deg, #272b33, #171a20, #2b3039, #15181e, #272b33);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+        cursor: grab;
+        will-change: transform;
+      }
+      .knob-rotor:active {
+        cursor: grabbing;
+      }
+      .knob-cap {
+        position: absolute;
+        inset: 18px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #242830, #13151a 78%);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .knob-notch {
+        position: absolute;
+        left: 50%;
+        top: 16px;
+        width: 6px;
+        height: 28px;
+        margin-left: -3px;
+        border-radius: 99px;
+        background: #ff6b2b;
+        box-shadow: 0 0 14px rgba(255, 107, 43, 0.85);
+      }
+      .readout-row {
+        width: 100%;
+        margin-top: 1.5rem;
+        padding-top: 1.3rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        text-align: center;
+      }
+      .readout-row span {
+        display: block;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #777d89;
+      }
+      .readout-row strong {
+        display: block;
+        margin-top: 0.45rem;
+        font: 600 1.25rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f0ede6;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="console">
+      <section class="info">
+        <p class="tag">Model MK-IV · Analog Monitor</p>
+        <h1>Precision rotary gain</h1>
+        <p>
+          Rotate the machined encoder around its 270-degree detent range with inertial release, or
+          nudge values with the scroll wheel. Double-click the cap to zero the monitor bus.
+        </p>
+
+        <div class="meters">
+          <div class="meters-head">
+            <span>Output Harmonic Bus</span>
+            <b data-bus-state>NOMINAL</b>
+          </div>
+          <div class="bars" data-bars></div>
+        </div>
+      </section>
+
+      <section class="dial-deck" data-deck>
+        <div class="deck-top">
+          <span>CH 01 · MASTER</span>
+          <b data-angle-readout>-92 DEG</b>
+        </div>
+
+        <div class="dial-stage">
+          <svg class="led-ring" viewBox="0 0 310 310" data-led-ring aria-hidden="true"></svg>
+          <div class="knob-well">
+            <div class="knob-rotor" data-rotor role="slider" aria-label="Master gain dial">
+              <div class="knob-cap"></div>
+              <div class="knob-notch"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="readout-row">
+          <div>
+            <span>Gain</span>
+            <strong data-db>-28.4 dB</strong>
+          </div>
+          <div>
+            <span>Cutoff</span>
+            <strong data-hz>0.82 kHz</strong>
+          </div>
+          <div>
+            <span>Drive</span>
+            <strong data-pct>016%</strong>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

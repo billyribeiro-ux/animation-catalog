@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Camera Shake</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0e22;
+        color: #f4f1ea;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .shade {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background: linear-gradient(to top, rgba(4, 5, 14, 0.82), transparent 38%, transparent 80%, rgba(4, 5, 14, 0.5));
+      }
+      .copy {
+        position: fixed;
+        z-index: 2;
+        left: 5vw;
+        bottom: 7vh;
+        max-width: 33rem;
+        pointer-events: none;
+      }
+      .kicker {
+        margin: 0 0 1.1rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #ff9d4a;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 5.6vw, 6rem) / 0.92 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.82em / 0.92 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+      }
+      .lede {
+        margin: 1.1rem 0 0;
+        max-width: 40ch;
+        font: 400 1rem / 1.5 var(--sans);
+        color: #c3c6d2;
+      }
+      .finder {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        font: 500 12px / 1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .corner {
+        position: absolute;
+        width: 26px;
+        height: 26px;
+        border: 1.5px solid rgba(244, 241, 234, 0.85);
+      }
+      .tl {
+        top: 22px;
+        left: 22px;
+        border-right: 0;
+        border-bottom: 0;
+      }
+      .tr {
+        top: 22px;
+        right: 22px;
+        border-left: 0;
+        border-bottom: 0;
+      }
+      .bl {
+        bottom: 22px;
+        left: 22px;
+        border-right: 0;
+        border-top: 0;
+      }
+      .br {
+        bottom: 22px;
+        right: 22px;
+        border-left: 0;
+        border-top: 0;
+      }
+      .rec {
+        position: absolute;
+        top: 58px;
+        left: 62px;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+      .rec i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #ff3b2f;
+        animation: blink 1s steps(1) infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0.15;
+        }
+      }
+      .format {
+        position: absolute;
+        top: 58px;
+        right: 62px;
+        color: rgba(244, 241, 234, 0.75);
+      }
+      .meter {
+        position: absolute;
+        right: 56px;
+        bottom: 56px;
+        width: 250px;
+        padding: 0 12px 12px;
+        background: rgba(4, 5, 14, 0.5);
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        padding: 9px 0;
+        border-top: 1px solid rgba(244, 241, 234, 0.28);
+      }
+      .row span {
+        color: rgba(244, 241, 234, 0.6);
+      }
+      .row b {
+        font-weight: 500;
+        color: #ff9d4a;
+      }
+      .level {
+        position: relative;
+        height: 44px;
+        border-top: 1px solid rgba(244, 241, 234, 0.28);
+        overflow: hidden;
+      }
+      .level i {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 190px;
+        height: 1px;
+        margin-left: -95px;
+        background: #ff9d4a;
+      }
+      .level i::before,
+      .level i::after {
+        content: '';
+        position: absolute;
+        top: -5px;
+        width: 1px;
+        height: 11px;
+        background: #ff9d4a;
+      }
+      .level i::before {
+        left: 0;
+      }
+      .level i::after {
+        right: 0;
+      }
+      .trace {
+        display: block;
+        width: 100%;
+        height: 48px;
+        border-top: 1px solid rgba(244, 241, 234, 0.28);
+      }
+      .track {
+        position: relative;
+        z-index: 4;
+        height: 600vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" data-stage aria-hidden="true"></div>
+    <div class="shade" aria-hidden="true"></div>
+
+    <section class="copy">
+      <p class="kicker">Kaze Films · Field notes 04</p>
+      <h1>Shot <em>by hand</em></h1>
+      <p class="lede">No gimbal, no tripod. Scroll to walk the approach: the camera drifts and breathes as it moves, and settles as it comes to rest.</p>
+    </section>
+
+    <div class="finder" aria-hidden="true">
+      <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+      <div class="rec"><i></i>Rec <b data-timecode>00:00:00:00</b></div>
+      <div class="format">4K · 24 fps · ISO 800</div>
+      <div class="meter">
+        <div class="row"><span>Stabiliser</span><b>Off · handheld</b></div>
+        <div class="row"><span>Roll</span><b data-roll>+0.0°</b></div>
+        <div class="level"><i data-level></i></div>
+        <canvas class="trace" data-trace width="226" height="48"></canvas>
+      </div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

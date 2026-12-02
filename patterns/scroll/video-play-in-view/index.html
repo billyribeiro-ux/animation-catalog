@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Northlight — Reels</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0c0c0d;
+      }
+      body {
+        color: #f1ede6;
+      }
+      a {
+        text-decoration: none;
+      }
+      .wrap {
+        width: min(1180px, 90vw);
+        margin: 0 auto;
+      }
+
+      .topbar {
+        position: absolute;
+        z-index: 4;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding: 28px 5vw 0;
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .topbar nav {
+        display: flex;
+        gap: 2.4rem;
+      }
+      .topbar nav a {
+        color: #8f8c87;
+        transition: color 0.3s;
+      }
+      .topbar nav a:hover {
+        color: #f1ede6;
+      }
+
+      .hero {
+        min-height: 80vh;
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        gap: 4vw;
+        align-items: center;
+        padding-top: 84px;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #ffb454;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 4.8vw, 4.6rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      h1 em,
+      .closing h2 em {
+        font: italic 400 0.95em / 0.96 var(--serif);
+        letter-spacing: -0.02em;
+        color: #ffb454;
+      }
+      .lede {
+        margin: 1.5rem 0 0;
+        max-width: 34ch;
+        font: 400 1.02rem / 1.6 var(--sans);
+        color: #a9a6a0;
+      }
+
+      /* A reel: the video, its state pill and a caption. */
+      .film {
+        margin: 0;
+      }
+      .frame {
+        position: relative;
+        overflow: hidden;
+        aspect-ratio: 16 / 10;
+        border-radius: 12px;
+        background: #1d1f23;
+        box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8);
+      }
+      .frame video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      /* The same loop, graded three ways so each reel reads as its own film. */
+      .grade-mono video {
+        filter: grayscale(1) contrast(1.12);
+      }
+      .grade-copper video {
+        filter: sepia(1) saturate(2.6) hue-rotate(-14deg);
+      }
+      .state {
+        position: absolute;
+        z-index: 2;
+        top: 14px;
+        left: 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 28px;
+        padding: 0 11px 0 9px;
+        border-radius: 999px;
+        background: rgba(12, 12, 13, 0.78);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #f1ede6;
+      }
+      .bars {
+        display: inline-flex;
+        align-items: flex-end;
+        gap: 2px;
+        height: 10px;
+      }
+      .bars i {
+        width: 2px;
+        height: 100%;
+        background: #ffb454;
+        transform: scaleY(0.3);
+        transform-origin: 50% 100%;
+      }
+      .film.is-playing .bars i {
+        animation: bar 0.7s ease-in-out infinite alternate;
+      }
+      .bars i:nth-child(2) {
+        animation-delay: -0.45s;
+      }
+      .bars i:nth-child(3) {
+        animation-delay: -0.2s;
+      }
+      @keyframes bar {
+        from {
+          transform: scaleY(0.25);
+        }
+        to {
+          transform: scaleY(1);
+        }
+      }
+      .film.is-paused .bars i {
+        background: #8f8c87;
+      }
+      /* While paused the reel dims and offers a play mark, so the state reads at a glance. */
+      .veil {
+        position: absolute;
+        z-index: 1;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: rgba(12, 12, 13, 0.46);
+        opacity: 0;
+        transition: opacity 0.45s;
+      }
+      .veil svg {
+        width: 60px;
+        height: 60px;
+        padding: 14px;
+        border-radius: 50%;
+        fill: #f1ede6;
+        background: rgba(12, 12, 13, 0.6);
+        transform: scale(0.7);
+        transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .film.is-paused .veil {
+        opacity: 1;
+      }
+      .film.is-paused .veil svg {
+        transform: none;
+      }
+      .caption {
+        display: grid;
+        grid-template-columns: 2.4rem 1fr auto;
+        align-items: baseline;
+        gap: 1rem;
+        margin-top: 16px;
+      }
+      .caption .index {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8f8c87;
+      }
+      .caption h2 {
+        margin: 0;
+        font: 400 1.35rem / 1.1 var(--serif);
+      }
+      .caption .meta {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8f8c87;
+      }
+
+      /* One reel per screen, alternating its place on the line. */
+      .reel {
+        min-height: 100vh;
+        display: grid;
+        align-content: center;
+      }
+      .reel .film {
+        width: min(820px, 76vw);
+      }
+      .reel.left .film {
+        justify-self: start;
+      }
+      .reel.right .film {
+        justify-self: end;
+      }
+      .reel.center .film {
+        width: min(920px, 84vw);
+        justify-self: center;
+      }
+
+      .closing {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+        gap: 5vw;
+        align-items: center;
+        padding: 10vh 0;
+      }
+      .closing h2 {
+        margin: 0;
+        font: 300 clamp(3.2rem, 8.4vw, 8.6rem) / 0.9 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.045em;
+        text-transform: uppercase;
+      }
+      .closing h2 em {
+        text-transform: none;
+      }
+      .closing .foot {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 1rem 2rem;
+        margin-top: 3rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(241, 237, 230, 0.14);
+        font: 500 12px / 1.5 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8f8c87;
+      }
+      .closing .foot a {
+        color: #f1ede6;
+      }
+      .closing .plate {
+        margin: 0;
+        aspect-ratio: 4 / 5;
+        max-height: 72vh;
+        overflow: hidden;
+        border-radius: 12px;
+      }
+      .closing .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      @media (max-width: 860px) {
+        .hero,
+        .closing {
+          grid-template-columns: 1fr;
+        }
+        .closing .plate {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <span class="brand">Northlight</span>
+      <nav><a href="#work">Work</a><a href="#contact">Contact</a></nav>
+    </header>
+
+    <main>
+      <section class="hero wrap">
+        <div class="intro">
+          <p class="kicker">Selected reels · 2024—2026</p>
+          <h1>Form, light and <em>patience</em>.</h1>
+          <p class="lede">
+            Four short loops of one idea: a shape learning to turn. Each reel plays only while it is
+            on screen and holds its frame the moment it leaves, so the page stays quiet however far
+            you wander.
+          </p>
+        </div>
+
+        <figure class="film is-paused" data-film>
+          <div class="frame">
+            <video muted loop playsinline preload="auto" tabindex="-1" aria-label="Chrome Study, a chrome knot turning">
+              <source src="/assets/sequence.webm" type="video/webm" />
+              <source src="/assets/sequence.mp4" type="video/mp4" />
+            </video>
+            <div class="veil" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" /></svg></div>
+            <span class="state"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span data-label>Paused</span></span>
+          </div>
+          <figcaption class="caption">
+            <span class="index">01</span>
+            <h2>Chrome Study</h2>
+            <span class="meta">Direction · 3D · 2026</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="reel left wrap" id="work">
+        <figure class="film grade-mono is-paused" data-film data-rate="0.7">
+          <div class="frame">
+            <video muted loop playsinline preload="auto" tabindex="-1" aria-label="Soft Machine, a chrome knot turning in monochrome">
+              <source src="/assets/sequence.webm" type="video/webm" />
+              <source src="/assets/sequence.mp4" type="video/mp4" />
+            </video>
+            <div class="veil" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" /></svg></div>
+            <span class="state"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span data-label>Paused</span></span>
+          </div>
+          <figcaption class="caption">
+            <span class="index">02</span>
+            <h2>Soft Machine</h2>
+            <span class="meta">CG · Simulation · 2025</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="reel center wrap">
+        <figure class="film is-paused" data-film>
+          <div class="frame">
+            <video muted loop playsinline preload="auto" tabindex="-1" aria-label="Orbit of Glass, a chrome knot turning">
+              <source src="/assets/sequence.webm" type="video/webm" />
+              <source src="/assets/sequence.mp4" type="video/mp4" />
+            </video>
+            <div class="veil" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" /></svg></div>
+            <span class="state"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span data-label>Paused</span></span>
+          </div>
+          <figcaption class="caption">
+            <span class="index">03</span>
+            <h2>Orbit of Glass</h2>
+            <span class="meta">Direction · Edit · 2025</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="reel right wrap">
+        <figure class="film grade-copper is-paused" data-film data-rate="0.5">
+          <div class="frame">
+            <video muted loop playsinline preload="auto" tabindex="-1" aria-label="Turn, Again, a copper-toned chrome knot turning">
+              <source src="/assets/sequence.webm" type="video/webm" />
+              <source src="/assets/sequence.mp4" type="video/mp4" />
+            </video>
+            <div class="veil" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" /></svg></div>
+            <span class="state"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span data-label>Paused</span></span>
+          </div>
+          <figcaption class="caption">
+            <span class="index">04</span>
+            <h2>Turn, Again</h2>
+            <span class="meta">3D · Grade · 2024</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="closing wrap" id="contact">
+        <div>
+          <p class="kicker">Commissions open · Autumn 2026</p>
+          <h2>Bring us a<br />form worth<br /><em>turning</em>.</h2>
+          <div class="foot">
+            <a href="mailto:hello@northlight.example">hello@northlight.example</a>
+            <span>Grünerløkka, Oslo · +47 22 00 00 00</span>
+          </div>
+        </div>
+        <figure class="plate">
+          <img src="/assets/abstract-01.jpg" alt="Soft blue and red light over a dark field" />
+        </figure>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

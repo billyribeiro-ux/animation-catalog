@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Off-canvas Push</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #15140f;
+        --fg: #efe9dc;
+        --muted: #98917f;
+        --panel: #e8431b;
+        --ink: #1b0d07;
+      }
+      body {
+        background: var(--panel);
+        color: var(--fg);
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+      a {
+        text-decoration: none;
+      }
+      :focus-visible {
+        outline: 2px solid var(--fg);
+        outline-offset: 3px;
+      }
+      .offcanvas :focus-visible {
+        outline-color: var(--ink);
+      }
+
+      /* ---------- Toggle: fixed, so it stays put while the page moves underneath ---------- */
+      .toggle {
+        position: fixed;
+        top: 28px;
+        right: 32px;
+        z-index: 30;
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        height: 48px;
+        padding: 0 20px 0 22px;
+        border: 1px solid rgb(239 233 220 / 0.38);
+        border-radius: 999px;
+        color: var(--fg);
+        font: 500 0.95rem / 1 var(--sans);
+        transition: border-color 0.3s, background-color 0.3s, color 0.3s;
+      }
+      .toggle:hover {
+        border-color: var(--fg);
+      }
+      [data-open] .toggle {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--fg);
+      }
+      .toggle__label {
+        display: block;
+        height: 1em;
+        overflow: hidden;
+      }
+      .toggle__stack {
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .toggle__stack span {
+        display: block;
+        height: 1em;
+        line-height: 1;
+      }
+      [data-open] .toggle__stack {
+        transform: translateY(-50%);
+      }
+      .toggle__icon {
+        position: relative;
+        width: 16px;
+        height: 10px;
+      }
+      .toggle__icon i {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        height: 1.5px;
+        border-radius: 2px;
+        background: currentColor;
+        transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .toggle__icon i:first-child {
+        top: 0;
+      }
+      .toggle__icon i:last-child {
+        bottom: 0;
+      }
+      [data-open] .toggle__icon i:first-child {
+        transform: translateY(4.25px) rotate(45deg);
+      }
+      [data-open] .toggle__icon i:last-child {
+        transform: translateY(-4.25px) rotate(-45deg);
+      }
+
+      /* ---------- Off-canvas menu: sits beneath the page's left edge ---------- */
+      .offcanvas {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        width: min(440px, 86vw);
+        padding: 36px 36px 26px;
+        visibility: hidden;
+        background: var(--panel);
+        color: var(--ink);
+      }
+      .offcanvas__eyebrow {
+        margin: 0 0 auto;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .offcanvas__list {
+        margin: 0 0 auto;
+        padding: 0;
+        list-style: none;
+      }
+      .offcanvas__link {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        padding: 0.3rem 0;
+        font: 600 clamp(2.4rem, 4.2vw, 3.3rem) / 1 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.04em;
+        transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .offcanvas__link:hover {
+        transform: translateX(0.2em);
+      }
+      .offcanvas__link small {
+        font: 600 0.75rem / 1 var(--sans);
+        letter-spacing: 0.08em;
+        opacity: 0.62;
+      }
+      .offcanvas__meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding-top: 18px;
+        border-top: 1px solid rgb(27 13 7 / 0.28);
+        font: 500 0.84rem / 1.5 var(--sans);
+      }
+      .offcanvas__meta a {
+        border-bottom: 1px solid rgb(27 13 7 / 0.5);
+      }
+
+      /* ---------- The page that gets pushed aside ---------- */
+      .page {
+        position: relative;
+        z-index: 10;
+        min-height: 100vh;
+        background: var(--bg);
+        box-shadow: 0 0 0 0 rgb(0 0 0 / 0);
+        will-change: transform;
+      }
+      .page__dim {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        opacity: 0;
+        background: rgb(8 6 4 / 0.56);
+        pointer-events: none;
+      }
+      [data-open] .page__dim {
+        pointer-events: auto;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 104px;
+        padding: 0 150px 0 40px;
+      }
+      .wordmark {
+        font: 700 1.3rem / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+      }
+      .wordmark sup {
+        position: relative;
+        top: 0.25em;
+        margin-left: 0.2em;
+        font: 600 0.5em / 1 var(--sans);
+      }
+      .top p {
+        margin: 0;
+        color: var(--muted);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+        align-items: end;
+        gap: 56px;
+        padding: 16px 40px 44px;
+      }
+      .hero__kicker {
+        margin: 0 0 18px;
+        color: var(--muted);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .hero__title {
+        margin: 0 0 26px;
+        font: 300 clamp(3rem, 5vw, 5.4rem) / 0.96 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.05em;
+      }
+      .hero__title em {
+        color: #ffb38a;
+        font: italic 400 0.96em / 0.96 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .hero__lede {
+        max-width: 38ch;
+        margin: 0 0 30px;
+        color: #cfc8b8;
+        font: 400 1.05rem / 1.6 var(--sans);
+      }
+      .hero__link {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        height: 48px;
+        padding: 0 22px;
+        border: 1px solid rgb(239 233 220 / 0.4);
+        border-radius: 999px;
+        font: 500 0.95rem / 1 var(--sans);
+        transition: background-color 0.3s, border-color 0.3s, color 0.3s;
+      }
+      .hero__link:hover {
+        background: var(--fg);
+        border-color: var(--fg);
+        color: var(--bg);
+      }
+      .hero__art {
+        position: relative;
+        margin: 0;
+        overflow: hidden;
+        aspect-ratio: 4 / 3.2;
+        border-radius: 4px;
+        background: #000;
+      }
+      .hero__art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .hero__art figcaption {
+        position: absolute;
+        left: 16px;
+        bottom: 14px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: rgb(21 20 15 / 0.72);
+        font: 500 0.78rem / 1 var(--sans);
+        letter-spacing: 0.04em;
+      }
+      .strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        padding: 0 40px 56px;
+      }
+      .strip figure {
+        position: relative;
+        margin: 0;
+        overflow: hidden;
+        aspect-ratio: 16 / 8.4;
+        border-radius: 4px;
+        background: #000;
+      }
+      .strip img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .strip figcaption {
+        position: absolute;
+        left: 14px;
+        bottom: 12px;
+        color: #fff;
+        font: 500 0.78rem / 1 var(--sans);
+        letter-spacing: 0.04em;
+        text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
+      }
+
+      @media (max-width: 860px) {
+        .hero {
+          grid-template-columns: 1fr;
+        }
+        .top p {
+          display: none;
+        }
+        .strip {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .toggle,
+        .toggle__stack,
+        .toggle__icon i,
+        .offcanvas__link {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <button class="toggle" type="button" aria-expanded="false" aria-controls="site-menu" data-toggle>
+      <span class="toggle__label">
+        <span class="toggle__stack"><span>Menu</span><span>Close</span></span>
+      </span>
+      <span class="toggle__icon" aria-hidden="true"><i></i><i></i></span>
+    </button>
+
+    <nav class="offcanvas" id="site-menu" aria-label="Main" data-menu>
+      <p class="offcanvas__eyebrow">Fjord Review · Index</p>
+      <ol class="offcanvas__list">
+        <li><a class="offcanvas__link" href="#issues" data-menu-link><small>01</small>Issues</a></li>
+        <li><a class="offcanvas__link" href="#places" data-menu-link><small>02</small>Places</a></li>
+        <li><a class="offcanvas__link" href="#essays" data-menu-link><small>03</small>Photo essays</a></li>
+        <li><a class="offcanvas__link" href="#about" data-menu-link><small>04</small>About</a></li>
+        <li><a class="offcanvas__link" href="#subscribe" data-menu-link><small>05</small>Subscribe</a></li>
+      </ol>
+      <div class="offcanvas__meta" data-menu-meta>
+        <a href="mailto:post@fjordreview.com">post@fjordreview.com</a>
+        <span>Issue 24 · Autumn</span>
+      </div>
+    </nav>
+
+    <div class="page" data-page>
+      <header class="top">
+        <a class="wordmark" href="/">Fjord Review<sup>®</sup></a>
+        <p>Issue 24 · The North</p>
+      </header>
+
+      <main class="hero">
+        <div>
+          <p class="hero__kicker">A journal of places, photographed slowly</p>
+          <h1 class="hero__title">Slow roads through <em>fast</em> water.</h1>
+          <p class="hero__lede">
+            Four photographers, six weeks and one coastline above the Arctic Circle. The new
+            issue follows the E10 from Trondheim to Honningsvåg, one ferry at a time.
+          </p>
+          <a class="hero__link" href="#issue-24">Read the issue <span aria-hidden="true">↗</span></a>
+        </div>
+        <figure class="hero__art">
+          <img src="/assets/abstract-02.jpg" alt="Concentric arcs in rust and cream" />
+          <figcaption>Lofoten, day 3 · 68.2° N</figcaption>
+        </figure>
+      </main>
+
+      <section class="strip" aria-label="From the issue">
+        <figure>
+          <img src="/assets/abstract-04.jpg" alt="Orange dot grid on black" />
+          <figcaption>Bodø · 67.28° N</figcaption>
+        </figure>
+        <figure>
+          <img src="/assets/abstract-01.jpg" alt="Soft blue and rose mesh gradient" />
+          <figcaption>Å · 67.88° N</figcaption>
+        </figure>
+        <figure>
+          <img src="/assets/abstract-07.jpg" alt="Overlapping colour circles" />
+          <figcaption>Tromsø · 69.65° N</figcaption>
+        </figure>
+      </section>
+
+      <div class="page__dim" data-dim></div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

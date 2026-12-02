@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Waypoint Travel</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f7f4ee;
+        --ink: #15161a;
+        --muted: #6b6b73;
+        --body: #474850;
+        --accent: #1f3fd8;
+        --card-w: clamp(260px, 28vw, 360px);
+      }
+      html,
+      body {
+        background: var(--bg);
+      }
+      body {
+        color: var(--ink);
+      }
+      .top {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 64px;
+        padding: 0 6vw;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+        pointer-events: none;
+      }
+      /* Copy scrolling under the masthead fades out instead of colliding with it */
+      .top::after {
+        content: '';
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: -1;
+        height: 120px;
+        background: linear-gradient(var(--bg), rgba(247, 244, 238, 0));
+      }
+      .top .mark {
+        font: 700 14px / 1 var(--wide);
+        font-stretch: 115%;
+        letter-spacing: 0.2em;
+        color: var(--ink);
+      }
+      .top .mark em {
+        font: italic 500 14px / 1 var(--serif);
+        letter-spacing: 0;
+        text-transform: none;
+        color: var(--accent);
+      }
+
+      /* One viewport per section, so the hops divide the scroll track evenly */
+      .panel {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        align-items: center;
+        gap: 2vw;
+        height: 100vh;
+        padding: 0 6vw;
+      }
+      .panel .copy {
+        grid-column: 1 / span 5;
+        grid-row: 1;
+      }
+      .panel .slot {
+        grid-column: 8 / span 5;
+        grid-row: 1;
+        justify-self: end;
+      }
+      .panel.is-flipped .copy {
+        grid-column: 8 / span 5;
+      }
+      .panel.is-flipped .slot {
+        grid-column: 1 / span 5;
+        justify-self: start;
+      }
+      .num {
+        margin: 0 0 18px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      h2 {
+        margin: 0;
+        font: 400 clamp(2.2rem, 4.3vw, 3.9rem) / 1.05 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .copy p:not(.num) {
+        margin: 20px 0 0;
+        max-width: 36ch;
+        font: 400 1.02rem / 1.7 var(--sans);
+        color: var(--body);
+      }
+      .more {
+        display: inline-block;
+        margin-top: 26px;
+        padding-bottom: 4px;
+        border-bottom: 1px solid currentColor;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        text-decoration: none;
+        color: var(--accent);
+      }
+
+      /* --- The waypoints and the card that travels between them -------------------------------- */
+      .slot {
+        position: relative;
+        width: var(--card-w);
+        margin: 0;
+        aspect-ratio: 4 / 5;
+        border-radius: 20px;
+        outline: 1.5px dashed rgba(21, 22, 26, 0.32);
+        outline-offset: 12px;
+      }
+      .slot figcaption {
+        position: absolute;
+        left: 0;
+        top: calc(100% + 26px);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .card {
+        position: fixed;
+        left: 0;
+        top: 0;
+        z-index: 5;
+        width: var(--card-w);
+        aspect-ratio: 4 / 5;
+        border-radius: 20px;
+        overflow: hidden;
+        background: #ddd;
+        box-shadow: 0 30px 60px -22px rgba(21, 22, 26, 0.42);
+        will-change: transform;
+      }
+      .card img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        object-fit: cover;
+      }
+      .card img + img {
+        opacity: 0;
+        visibility: hidden;
+      }
+      .readout {
+        position: fixed;
+        right: 6vw;
+        bottom: 24px;
+        z-index: 10;
+        margin: 0;
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: var(--bg);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        color: var(--muted);
+        pointer-events: none;
+      }
+      .readout b {
+        font-weight: 600;
+        color: var(--ink);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <span class="mark">Norr <em>Journal</em></span>
+      <span>Issue 12 · Field notes from the north</span>
+    </header>
+
+    <main class="story">
+      <section class="panel">
+        <div class="copy">
+          <p class="num">01 · Moraine</p>
+          <h2>The ground the glacier left</h2>
+          <p>
+            Moraine is debris with a plan. Ice sorts nothing, so the retreating glacier dropped
+            gravel, boulders and flour in the same heap and let the rain do the editing.
+          </p>
+          <a class="more" href="#moraine">Read the note</a>
+        </div>
+        <figure class="slot" data-tilt="-3" data-shift="4"><figcaption>Fig. 01 · Moraine grass</figcaption></figure>
+      </section>
+
+      <section class="panel is-flipped">
+        <div class="copy">
+          <p class="num">02 · Light</p>
+          <h2>Four hours of dusk, every day</h2>
+          <p>
+            In December the sun clears the ridge for less than an hour. What the day lacks in
+            length it returns as colour: a blue that sits somewhere between steel and ink.
+          </p>
+          <a class="more" href="#light">Read the note</a>
+        </div>
+        <figure class="slot" data-tilt="5" data-shift="-4"><figcaption>Fig. 02 · Blue hour</figcaption></figure>
+      </section>
+
+      <section class="panel">
+        <div class="copy">
+          <p class="num">03 · Colour</p>
+          <h2>A palette that refuses to sit still</h2>
+          <p>
+            Lichen, slate and peat overlap like transparencies on a light box. Every photograph
+            we took was wrong by a shade, so we mixed the plates by hand instead.
+          </p>
+          <a class="more" href="#colour">Read the note</a>
+        </div>
+        <figure class="slot" data-tilt="4" data-shift="5"><figcaption>Fig. 03 · Overlap study</figcaption></figure>
+      </section>
+
+      <section class="panel is-flipped">
+        <div class="copy">
+          <p class="num">04 · Edition</p>
+          <h2>Twelve plates, printed in Oslo</h2>
+          <p>
+            The journal closes with a portfolio: twelve plates on uncoated stock, each one
+            numbered and signed by the studio. The mosaic below is the cover, enlarged.
+          </p>
+          <a class="more" href="#edition">See the edition</a>
+        </div>
+        <figure class="slot" data-tilt="-2" data-shift="0"><figcaption>Fig. 04 · Cover plate</figcaption></figure>
+      </section>
+    </main>
+
+    <div class="card" data-card>
+      <img src="/assets/abstract-02.jpg" alt="Concentric arcs in ink, rust and ochre" />
+      <img src="/assets/abstract-01.jpg" alt="A dusk-blue gradient" />
+      <img src="/assets/abstract-07.jpg" alt="Overlapping translucent circles" />
+      <img src="/assets/abstract-08.jpg" alt="A mosaic of coloured tiles" />
+    </div>
+    <p class="readout">Fig. <b data-readout>01</b> / 04</p>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

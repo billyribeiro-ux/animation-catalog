@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Comic Panel Transition</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #f5efe0;
+        color: #141311;
+      }
+
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 1fr;
+        gap: 3.5vw;
+        padding: 5.5vh 5vw;
+        align-items: center;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      .view.is-active {
+        opacity: 1;
+        pointer-events: auto;
+        z-index: 2;
+      }
+
+      .view--day {
+        background-color: #f5efe0;
+        background-image: radial-gradient(rgba(20, 19, 17, 0.085) 1px, transparent 1px);
+        background-size: 10px 10px;
+        color: #141311;
+      }
+
+      .view--night {
+        background-color: #101726;
+        background-image: radial-gradient(rgba(248, 242, 224, 0.08) 1px, transparent 1px);
+        background-size: 10px 10px;
+        color: #f7f1e3;
+      }
+
+      .copy {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1.5rem;
+        max-width: 34rem;
+      }
+
+      .issue-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.45rem 0.9rem;
+        border: 2.5px solid currentColor;
+        font: 700 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        background: #ffd43b;
+        color: #141311;
+        box-shadow: 4px 4px 0 #141311;
+      }
+
+      .view--night .issue-tag {
+        background: #ff4f38;
+        color: #fffaf0;
+        border-color: #f7f1e3;
+        box-shadow: 4px 4px 0 #070a12;
+      }
+
+      h1 {
+        margin: 0;
+        font: 800 clamp(2.8rem, 6.2vw, 5.8rem) / 0.92 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+
+      h1 em {
+        display: inline-block;
+        font: italic 700 0.88em / 0.94 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #d93829;
+      }
+
+      .view--night h1 em {
+        color: #ffd43b;
+      }
+
+      .lede {
+        margin: 0;
+        max-width: 38ch;
+        font: 400 1.06rem / 1.6 var(--sans);
+        color: #3a362e;
+      }
+
+      .view--night .lede {
+        color: #c5cedf;
+      }
+
+      .trigger {
+        appearance: none;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        margin-top: 0.4rem;
+        padding: 0.95rem 1.65rem;
+        border: 3px solid #141311;
+        background: #d93829;
+        color: #fff9ee;
+        font: 700 13px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        box-shadow: 6px 6px 0 #141311;
+        transition: transform 0.16s ease, box-shadow 0.16s ease;
+      }
+
+      .trigger:hover {
+        transform: translate(-2px, -2px);
+        box-shadow: 8px 8px 0 #141311;
+      }
+
+      .view--night .trigger {
+        border-color: #f7f1e3;
+        background: #ffd43b;
+        color: #101726;
+        box-shadow: 6px 6px 0 #070a12;
+      }
+
+      .artwork {
+        position: relative;
+        height: min(76vh, 560px);
+        border: 4px solid #141311;
+        background: #141311;
+        box-shadow: 12px 12px 0 #141311;
+        overflow: hidden;
+      }
+
+      .view--night .artwork {
+        border-color: #f7f1e3;
+        box-shadow: 12px 12px 0 #050810;
+      }
+
+      .artwork img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .caption-box {
+        position: absolute;
+        left: 18px;
+        bottom: 18px;
+        max-width: 24ch;
+        padding: 0.7rem 0.95rem;
+        border: 2.5px solid #141311;
+        background: #fff9ec;
+        color: #141311;
+        font: 600 12px / 1.45 var(--sans);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        box-shadow: 4px 4px 0 #141311;
+      }
+
+      .view--night .caption-box {
+        background: #162138;
+        color: #f7f1e3;
+        border-color: #f7f1e3;
+        box-shadow: 4px 4px 0 #070a12;
+      }
+
+      /* Comic panel curtain overlay */
+      .curtain {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        pointer-events: none;
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr 1fr;
+        grid-template-rows: 1.05fr 0.95fr;
+        gap: 14px;
+        padding: 14px;
+        background: transparent;
+      }
+
+      .panel {
+        position: relative;
+        border: 4px solid #141311;
+        overflow: hidden;
+        will-change: transform;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      }
+
+      .panel::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(rgba(20, 19, 17, 0.22) 1.4px, transparent 1.4px);
+        background-size: 9px 9px;
+        pointer-events: none;
+      }
+
+      .panel-badge {
+        position: absolute;
+        top: 16px;
+        left: 16px;
+        z-index: 2;
+        padding: 0.35rem 0.65rem;
+        border: 2.5px solid #141311;
+        background: #fff9ec;
+        color: #141311;
+        font: 800 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      .panel-word {
+        position: absolute;
+        right: 18px;
+        bottom: 14px;
+        z-index: 2;
+        font: 900 clamp(2rem, 4.4vw, 4.2rem) / 0.88 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+        color: #141311;
+        opacity: 0.88;
+      }
+
+      .panel--1 {
+        grid-column: 1 / 2;
+        grid-row: 1 / 3;
+        background: #ffd43b;
+      }
+
+      .panel--2 {
+        grid-column: 2 / 4;
+        grid-row: 1 / 2;
+        background: #e03e2d;
+      }
+
+      .panel--2 .panel-word {
+        color: #fff8eb;
+      }
+
+      .panel--3 {
+        grid-column: 2 / 3;
+        grid-row: 2 / 3;
+        background: #2357c6;
+      }
+
+      .panel--3 .panel-word {
+        color: #ffd43b;
+      }
+
+      .panel--4 {
+        grid-column: 3 / 4;
+        grid-row: 2 / 3;
+        background: #f5efe0;
+      }
+
+      .panel--1 .panel-art,
+      .panel--2 .panel-art,
+      .panel--4 .panel-art {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        mix-blend-mode: multiply;
+        opacity: 0.38;
+      }
+
+      .panel--2 .panel-art {
+        opacity: 0.28;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="view view--day is-active" data-view="0">
+        <div class="copy">
+          <span class="issue-tag">Issue No. 01 · Morning Press</span>
+          <h1>Frames that <em>slam</em> the page</h1>
+          <p class="lede">
+            Inked gutters lock into a full-spread grid as each panel sweeps in from its own
+            margin, turning a view change into the turn of a graphic-novel leaf.
+          </p>
+          <button class="trigger" type="button" data-trigger>Next Issue →</button>
+        </div>
+        <figure class="artwork">
+          <img src="/assets/abstract-02.jpg" alt="Layered warm graphic arcs" />
+          <figcaption class="caption-box">Plate 01 — Arc geometry in vermilion &amp; ochre</figcaption>
+        </figure>
+      </section>
+
+      <section class="view view--night" data-view="1" aria-hidden="true">
+        <div class="copy">
+          <span class="issue-tag">Issue No. 02 · Midnight Ink</span>
+          <h1>After the <em>gutter</em> clears</h1>
+          <p class="lede">
+            The panels retract along opposing vectors so the incoming chapter breaks cover in
+            staggered beats, keeping the eye moving across the full spread.
+          </p>
+          <button class="trigger" type="button" data-trigger>← Previous Issue</button>
+        </div>
+        <figure class="artwork">
+          <img src="/assets/abstract-07.jpg" alt="Concentric dark circles print" />
+          <figcaption class="caption-box">Plate 02 — Cobalt press &amp; gold halftone</figcaption>
+        </figure>
+      </section>
+
+      <div class="curtain" aria-hidden="true">
+        <div class="panel panel--1" data-panel data-from-x="-120" data-from-y="0" data-to-x="0" data-to-y="-120">
+          <img class="panel-art" src="/assets/abstract-02.jpg" alt="" />
+          <span class="panel-badge">Panel 01</span>
+          <span class="panel-word">Snap</span>
+        </div>
+        <div class="panel panel--2" data-panel data-from-x="0" data-from-y="-125" data-to-x="125" data-to-y="0">
+          <img class="panel-art" src="/assets/abstract-07.jpg" alt="" />
+          <span class="panel-badge">Panel 02</span>
+          <span class="panel-word">Cut</span>
+        </div>
+        <div class="panel panel--3" data-panel data-from-x="0" data-from-y="130" data-to-x="0" data-to-y="130">
+          <span class="panel-badge">Panel 03</span>
+          <span class="panel-word">Ink</span>
+        </div>
+        <div class="panel panel--4" data-panel data-from-x="130" data-from-y="0" data-to-x="130" data-to-y="130">
+          <img class="panel-art" src="/assets/abstract-04.jpg" alt="" />
+          <span class="panel-badge">Panel 04</span>
+          <span class="panel-word">02</span>
+        </div>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

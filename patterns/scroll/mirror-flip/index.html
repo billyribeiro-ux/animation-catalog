@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mirror Flip</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #141518;
+        color: #eef0f3;
+      }
+      .top {
+        position: fixed;
+        z-index: 10;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 22px 6vw;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .top b {
+        font-weight: 700;
+        letter-spacing: 0.26em;
+      }
+      .top span {
+        color: #8e939c;
+      }
+      .track {
+        height: 300vh;
+      }
+      .stage {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+        align-items: center;
+        gap: 4vw;
+        padding: 0 6vw;
+        background: radial-gradient(60% 70% at 70% 40%, #1c1e23 0%, #141518 70%);
+      }
+      .copy {
+        max-width: 30rem;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8e939c;
+      }
+      h1 {
+        margin: 0 0 1.3rem;
+        font: 300 clamp(2.8rem, 6vw, 5.6rem) / 0.94 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.035em;
+        text-wrap: balance;
+      }
+      h1 em {
+        font: italic 400 0.96em var(--serif);
+        letter-spacing: -0.02em;
+        color: #f0a341;
+      }
+      .lede {
+        margin: 0;
+        max-width: 36ch;
+        font: 400 1.05rem / 1.65 var(--sans);
+        color: #b5bac3;
+      }
+      .readouts {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.6rem;
+        margin-top: 2.2rem;
+        padding-top: 1.1rem;
+        border-top: 1px solid rgba(238, 240, 243, 0.16);
+      }
+      .readout span {
+        display: block;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8e939c;
+      }
+      .readout b {
+        display: block;
+        margin-top: 0.55rem;
+        font: 500 1.25rem / 1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: -0.01em;
+        color: #eef0f3;
+        font-variant-numeric: tabular-nums;
+      }
+      .scene {
+        position: relative;
+        width: 100%;
+        max-width: 660px;
+        aspect-ratio: 11 / 7;
+        justify-self: end;
+        margin-bottom: 18vh;
+        perspective: 1400px;
+      }
+      .card {
+        position: absolute;
+        inset: 0;
+        border-radius: 12px;
+        transform: rotateX(0deg);
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        overflow: hidden;
+        border-radius: 12px;
+        background: #000;
+      }
+      .face img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .face figcaption {
+        position: absolute;
+        left: 16px;
+        bottom: 14px;
+        display: flex;
+        gap: 0.8rem;
+        padding: 0.55rem 0.9rem;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.6);
+        color: #fff;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .face.back {
+        transform: rotateX(180deg);
+        visibility: hidden;
+      }
+      .card.is-flipped .front {
+        visibility: hidden;
+      }
+      .card.is-flipped .back {
+        visibility: visible;
+      }
+      .mirror {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(100% + 16px);
+        height: 100%;
+        transform: scaleY(-1);
+        perspective: 1400px;
+        pointer-events: none;
+        -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0) 46%);
+        mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0) 46%);
+      }
+      @media (max-width: 900px) {
+        .stage {
+          grid-template-columns: 1fr;
+          align-content: center;
+          gap: 2rem;
+        }
+        .copy {
+          max-width: none;
+        }
+        .scene {
+          justify-self: start;
+          margin-bottom: 14vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top"><b>Studio Mira</b><span>Archive · Exhibitions · Contact</span></header>
+
+    <div class="track" data-track>
+      <section class="stage">
+        <div class="copy">
+          <p class="kicker">Archive · Plates 07–08</p>
+          <h1>Two sides, <em>one card</em></h1>
+          <p class="lede">
+            The card turns over its horizontal axis as the page scrolls, trading the picture in
+            front for the one on its back without a cut. The reflection below turns with it.
+          </p>
+          <div class="readouts">
+            <div class="readout"><span>Rotation</span><b data-angle>000°</b></div>
+            <div class="readout"><span>Showing</span><b data-face>Front · Overlap</b></div>
+          </div>
+        </div>
+
+        <div class="scene">
+          <div class="card" data-card>
+            <figure class="face front">
+              <img src="/assets/abstract-07.jpg" alt="Overlapping translucent circles in green, navy and orange" />
+              <figcaption><span>Plate 07</span><span>Overlap, 1972</span></figcaption>
+            </figure>
+            <figure class="face back">
+              <img src="/assets/abstract-08.jpg" alt="Mosaic of colourful squares on navy" />
+              <figcaption><span>Plate 08</span><span>Tessellation, 2019</span></figcaption>
+            </figure>
+          </div>
+          <div class="mirror" data-mirror aria-hidden="true"></div>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

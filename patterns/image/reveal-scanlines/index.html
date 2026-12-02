@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scanlines Reveal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #080a0e;
+        color: #eef1f4;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 3.4vh 5vw 3.8vh;
+        gap: 2.2vh;
+      }
+      .telemetry {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7d8796;
+      }
+      .telemetry .live {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        color: #52e5df;
+      }
+      .telemetry .live::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #52e5df;
+        box-shadow: 0 0 12px rgba(82, 229, 223, 0.8);
+      }
+      .monitor-wrap {
+        display: grid;
+        place-items: center;
+        min-height: 0;
+      }
+      .monitor {
+        position: relative;
+        width: min(76vw, 920px, calc((100vh - 180px) * 1.6));
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+        background: #0d1118;
+        border: 1px solid rgba(82, 229, 223, 0.22);
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+      }
+      .photo {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        will-change: transform, filter;
+      }
+      .crt {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.04) 0 1px,
+          transparent 1px 4px
+        );
+      }
+      .raster {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        pointer-events: none;
+      }
+      .scanline {
+        flex: 1 0 0;
+        background: #0f141d;
+        border-top: 1px solid rgba(82, 229, 223, 0.14);
+        will-change: transform;
+      }
+      .scanline:nth-child(even) {
+        background: #141b26;
+      }
+      .beam {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 3px;
+        background: #a4fffb;
+        box-shadow:
+          0 0 14px 2px rgba(82, 229, 223, 0.9),
+          0 0 42px 8px rgba(82, 229, 223, 0.35);
+        pointer-events: none;
+        will-change: transform, opacity;
+      }
+      .caption {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+      }
+      .caption h1 {
+        margin: 0;
+        font: 300 clamp(1.9rem, 3.8vw, 3.4rem) / 0.96 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      .caption p {
+        margin: 0.45rem 0 0;
+        font: 400 0.95rem / 1.45 var(--sans);
+        color: #8f99a8;
+        max-width: 34rem;
+      }
+      .readout {
+        text-align: right;
+        font: 500 12px / 1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7d8796;
+        white-space: nowrap;
+      }
+      .readout b {
+        display: block;
+        color: #52e5df;
+      }
+      .track {
+        position: relative;
+        height: 360vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <header class="telemetry">
+        <span class="live">Signal Archive · Ch 04</span>
+        <span>Horizontal Raster · 16:10 Frame</span>
+      </header>
+
+      <div class="monitor-wrap">
+        <figure class="monitor" data-monitor>
+          <img class="photo" src="/assets/abstract-05.jpg" alt="Sculptural desert ridges" data-photo />
+          <div class="crt" aria-hidden="true"></div>
+          <div class="raster" data-raster aria-hidden="true"></div>
+          <div class="beam" data-beam aria-hidden="true"></div>
+        </figure>
+      </div>
+
+      <footer class="caption">
+        <div>
+          <h1>Scanline Sweep</h1>
+          <p>A phosphor scan head sweeps top to bottom, peeling open horizontal raster bands to expose the frame.</p>
+        </div>
+        <div class="readout">
+          <b data-lines>Line 00 / 32</b>
+          <span data-pct>Raster 000%</span>
+        </div>
+      </footer>
+    </section>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hover Focus Zoom</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #ebe7df;
+        color: #161513;
+      }
+      .shell {
+        min-height: 100vh;
+        max-width: 1380px;
+        margin: 0 auto;
+        padding: 4.5vh 4.5vw;
+        display: grid;
+        grid-template-columns: minmax(290px, 0.78fr) minmax(0, 1.45fr);
+        gap: 4vw;
+        align-items: center;
+      }
+      .kicker {
+        margin: 0 0 1.2rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #c24420;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.4rem, 4.3vw, 4.2rem) / 0.96 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.92em / 0.96 var(--serif);
+        color: #c24420;
+      }
+      .copy {
+        margin: 1.4rem 0 2rem;
+        max-width: 34ch;
+        font: 400 0.96rem / 1.62 var(--sans);
+        color: #5b564d;
+      }
+      .meter {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        padding: 1.15rem 0;
+        border-top: 1px solid rgba(22, 21, 19, 0.14);
+        border-bottom: 1px solid rgba(22, 21, 19, 0.14);
+        margin-bottom: 1.5rem;
+      }
+      .meter-cell span {
+        display: block;
+        margin-bottom: 0.45rem;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #797267;
+      }
+      .meter-cell b {
+        font: 500 1.5rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: -0.02em;
+        color: #161513;
+      }
+      .meter-cell b.accent {
+        color: #c24420;
+      }
+      .presets {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.55rem;
+      }
+      .preset {
+        appearance: none;
+        border: 1px solid rgba(22, 21, 19, 0.2);
+        background: transparent;
+        color: #3e3a34;
+        padding: 0.52rem 0.85rem;
+        border-radius: 999px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .preset.active {
+        background: #161513;
+        border-color: #161513;
+        color: #ebe7df;
+      }
+      .focus-card {
+        position: relative;
+        aspect-ratio: 16 / 10.4;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #1b1917;
+        border: 1px solid rgba(22, 21, 19, 0.14);
+        box-shadow: 0 28px 70px rgba(22, 21, 19, 0.16);
+        cursor: zoom-in;
+      }
+      .focus-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform-origin: 0 0;
+        will-change: transform;
+      }
+      .lens-vignette {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(circle at 50% 50%, transparent 46%, rgba(16, 15, 13, 0.55));
+        opacity: 0;
+      }
+      .reticle {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 92px;
+        height: 92px;
+        margin: -46px 0 0 -46px;
+        pointer-events: none;
+        will-change: transform;
+      }
+      .reticle-ring {
+        position: absolute;
+        inset: 0;
+        border: 1.5px solid #e0532a;
+        border-radius: 50%;
+        box-shadow: 0 0 0 1px rgba(16, 15, 13, 0.35);
+      }
+      .reticle-dot {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 8px;
+        height: 8px;
+        margin: -4px 0 0 -4px;
+        border-radius: 50%;
+        background: #e0532a;
+        box-shadow: 0 0 0 3px rgba(235, 231, 223, 0.85);
+      }
+      .reticle-cross::before,
+      .reticle-cross::after {
+        content: '';
+        position: absolute;
+        background: rgba(235, 231, 223, 0.9);
+      }
+      .reticle-cross::before {
+        left: 50%;
+        top: -10px;
+        width: 1px;
+        height: 112px;
+        opacity: 0.45;
+      }
+      .reticle-cross::after {
+        top: 50%;
+        left: -10px;
+        height: 1px;
+        width: 112px;
+        opacity: 0.45;
+      }
+      .hud {
+        position: absolute;
+        left: 18px;
+        right: 18px;
+        bottom: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 9px 14px;
+        border-radius: 8px;
+        background: rgba(22, 21, 19, 0.78);
+        color: #f3efe7;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        pointer-events: none;
+      }
+      .hud b {
+        font-weight: 500;
+        color: #f48c68;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <div>
+        <p class="kicker">Archive Plate IV · Detail Inspection</p>
+        <h1>Focal <em>point</em> zoom</h1>
+        <p class="copy">
+          Instead of scaling blindly from center, hover drives both magnification and clamped
+          panning straight into the artwork's authored focal coordinates.
+        </p>
+
+        <div class="meter">
+          <div class="meter-cell">
+            <span>Magnification</span>
+            <b class="accent" data-zoom-readout>1.00×</b>
+          </div>
+          <div class="meter-cell">
+            <span>Focal Origin</span>
+            <b data-origin-readout>68% · 34%</b>
+          </div>
+        </div>
+
+        <div class="presets" role="group" aria-label="Focal point presets">
+          <button class="preset active" type="button" data-preset="0.68,0.34,Upper Crest">Upper Crest</button>
+          <button class="preset" type="button" data-preset="0.30,0.62,Lower Prism">Lower Prism</button>
+          <button class="preset" type="button" data-preset="0.52,0.48,Core Nexus">Core Nexus</button>
+        </div>
+      </div>
+
+      <article class="focus-card" data-focus-card>
+        <img class="focus-img" data-img src="/assets/abstract-08.jpg" alt="Geometric mosaic artwork detail" />
+        <div class="lens-vignette" data-vignette aria-hidden="true"></div>
+        <div class="reticle" data-reticle aria-hidden="true">
+          <div class="reticle-ring" data-ring></div>
+          <div class="reticle-cross"></div>
+          <div class="reticle-dot"></div>
+        </div>
+        <div class="hud">
+          <span data-hud-name>TARGET · UPPER CREST</span>
+          <b data-hud-state>WIDE · 1.00×</b>
+        </div>
+      </article>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

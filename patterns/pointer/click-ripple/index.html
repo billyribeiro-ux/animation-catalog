@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Click Ripple</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #efeee9;
+        color: #16150f;
+      }
+      .home {
+        min-height: 100vh;
+        padding: 32px 56px 40px;
+        display: flex;
+        flex-direction: column;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 16px;
+        border-bottom: 1px solid rgba(22, 21, 15, 0.12);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6d6a61;
+      }
+      .top b {
+        font: 600 15px / 1 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: 0.02em;
+        text-transform: none;
+        color: #16150f;
+      }
+      .head {
+        margin: 30px 0 26px;
+      }
+      .head h1 {
+        margin: 0 0 8px;
+        font: 300 clamp(2.2rem, 3.8vw, 3.3rem) / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+      }
+      .head p {
+        margin: 0;
+        font: 500 15px / 1.4 var(--sans);
+        color: #6d6a61;
+      }
+      .head b {
+        font-weight: 600;
+        color: #16150f;
+        font-variant-numeric: tabular-nums;
+      }
+      .tiles {
+        flex: 1;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 18px;
+        min-height: 360px;
+      }
+      .tile {
+        --wave-core: rgba(22, 21, 15, 0.07);
+        --wave-rim: rgba(22, 21, 15, 0.32);
+        position: relative;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 20px;
+        padding: 22px 26px;
+        text-align: left;
+        border-radius: 26px;
+        background: #fff;
+        border: 1px solid rgba(22, 21, 15, 0.09);
+        box-shadow:
+          0 1px 2px rgba(22, 21, 15, 0.04),
+          0 18px 34px -26px rgba(22, 21, 15, 0.32);
+        transition:
+          background-color 0.4s ease,
+          border-color 0.4s ease,
+          transform 0.25s ease;
+      }
+      .tile:hover {
+        transform: translateY(-2px);
+      }
+      .tile:active {
+        transform: translateY(0) scale(0.985);
+      }
+      .tile:focus-visible {
+        outline: 2px solid #16150f;
+        outline-offset: 4px;
+      }
+      .tile[aria-pressed='true'] {
+        --wave-core: rgba(255, 255, 255, 0.32);
+        --wave-rim: rgba(255, 255, 255, 0.9);
+        background: #f6b73c;
+        border-color: rgba(22, 21, 15, 0.04);
+      }
+      .wave {
+        position: absolute;
+        z-index: 0;
+        border-radius: 50%;
+        pointer-events: none;
+        background: radial-gradient(closest-side, var(--wave-core), var(--wave-core) 55%, var(--wave-rim) 84%, transparent 100%);
+        will-change: transform, opacity;
+      }
+      .tile__icon,
+      .tile__text,
+      .tile__pin {
+        position: relative;
+        z-index: 1;
+      }
+      .tile__icon {
+        display: grid;
+        place-items: center;
+        width: 52px;
+        height: 52px;
+        border-radius: 16px;
+        background: rgba(22, 21, 15, 0.06);
+        color: #16150f;
+        transition: background-color 0.4s ease;
+      }
+      .tile[aria-pressed='true'] .tile__icon {
+        background: rgba(255, 255, 255, 0.5);
+      }
+      .tile__icon svg {
+        width: 26px;
+        height: 26px;
+      }
+      .tile__name {
+        display: block;
+        font: 600 1.2rem / 1.2 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .tile__state {
+        display: block;
+        margin-top: 4px;
+        font: 500 0.92rem / 1.3 var(--sans);
+        color: #6d6a61;
+        transition: color 0.4s ease;
+      }
+      .tile[aria-pressed='true'] .tile__state {
+        color: rgba(22, 21, 15, 0.74);
+      }
+      .tile__pin {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(22, 21, 15, 0.32);
+        transition:
+          background-color 0.4s ease,
+          border-color 0.4s ease,
+          box-shadow 0.4s ease;
+      }
+      .tile[aria-pressed='true'] .tile__pin {
+        background: #16150f;
+        border-color: #16150f;
+        box-shadow: 0 0 0 4px rgba(22, 21, 15, 0.14);
+      }
+      @media (max-width: 900px) {
+        .home {
+          padding: 24px 20px 28px;
+        }
+        .tiles {
+          grid-template-columns: 1fr;
+          grid-template-rows: none;
+        }
+        .tile {
+          min-height: 96px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="home">
+      <header class="top">
+        <b>Hearth</b>
+        <span>Tuesday · 18:42</span>
+      </header>
+
+      <section class="head">
+        <h1>Good evening, Ana.</h1>
+        <p><b data-on-count>2</b> devices on · Living room 21°</p>
+      </section>
+
+      <section class="tiles" aria-label="Devices">
+        <button class="tile" type="button" data-tile data-off="Off" data-on="On · 12 lamps" aria-pressed="false">
+          <span class="tile__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4.2 10.3c.7.7 1.2 1.6 1.2 2.7h6c0-1.1.5-2 1.2-2.7A6 6 0 0 0 12 3z" />
+            </svg>
+          </span>
+          <span class="tile__text">
+            <span class="tile__name">Lights</span>
+            <span class="tile__state" data-state>Off</span>
+          </span>
+          <span class="tile__pin" aria-hidden="true"></span>
+        </button>
+
+        <button class="tile" type="button" data-tile data-off="Standby" data-on="Heating to 21°" aria-pressed="true">
+          <span class="tile__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0zM12 9v6" />
+            </svg>
+          </span>
+          <span class="tile__text">
+            <span class="tile__name">Climate</span>
+            <span class="tile__state" data-state>Heating to 21°</span>
+          </span>
+          <span class="tile__pin" aria-hidden="true"></span>
+        </button>
+
+        <button class="tile" type="button" data-tile data-off="Silent" data-on="Playing · Jazz room" aria-pressed="false">
+          <span class="tile__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 9.5v5h3.5l5 4v-13l-5 4H4zM16.5 9.5a3.5 3.5 0 0 1 0 5M19 7a7 7 0 0 1 0 10" />
+            </svg>
+          </span>
+          <span class="tile__text">
+            <span class="tile__name">Speakers</span>
+            <span class="tile__state" data-state>Silent</span>
+          </span>
+          <span class="tile__pin" aria-hidden="true"></span>
+        </button>
+
+        <button class="tile" type="button" data-tile data-off="Open" data-on="Lowered" aria-pressed="false">
+          <span class="tile__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 4h16v5H4zM4 13h16M4 17h16M12 9v12" />
+            </svg>
+          </span>
+          <span class="tile__text">
+            <span class="tile__name">Blinds</span>
+            <span class="tile__state" data-state>Open</span>
+          </span>
+          <span class="tile__pin" aria-hidden="true"></span>
+        </button>
+
+        <button class="tile" type="button" data-tile data-off="Ready" data-on="Brewing · 2 cups" aria-pressed="false">
+          <span class="tile__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 9h12v6.5a3.5 3.5 0 0 1-3.5 3.5h-5A3.5 3.5 0 0 1 4 15.5V9zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M7 3.5v2.5M11 3.5v2.5" />
+            </svg>
+          </span>
+          <span class="tile__text">
+            <span class="tile__name">Coffee</span>
+            <span class="tile__state" data-state>Ready</span>
+          </span>
+          <span class="tile__pin" aria-hidden="true"></span>
+        </button>
+
+        <button class="tile" type="button" data-tile data-off="Disarmed" data-on="Armed · Away" aria-pressed="true">
+          <span class="tile__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l8 3v6c0 4.6-3.2 7.9-8 9-4.8-1.1-8-4.4-8-9V6l8-3zM9 12l2.2 2.2L15.5 10" />
+            </svg>
+          </span>
+          <span class="tile__text">
+            <span class="tile__name">Security</span>
+            <span class="tile__state" data-state>Armed · Away</span>
+          </span>
+          <span class="tile__pin" aria-hidden="true"></span>
+        </button>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

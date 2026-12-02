@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Depth Pull Forward</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #0c0e0d;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        perspective: 1350px;
+        perspective-origin: 50% 50%;
+        background: radial-gradient(circle at 50% 48%, #1d211f 0%, #090b0a 75%);
+      }
+      .chrome-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 20;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.5rem 5vw;
+        pointer-events: none;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        transition: color 0.5s ease;
+      }
+      .chrome-bar.is-light {
+        color: #5b554b;
+      }
+      .chrome-bar.is-dark {
+        color: #9ba39a;
+      }
+      .chrome-bar .telemetry {
+        display: flex;
+        gap: 1.6rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .depth-frames {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+        transform-style: preserve-3d;
+      }
+      .depth-frame {
+        position: absolute;
+        inset: 6vh 4.5vw;
+        border: 1.5px solid rgba(201, 180, 120, 0.55);
+        box-shadow: inset 0 0 40px rgba(201, 180, 120, 0.08);
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 12vh 6vw 10vh;
+        transform-style: preserve-3d;
+        will-change: transform, opacity;
+        box-shadow: 0 40px 120px rgba(0, 0, 0, 0.55);
+        outline: 1px solid rgba(201, 180, 120, 0.25);
+      }
+      .view--light {
+        background: #f2eee6;
+        color: #171512;
+      }
+      .view--dark {
+        background: #0e1311;
+        color: #f1ede4;
+      }
+      .view .plate {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        will-change: transform;
+      }
+      .view--light .plate {
+        background: radial-gradient(75% 70% at 80% 25%, rgba(196, 77, 38, 0.08), transparent 65%);
+      }
+      .view--dark .plate {
+        background: radial-gradient(75% 70% at 78% 30%, rgba(201, 180, 120, 0.14), transparent 65%);
+      }
+      .copy {
+        position: relative;
+        z-index: 2;
+        max-width: 34rem;
+        will-change: transform;
+      }
+      .eyebrow {
+        margin: 0 0 1.4rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .view--light .eyebrow {
+        color: #b84924;
+      }
+      .view--dark .eyebrow {
+        color: #c9b478;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6.2vw, 6.1rem) / 0.94 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.88em / 0.94 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .view--light h1 em {
+        color: #b84924;
+      }
+      .view--dark h1 em {
+        color: #c9b478;
+      }
+      .lede {
+        margin: 1.7rem 0 2.4rem;
+        max-width: 36ch;
+        font: 400 1.06rem / 1.65 var(--sans);
+      }
+      .view--light .lede {
+        color: #464139;
+      }
+      .view--dark .lede {
+        color: #aeb6ae;
+      }
+      .meta {
+        display: flex;
+        gap: 2.2rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid currentColor;
+        border-color: rgba(128, 128, 120, 0.28);
+        font: 500 12px / 1.4 var(--sans);
+      }
+      .meta span {
+        display: block;
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        opacity: 0.58;
+        margin-bottom: 0.35rem;
+      }
+      .media {
+        position: relative;
+        z-index: 2;
+        aspect-ratio: 4 / 3;
+        width: 100%;
+        overflow: hidden;
+        border-radius: 6px;
+        box-shadow: 0 36px 80px rgba(0, 0, 0, 0.24);
+        will-change: transform;
+      }
+      .media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .media-tag {
+        position: absolute;
+        left: 1rem;
+        bottom: 1rem;
+        padding: 0.45rem 0.75rem;
+        border-radius: 999px;
+        background: rgba(12, 14, 13, 0.68);
+        color: #f2eee6;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+      }
+      .controls {
+        position: fixed;
+        left: 6vw;
+        bottom: 6vh;
+        z-index: 25;
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+      }
+      .trigger {
+        appearance: none;
+        border: 0;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.95rem 1.55rem;
+        border-radius: 999px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        background: #171512;
+        color: #f2eee6;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.25);
+        transition: background 0.35s ease, color 0.35s ease, transform 0.2s ease;
+      }
+      .trigger:hover {
+        transform: translateY(-1px);
+      }
+      .trigger.is-dark {
+        background: #c9b478;
+        color: #0e1311;
+      }
+      .trigger .arrow {
+        font-size: 15px;
+        line-height: 1;
+      }
+      .hint {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        opacity: 0.62;
+        transition: color 0.4s ease;
+      }
+      .hint.is-light {
+        color: #464139;
+      }
+      .hint.is-dark {
+        color: #aeb6ae;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="chrome-bar is-light" data-chrome>
+      <span>Pavilion Monograph</span>
+      <div class="telemetry">
+        <span data-room>Room 01 / 02</span>
+        <span data-depth-readout>Z 0.00m</span>
+      </div>
+    </header>
+
+    <main class="stage" data-stage>
+      <div class="depth-frames" aria-hidden="true">
+        <div class="depth-frame" data-ring></div>
+        <div class="depth-frame" data-ring></div>
+      </div>
+
+      <section class="view view--light" data-view="0">
+        <div class="plate" data-layer="back"></div>
+        <div class="copy" data-layer="front">
+          <p class="eyebrow">Gallery 01 · Acoustic Stone</p>
+          <h1>Stillness carved in <em>travertine</em></h1>
+          <p class="lede">
+            Daylight enters through a four-meter oculus and settles across honed limestone walls,
+            turning reverberation into quiet architectural weight.
+          </p>
+          <div class="meta">
+            <div><span>Elevation</span>+14.2m North Wing</div>
+            <div><span>Material</span>Roman Travertine</div>
+            <div><span>Exposure</span>Diffused Zenith</div>
+          </div>
+        </div>
+        <figure class="media" data-layer="mid">
+          <img src="/assets/abstract-01.jpg" alt="Warm acoustic gallery study" />
+          <figcaption class="media-tag">PLATE 01 · DAYLIGHT</figcaption>
+        </figure>
+      </section>
+
+      <section class="view view--dark" data-view="1" aria-hidden="true">
+        <div class="plate" data-layer="back"></div>
+        <div class="copy" data-layer="front">
+          <p class="eyebrow">Gallery 02 · Nocturnal Chamber</p>
+          <h1>Shadow folded in <em>basalt</em></h1>
+          <p class="lede">
+            Stepping forward through the vestibule draws the inner chamber out of deep perspective,
+            where brushed bronze and dark volcanic stone hold low grazing light.
+          </p>
+          <div class="meta">
+            <div><span>Elevation</span>-6.8m Sub-Vault</div>
+            <div><span>Material</span>Honed Basalt &amp; Brass</div>
+            <div><span>Exposure</span>2700K Linear Wash</div>
+          </div>
+        </div>
+        <figure class="media" data-layer="mid">
+          <img src="/assets/abstract-05.jpg" alt="Nocturnal basalt gallery study" />
+          <figcaption class="media-tag">PLATE 02 · VAULT</figcaption>
+        </figure>
+      </section>
+    </main>
+
+    <div class="controls">
+      <button class="trigger" type="button" data-trigger>
+        <span data-label>Pull Next Room Forward</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </button>
+      <span class="hint is-light" data-hint>Perspective Z-Axis · 1350px</span>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

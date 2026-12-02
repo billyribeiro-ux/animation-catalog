@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Timeline Year</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0e1017;
+      }
+      .era {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        padding: 44px 80px 36px;
+        color: #f1ead8;
+      }
+      .masthead {
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7d8293;
+      }
+      .body {
+        position: absolute;
+        left: 80px;
+        right: 80px;
+        top: 112px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 60px;
+        align-items: center;
+      }
+      .label {
+        margin: 0 0 14px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7d8293;
+      }
+      /* Odometer: four windows, each showing one wheel of eleven digits (0-9, then 0). */
+      .odometer {
+        display: flex;
+        gap: 0.02em;
+        font: 200 25vh / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.02em;
+      }
+      .digit {
+        display: block;
+        width: 0.62em;
+        height: 1em;
+        overflow: hidden;
+        text-align: center;
+      }
+      .strip {
+        display: block;
+        will-change: transform;
+      }
+      .strip span {
+        display: block;
+        height: 1em;
+        line-height: 1;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .elapsed {
+        margin: 16px 0 0;
+        font: 400 15px / 1.5 var(--sans);
+        color: #7d8293;
+      }
+      .cards {
+        position: relative;
+        min-height: 260px;
+      }
+      .milestone {
+        position: absolute;
+        inset: 0 auto auto 0;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .milestone:first-child {
+        opacity: 1;
+        visibility: visible;
+      }
+      .meta {
+        display: flex;
+        gap: 20px;
+        margin: 0;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #7d8293;
+      }
+      .meta .y {
+        color: #f5b942;
+      }
+      .milestone h2 {
+        margin: 16px 0 0;
+        font: italic 500 clamp(2rem, 3.6vw, 3.2rem) / 1.05 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .milestone p {
+        margin: 16px 0 0;
+        max-width: 44ch;
+        font: 400 16px / 1.6 var(--sans);
+        color: #b4b7c2;
+      }
+      /* The ruler: eras, a tick per year, milestone marks, decades and a needle. */
+      .ruler {
+        position: absolute;
+        left: 80px;
+        right: 80px;
+        bottom: 36px;
+        height: 132px;
+      }
+      .bands {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        display: flex;
+        height: 30px;
+        border-top: 1px solid rgba(241, 234, 216, 0.14);
+        border-bottom: 1px solid rgba(241, 234, 216, 0.14);
+      }
+      .band {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        border-right: 1px solid rgba(241, 234, 216, 0.14);
+        color: #7d8293;
+        background: rgba(241, 234, 216, 0.03);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .line {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 70px;
+        height: 1px;
+        background: rgba(241, 234, 216, 0.2);
+      }
+      .fill {
+        position: absolute;
+        inset: 0;
+        background: #f5b942;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .needle {
+        position: absolute;
+        left: 0;
+        top: 48px;
+        width: 1px;
+        height: 44px;
+        background: #f5b942;
+      }
+      .needle::after {
+        content: '';
+        position: absolute;
+        left: -4.5px;
+        top: 44px;
+        border: 5px solid transparent;
+        border-top-color: #f5b942;
+      }
+      .tick {
+        position: absolute;
+        top: 71px;
+        width: 1px;
+        height: 6px;
+        background: rgba(241, 234, 216, 0.28);
+      }
+      .tick.is-decade {
+        height: 12px;
+        background: rgba(241, 234, 216, 0.6);
+      }
+      .mark {
+        position: absolute;
+        top: 70px;
+        width: 10px;
+        height: 10px;
+        margin: -5px;
+        border: 1.5px solid #7d8293;
+        border-radius: 50%;
+        background: #0e1017;
+      }
+      .decade {
+        position: absolute;
+        top: 92px;
+        transform: translateX(-50%);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        color: #7d8293;
+      }
+      .track {
+        height: 700vh;
+      }
+      @media (max-width: 960px) {
+        .era {
+          padding: 24px 24px 20px;
+        }
+        .body {
+          left: 24px;
+          right: 24px;
+          top: 80px;
+          grid-template-columns: 1fr;
+          gap: 24px;
+          align-items: start;
+        }
+        .odometer {
+          font-size: 18vh;
+        }
+        .elapsed,
+        .milestone p {
+          display: none;
+        }
+        .ruler {
+          left: 24px;
+          right: 24px;
+        }
+        .band {
+          font-size: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="era">
+      <header class="masthead"><span>A brief history of the web</span><span>Scroll through 36 years</span></header>
+
+      <div class="body">
+        <div class="year">
+          <p class="label">Year</p>
+          <div class="odometer" data-odometer aria-hidden="true"></div>
+          <p class="sr-only" data-year-text>1989</p>
+          <p class="elapsed" data-elapsed>Year 1 of 36</p>
+        </div>
+        <div class="cards" data-cards></div>
+      </div>
+
+      <div class="ruler" aria-hidden="true">
+        <div class="bands" data-bands></div>
+        <div class="line"><div class="fill" data-fill></div></div>
+        <div data-ticks></div>
+        <div data-marks></div>
+        <div class="needle" data-needle></div>
+        <div data-decades></div>
+      </div>
+    </section>
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

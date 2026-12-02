@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Alert Pulse</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0a0f1e;
+        --panel: #111a31;
+        --line: rgb(178 196 232 / 0.12);
+        --text: #e9eefb;
+        --muted: #8d9abd;
+        --blue: #5b8cff;
+        --danger: #ff5252;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+      }
+      a {
+        text-decoration: none;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 44px;
+        height: 60px;
+        padding: 0 36px;
+        border-bottom: 1px solid var(--line);
+        font: 500 0.92rem / 1 var(--sans);
+      }
+      .brand {
+        font: 700 1.25rem / 1 var(--wide);
+        font-stretch: 115%;
+        letter-spacing: -0.03em;
+      }
+      .brand i {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin-right: 10px;
+        border-radius: 50%;
+        background: var(--blue);
+        vertical-align: 1px;
+      }
+      .tabs {
+        display: flex;
+        gap: 28px;
+      }
+      .tabs a {
+        padding: 21px 0 19px;
+        border-bottom: 2px solid transparent;
+        color: var(--muted);
+      }
+      .tabs a.is-on {
+        border-color: var(--blue);
+        color: var(--text);
+      }
+      .user {
+        margin-left: auto;
+        color: var(--muted);
+      }
+      .user i {
+        display: inline-block;
+        width: 24px;
+        height: 24px;
+        margin-right: 10px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #ffb36b, #ff6b9d);
+        vertical-align: -7px;
+      }
+      .page {
+        padding: 36px 36px 40px;
+      }
+      .head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        margin-bottom: 26px;
+      }
+      .crumb {
+        margin: 0 0 10px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      h1 {
+        margin: 0;
+        font: 600 2.75rem / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        height: 40px;
+        padding: 0 16px;
+        border-radius: 8px;
+        font: 500 0.92rem / 1 var(--sans);
+        white-space: nowrap;
+      }
+      .btn--ghost {
+        border: 1px solid var(--line);
+      }
+      .btn--danger {
+        background: var(--danger);
+        color: #1a0505;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+        gap: 24px;
+        align-items: stretch;
+      }
+
+      /* ---------- The alert: its edge glows on each beat while rings leave the status dot ---------- */
+      .alert {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 20px;
+        padding: 20px 22px;
+        border: 1px solid rgba(255, 82, 82, 0.6);
+        border-radius: 14px;
+        background: linear-gradient(90deg, rgb(255 82 82 / 0.16), rgb(255 82 82 / 0.05) 55%, var(--panel));
+      }
+      .pulse {
+        position: relative;
+        flex: none;
+        width: 16px;
+        height: 16px;
+      }
+      .pulse .ring,
+      .pulse .core {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+      }
+      .pulse .ring {
+        border: 2px solid var(--danger);
+      }
+      .pulse .core {
+        background: var(--danger);
+        box-shadow: 0 0 14px var(--danger);
+      }
+      .alert__title {
+        margin: 0 0 6px;
+        font: 600 1.2rem / 1.2 var(--sans);
+      }
+      .alert__meta {
+        margin: 0;
+        font: 400 0.95rem / 1.5 var(--sans);
+        color: #b9c3dd;
+      }
+      .alert__meta strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .alert__actions {
+        display: flex;
+        gap: 10px;
+      }
+      .sub {
+        margin: 28px 0 10px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .log {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--panel);
+      }
+      .log li {
+        display: grid;
+        grid-template-columns: 104px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 16px;
+        padding: 0 20px;
+        height: 54px;
+        font: 400 0.95rem / 1.3 var(--sans);
+        border-top: 1px solid var(--line);
+      }
+      .log time {
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+      }
+      .tag {
+        justify-self: start;
+        padding: 4px 9px;
+        border-radius: 999px;
+        font: 500 12px / 1 var(--sans);
+      }
+      .tag--ok {
+        background: rgb(74 222 128 / 0.14);
+        color: #6ee7a0;
+      }
+      .tag--warn {
+        background: rgb(251 191 36 / 0.14);
+        color: #fcd34d;
+      }
+
+      /* ---------- Metric panel with the same pulse on the latest reading ---------- */
+      .panel {
+        display: flex;
+        flex-direction: column;
+        padding: 20px 22px 18px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--panel);
+      }
+      .panel__head {
+        display: flex;
+        justify-content: space-between;
+        font: 500 0.92rem / 1 var(--sans);
+      }
+      .range {
+        color: var(--muted);
+      }
+      .value {
+        margin: 18px 0 6px;
+        font: 300 3.4rem / 1 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.04em;
+        color: var(--danger);
+      }
+      .value span {
+        margin-left: 4px;
+        font-size: 1.6rem;
+        color: var(--muted);
+      }
+      .chart {
+        width: 100%;
+        height: auto;
+        margin-top: auto;
+        overflow: visible;
+      }
+      .chart .rule {
+        stroke: var(--line);
+        stroke-width: 1;
+      }
+      .chart .area {
+        fill: url(#wash);
+      }
+      .chart .line {
+        fill: none;
+        stroke: #ffb3b3;
+        stroke-width: 2.5;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .chart .ring {
+        fill: none;
+        stroke: var(--danger);
+        stroke-width: 2;
+      }
+      .chart .core {
+        fill: var(--danger);
+      }
+      .panel__foot {
+        margin: 14px 0 0;
+        font: 400 0.85rem / 1.4 var(--sans);
+        color: var(--muted);
+      }
+      .reduced .ring {
+        display: none;
+      }
+      @media (max-width: 900px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .tabs,
+        .user {
+          display: none;
+        }
+        .alert {
+          grid-template-columns: auto 1fr;
+        }
+        .alert__actions {
+          grid-column: 2;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="/"><i></i>Meridian</a>
+      <nav class="tabs">
+        <a href="#overview">Overview</a>
+        <a class="is-on" href="#incidents" aria-current="page">Incidents</a>
+        <a href="#metrics">Metrics</a>
+        <a href="#alerts">Alerts</a>
+      </nav>
+      <span class="user"><i></i>Grace Okafor</span>
+    </header>
+
+    <main class="page">
+      <div class="head">
+        <div>
+          <p class="crumb">Production · eu-west-1</p>
+          <h1>Incidents</h1>
+        </div>
+        <button class="btn btn--ghost" type="button">New alert rule</button>
+      </div>
+
+      <div class="grid">
+        <section>
+          <article class="alert" data-alert role="alert">
+            <span class="pulse" data-pulse aria-hidden="true">
+              <i class="ring"></i><i class="ring"></i><i class="core"></i>
+            </span>
+            <div>
+              <p class="alert__title">Error rate above threshold</p>
+              <p class="alert__meta"><strong>api-eu-west</strong> is failing 4.2% of requests. Started 2 minutes ago.</p>
+            </div>
+            <div class="alert__actions">
+              <button class="btn btn--danger" type="button">View incident</button>
+              <button class="btn btn--ghost" type="button">Acknowledge</button>
+            </div>
+          </article>
+
+          <h2 class="sub">Earlier today</h2>
+          <ul class="log">
+            <li><span class="tag tag--ok">Resolved</span><span>Latency spike on cdn-us-east</span><time>09:41</time></li>
+            <li><span class="tag tag--warn">Monitoring</span><span>Certificate rotation delayed on auth</span><time>08:17</time></li>
+            <li><span class="tag tag--ok">Resolved</span><span>Queue backlog on worker-eu-2</span><time>06:03</time></li>
+          </ul>
+        </section>
+
+        <aside class="panel">
+          <div class="panel__head"><span>Error rate</span><span class="range">Last 60 min</span></div>
+          <p class="value"><strong>4.21</strong><span>%</span></p>
+          <svg class="chart" viewBox="0 0 520 210" role="img" aria-label="Error rate over the last hour, rising sharply at the end">
+            <defs>
+              <linearGradient id="wash" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#ff5252" stop-opacity="0.32" />
+                <stop offset="1" stop-color="#ff5252" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <path class="rule" d="M0 60H520M0 120H520M0 180H520" fill="none" />
+            <path class="area" d="M0 176 34 179 68 174 102 180 136 175 170 179 204 172 238 178 272 174 306 180 340 175 374 178 400 168 424 132 448 92 472 56 488 66V210H0Z" />
+            <path class="line" d="M0 176 34 179 68 174 102 180 136 175 170 179 204 172 238 178 272 174 306 180 340 175 374 178 400 168 424 132 448 92 472 56 488 66" />
+            <g transform="translate(488 66)">
+              <circle class="ring" r="8" />
+              <circle class="ring" r="8" />
+              <circle class="core" r="6" />
+            </g>
+          </svg>
+          <p class="panel__foot">Threshold 1.0% · breached 14 times this hour</p>
+        </aside>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

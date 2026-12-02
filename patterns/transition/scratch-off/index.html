@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scratch Off</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #cbc6bc;
+        user-select: none;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 11vh 6vw 8vh;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 1;
+      }
+      .view.is-active {
+        opacity: 1;
+        pointer-events: auto;
+        z-index: 2;
+      }
+      .view--foil {
+        background:
+          repeating-linear-gradient(
+            -32deg,
+            rgba(255, 255, 255, 0.08) 0px,
+            rgba(255, 255, 255, 0.08) 2px,
+            rgba(30, 28, 25, 0.04) 2px,
+            rgba(30, 28, 25, 0.04) 6px
+          ),
+          linear-gradient(128deg, #dcd8cf 0%, #bcb7ad 32%, #e3dfd6 54%, #aca79e 80%, #ccc8be 100%);
+        color: #171614;
+      }
+      .view--prize {
+        background: radial-gradient(circle at 75% 32%, #2b1a16 0%, #141110 56%, #0c0a0a 100%);
+        color: #f6efe4;
+      }
+      .foil-sheen {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.22;
+        background: url('/assets/noise.png') repeat;
+        background-size: 280px;
+      }
+      .copy {
+        position: relative;
+        z-index: 2;
+        max-width: 34rem;
+      }
+      .serial {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin: 0 0 1.5rem;
+        padding: 0.42rem 0.78rem;
+        border: 1px solid currentColor;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .view--foil .serial {
+        border-color: rgba(23, 22, 20, 0.32);
+        background: rgba(255, 255, 255, 0.28);
+        color: #2c2924;
+      }
+      .view--prize .serial {
+        border-color: rgba(231, 194, 103, 0.45);
+        background: rgba(231, 194, 103, 0.1);
+        color: #e7c267;
+      }
+      h1 {
+        margin: 0;
+        font: 700 clamp(2.8rem, 5.7vw, 5.7rem) / 0.92 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        display: block;
+        font: italic 400 0.9em / 1 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+      }
+      .view--foil h1 em {
+        color: #4b4740;
+      }
+      .view--prize h1 em {
+        color: #f0542c;
+      }
+      .lede {
+        margin: 1.7rem 0 0;
+        max-width: 36ch;
+        font: 400 1.03rem / 1.65 var(--sans);
+      }
+      .view--foil .lede {
+        color: #36332e;
+      }
+      .view--prize .lede {
+        color: #b7afa5;
+      }
+      .ticket-strip {
+        display: flex;
+        gap: 2.2rem;
+        margin-top: 2.3rem;
+        padding-top: 1.2rem;
+        border-top: 1px dashed rgba(23, 22, 20, 0.28);
+        font: 600 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .view--prize .ticket-strip {
+        border-top-color: rgba(246, 239, 228, 0.22);
+      }
+      .ticket-strip small {
+        display: block;
+        margin-top: 0.3rem;
+        font: 400 12px / 1.2 var(--sans);
+        letter-spacing: 0.02em;
+        text-transform: none;
+        opacity: 0.72;
+      }
+      .card {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        height: min(67vh, 510px);
+        overflow: hidden;
+        border-radius: 4px;
+      }
+      .view--foil .card {
+        border: 1px solid rgba(23, 22, 20, 0.22);
+        box-shadow: 0 22px 48px rgba(23, 22, 20, 0.16);
+      }
+      .view--prize .card {
+        border: 1px solid rgba(231, 194, 103, 0.32);
+        box-shadow: 0 28px 64px rgba(0, 0, 0, 0.56);
+      }
+      .card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .card-seal {
+        position: absolute;
+        right: 1rem;
+        bottom: 1rem;
+        padding: 0.45rem 0.75rem;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        background: rgba(20, 17, 16, 0.78);
+        color: #f6efe4;
+      }
+      .scratch-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 22;
+      }
+      .topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 30;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.6rem 6vw;
+        pointer-events: none;
+      }
+      .brand {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #171614;
+        transition: color 0.4s ease;
+      }
+      .topbar.is-dark .brand {
+        color: #f6efe4;
+      }
+      .trigger {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.85rem 1.5rem;
+        border: 1px solid #171614;
+        border-radius: 999px;
+        background: #171614;
+        color: #ebe7de;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.35s ease, color 0.35s ease, border-color 0.35s ease, transform 0.2s ease;
+      }
+      .trigger:hover {
+        transform: translateY(-1px);
+      }
+      .topbar.is-dark .trigger {
+        background: #f0542c;
+        color: #141110;
+        border-color: #f0542c;
+      }
+      .coin-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #f7df99, #b98b2f);
+      }
+      .topbar.is-dark .coin-dot {
+        background: #141110;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar" data-topbar>
+      <div class="brand">Mint Press · Foil Edition</div>
+      <button class="trigger" type="button" data-trigger>
+        <span class="coin-dot" aria-hidden="true"></span>
+        <span data-trigger-label>Scratch to Reveal</span>
+      </button>
+    </header>
+
+    <main class="stage" data-stage>
+      <article class="view view--foil is-active" data-view="0">
+        <div class="foil-sheen" aria-hidden="true"></div>
+        <div class="copy">
+          <p class="serial">Lot 042 · Unscratched Foil</p>
+          <h1>Silver <em>Coating</em></h1>
+          <p class="lede">
+            A brushed pewter latex layer seals the collector's print beneath. Click to rub the
+            foil off in rapid diagonal coin strokes — or drag directly across the card to scrape
+            your own path.
+          </p>
+          <div class="ticket-strip">
+            <div>Issue<small>Edition of 250</small></div>
+            <div>Surface<small>Metallic Rub-Off</small></div>
+          </div>
+        </div>
+        <figure class="card">
+          <img src="/assets/abstract-06.jpg" alt="Metallic glitch texture print" loading="eager" />
+          <figcaption class="card-seal">Sealed · Foil Coat</figcaption>
+        </figure>
+      </article>
+
+      <article class="view view--prize" data-view="1">
+        <div class="copy">
+          <p class="serial">Proof 042 · Collector's Reveal</p>
+          <h1>Vermilion <em>Reserve</em></h1>
+          <p class="lede">
+            With the metallic latex scraped cleanly away, the numbered vermilion proof surfaces on
+            deep obsidian stock — ready to be scratched in reverse whenever you replay the reveal.
+          </p>
+          <div class="ticket-strip">
+            <div>Stamp<small>Verified Proof</small></div>
+            <div>Press<small>Two-Tone Letterpress</small></div>
+          </div>
+        </div>
+        <figure class="card">
+          <img src="/assets/abstract-03.jpg" alt="Bold graphic striped artwork" loading="eager" />
+          <figcaption class="card-seal">Unlocked · Plate B</figcaption>
+        </figure>
+      </article>
+    </main>
+
+    <canvas class="scratch-canvas" data-canvas aria-hidden="true"></canvas>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

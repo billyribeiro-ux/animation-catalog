@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Checkout Steps Progress</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f6f3ec;
+        color: #1b1916;
+      }
+      .shell {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 32px 40px 44px;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 24px;
+        border-bottom: 1px solid #e2dcd0;
+        margin-bottom: 30px;
+      }
+      .brand {
+        font: 600 15px / 1 var(--wide);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .meta {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #6d685e;
+      }
+      .meta b {
+        color: #1c5d49;
+        font-weight: 600;
+      }
+      .stepper {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        margin-bottom: 30px;
+      }
+      .rail-track {
+        position: absolute;
+        left: calc(100% / 6);
+        right: calc(100% / 6);
+        top: 21px;
+        height: 4px;
+        border-radius: 99px;
+        background: #dfd8ca;
+        z-index: 0;
+      }
+      .rail-fill {
+        position: absolute;
+        inset: 0;
+        border-radius: 99px;
+        background: linear-gradient(90deg, #1c5d49, #2b8a6b);
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .rail-head {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #2b8a6b;
+        box-shadow: 0 0 0 5px rgba(43, 138, 107, 0.22);
+        transform: translate(-50%, -50%) scale(0);
+      }
+      .step-node {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        text-align: center;
+      }
+      .dot-wrap {
+        position: relative;
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+      }
+      .dot-halo {
+        position: absolute;
+        inset: -5px;
+        border-radius: 50%;
+        border: 2px solid #2b8a6b;
+        opacity: 0;
+        transform: scale(0.7);
+      }
+      .dot {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 2px solid #cfc7b8;
+        background: #f6f3ec;
+        display: grid;
+        place-items: center;
+        font: 600 13px / 1 var(--sans);
+        color: #7c766c;
+        transition: border-color 0.35s, background-color 0.35s, color 0.35s;
+      }
+      .step-node.is-active .dot {
+        border-color: #1c5d49;
+        background: #ffffff;
+        color: #1c5d49;
+        box-shadow: 0 4px 16px rgba(28, 93, 73, 0.16);
+      }
+      .step-node.is-done .dot {
+        border-color: #1c5d49;
+        background: #1c5d49;
+        color: #ffffff;
+      }
+      .dot .check {
+        display: none;
+        width: 18px;
+        height: 18px;
+      }
+      .step-node.is-done .dot .num {
+        display: none;
+      }
+      .step-node.is-done .dot .check {
+        display: block;
+      }
+      .step-title {
+        font: 600 13px / 1.2 var(--sans);
+        color: #7c766c;
+        transition: color 0.3s;
+      }
+      .step-sub {
+        font: 400 12px / 1.2 var(--sans);
+        color: #9b9488;
+      }
+      .step-node.is-active .step-title,
+      .step-node.is-done .step-title {
+        color: #1b1916;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1.45fr 1fr;
+        gap: 28px;
+        align-items: start;
+      }
+      .card {
+        background: #ffffff;
+        border: 1px solid #e5dfd2;
+        border-radius: 16px;
+        padding: 28px 30px;
+        box-shadow: 0 12px 32px rgba(27, 25, 22, 0.04);
+      }
+      .stage {
+        position: relative;
+        min-height: 332px;
+        overflow: hidden;
+      }
+      .panel {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .panel h1 {
+        margin: 0 0 6px;
+        font: 500 26px / 1.15 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .panel .desc {
+        margin: 0 0 22px;
+        font: 400 14px / 1.5 var(--sans);
+        color: #6b665d;
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .field.full {
+        grid-column: 1 / -1;
+      }
+      .field span {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #7a746a;
+      }
+      .input-box {
+        padding: 12px 14px;
+        border: 1px solid #e2dcd0;
+        border-radius: 10px;
+        background: #fbfaf6;
+        font: 500 14px / 1.2 var(--sans);
+        color: #1b1916;
+      }
+      .choices {
+        display: grid;
+        gap: 12px;
+      }
+      .choice {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 16px;
+        border: 1.5px solid #e2dcd0;
+        border-radius: 12px;
+        background: #fbfaf6;
+      }
+      .choice.selected {
+        border-color: #1c5d49;
+        background: #f1f7f4;
+      }
+      .choice strong {
+        display: block;
+        font: 600 14px / 1.25 var(--sans);
+      }
+      .choice small {
+        font: 400 12.5px / 1.3 var(--sans);
+        color: #6c675e;
+      }
+      .choice .tag {
+        font: 600 13px / 1 var(--sans);
+        color: #1c5d49;
+      }
+      .review-list {
+        display: grid;
+        gap: 12px;
+        padding: 16px 18px;
+        border-radius: 12px;
+        background: #f7f4ed;
+        border: 1px solid #e6dfd2;
+      }
+      .review-row {
+        display: flex;
+        justify-content: space-between;
+        font: 400 13.5px / 1.4 var(--sans);
+        color: #5b564e;
+      }
+      .review-row b {
+        color: #1b1916;
+        font-weight: 600;
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 22px;
+        padding-top: 18px;
+        border-top: 1px solid #ece6da;
+      }
+      .btn-ghost {
+        font: 500 13.5px / 1 var(--sans);
+        color: #6a645a;
+        padding: 10px 14px;
+        border-radius: 8px;
+      }
+      .btn-primary {
+        padding: 13px 24px;
+        border-radius: 10px;
+        background: #1c5d49;
+        color: #ffffff;
+        font: 600 14px / 1 var(--sans);
+        letter-spacing: 0.01em;
+        box-shadow: 0 8px 20px rgba(28, 93, 73, 0.22);
+      }
+      .summary h2 {
+        margin: 0 0 18px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #777166;
+      }
+      .item {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        padding-bottom: 18px;
+        border-bottom: 1px solid #ece6da;
+        margin-bottom: 16px;
+      }
+      .item img {
+        width: 72px;
+        height: 72px;
+        border-radius: 10px;
+        object-fit: cover;
+        flex-shrink: 0;
+      }
+      .item-name {
+        font: 500 16px / 1.25 var(--serif);
+      }
+      .item-meta {
+        margin-top: 4px;
+        font: 400 13px / 1.3 var(--sans);
+        color: #767066;
+      }
+      .totals {
+        display: grid;
+        gap: 10px;
+        font: 400 14px / 1.4 var(--sans);
+        color: #5b564e;
+      }
+      .totals .row {
+        display: flex;
+        justify-content: space-between;
+      }
+      .totals .grand {
+        margin-top: 8px;
+        padding-top: 14px;
+        border-top: 1px solid #e2dcd0;
+        font: 600 17px / 1 var(--sans);
+        color: #1b1916;
+      }
+      .status-pill {
+        margin-top: 18px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: #f4f1ea;
+        display: flex;
+        justify-content: space-between;
+        font: 500 12.5px / 1 var(--sans);
+        color: #5a554c;
+      }
+      .status-pill b {
+        color: #1c5d49;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand">Atelier Nord</div>
+        <div class="meta">
+          <span>Order #AN-4812</span>
+          <b data-step-label>Step 1 of 3 · 0%</b>
+        </div>
+      </header>
+
+      <nav class="stepper" aria-label="Checkout progress">
+        <div class="rail-track" aria-hidden="true">
+          <div class="rail-fill" data-fill></div>
+          <div class="rail-head" data-head></div>
+        </div>
+        <button class="step-node is-active" type="button" data-step="0">
+          <span class="dot-wrap">
+            <span class="dot-halo" data-halo></span>
+            <span class="dot">
+              <span class="num">01</span>
+              <svg class="check" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5l3.5 3.5 7.5-8" /></svg>
+            </span>
+          </span>
+          <span class="step-title">Shipping</span>
+          <span class="step-sub">Address & courier</span>
+        </button>
+        <button class="step-node" type="button" data-step="1">
+          <span class="dot-wrap">
+            <span class="dot-halo" data-halo></span>
+            <span class="dot">
+              <span class="num">02</span>
+              <svg class="check" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5l3.5 3.5 7.5-8" /></svg>
+            </span>
+          </span>
+          <span class="step-title">Payment</span>
+          <span class="step-sub">Card or studio credit</span>
+        </button>
+        <button class="step-node" type="button" data-step="2">
+          <span class="dot-wrap">
+            <span class="dot-halo" data-halo></span>
+            <span class="dot">
+              <span class="num">03</span>
+              <svg class="check" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5l3.5 3.5 7.5-8" /></svg>
+            </span>
+          </span>
+          <span class="step-title">Confirmation</span>
+          <span class="step-sub">Final review</span>
+        </button>
+      </nav>
+
+      <div class="grid">
+        <section class="card">
+          <div class="stage">
+            <div class="panel" data-panel="0">
+              <div>
+                <h1>Shipping destination</h1>
+                <p class="desc">Hand-packed in Copenhagen and dispatched via carbon-neutral air courier.</p>
+                <div class="fields">
+                  <div class="field"><span>Recipient</span><div class="input-box">Clara Lindholm</div></div>
+                  <div class="field"><span>Phone</span><div class="input-box">+45 31 44 80 12</div></div>
+                  <div class="field full"><span>Street address</span><div class="input-box">Bredgade 45, 2. sal · 1260 København K</div></div>
+                  <div class="field"><span>Dispatch</span><div class="input-box">Express Courier · 2 days</div></div>
+                  <div class="field"><span>Gift note</span><div class="input-box">Printed linen card included</div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel" data-panel="1">
+              <div>
+                <h1>Payment method</h1>
+                <p class="desc">Encrypted card authorization. Charged only once your parcel leaves the kiln studio.</p>
+                <div class="choices">
+                  <div class="choice selected" data-stagger>
+                    <div><strong>Nordic Visa · •••• 4829</strong><small>Expires 09/28 · Default billing card</small></div>
+                    <span class="tag">Selected</span>
+                  </div>
+                  <div class="choice" data-stagger>
+                    <div><strong>Apple Pay</strong><small>Instant Touch ID authorization</small></div>
+                    <span class="tag">0% fee</span>
+                  </div>
+                  <div class="choice" data-stagger>
+                    <div><strong>Studio Account Invoice</strong><small>Net 30 terms for trade members</small></div>
+                    <span class="tag">Trade</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel" data-panel="2">
+              <div>
+                <h1>Ready to dispatch</h1>
+                <p class="desc">Confirm every detail below before placing your order with Atelier Nord.</p>
+                <div class="review-list">
+                  <div class="review-row" data-stagger><span>Deliver to</span><b>Clara Lindholm · København K</b></div>
+                  <div class="review-row" data-stagger><span>Courier</span><b>Express Carbon-Neutral (2 days)</b></div>
+                  <div class="review-row" data-stagger><span>Payment</span><b>Visa ending 4829</b></div>
+                  <div class="review-row" data-stagger><span>Estimated arrival</span><b>Thursday, 4 December</b></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn-ghost" type="button" data-prev>Back</button>
+            <button class="btn-primary" type="button" data-next>Continue to Payment</button>
+          </div>
+        </section>
+
+        <aside class="card summary">
+          <h2>Order summary</h2>
+          <div class="item">
+            <img src="/assets/abstract-05.jpg" alt="Stoneware Pour-Over Set" />
+            <div>
+              <div class="item-name">Stoneware Pour-Over Set</div>
+              <div class="item-meta">Raw Oat Glaze · Qty 1</div>
+            </div>
+          </div>
+          <div class="totals">
+            <div class="row"><span>Subtotal</span><span>$240.00</span></div>
+            <div class="row"><span>Express courier</span><span data-shipping>Calculated next</span></div>
+            <div class="row"><span>VAT (included)</span><span>$48.00</span></div>
+            <div class="row grand"><span>Total</span><span data-total>$240.00</span></div>
+          </div>
+          <div class="status-pill">
+            <span>Checkout progress</span>
+            <b data-pct>0%</b>
+          </div>
+        </aside>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

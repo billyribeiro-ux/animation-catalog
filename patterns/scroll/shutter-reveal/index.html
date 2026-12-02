@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shutter Reveal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0c0d10;
+        --ink: #f4f1ea;
+        --muted: #8f939b;
+        --accent: #ffb36b;
+        --blade-a: #f8f3e8;
+        --blade-b: #d4cbb6;
+      }
+      html,
+      body {
+        background: var(--bg);
+      }
+      .track {
+        position: relative;
+        height: 320vh;
+      }
+      .scene {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: clip;
+        color: var(--ink);
+      }
+      .bar {
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 64px;
+        padding: 0 6vw;
+        font: 500 13px / 1 var(--sans);
+      }
+      .mark {
+        font: 700 15px / 1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: 0.2em;
+      }
+      .mark span {
+        margin-left: 10px;
+        font: italic 400 15px / 1 var(--serif);
+        letter-spacing: 0;
+        color: var(--muted);
+      }
+      .bar nav {
+        display: flex;
+        gap: 28px;
+        color: var(--muted);
+      }
+      .bar nav b {
+        font-weight: 500;
+        color: var(--ink);
+      }
+      .bar .cta {
+        padding-bottom: 2px;
+        border-bottom: 1px solid var(--ink);
+        text-decoration: none;
+      }
+      .frame {
+        position: absolute;
+        left: 50%;
+        top: 150px;
+        width: min(86vw, 1040px);
+        aspect-ratio: 21 / 9;
+        margin: 0;
+        translate: -50% 0;
+        overflow: hidden;
+        border-radius: 6px;
+        background: #15171c;
+        box-shadow:
+          0 0 0 1px rgba(244, 241, 234, 0.16),
+          0 40px 90px rgba(0, 0, 0, 0.55);
+      }
+      .frame > img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .blades {
+        position: absolute;
+        inset: 0;
+      }
+      /* A blade is a right triangle whose right angle sits at the frame's centre. Eight of them,
+         rotated in 45° steps, tile the frame; sliding each one along its own edge opens an iris. */
+      .blade {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform-origin: 0 0;
+        clip-path: polygon(0 0, 100% 0, 100% 100%);
+        background: linear-gradient(135deg, var(--blade-a), var(--blade-b));
+        border-top: 1px solid rgba(40, 30, 15, 0.18);
+        will-change: transform;
+      }
+      .blade:nth-child(even) {
+        filter: brightness(0.93);
+      }
+      .title {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        text-align: center;
+        color: #16140f;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6f6653;
+      }
+      .kicker::before {
+        content: '';
+        width: 28px;
+        height: 1px;
+        background: #16140f;
+      }
+      .title h1 {
+        margin: 14px 0 0;
+        font: 300 clamp(2.6rem, 5.6vw, 5.2rem) / 0.94 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.04em;
+      }
+      .title h1 em {
+        font: italic 400 0.92em / 0.94 var(--serif);
+        letter-spacing: -0.03em;
+        color: #b8451a;
+      }
+      .foot {
+        position: absolute;
+        left: 50%;
+        top: 624px;
+        translate: -50% 0;
+        width: min(86vw, 1040px);
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 40px;
+      }
+      .foot > p {
+        margin: 0;
+        max-width: 46ch;
+        font: 400 0.98rem / 1.55 var(--sans);
+        color: var(--muted);
+      }
+      .foot > p b {
+        display: block;
+        margin-bottom: 4px;
+        font: 500 1.05rem / 1.3 var(--sans);
+        color: var(--ink);
+      }
+      .meta {
+        display: flex;
+        gap: 32px;
+        font: 500 11px / 1.6 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .meta b {
+        display: block;
+        font: 300 1.7rem / 1.15 var(--wide);
+        font-stretch: 105%;
+        letter-spacing: -0.02em;
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+      }
+      @media (max-width: 860px) {
+        .bar nav {
+          display: none;
+        }
+        .frame {
+          top: 110px;
+          aspect-ratio: 16 / 10;
+        }
+        .foot {
+          top: auto;
+          bottom: 28px;
+        }
+        .foot > p span {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" data-track>
+      <section class="scene">
+        <header class="bar">
+          <div class="mark">APERTURE<span>Film unit</span></div>
+          <nav><span>Work</span><span>Cameras</span><b>Process</b><span>Contact</span></nav>
+          <a class="cta" href="#shoot">Book a shoot</a>
+        </header>
+
+        <figure class="frame" data-frame>
+          <img src="/assets/abstract-01.jpg" alt="Blue and pink light leaking across a dark frame" />
+          <div class="blades" data-blades></div>
+          <div class="title" data-title>
+            <p class="kicker">Leaf shutter — eight blades</p>
+            <h1>Let the <em>light</em> in</h1>
+          </div>
+        </figure>
+
+        <div class="foot">
+          <p>
+            <b>Light leak, study 01</b>
+            <span>Shot on 120 and scanned at 4000 dpi. The blades spiral open as you scroll, reading f/22 when closed and f/1.4 when the frame is clear.</span>
+          </p>
+          <div class="meta">
+            <span>Aperture<b data-aperture>f/22</b></span>
+            <span>Open<b data-open>00</b>%</span>
+          </div>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

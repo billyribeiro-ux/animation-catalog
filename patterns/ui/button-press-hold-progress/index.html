@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Button Press Hold Progress</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #090b10;
+        color: #edf1f8;
+        min-height: 100vh;
+      }
+      .vault {
+        min-height: 100vh;
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 2.2rem 4vw 2.8rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 1.8rem;
+      }
+      .vault-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 1.1rem;
+        border-bottom: 1px solid rgba(237, 241, 248, 0.08);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7c869a;
+      }
+      .vault-bar strong {
+        color: #edf1f8;
+      }
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.48rem 0.9rem;
+        border-radius: 999px;
+        background: rgba(240, 180, 41, 0.12);
+        border: 1px solid rgba(240, 180, 41, 0.34);
+        color: #f6c453;
+        font: 600 11.5px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .status-pill .lamp {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .card {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 2.5rem;
+        align-items: center;
+        padding: 2.6rem 2.8rem;
+        border-radius: 26px;
+        background: linear-gradient(160deg, #121722 0%, #0d1018 100%);
+        border: 1px solid rgba(237, 241, 248, 0.09);
+        box-shadow: 0 32px 72px rgba(0, 0, 0, 0.52);
+      }
+      .ledger-kicker {
+        margin: 0 0 0.7rem;
+        font: 600 11.5px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #f0b429;
+      }
+      .ledger h1 {
+        margin: 0;
+        font: 400 clamp(2rem, 3.6vw, 3rem) / 1.04 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .amount {
+        margin: 1.25rem 0 1.4rem;
+        font: 500 clamp(1.9rem, 3.2vw, 2.7rem) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ffffff;
+        letter-spacing: -0.03em;
+      }
+      .meta-list {
+        margin: 0;
+        padding: 1.2rem 0 0;
+        border-top: 1px solid rgba(237, 241, 248, 0.08);
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem 1.4rem;
+      }
+      .meta-list dt {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #707b8f;
+        margin-bottom: 0.4rem;
+      }
+      .meta-list dd {
+        margin: 0;
+        font: 500 13.5px / 1.3 var(--sans);
+        color: #d6dde9;
+      }
+      .hold-stage {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.35rem;
+        padding: 1.2rem;
+      }
+      .hold-halo {
+        position: absolute;
+        width: 244px;
+        height: 244px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(240, 180, 41, 0.24) 0%, rgba(240, 180, 41, 0) 70%);
+        opacity: 0.2;
+        pointer-events: none;
+      }
+      .confirm-pulse {
+        position: absolute;
+        width: 236px;
+        height: 236px;
+        border-radius: 50%;
+        border: 2px solid #2dd488;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .hold-btn {
+        position: relative;
+        width: 236px;
+        height: 236px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: #edf1f8;
+        cursor: pointer;
+        user-select: none;
+        touch-action: none;
+        display: grid;
+        place-items: center;
+      }
+      .ring-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+        overflow: visible;
+      }
+      .ring-track {
+        fill: none;
+        stroke: rgba(237, 241, 248, 0.11);
+        stroke-width: 7;
+      }
+      .ring-progress {
+        fill: none;
+        stroke: #f0b429;
+        stroke-width: 7;
+        stroke-linecap: round;
+      }
+      .hold-core {
+        position: relative;
+        width: 194px;
+        height: 194px;
+        border-radius: 50%;
+        background: radial-gradient(120% 120% at 50% 25%, #1c2333 0%, #111622 72%);
+        border: 1px solid rgba(237, 241, 248, 0.12);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 40px rgba(0, 0, 0, 0.45);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.55rem;
+      }
+      .icon-stack {
+        position: relative;
+        width: 40px;
+        height: 40px;
+        display: grid;
+        place-items: center;
+      }
+      .icon-stack svg {
+        position: absolute;
+        width: 34px;
+        height: 34px;
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .lock-svg {
+        stroke: #f0b429;
+      }
+      .check-svg {
+        stroke: #2dd488;
+        opacity: 0;
+      }
+      .hold-title {
+        font: 600 15px / 1.15 var(--sans);
+        letter-spacing: -0.01em;
+        color: #f3f6fc;
+      }
+      .hold-pct {
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #939eb3;
+      }
+      .hold-hint {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        font: 400 13px / 1 var(--sans);
+        color: #828da2;
+      }
+      .reset-btn {
+        padding: 0.35rem 0.75rem;
+        border-radius: 999px;
+        border: 1px solid rgba(237, 241, 248, 0.16);
+        background: transparent;
+        color: #c5cedd;
+        font: 500 12px / 1 var(--sans);
+        cursor: pointer;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .vault-foot {
+        display: flex;
+        justify-content: space-between;
+        font: 400 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #646f84;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="vault">
+      <header class="vault-bar">
+        <span><strong>Vaulta</strong> · Treasury Sign-off</span>
+        <div class="status-pill" data-status-pill>
+          <span class="lamp"></span>
+          <span data-status-text>Awaiting signature</span>
+        </div>
+      </header>
+
+      <section class="card">
+        <div class="ledger">
+          <p class="ledger-kicker" data-kicker>Escrow Release · Batch #409</p>
+          <h1>Authorize wire settlement</h1>
+          <div class="amount">$48,500.00</div>
+          <dl class="meta-list">
+            <div>
+              <dt>Beneficiary</dt>
+              <dd>Nordic Fabricators GmbH</dd>
+            </div>
+            <div>
+              <dt>Settlement Rail</dt>
+              <dd>SEPA Instant · EUR</dd>
+            </div>
+            <div>
+              <dt>Quorum</dt>
+              <dd>2 of 2 Signers Required</dd>
+            </div>
+            <div>
+              <dt>Ledger Digest</dt>
+              <dd>0x8f4c…e91a</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="hold-stage">
+          <div class="hold-halo" data-halo></div>
+          <div class="confirm-pulse" data-pulse></div>
+
+          <button class="hold-btn" type="button" data-trigger aria-label="Press and hold to authorize">
+            <svg class="ring-svg" viewBox="0 0 236 236" aria-hidden="true">
+              <circle class="ring-track" cx="118" cy="118" r="108" />
+              <circle class="ring-progress" data-ring-progress cx="118" cy="118" r="108" />
+            </svg>
+
+            <span class="hold-core" data-core>
+              <span class="icon-stack">
+                <svg class="lock-svg" data-lock viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="5" y="11" width="14" height="10" rx="2.5" />
+                  <path d="M8 11V7.5a4 4 0 0 1 8 0V11" />
+                </svg>
+                <svg class="check-svg" data-check-svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path data-check-path d="M5 13l4.5 4.5L19 7.5" />
+                </svg>
+              </span>
+              <span class="hold-title" data-hold-title>Hold to confirm</span>
+              <span class="hold-pct" data-hold-pct>00%</span>
+            </span>
+          </button>
+
+          <div class="hold-hint">
+            <span data-hint-text>Press and hold for 1.6s to sign</span>
+            <button class="reset-btn" type="button" data-reset>Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="vault-foot">
+        <span>HARDWARE KEY: YUBI-04 · ACTIVE</span>
+        <span>AUDIT LOG SYNCED</span>
+      </footer>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

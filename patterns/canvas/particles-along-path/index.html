@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Particles Along Path</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #0c0d11;
+        overflow: hidden;
+      }
+      .hero {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        color: #f4f1ea;
+        background: radial-gradient(46% 60% at 58% 50%, #171a21, #0c0d11 72%);
+      }
+      .routes {
+        position: absolute;
+        width: 0;
+        height: 0;
+        overflow: hidden;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .topbar {
+        position: absolute;
+        z-index: 2;
+        top: 0;
+        left: 6vw;
+        right: 6vw;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        padding: 30px 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8c9099;
+      }
+      .brand {
+        color: #f4f1ea;
+        font-weight: 700;
+        letter-spacing: 0.26em;
+      }
+      .stats {
+        display: flex;
+        gap: 2.8rem;
+      }
+      .stats b {
+        display: block;
+        margin-top: 8px;
+        font: 500 15px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.04em;
+        color: #f4f1ea;
+      }
+      .copy {
+        position: absolute;
+        z-index: 2;
+        left: 7vw;
+        top: 50%;
+        transform: translateY(-50%);
+        max-width: 33rem;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #79e3d8;
+      }
+      h1 {
+        margin: 0;
+        font: 200 clamp(2.8rem, 6vw, 5.6rem) / 0.96 var(--wide);
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.96em / 0.96 var(--serif);
+        letter-spacing: -0.02em;
+        color: #ffb15c;
+      }
+      .lede {
+        margin: 1.6rem 0 0;
+        max-width: 27rem;
+        font: 400 1.05rem / 1.55 var(--sans);
+        color: #b9bcc4;
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 1.6rem;
+        margin-top: 2.2rem;
+      }
+      .cta {
+        display: inline-flex;
+        padding: 0.95rem 1.5rem;
+        border-radius: 999px;
+        background: #ff5a1f;
+        color: #0c0d11;
+        font: 600 0.9rem / 1 var(--sans);
+        text-decoration: none;
+      }
+      .ghost {
+        padding-bottom: 4px;
+        border-bottom: 1px solid rgba(244, 241, 234, 0.3);
+        color: #b9bcc4;
+        font: 500 0.9rem / 1 var(--sans);
+        text-decoration: none;
+      }
+      @media (max-width: 720px) {
+        .stats {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="hero">
+      <!-- The routes are authored once, as bézier curves in a 1280×720 box. -->
+      <svg class="routes" viewBox="0 0 1280 720" aria-hidden="true">
+        <path data-route d="M -60 190 C 640 190 700 540 960 540 C 1140 540 1100 190 1340 190" />
+        <path data-route d="M -60 530 C 640 530 700 180 960 180 C 1140 180 1100 530 1340 530" />
+        <path data-route d="M -60 360 C 480 360 820 380 1340 360" />
+      </svg>
+      <canvas class="scene" data-canvas aria-hidden="true"></canvas>
+
+      <header class="topbar">
+        <span class="brand">Meridian</span>
+        <div class="stats" aria-hidden="true">
+          <div>Routes<b>03</b></div>
+          <div>In flight<b>1,560</b></div>
+          <div>Arrivals<b data-arrivals>000000</b></div>
+        </div>
+      </header>
+
+      <div class="copy">
+        <p class="kicker">Meridian — Settlement network</p>
+        <h1>Money that<br />finds its <em>route</em></h1>
+        <p class="lede">
+          Three bézier routes are drawn once as SVG paths. Every particle asks its path for a
+          point at its distance along the curve, so a thousand payments ride the same line and
+          braid where the routes cross.
+        </p>
+        <div class="actions">
+          <a class="cta" href="#start">Start routing</a>
+          <a class="ghost" href="#docs">Read the API docs</a>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

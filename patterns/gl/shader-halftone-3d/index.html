@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Halftone 3D</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f3ead8;
+        color: #15130f;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+      }
+      .grain {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        background: url('/assets/noise.png') repeat;
+        background-size: 160px;
+        mix-blend-mode: multiply;
+        opacity: 0.09;
+      }
+      .masthead {
+        position: fixed;
+        z-index: 2;
+        left: 6vw;
+        right: 6vw;
+        top: 5vh;
+        display: flex;
+        justify-content: space-between;
+        padding-bottom: 14px;
+        border-bottom: 1px solid rgba(21, 19, 15, 0.3);
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #15130f;
+      }
+      .copy {
+        position: fixed;
+        z-index: 2;
+        left: 6vw;
+        top: 19vh;
+        width: min(34rem, 42vw);
+        height: 16rem;
+      }
+      .line {
+        position: absolute;
+        inset: 0 auto auto 0;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .kicker {
+        display: inline-block;
+        margin-bottom: 1.1rem;
+        padding: 6px 8px 5px;
+        background: #15130f;
+        color: #f3ead8;
+        font: 700 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      h2 {
+        margin: 0;
+        font: 900 clamp(2.4rem, 5.4vw, 5.6rem) / 0.94 var(--wide);
+        font-stretch: 115%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      h2 em {
+        font: italic 700 0.9em / 0.94 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #e8348a;
+      }
+      p {
+        margin: 1.1rem 0 0;
+        max-width: 24rem;
+        font: 400 1rem / 1.5 var(--sans);
+        color: #4a443a;
+      }
+      .press {
+        position: fixed;
+        z-index: 2;
+        left: 6vw;
+        bottom: 6vh;
+        display: flex;
+        gap: 2.2rem;
+        align-items: end;
+      }
+      .stat span {
+        display: block;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6b6355;
+      }
+      .stat b {
+        display: block;
+        margin-top: 8px;
+        font: 500 14px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.06em;
+        color: #15130f;
+      }
+      .bar {
+        width: 160px;
+        height: 4px;
+        margin-bottom: 5px;
+        background: rgba(21, 19, 15, 0.2);
+        overflow: hidden;
+      }
+      .bar i {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: #15130f;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .inks {
+        position: fixed;
+        z-index: 2;
+        right: 6vw;
+        bottom: 6vh;
+        display: flex;
+        gap: 1.4rem;
+      }
+      .ink {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #4a443a;
+      }
+      .ink i {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+      }
+      .track {
+        position: relative;
+        z-index: 4;
+        height: 600vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="masthead"><span>Print Quarterly</span><span>Issue 12 — Two-ink studies</span></header>
+
+    <div class="copy">
+      <div class="line">
+        <span class="kicker">01 — Coarse screen</span>
+        <h2>Shade is<br /><em>only</em> dots</h2>
+        <p>A halftone prints tone as dot size on a fixed grid. The shader measures the light on the sculpture and turns it into ink coverage in screen space.</p>
+      </div>
+      <div class="line">
+        <span class="kicker">02 — Two inks</span>
+        <h2>Two inks,<br /><em>two</em> angles</h2>
+        <p>Black carries the shadows at 45° and the spot colour the midtones at 15°. Where the plates cross, the print goes dense.</p>
+      </div>
+      <div class="line">
+        <span class="kicker">03 — Fine screen</span>
+        <h2>Tone comes<br /><em>back</em></h2>
+        <p>Scroll tightens the screen. As the cells shrink the dots fuse into continuous tone, and the light has travelled around the form.</p>
+      </div>
+    </div>
+
+    <div class="press" aria-hidden="true">
+      <div class="stat"><span>Pitch</span><b data-pitch>20 px</b></div>
+      <div class="stat"><span>Screen</span><b data-grid>64 × 36</b></div>
+      <div class="stat"><span>Light</span><b data-light>045°</b></div>
+      <div class="bar"><i data-fill></i></div>
+    </div>
+    <div class="inks" aria-hidden="true">
+      <span class="ink"><i style="background: #15130f"></i>Black — 45°</span>
+      <span class="ink"><i style="background: #ff4fa3"></i>Fluoro pink — 15°</span>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

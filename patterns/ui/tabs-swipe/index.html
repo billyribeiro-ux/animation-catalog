@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sora Travel — Swipeable Trip Tabs</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #edf1f7;
+        color: #121620;
+      }
+      .shell {
+        max-width: 1120px;
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 36px 44px;
+        display: grid;
+        grid-template-columns: 320px 1fr;
+        gap: 44px;
+        align-items: center;
+      }
+      .sidebar .kicker {
+        margin: 0 0 12px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #2b59ff;
+      }
+      .sidebar h1 {
+        margin: 0 0 14px;
+        font: 600 clamp(2rem, 3vw, 2.6rem) / 1.06 var(--sans);
+        letter-spacing: -0.035em;
+      }
+      .sidebar p {
+        margin: 0 0 26px;
+        font: 400 14px / 1.62 var(--sans);
+        color: #535d70;
+      }
+      .trip-card {
+        padding: 20px;
+        border-radius: 16px;
+        background: #ffffff;
+        border: 1px solid #dce3ee;
+        box-shadow: 0 10px 28px -16px rgba(18, 22, 32, 0.14);
+      }
+      .trip-route {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid #eaedf4;
+      }
+      .iata {
+        font: 700 22px / 1 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .arrow {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7d879b;
+      }
+      .trip-row {
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1.4 var(--sans);
+        color: #677287;
+        margin-top: 6px;
+      }
+      .trip-row strong {
+        color: #121620;
+      }
+      .sheet {
+        width: 100%;
+        max-width: 680px;
+        border-radius: 24px;
+        background: #ffffff;
+        border: 1px solid #d9e0ec;
+        box-shadow: 0 28px 60px -26px rgba(18, 22, 32, 0.2);
+        overflow: hidden;
+      }
+      .sheet-top {
+        padding: 20px 24px 0;
+        border-bottom: 1px solid #e6ebf3;
+        background: #fafbfd;
+      }
+      .sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 16px;
+      }
+      .sheet-title {
+        font: 600 14px / 1 var(--sans);
+        color: #121620;
+      }
+      .gesture-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: #ebf0ff;
+        color: #1e45d4;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        transition: background-color 0.2s ease;
+      }
+      .gesture-pill.is-active {
+        background: #2b59ff;
+        color: #ffffff;
+      }
+      .tablist {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .tab {
+        padding: 12px 8px 14px;
+        text-align: center;
+        font: 600 13px / 1 var(--sans);
+        color: #778298;
+        transition: color 0.25s ease;
+      }
+      .tab:hover {
+        color: #121620;
+      }
+      .tab.is-active {
+        color: #2b59ff;
+      }
+      .indicator {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        height: 3px;
+        border-radius: 3px 3px 0 0;
+        background: #2b59ff;
+        pointer-events: none;
+      }
+      .swipe-viewport {
+        position: relative;
+        width: 100%;
+        height: 432px;
+        overflow: hidden;
+        cursor: grab;
+        user-select: none;
+        touch-action: pan-y;
+        background: #ffffff;
+      }
+      .swipe-viewport.is-dragging {
+        cursor: grabbing;
+      }
+      .swipe-track {
+        display: flex;
+        height: 100%;
+        will-change: transform;
+      }
+      .slide {
+        flex: 0 0 100%;
+        width: 100%;
+        height: 100%;
+        padding: 26px 28px 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .slide-hero {
+        position: relative;
+        height: 204px;
+        border-radius: 16px;
+        overflow: hidden;
+        margin-bottom: 20px;
+        background: #dde4f0;
+      }
+      .slide-hero img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+      }
+      .slide-chip {
+        position: absolute;
+        left: 14px;
+        top: 14px;
+        padding: 6px 11px;
+        border-radius: 999px;
+        background: rgba(18, 22, 32, 0.78);
+        color: #ffffff;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.06em;
+      }
+      .slide h2 {
+        margin: 0 0 8px;
+        font: 600 22px / 1.15 var(--sans);
+        letter-spacing: -0.025em;
+      }
+      .slide p {
+        margin: 0 0 18px;
+        font: 400 14px / 1.55 var(--sans);
+        color: #545f73;
+      }
+      .slide-footer {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        padding-top: 14px;
+        border-top: 1px solid #eaedf4;
+      }
+      .f-k {
+        display: block;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #848fa3;
+        margin-bottom: 5px;
+      }
+      .f-v {
+        font: 600 14px / 1.1 var(--sans);
+        color: #121620;
+      }
+      .pager {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 24px 16px;
+        border-top: 1px solid #eef1f6;
+        background: #fafbfd;
+        font: 500 12px / 1 var(--sans);
+        color: #6b768c;
+      }
+      .dots {
+        display: flex;
+        gap: 6px;
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: #cfd7e6;
+        transition: width 0.25s ease, background-color 0.25s ease;
+      }
+      .dot.is-active {
+        width: 22px;
+        background: #2b59ff;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <aside class="sidebar">
+        <p class="kicker">Sora Concierge · Trip Pass</p>
+        <h1>Kyoto Autumn Fieldwork</h1>
+        <p>Drag left or right across the itinerary card to scrub between tabs in real time. The active underline tracks your gesture continuously and snaps on release.</p>
+        <div class="trip-card">
+          <div class="trip-route">
+            <span class="iata">SFO</span>
+            <span class="arrow">── 11h 25m ──</span>
+            <span class="iata">KIX</span>
+          </div>
+          <div class="trip-row"><span>Dates</span><strong>Nov 12 – Nov 19</strong></div>
+          <div class="trip-row"><span>Travelers</span><strong>2 Studio Leads</strong></div>
+          <div class="trip-row"><span>Confirmation</span><strong>SR-8421-KY</strong></div>
+        </div>
+      </aside>
+
+      <section class="sheet">
+        <div class="sheet-top">
+          <div class="sheet-head">
+            <span class="sheet-title">Trip Dossier</span>
+            <span class="gesture-pill" data-status>Drag card ← →</span>
+          </div>
+          <div class="tablist" role="tablist" aria-label="Trip sections" data-tablist>
+            <button class="tab is-active" role="tab" aria-selected="true" data-tab="0">Itinerary</button>
+            <button class="tab" role="tab" aria-selected="false" data-tab="1">Stays</button>
+            <button class="tab" role="tab" aria-selected="false" data-tab="2">Boarding</button>
+            <button class="tab" role="tab" aria-selected="false" data-tab="3">Expenses</button>
+            <div class="indicator" data-indicator aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div class="swipe-viewport" data-swipe-viewport>
+          <div class="swipe-track" data-track>
+            <article class="slide" data-slide="0">
+              <div>
+                <div class="slide-hero">
+                  <img src="/assets/abstract-01.jpg" alt="Kyoto itinerary cover" draggable="false" />
+                  <span class="slide-chip">DAY 01 · HIGASHIYAMA</span>
+                </div>
+                <h2>Kiln studio visits &amp; evening tea service</h2>
+                <p>Private morning studio tour along Gojo-zaka followed by an archival textile review and kaiseki dinner near Nanzen-ji.</p>
+              </div>
+              <div class="slide-footer">
+                <div><span class="f-k">First Stop</span><span class="f-v">09:30 JST</span></div>
+                <div><span class="f-k">Transit</span><span class="f-v">Private Van</span></div>
+                <div><span class="f-k">Checkpoints</span><span class="f-v">4 Confirmed</span></div>
+              </div>
+            </article>
+
+            <article class="slide" data-slide="1">
+              <div>
+                <div class="slide-hero">
+                  <img src="/assets/abstract-04.jpg" alt="Boutique ryokan courtyard" draggable="false" />
+                  <span class="slide-chip">CHECK-IN · 4 NIGHTS</span>
+                </div>
+                <h2>Shinmonzen Courtyard Pavilion</h2>
+                <p>Cedar-lined river suite overlooking Shirakawa canal with private cypress soaking tub, early espresso bar, and studio worktable.</p>
+              </div>
+              <div class="slide-footer">
+                <div><span class="f-k">Suite</span><span class="f-v">Garden 304</span></div>
+                <div><span class="f-k">Check-In</span><span class="f-v">15:00 JST</span></div>
+                <div><span class="f-k">Status</span><span class="f-v">Key Ready</span></div>
+              </div>
+            </article>
+
+            <article class="slide" data-slide="2">
+              <div>
+                <div class="slide-hero">
+                  <img src="/assets/abstract-06.jpg" alt="Boarding pass flight trajectory" draggable="false" />
+                  <span class="slide-chip">FLIGHT JL 057 · GATE A4</span>
+                </div>
+                <h2>San Francisco to Kansai Direct</h2>
+                <p>Priority boarding confirmed with two checked equipment cases and pre-cleared customs QR passes synced for offline access.</p>
+              </div>
+              <div class="slide-footer">
+                <div><span class="f-k">Seats</span><span class="f-v">4A · 4C</span></div>
+                <div><span class="f-k">Boarding</span><span class="f-v">11:15 PST</span></div>
+                <div><span class="f-k">Lounge</span><span class="f-v">Sakura Wing</span></div>
+              </div>
+            </article>
+
+            <article class="slide" data-slide="3">
+              <div>
+                <div class="slide-hero">
+                  <img src="/assets/abstract-08.jpg" alt="Studio travel ledger summary" draggable="false" />
+                  <span class="slide-chip">LEDGER · JPY / USD</span>
+                </div>
+                <h2>Shared studio card &amp; receipt vault</h2>
+                <p>Every transit tap, kiln sample purchase, and dinner invoice converts automatically at interbank spot rates into the project ledger.</p>
+              </div>
+              <div class="slide-footer">
+                <div><span class="f-k">Spent</span><span class="f-v">$3,420</span></div>
+                <div><span class="f-k">Budget</span><span class="f-v">$5,500</span></div>
+                <div><span class="f-k">Receipts</span><span class="f-v">11 Matched</span></div>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="pager">
+          <span data-page-label>01 / 04 · Itinerary</span>
+          <div class="dots" aria-hidden="true">
+            <span class="dot is-active" data-dot="0"></span>
+            <span class="dot" data-dot="1"></span>
+            <span class="dot" data-dot="2"></span>
+            <span class="dot" data-dot="3"></span>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

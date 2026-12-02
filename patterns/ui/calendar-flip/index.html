@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Calendar that flips months</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0e1322;
+        --card: #151b2d;
+        --ink: #eef1f8;
+        --muted: #7f8aa3;
+        --line: rgb(255 255 255 / 0.08);
+        --accent: #f5b83d;
+      }
+      body {
+        background: radial-gradient(120% 90% at 85% 0%, #1b2440 0%, var(--bg) 62%);
+        color: var(--ink);
+      }
+      .page {
+        max-width: 1160px;
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 48px 40px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 470px;
+        gap: 80px;
+        align-items: center;
+      }
+      .kicker {
+        margin: 0 0 22px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      h1 {
+        margin: 0 0 22px;
+        font: 300 clamp(2.8rem, 5vw, 4.6rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.96em / 0.98 var(--serif);
+        letter-spacing: -0.03em;
+        color: var(--accent);
+      }
+      .lede {
+        margin: 0 0 40px;
+        max-width: 38ch;
+        font: 400 1.08rem / 1.65 var(--sans);
+        color: #b7bfd0;
+      }
+      .stay {
+        display: flex;
+        gap: 44px;
+        margin: 0;
+        padding-top: 22px;
+        border-top: 1px solid var(--line);
+      }
+      .stay dt {
+        margin-bottom: 8px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .stay dd {
+        margin: 0;
+        font: 500 1.1rem / 1.2 var(--sans);
+      }
+      .stay small {
+        font-size: 0.8em;
+        color: var(--muted);
+      }
+      [data-checkin] {
+        display: inline-block;
+      }
+
+      /* ---------- Calendar ---------- */
+      .cal {
+        padding: 24px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        box-shadow: 0 40px 80px -40px rgb(0 0 0 / 0.8);
+      }
+      .cal__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+      .cal__window {
+        height: 34px;
+        overflow: hidden;
+      }
+      .cal__label {
+        margin: 0;
+        font: 500 1.6rem / 34px var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.03em;
+      }
+      .cal__nav {
+        display: flex;
+        gap: 8px;
+      }
+      .cal__btn {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        transition: background 0.2s, border-color 0.2s;
+      }
+      .cal__btn:hover {
+        background: rgb(255 255 255 / 0.07);
+        border-color: rgb(255 255 255 / 0.24);
+      }
+      .cal__btn svg {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .cal__week,
+      .fold {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+      }
+      .cal__week {
+        margin-bottom: 6px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        text-align: center;
+      }
+      .cal__grid {
+        position: relative;
+        height: 318px;
+      }
+      .sheet {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-rows: repeat(6, 1fr);
+      }
+      .row {
+        perspective: 900px;
+      }
+      .fold {
+        backface-visibility: hidden;
+      }
+      .day {
+        display: grid;
+        place-content: center;
+        gap: 3px;
+        margin: 2px 3px;
+        border-radius: 10px;
+        font: 500 14.5px / 1 var(--sans);
+        text-align: center;
+        transition: background 0.2s;
+      }
+      .day small {
+        font: 500 10.5px / 1 var(--sans);
+        color: var(--muted);
+      }
+      .day:hover {
+        background: rgb(255 255 255 / 0.07);
+      }
+      .day.is-deal small {
+        color: var(--accent);
+      }
+      .day.is-out {
+        opacity: 0.22;
+      }
+      .day.is-selected,
+      .day.is-selected:hover {
+        background: var(--accent);
+        color: #1a1407;
+      }
+      .day.is-selected small {
+        color: rgb(26 20 7 / 0.66);
+      }
+      .cal__foot {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+        font: 400 12.5px / 1 var(--sans);
+        color: var(--muted);
+      }
+      .dot {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        margin-right: 6px;
+        border-radius: 50%;
+        background: var(--accent);
+        vertical-align: 1px;
+      }
+
+      @media (max-width: 980px) {
+        .page {
+          grid-template-columns: 1fr;
+          gap: 40px;
+          padding: 32px 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <section>
+        <p class="kicker">Fjord House · Bergen · Book direct</p>
+        <h1>Choose your <em>dates.</em></h1>
+        <p class="lede">
+          Turn the month like a page. Rates are per night for two guests, breakfast included, and the sunny weeks go
+          first.
+        </p>
+        <dl class="stay">
+          <div>
+            <dt>Check-in</dt>
+            <dd data-checkin>Fri 14 May 2027</dd>
+          </div>
+          <div>
+            <dt>Nights</dt>
+            <dd>3</dd>
+          </div>
+          <div>
+            <dt>From</dt>
+            <dd>€180 <small>/ night</small></dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="cal" aria-label="Choose a check-in date">
+        <header class="cal__head">
+          <div class="cal__window">
+            <h2 class="cal__label" data-month aria-live="polite">May 2027</h2>
+          </div>
+          <div class="cal__nav">
+            <button type="button" class="cal__btn" data-prev aria-label="Previous month">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>
+            </button>
+            <button type="button" class="cal__btn" data-next aria-label="Next month">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="cal__week" aria-hidden="true">
+          <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
+        </div>
+        <div class="cal__grid" data-grid></div>
+
+        <footer class="cal__foot">
+          <span><i class="dot"></i>Lowest rate of the month</span>
+          <span>Free cancellation · 48 h</span>
+        </footer>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

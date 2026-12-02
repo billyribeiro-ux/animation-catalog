@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Coverflow Carousel</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      body {
+        background: #ecebe7;
+        color: #15130f;
+      }
+      a {
+        text-decoration: none;
+      }
+      .page {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 30px 40px 36px;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 16px;
+        border-bottom: 1px solid rgb(21 19 15 / 0.12);
+      }
+      .wordmark {
+        font: 700 1.2rem / 1 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: -0.035em;
+      }
+      .nav {
+        display: flex;
+        gap: 26px;
+        font: 500 0.86rem / 1 var(--sans);
+        color: #77726a;
+      }
+      .nav .is-current {
+        color: #15130f;
+      }
+      .head {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 40px;
+        padding: 28px 0 6px;
+      }
+      .head h1 {
+        margin: 0;
+        font: 300 clamp(2rem, 3.6vw, 3rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.045em;
+      }
+      .head h1 em {
+        font: italic 400 0.95em / 1 var(--serif);
+        letter-spacing: -0.02em;
+        color: #8c3b12;
+      }
+      .head p {
+        margin: 0;
+        max-width: 46ch;
+        font: 400 0.9rem / 1.5 var(--sans);
+        color: #77726a;
+        text-align: right;
+      }
+
+      /* ---------- The shelf. One perspective; every cover is placed by its distance from the centre ---------- */
+      .flow {
+        position: relative;
+        height: 264px;
+        margin-top: 26px;
+        perspective: 1200px;
+        perspective-origin: 50% 30%;
+      }
+      .cover {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        width: 244px;
+        height: 244px;
+        margin-left: -122px;
+        padding: 0;
+        overflow: hidden;
+        border-radius: 4px;
+        background: #d9d5cc;
+        box-shadow: 0 34px 40px -30px rgb(21 19 15 / 0.55);
+        cursor: pointer;
+        will-change: transform;
+        -webkit-box-reflect: below 18px linear-gradient(to bottom, transparent 58%, rgb(0 0 0 / 0.2));
+      }
+      .cover img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .cover__shade {
+        position: absolute;
+        inset: 0;
+        background: #15130f;
+        opacity: var(--dim, 0);
+        pointer-events: none;
+      }
+      .cover[aria-current] {
+        cursor: default;
+      }
+
+      .meta {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        margin-top: 104px;
+      }
+      .album b {
+        display: block;
+        font: 600 1.6rem / 1.1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      .album span {
+        display: block;
+        margin-top: 6px;
+        font: 400 0.92rem / 1.4 var(--sans);
+        color: #77726a;
+      }
+      .pager {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .counter {
+        margin-right: 12px;
+        font: 500 0.85rem / 1 var(--sans);
+        letter-spacing: 0.06em;
+        font-variant-numeric: tabular-nums;
+        color: #77726a;
+      }
+      .arrow {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border: 1px solid rgb(21 19 15 / 0.22);
+        border-radius: 50%;
+        font-size: 1.05rem;
+        transition: background-color 0.25s, color 0.25s, border-color 0.25s, opacity 0.25s;
+      }
+      .arrow:hover:not(:disabled) {
+        background: #15130f;
+        border-color: #15130f;
+        color: #ecebe7;
+      }
+      .arrow:disabled {
+        opacity: 0.28;
+        cursor: default;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="top">
+        <a class="wordmark" href="/">Shelf</a>
+        <nav class="nav">
+          <a href="#library">Library</a>
+          <a class="is-current" href="#for-you">For you</a>
+          <a href="#radio">Radio</a>
+        </nav>
+      </header>
+
+      <div class="head">
+        <h1>New on the <em>shelf</em></h1>
+        <p>Eight records we kept returning to this month.<br />Click a cover to bring it to the middle.</p>
+      </div>
+
+      <section class="flow" data-flow aria-label="Records">
+        <button class="cover" type="button" data-cover data-album="Signal Loss|Ida Voss · 2026 · 9 tracks" aria-label="Signal Loss by Ida Voss">
+          <img src="/assets/abstract-06.jpg" alt="" /><span class="cover__shade"></span>
+        </button>
+        <button class="cover" type="button" data-cover data-album="Heatwave|The Marlowes · 2025 · 11 tracks" aria-label="Heatwave by The Marlowes">
+          <img src="/assets/abstract-03.jpg" alt="" /><span class="cover__shade"></span>
+        </button>
+        <button class="cover" type="button" data-cover data-album="Overlap|Field Notes · 2025 · 8 tracks" aria-label="Overlap by Field Notes">
+          <img src="/assets/abstract-07.jpg" alt="" /><span class="cover__shade"></span>
+        </button>
+        <button class="cover" type="button" data-cover data-album="Orbit|Kaito Mara · 2026 · 9 tracks" aria-label="Orbit by Kaito Mara">
+          <img src="/assets/abstract-02.jpg" alt="" /><span class="cover__shade"></span>
+        </button>
+        <button class="cover" type="button" data-cover data-album="Halftone|Pulse Unity · 2024 · 12 tracks" aria-label="Halftone by Pulse Unity">
+          <img src="/assets/abstract-04.jpg" alt="" /><span class="cover__shade"></span>
+        </button>
+        <button class="cover" type="button" data-cover data-album="Mosaic Garden|Luísa &amp; the Tides · 2025 · 10 tracks" aria-label="Mosaic Garden by Luísa and the Tides">
+          <img src="/assets/abstract-08.jpg" alt="" /><span class="cover__shade"></span>
+        </button>
+        <button class="cover" type="button" data-cover data-album="Dune Songs|Salt House · 2023 · 7 tracks" aria-label="Dune Songs by Salt House">
+          <img src="/assets/abstract-05.jpg" alt="" /><span class="cover__shade"></span>
+        </button>
+        <button class="cover" type="button" data-cover data-album="Night Bloom|Echo Park · 2026 · 9 tracks" aria-label="Night Bloom by Echo Park">
+          <img src="/assets/abstract-01.jpg" alt="" /><span class="cover__shade"></span>
+        </button>
+      </section>
+
+      <div class="meta">
+        <p class="album" data-caption>
+          <b data-title>Orbit</b>
+          <span data-artist>Kaito Mara · 2026 · 9 tracks</span>
+        </p>
+        <div class="pager">
+          <span class="counter"><b data-current>04</b> / 08</span>
+          <button class="arrow" type="button" aria-label="Previous record" data-prev>←</button>
+          <button class="arrow" type="button" aria-label="Next record" data-next>→</button>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

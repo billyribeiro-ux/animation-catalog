@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scrollspy Progress Nav</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f7f4ee;
+        color: #191714;
+      }
+      .shell {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 48px 5vw 72px;
+        display: grid;
+        grid-template-columns: 270px minmax(0, 1fr);
+        gap: 64px;
+        align-items: start;
+      }
+      .sidebar {
+        position: sticky;
+        top: 48px;
+      }
+      .brand {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #847c70;
+        margin: 0 0 10px;
+      }
+      .doc-title {
+        font: 500 1.4rem / 1.18 var(--serif);
+        margin: 0 0 28px;
+        letter-spacing: -0.02em;
+        color: #191714;
+      }
+      .spy-wrap {
+        position: relative;
+        padding-left: 22px;
+      }
+      .spy-rail {
+        position: absolute;
+        left: 4px;
+        top: 6px;
+        bottom: 6px;
+        width: 2px;
+        border-radius: 2px;
+        background: rgba(25, 23, 20, 0.12);
+        overflow: hidden;
+      }
+      .spy-fill {
+        position: absolute;
+        inset: 0;
+        background: #c84b24;
+        transform-origin: 50% 0%;
+        transform: scaleY(0);
+      }
+      .spy-marker {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #c84b24;
+        box-shadow: 0 0 0 4px rgba(200, 75, 36, 0.18);
+        pointer-events: none;
+        will-change: transform;
+      }
+      .spy-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .spy-link {
+        display: grid;
+        grid-template-columns: 26px 1fr auto;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 11px 12px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: #6b6458;
+        font: 500 14px / 1.25 var(--sans);
+        text-align: left;
+        cursor: pointer;
+        transition: color 0.25s ease, background 0.25s ease;
+      }
+      .spy-link:hover {
+        color: #191714;
+      }
+      .spy-link.is-passed {
+        color: #423d35;
+      }
+      .spy-link.is-active {
+        color: #191714;
+        background: rgba(200, 75, 36, 0.08);
+      }
+      .spy-num {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9b9387;
+      }
+      .spy-link.is-active .spy-num {
+        color: #c84b24;
+      }
+      .spy-pct {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #c84b24;
+        opacity: 0;
+        transition: opacity 0.25s ease;
+      }
+      .spy-link.is-active .spy-pct {
+        opacity: 1;
+      }
+      .spy-meta {
+        margin-top: 26px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(25, 23, 20, 0.1);
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #847c70;
+      }
+      .spy-meta strong {
+        font: 600 18px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: -0.02em;
+        color: #c84b24;
+      }
+      .article {
+        display: flex;
+        flex-direction: column;
+        gap: 64px;
+      }
+      .doc-section {
+        padding-bottom: 56px;
+        border-bottom: 1px solid rgba(25, 23, 20, 0.1);
+        scroll-margin-top: 32px;
+      }
+      .doc-section:last-child {
+        border-bottom: 0;
+        padding-bottom: 0;
+      }
+      .sec-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 14px;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #c84b24;
+      }
+      .doc-section h1,
+      .doc-section h2 {
+        margin: 0 0 18px;
+        font: 400 clamp(2rem, 3.6vw, 3.1rem) / 1.06 var(--serif);
+        letter-spacing: -0.03em;
+        color: #191714;
+      }
+      .doc-section p {
+        margin: 0 0 18px;
+        max-width: 62ch;
+        font: 400 1.02rem / 1.72 var(--sans);
+        color: #3f3b34;
+      }
+      .figure {
+        margin: 26px 0;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid rgba(25, 23, 20, 0.08);
+        background: #ece7de;
+      }
+      .figure img {
+        display: block;
+        width: 100%;
+        height: 250px;
+        object-fit: cover;
+      }
+      .figure figcaption {
+        padding: 12px 16px;
+        font: 500 12px / 1.4 var(--sans);
+        color: #6b6458;
+        display: flex;
+        justify-content: space-between;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin: 24px 0;
+      }
+      .metric {
+        padding: 18px;
+        border-radius: 10px;
+        background: #ffffff;
+        border: 1px solid rgba(25, 23, 20, 0.09);
+      }
+      .metric b {
+        display: block;
+        font: 600 1.55rem / 1.1 var(--wide);
+        letter-spacing: -0.03em;
+        color: #191714;
+      }
+      .metric span {
+        display: block;
+        margin-top: 6px;
+        font: 500 12px / 1.3 var(--sans);
+        color: #7c7468;
+      }
+      .callout {
+        margin: 24px 0 0;
+        padding: 18px 20px;
+        border-left: 3px solid #c84b24;
+        border-radius: 0 10px 10px 0;
+        background: rgba(200, 75, 36, 0.06);
+        font: 400 0.96rem / 1.6 var(--sans);
+        color: #2e2a25;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar" aria-label="Section navigation">
+        <p class="brand">Kestrel Architecture · v4.2</p>
+        <p class="doc-title">Distributed Ledger Engine</p>
+
+        <div class="spy-wrap" data-spy-wrap>
+          <div class="spy-rail" aria-hidden="true">
+            <div class="spy-fill" data-spy-fill></div>
+          </div>
+          <div class="spy-marker" data-spy-marker aria-hidden="true"></div>
+          <ul class="spy-list">
+            <li>
+              <button class="spy-link is-active" type="button" data-spy-link="overview">
+                <span class="spy-num">01</span><span>System Overview</span><span class="spy-pct" data-pct>0%</span>
+              </button>
+            </li>
+            <li>
+              <button class="spy-link" type="button" data-spy-link="consensus">
+                <span class="spy-num">02</span><span>Quorum Consensus</span><span class="spy-pct" data-pct>0%</span>
+              </button>
+            </li>
+            <li>
+              <button class="spy-link" type="button" data-spy-link="storage">
+                <span class="spy-num">03</span><span>Log Storage Engine</span><span class="spy-pct" data-pct>0%</span>
+              </button>
+            </li>
+            <li>
+              <button class="spy-link" type="button" data-spy-link="replication">
+                <span class="spy-num">04</span><span>Edge Replication</span><span class="spy-pct" data-pct>0%</span>
+              </button>
+            </li>
+            <li>
+              <button class="spy-link" type="button" data-spy-link="recovery">
+                <span class="spy-num">05</span><span>Fault Recovery</span><span class="spy-pct" data-pct>0%</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <div class="spy-meta">
+          <span>Reading progress</span>
+          <strong data-total-pct>00%</strong>
+        </div>
+      </aside>
+
+      <main class="article" data-article>
+        <section class="doc-section" id="overview" data-section="overview">
+          <p class="sec-eyebrow">Section 01 · Foundations</p>
+          <h1>Deterministic state across geo-replicated clusters</h1>
+          <p>
+            Kestrel separates write ordering from query execution so every regional replica applies an identical
+            append-only journal. Clients commit through the nearest leader lease and observe monotonic reads
+            without cross-continent coordination stalls.
+          </p>
+          <div class="metrics">
+            <div class="metric"><b>1.8 ms</b><span>Median local commit</span></div>
+            <div class="metric"><b>99.995%</b><span>Multi-region availability</span></div>
+            <div class="metric"><b>140k/s</b><span>Sustained write ops</span></div>
+          </div>
+          <figure class="figure">
+            <img src="/assets/abstract-01.jpg" alt="Topology gradient mesh" />
+            <figcaption><span>Figure 1.1 — Partition ring topology</span><span>Cluster spec · rev 4</span></figcaption>
+          </figure>
+        </section>
+
+        <section class="doc-section" id="consensus" data-section="consensus">
+          <p class="sec-eyebrow">Section 02 · Ordering</p>
+          <h2>Pipelined quorum consensus with lease reads</h2>
+          <p>
+            Rather than waiting for a full round-trip on every entry, the Raft proposer pipelines batches of
+            signed frames across three availability zones. Followers acknowledge entries asynchronously while
+            preserving strict prefix order on disk.
+          </p>
+          <p>
+            Leader leases use bounded monotonic clocks with conservative drift margins, eliminating read-only
+            quorum round-trips during steady-state traffic spikes while stepping down immediately if heartbeat
+            acknowledgements slip past threshold.
+          </p>
+          <div class="callout">
+            Every quorum ballot carries the epoch checksum of the preceding snapshot, preventing stale
+            partitions from re-entering the cluster with divergent indices.
+          </div>
+        </section>
+
+        <section class="doc-section" id="storage" data-section="storage">
+          <p class="sec-eyebrow">Section 03 · Persistence</p>
+          <h2>Segmented write-ahead logs and zero-copy compaction</h2>
+          <p>
+            Active mutations append sequentially into 64 MB memory-mapped segments aligned to NVMe erase blocks.
+            Once a segment seals, background workers merge cold pages into immutable B-tree files without
+            contending with foreground write latency.
+          </p>
+          <figure class="figure">
+            <img src="/assets/abstract-05.jpg" alt="Layered storage strata" />
+            <figcaption><span>Figure 3.1 — Tiered compaction strata</span><span>NVMe block layout</span></figcaption>
+          </figure>
+          <p>
+            Checksums verify every 4 KB page on both write and read paths, isolating silent media corruption
+            before a faulty block can propagate into a replica snapshot.
+          </p>
+        </section>
+
+        <section class="doc-section" id="replication" data-section="replication">
+          <p class="sec-eyebrow">Section 04 · Distribution</p>
+          <h2>Streaming delta frames to read-only edge mirrors</h2>
+          <p>
+            Edge mirrors subscribe to compressed log frames over persistent QUIC streams. Backpressure signals
+            adapt batch sizes automatically when regional links saturate, keeping tail lag bounded without
+            dropping connection state.
+          </p>
+          <div class="metrics">
+            <div class="metric"><b>38 ms</b><span>Cross-region tail lag</span></div>
+            <div class="metric"><b>4.2×</b><span>Frame compression ratio</span></div>
+            <div class="metric"><b>18 PoPs</b><span>Active mirror regions</span></div>
+          </div>
+          <p>
+            Read queries specify a minimum logical timestamp so dashboards and billing ledgers always reflect
+            their own recent mutations even when served from an edge cache.
+          </p>
+        </section>
+
+        <section class="doc-section" id="recovery" data-section="recovery">
+          <p class="sec-eyebrow">Section 05 · Resilience</p>
+          <h2>Automated failover and point-in-time replay</h2>
+          <p>
+            When a primary zone becomes unreachable, surviving peers elect a new leader within 420 milliseconds
+            using pre-vote probes that avoid unnecessary term inflation. In-flight clients retry idempotently
+            using deterministic request tokens.
+          </p>
+          <p>
+            Operators can restore any logical namespace to an arbitrary microsecond by replaying sealed WAL
+            segments over the nearest immutable base snapshot in object storage.
+          </p>
+          <div class="callout">
+            Chaos drills execute weekly in production shadow clusters, validating end-to-end recovery targets
+            under simulated packet loss and asymmetric network partitions.
+          </div>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

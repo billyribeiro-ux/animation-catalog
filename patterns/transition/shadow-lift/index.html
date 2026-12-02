@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shadow Lift Transition</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #ece7de;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 4.5vh 5.5vw 5vh;
+        pointer-events: none;
+        visibility: hidden;
+        z-index: 1;
+      }
+      .view.is-active {
+        pointer-events: auto;
+        visibility: visible;
+        z-index: 2;
+      }
+      .view--shelf {
+        background: radial-gradient(120% 90% at 50% -10%, #f6f2ea 0%, #ece7de 60%);
+        color: #23201a;
+      }
+      .view--inside {
+        background: radial-gradient(115% 85% at 70% 20%, #20303c 0%, #141e26 68%);
+        color: #eef2f0;
+        z-index: 20;
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        opacity: 0.85;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 5vw;
+        align-items: center;
+        min-height: 0;
+      }
+      .kicker {
+        margin: 0 0 1.35rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #a8552e;
+      }
+      .view--inside .kicker {
+        color: #7fc4b2;
+      }
+      h1 {
+        margin: 0;
+        font: 350 clamp(3rem, 6.2vw, 6.1rem) / 0.94 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.038em;
+      }
+      h1 em {
+        font: italic 400 0.88em / 0.96 var(--serif);
+        color: #a8552e;
+      }
+      .view--inside h1 em {
+        color: #7fc4b2;
+      }
+      .lede {
+        margin: 1.55rem 0 2.3rem;
+        max-width: 38ch;
+        font: 400 1.05rem / 1.64 var(--sans);
+        color: #57534a;
+      }
+      .view--inside .lede {
+        color: #9fb3ae;
+      }
+      .cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 1rem 1.75rem;
+        border-radius: 999px;
+        background: #23201a;
+        color: #f6f2ea;
+        font: 500 13px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        transition: transform 0.22s ease, background 0.22s ease;
+      }
+      .cta:hover {
+        transform: translateY(-2px);
+        background: #a8552e;
+      }
+      .view--inside .cta {
+        background: #7fc4b2;
+        color: #10201b;
+      }
+      .view--inside .cta:hover {
+        background: #eef2f0;
+      }
+      .card-anchor {
+        position: relative;
+        display: grid;
+        place-items: center;
+      }
+      .card {
+        position: relative;
+        width: min(30vw, 400px);
+        aspect-ratio: 4 / 5;
+        border-radius: 18px;
+        overflow: hidden;
+        background: #141e26;
+        box-shadow:
+          0 2px 6px rgba(30, 26, 18, 0.14),
+          0 14px 32px rgba(30, 26, 18, 0.22);
+        cursor: pointer;
+      }
+      .card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .card .label {
+        position: absolute;
+        left: 1.2rem;
+        bottom: 1.15rem;
+        padding: 0.5rem 0.85rem;
+        border-radius: 8px;
+        background: rgba(20, 18, 14, 0.78);
+        color: #f6f2ea;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .inside-side {
+        display: grid;
+        gap: 1.25rem;
+        align-content: center;
+      }
+      .inside-thumb {
+        height: min(30vh, 230px);
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .inside-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .spec-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.95rem 1.2rem;
+        background: rgba(255, 255, 255, 0.06);
+        border-radius: 10px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        font: 400 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        opacity: 0.58;
+      }
+
+      /* Morphing card that physically lifts with deep cast shadow and grows into the full page */
+      .morph-sheet {
+        position: fixed;
+        z-index: 15;
+        visibility: hidden;
+        pointer-events: none;
+        overflow: hidden;
+        background: #141e26;
+        will-change: left, top, width, height, transform, border-radius, box-shadow;
+      }
+      .morph-sheet img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .morph-tint {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(115% 85% at 70% 20%, rgba(32, 48, 60, 0.94) 0%, rgba(20, 30, 38, 0.98) 68%);
+        opacity: 0;
+      }
+      .morph-caption {
+        position: absolute;
+        left: 1.5rem;
+        bottom: 1.4rem;
+        padding: 0.5rem 0.85rem;
+        border-radius: 8px;
+        background: rgba(20, 18, 14, 0.78);
+        color: #f6f2ea;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="view view--shelf is-active" data-view="0">
+        <header class="bar">
+          <span>Atelier Nord — Interiors</span>
+          <span>Case File 07</span>
+        </header>
+        <div class="layout" data-shelf-body>
+          <div class="copy">
+            <p class="kicker">Selected Work · Fjord Residence</p>
+            <h1>The card is <em>the door</em></h1>
+            <p class="lede">
+              Each project rests on the shelf as a printed card. Select one and it lifts off the
+              page on a deep cast shadow, growing seamlessly into the full case study.
+            </p>
+            <button class="cta" type="button" data-trigger>
+              <span>Open Case Study</span>
+              <span aria-hidden="true">↗</span>
+            </button>
+          </div>
+          <div class="card-anchor">
+            <figure class="card" data-card style="margin: 0">
+              <img src="/assets/abstract-05.jpg" alt="Fjord Residence interior study" />
+              <figcaption class="label">Fjord Residence · 2026</figcaption>
+            </figure>
+          </div>
+        </div>
+        <footer class="foot">
+          <span>Oslo · Copenhagen · Reykjavik</span>
+          <span>Est. 2011</span>
+        </footer>
+      </section>
+
+      <section class="view view--inside" data-view="1">
+        <header class="bar">
+          <span>Atelier Nord — Interiors</span>
+          <span>Fjord Residence · Case Study</span>
+        </header>
+        <div class="layout" data-inside-body>
+          <div class="copy">
+            <p class="kicker">Case Study 07 · Open</p>
+            <h1>Inside the <em>fjord house</em></h1>
+            <p class="lede">
+              Oak, slate and wool wrap a double-height living room that opens to the water. The
+              card you lifted has grown into the full page you are reading.
+            </p>
+            <button class="cta" type="button" data-trigger-back>
+              <span aria-hidden="true">←</span>
+              <span>Back to the Shelf</span>
+            </button>
+          </div>
+          <div class="inside-side">
+            <figure class="inside-thumb" style="margin: 0">
+              <img src="/assets/abstract-05.jpg" alt="Fjord Residence dunes palette study" />
+            </figure>
+            <div class="spec-row"><span>Location</span><span>Bergen, NO</span></div>
+            <div class="spec-row"><span>Completed</span><span>Spring 2026</span></div>
+            <div class="spec-row"><span>Area</span><span>310 m²</span></div>
+          </div>
+        </div>
+        <footer class="foot">
+          <span>Photography · L. Aas</span>
+          <span>Case 07 / 12</span>
+        </footer>
+      </section>
+    </main>
+
+    <div class="morph-sheet" data-sheet aria-hidden="true">
+      <img src="/assets/abstract-05.jpg" alt="" />
+      <div class="morph-tint" data-tint></div>
+      <div class="morph-caption" data-caption>Fjord Residence · 2026</div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

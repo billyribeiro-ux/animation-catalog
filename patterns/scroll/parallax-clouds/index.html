@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parallax Clouds</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #fbe3bd;
+      }
+      body {
+        color: #2b1d18;
+      }
+      .defs {
+        position: absolute;
+        width: 0;
+        height: 0;
+      }
+      .sky {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
+        background: linear-gradient(to bottom, #b4d4ee 0%, #dcded3 50%, #fbe3bd 100%);
+      }
+      .layer {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        will-change: transform;
+      }
+      .layer svg {
+        display: block;
+      }
+      .layer--far {
+        opacity: 0.9;
+      }
+      .dunes {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        display: block;
+        width: 100%;
+        height: 56vh;
+        object-fit: cover;
+        object-position: 50% 100%;
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 36%);
+        mask-image: linear-gradient(to bottom, transparent 0, #000 36%);
+      }
+      .balloon {
+        position: absolute;
+        z-index: 3; /* between the far deck (2) and the mid deck (4) */
+        left: 84%;
+        top: 18%;
+        width: 7vw;
+        min-width: 92px;
+        max-width: 150px;
+      }
+      .balloon svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .top {
+        position: fixed;
+        z-index: 3;
+        inset: 0 0 auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.6rem 3vw;
+      }
+      .brand {
+        font: 600 13px/1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: 0.42em;
+        text-transform: uppercase;
+      }
+      .top span:last-child {
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6b4a3a;
+      }
+      .hud {
+        position: fixed;
+        z-index: 3;
+        right: 3vw;
+        bottom: 3vh;
+        display: grid;
+        justify-items: end;
+        padding: 0.7rem 0.9rem;
+        border-radius: 12px;
+        background: rgba(255, 248, 238, 0.88);
+        color: #5a3a2a;
+        box-shadow: 0 8px 24px rgba(120, 60, 30, 0.12);
+      }
+      .hud .label {
+        font: 500 11px/1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .hud b {
+        margin-top: 0.35rem;
+        font: 300 2rem/1 var(--wide);
+        font-stretch: 110%;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        position: relative;
+        z-index: 2;
+      }
+      .beat {
+        min-height: 100vh;
+        display: grid;
+        align-content: center;
+        padding: 0 6vw;
+      }
+      .beat--launch {
+        align-content: start;
+        padding-top: 17vh;
+      }
+      .beat--launch .copy {
+        max-width: 34rem;
+      }
+      .beat--deck {
+        justify-items: end;
+      }
+      .beat--deck .copy {
+        max-width: 22rem;
+        text-align: right;
+      }
+      .beat--above {
+        justify-items: center;
+        text-align: center;
+      }
+      .kicker {
+        margin: 0 0 1.2rem;
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #c2552d;
+      }
+      h1,
+      h2 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 6.4vw, 6.8rem) / 0.94 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+      }
+      h2 {
+        font-size: clamp(2.4rem, 5vw, 5.4rem);
+        line-height: 1;
+      }
+      em {
+        font: italic 400 0.98em / 0.94 var(--serif);
+        letter-spacing: -0.02em;
+        color: #c2552d;
+      }
+      .lede {
+        margin: 1.5rem 0 0;
+        max-width: 38ch;
+        font: 400 1.06rem / 1.6 var(--sans);
+        color: #4a352c;
+      }
+      .beat--deck .lede {
+        margin-left: auto;
+      }
+      .beat--above .lede {
+        margin-left: auto;
+        margin-right: auto;
+      }
+      .button,
+      .link {
+        display: inline-block;
+        margin-top: 2rem;
+        font: 500 13px/1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        text-decoration: none;
+      }
+      .button {
+        padding: 1rem 1.5rem;
+        border-radius: 999px;
+        background: #fff8ee;
+        color: #7a2f14;
+        box-shadow: 0 12px 32px rgba(120, 60, 30, 0.18);
+      }
+      .link {
+        padding-bottom: 0.35rem;
+        border-bottom: 1px solid #c2552d;
+        color: #7a2f14;
+      }
+      @media (max-width: 720px) {
+        .balloon {
+          left: auto;
+          right: 4vw;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="defs" aria-hidden="true">
+      <defs>
+        <linearGradient id="cloud-near" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0.55" stop-color="#ffffff" />
+          <stop offset="1" stop-color="#f1d3c2" />
+        </linearGradient>
+        <linearGradient id="cloud-mid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0.6" stop-color="#ffffff" />
+          <stop offset="1" stop-color="#f6e3d8" />
+        </linearGradient>
+        <linearGradient id="cloud-far" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0.6" stop-color="#fdf7ef" />
+          <stop offset="1" stop-color="#f9e9da" />
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <div class="sky" data-sky aria-hidden="true">
+      <div class="balloon" data-balloon>
+        <svg viewBox="0 0 120 164">
+          <defs>
+            <clipPath id="envelope">
+              <path d="M60 3C27 3 6 32 6 63c0 25 21 43 33 57h42c12-14 33-32 33-57C114 32 93 3 60 3z" />
+            </clipPath>
+          </defs>
+          <g clip-path="url(#envelope)">
+            <rect width="120" height="120" fill="#fbf1e3" />
+            <path d="M14-4C2 36 4 80 36 124H16C-4 80-4 36 2-4z" fill="#c2552d" />
+            <path d="M106-4c12 40 10 84-22 128h20c20-44 20-88 14-128z" fill="#c2552d" />
+            <rect x="53" y="-4" width="14" height="130" fill="#c2552d" />
+            <path d="M38-4C26 36 28 80 50 124h-14C14 80 14 36 22-4z" fill="#e08a6a" />
+            <path d="M82-4c12 40 10 84-12 128h14c22-44 22-88 14-128z" fill="#e08a6a" />
+          </g>
+          <path d="M39 118l7 30M81 118l-7 30" stroke="#6b3b26" stroke-width="1.5" fill="none" />
+          <rect x="45" y="146" width="30" height="15" rx="2" fill="#6b3b26" />
+        </svg>
+      </div>
+    </div>
+
+    <header class="top">
+      <span class="brand">Aerostat</span>
+      <span>Sunrise flights · Loire Valley</span>
+    </header>
+
+    <div class="hud" aria-hidden="true">
+      <span class="label">Altitude</span>
+      <b><span data-alt>0</span> ft</b>
+    </div>
+
+    <main data-main>
+      <section class="beat beat--launch">
+        <div class="copy">
+          <p class="kicker">Aerostat · Sunrise flights</p>
+          <h1>Leave the<br />ground <em>behind</em></h1>
+          <p class="lede">An hour aloft over the Loire, a champagne breakfast in the basket, and the valley laid out beneath you like a map.</p>
+          <a class="button" href="#">Book a sunrise flight</a>
+        </div>
+      </section>
+
+      <section class="beat beat--deck">
+        <div class="copy">
+          <p class="kicker">2,400 ft</p>
+          <h2>Through <em>the deck</em></h2>
+          <p class="lede">Stratus is only a few hundred feet thick. Burst through it and the morning turns suddenly, blindingly bright.</p>
+        </div>
+      </section>
+
+      <section class="beat beat--above">
+        <div class="copy">
+          <p class="kicker">3,100 ft</p>
+          <h2>Above it <em>all</em></h2>
+          <p class="lede">Up here the air is still. The world gets quiet, small and very far away.</p>
+          <a class="link" href="#">See the season schedule</a>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

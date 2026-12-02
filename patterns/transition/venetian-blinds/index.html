@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Venetian Blinds Transition</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #eceae4;
+        color: #181a1c;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr;
+        padding: 3rem 6vw 4rem;
+        gap: 2.5rem;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .view.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+      .view--day {
+        background: #eceae4;
+        color: #181a1c;
+      }
+      .view--dusk {
+        background: #171b20;
+        color: #edeae3;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid rgba(24, 26, 28, 0.14);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6b6e70;
+      }
+      .view--dusk .topbar {
+        border-bottom-color: rgba(237, 234, 227, 0.14);
+        color: #939aa4;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        gap: 4.5vw;
+        align-items: center;
+        min-height: 0;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6vw, 5.8rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.88em / 0.94 var(--serif);
+        color: #2d6a57;
+      }
+      .view--dusk h1 em {
+        color: #7cc9ad;
+      }
+      .summary {
+        margin: 1.5rem 0 0;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.66 var(--sans);
+        color: #4b4f52;
+      }
+      .view--dusk .summary {
+        color: #adb4be;
+      }
+      .photo {
+        position: relative;
+        height: 100%;
+        max-height: 66vh;
+        overflow: hidden;
+        border: 1px solid rgba(24, 26, 28, 0.12);
+      }
+      .view--dusk .photo {
+        border-color: rgba(237, 234, 227, 0.14);
+      }
+      .photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .cta-dock {
+        position: fixed;
+        left: 6vw;
+        bottom: 4rem;
+        z-index: 15;
+      }
+      .blinds-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.95rem 1.5rem;
+        border: 1px solid #181a1c;
+        background: #2d6a57;
+        color: #f4f2ec;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.25s ease;
+      }
+      .blinds-btn:hover {
+        background: #225445;
+      }
+      .blinds-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        display: flex;
+        flex-direction: column;
+        pointer-events: none;
+        visibility: hidden;
+      }
+      .slat-wrap {
+        flex: 1;
+        perspective: 900px;
+        position: relative;
+      }
+      .slat {
+        position: absolute;
+        inset: -1px 0;
+        transform-origin: 50% 50%;
+        background: linear-gradient(
+          to bottom,
+          #3c4349 0%,
+          #292f34 14%,
+          #1f2428 72%,
+          #14181b 100%
+        );
+        border-top: 1px solid rgba(255, 255, 255, 0.22);
+        border-bottom: 1px solid rgba(0, 0, 0, 0.55);
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+        backface-visibility: hidden;
+      }
+      .cord {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        z-index: 31;
+        background: repeating-linear-gradient(
+          to bottom,
+          rgba(236, 234, 228, 0.45) 0 4px,
+          rgba(20, 24, 27, 0.5) 4px 8px
+        );
+        opacity: 0;
+        pointer-events: none;
+      }
+      .cord--left {
+        left: 16vw;
+      }
+      .cord--right {
+        right: 16vw;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="view view--dusk is-active" data-view="0">
+        <header class="topbar">
+          <span>Atelier Vermeer · Facade Studies</span>
+          <span>01 / Evening Elevation</span>
+        </header>
+        <div class="layout">
+          <div>
+            <h1>Evening <em>elevation</em></h1>
+            <p class="summary">
+              Twelve horizontal aluminum slats tilt shut in a staggered architectural wave,
+              letting the next room surface stripe by stripe from the clerestory down to the
+              floor plate.
+            </p>
+          </div>
+          <div class="photo">
+            <img src="/assets/abstract-03.jpg" alt="Vertical architectural stripes" />
+          </div>
+        </div>
+      </section>
+
+      <section class="view view--day" data-view="1">
+        <header class="topbar">
+          <span>Atelier Vermeer · Facade Studies</span>
+          <span>02 / Daylight Pavilion</span>
+        </header>
+        <div class="layout">
+          <div>
+            <h1>Daylight <em>louvers</em></h1>
+            <p class="summary">
+              Each louver pivots around its horizontal axis in 3D perspective, blocking the
+              clerestory glare before rotating open onto the travertine gallery.
+            </p>
+          </div>
+          <div class="photo">
+            <img src="/assets/abstract-05.jpg" alt="Architectural dunes surface" />
+          </div>
+        </div>
+      </section>
+
+      <div class="cta-dock">
+        <button type="button" class="blinds-btn" data-trigger>
+          <span data-trigger-label>Draw Blinds</span>
+        </button>
+      </div>
+
+      <div class="blinds-layer" data-blinds aria-hidden="true"></div>
+      <div class="cord cord--left" data-cord aria-hidden="true"></div>
+      <div class="cord cord--right" data-cord aria-hidden="true"></div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

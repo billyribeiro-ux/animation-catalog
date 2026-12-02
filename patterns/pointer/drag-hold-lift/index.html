@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Drag Hold Lift</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f1ece3;
+        color: #181714;
+        min-height: 100%;
+      }
+      .desk {
+        min-height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 34px 5vw 36px;
+        background-color: #f1ece3;
+        background-image: radial-gradient(rgba(24, 23, 20, 0.12) 1px, transparent 1px);
+        background-size: 28px 28px;
+        overflow: hidden;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 24px;
+        padding-bottom: 24px;
+        border-bottom: 1px solid rgba(24, 23, 20, 0.12);
+      }
+      .eyebrow {
+        margin: 0 0 10px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #847a6b;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.1rem, 4.2vw, 3.8rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.94em / 1 var(--serif);
+        color: #b84b20;
+      }
+      .header-note {
+        max-width: 34ch;
+        margin: 0;
+        font: 400 0.95rem / 1.5 var(--sans);
+        color: #5b554b;
+        text-align: right;
+      }
+      .board {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: center;
+        gap: 3.2vw;
+        padding: 36px 0;
+        perspective: 1200px;
+      }
+      .slot {
+        position: relative;
+        display: flex;
+        justify-content: center;
+      }
+      .slot::before {
+        content: '';
+        position: absolute;
+        inset: 6px;
+        border-radius: 18px;
+        border: 1.5px dashed rgba(24, 23, 20, 0.16);
+        pointer-events: none;
+      }
+      .folio {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        max-width: 340px;
+        border-radius: 16px;
+        background: #fbf8f3;
+        border: 1px solid rgba(24, 23, 20, 0.12);
+        padding: 16px 16px 20px;
+        box-shadow: 0 2px 6px rgba(24, 23, 20, 0.08);
+        cursor: grab;
+        user-select: none;
+        touch-action: none;
+        transform-style: preserve-3d;
+        will-change: transform, box-shadow;
+      }
+      .folio.is-lifted {
+        z-index: 10;
+        border-color: rgba(184, 75, 32, 0.45);
+      }
+      .folio.is-dragging {
+        cursor: grabbing;
+      }
+      .folio-media {
+        position: relative;
+        aspect-ratio: 16 / 10;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #dfd8cc;
+      }
+      .folio-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+      }
+      .sheen {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          125deg,
+          rgba(255, 255, 255, 0) 24%,
+          rgba(255, 255, 255, 0.36) 48%,
+          rgba(255, 255, 255, 0) 72%
+        );
+        opacity: 0;
+        pointer-events: none;
+      }
+      .folio-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 14px;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #847a6b;
+      }
+      .badge {
+        padding: 4px 8px;
+        border-radius: 999px;
+        background: rgba(24, 23, 20, 0.06);
+        color: #4b453b;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        transition: background 0.25s ease, color 0.25s ease;
+      }
+      .folio.is-lifted .badge {
+        background: #b84b20;
+        color: #fbf8f3;
+      }
+      .folio h2 {
+        margin: 10px 0 6px;
+        font: 600 1.24rem / 1.15 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .folio p {
+        margin: 0;
+        font: 400 0.88rem / 1.48 var(--sans);
+        color: #5b554b;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 16px;
+        border-top: 1px solid rgba(24, 23, 20, 0.12);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7c7366;
+      }
+      .footer b {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #181714;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="desk">
+      <header class="header">
+        <div>
+          <p class="eyebrow">Atelier Mono · Tactile Archive</p>
+          <h1>Pick up the print, feel its <em>elevation</em></h1>
+        </div>
+        <p class="header-note">
+          Press and hold any folio to lift it off the drafting table with a soft directional cast
+          shadow, then drag to reposition.
+        </p>
+      </header>
+
+      <main class="board">
+        <div class="slot">
+          <article class="folio" data-card>
+            <div class="folio-media">
+              <img src="/assets/abstract-01.jpg" alt="Chromatic gradient study" />
+              <div class="sheen" data-sheen></div>
+            </div>
+            <div class="folio-meta">
+              <span>Plate 01 · Study</span>
+              <span class="badge" data-badge>00 mm</span>
+            </div>
+            <h2>Warm Horizon</h2>
+            <p>Pigment wash on 310gsm cotton rag, calibrated for low-glare studio daylight.</p>
+          </article>
+        </div>
+
+        <div class="slot">
+          <article class="folio" data-card data-lift-card>
+            <div class="folio-media">
+              <img src="/assets/abstract-03.jpg" alt="Layered architectural bands" />
+              <div class="sheen" data-sheen></div>
+            </div>
+            <div class="folio-meta">
+              <span>Plate 02 · Featured</span>
+              <span class="badge" data-badge>00 mm</span>
+            </div>
+            <h2>Strata Meridian</h2>
+            <p>Layered offset proof. Hold or hover to lift the plate and inspect shadow parallax.</p>
+          </article>
+        </div>
+
+        <div class="slot">
+          <article class="folio" data-card>
+            <div class="folio-media">
+              <img src="/assets/abstract-05.jpg" alt="Sculptural dune contours" />
+              <div class="sheen" data-sheen></div>
+            </div>
+            <div class="folio-meta">
+              <span>Plate 03 · Study</span>
+              <span class="badge" data-badge>00 mm</span>
+            </div>
+            <h2>Dune Relief</h2>
+            <p>Blind-debossed contour plate showing soft cast shadows under raking light.</p>
+          </article>
+        </div>
+      </main>
+
+      <footer class="footer">
+        <span>Hold &amp; drag enabled · Spring return</span>
+        <span>Active elevation <b data-elevation>RESTING · 00 mm</b></span>
+      </footer>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

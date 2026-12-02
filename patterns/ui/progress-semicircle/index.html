@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Semicircular Progress Gauge</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0e14;
+        color: #f0f3f8;
+        margin: 0;
+        min-height: 100vh;
+      }
+      .cockpit {
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 32px 40px;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 20px;
+      }
+      .head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px;
+      }
+      .kicker {
+        margin: 0 0 8px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #778399;
+      }
+      h1 {
+        margin: 0;
+        font: 500 clamp(1.8rem, 3vw, 2.5rem) / 1.05 var(--wide);
+        letter-spacing: -0.03em;
+        color: #f5f7fb;
+      }
+      .presets {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .preset-btn {
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: #141924;
+        color: #aeb8ca;
+        font: 500 12px / 1 var(--sans);
+        cursor: pointer;
+        transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+      }
+      .preset-btn:hover,
+      .preset-btn.is-active {
+        border-color: rgba(245, 158, 11, 0.55);
+        background: #1b2231;
+        color: #ffffff;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1.55fr 1fr;
+        gap: 20px;
+        align-items: stretch;
+      }
+      .panel {
+        background: #121721;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 18px;
+        padding: 26px 28px;
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.36);
+      }
+      .hero-panel {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .panel-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .panel-label {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7c879d;
+      }
+      .status-pill {
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.14);
+        color: #56ccf2;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .gauge-wrap {
+        position: relative;
+        margin: 10px 0 4px;
+      }
+      .gauge-svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .tick-lbl {
+        fill: #6f7c92;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .readout-pct {
+        fill: #f6f8fc;
+        font: 500 72px / 1 var(--wide);
+        letter-spacing: -0.04em;
+      }
+      .readout-sub {
+        fill: #8592a8;
+        font: 500 14px / 1 var(--sans);
+      }
+      .hero-foot {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .foot-k {
+        display: block;
+        font: 500 11px / 1 var(--sans);
+        color: #707c92;
+        margin-bottom: 5px;
+      }
+      .foot-v {
+        font: 600 15px / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        color: #eef2f8;
+      }
+      .side-col {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .mini-card {
+        flex: 1;
+        background: #121721;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        padding: 16px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .mini-info h2 {
+        margin: 0 0 5px;
+        font: 600 15px / 1.2 var(--sans);
+        color: #eef2f8;
+      }
+      .mini-info p {
+        margin: 0;
+        font: 400 12px / 1.4 var(--sans);
+        color: #7c879d;
+      }
+      .mini-svg {
+        width: 132px;
+        height: 78px;
+        flex: none;
+      }
+      .mini-pct {
+        fill: #f3f6fb;
+        font: 600 18px / 1 var(--wide);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="cockpit">
+      <header class="head">
+        <div>
+          <p class="kicker">Helios Substation · Node 07 Telemetry</p>
+          <h1>Grid Load & Reserve Capacity</h1>
+        </div>
+        <div class="presets" data-presets>
+          <button class="preset-btn" type="button" data-val="26">Idle · 26%</button>
+          <button class="preset-btn" type="button" data-val="62">Nominal · 62%</button>
+          <button class="preset-btn is-active" type="button" data-val="88">Peak · 88%</button>
+        </div>
+      </header>
+
+      <div class="grid">
+        <section class="panel hero-panel">
+          <div class="panel-top">
+            <span class="panel-label">Primary Bus Utilization</span>
+            <span class="status-pill" data-status>Low Load</span>
+          </div>
+
+          <div class="gauge-wrap">
+            <svg class="gauge-svg" viewBox="0 0 540 318" role="img" aria-label="Semicircular progress gauge showing grid load utilization">
+              <defs>
+                <linearGradient id="arcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#38bdf8" />
+                  <stop offset="45%" stop-color="#34d399" />
+                  <stop offset="78%" stop-color="#f59e0b" />
+                  <stop offset="100%" stop-color="#fb7185" />
+                </linearGradient>
+              </defs>
+              <g data-ticks></g>
+              <path d="M 62 272 A 208 208 0 0 1 478 272" fill="none" stroke="#1e2636" stroke-width="24" stroke-linecap="round" />
+              <path d="M 62 272 A 208 208 0 0 1 478 272" fill="none" stroke="url(#arcGrad)" stroke-width="34" stroke-linecap="round" opacity="0.16" data-glow-arc />
+              <path d="M 62 272 A 208 208 0 0 1 478 272" fill="none" stroke="url(#arcGrad)" stroke-width="24" stroke-linecap="round" data-fill-arc />
+              <circle cx="62" cy="272" r="14" fill="#0b0e14" stroke="#ffffff" stroke-width="4" data-orb />
+              <text class="readout-pct" x="270" y="232" text-anchor="middle" data-pct>18%</text>
+              <text class="readout-sub" x="270" y="264" text-anchor="middle" data-mw>97.2 / 540.0 MW</text>
+            </svg>
+          </div>
+
+          <div class="hero-foot">
+            <div>
+              <span class="foot-k">Line Frequency</span>
+              <span class="foot-v" data-freq>60.02 Hz</span>
+            </div>
+            <div>
+              <span class="foot-k">Spinning Reserve</span>
+              <span class="foot-v" data-reserve>442.8 MW</span>
+            </div>
+            <div>
+              <span class="foot-k">Power Factor</span>
+              <span class="foot-v">0.984 cos φ</span>
+            </div>
+          </div>
+        </section>
+
+        <aside class="side-col">
+          <div class="mini-card">
+            <div class="mini-info">
+              <h2>Solar Infeed</h2>
+              <p>Photovoltaic inverter array · Sector West</p>
+            </div>
+            <svg class="mini-svg" viewBox="0 0 132 78">
+              <path d="M 14 66 A 52 52 0 0 1 118 66" fill="none" stroke="#1e2636" stroke-width="11" stroke-linecap="round" />
+              <path d="M 14 66 A 52 52 0 0 1 118 66" fill="none" stroke="#34d399" stroke-width="11" stroke-linecap="round" data-mini-arc="0" />
+              <text class="mini-pct" x="66" y="62" text-anchor="middle" data-mini-pct="0">22%</text>
+            </svg>
+          </div>
+
+          <div class="mini-card">
+            <div class="mini-info">
+              <h2>Battery Buffer</h2>
+              <p>Lithium iron phosphate reserve banks</p>
+            </div>
+            <svg class="mini-svg" viewBox="0 0 132 78">
+              <path d="M 14 66 A 52 52 0 0 1 118 66" fill="none" stroke="#1e2636" stroke-width="11" stroke-linecap="round" />
+              <path d="M 14 66 A 52 52 0 0 1 118 66" fill="none" stroke="#38bdf8" stroke-width="11" stroke-linecap="round" data-mini-arc="1" />
+              <text class="mini-pct" x="66" y="62" text-anchor="middle" data-mini-pct="1">30%</text>
+            </svg>
+          </div>
+
+          <div class="mini-card">
+            <div class="mini-info">
+              <h2>Thermal Margin</h2>
+              <p>Transformer oil & busbar headroom</p>
+            </div>
+            <svg class="mini-svg" viewBox="0 0 132 78">
+              <path d="M 14 66 A 52 52 0 0 1 118 66" fill="none" stroke="#1e2636" stroke-width="11" stroke-linecap="round" />
+              <path d="M 14 66 A 52 52 0 0 1 118 66" fill="none" stroke="#f59e0b" stroke-width="11" stroke-linecap="round" data-mini-arc="2" />
+              <text class="mini-pct" x="66" y="62" text-anchor="middle" data-mini-pct="2">14%</text>
+            </svg>
+          </div>
+        </aside>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

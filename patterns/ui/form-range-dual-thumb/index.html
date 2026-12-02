@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dual-Thumb Range Slider</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0c0f14;
+        color: #edf1f7;
+      }
+      .wrap {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 2.5rem 5vw;
+      }
+      .panel {
+        width: min(860px, 100%);
+        background: #131820;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 22px;
+        padding: 2.4rem 2.8rem 2.5rem;
+        box-shadow: 0 30px 80px -28px rgba(0, 0, 0, 0.72);
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 1.5rem;
+        margin-bottom: 2.2rem;
+      }
+      .eyebrow {
+        margin: 0 0 0.65rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #38d9a9;
+      }
+      h1 {
+        margin: 0;
+        font: 500 clamp(1.7rem, 3vw, 2.35rem) / 1.05 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .matches {
+        text-align: right;
+      }
+      .matches strong {
+        display: block;
+        font: 600 1.8rem / 1 var(--wide);
+        font-variant-numeric: tabular-nums;
+        color: #38d9a9;
+      }
+      .matches span {
+        font: 400 12px / 1.4 var(--sans);
+        color: #8b95a5;
+      }
+      .histogram {
+        display: grid;
+        grid-template-columns: repeat(24, 1fr);
+        align-items: end;
+        gap: 6px;
+        height: 120px;
+        padding: 0 12px;
+        margin-bottom: 1.15rem;
+      }
+      .bar {
+        border-radius: 4px 4px 1px 1px;
+        background: #232b37;
+        transition: background-color 0.22s ease, opacity 0.22s ease;
+      }
+      .bar.in-range {
+        background: linear-gradient(to top, #1f9d78, #57f0c2);
+      }
+      .slider-zone {
+        position: relative;
+        padding: 22px 0 16px;
+        touch-action: none;
+        user-select: none;
+      }
+      .track {
+        position: relative;
+        height: 6px;
+        border-radius: 999px;
+        background: #232b37;
+        cursor: pointer;
+      }
+      .fill {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #22b58b, #57f0c2);
+        box-shadow: 0 0 18px rgba(56, 217, 169, 0.35);
+      }
+      .thumb {
+        position: absolute;
+        top: 50%;
+        width: 30px;
+        height: 30px;
+        margin-left: -15px;
+        margin-top: -15px;
+        border-radius: 50%;
+        border: 3px solid #38d9a9;
+        background: #0f141c;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), 0 0 0 0 rgba(56, 217, 169, 0.25);
+        cursor: grab;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+      }
+      .thumb::after {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #57f0c2;
+      }
+      .thumb.is-dragging {
+        cursor: grabbing;
+        z-index: 3;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), 0 0 0 10px rgba(56, 217, 169, 0.16);
+      }
+      .thumb-bubble {
+        position: absolute;
+        bottom: calc(100% + 12px);
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 0.32rem 0.6rem;
+        border-radius: 7px;
+        background: #edf1f7;
+        color: #0c0f14;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        white-space: nowrap;
+        pointer-events: none;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+      }
+      .scale-ticks {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 0.9rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6b7585;
+      }
+      .readout-row {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 1.2rem;
+        margin-top: 2rem;
+        padding-top: 1.6rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .bound-box {
+        background: #0d1117;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+        padding: 1rem 1.25rem;
+      }
+      .bound-box span {
+        display: block;
+        margin-bottom: 0.35rem;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7c8798;
+      }
+      .bound-box strong {
+        font: 500 1.65rem / 1 var(--wide);
+        font-variant-numeric: tabular-nums;
+        color: #edf1f7;
+      }
+      .dash {
+        font: 500 1.25rem / 1 var(--sans);
+        color: #556070;
+      }
+      .meta-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 1.35rem;
+        font: 400 0.88rem / 1.4 var(--sans);
+        color: #8b95a5;
+      }
+      .meta-bar b {
+        color: #edf1f7;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <section class="panel" aria-label="Nightly rate filter">
+        <div class="head">
+          <div>
+            <p class="eyebrow">Nordic Stays · Kyoto &amp; Alps</p>
+            <h1>Nightly rate range</h1>
+          </div>
+          <div class="matches">
+            <strong data-match-count>58</strong>
+            <span>architectural stays available</span>
+          </div>
+        </div>
+
+        <div class="histogram" data-histogram aria-hidden="true"></div>
+
+        <div class="slider-zone" data-slider>
+          <div class="track" data-track>
+            <div class="fill" data-fill></div>
+            <button type="button" class="thumb" data-thumb="min" aria-label="Minimum nightly rate">
+              <span class="thumb-bubble" data-bubble="min">$180</span>
+            </button>
+            <button type="button" class="thumb" data-thumb="max" aria-label="Maximum nightly rate">
+              <span class="thumb-bubble" data-bubble="max">$680</span>
+            </button>
+          </div>
+          <div class="scale-ticks">
+            <span>$80</span>
+            <span>$260</span>
+            <span>$440</span>
+            <span>$620</span>
+            <span>$800</span>
+          </div>
+        </div>
+
+        <div class="readout-row">
+          <div class="bound-box">
+            <span>Minimum / night</span>
+            <strong data-min-value>$180</strong>
+          </div>
+          <div class="dash">—</div>
+          <div class="bound-box">
+            <span>Maximum / night</span>
+            <strong data-max-value>$680</strong>
+          </div>
+        </div>
+
+        <div class="meta-bar">
+          <span>Average inside selection: <b data-avg-price>$415 / night</b></span>
+          <span>Taxes &amp; studio linen included</span>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

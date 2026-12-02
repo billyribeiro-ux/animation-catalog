@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Input Shake</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f3f4f6;
+        --panel: #ffffff;
+        --fg: #16191f;
+        --muted: #667085;
+        --line: #e4e7ec;
+        --hover: #eef0f3;
+        --danger: #d92d20;
+        --danger-line: #f04438;
+        --ok: #067647;
+      }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        min-height: 100vh;
+      }
+      :focus-visible {
+        outline: 2px solid var(--fg);
+        outline-offset: 2px;
+      }
+      .app {
+        display: grid;
+        grid-template-columns: 232px minmax(0, 1fr);
+        min-height: 100vh;
+      }
+
+      /* ---------- Sidebar ---------- */
+      .side {
+        padding: 22px 12px;
+        border-right: 1px solid var(--line);
+        background: var(--panel);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 10px 26px;
+        font: 700 1.05rem / 1 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .brand i {
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        background: var(--fg);
+      }
+      .brand small {
+        margin-left: auto;
+        padding: 3px 8px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font: 500 11px / 1 var(--sans);
+      }
+      .side h2 {
+        margin: 0 10px 8px;
+        color: var(--muted);
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .side a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 2px;
+        padding: 9px 10px;
+        border-radius: 8px;
+        color: var(--muted);
+        font: 500 14px / 1 var(--sans);
+        text-decoration: none;
+      }
+      .side a:hover,
+      .side a[aria-current='page'] {
+        background: var(--hover);
+        color: var(--fg);
+      }
+      .side a[aria-current='page'] {
+        font-weight: 600;
+      }
+      .side svg {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .me {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 28px 10px 0;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        font: 500 13px / 1.2 var(--sans);
+      }
+      .me small {
+        display: block;
+        margin-top: 3px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 400;
+      }
+      .avatar {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #ffe4d6;
+        color: #9a3412;
+        font: 600 11px / 1 var(--sans);
+      }
+      .a1 { background: #dbeafe; color: #1d4ed8; }
+      .a2 { background: #dcfce7; color: #15803d; }
+      .a3 { background: #ede9fe; color: #6d28d9; }
+      .a4 { background: #fef3c7; color: #a16207; }
+
+      /* ---------- Main ---------- */
+      .main {
+        padding: 34px 48px 48px;
+      }
+      .head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        max-width: 880px;
+        margin-bottom: 26px;
+      }
+      .head h1 {
+        margin: 0;
+        font: 600 28px / 1 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .head p {
+        margin: 8px 0 0;
+        color: var(--muted);
+        font: 400 14px / 1.4 var(--sans);
+      }
+      .head > span {
+        color: var(--muted);
+        font: 500 13px / 1 var(--sans);
+      }
+      .panel {
+        max-width: 880px;
+        padding: 22px 24px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--panel);
+      }
+      .invite h2 {
+        margin: 0;
+        font: 600 16px / 1 var(--sans);
+      }
+      .invite > p {
+        margin: 6px 0 18px;
+        color: var(--muted);
+        font: 400 13.5px / 1.4 var(--sans);
+      }
+      .row {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .field {
+        flex: 1;
+        max-width: 440px;
+      }
+      .field label {
+        display: block;
+        margin-bottom: 6px;
+        font: 500 13px / 1 var(--sans);
+        transition: color 0.2s;
+      }
+      .field input {
+        width: 100%;
+        height: 42px;
+        padding: 0 13px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--panel);
+        color: var(--fg);
+        font: 400 15px / 1 var(--sans);
+        transition: border-color 0.2s;
+      }
+      .field input:focus {
+        outline: none;
+        border-color: var(--fg);
+      }
+      .field.is-invalid input {
+        border-color: var(--danger-line);
+      }
+      .field.is-invalid label {
+        color: var(--danger);
+      }
+      .note {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 16px;
+        margin: 8px 0 0;
+        color: var(--muted);
+        font: 400 13px / 1.2 var(--sans);
+      }
+      .field.is-invalid .note {
+        color: var(--danger);
+      }
+      .field.is-ok .note {
+        color: var(--ok);
+      }
+      .note svg {
+        display: none;
+        flex: none;
+        width: 14px;
+        height: 14px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .field.is-invalid .i-error,
+      .field.is-ok .i-ok {
+        display: block;
+      }
+      .btn {
+        flex: none;
+        height: 42px;
+        margin-top: 19px;
+        padding: 0 18px;
+        border-radius: 9px;
+        background: var(--fg);
+        color: #fff;
+        font: 600 14px / 1 var(--sans);
+        transition: background-color 0.2s;
+      }
+      .btn:hover {
+        background: #2b303a;
+      }
+
+      /* ---------- People ---------- */
+      .people {
+        margin-top: 24px;
+        padding-bottom: 10px;
+      }
+      .people__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+      .people__head h2 {
+        margin: 0;
+        font: 600 16px / 1 var(--sans);
+      }
+      .ghost {
+        padding: 7px 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        color: var(--fg);
+        font: 500 13px / 1 var(--sans);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font: 400 14px / 1 var(--sans);
+      }
+      th {
+        padding: 0 12px 10px;
+        color: var(--muted);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.04em;
+        text-align: left;
+        text-transform: uppercase;
+      }
+      td {
+        padding: 10px 12px;
+        border-top: 1px solid var(--line);
+        white-space: nowrap;
+      }
+      th:first-child,
+      td:first-child {
+        padding-left: 0;
+      }
+      th:last-child,
+      td:last-child {
+        padding-right: 0;
+      }
+      td:last-child {
+        color: var(--muted);
+      }
+      .who {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 600;
+      }
+      .who small {
+        display: block;
+        margin-top: 2px;
+        color: var(--muted);
+        font-size: 12.5px;
+        font-weight: 400;
+      }
+      .pill {
+        display: inline-block;
+        padding: 4px 9px;
+        border-radius: 999px;
+        background: var(--hover);
+        color: var(--muted);
+        font: 500 12px / 1.2 var(--sans);
+      }
+      .pill.is-admin {
+        background: #eef4ff;
+        color: #3538cd;
+      }
+      .pill.is-pending {
+        background: #fffaeb;
+        color: #b54708;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="side">
+        <div class="brand"><i></i>Harbor<small>Pro</small></div>
+        <h2>Workspace</h2>
+        <nav>
+          <a href="#"><svg viewBox="0 0 16 16"><path d="M2 5h12M2 11h12"/><circle cx="10" cy="5" r="2"/><circle cx="6" cy="11" r="2"/></svg>General</a>
+          <a href="#" aria-current="page"><svg viewBox="0 0 16 16"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 13.5c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4M10.5 3.5a2.5 2.5 0 0 1 0 4.5M11.5 9.7c1.8.4 3 1.8 3 3.8"/></svg>Members</a>
+          <a href="#"><svg viewBox="0 0 16 16"><rect x="1.5" y="3.5" width="13" height="9" rx="2"/><path d="M1.5 7h13"/></svg>Billing</a>
+          <a href="#"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>Integrations</a>
+          <a href="#"><svg viewBox="0 0 16 16"><path d="M8 1.5 13.5 3.5v4c0 3.5-2.5 5.8-5.5 7-3-1.2-5.5-3.5-5.5-7v-4z"/></svg>Security</a>
+        </nav>
+        <div class="me"><span class="avatar">MC</span><span>Mara Carter<small>mara@harbor.app</small></span></div>
+      </aside>
+
+      <main class="main">
+        <header class="head">
+          <div>
+            <h1>Members</h1>
+            <p>Manage who can access the Acme workspace.</p>
+          </div>
+          <span>5 members · 1 pending</span>
+        </header>
+
+        <form class="panel invite" novalidate data-form>
+          <h2>Invite a teammate</h2>
+          <p>They'll receive an email with a link to join Acme.</p>
+          <div class="row">
+            <div class="field" data-field>
+              <label for="email">Email address</label>
+              <div class="control" data-control>
+                <input id="email" name="email" type="email" value="sam@acme" autocomplete="off" spellcheck="false" aria-describedby="email-note" />
+              </div>
+              <p class="note" id="email-note" role="alert">
+                <svg class="i-error" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.8v3.9M8 11.3v.1"/></svg>
+                <svg class="i-ok" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2"/><path d="M5.2 8.3l2 2 3.6-4"/></svg>
+                <span data-note>You can invite 9 more members on this plan.</span>
+              </p>
+            </div>
+            <button class="btn" type="submit">Send invite</button>
+          </div>
+        </form>
+
+        <section class="panel people">
+          <div class="people__head">
+            <h2>People</h2>
+            <button class="ghost" type="button">Export CSV</button>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Name</th><th>Role</th><th>Status</th><th>Last active</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><div class="who"><span class="avatar a1">MC</span><span>Mara Carter<small>mara@harbor.app</small></span></div></td>
+                <td><span class="pill is-admin">Admin</span></td>
+                <td>Active</td>
+                <td>Just now</td>
+              </tr>
+              <tr>
+                <td><div class="who"><span class="avatar a2">TO</span><span>Theo Okafor<small>theo@harbor.app</small></span></div></td>
+                <td><span class="pill is-admin">Admin</span></td>
+                <td>Active</td>
+                <td>12 min ago</td>
+              </tr>
+              <tr>
+                <td><div class="who"><span class="avatar a3">PR</span><span>Priya Raman<small>priya@harbor.app</small></span></div></td>
+                <td><span class="pill">Member</span></td>
+                <td>Active</td>
+                <td>1 hr ago</td>
+              </tr>
+              <tr>
+                <td><div class="who"><span class="avatar a4">JW</span><span>Jonas Weber<small>jonas@harbor.app</small></span></div></td>
+                <td><span class="pill">Member</span></td>
+                <td><span class="pill is-pending">Pending</span></td>
+                <td>Invited 2 d ago</td>
+              </tr>
+              <tr>
+                <td><div class="who"><span class="avatar">AC</span><span>Alice Chen<small>alice@harbor.app</small></span></div></td>
+                <td><span class="pill">Member</span></td>
+                <td>Active</td>
+                <td>3 d ago</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

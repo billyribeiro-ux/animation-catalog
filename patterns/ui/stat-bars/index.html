@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stat Bars</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f7f3eb;
+        --fg: #1c1712;
+        --muted: #7d7466;
+        --line: rgb(28 23 18 / 0.11);
+        --card: #fffdf8;
+        --rust: #c2410c;
+        --peak: #7c2d12;
+      }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+      }
+
+      /* ---------- Title page ---------- */
+      .hero {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        padding: 7vh 5vw 5vh;
+      }
+      .kicker {
+        display: flex;
+        justify-content: space-between;
+        color: var(--muted);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .hero h1 {
+        max-width: 12ch;
+        margin: auto 0;
+        font: 300 clamp(3.2rem, 8vw, 8rem) / 0.92 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.05em;
+      }
+      .hero h1 em {
+        color: var(--rust);
+        font: italic 400 0.92em / 0.92 var(--serif);
+        letter-spacing: -0.03em;
+      }
+      .hero__foot {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 40px;
+      }
+      .lede {
+        max-width: 46ch;
+        margin: 0;
+        font: 400 1.2rem / 1.45 var(--serif);
+      }
+      .hint {
+        flex: none;
+        font: 500 0.85rem / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      /* ---------- Report ---------- */
+      .report {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 5vw 150px;
+      }
+      .card {
+        padding: 30px 34px 28px;
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        background: var(--card);
+        box-shadow: 0 24px 60px rgb(28 23 18 / 0.07);
+      }
+      .card__head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 22px;
+      }
+      .card__head h2 {
+        margin: 0;
+        font: 600 1.02rem / 1 var(--sans);
+      }
+      .card__head span {
+        color: var(--muted);
+        font: 500 0.78rem / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      /* Vertical bars. Each bar's height is a custom property so its label can sit above it. */
+      .plot {
+        display: grid;
+        grid-template-columns: 34px 1fr;
+        column-gap: 14px;
+      }
+      .axis {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: 280px;
+        color: var(--muted);
+        font: 500 0.76rem / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        transform: translateY(-6px);
+      }
+      .bars {
+        position: relative;
+        display: flex;
+        gap: 14px;
+        height: 280px;
+        padding: 0 10px 0 12px;
+        border-bottom: 2px solid var(--fg);
+      }
+      .grid-lines {
+        position: absolute;
+        inset: 0 10px 2px 12px;
+      }
+      .grid-lines i {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: var(--line);
+      }
+      .grid-lines i:nth-child(1) {
+        top: 0;
+      }
+      .grid-lines i:nth-child(2) {
+        top: 25%;
+      }
+      .grid-lines i:nth-child(3) {
+        top: 50%;
+      }
+      .grid-lines i:nth-child(4) {
+        top: 75%;
+      }
+      .bar {
+        position: relative;
+        display: flex;
+        flex: 1;
+        align-items: flex-end;
+        height: 100%;
+      }
+      .bar i {
+        display: block;
+        width: 100%;
+        height: var(--h);
+        border-radius: 5px 5px 0 0;
+        background: var(--rust);
+      }
+      .bar.is-peak i {
+        background: var(--peak);
+      }
+      .bar__value {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: calc(var(--h) + 10px);
+        color: var(--muted);
+        font: 500 0.82rem / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+      }
+      .bar.is-peak .bar__value {
+        color: var(--fg);
+        font-weight: 600;
+      }
+      .months {
+        display: flex;
+        gap: 14px;
+        padding: 10px 10px 0 12px;
+        color: var(--muted);
+        font: 500 0.76rem / 1 var(--sans);
+      }
+      .months span {
+        flex: 1;
+        text-align: center;
+      }
+
+      /* Horizontal bars */
+      .markets {
+        margin-top: 24px;
+      }
+      .markets ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font: 400 0.95rem / 1 var(--sans);
+      }
+      .markets li {
+        display: grid;
+        grid-template-columns: 11rem 1fr 3.5rem;
+        align-items: center;
+        gap: 20px;
+        padding: 14px 0;
+      }
+      .markets li + li {
+        border-top: 1px solid var(--line);
+      }
+      .track {
+        height: 12px;
+        overflow: hidden;
+        border-radius: 8px;
+        background: #efe8dc;
+      }
+      .track i {
+        display: block;
+        width: var(--w);
+        height: 100%;
+        border-radius: inherit;
+        background: var(--rust);
+      }
+      .markets b {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+      @media (max-width: 720px) {
+        .markets li {
+          grid-template-columns: 1fr;
+          gap: 8px;
+        }
+        .bar__value {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="hero">
+        <div class="kicker"><span>Atlas Coffee · Annual report</span><span>FY 2025</span></div>
+        <h1>A year of <em>steady</em> growth.</h1>
+        <div class="hero__foot">
+          <p class="lede">
+            Twelve months of roasting, wholesale and three new cafés. The charts below tell the
+            story in the order it happened.
+          </p>
+          <span class="hint">The numbers ↓</span>
+        </div>
+      </section>
+
+      <section class="report">
+        <article class="card" data-chart>
+          <header class="card__head"><h2>Monthly revenue</h2><span>€ thousands</span></header>
+          <div class="plot">
+            <div class="axis" aria-hidden="true"><span>220</span><span>165</span><span>110</span><span>55</span><span>0</span></div>
+            <div>
+              <div class="bars" data-bars>
+                <div class="grid-lines" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                <div class="bar" style="--h: 44.5%"><span class="bar__value">98</span><i></i></div>
+                <div class="bar" style="--h: 48.2%"><span class="bar__value">106</span><i></i></div>
+                <div class="bar" style="--h: 55%"><span class="bar__value">121</span><i></i></div>
+                <div class="bar" style="--h: 51.8%"><span class="bar__value">114</span><i></i></div>
+                <div class="bar" style="--h: 62.7%"><span class="bar__value">138</span><i></i></div>
+                <div class="bar" style="--h: 69.1%"><span class="bar__value">152</span><i></i></div>
+                <div class="bar" style="--h: 66.8%"><span class="bar__value">147</span><i></i></div>
+                <div class="bar" style="--h: 75%"><span class="bar__value">165</span><i></i></div>
+                <div class="bar" style="--h: 80%"><span class="bar__value">176</span><i></i></div>
+                <div class="bar" style="--h: 87.3%"><span class="bar__value">192</span><i></i></div>
+                <div class="bar is-peak" style="--h: 97.3%"><span class="bar__value">214</span><i></i></div>
+                <div class="bar" style="--h: 94.5%"><span class="bar__value">208</span><i></i></div>
+              </div>
+              <div class="months" aria-hidden="true">
+                <span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span>
+                <span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card markets" data-markets>
+          <header class="card__head"><h2>Top markets</h2><span>share of revenue</span></header>
+          <ul>
+            <li><span>United Kingdom</span><div class="track"><i style="--w: 34%"></i></div><b>34%</b></li>
+            <li><span>Germany</span><div class="track"><i style="--w: 21%"></i></div><b>21%</b></li>
+            <li><span>Netherlands</span><div class="track"><i style="--w: 14%"></i></div><b>14%</b></li>
+            <li><span>United States</span><div class="track"><i style="--w: 11%"></i></div><b>11%</b></li>
+            <li><span>Rest of world</span><div class="track"><i style="--w: 20%"></i></div><b>20%</b></li>
+          </ul>
+        </article>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

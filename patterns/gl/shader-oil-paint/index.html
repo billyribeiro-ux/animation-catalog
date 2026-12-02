@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Oil Paint Shader</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #13100d;
+        color: #efe8dc;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(19, 16, 13, 0.6), transparent 26%, transparent 62%, rgba(19, 16, 13, 0.72)),
+          radial-gradient(115% 90% at 50% 44%, transparent 55%, rgba(19, 16, 13, 0.55));
+      }
+      .grain {
+        position: fixed;
+        inset: -50%;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.14;
+        background: url('/assets/noise.png') repeat;
+        background-size: 340px;
+        mix-blend-mode: overlay;
+        animation: grain 1.1s steps(4) infinite;
+      }
+      @keyframes grain {
+        to {
+          transform: translate(5%, -3%);
+        }
+      }
+      .plate {
+        position: fixed;
+        z-index: 3;
+        top: 5vh;
+        left: 6vw;
+        right: 6vw;
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: rgba(239, 232, 220, 0.78);
+        text-shadow: 0 1px 14px rgba(19, 16, 13, 0.8);
+      }
+      .copy {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        bottom: 10vh;
+        max-width: 34rem;
+        text-shadow: 0 2px 26px rgba(19, 16, 13, 0.85), 0 0 2px rgba(19, 16, 13, 0.6);
+      }
+      .kicker {
+        margin: 0 0 1.1rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #e8956b;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 6vw, 6rem) / 0.95 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.84em / 0.95 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #f0b48c;
+      }
+      .lede {
+        margin: 1.2rem 0 0;
+        max-width: 36ch;
+        font: 400 1rem / 1.6 var(--sans);
+        color: rgba(239, 232, 220, 0.85);
+      }
+      .readout {
+        position: fixed;
+        z-index: 3;
+        right: 6vw;
+        bottom: 10vh;
+        display: flex;
+        align-items: baseline;
+        gap: 0.7rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(239, 232, 220, 0.66);
+        text-shadow: 0 1px 14px rgba(19, 16, 13, 0.8);
+      }
+      .readout b {
+        font: 500 15px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f0b48c;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <canvas data-canvas aria-hidden="true"></canvas>
+    </section>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="plate" aria-hidden="true">
+      <span>Atelier series — No. 7</span>
+      <span>oil on canvas · 81 × 100</span>
+    </header>
+
+    <div class="copy">
+      <p class="kicker">Kuwahara brush</p>
+      <h1>The dusk,<br /><em>repainted</em></h1>
+      <p class="lede">
+        A generalized Kuwahara filter rebuilds the photograph from the mean colour of its
+        calmest quadrant — flat cells of paint, laid where the canvas is quietest. Move
+        through the frame to paint it.
+      </p>
+    </div>
+
+    <div class="readout" aria-hidden="true">
+      <span>brush</span><b data-brush>016</b>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

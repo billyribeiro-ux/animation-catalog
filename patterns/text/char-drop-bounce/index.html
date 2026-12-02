@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Char Drop Bounce</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script>
+      document.documentElement.classList.replace('no-js', 'js');
+    </script>
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --lemon: #f6d435;
+        --ink: #131210;
+        --red: #e23a22;
+        --cream: #fbf5e6;
+        --muted: #b9b2a2;
+      }
+      body {
+        background: var(--lemon);
+        color: var(--ink);
+      }
+      /* Split targets stay hidden until their characters are split and lifted out of view. */
+      .js [data-drop]:not(.is-split) {
+        visibility: hidden;
+      }
+      /* Character wrappers interrupt kerning and ligatures, so switch both off for good. */
+      [data-drop] {
+        font-kerning: none;
+        font-variant-ligatures: none;
+      }
+      .page {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 0 5vw;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        gap: 2rem;
+        padding: 22px 0 16px;
+        border-bottom: 2px solid var(--ink);
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .top strong {
+        color: var(--red);
+        font-weight: 700;
+      }
+      .hero {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 4vh;
+        min-height: calc(100vh - 51px);
+        padding: 6vh 0;
+      }
+      h1 {
+        margin: 0;
+        font: 900 13.2vw / 0.86 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.05em;
+        text-transform: uppercase;
+      }
+      h1 span {
+        display: block;
+      }
+      h1 .red {
+        color: var(--red);
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: end;
+        gap: 6vw;
+      }
+      .lede {
+        max-width: 42ch;
+        margin: 0 0 1.6rem;
+        font: 500 1.25rem / 1.45 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .notify {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 1rem 1.6rem;
+        border-radius: 999px;
+        background: var(--ink);
+        color: var(--lemon);
+        font: 600 0.95rem / 1 var(--sans);
+        letter-spacing: 0.02em;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .notify svg {
+        width: 18px;
+        height: 18px;
+      }
+      .sticker {
+        display: grid;
+        width: 168px;
+        height: 168px;
+        margin-right: 2vw;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--red);
+        color: var(--cream);
+        text-align: center;
+        text-transform: uppercase;
+        font: 800 1.08rem / 1.12 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: 0.02em;
+        transform: rotate(-12deg);
+      }
+      .product {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        gap: 40px;
+        margin-top: 6vh;
+        padding: 28px;
+        border-radius: 28px;
+        background: var(--ink);
+        color: var(--cream);
+      }
+      .product img {
+        width: 100%;
+        height: 100%;
+        min-height: 320px;
+        object-fit: cover;
+        border-radius: 16px;
+      }
+      .info {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 8px 8px 8px 0;
+      }
+      .eyebrow {
+        margin: 0 0 1rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--lemon);
+      }
+      .info h2 {
+        margin: 0 0 0.5rem;
+        font: 800 clamp(2rem, 3.6vw, 3.4rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      .colorway {
+        margin: 0 0 1.4rem;
+        font: 400 1.05rem / 1.5 var(--sans);
+        color: var(--muted);
+      }
+      .swatches {
+        display: flex;
+        gap: 10px;
+        margin: 0 0 1.6rem;
+        padding: 0;
+        list-style: none;
+      }
+      .swatches li {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 2px solid var(--cream);
+      }
+      .sizes {
+        margin: 0 0 auto;
+        padding-bottom: 1.6rem;
+        font: 500 0.95rem / 1.5 var(--sans);
+        letter-spacing: 0.08em;
+        color: var(--muted);
+      }
+      .buy {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        width: 100%;
+        padding-top: 1.4rem;
+        border-top: 1px solid #2d2b26;
+      }
+      .price {
+        font: 800 2rem / 1 var(--wide);
+        font-stretch: 104%;
+      }
+      .wish {
+        padding: 0.95rem 1.4rem;
+        border-radius: 999px;
+        background: var(--lemon);
+        color: var(--ink);
+        font: 600 0.95rem / 1 var(--sans);
+        text-decoration: none;
+      }
+      .rules {
+        padding: 10vh 0 12vh;
+      }
+      .rules h2 {
+        margin: 0 0 1.2rem;
+        font: 900 7vw / 0.9 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.05em;
+        text-transform: uppercase;
+      }
+      .rules .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4vw;
+        margin-top: 3rem;
+        padding-top: 20px;
+        border-top: 2px solid var(--ink);
+      }
+      .rules h3 {
+        margin: 0 0 0.7rem;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .rules p {
+        margin: 0;
+        font: 500 1.08rem / 1.55 var(--sans);
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        gap: 2rem;
+        padding: 20px 0 30px;
+        border-top: 2px solid var(--ink);
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      @media (max-width: 760px) {
+        .row,
+        .product {
+          grid-template-columns: 1fr;
+        }
+        .sticker {
+          display: none;
+        }
+        .rules .grid {
+          grid-template-columns: 1fr;
+        }
+        .hero {
+          min-height: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="top">
+        <span><strong>Court Club</strong> — drop 04</span>
+        <span>Drops Friday · 10:00 CET</span>
+      </header>
+
+      <section class="hero">
+        <h1>
+          <span data-drop>Just</span>
+          <span class="red" data-drop data-delay="0.2">landed.</span>
+        </h1>
+        <div class="row">
+          <div>
+            <p class="lede">
+              The Court Club 04 arrives this week: a low-top in butter-soft suede with a gum
+              sole, limited to 500 pairs. When they're gone, they're gone.
+            </p>
+            <a class="notify" href="#product">
+              Notify me
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </a>
+          </div>
+          <div class="sticker" aria-hidden="true">Limited<br />to 500<br />pairs</div>
+        </div>
+      </section>
+
+      <section class="product" id="product">
+        <img
+          src="/assets/abstract-08.jpg"
+          alt="Mosaic of bright tilted squares, the print on this season's hangtag"
+          width="1600"
+          height="1000"
+        />
+        <div class="info">
+          <p class="eyebrow">Drop 04 · Unisex</p>
+          <h2>Court Club 04</h2>
+          <p class="colorway">Butter suede / black / gum sole</p>
+          <ul class="swatches" aria-label="Colourways">
+            <li style="background: #e9d48f" aria-label="Butter"></li>
+            <li style="background: #131210" aria-label="Black"></li>
+            <li style="background: #e23a22" aria-label="Chili"></li>
+          </ul>
+          <p class="sizes">Sizes 40 — 46 · true to size</p>
+          <div class="buy">
+            <span class="price">€140</span>
+            <a class="wish" href="#product">Add to wishlist</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="rules">
+        <h2 data-drop>Don't sleep on it.</h2>
+        <div class="grid">
+          <article>
+            <h3>Release</h3>
+            <p>Friday 10:00 CET, online only. No restock and no waiting room.</p>
+          </article>
+          <article>
+            <h3>Shipping</h3>
+            <p>Worldwide within three days, tracked. Free over €150.</p>
+          </article>
+          <article>
+            <h3>Returns</h3>
+            <p>Thirty days, unworn, no questions asked.</p>
+          </article>
+        </div>
+      </section>
+
+      <footer class="foot">
+        <span>Court Club 2026</span>
+        <span>Drop 04 of 06</span>
+        <span>Made in Porto</span>
+      </footer>
+    </main>
+    <noscript><style>.js [data-drop] { visibility: visible; }</style></noscript>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

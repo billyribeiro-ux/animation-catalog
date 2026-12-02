@@ -1,0 +1,1424 @@
+# Motion Catalog: what is left
+
+_1,333 of 1,333 patterns pass the gate. Generated 2026-12-02 15:43 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+
+**Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
+
+| Order | Category | Done | Failing | Written | Assigned | Not started | Total | Finished |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| done | scroll | 133 | 0 | 0 | 0 | 0 | 133 | 100% |
+| done | gl | 229 | 0 | 0 | 0 | 0 | 229 | 100% |
+| done | text | 124 | 0 | 0 | 0 | 0 | 124 | 100% |
+| done | image | 110 | 0 | 0 | 0 | 0 | 110 | 100% |
+| done | transition | 108 | 0 | 0 | 0 | 0 | 108 | 100% |
+| done | canvas | 158 | 0 | 0 | 0 | 0 | 158 | 100% |
+| done | pointer | 136 | 0 | 0 | 0 | 0 | 136 | 100% |
+| done | ui | 335 | 0 | 0 | 0 | 0 | 335 | 100% |
+| | **All** | 1,333 | 0 | 0 | 0 | 0 | 1,333 | 100% |
+
+Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
+
+## 1. scroll — 0 to do of 133
+
+_Nothing left._
+
+<details><summary>Done (133)</summary>
+
+- [x] `scroll.camera-spline` — Reference pattern. Scroll-scrubbed camera on a Catmull-Rom spline with look-at spline and keyed FOV.
+- [x] `scroll.pinned-section` — Pin a full-height section for the length of a track while an inner sequence (image, headline, counters) plays through, then release into the next section.
+- [x] `scroll.horizontal-gallery` — Vertical scroll drives a horizontal track of large images with captions and a progress line; pinned.
+- [x] `scroll.lenis-smooth-scroll` — Lenis smooth scrolling wired into GSAP's ticker; layered parallax and a scrubbed rotation show the eased feel. The base smooth scroll engine.
+- [x] `scroll.parallax-layers` — Several layers move at different speeds through a tall hero (background slow, midground, foreground fast), driven by data-speed attributes.
+- [x] `scroll.velocity-skew` — A row of images skews and stretches with scroll velocity and springs back at rest.
+- [x] `scroll.stacking-cards` — Cards pin and stack: each new card slides over the previous, which scales down and dims.
+- [x] `scroll.progress-readout` — Page progress as a thin top bar plus a numeric readout and a section index.
+- [x] `scroll.native-css-view-timeline` — No JavaScript: CSS scroll-driven animations (animation-timeline: scroll() and view()) for a progress bar, a card reveal and a parallax image.
+- [x] `scroll.image-sequence-scrub` — A canvas frame sequence (/assets/sequence, 48 frames) scrubbed by scroll inside a pinned frame with a frame readout.
+- [x] `scroll.video-scrub` — A <video> (/assets/sequence.mp4, .webm fallback) whose currentTime follows scroll in a pinned frame.
+- [x] `scroll.draw-svg-path` — A large line illustration (several SVG paths) draws itself as the user scrolls, with a caption.
+- [x] `scroll.zoom-through` — A pinned section scales up and fades through into the next section.
+- [x] `scroll.waypoint-travel` — An image card travels between fixed waypoints across several sections as the user scrolls (x, y and rotation scrubbed between anchors).
+- [x] `scroll.scroll-snap-sections` — CSS scroll-snap full-height sections with snap-stop and a dot pager.
+- [x] `scroll.infinite-scroll-loop` — A seamless infinite looping content track (wrapping vertical loop) under native scroll.
+- [x] `scroll.sticky-footer-reveal` — The footer is revealed underneath the page as the main content scrolls up over it.
+- [x] `scroll.section-progress` — Per-section progress indicators down the side that fill as each section scrolls.
+- [x] `scroll.color-swap` — The page background color tweens between section themes as they pass.
+- [x] `scroll.directional-reveal` — Elements reveal differently depending on whether the user scrolls down or up.
+- [x] `scroll.pinned-steps` — A pinned step sequence with discrete states (stepped easing) and a step counter.
+- [x] `scroll.blur-scale-out` — Images blur and scale away as they leave the viewport.
+- [x] `scroll.tracking-expand` — Letter-spacing of a headline expands with scroll progress.
+- [x] `scroll.nested-horizontal` — A horizontal section translated by vertical scroll inside a longer page, with inner parallax.
+- [x] `scroll.rotate-images` — Images rotate into place, or out, with scroll position.
+- [x] `scroll.sticky-side-title` — An editorial layout with a sticky title column beside scrolling content.
+- [x] `scroll.zoom-parallax-hero` — A hero that zooms out while content parallaxes in from below.
+- [x] `scroll.velocity-blur` — Directional motion blur proportional to scroll velocity.
+- [x] `scroll.scrollytelling-chart` — An SVG chart draws itself and data labels highlight as the story scrolls.
+- [x] `scroll.text-highlight-sweep` — Highlighter strokes sweep behind text as it enters.
+- [x] `scroll.marquee-scroll-linked` — A text marquee whose position is linked directly to scroll, not to time.
+- [x] `scroll.scale-to-center` — Typography scales up as it approaches the viewport center and shrinks past it.
+- [x] `scroll.list-unstack` — A stacked list fans out into a full list as you scroll.
+- [x] `scroll.pinned-text-swap` — A pinned hero where headlines swap in sequence as scroll progresses.
+- [x] `scroll.depth-fade-layers` — Foreground, midground and background layers fade in sequence for a depth reveal.
+- [x] `scroll.smoother-effects` — ScrollSmoother with effects on; data-speed and data-lag parallax.
+- [x] `scroll.smoother-pinned` — A pinned section working correctly inside ScrollSmoother's transformed content.
+- [x] `scroll.custom-scrollbar` — A custom scroll thumb and progress widget driven by Lenis.
+- [x] `scroll.anchor-smooth-scroll` — Anchor navigation with eased scrollTo and header offset, highlighting the active link.
+- [x] `scroll.paper-stack` — Sections stack like sheets of paper, each pinning as the next slides over.
+- [x] `scroll.cards-fan` — Cards fan out into an arc as you scroll.
+- [x] `scroll.color-theme-shift` — Theme colors shift continuously with scroll position.
+- [x] `scroll.image-deck` — A deck of stacked images scales down and peels away one by one.
+- [x] `scroll.slice-reveal` — An image reveals in vertical slices that stagger.
+- [x] `scroll.shutter-reveal` — Shutter blades open to reveal an image.
+- [x] `scroll.before-after-scrub` — A sticky before/after image comparison whose divider follows scroll.
+- [x] `scroll.text-image-mask` — Large knockout text fills with an image as you scroll.
+- [x] `scroll.overscroll-elastic` — Elastic stretch when overscrolling at the top or bottom.
+- [x] `scroll.wheel-normalized` — Wheel-driven eased scrolling with ScrollTrigger.normalizeScroll and a wheel-speed multiplier.
+- [x] `scroll.card-flip` — Cards flip in 3D as they pass the viewport center.
+- [x] `scroll.word-rotate` — A word rotator steps through words with scroll.
+- [x] `scroll.background-video-parallax` — A fixed background video with parallax overlay content.
+- [x] `scroll.tilt-straighten` — Tilted images straighten as they enter the viewport.
+- [x] `scroll.crop-expand` — An image starts as a wide cropped strip and expands to full height.
+- [x] `scroll.tilt-shift` — A tilt-shift blur band travels across an image with scroll.
+- [x] `scroll.column-parallax-grid` — An image grid whose columns move at different speeds.
+- [x] `scroll.collage-parallax` — A collage of images drifting at different speeds and rotations.
+- [x] `scroll.pin-spin` — An image pinned while it rotates a full turn.
+- [x] `scroll.crossfade-sequence` — A pinned frame crossfading through an image sequence with scroll.
+- [x] `scroll.video-play-in-view` — Videos play while in view and pause when they leave.
+- [x] `scroll.basic-reveal` — The fundamental scroll reveal: elements fade and rise with a stagger when they enter the viewport.
+- [x] `scroll.intersection-observer-reveal` — Reveals driven by IntersectionObserver alone, no animation library.
+- [x] `scroll.native-smooth-scroll-behavior` — CSS scroll-behavior: smooth for anchor navigation, with a table of contents.
+- [x] `scroll.custom-lerp-smooth-scroll` — A hand-rolled requestAnimationFrame lerp smooth scroll without Lenis.
+- [x] `scroll.virtual-scroll-transform` — A transform-based virtual scroll: fixed content moved by wheel input.
+- [x] `scroll.native-css-sticky-parallax` — Pure CSS parallax using position: sticky elements at different offsets.
+- [x] `scroll.expand-to-full-width` — An image expands from contained to full-bleed as it scrolls.
+- [x] `scroll.shrink-to-contained` — A full-bleed image shrinks into a rounded card as it scrolls.
+- [x] `scroll.accordion-columns` — Columns expand and collapse in sequence while pinned.
+- [x] `scroll.section-reveal-rounded` — The next section slides over the last with rounded top corners.
+- [x] `scroll.pinned-image-text-sync` — A pinned image swaps while steps of text scroll past.
+- [x] `scroll.opposite-columns` — Two columns scroll in opposite directions.
+- [x] `scroll.sliced-columns-parallax` — One image split into columns that parallax at different speeds.
+- [x] `scroll.container-animation-horizontal` — ScrollTriggers inside a horizontal scroll section using containerAnimation.
+- [x] `scroll.horizontal-scroller-timeline` — A horizontal scroller used as its own CSS animation-timeline source.
+- [x] `scroll.perspective-translateZ-parallax` — Depth parallax with translateZ and perspective.
+- [x] `scroll.css-3d-card-stack` — Stacked cards in CSS 3D driven by scroll.
+- [x] `scroll.stagger-pins` — List items each pin briefly before releasing.
+- [x] `scroll.grid-expand` — A small grid expands to fill the viewport as you scroll.
+- [x] `scroll.tilt-section-exit` — Sections tilt away in perspective as they leave.
+- [x] `scroll.unblur-progress` — An image unblurs with scroll progress.
+- [x] `scroll.colorize-progress` — An image goes from grayscale to color with scroll progress.
+- [x] `scroll.orbit-on-scroll` — Elements orbit a center as you scroll.
+- [x] `scroll.parallax-skyline` — A layered city skyline with depth parallax.
+- [x] `scroll.parallax-clouds` — Drifting cloud layers at different depths.
+- [x] `scroll.scroll-lock-during-intro` — Scrolling is locked until the intro animation finishes.
+- [x] `scroll.idle-drift` — Content drifts slowly when the user stops scrolling.
+- [x] `scroll.split-panel` — Two panels slide apart on scroll.
+- [x] `scroll.fold` — A paper fold made of rotateX segments.
+- [x] `scroll.peel` — A corner peel reveal.
+- [x] `scroll.rotate-quarter` — An image turns a quarter turn as it scrolls.
+- [x] `scroll.mirror-flip` — An image flips vertically.
+- [x] `scroll.scanline-reveal` — A scanline wipes across to reveal.
+- [x] `scroll.checkerboard-reveal` — Checkerboard tiles reveal the image.
+- [x] `scroll.random-blocks-reveal` — A grid of blocks clears in random order.
+- [x] `scroll.concentric-rings-reveal` — Concentric rings expand to reveal.
+- [x] `scroll.typing-on-scroll` — Text types itself as you scroll.
+- [x] `scroll.flip-book` — Pages flip through as you scroll.
+- [x] `scroll.circular-gallery` — Items arranged on a circle rotate with scroll.
+- [x] `scroll.css-cylinder-gallery` — A CSS 3D cylinder gallery driven by scroll.
+- [x] `scroll.css-coverflow` — A CSS 3D coverflow driven by scroll.
+- [x] `scroll.css-cube` — A CSS 3D cube rotating with scroll.
+- [x] `scroll.panorama` — A wide panorama pans across with scroll.
+- [x] `scroll.map-zoom` — Zooming into regions of a map with scroll.
+- [x] `scroll.diagonal-scroll` — Diagonal scroll travel through a section.
+- [x] `scroll.horizontal-wheel-jack` — Wheel input drives a horizontal track.
+- [x] `scroll.timeline-year` — A year counter and timeline advancing with scroll.
+- [x] `scroll.code-line-highlight` — Code lines highlight as you scroll through a tutorial.
+- [x] `scroll.elevator` — A floor counter with a building cross-section moving past.
+- [x] `scroll.train-window` — Parallax scenery passing a train window.
+- [x] `scroll.earth-to-space` — Zooming out from street level to the globe.
+- [x] `scroll.day-night-cycle` — Lighting shifts from day to night with scroll.
+- [x] `scroll.sun-position` — The sun travels across the sky as you scroll.
+- [x] `scroll.speed-lines` — Anime speed lines appear with scroll velocity.
+- [x] `scroll.velocity-scale` — Elements scale with scroll velocity.
+- [x] `scroll.liquid-fill` — An SVG fill rises like liquid inside a shape.
+- [x] `scroll.radial-progress` — A radial scroll progress indicator.
+- [x] `scroll.scrub-svg-filter` — SVG filters such as blur and hue are scrubbed by scroll.
+- [x] `scroll.gradient-shift-background` — The page gradient shifts with scroll.
+- [x] `scroll.grain-intensity` — Film grain intensity follows scroll.
+- [x] `scroll.line-height-collapse` — Lines of type collapse together as you scroll.
+- [x] `scroll.blur-to-sharp-text` — Text sharpens from a blur as it enters.
+- [x] `scroll.wipe-diagonal-mask` — A diagonal mask wipe reveals a section.
+- [x] `scroll.image-trail-scroll` — Images trail behind as you scroll.
+- [x] `scroll.parallax-marquee` — A marquee offset by scroll position.
+- [x] `scroll.sticky-notes` — Notes stack up like sticky notes as you scroll.
+- [x] `scroll.snap-scrub` — Scroll snapping between scrubbed states.
+- [x] `scroll.scroll-driven-tabs` — Tabs switch as you scroll.
+- [x] `scroll.scroll-driven-carousel` — A carousel advances with scroll.
+- [x] `scroll.header-logo-shrink` — The header logo shrinks into the bar as you scroll.
+- [x] `scroll.blend-mode-shift` — mix-blend-mode changes as content passes over sections.
+- [x] `scroll.text-invert-sections` — Text inverts over dark and light sections.
+- [x] `scroll.clip-scrollport` — A nested scrollport's clip animates with the outer scroll.
+
+</details>
+
+## 2. gl — 0 to do of 229
+
+_Nothing left._
+
+<details><summary>Done (229)</summary>
+
+- [x] `gl.scroll-orbit` — The camera orbits a sculptural 3D object driven by scroll, with eased stops and a caption per stop.
+- [x] `gl.model-rotation` — An object pivots through a full turn as the user scrolls, pinned, with a degree readout.
+- [x] `gl.scroll-scrubbed-animation` — A procedural animation (orbiting gears, a folding structure, floating orbs) scrubbed by scroll.
+- [x] `gl.pinned-scene-swap` — A pinned WebGL scene; as text sections scroll past, the scene changes state per section with smooth crossfades.
+- [x] `gl.vertex-displacement` — A surface with vertex-shader displacement (waves, noise) that reacts to scroll progress and the pointer.
+- [x] `gl.environment-lighting` — Studio lighting (RoomEnvironment + PMREM) on a product-like arrangement of materials: chrome, brushed metal, glass, matte, emissive.
+- [x] `gl.mesh-transmission` — A glass hero: MeshPhysicalMaterial with transmission and thickness refracting a colorful backdrop.
+- [x] `gl.ogl-cylinder-carousel` — The cylinder carousel: an OGL cylinder of images rotating with scroll, with scroll-reactive line particles.
+- [x] `gl.particles-curl-noise` — A field of points advected by curl noise in the vertex shader, drifting over time and stirred by scroll.
+- [x] `gl.particle-morph` — Particles morph between shapes (sphere, torus knot, ring) driven by scroll, with soft round point sprites.
+- [x] `gl.raymarch-basic` — A full-screen raymarched SDF scene (smooth unions of spheres, a box and a torus) with soft shading, orbiting with scroll.
+- [x] `gl.raymarch-morph` — A raymarched SDF shape morphing between forms as the user scrolls.
+- [x] `gl.post-bloom` — UnrealBloomPass on an emissive night scene; bloom strength ramps with scroll.
+- [x] `gl.post-dof` — Depth of field (BokehPass) with focus racking between a near and a far subject on scroll.
+- [x] `gl.post-film-grade` — A custom ShaderPass grade on a 3D scene: film grain, vignette, chromatic aberration and letterbox bars, scrubbed in by scroll.
+- [x] `gl.orbit-auto-rotate` — OrbitControls with auto-rotate and damping, responding to pointer drag (ambient rotation while hovered).
+- [x] `gl.dolly-zoom` — Dolly zoom (camera position and fov) driven by scroll.
+- [x] `gl.camera-shake` — Subtle handheld camera shake layered on a scroll move.
+- [x] `gl.text-3d` — Extruded 3D text (TextGeometry, helvetiker font in three/addons/fonts) rotating with scroll.
+- [x] `gl.particle-text` — 3D text formed from particles.
+- [x] `gl.galaxy-particles` — A spiral galaxy of particles rotating slowly.
+- [x] `gl.fire-particles` — Sprite-based flames rising.
+- [x] `gl.smoke-particles` — Soft smoke plumes.
+- [x] `gl.snowfall-3d` — 3D snowfall with depth.
+- [x] `gl.wave-grid` — An instanced grid of boxes rippling in waves, stirred by the pointer.
+- [x] `gl.tiles-flip` — Instanced tiles flip in sequence with scroll.
+- [x] `gl.raymarch-terrain` — Raymarched heightfield terrain with a fly-through on scroll.
+- [x] `gl.raymarch-fractal` — A low-step Mandelbulb or IFS fractal rotating with scroll.
+- [x] `gl.raymarch-tunnel` — An infinite raymarched tunnel travelled by scroll.
+- [x] `gl.shader-mesh-gradient` — An animated mesh gradient background shader.
+- [x] `gl.shader-aurora` — An aurora noise background shader.
+- [x] `gl.shader-water` — Water ripples with normal-based lighting following the pointer.
+- [x] `gl.shader-ocean` — Gerstner wave ocean scrolling forward.
+- [x] `gl.shader-plasma` — Classic plasma shader background.
+- [x] `gl.shader-voronoi` — Animated Voronoi cells shader.
+- [x] `gl.shader-hex-pulse` — Hexagonal grid pulsing shader.
+- [x] `gl.shader-clouds` — fBm cloud shader drifting with scroll.
+- [x] `gl.shader-fire` — Procedural fire shader.
+- [x] `gl.shader-ink` — Ink and smoke shader background.
+- [x] `gl.shader-matcap` — MatCap-lit spheres flowing with scroll.
+- [x] `gl.shader-toon` — Toon shading with outlines.
+- [x] `gl.shader-halftone-3d` — Halftone shading on a 3D object.
+- [x] `gl.shader-crosshatch` — Crosshatch shading on a 3D object.
+- [x] `gl.shader-dissolve` — An object dissolves through a noise threshold on scroll.
+- [x] `gl.shader-hologram` — A hologram material with scanlines and fresnel.
+- [x] `gl.shader-forcefield` — A force-field shield shader on a sphere.
+- [x] `gl.shader-reflector` — A planar mirror floor reflection.
+- [x] `gl.shader-fresnel-glow` — A fresnel rim glow material.
+- [x] `gl.material-iridescent` — Thin-film iridescent material.
+- [x] `gl.material-sss` — Fake subsurface scattering material.
+- [x] `gl.post-glitch` — Glitch post-processing pass.
+- [x] `gl.post-pixelate` — Pixelation post-processing.
+- [x] `gl.post-edge` — Edge-detection outline post.
+- [x] `gl.post-ascii` — ASCII art post-processing of a 3D scene.
+- [x] `gl.post-afterimage` — Afterimage trails pass.
+- [x] `gl.post-motion-blur` — A velocity-style motion blur post.
+- [x] `gl.post-selective-bloom` — Selective bloom on emissive parts only.
+- [x] `gl.post-ssao` — Ambient occlusion pass.
+- [x] `gl.post-tilt-shift` — Tilt-shift blur post.
+- [x] `gl.light-key-scroll` — Key light color, intensity and position animate with scroll.
+- [x] `gl.light-godrays` — Volumetric god rays shader.
+- [x] `gl.light-lensflare` — Lens flare on a bright light source.
+- [x] `gl.shadows-contact` — Soft contact shadow under a floating object.
+- [x] `gl.geometry-morph` — Morph targets blend between shapes with scroll.
+- [x] `gl.camera-first-person` — First-person drift through a corridor driven by scroll.
+- [x] `gl.coverflow-3d` — A ring or coverflow of planes following the pointer.
+- [x] `gl.wormhole` — A screen-space wormhole shader sped by scroll.
+- [x] `gl.camera-cuts` — Multiple fixed cameras with hard cuts on scroll.
+- [x] `gl.depth-relief` — 2.5D relief from a depth map displacing a plane.
+- [x] `gl.material-blend-scroll` — Material transitions from matte to glossy to glass.
+- [x] `gl.clipping-reveal` — Clipping planes reveal the object with scroll.
+- [x] `gl.exploded-view` — Exploded product parts assembling with scroll.
+- [x] `gl.wireframe-to-solid` — Wireframe to solid transition on scroll.
+- [x] `gl.points-assemble` — Particles assemble into a mesh surface.
+- [x] `gl.globe-arcs` — A wireframe globe of points with animated arcs.
+- [x] `gl.metaballs` — Marching cubes metaballs merging and splitting.
+- [x] `gl.cloth-verlet` — Verlet cloth waving, pulled by scroll.
+- [x] `gl.gpgpu-particles` — GPGPU particle simulation with ping-pong render targets.
+- [x] `gl.instanced-hundred-k` — One hundred thousand instanced boxes in a shader wave.
+- [x] `gl.ribbons` — Flowing ribbon trails shader.
+- [x] `gl.lines-flow-field` — 3D lines following a flow field.
+- [x] `gl.starfield-warp` — Starfield warp speed driven by scroll.
+- [x] `gl.shatter` — An object shattering into pieces on scroll.
+- [x] `gl.blocks-assemble` — Blocks fly in and assemble into a structure.
+- [x] `gl.sprite-clouds` — Drifting sprite clouds with scroll parallax.
+- [x] `gl.pointer-camera-look` — The camera looks toward the pointer with easing.
+- [x] `gl.text-ring` — Text arranged in a ring scrolling through 3D.
+- [x] `gl.hex-columns` — Hexagonal columns rising and falling with scroll.
+- [x] `gl.sphere-flow-particles` — Particles flowing over a sphere surface.
+- [x] `gl.scroll-camera-roll` — The camera rolls with scroll.
+- [x] `gl.scroll-camera-crane` — A crane shot rising or falling with scroll.
+- [x] `gl.scroll-camera-tracking` — A lateral tracking shot beside the subject.
+- [x] `gl.scroll-camera-whip-pan` — A whip pan between two framings.
+- [x] `gl.scroll-camera-drone-bank` — A drone-style path with banking turns.
+- [x] `gl.scroll-camera-look-at-lerp` — The look-at target eases between subjects as the camera moves.
+- [x] `gl.scroll-fov-breath` — The field of view breathes in and out with scroll.
+- [x] `gl.scroll-object-rotate-3-axis` — An object rotates on all three axes with scroll.
+- [x] `gl.scroll-anchored-text-3d` — Text anchored in 3D space as the camera passes.
+- [x] `gl.scroll-reveal-objects-stagger` — Objects appear in stagger as you scroll.
+- [x] `gl.scroll-color-grade-per-section` — The scene's color grade changes per section.
+- [x] `gl.scroll-time-of-day` — The scene moves from dawn to dusk with scroll.
+- [x] `gl.scroll-season` — The scene shifts through seasons with scroll.
+- [x] `gl.scroll-weather-toggle` — Rain, snow or clear weather switched by scroll sections.
+- [x] `gl.scroll-mirror-world-flip` — The scene flips upside down into a mirrored world.
+- [x] `gl.scroll-multi-scene-sequence` — Several distinct scenes travelled in order.
+- [x] `gl.scroll-scene-crossfade` — Scenes crossfade as sections pass.
+- [x] `gl.scroll-scene-wipe` — Scenes wipe into one another.
+- [x] `gl.scroll-scene-dissolve` — Scenes dissolve through noise.
+- [x] `gl.scroll-scene-flash-through` — Scenes change through a white flash.
+- [x] `gl.dom-behind-mesh-occlusion` — Page text that passes behind a 3D object (masked DOM).
+- [x] `gl.click-raycast-highlight` — Clicking a part of the scene highlights it (raycasting).
+- [x] `gl.hover-raycast-highlight` — Hovering a part of the scene highlights it.
+- [x] `gl.ambient-float-bob` — Objects bob gently in place.
+- [x] `gl.ambient-rotate-loop` — A slow continuous rotation loop.
+- [x] `gl.ambient-breathe-scale` — An object breathes in and out.
+- [x] `gl.ambient-orbit-moons` — Moons orbiting a planet.
+- [x] `gl.ambient-pulse-emissive` — An emissive material pulsing.
+- [x] `gl.ambient-color-cycle` — Material colors cycling through hues.
+- [x] `gl.ambient-blink-lights` — A field of lights blinking in sequence.
+- [x] `gl.ambient-flicker-neon` — A flickering neon sign.
+- [x] `gl.material-clearcoat` — A clearcoat car paint material.
+- [x] `gl.material-velvet-sheen` — A velvet sheen material.
+- [x] `gl.material-frosted-glass` — A frosted glass material.
+- [x] `gl.material-lava-flow` — Flowing emissive lava.
+- [x] `gl.material-holographic-foil` — An angle-dependent holographic foil.
+- [x] `gl.material-procedural-marble` — Procedural marble.
+- [x] `gl.material-procedural-wood` — Procedural wood grain.
+- [x] `gl.material-water-pool` — A water pool with animated ripples.
+- [x] `gl.material-ice` — An ice material with refraction.
+- [x] `gl.material-wireframe-overlay` — A wireframe overlay on a solid surface.
+- [x] `gl.material-flat-shading` — Flat shading on low-poly geometry.
+- [x] `gl.lights-flicker-loop` — Lights flickering in a loop.
+- [x] `gl.lights-spotlight-sweep` — A spotlight sweeping the scene.
+- [x] `gl.lights-rainbow-strobe` — Rainbow strobing lights.
+- [x] `gl.lights-bounce-cards` — Moving point lights bouncing between objects.
+- [x] `gl.lights-rim-silhouette` — A rim light silhouetting the subject.
+- [x] `gl.shadows-long-dramatic` — Long dramatic shadows.
+- [x] `gl.shadows-animated-caster` — A moving object casting a live shadow.
+- [x] `gl.shadows-soft-pcf` — Soft PCF shadows with large radius.
+- [x] `gl.fog-ground-mist` — Ground mist rolling through the scene.
+- [x] `gl.fog-color-gradient` — A color gradient in the fog.
+- [x] `gl.post-color-grade` — A film-style color grade pass.
+- [x] `gl.post-duotone` — A duotone post pass.
+- [x] `gl.post-teal-orange` — A teal and orange blockbuster grade.
+- [x] `gl.post-radial-blur` — A radial blur pass.
+- [x] `gl.post-zoom-blur` — A zoom blur pass.
+- [x] `gl.post-barrel-distortion` — Barrel lens distortion.
+- [x] `gl.post-fisheye` — A fisheye lens pass.
+- [x] `gl.post-crt-scanlines` — CRT scanlines and curvature.
+- [x] `gl.post-vhs-glitch` — A VHS tracking glitch pass.
+- [x] `gl.post-dither` — Ordered dithering pass.
+- [x] `gl.post-posterize` — A posterize pass.
+- [x] `gl.post-chroma-key` — A chroma key pass.
+- [x] `gl.post-depth-fade` — Objects fading with camera depth.
+- [x] `gl.post-lens-dirt` — Lens dirt that appears toward light.
+- [x] `gl.retro-psx-warp` — PlayStation-style vertex jitter and affine warp.
+- [x] `gl.particles-sparks` — Sparks flying from a point.
+- [x] `gl.particles-dust-motes` — Dust motes drifting in a light beam.
+- [x] `gl.particles-bubbles` — Bubbles rising in 3D.
+- [x] `gl.particles-rain` — Rain falling in 3D.
+- [x] `gl.particles-leaves` — Leaves falling and tumbling.
+- [x] `gl.particles-confetti` — Confetti falling in 3D.
+- [x] `gl.particles-fireflies` — Fireflies glowing at dusk.
+- [x] `gl.particles-constellation` — A constellation with lines linking nearby stars.
+- [x] `gl.particles-swarm-fish` — A school of fish swarming.
+- [x] `gl.particles-murmuration` — A starling murmuration.
+- [x] `gl.particles-fountain` — A particle fountain.
+- [x] `gl.particles-explosion` — An explosion burst.
+- [x] `gl.particles-vortex` — A swirling vortex of particles.
+- [x] `gl.particles-tornado` — A tornado funnel.
+- [x] `gl.particles-orbit-rings` — Particles flowing along orbit rings.
+- [x] `gl.particles-image-sampler` — Particles distributed by an image's luminance.
+- [x] `gl.particles-scroll-emitter` — Emission strength tied to scroll velocity.
+- [x] `gl.raymarch-knots` — Raymarched knots and tori.
+- [x] `gl.raymarch-gears` — Raymarched turning gears.
+- [x] `gl.raymarch-city` — A raymarched city of towers.
+- [x] `gl.raymarch-corridor` — An endless raymarched corridor.
+- [x] `gl.raymarch-mirror-room` — A mirrored room with infinite reflections.
+- [x] `gl.raymarch-mandelbox` — A Mandelbox fractal.
+- [x] `gl.raymarch-kaleidoscopic` — A kaleidoscopic IFS fractal.
+- [x] `gl.raymarch-planet` — A planet with an atmosphere rim.
+- [x] `gl.raymarch-caustics` — Water caustics on a floor.
+- [x] `gl.raymarch-arches` — Repeated arches and columns.
+- [x] `gl.raymarch-reactor` — A glowing reactor core.
+- [x] `gl.raymarch-hex-tunnel` — A hexagonal tunnel.
+- [x] `gl.raymarch-organic-blobs` — Smoothly blending organic blobs.
+- [x] `gl.raymarch-stairs-repeat` — An infinite staircase.
+- [x] `gl.raymarch-dominoes` — Falling dominoes.
+- [x] `gl.shader-star-nest` — The fractal star nest shader.
+- [x] `gl.shader-domain-warping` — Color domain warping.
+- [x] `gl.shader-truchet` — Animated Truchet tiles.
+- [x] `gl.shader-reaction-diffusion` — A reaction-diffusion pattern.
+- [x] `gl.gpgpu-fluid` — A small GPGPU fluid simulation.
+- [x] `gl.gpgpu-boids` — Boids simulated on the GPU.
+- [x] `gl.shader-watercolor` — A watercolor wash shader.
+- [x] `gl.shader-oil-paint` — An oil paint shader.
+- [x] `gl.shader-pencil-sketch` — A pencil sketch shading shader.
+- [x] `gl.shader-synthwave-grid` — A retro synthwave grid scrolling to the horizon.
+- [x] `gl.shader-lightning` — Procedural lightning bolts.
+- [x] `gl.shader-volume-light-cone` — A visible cone of volumetric light.
+- [x] `gl.shader-sky-day-night` — A sky shader moving from day to night.
+- [x] `gl.shader-twinkling-stars` — A twinkling starfield sky.
+- [x] `gl.shader-vertex-twist` — A vertex twist deformation.
+- [x] `gl.shader-vertex-bend` — A vertex bend deformation.
+- [x] `gl.shader-vertex-taper` — A vertex taper deformation.
+- [x] `gl.shader-vertex-spherify` — A cube morphing into a sphere through its vertices.
+- [x] `gl.shader-vertex-melt` — A melting vertex deformation.
+- [x] `gl.shader-vertex-page-curl` — A page curl through vertex bending.
+- [x] `gl.shader-vertex-flag-wave` — A flag waving through its vertices.
+- [x] `gl.shader-height-fog` — Height-based fog.
+- [x] `gl.shader-xray-fresnel` — An x-ray fresnel look.
+- [x] `gl.shader-sorted-transparency` — Depth-sorted transparent leaves.
+- [x] `gl.lowpoly-terrain-flyover` — A low-poly terrain flyover.
+- [x] `gl.city-procedural` — A procedural city of boxes with lit windows.
+- [x] `gl.forest-instanced` — An instanced forest swaying.
+- [x] `gl.crowd-instanced` — An instanced crowd.
+- [x] `gl.solar-system` — The solar system with orbiting planets.
+- [x] `gl.newton-cradle` — A Newton's cradle.
+- [x] `gl.domino-chain` — A chain of falling dominoes.
+- [x] `gl.tower-blocks` — A tower of blocks stacking with scroll.
+- [x] `gl.rubik-cube` — A Rubik's cube turning.
+- [x] `gl.maze-flythrough` — A camera flying through a maze.
+- [x] `gl.rollercoaster-camera` — A rollercoaster camera on a spline.
+- [x] `gl.vinyl-record-spin` — A spinning vinyl record.
+- [x] `gl.product-turntable` — A product on a turntable.
+- [x] `gl.grass-field-wind` — A field of instanced grass in the wind.
+- [x] `gl.moon-phases` — The moon cycling through its phases.
+- [x] `gl.paper-cranes-flock` — A flock of paper cranes.
+- [x] `gl.text-rain-3d` — Glyphs raining down in 3D.
+
+</details>
+
+## 3. text — 0 to do of 124
+
+_Nothing left._
+
+<details><summary>Done (124)</summary>
+
+- [x] `text.line-mask-reveal` — Reference pattern. Text split into lines, each in a clipped mask, rising into view as its block enters.
+- [x] `text.char-stagger-scroll` — SplitText chars scrubbed by scroll: characters enter from the left with a negative stagger, hold, then exit to the right (the Codrops cinematic scroll pattern).
+- [x] `text.word-by-word-opacity` — A paragraph read-along: words brighten from dim to full one by one as the user scrolls (pinned paragraph).
+- [x] `text.split-entrance` — Time-based entrance when a block enters the viewport: characters or words rise inside masks with stagger, replaying on re-entry.
+- [x] `text.scramble-on-enter` — Headings resolve from random characters (ScrambleTextPlugin) when they enter.
+- [x] `text.typewriter` — Text typed behind a caret, then deleted and retyped from a list (TextPlugin).
+- [x] `text.kinetic-type` — A bold kinetic headline: lines slide in from alternating sides with rotation or skew and settle with a snap (CustomEase).
+- [x] `text.variable-font-scroll` — Variable font weight and width (Mona Sans) driven by scroll progress across a giant word.
+- [x] `text.clip-path-reveal` — Headings and an image reveal through animated clip-path (inset, polygon) as they enter.
+- [x] `text.outline-fill` — Outlined (stroke) type fills with color as the user scrolls.
+- [x] `text.marquee-velocity` — An infinite marquee whose speed and direction follow scroll velocity.
+- [x] `text.glitch` — Glitched text: characters randomly swap and offset with RGB-split slices in bursts.
+- [x] `text.line-slide` — Lines slide in horizontally from the sides inside masks.
+- [x] `text.word-rise-rotate` — Words rise with a slight rotation and stagger.
+- [x] `text.char-flip` — Characters flip in on the X axis in 3D.
+- [x] `text.char-wave` — An ambient sine wave ripples through the letters.
+- [x] `text.char-drop-bounce` — Characters drop in and bounce (elastic ease).
+- [x] `text.char-converge` — Characters converge from scattered random positions.
+- [x] `text.headline-explode` — A headline explodes into its characters on scroll or click.
+- [x] `text.on-path` — Text rides along an SVG path, scrubbed by scroll.
+- [x] `text.around-circle` — Circular text rotates with scroll.
+- [x] `text.lines-scrub` — Line-by-line reveal scrubbed directly by scroll rather than triggered.
+- [x] `text.gradient-shimmer` — An animated gradient shimmer sweeps across the text.
+- [x] `text.handwriting` — A handwriting stroke draws itself via stroke-dashoffset.
+- [x] `text.weight-hover` — Variable font weight animates on hover per word.
+- [x] `text.rotate-3d` — A headline rotates in 3D perspective with scroll.
+- [x] `text.stretch-x` — Text stretches horizontally from the center on scroll.
+- [x] `text.knockout-image` — Text knocked out over an image, with the image revealed on scroll.
+- [x] `text.fade-cascade` — A quiet fade cascade for paragraphs.
+- [x] `text.word-rotator` — Rotating words swap vertically in a loop.
+- [x] `text.scramble-hover` — Characters scramble on hover and resolve on leave.
+- [x] `text.liquid-distort` — An SVG turbulence filter distorts the text continuously.
+- [x] `text.outline-draw` — Outlined letterforms draw themselves on enter.
+- [x] `text.extrude-shadow` — Layered shadows extrude the type on hover.
+- [x] `text.slice-slide` — Text is sliced horizontally and the halves slide apart.
+- [x] `text.spread-hover` — Letters spread apart on hover.
+- [x] `text.slot-machine` — A rolling column of words or numbers like a slot machine.
+- [x] `text.line-read` — Lines brighten one at a time as you scroll (read-along by line).
+- [x] `text.highlighter` — A highlight sweeps behind a line when it enters.
+- [x] `text.neon-flicker` — A neon sign flickers on.
+- [x] `text.repeat-stagger` — A headline repeated in stacked echo lines that stagger.
+- [x] `text.blur-in` — Characters blur in with a stagger.
+- [x] `text.tilt-scroll` — Large type tilts in perspective as it scrolls.
+- [x] `text.char-fade-scrub` — Characters fade in one by one, scrubbed by scroll.
+- [x] `text.italic-switch` — Words switch to italic serif alternates on hover.
+- [x] `text.slant-hover` — The variable slant axis leans the text toward the cursor.
+- [x] `text.marquee` — A seamless infinite text marquee.
+- [x] `text.diagonal-marquee` — Marquees running diagonally across the hero.
+- [x] `text.letter-drift` — Letters shift horizontally at different speeds with scroll.
+- [x] `text.word-float` — Ambient floating words drifting slowly.
+- [x] `text.caps-tracking` — Text switches to caps with expanding tracking on scroll.
+- [x] `text.line-fill` — Lines fill with color via background-clip as you scroll.
+- [x] `text.letter-wheel` — Letters arranged on a wheel that rotates on scroll.
+- [x] `text.blur-scale-in` — Characters scale up while unblurring.
+- [x] `text.flicker-cycle` — Random characters flicker and resolve in waves.
+- [x] `text.vertical-rl` — Vertical text that scrolls sideways.
+- [x] `text.split-color` — Characters alternate colors that sweep through on scroll.
+- [x] `text.number-tween` — Numbers inside text tween as you scroll.
+- [x] `text.mask-wipe-up` — A soft mask wipes up through a paragraph.
+- [x] `text.word-elastic` — Words pop in with an elastic scale.
+- [x] `text.underline-draw-scroll` — Underlines draw under links as they enter.
+- [x] `text.stroke-to-fill-hover` — Outlined text fills on hover.
+- [x] `text.split-by-word-blur` — Words unblur sequentially on scroll.
+- [x] `text.word-swap-crossfade` — Words crossfade in place.
+- [x] `text.line-mask-wipe-down` — Lines wipe downward inside masks.
+- [x] `text.char-rotate-in` — Characters rotate in from a quarter turn.
+- [x] `text.char-scale-stagger` — Characters pop in with a scale stagger.
+- [x] `text.word-skew-settle` — Words skew in and settle.
+- [x] `text.line-underline-draw` — An underline draws under each line as it enters.
+- [x] `text.blur-word-by-word` — Words unblur one by one.
+- [x] `text.char-opacity-stagger` — Characters fade in one by one.
+- [x] `text.lines-collapse` — Lines collapse into one another on scroll.
+- [x] `text.clip-reveal-up-per-line` — A clip-path reveal upward for each line.
+- [x] `text.slide-behind-mask` — Text slides behind a mask from one side.
+- [x] `text.word-cycle-horizontal` — A horizontal word cycler.
+- [x] `text.flip-swap` — Text flips out and new text flips in.
+- [x] `text.emphasis-swap` — Emphasis swaps between words over time.
+- [x] `text.color-sweep` — A color sweep crosses the text.
+- [x] `text.shadow-3d-depth` — Layered shadows step the text into 3D.
+- [x] `text.perspective-lines-depth` — Lines of text separate in Z depth.
+- [x] `text.word-scale-center` — Words scale as they pass the viewport center.
+- [x] `text.kinetic-marquee-speed` — A marquee that changes speed from word to word.
+- [x] `text.variable-width-hover` — The width axis animates on hover.
+- [x] `text.variable-optical-size` — The optical size axis shifts with scroll.
+- [x] `text.body-weight-scroll` — Body text weight changes with scroll progress.
+- [x] `text.italic-pass-emphasis` — Words turn italic as they pass a focal line.
+- [x] `text.highlight-box-draw` — A box draws around a word.
+- [x] `text.circle-draw-around` — A circle draws around a word.
+- [x] `text.strike-through-draw` — A strike-through draws across a word.
+- [x] `text.strike-replace` — Words strike out and are replaced by others.
+- [x] `text.annotation-scribble` — Hand-drawn scribbles annotate words on entry.
+- [x] `text.on-wave-path` — Text on a wavy path that undulates.
+- [x] `text.on-helix` — Text wrapped around a helix, rotated by scroll.
+- [x] `text.letter-cascade-scroll` — Letters cascade in sequence on scroll.
+- [x] `text.rows-3d` — Rows of text rotate in 3D on scroll.
+- [x] `text.mask-parallax-image` — A parallax image visible through text.
+- [x] `text.gradient-border` — An animated gradient border around text.
+- [x] `text.glow-pulse` — A pulsing text glow.
+- [x] `text.long-shadow-grow` — A long shadow grows out of the text.
+- [x] `text.reflection-floor` — Text reflection on a glossy floor.
+- [x] `text.smoke-rise` — Letters rise and dissipate like smoke.
+- [x] `text.typewriter-multiline` — Multi-line typing with pauses and corrections.
+- [x] `text.blink-block-cursor` — A block cursor blinks after typing.
+- [x] `text.decode-binary` — Text decodes from binary or hex.
+- [x] `text.resolve-katakana` — Text resolves from a glyph matrix.
+- [x] `text.dial-rotate` — Letters rotate like a dial to the next one.
+- [x] `text.letter-roll-vertical` — Letters roll vertically to the next.
+- [x] `text.pendulum-swing` — Words swing like a pendulum.
+- [x] `text.jelly-wobble` — Text wobbles like jelly on hover.
+- [x] `text.elastic-stretch-hover` — Text stretches elastically on hover.
+- [x] `text.skew-velocity` — Text skews with scroll velocity.
+- [x] `text.breathe-tracking` — Letter-spacing breathes in and out.
+- [x] `text.shadow-offset-hover` — Layered copies offset on hover.
+- [x] `text.outline-grow` — The outline grows outward on hover.
+- [x] `text.split-color-words` — Words alternate colors that shift on scroll.
+- [x] `text.vertical-marquee` — A vertical marquee of text.
+- [x] `text.cascade-columns` — Text cascades in columns.
+- [x] `text.news-ticker` — A news ticker with headlines.
+- [x] `text.stock-ticker` — A stock ticker with green and red flashes.
+- [x] `text.quote-reveal` — A quote with attribution revealing in sequence.
+- [x] `text.subtitle-captions` — Subtitle-style timed captions.
+- [x] `text.karaoke-highlight` — Karaoke-style word highlight in time.
+- [x] `text.lyrics-sync` — Lyric lines highlight in time with a playhead.
+- [x] `text.dialogue-rpg` — An RPG dialogue box typing with a page indicator.
+
+</details>
+
+## 4. image — 0 to do of 110
+
+_Nothing left._
+
+<details><summary>Done (110)</summary>
+
+- [x] `image.liquid-transition` — Reference pattern. A WebGL plane pours one image into the next with a noise-bent seam and RGB split.
+- [x] `image.reveal-clip-scale` — An image reveals through a clip-path inset while scaling from 1.25 down to 1, scrubbed as it enters.
+- [x] `image.parallax-inside-mask` — The inner image travels inside an overflow-hidden frame while the frame crosses the viewport, on a row of frames.
+- [x] `image.ken-burns-scroll` — Slow zoom and pan (Ken Burns) per image driven by scroll progress, in an editorial layout.
+- [x] `image.mask-wipe-gallery` — A pinned gallery that moves between images with animated SVG mask wipes (circle, diagonal, split).
+- [x] `image.grid-to-fullscreen` — An image expands from a grid tile to a full-screen view with Flip (click to open, close button or Esc to close).
+- [x] `image.depth-parallax` — 2.5D parallax from a depth map (/assets/depth-color.jpg + depth-map.jpg): a shader displaces layers by depth following the pointer and scroll.
+- [x] `image.rgb-shift-scroll` — WebGL image planes with chromatic aberration and distortion proportional to scroll velocity.
+- [x] `image.noise-dissolve` — A WebGL dissolve between two textures through a noise threshold, scrubbed by scroll.
+- [x] `image.hover-distortion` — A row of WebGL image planes that bulge and refract under the pointer.
+- [x] `image.webgl-curtain` — A scrolling list of images rendered as WebGL planes with smooth velocity-based distortion and a reveal on enter.
+- [x] `image.wipe-diagonal` — A diagonal wipe reveals the image.
+- [x] `image.circle-expand` — The image expands out of a circle clip-path from its center.
+- [x] `image.hover-zoom-pan` — Subtle zoom and pan on hover.
+- [x] `image.grayscale-to-color` — Images sit desaturated and regain color on hover or entry.
+- [x] `image.caption-slide` — A caption slides up over the image on hover.
+- [x] `image.duotone-shift` — Duotone colors shift with scroll.
+- [x] `image.before-after-slider` — A before/after comparison whose divider follows the pointer.
+- [x] `image.blur-up` — Progressive blur-up image loading.
+- [x] `image.masonry-reveal` — A masonry gallery revealing tiles with stagger and rotation.
+- [x] `image.pixelate-transition` — WebGL pixelation dissolve between two images.
+- [x] `image.glitch-transition` — WebGL glitch slices transition between images.
+- [x] `image.ripple-hover` — Concentric ripples distort the image under the pointer.
+- [x] `image.flowmap-hover` — Flowmap distortion trailing pointer velocity.
+- [x] `image.slideshow-distortion` — An auto-playing slideshow with displacement transitions.
+- [x] `image.texture-morph` — Textures morph with displacement and a soft blend.
+- [x] `image.blend-modes` — Shader blend modes layering two images.
+- [x] `image.velocity-stretch` — WebGL planes stretch along the scroll direction with velocity.
+- [x] `image.halftone-shader` — A halftone dot shader over an image, mixed in by scroll.
+- [x] `image.ascii-shader` — An ASCII character shader rendering an image.
+- [x] `image.idle-warp` — A continuous organic warp on a resting image.
+- [x] `image.lens-distortion` — Lens distortion follows the pointer.
+- [x] `image.filter-shift` — CSS filters shift hue and saturation with scroll.
+- [x] `image.svg-mask-morph` — An SVG mask shape morphs to reveal the image.
+- [x] `image.tile-stagger` — A grid of tiles reveals in stagger to form an image.
+- [x] `image.hover-crosshair-zoom` — Crosshair and zoomed detail on hover.
+- [x] `image.hover-video-preview` — A video preview plays on hover.
+- [x] `image.text-mask-reveal` — An image revealed through moving text masks.
+- [x] `image.duo-exposure` — Two images blend with a scroll-driven exposure wipe.
+- [x] `image.parallax-strip` — A wide image strip parallaxing horizontally with scroll.
+- [x] `image.shadow-parallax` — Layered drop shadows shift with parallax depth.
+- [x] `image.frame-border-draw` — A border draws around the image before it reveals.
+- [x] `image.color-extract-background` — The page background tints to the dominant image color as it enters.
+- [x] `image.reveal-from-panel` — The image slides out from behind a panel.
+- [x] `image.split-flap` — An image flip in split-flap panels.
+- [x] `image.mirror-reflect` — An image with an animated mirror reflection.
+- [x] `image.polaroid-scatter` — Polaroid-style images scatter and straighten on scroll.
+- [x] `image.diamond-grid-reveal` — Diamond-shaped grid cells reveal the image.
+- [x] `image.zoom-detail-on-scroll` — Scroll zooms into a detail region then back out.
+- [x] `image.slices-follow-cursor` — Image slices follow the cursor horizontally.
+- [x] `image.swap-depth` — Stacked images swap depth with scroll.
+- [x] `image.ink-reveal` — An ink-bleed reveal using a noise mask.
+- [x] `image.grid-distortion-hover` — Grid mesh distortion under the pointer.
+- [x] `image.film-strip` — A horizontal film strip advancing with scroll.
+- [x] `image.reveal-from-bottom` — The image slides up into its frame.
+- [x] `image.reveal-scale-settle` — The image starts scaled up and settles as it enters.
+- [x] `image.reveal-clip-sides` — The image reveals from both sides to the center.
+- [x] `image.reveal-circle-from-cursor` — A circle reveals the image from the point the cursor enters.
+- [x] `image.reveal-random-blocks` — Random blocks clear to reveal the image.
+- [x] `image.reveal-checkerboard` — Checkerboard tiles reveal the image.
+- [x] `image.reveal-scanlines` — Scanlines sweep to reveal the image.
+- [x] `image.reveal-blur-up` — The image unblurs as it enters.
+- [x] `image.hover-second-image-wipe` — A second image wipes over the first on hover.
+- [x] `image.hover-zoom-blur-background` — The background zooms and blurs while the subject stays sharp on hover.
+- [x] `image.hover-pan-to-cursor` — The image pans toward the cursor inside its frame.
+- [x] `image.hover-inner-parallax` — Inner layers of the image parallax on hover.
+- [x] `image.hover-duotone-shift` — Duotone colors shift on hover.
+- [x] `image.hover-clip-shape-morph` — The clip shape morphs on hover.
+- [x] `image.hover-overlay-wipe` — A color overlay wipes across on hover.
+- [x] `image.hover-corner-icon` — A corner icon spins in on hover.
+- [x] `image.hover-focus-zoom` — Hover zooms into the image's focal point.
+- [x] `image.parallax-fg-bg` — Foreground and background separation inside an image on scroll.
+- [x] `image.mask-shrink-exit` — The image mask shrinks as it leaves the viewport.
+- [x] `image.morph-to-next-section` — An image morphs into the next section's image.
+- [x] `image.radius-scroll` — Corner radius animates with scroll.
+- [x] `image.rotate-y-axis` — The image rotates around the Y axis as it scrolls.
+- [x] `image.slits-open` — Vertical slits open to reveal the image.
+- [x] `image.color-cycle` — The image's color grade cycles as it scrolls.
+- [x] `image.shutter-flicker` — A camera shutter flicker as the image changes.
+- [x] `image.mask-radial-reveal` — A radial CSS mask reveal.
+- [x] `image.mask-linear-wipe` — A linear CSS mask wipe.
+- [x] `image.blend-difference-gallery` — A gallery blended with difference over a colored background.
+- [x] `image.filter-duotone-svg` — Duotone through an SVG filter.
+- [x] `image.clip-path-gallery` — A gallery using clip-path shapes.
+- [x] `image.css-parallax` — A pure CSS parallax image.
+- [x] `image.webgl-twist` — A twist distortion shader on hover.
+- [x] `image.webgl-wave-distortion` — A sine wave distortion shader.
+- [x] `image.webgl-mosaic` — A mosaic shader over the image.
+- [x] `image.webgl-kaleidoscope` — A kaleidoscope shader over the image.
+- [x] `image.webgl-rgb-split-layers` — Static RGB split layers drifting apart.
+- [x] `image.webgl-heat-haze` — A heat haze distortion.
+- [x] `image.webgl-water-drop` — A water drop refraction.
+- [x] `image.webgl-directional-displacement` — Directional displacement driven by scroll.
+- [x] `image.webgl-mesh-follow` — Mesh vertices follow the pointer.
+- [x] `image.webgl-pixel-sort` — A pixel sorting shader.
+- [x] `image.webgl-posterize` — A posterize and color quantization shader.
+- [x] `image.webgl-chromatic-vignette` — A chromatic aberration vignette shader.
+- [x] `image.webgl-video-texture-distortion` — A video texture with displacement.
+- [x] `image.webgl-multi-texture-blend` — Several textures blended by scroll.
+- [x] `image.webgl-fly-through-depth` — Flying through image layers in Z with scroll.
+- [x] `image.webgl-infinite-zoom` — An infinite zoom into an image.
+- [x] `image.svg-pattern-reveal` — An SVG pattern fills to reveal the image.
+- [x] `image.sequence-motion-blur` — A frame sequence with motion blur between frames.
+- [x] `image.video-bg-mask-reveal` — A background video revealed through a mask.
+- [x] `image.video-hover-play` — A video plays on hover.
+- [x] `image.video-morph-fullscreen` — A video morphs to fullscreen on click.
+- [x] `image.video-scrubber-control` — A video with a scrubbable timeline control.
+- [x] `image.depth-parallax-scroll` — Depth map parallax driven by scroll.
+- [x] `image.light-sweep` — A light sweep across the image on hover.
+- [x] `image.grain-overlay` — An animated film grain overlay on images.
+
+</details>
+
+## 5. transition — 0 to do of 108
+
+_Nothing left._
+
+<details><summary>Done (108)</summary>
+
+- [x] `transition.curtain` — A multi-panel curtain wipes across the viewport between two views, with a title riding the curtain (click to trigger).
+- [x] `transition.clip-path-wipe` — A full-page clip-path wipe (inset, polygon) between sections, with a brief heading on the covering layer (click to trigger).
+- [x] `transition.preloader-counter` — A preloader: a counter runs 0 to 100 with a cycling word, then curtains lift to reveal the page (time interaction).
+- [x] `transition.view-transition-same-document` — The View Transitions API toggling between two layouts or themes with shared elements (click to trigger).
+- [x] `transition.view-transition-list-detail` — List to detail navigation with a shared element through the View Transitions API, same document (click the first card).
+- [x] `transition.flip-layout` — The Flip plugin: filtering and reordering a grid animates shared layout; a toggle switches grid and list (click a filter button).
+- [x] `transition.svg-morph` — MorphSVGPlugin: a blob morphs through several shapes on scroll, and a menu icon morphs into an arrow on click.
+- [x] `transition.section-pager` — Full-screen sections change on a wheel flick, swipe or arrow keys (Observer), with directional transitions and a visible next arrow.
+- [x] `transition.push` — The next view pushes the current one aside.
+- [x] `transition.fade-black` — Fade through black between views.
+- [x] `transition.zoom-page` — The page zooms into the next view.
+- [x] `transition.flip-cross-page` — Same-document FLIP shared element between two views.
+- [x] `transition.circle-reveal` — A circular reveal expanding from the click origin.
+- [x] `transition.title-morph` — The page title's letters morph between views.
+- [x] `transition.columns` — Vertical columns stagger across the screen.
+- [x] `transition.curve-wipe` — A curved SVG swipe cover.
+- [x] `transition.svg-circle` — An SVG circle expands to cover then reveal.
+- [x] `transition.tilted-cover` — A tilted full-screen cover sweeps across.
+- [x] `transition.image-mask-out` — The outgoing page's image mask shrinks away.
+- [x] `transition.blur-fade` — Cross-fade with a blur through.
+- [x] `transition.page-flip-3d` — A 3D page flip.
+- [x] `transition.perspective-rotate` — The page rotates away in perspective.
+- [x] `transition.lines-cover` — Staggered horizontal lines cover the screen.
+- [x] `transition.tiles-cover` — A grid of tiles covers the screen in stagger.
+- [x] `transition.slices` — A vertical slices transition.
+- [x] `transition.polygon-wipe` — A clip-path polygon wipe.
+- [x] `transition.preloader-logo` — A logo draws itself then the curtain lifts (time interaction).
+- [x] `transition.preloader-progress` — A progress bar preloader with a percentage (time interaction).
+- [x] `transition.preloader-typewriter` — A typewriter preloader (time interaction).
+- [x] `transition.cross-document` — Cross-document View Transitions between two pages in the pattern folder (click a link that navigates).
+- [x] `transition.scroll-curtain` — A curtain tied to scroll progress.
+- [x] `transition.menu-to-page` — A fullscreen menu collapses into the page.
+- [x] `transition.card-to-page` — A card expands into a full page detail.
+- [x] `transition.liquid-wipe` — An SVG turbulence liquid wipe.
+- [x] `transition.noise-mask` — A noise mask wipe between sections.
+- [x] `transition.text-curtain` — A curtain made of oversized text.
+- [x] `transition.hero-to-grid` — A hero image shrinks into a grid tile.
+- [x] `transition.stagger-fade-rows` — Rows of content stagger out and in.
+- [x] `transition.slide-over` — The next view slides over the current one.
+- [x] `transition.warp-zoom` — A zoom with radial warp shader between sections.
+- [x] `transition.split-reveal` — The screen splits from the center to reveal the next view.
+- [x] `transition.push-through-stack` — Views push through like a stack of cards.
+- [x] `transition.slide-parallax-layers` — Layers of each view slide at different speeds.
+- [x] `transition.zoom-out-in` — Zoom out of one view and into the next.
+- [x] `transition.zoom-blur-through` — A zoom with blur between views.
+- [x] `transition.rotate-scale` — Views rotate and scale past each other.
+- [x] `transition.rotate-y-flip` — A Y-axis flip between views.
+- [x] `transition.flip-x` — An X-axis flip between views.
+- [x] `transition.skew-slide` — A skewed slide between views.
+- [x] `transition.mask-circle-contract` — The view contracts into a circle to leave.
+- [x] `transition.mask-diamond` — A diamond-shaped mask transition.
+- [x] `transition.mask-brush` — A brush-stroke mask reveal.
+- [x] `transition.image-carry` — An image carries the viewer into the next view.
+- [x] `transition.hero-morph-to-header` — A hero image morphs into the header of the next page.
+- [x] `transition.header-shrink-to-bar` — A large header shrinks into a compact bar.
+- [x] `transition.logo-morph-to-icon` — A logo morphs into its icon form.
+- [x] `transition.text-split-out` — Text splits apart to leave.
+- [x] `transition.word-mask-out` — Words slide out behind masks.
+- [x] `transition.line-draw-out` — Lines draw out of the view.
+- [x] `transition.blur-out-scale-in` — The view blurs out as the next scales in.
+- [x] `transition.glitch-cut` — A glitch cut between views.
+- [x] `transition.rgb-split-cut` — An RGB split cut.
+- [x] `transition.pixelate-cut` — A pixelation cut.
+- [x] `transition.noise-tv` — TV static between views.
+- [x] `transition.slices-directional` — Slices travel in one direction to reveal.
+- [x] `transition.mosaic-checker` — A mosaic checkerboard cover.
+- [x] `transition.columns-wave` — Columns rise in a wave.
+- [x] `transition.rows-wave` — Rows slide in a wave.
+- [x] `transition.curtain-multi-color` — Curtain panels in several colors.
+- [x] `transition.curtain-wave` — A curtain with a wavy edge.
+- [x] `transition.curtain-scalloped` — A scalloped curtain edge.
+- [x] `transition.curtain-image-mask` — The curtain reveals the next view through an image mask.
+- [x] `transition.paper-fold` — The page folds over like paper.
+- [x] `transition.paper-tear` — The page tears away.
+- [x] `transition.page-turn-corner` — A page turning from its corner.
+- [x] `transition.book-flip` — A book page flip.
+- [x] `transition.origami-fold` — An origami-style fold.
+- [x] `transition.camera-shutter` — A camera shutter closing and opening.
+- [x] `transition.iris` — An iris open and close.
+- [x] `transition.venetian-blinds` — Venetian blinds covering the view.
+- [x] `transition.crosshair-split` — The screen splits along a crosshair.
+- [x] `transition.diamond-expand` — A diamond expands from the center.
+- [x] `transition.hexagon-tiles` — Hexagon tiles cover the screen.
+- [x] `transition.triangle-tiles` — Triangle tiles sweep across.
+- [x] `transition.light-sweep` — A band of light sweeps between views.
+- [x] `transition.light-flash` — A light flash covers the change.
+- [x] `transition.exposure-blink` — An exposure blink like a camera.
+- [x] `transition.shadow-lift` — A card lifts and grows into the page.
+- [x] `transition.depth-push-back` — The old view recedes in 3D.
+- [x] `transition.depth-pull-forward` — The new view pulls forward from depth.
+- [x] `transition.portal-warp` — A portal-like warp between views.
+- [x] `transition.liquid-metal-morph` — A liquid metal morph between shapes.
+- [x] `transition.smoke-dissolve` — The view dissolves into smoke.
+- [x] `transition.ink-bleed` — Ink bleeds over the view.
+- [x] `transition.sand-dissolve` — The view dissolves into sand.
+- [x] `transition.particle-disperse` — The view disperses into particles.
+- [x] `transition.particle-assemble` — The next view assembles from particles.
+- [x] `transition.watercolor-bleed` — A watercolor bleed between views.
+- [x] `transition.scratch-off` — The old view is scratched off like a lottery ticket.
+- [x] `transition.pencil-sketch-in` — The view sketches itself in.
+- [x] `transition.hand-drawn-frame` — A hand-drawn frame wobbles around the view.
+- [x] `transition.comic-panel` — Comic panels sliding in.
+- [x] `transition.speed-lines` — Manga speed lines between views.
+- [x] `transition.film-burn` — A film burn at the splice.
+- [x] `transition.film-rewind` — A film rewind effect.
+- [x] `transition.tape-glitch` — A tape glitch.
+- [x] `transition.old-film-jitter` — Old film jitter and weave.
+- [x] `transition.split-screen-reveal` — A split-screen reveal of the next view.
+
+</details>
+
+## 6. canvas — 0 to do of 158
+
+_Nothing left._
+
+<details><summary>Done (158)</summary>
+
+- [x] `canvas.flow-field-particles` — 2D canvas particles following a noise flow field, bending toward the pointer.
+- [x] `canvas.image-particles` — An image dissolves into particles and reforms from canvas pixel sampling (click to trigger).
+- [x] `canvas.text-particles` — A headline made of particles that scatter from the pointer and settle back.
+- [x] `canvas.confetti-physics` — A confetti burst with gravity, drag and spin on a 2D canvas (click a button to fire).
+- [x] `canvas.gooey-menu` — SVG goo-filter metaballs: a menu whose items merge and split as they spread (click the toggle).
+- [x] `canvas.matrix-rain` — Digital rain of falling glyphs.
+- [x] `canvas.starfield` — A starfield flying toward the viewer.
+- [x] `canvas.snowfall` — 2D snowfall with wind.
+- [x] `canvas.rain` — Rain streaks with splash ripples.
+- [x] `canvas.fireworks` — Fireworks with trails and gravity.
+- [x] `canvas.shooting-stars` — Shooting stars across a night sky.
+- [x] `canvas.bubbles` — Rising, popping bubbles.
+- [x] `canvas.fountain` — A particle fountain with splash.
+- [x] `canvas.network` — Nodes connecting with lines when close.
+- [x] `canvas.dot-wave` — A dot grid rippling in waves.
+- [x] `canvas.hex-ripple` — A hexagonal grid rippling from the pointer.
+- [x] `canvas.lava-lamp` — Soft blobs merging like a lava lamp.
+- [x] `canvas.metaballs` — 2D metaballs with a goo filter.
+- [x] `canvas.boids` — Flocking birds (boids).
+- [x] `canvas.balls-physics` — Colliding bouncing balls.
+- [x] `canvas.rope` — A rope simulation reacting to the pointer.
+- [x] `canvas.cloth` — A 2D Verlet cloth torn by the pointer.
+- [x] `canvas.soft-blob` — A soft-body blob wobbling.
+- [x] `canvas.sand` — Falling sand particles piling up.
+- [x] `canvas.worms` — Spline worms wandering.
+- [x] `canvas.ink` — Ink spreading in water.
+- [x] `canvas.particle-clock` — The time drawn by particles.
+- [x] `canvas.particle-countdown` — A countdown forming from particles.
+- [x] `canvas.particle-logo` — Particles assemble into a logo shape.
+- [x] `canvas.shape-morph` — Particles morphing between 2D shapes.
+- [x] `canvas.pixel-sort` — Pixel sorting glitch on an image.
+- [x] `canvas.ascii-image` — An image rendered as ASCII text.
+- [x] `canvas.halftone-image` — An image rendered as halftone dots.
+- [x] `canvas.terminal` — A typing terminal with a blinking cursor.
+- [x] `canvas.radar` — A radar sweep with blips.
+- [x] `canvas.spiral-text` — Text laid on an expanding spiral.
+- [x] `canvas.harmonograph` — A harmonograph or Lissajous curve drawing itself.
+- [x] `canvas.fractal-tree` — A fractal tree growing.
+- [x] `canvas.kaleidoscope` — A kaleidoscope of drifting shapes.
+- [x] `canvas.pendulums` — Pendulum waves.
+- [x] `canvas.double-pendulum` — A double pendulum trace.
+- [x] `canvas.orbits` — Orbiting planets with trails.
+- [x] `canvas.n-body` — An n-body gravity simulation.
+- [x] `canvas.galaxy` — A 2D spiral galaxy of dots.
+- [x] `canvas.tunnel` — A perspective star tunnel.
+- [x] `canvas.wireframe-cube` — A rotating wireframe cube.
+- [x] `canvas.torus-dots` — A rotating torus of dots.
+- [x] `canvas.raycaster` — A pseudo-3D corridor raycaster driven by scroll.
+- [x] `canvas.mode7` — A Mode 7 style floor racer driven by scroll.
+- [x] `canvas.terrain` — Scrolling wireframe terrain driven by scroll.
+- [x] `canvas.dust` — Drifting dust motes in light.
+- [x] `canvas.neon-lines` — Neon lines tracing paths.
+- [x] `canvas.light-painting` — Light painting trails following the pointer.
+- [x] `canvas.fire-sparks` — A 2D fire with sparks.
+- [x] `canvas.mosaic-tiles` — An image assembling from mosaic tiles.
+- [x] `canvas.image-glitch` — Glitched slices of an image.
+- [x] `canvas.recursive-squares` — Recursive subdividing squares.
+- [x] `canvas.aurora` — Aurora waves on a 2D canvas.
+- [x] `canvas.ocean` — Layered ocean waves.
+- [x] `canvas.splatter` — Paint splatter bursts on click.
+- [x] `canvas.confetti-cannon` — A confetti cannon with multiple bursts.
+- [x] `canvas.countdown-ring` — A canvas countdown ring.
+- [x] `canvas.brush-paint` — Painting with a pressure-like brush stroke following the pointer.
+- [x] `canvas.particles-along-path` — Particles travelling along an SVG path.
+- [x] `canvas.confetti-rain` — Confetti raining down continuously.
+- [x] `canvas.petals` — Cherry blossom petals drifting.
+- [x] `canvas.leaves-falling` — Autumn leaves falling and tumbling.
+- [x] `canvas.bubble-text` — Text formed by floating bubbles.
+- [x] `canvas.data-stream` — Lines of data streaming across the screen.
+- [x] `canvas.circuit-trace` — Circuit traces lighting up in sequence.
+- [x] `canvas.isometric-blocks-wave` — Isometric blocks rising in waves.
+- [x] `canvas.topographic-contours` — Drifting topographic contour lines.
+- [x] `canvas.perlin-warp-image` — An image warped by Perlin noise.
+- [x] `canvas.rain-window-drops` — Rain drops running down a window.
+- [x] `canvas.snow-globe` — A snow globe swirl.
+- [x] `canvas.campfire` — A campfire with flames and sparks.
+- [x] `canvas.sparkler` — A sparkler throwing sparks.
+- [x] `canvas.tesla-coil` — Tesla coil arcs.
+- [x] `canvas.lightning-bolt` — A branching lightning bolt.
+- [x] `canvas.electric-arc` — An electric arc between two points.
+- [x] `canvas.sound-ring` — Expanding sound rings from a pulse.
+- [x] `canvas.audio-reactive-bars` — Bars dancing to a synthetic signal.
+- [x] `canvas.wave-interference` — Interfering circular waves.
+- [x] `canvas.moire` — A shifting moire pattern.
+- [x] `canvas.op-art-vibration` — An op-art pattern that vibrates.
+- [x] `canvas.pattern-weave` — A weaving pattern of interlaced bands.
+- [x] `canvas.truchet` — Randomly oriented Truchet tiles forming paths.
+- [x] `canvas.maze-generate` — A maze generating itself.
+- [x] `canvas.julia-set` — A Julia set morphing.
+- [x] `canvas.mandelbrot-zoom` — An endless Mandelbrot zoom.
+- [x] `canvas.koch-snowflake` — A Koch snowflake growing by iterations.
+- [x] `canvas.sierpinski` — A Sierpinski triangle subdividing.
+- [x] `canvas.game-of-life` — Conway's Game of Life.
+- [x] `canvas.langtons-ant` — Langton's ant building highways.
+- [x] `canvas.elementary-ca` — An elementary cellular automaton running as a timeline.
+- [x] `canvas.reaction-diffusion` — A Gray-Scott reaction-diffusion pattern.
+- [x] `canvas.flood-fill` — A color flood filling from a click.
+- [x] `canvas.erosion-particles` — Particles eroding a shape.
+- [x] `canvas.sandpile` — The abelian sandpile toppling.
+- [x] `canvas.ant-colony` — Ants laying pheromone trails.
+- [x] `canvas.slime-mold` — Slime mold growing toward targets.
+- [x] `canvas.crowd-flow` — A crowd flowing toward exits.
+- [x] `canvas.traffic-flow` — Traffic flowing and jamming on a road network.
+- [x] `canvas.newtons-cradle` — A Newton's cradle in 2D.
+- [x] `canvas.rope-bridge` — A rope bridge swaying.
+- [x] `canvas.soft-mesh` — A soft mesh deforming under the pointer.
+- [x] `canvas.verlet-ragdoll` — A Verlet ragdoll settling.
+- [x] `canvas.balloon-pop` — Balloons floating and popping on click.
+- [x] `canvas.smoke-rings` — Smoke rings drifting upward.
+- [x] `canvas.turbulence-plume` — A turbulent smoke plume.
+- [x] `canvas.oil-bubbles` — Oil bubbles rising and merging.
+- [x] `canvas.lens-flare` — A lens flare following a light source.
+- [x] `canvas.sun-rays` — Crepuscular sun rays.
+- [x] `canvas.bokeh` — Drifting bokeh circles.
+- [x] `canvas.film-burn` — A film burn eating across the frame.
+- [x] `canvas.film-scratch` — Film scratches and dust flickering.
+- [x] `canvas.projector-flicker` — An old projector's flicker.
+- [x] `canvas.vhs-tracking` — VHS tracking distortion.
+- [x] `canvas.datamosh` — A datamosh effect on an image.
+- [x] `canvas.rgb-split` — RGB channels splitting on an image.
+- [x] `canvas.slices-glitch` — Horizontal slices glitching.
+- [x] `canvas.dither-ordered` — Ordered dithering over an image.
+- [x] `canvas.lego-image` — An image rebuilt from LEGO bricks.
+- [x] `canvas.cross-stitch-image` — An image rendered as cross-stitch.
+- [x] `canvas.pointillism-image` — An image rendered as pointillism dots.
+- [x] `canvas.watercolor-image` — An image with a watercolor wash.
+- [x] `canvas.oil-paint-image` — An image rendered as oil paint strokes.
+- [x] `canvas.pencil-sketch-image` — An image rendered as a pencil sketch.
+- [x] `canvas.comic-halftone-image` — An image rendered as comic halftone.
+- [x] `canvas.image-triangles` — An image rebuilt from triangles.
+- [x] `canvas.image-voronoi` — An image rebuilt from Voronoi cells.
+- [x] `canvas.image-delaunay` — An image rebuilt from a Delaunay mesh.
+- [x] `canvas.image-edges` — Edge detection outlining an image.
+- [x] `canvas.image-contours` — Contour lines drawn from an image.
+- [x] `canvas.fisheye` — A fisheye distortion following the pointer.
+- [x] `canvas.swirl-distortion` — A swirl distortion under the pointer.
+- [x] `canvas.ripple-distortion` — Ripples distorting the canvas.
+- [x] `canvas.wave-distortion` — A wave distortion across the canvas.
+- [x] `canvas.twirl-distortion` — A twirl distortion on an image.
+- [x] `canvas.scanline-image` — Scanlines sweeping over an image.
+- [x] `canvas.thermogram` — An image remapped as a thermal image.
+- [x] `canvas.night-vision` — An image as green night vision with noise.
+- [x] `canvas.solarize` — A solarize effect sweeping over an image.
+- [x] `canvas.depth-warp` — Depth-map displacement on a 2D canvas.
+- [x] `canvas.image-melt` — An image melting downward.
+- [x] `canvas.image-burn-away` — An image burning away from an edge.
+- [x] `canvas.image-frost` — Frost spreading over an image.
+- [x] `canvas.image-crack-shatter` — An image cracking and shattering.
+- [x] `canvas.image-droplets` — Water droplets beading on an image.
+- [x] `canvas.image-frosted-reveal` — A frosted layer wiped away to reveal an image.
+- [x] `canvas.image-to-sand` — An image collapsing into sand.
+- [x] `canvas.image-evaporate` — An image evaporating upward.
+- [x] `canvas.text-neon-sign` — A neon sign drawn in canvas.
+- [x] `canvas.text-fire` — Text burning with flames.
+- [x] `canvas.text-shadow-particles` — Text casting a particle shadow.
+- [x] `canvas.clock-analog` — An analog clock with a sweeping second hand.
+- [x] `canvas.particle-equalizer` — An equalizer of bouncing particles.
+- [x] `canvas.spiral-galaxy` — A spiral galaxy of dots rotating.
+
+</details>
+
+## 7. pointer — 0 to do of 136
+
+_Nothing left._
+
+<details><summary>Done (136)</summary>
+
+- [x] `pointer.magnetic-button` — A button is attracted to the pointer within a radius and springs back on leave.
+- [x] `pointer.custom-cursor` — A lerped cursor follower that scales and blends over interactive targets and shows a label near hover targets.
+- [x] `pointer.image-trail` — Images spawn and fade along the pointer trail as it moves across a hero.
+- [x] `pointer.tilt-card` — 3D tilt on hover with a moving glare, springing back on leave.
+- [x] `pointer.spotlight-card` — A cursor-following spotlight reveals card borders and content.
+- [x] `pointer.text-link-roll` — On hover, link text rolls up and a copy rolls in from below.
+- [x] `pointer.inertia-drag-gallery` — A Draggable and InertiaPlugin throw gallery with momentum and edge bounce.
+- [x] `pointer.endless-drag-loop` — An endless wrapping drag loop with snap and drift.
+- [x] `pointer.press-ripple` — Press feedback: a squash and an expanding ripple ring on pointer or keyboard press.
+- [x] `pointer.proximity-scale` — Dock-style magnification by pointer proximity.
+- [x] `pointer.swipe-to-dismiss` — Drag a card sideways past a threshold to dismiss it, springing back below the threshold.
+- [x] `pointer.cursor-dot-ring` — A small dot with a lagging ring cursor.
+- [x] `pointer.cursor-blend` — A cursor that inverts colors via mix-blend-mode difference.
+- [x] `pointer.cursor-label` — A cursor that grows into a label over targets.
+- [x] `pointer.cursor-trail` — A trail of fading dots following the pointer.
+- [x] `pointer.magnetic-multi` — A magnetic effect across a group of elements with falloff.
+- [x] `pointer.hover-image-follow` — Links reveal a floating image that follows the cursor.
+- [x] `pointer.list-image-preview` — List rows reveal a floating preview image on hover.
+- [x] `pointer.underline-draw` — A link underline draws in from the side the pointer entered.
+- [x] `pointer.button-fill-sweep` — A fill sweeps up a button on hover.
+- [x] `pointer.button-fill-directional` — The fill enters from the side the pointer came from.
+- [x] `pointer.button-liquid` — A bead of fill pours into the button.
+- [x] `pointer.button-jelly` — A jelly-like squishy button on hover and press.
+- [x] `pointer.text-slide-swap` — Button text slides out and a duplicate slides in.
+- [x] `pointer.icon-swap` — An icon slides up and another slides in.
+- [x] `pointer.card-shuffle-hover` — Stacked cards shuffle under the cursor.
+- [x] `pointer.card-depth` — Card layers shift in depth with the pointer.
+- [x] `pointer.letters-repel` — Letters repel the cursor within a radius.
+- [x] `pointer.border-glow` — A glow follows the cursor along card borders.
+- [x] `pointer.nav-magnetic` — Nav items stretch and attract near the cursor.
+- [x] `pointer.swipe-stack` — A card stack with drag, rotation and dismissal, with an ambient sway while hovered.
+- [x] `pointer.drag-sortable` — Drag to reorder with GSAP Draggable and hit testing, with ambient drift while hovered.
+- [x] `pointer.drag-grid-swap` — Drag tiles in a grid and swap them with Flip.
+- [x] `pointer.drag-compare` — Drag the divider of a before/after image comparison (follows the pointer).
+- [x] `pointer.throw-physics` — Throw objects with Physics2DPlugin and wall bounce.
+- [x] `pointer.throw-images` — Throw images that scatter and settle.
+- [x] `pointer.drag-rotate-3d` — Drag to rotate a three.js object (eases toward the pointer while hovered).
+- [x] `pointer.mouse-parallax-layers` — A multi-layer scene parallaxing with the mouse.
+- [x] `pointer.mouse-parallax-3d` — A three.js camera easing toward the pointer.
+- [x] `pointer.spotlight-page` — A soft glow follows the cursor across the page.
+- [x] `pointer.click-ripple` — A ripple expands from every click (looping pulse while hovered).
+- [x] `pointer.click-burst` — Particles burst from every click (periodic bursts while hovered).
+- [x] `pointer.click-shake` — A shake feedback on click.
+- [x] `pointer.press-depth` — A button presses in with depth and shadow.
+- [x] `pointer.custom-context-menu` — A custom context menu opens at the pointer (click to open).
+- [x] `pointer.gallery-shuffle-hover` — A gallery shuffles images while the cursor moves.
+- [x] `pointer.expand-text` — Text grows in weight near the cursor.
+- [x] `pointer.proximity-grid` — A grid of dots attracted to the cursor.
+- [x] `pointer.proximity-weight` — Variable font weight rises near the cursor across a paragraph.
+- [x] `pointer.cursor-flip` — The cursor flips to reveal an icon.
+- [x] `pointer.cursor-video` — The cursor expands into a video preview.
+- [x] `pointer.cursor-drag-state` — The cursor changes into a drag arrow over draggable areas.
+- [x] `pointer.scratch-reveal` — Moving the pointer scratches away a layer to reveal an image.
+- [x] `pointer.marquee-speed` — Marquee speed follows the cursor's horizontal position.
+- [x] `pointer.image-slices-follow` — Image slices follow the cursor at different rates.
+- [x] `pointer.hover-fan-cards` — Cards fan out near the cursor.
+- [x] `pointer.hover-glow-orb` — An orb of light follows the cursor behind content.
+- [x] `pointer.magnetic-divider` — A divider line bends toward the cursor.
+- [x] `pointer.drag-slider-handle` — A draggable slider handle with inertia snapping (ambient drift while hovered).
+- [x] `pointer.cursor-crosshair` — Full-screen crosshair lines following the pointer.
+- [x] `pointer.cursor-ticker-label` — A cursor that becomes a scrolling text label.
+- [x] `pointer.cursor-squish-velocity` — A cursor squashing and stretching with its speed.
+- [x] `pointer.cursor-morph-arrow` — A cursor morphing into an arrow over links.
+- [x] `pointer.cursor-blur-idle` — A cursor blurring when idle and sharpening on movement.
+- [x] `pointer.cursor-magnifier` — A magnifying glass cursor over an image.
+- [x] `pointer.cursor-marker-highlight` — A marker cursor that highlights text it passes.
+- [x] `pointer.cursor-paint-trail` — A cursor that paints a fading trail.
+- [x] `pointer.torch-reveal` — A torch beam revealing hidden content around the pointer.
+- [x] `pointer.magnetic-rotate-toward` — Elements rotating toward the cursor with magnetic pull.
+- [x] `pointer.magnetic-release-overshoot` — A magnetic snap back with overshoot on release.
+- [x] `pointer.hover-fill-from-cursor` — A fill expanding from the point the cursor entered.
+- [x] `pointer.hover-fill-diagonal` — A diagonal fill on hover.
+- [x] `pointer.hover-fill-blocks` — Blocks filling in stagger on hover.
+- [x] `pointer.hover-fill-stripes` — Stripes sweeping in on hover.
+- [x] `pointer.hover-text-color-split` — Text splitting into colors on hover.
+- [x] `pointer.hover-text-stroke` — An outline drawing around text on hover.
+- [x] `pointer.hover-text-shadow-layer` — A shadow layer offsetting behind text on hover.
+- [x] `pointer.hover-text-rotate-x` — Text rotating on the X axis on hover.
+- [x] `pointer.hover-icon-rotate` — An icon rotating on hover.
+- [x] `pointer.hover-icon-bounce` — An icon bouncing on hover.
+- [x] `pointer.hover-icon-draw` — An icon drawing itself on hover.
+- [x] `pointer.hover-icon-shake` — An icon shaking on hover.
+- [x] `pointer.hover-icon-pulse-ring` — A pulse ring around an icon on hover.
+- [x] `pointer.hover-card-tilt-direction` — A card tilting toward the side the cursor entered.
+- [x] `pointer.hover-card-lift-rotate` — A card lifting and rotating slightly on hover.
+- [x] `pointer.hover-card-corner-peek` — A card's corner lifting for a peek on hover.
+- [x] `pointer.hover-image-blur-sharp` — An image blurring on hover to reveal a caption.
+- [x] `pointer.hover-image-zoom-out-fill` — An image zooming out from a fill on hover.
+- [x] `pointer.hover-image-clip-circle` — An image clip circle following the cursor.
+- [x] `pointer.hover-image-tilt-shift` — A tilt-shift focus band following the cursor.
+- [x] `pointer.hover-image-hue-rotate` — Hue rotating with the cursor position.
+- [x] `pointer.hover-image-pixelate` — An image pixelating on hover.
+- [x] `pointer.hover-image-mirror-split` — An image splitting into mirrors on hover.
+- [x] `pointer.hover-image-slide-next` — An image sliding to reveal the next on hover.
+- [x] `pointer.hover-row-shift-siblings` — Hovering a row shifts its siblings aside.
+- [x] `pointer.hover-siblings-push` — Siblings pushing away from the hovered item.
+- [x] `pointer.hover-siblings-dim` — Siblings dimming to spotlight the hovered item.
+- [x] `pointer.hover-proximity-rise` — Items rising as the cursor nears.
+- [x] `pointer.hover-proximity-rotate` — Items rotating as the cursor nears.
+- [x] `pointer.hover-border-corner-draw` — Border corners drawing on hover.
+- [x] `pointer.hover-border-gradient-rotate` — A gradient border rotating on hover.
+- [x] `pointer.hover-link-arrow-nudge` — A link arrow nudging in its direction.
+- [x] `pointer.hover-button-icon-spin` — A button icon spinning on hover.
+- [x] `pointer.hover-button-label-swap` — A button label swapping on hover.
+- [x] `pointer.hover-button-glow-pulse` — A button glow pulsing on hover.
+- [x] `pointer.hover-button-bg-slide` — A button background sliding vertically on hover.
+- [x] `pointer.hover-button-text-fill-wipe` — Button text filling with color on hover.
+- [x] `pointer.hover-button-corners-expand` — Button corners expanding on hover.
+- [x] `pointer.hover-button-skew` — A button skewing on hover.
+- [x] `pointer.hover-button-scale-bounce` — A button scaling with a bounce on hover.
+- [x] `pointer.hover-button-liquid-blob` — A liquid blob moving inside a button on hover.
+- [x] `pointer.drag-hold-lift` — Holding an item lifts it with a shadow (ambient lift while hovered).
+- [x] `pointer.drag-ghost-trail` — A ghost copy trailing a dragged item.
+- [x] `pointer.drag-elastic-snap` — An elastic snap back when a drag is released early.
+- [x] `pointer.drag-threshold-trigger` — A drag that triggers past a threshold.
+- [x] `pointer.drag-slider-thumb` — A draggable slider thumb with a growing grip.
+- [x] `pointer.drag-drawer-edge-swipe` — A drawer opened by an edge swipe.
+- [x] `pointer.drag-pull-to-refresh` — A pull-to-refresh spinner.
+- [x] `pointer.drag-pinch-zoom` — A pinch zoom image (ambient slow zoom while hovered).
+- [x] `pointer.drag-dial-knob` — A draggable dial knob.
+- [x] `pointer.drag-fling-scroll` — A fling-scrolling list with momentum.
+- [x] `pointer.wheel-scrub-video` — The wheel scrubbing a video back and forth.
+- [x] `pointer.wheel-cursor-anchored-zoom` — Zoom anchored at the cursor with the wheel.
+- [x] `pointer.idle-hide-cursor` — The cursor hiding after inactivity.
+- [x] `pointer.idle-screensaver` — An ambient screensaver taking over when idle.
+- [x] `pointer.leave-intent-popup` — A popup triggered by leaving toward the window edge.
+- [x] `pointer.enter-direction-detect` — Detecting the direction the cursor enters an element.
+- [x] `pointer.velocity-ripple` — Ripples spreading with pointer velocity.
+- [x] `pointer.tiles-tilt-toward-cursor` — A wall of tiles tilting toward the cursor.
+- [x] `pointer.eyes-follow-cursor` — Character eyes following the cursor.
+- [x] `pointer.tap-double-tap-zoom` — Double-tap zoom on an image.
+- [x] `pointer.long-press-menu` — A menu appearing on long press.
+- [x] `pointer.focus-ring-draw` — A focus ring drawing around the focused element.
+- [x] `pointer.focus-visible-pulse` — A pulse on keyboard focus only.
+- [x] `pointer.keyboard-escape-dismiss` — Dismissing layers with Escape in sequence.
+- [x] `pointer.velocity-cursor-stretch` — A cursor stretching with movement speed.
+
+</details>
+
+## 8. ui — 0 to do of 335
+
+_Nothing left._
+
+<details><summary>Done (335)</summary>
+
+- [x] `ui.menu-overlay-stagger` — A fullscreen menu: links rise inside masks with stagger; exit reverses with reversed easing; closes on Esc (click the menu button).
+- [x] `ui.dialog-scale-blur` — A modal dialog with a blurred backdrop: scale and fade entrance, spring-like exit; closes from the backdrop and Esc (click the open button).
+- [x] `ui.tabs-underline-slide` — The tab indicator slides between tabs and panel content crossfades (click the second tab).
+- [x] `ui.accordion-smooth-height` — An accordion animates open and closed smoothly, one panel at a time (click the second header).
+- [x] `ui.cards-stagger-enter` — A grid of cards enters with stagger, rise and a slight rotation as it scrolls into view.
+- [x] `ui.sticky-section-index` — A sticky index list highlights the current section as sections scroll by; clicking an item scrolls to that section.
+- [x] `ui.flip-reorder` — A list reorder animated with Flip through move up/down buttons (click the first move-down button).
+- [x] `ui.scroll-header` — A header hides on scroll down and reveals on scroll up, flipping between light and dark themes as it passes dark and light sections.
+- [x] `ui.counter-odometer` — Statistics count up as they enter the viewport, plus an odometer with rolling digits.
+- [x] `ui.button-states` — A button morphs through loading to success (and a failure variant) with a morphing shape and icon (click the button).
+- [x] `ui.toast-stack` — Toasts enter with a spring, stack and leave; a button spawns them (click the button).
+- [x] `ui.dropdown-scale` — A dropdown opens with scale and fade, items staggering in.
+- [x] `ui.mega-menu` — A mega menu panel reveals on hover with stagger.
+- [x] `ui.search-overlay` — A search field expands into a fullscreen overlay.
+- [x] `ui.command-palette` — A command palette opens with blur and staggered results.
+- [x] `ui.badge-bump` — A notification badge pops and settles.
+- [x] `ui.checkbox-check` — A checkbox morphs and draws its check.
+- [x] `ui.pill-select` — A segmented pill control slides between options.
+- [x] `ui.toggle-morph` — A toggle switch with a springy thumb and morphing track.
+- [x] `ui.theme-switch` — A light/dark theme switch with a circular reveal.
+- [x] `ui.range-slider` — A range slider with an animated fill and growing thumb.
+- [x] `ui.input-float-label` — Floating labels on focus.
+- [x] `ui.input-underline` — The input underline draws on focus.
+- [x] `ui.input-shake` — An error shake with a red flash.
+- [x] `ui.card-lift` — A card lifts with a growing shadow on hover.
+- [x] `ui.card-expand` — A card expands in place to reveal details.
+- [x] `ui.card-flip` — A card flips in 3D on hover.
+- [x] `ui.carousel-fade` — A crossfading carousel with dots.
+- [x] `ui.carousel-coverflow` — A CSS 3D coverflow carousel.
+- [x] `ui.carousel-progress` — An autoplay carousel with a progress indicator.
+- [x] `ui.number-roll-pagination` — Pagination numbers roll like an odometer.
+- [x] `ui.logo-wall` — An infinite logo wall marquee.
+- [x] `ui.skeleton-load` — Skeleton shimmer, then content swap.
+- [x] `ui.progress-ring` — A progress ring drawing itself.
+- [x] `ui.wizard-steps` — A multi-step wizard with sliding panels and a stepper.
+- [x] `ui.tooltip` — A tooltip with fade and scale from the anchor.
+- [x] `ui.popover` — A popover sliding from its anchor.
+- [x] `ui.context-menu` — Context menu items stagger in.
+- [x] `ui.bottom-sheet` — A bottom sheet slides up with a scrim.
+- [x] `ui.drawer` — A side drawer slides in with staggered items.
+- [x] `ui.offcanvas-push` — Content pushes aside for an off-canvas menu.
+- [x] `ui.speed-dial` — A floating action button expanding into stacked actions.
+- [x] `ui.nav-pill` — A nav indicator pill sliding between items.
+- [x] `ui.list-stagger` — List items stagger in on enter.
+- [x] `ui.list-remove` — Removing an item collapses the list smoothly.
+- [x] `ui.list-add` — A new item slides into a list.
+- [x] `ui.lightbox` — Clicking an image opens a lightbox with a zoom transition.
+- [x] `ui.flip-clock` — A flip clock with split-flap digits.
+- [x] `ui.value-tween` — A price or value tweening between two numbers.
+- [x] `ui.stat-bars` — Bar chart bars grow on enter.
+- [x] `ui.line-chart` — An SVG line chart draws itself with a moving dot.
+- [x] `ui.donut-chart` — A donut chart sweeps to its value.
+- [x] `ui.radial-timer` — A radial timer counting down.
+- [x] `ui.stepper-line` — A progress stepper whose line draws.
+- [x] `ui.chips` — Chips enter and exit with a pop.
+- [x] `ui.tag-input` — A tag input with popping tags.
+- [x] `ui.heart-burst` — A like button with a heart burst.
+- [x] `ui.rating-pop` — Rating stars pop as they fill.
+- [x] `ui.swipe-actions` — A list row slides to reveal action buttons (click to open).
+- [x] `ui.snap-carousel` — A scroll-snap carousel with arrows.
+- [x] `ui.audio-bars` — Animated equalizer bars.
+- [x] `ui.waveform-scrub` — A waveform with a playhead and scrub highlight.
+- [x] `ui.horizontal-timeline` — A horizontal timeline that scrolls and highlights.
+- [x] `ui.stacked-modals` — Stacked modals push the one behind back.
+- [x] `ui.textarea-grow` — A textarea that grows with its content.
+- [x] `ui.copy-feedback` — A copy button morphs to a check and back.
+- [x] `ui.share-popover` — A share button pops a stacked share menu.
+- [x] `ui.multiselect` — A multi-select with pill tags and a dropdown.
+- [x] `ui.calendar-flip` — A calendar that flips months.
+- [x] `ui.sortable-drag` — Drag to reorder a list (sortable) with ambient drift while hovered.
+- [x] `ui.marquee-pause` — An infinite marquee that pauses on hover.
+- [x] `ui.pricing-toggle` — A monthly/yearly toggle with values morphing.
+- [x] `ui.pricing-highlight` — A highlight card slides between pricing tiers.
+- [x] `ui.icon-morph` — Icons morph between states: plus to minus, play to pause, bookmark fill.
+- [x] `ui.steps-scroll` — Process steps light up sequentially on scroll.
+- [x] `ui.segmented-progress` — A segmented scroll progress indicator.
+- [x] `ui.sticky-buy-bar` — A buy bar slides in after scrolling past the call to action.
+- [x] `ui.fly-to-cart` — Add to cart flies the product image into the cart icon.
+- [x] `ui.cart-bounce` — The cart icon bounces and the badge increments.
+- [x] `ui.toast-progress` — A toast with a draining progress line.
+- [x] `ui.banner-collapse` — A dismissible banner collapses smoothly.
+- [x] `ui.alert-pulse` — A pulsing alert to draw attention.
+- [x] `ui.split-pane` — An animated split pane resize.
+- [x] `ui.reflow-flip` — Responsive reflow animated with Flip on resize.
+- [x] `ui.section-underline` — Section titles get an animated underline on enter.
+- [x] `ui.hero-focus-expand` — A search bar expands on focus.
+- [x] `ui.scroll-indicator-wheel` — An animated mouse-wheel scroll indicator.
+- [x] `ui.table-row-highlight` — A highlight slides across table rows on hover.
+- [x] `ui.kbd-shortcut` — Keyboard shortcut hint keys press down in sequence.
+- [x] `ui.icon-loop` — Icon morph loops: a spinning gear, a ringing bell.
+- [x] `ui.nav-mobile` — A mobile bottom nav with a sliding active indicator.
+- [x] `ui.hamburger-morph` — A hamburger morphs to an X with a buttery stagger.
+- [x] `ui.scroll-spy-dots` — Side dots highlighting sections as they scroll (scrollspy).
+- [x] `ui.overflow-menu` — An overflow menu that expands with stagger.
+- [x] `ui.stepper-dots` — An onboarding dots stepper with sliding content.
+- [x] `ui.quantity-stepper` — A quantity stepper with rolling digits.
+- [x] `ui.timeline-vertical` — A vertical timeline with a drawing line and popping dots.
+- [x] `ui.lazy-sequence` — Images load in a lazy sequence with fade and scale.
+- [x] `ui.section-arrows` — Previous and next section arrows with a slide transition.
+- [x] `ui.loader-dots-bounce` — Bouncing dots loader.
+- [x] `ui.loader-ring-spin` — A spinner ring with a sweep.
+- [x] `ui.loader-bars` — Equalizing bars loader.
+- [x] `ui.loader-orbit` — Dots orbiting a center.
+- [x] `ui.loader-progress-steps` — A loader that steps through loading messages.
+- [x] `ui.loader-percent-count` — A percentage counting up beside a bar.
+- [x] `ui.loader-shimmer-card` — A shimmering card placeholder.
+- [x] `ui.loader-circular-determinate` — A determinate circular progress.
+- [x] `ui.loader-terminal-boot` — A terminal boot sequence loader.
+- [x] `ui.loader-barber-pole` — A barber-pole stripe loader.
+- [x] `ui.loader-ripple` — Expanding ripple rings loader.
+- [x] `ui.loader-infinity` — A stroke drawing an infinity loop.
+- [x] `ui.loader-gear` — Turning gears loader.
+- [x] `ui.loader-hourglass` — An hourglass loader.
+- [x] `ui.loader-text-cycle` — Cycling loading words.
+- [x] `ui.loader-coffee-steam` — A coffee cup with rising steam.
+- [x] `ui.loader-pulse-ring` — A pulsing ring loader.
+- [x] `ui.loader-dots-orbit` — Dots trading places around a circle.
+- [x] `ui.nav-sidebar-collapse` — A sidebar collapsing to icons only.
+- [x] `ui.nav-floating-pill` — A floating pill navigation with a sliding active item.
+- [x] `ui.nav-glass-blur` — A glass blur navigation bar.
+- [x] `ui.nav-tiles-fullscreen` — A fullscreen menu of tiles.
+- [x] `ui.nav-cascade` — Menu links cascading in.
+- [x] `ui.nav-hover-intent` — A dropdown that waits for hover intent.
+- [x] `ui.nav-scrollspy-progress` — A nav whose progress line follows the current section.
+- [x] `ui.nav-breadcrumb-reveal` — Breadcrumbs revealing step by step.
+- [x] `ui.nav-stepper-breadcrumb` — A stepper as breadcrumb.
+- [x] `ui.nav-icon-drawer-accordion` — An icon drawer that expands an accordion on hover.
+- [x] `ui.nav-underline-slide` — An underline sliding between nav items.
+- [x] `ui.nav-alphabet-index` — An alphabet index that jumps and highlights.
+- [x] `ui.button-3d-push` — A button with a 3D push depth.
+- [x] `ui.button-neon-glow` — A neon glowing button.
+- [x] `ui.button-gradient-shift` — A shifting gradient button.
+- [x] `ui.button-border-draw` — A border drawing around the button.
+- [x] `ui.button-shine-sweep` — A shine sweeping across the button.
+- [x] `ui.button-success-check-draw` — A button turning into a drawn check.
+- [x] `ui.button-morph-to-modal` — A button expanding into a modal.
+- [x] `ui.button-segmented-icon-text` — An icon button expanding to icon and text.
+- [x] `ui.button-expand-to-input` — A button expanding into a text input.
+- [x] `ui.button-toggle-favorite` — A favorite toggle with a heart.
+- [x] `ui.button-press-hold-progress` — Press and hold to confirm with a progress ring.
+- [x] `ui.button-slide-label-arrow` — The label slides and an arrow appears.
+- [x] `ui.button-stack-labels-roll` — A stack of labels rolling to the next.
+- [x] `ui.button-split-slide-diagonal` — A diagonal split slide on hover.
+- [x] `ui.button-outline-fill-inset` — An outline filling inward on hover.
+- [x] `ui.button-liquid-gradient` — A liquid gradient blob inside a button.
+- [x] `ui.form-password-strength-meter` — A password strength meter with color shifts.
+- [x] `ui.form-otp-slots-fill` — One-time-passcode slots filling and advancing.
+- [x] `ui.form-validation-tick-draw` — Validation ticks drawing as fields become valid.
+- [x] `ui.form-search-clear-x` — A clear button appearing in a search field.
+- [x] `ui.form-autocomplete-stagger` — Autocomplete suggestions staggering in.
+- [x] `ui.form-file-dropzone-pulse` — A drop zone pulsing while dragging over.
+- [x] `ui.form-upload-progress` — An upload progress bar with a percentage.
+- [x] `ui.form-inline-edit-swap` — Inline editing swapping text for an input.
+- [x] `ui.form-multi-step-progress` — A multi-step form with a progress line.
+- [x] `ui.form-range-dual-thumb` — A dual-thumb range slider.
+- [x] `ui.form-steps-snap` — A slider that snaps to steps.
+- [x] `ui.form-radio-dot-expand` — A radio dot expanding on select.
+- [x] `ui.form-floating-error-slide` — An error message sliding in under a field.
+- [x] `ui.form-input-counter-ring` — A character counter ring around an input.
+- [x] `ui.form-toggle-icon-morph` — A visibility toggle morphing its icon.
+- [x] `ui.form-select-native-to-custom-morph` — A native select morphing into a custom list.
+- [x] `ui.form-submit-progress-inline` — A submit button showing inline progress.
+- [x] `ui.toast-swipe-dismiss` — A toast dismissed by a swipe.
+- [x] `ui.toast-icon-draw` — A toast whose icon draws itself.
+- [x] `ui.toast-undo-countdown` — A toast with an undo countdown bar.
+- [x] `ui.toast-throw-physics` — Toasts thrown in with physics.
+- [x] `ui.notification-count-pop` — A notification count popping as it rises.
+- [x] `ui.notification-priority-pulse` — A high-priority notification pulsing.
+- [x] `ui.tooltip-typewriter` — A tooltip that types its text.
+- [x] `ui.tooltip-expand-bubble` — A tooltip bubble expanding from a point.
+- [x] `ui.tooltip-follow-cursor` — A tooltip following the cursor.
+- [x] `ui.tooltip-flip-boundary` — A tooltip flipping to stay inside the viewport.
+- [x] `ui.popover-arrow-morph` — A popover whose arrow moves between placements.
+- [x] `ui.popover-slide-from-anchor` — A popover sliding out from its anchor.
+- [x] `ui.dropdown-height-auto` — A dropdown animating to its content height.
+- [x] `ui.dropdown-command-filter` — A dropdown filtering as you type.
+- [x] `ui.tabs-pill` — A pill indicator sliding between tabs.
+- [x] `ui.tabs-icon-top-move` — An icon moving above the active tab.
+- [x] `ui.tabs-progress-under-active` — A progress line under the active tab.
+- [x] `ui.tabs-content-depth` — Tab panels sliding in depth.
+- [x] `ui.tabs-swipe` — Tabs changing on swipe.
+- [x] `ui.accordion-spring` — An accordion with a springy open.
+- [x] `ui.accordion-nested-indent` — A nested accordion indenting as it opens.
+- [x] `ui.carousel-slide-ease` — A sliding carousel with a custom ease.
+- [x] `ui.carousel-cube-3d` — A cube transition carousel.
+- [x] `ui.carousel-flip-3d` — A flipping carousel.
+- [x] `ui.carousel-parallax-inner` — A carousel whose inner image parallaxes as it slides.
+- [x] `ui.carousel-infinite-loop` — A seamless looping carousel.
+- [x] `ui.carousel-synced-thumbnails` — A carousel synced with a thumbnail strip.
+- [x] `ui.carousel-vertical` — A vertical carousel.
+- [x] `ui.card-deal-in-stagger` — Cards dealt onto the table in stagger.
+- [x] `ui.card-border-beam` — A beam of light travelling around a card border.
+- [x] `ui.card-content-shift-on-hover` — Card content shifting to make room on hover.
+- [x] `ui.card-swap-flip-list` — Cards swapping places with a flip.
+- [x] `ui.card-mosaic-expand` — A card expanding within a mosaic grid.
+- [x] `ui.card-scroll-stack-depth` — Cards stacking in 3D depth as you scroll.
+- [x] `ui.card-fold-open` — A card folding open into details.
+- [x] `ui.card-ripple-border` — Ripples travelling along a card border.
+- [x] `ui.card-morph-to-modal` — A card morphing into a modal.
+- [x] `ui.card-hologram-shine` — A holographic shine on a card following the pointer.
+- [x] `ui.list-swap-rows` — Rows swapping places with a slide.
+- [x] `ui.list-expandable-row` — A row expanding to reveal details.
+- [x] `ui.list-check-off-strike` — Checking off a row draws a strike-through.
+- [x] `ui.list-virtual-scroll-fade` — Rows fading in as they are scrolled into range.
+- [x] `ui.table-row-slide-in` — Table rows sliding in.
+- [x] `ui.table-sort-icon-rotate` — Sort icons rotating on sort.
+- [x] `ui.table-expand-row-detail` — A row expanding to detail.
+- [x] `ui.table-sticky-header-shadow` — A sticky header gaining a shadow as it sticks.
+- [x] `ui.table-cell-value-change-flash` — Cells flashing as values change.
+- [x] `ui.table-column-reorder-drag` — Columns reordered by drag, animated with Flip.
+- [x] `ui.table-pagination-slide` — Table pages sliding between each other.
+- [x] `ui.table-heatmap-color-shift` — Cell colors shifting like a heatmap.
+- [x] `ui.counter-time-elapsed` — An elapsed time counter.
+- [x] `ui.counter-stopwatch` — A stopwatch with centiseconds.
+- [x] `ui.counter-random-slot-spin` — A counter spinning through random values before settling.
+- [x] `ui.chart-bar-race` — A bar race between categories over time.
+- [x] `ui.chart-area-fill` — An area chart filling upward.
+- [x] `ui.chart-pie-slice-expand` — Pie slices expanding out on hover.
+- [x] `ui.chart-radial-gauge-needle` — A gauge needle sweeping to a value.
+- [x] `ui.chart-sparkline-draw` — Sparklines drawing themselves.
+- [x] `ui.chart-heatmap-cells-pop` — Heatmap cells popping in.
+- [x] `ui.chart-scatter-points-drop` — Scatter points dropping into place.
+- [x] `ui.chart-treemap-zoom` — Zooming into a treemap.
+- [x] `ui.chart-sankey-flow` — A Sankey diagram with flowing links.
+- [x] `ui.chart-network-graph-layout` — A force-directed network graph settling.
+- [x] `ui.chart-stream-graph` — A streamgraph breathing over time.
+- [x] `ui.chart-candlestick-reveal` — Candlesticks appearing in sequence.
+- [x] `ui.chart-waterfall-build` — A waterfall chart building step by step.
+- [x] `ui.chart-gantt-grow` — Gantt bars growing along a timeline.
+- [x] `ui.progress-linear-striped` — A striped progress bar.
+- [x] `ui.progress-semicircle` — A semicircular progress gauge.
+- [x] `ui.progress-upload` — An upload progress with file details.
+- [x] `ui.progress-battery-fill` — A battery filling up.
+- [x] `ui.progress-signal-bars` — Signal strength bars rising.
+- [x] `ui.progress-scroll-top-bar` — A top progress bar tied to page scroll.
+- [x] `ui.progress-timer-countdown` — A linear countdown timer.
+- [x] `ui.icon-draw-check` — A check mark drawing itself.
+- [x] `ui.icon-arrow-morph-direction` — An arrow morphing to point the other way.
+- [x] `ui.icon-bell-ring` — A bell ringing.
+- [x] `ui.icon-bookmark-fill` — A bookmark filling.
+- [x] `ui.icon-share-nodes` — A share icon's nodes connecting.
+- [x] `ui.icon-search-to-close` — A search icon morphing into a close icon.
+- [x] `ui.icon-trash-shake` — A trash icon shaking on delete.
+- [x] `ui.icon-sync-spin` — A sync icon spinning while refreshing.
+- [x] `ui.icon-download-bounce` — A download arrow bouncing.
+- [x] `ui.icon-toggle-eye` — An eye opening and closing.
+- [x] `ui.icon-lock-unlock` — A padlock locking and unlocking.
+- [x] `ui.icon-mute-unmute` — A speaker muting and unmuting.
+- [x] `ui.icon-sun-moon-morph` — A sun morphing into a moon.
+- [x] `ui.icon-thumb-up-burst` — A thumbs-up with a small burst.
+- [x] `ui.avatar-stack-hover-expand` — A stack of avatars fanning out on hover.
+- [x] `ui.avatar-status-pulse` — A pulsing status dot on an avatar.
+- [x] `ui.avatar-ring-progress` — A progress ring around an avatar.
+- [x] `ui.avatar-image-swap-flip` — An avatar flipping to another image.
+- [x] `ui.badge-count-roller` — A badge counting with rolling digits.
+- [x] `ui.badge-pulse-dot` — A new-item dot pulsing.
+- [x] `ui.tag-filter-toggle-crossfade` — Filter tags toggling with a crossfade.
+- [x] `ui.tag-cloud-float` — Tags floating gently in a cloud.
+- [x] `ui.stepper-dots-progress` — A dots stepper filling as steps complete.
+- [x] `ui.stepper-icon-morph-check` — Step numbers morphing into checks.
+- [x] `ui.toggle-expand-collapse-sidebar` — A toggle animating a sidebar collapse.
+- [x] `ui.toggle-fullscreen-enter-exit` — A fullscreen enter and exit animation.
+- [x] `ui.toggle-favorite-fill` — A favorite toggle filling from the bottom.
+- [x] `ui.toggle-slide-icon-text` — A toggle sliding between icon and text.
+- [x] `ui.toggle-on-color-morph` — A toggle changing color as it switches.
+- [x] `ui.toggle-thumb-squash` — A toggle thumb squashing as it moves.
+- [x] `ui.toggle-segmented-icons` — A segmented icon toggle with a sliding pill.
+- [x] `ui.product-variant-swap-crossfade` — Product variants crossfading the image.
+- [x] `ui.product-badge-new-pulse` — A new badge pulsing.
+- [x] `ui.product-quick-view-morph` — A quick view expanding from the product card.
+- [x] `ui.cart-drawer-slide` — A cart drawer sliding in with staggered items.
+- [x] `ui.cart-item-remove-slide` — A cart item sliding out and the list closing up.
+- [x] `ui.cart-free-shipping-progress-fill` — A free-shipping progress bar filling.
+- [x] `ui.checkout-steps-progress` — Checkout steps advancing with a progress line.
+- [x] `ui.checkout-success-check-draw` — A success check drawing after checkout.
+- [x] `ui.pricing-cards-stagger-deal` — Pricing cards dealt in with stagger.
+- [x] `ui.pricing-feature-compare-highlight-row` — A highlight moving across compared rows.
+- [x] `ui.testimonial-quote-draw` — A testimonial quote mark drawing itself.
+- [x] `ui.testimonial-cards-rotate-stack` — Testimonial cards rotating through a stack.
+- [x] `ui.coachmark-spotlight` — A spotlight cutout highlighting a feature in sequence.
+- [x] `ui.empty-state-illustration-draw` — An empty-state illustration drawing itself.
+- [x] `ui.error-page-number-flip` — A 404 number flipping in.
+- [x] `ui.map-pin-drop-bounce` — Map pins dropping and bouncing.
+- [x] `ui.map-route-draw` — A route drawing between map pins.
+- [x] `ui.video-player-controls-fade` — Player controls fading with mouse idle.
+- [x] `ui.video-player-big-play-morph` — A big play button morphing into pause.
+- [x] `ui.audio-player-disc-spin` — A spinning disc in an audio player.
+- [x] `ui.audio-player-progress` — An audio player progress line with a playhead.
+- [x] `ui.code-block-expand-collapse` — A code block expanding and collapsing.
+- [x] `ui.code-block-tab-switch` — Code tabs switching with a slide.
+- [x] `ui.code-block-typing` — Code typing itself with syntax colors.
+- [x] `ui.code-block-diff-highlight` — Diff lines highlighting as added and removed.
+- [x] `ui.terminal-tab-switch` — Terminal tabs switching.
+- [x] `ui.logo-stroke-draw` — A logo drawing its strokes.
+- [x] `ui.logo-shimmer` — A shimmer passing over a logo.
+- [x] `ui.logo-rotate-3d` — A logo rotating in 3D.
+- [x] `ui.logo-bounce-squash` — A logo bouncing with squash and stretch.
+- [x] `ui.logo-color-cycle` — A logo cycling through brand colors.
+- [x] `ui.logo-reveal-mask` — A logo revealed through a mask.
+- [x] `ui.divider-line-draw` — A divider line drawing across.
+- [x] `ui.divider-wave-scroll` — A wavy divider animating with scroll.
+- [x] `ui.background-gradient-shift` — A background gradient shifting over time.
+- [x] `ui.background-grid-scroll` — A perspective grid scrolling.
+- [x] `ui.background-rays-rotate` — Sunburst rays rotating behind content.
+- [x] `ui.background-floating-shapes` — Shapes floating behind content.
+- [x] `ui.theme-color-root-transition` — Theme colors transitioning through CSS variables.
+- [x] `ui.sidebar-active-indicator-slide` — A sidebar indicator sliding to the active item.
+- [x] `ui.footer-back-to-top-arc` — A back-to-top control arcing along the page edge.
+- [x] `ui.pagination-dots-morph` — Pagination dots stretching as pages change.
+- [x] `ui.pagination-load-more-morph` — A load-more button morphing into a spinner.
+- [x] `ui.datepicker-range-highlight-slide` — A date range highlight sliding between dates.
+- [x] `ui.timepicker-columns-roll` — Time picker columns rolling.
+- [x] `ui.file-preview-thumb-pop` — File preview thumbnails popping in.
+- [x] `ui.kanban-card-drag` — Kanban cards dragging between columns with ambient drift.
+- [x] `ui.kanban-column-highlight-drop` — A column highlighting as a card is dragged over it.
+- [x] `ui.signature-pad-draw` — A signature pad with a smooth drawn stroke.
+- [x] `ui.image-crop-zoom-pan` — An image crop frame with zoom and pan.
+- [x] `ui.rich-text-bold-flash` — Text flashing as bold is applied.
+- [x] `ui.rich-text-link-popover` — A link popover appearing over selected text.
+- [x] `ui.mockup-device-float` — A device mockup floating and tilting.
+- [x] `ui.mockup-window-frame-reveal` — A browser window frame drawing before content appears.
+- [x] `ui.newsletter-submit-morph` — A newsletter submit morphing to success.
+- [x] `ui.newsletter-success-check-draw` — A success check drawing after subscribing.
+- [x] `ui.search-highlight-match-pulse` — Search matches pulsing as they highlight.
+- [x] `ui.search-results-stagger` — Search results staggering in.
+- [x] `ui.filter-color-swatch-expand` — Color swatches expanding on hover.
+- [x] `ui.filter-active-count-badge` — An active-filter count badge popping.
+- [x] `ui.cookie-consent-slide-up` — A cookie banner sliding up.
+- [x] `ui.onboarding-swipe-slides` — Onboarding slides changing on swipe.
+- [x] `ui.onboarding-tooltip-sequence` — A sequence of onboarding tooltips.
+- [x] `ui.hero-badge-live-dot` — A live badge with a pulsing dot.
+- [x] `ui.hero-announcement-rotate` — An announcement bar rotating messages.
+- [x] `ui.hero-cta-pulse-attention` — A call-to-action pulsing for attention.
+- [x] `ui.profile-stats-count-up` — Profile statistics counting up.
+- [x] `ui.settings-save-toast` — A settings save with a toast.
+
+</details>

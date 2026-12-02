@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pendel — Furniture, Copenhagen</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #0d0d0f;
+      }
+      .deck {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      /* The page waits under the menu, a little smaller, like a card on a dark table. */
+      .page {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        background: #f6f2ea;
+        color: #17150f;
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+        will-change: transform;
+      }
+      .sheet {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        background: #f2c230;
+        color: #15130e;
+        box-shadow: 0 10px 26px rgba(10, 8, 2, 0.3);
+        will-change: transform;
+      }
+      /* The lip gives the sheet its curved lower edge. */
+      .lip {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        height: 12vh;
+        transform-origin: 50% 0;
+        background: #f2c230;
+        border-radius: 0 0 50% 50% / 0 0 100% 100%;
+      }
+      .inner,
+      .sheet__inner {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        padding: 28px 56px 34px;
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .sheet .bar .meta {
+        color: rgba(21, 19, 14, 0.72);
+      }
+      .body {
+        display: grid;
+        grid-template-columns: minmax(0, 10fr) minmax(0, 11fr);
+        gap: 56px;
+        align-items: center;
+        padding-bottom: 26px;
+      }
+      .kicker {
+        margin: 0 0 1.3rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #c8401c;
+      }
+      .title {
+        margin: 0;
+        font: 300 clamp(2.6rem, 5.2vw, 4.9rem) / 0.98 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.035em;
+        text-wrap: balance;
+      }
+      .title em {
+        font: italic 400 0.96em / 0.98 var(--serif);
+        letter-spacing: -0.02em;
+        color: #c8401c;
+      }
+      .text {
+        max-width: 24rem;
+        margin: 1.5rem 0 0;
+        font: 400 1.02rem / 1.65 var(--sans);
+        color: #5b544a;
+      }
+      .facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 22px;
+        margin: 2rem 0 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7b7366;
+      }
+      .media {
+        margin: 0;
+        height: min(60vh, 520px);
+        overflow: hidden;
+      }
+      .media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .menu-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .menu-btn span {
+        display: grid;
+        gap: 5px;
+      }
+      .menu-btn i {
+        display: block;
+        width: 22px;
+        height: 1.5px;
+        background: currentColor;
+      }
+      .nav {
+        display: grid;
+        gap: 0.2rem;
+        align-content: center;
+      }
+      .link {
+        display: flex;
+        align-items: baseline;
+        gap: 18px;
+        width: max-content;
+        color: inherit;
+        text-decoration: none;
+        font: 800 clamp(2.4rem, 4.8vw, 4.2rem) / 1.08 var(--wide);
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+        transition: color 0.3s;
+      }
+      .link:hover {
+        color: #fff6dc;
+      }
+      .link .mask {
+        display: block;
+        overflow: hidden;
+      }
+      .link .label {
+        display: block;
+      }
+      .link .num {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+      }
+      .feature {
+        align-self: center;
+        justify-self: end;
+        max-width: 22rem;
+      }
+      .feature .media {
+        height: min(34vh, 260px);
+        margin-bottom: 1.2rem;
+      }
+      .feature .label {
+        margin: 0 0 0.4rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(21, 19, 14, 0.72);
+      }
+      .feature h2 {
+        margin: 0;
+        font: italic 400 1.6rem / 1.15 var(--serif);
+      }
+      .feature p {
+        margin: 0.7rem 0 0;
+        font: 400 0.95rem / 1.55 var(--sans);
+        color: rgba(21, 19, 14, 0.8);
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(21, 19, 14, 0.78);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="deck">
+      <section class="page" data-view aria-label="Series 04, Autumn">
+        <div class="inner">
+          <header class="bar">
+            <span>Pendel</span>
+            <button class="menu-btn" type="button" data-open aria-expanded="true"><span aria-hidden="true"><i></i><i></i><i></i></span>Menu</button>
+          </header>
+          <div class="body">
+            <div class="copy">
+              <p class="kicker">Series 04 — Autumn 2026</p>
+              <h1 class="title">Furniture for <em>long</em> winters</h1>
+              <p class="text">
+                Twelve pieces in oak, wool and linen, drawn to be used every day and
+                repaired rather than replaced.
+              </p>
+              <p class="facts"><span>12 pieces</span><span>Oak · Wool · Linen</span><span>Ships in October</span></p>
+            </div>
+            <figure class="media">
+              <img src="/assets/abstract-04.jpg" alt="Orange dots fading across a black panel." />
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <div class="sheet" data-sheet>
+        <div class="sheet__inner" data-parallax>
+          <header class="bar"><span>Pendel</span><span class="meta">Copenhagen</span></header>
+          <div class="body">
+            <nav class="nav" aria-label="Main">
+              <a class="link" href="#collection"><span class="num">01</span><span class="mask"><span class="label">Collection</span></span></a>
+              <a class="link" href="#studio"><span class="num">02</span><span class="mask"><span class="label">Studio</span></span></a>
+              <a class="link" href="#showroom"><span class="num">03</span><span class="mask"><span class="label">Showroom</span></span></a>
+              <a class="link" href="#journal"><span class="num">04</span><span class="mask"><span class="label">Journal</span></span></a>
+              <a class="link" href="#contact"><span class="num">05</span><span class="mask"><span class="label">Contact</span></span></a>
+            </nav>
+            <aside class="feature">
+              <figure class="media">
+                <img src="/assets/abstract-02.jpg" alt="Concentric arcs in cream, orange and black." />
+              </figure>
+              <p class="label">Featured</p>
+              <h2>Series 04, in oak and wool</h2>
+              <p>A lounge chair, two sofas and a table that grows. The autumn series arrives in the showroom on 3 October.</p>
+            </aside>
+          </div>
+          <footer class="foot"><span>hello@pendel.dk</span><span>+45 31 12 90 20</span><span>Ryesgade 19, Copenhagen N</span></footer>
+        </div>
+        <div class="lip" aria-hidden="true"></div>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

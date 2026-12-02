@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Meridian Ledger — Table Row Highlight</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0f1116;
+        color: #eff1f5;
+      }
+      .shell {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 2rem 4vw 2.4rem;
+      }
+      .head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        margin-bottom: 1.5rem;
+      }
+      .kicker {
+        margin: 0 0 0.45rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #e5b869;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(1.8rem, 3.2vw, 2.6rem) / 1.05 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .summary-pills {
+        display: flex;
+        gap: 0.9rem;
+      }
+      .stat {
+        padding: 0.55rem 0.95rem;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: #151820;
+        text-align: right;
+      }
+      .stat span {
+        display: block;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7c8494;
+        margin-bottom: 0.28rem;
+      }
+      .stat strong {
+        font: 600 0.96rem / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+      }
+      .table-shell {
+        position: relative;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: #14171f;
+        overflow: hidden;
+      }
+      .row-highlight {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        z-index: 0;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(
+          90deg,
+          rgba(229, 184, 105, 0.2),
+          rgba(229, 184, 105, 0.09) 48%,
+          rgba(229, 184, 105, 0.14)
+        );
+        border-top: 1px solid rgba(229, 184, 105, 0.42);
+        border-bottom: 1px solid rgba(229, 184, 105, 0.42);
+        overflow: hidden;
+        will-change: transform, height, opacity;
+      }
+      .row-rail {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+        background: #e5b869;
+        box-shadow: 0 0 18px rgba(229, 184, 105, 0.85);
+      }
+      .row-sheen {
+        position: absolute;
+        top: -50%;
+        left: -140px;
+        width: 280px;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255, 232, 178, 0.24), transparent 70%);
+        pointer-events: none;
+        will-change: transform;
+      }
+      table {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        border-collapse: collapse;
+        background: transparent;
+      }
+      thead th {
+        padding: 0.9rem 1.25rem;
+        text-align: left;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: #7c8596;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+        background: #11141b;
+      }
+      thead th.num,
+      tbody td.num {
+        text-align: right;
+      }
+      tbody tr {
+        cursor: pointer;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        transition: color 0.2s ease;
+      }
+      tbody tr:last-child {
+        border-bottom: 0;
+      }
+      tbody td {
+        padding: 0.92rem 1.25rem;
+        font: 400 0.9rem / 1.2 var(--sans);
+        color: #b7becb;
+      }
+      tbody td.id-cell {
+        font: 500 0.84rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8b93a5;
+      }
+      tbody td.entity {
+        font-weight: 500;
+        color: #e4e8f0;
+      }
+      tbody td.num {
+        font: 600 0.92rem / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        color: #e8ecf3;
+      }
+      tbody tr.is-active td {
+        color: #ffffff;
+      }
+      tbody tr.is-active td.id-cell {
+        color: #e5b869;
+      }
+      tbody tr.is-active td.num {
+        color: #f6d58f;
+      }
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.28rem 0.65rem;
+        border-radius: 999px;
+        font: 500 11px / 1 var(--sans);
+        background: rgba(255, 255, 255, 0.06);
+        color: #cbd2de;
+      }
+      .status::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #5eead4;
+      }
+      .status.pending::before {
+        background: #e5b869;
+      }
+      .status.review::before {
+        background: #818cf8;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="head">
+        <div>
+          <p class="kicker">Meridian Treasury · Q4</p>
+          <h1>Settlement Ledger</h1>
+        </div>
+        <div class="summary-pills">
+          <div class="stat">
+            <span>Cleared Volume</span>
+            <strong>$418,920</strong>
+          </div>
+          <div class="stat">
+            <span>Active Focus</span>
+            <strong data-active-label>None</strong>
+          </div>
+        </div>
+      </header>
+
+      <div class="table-shell" data-table-shell>
+        <div class="row-highlight" data-highlight aria-hidden="true">
+          <div class="row-rail"></div>
+          <div class="row-sheen" data-sheen></div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Counterparty</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th class="num">Amount</th>
+            </tr>
+          </thead>
+          <tbody data-table-body>
+            <tr data-row data-ref="MRD-4081">
+              <td class="id-cell">MRD-4081</td>
+              <td class="entity">Nordic Foundry AB</td>
+              <td>Hardware Tooling</td>
+              <td><span class="status">Settled</span></td>
+              <td class="num">$64,200.00</td>
+            </tr>
+            <tr data-row data-ref="MRD-4082">
+              <td class="id-cell">MRD-4082</td>
+              <td class="entity">Sora Optical Labs</td>
+              <td>Sensor Calibration</td>
+              <td><span class="status">Settled</span></td>
+              <td class="num">$38,450.00</td>
+            </tr>
+            <tr data-row data-ref="MRD-4083">
+              <td class="id-cell">MRD-4083</td>
+              <td class="entity">Vesper Logistics GmbH</td>
+              <td>Air Freight</td>
+              <td><span class="status pending">Clearing</span></td>
+              <td class="num">$19,880.00</td>
+            </tr>
+            <tr data-row data-ref="MRD-4084">
+              <td class="id-cell">MRD-4084</td>
+              <td class="entity">Kestrel Cloud Systems</td>
+              <td>Compute Reserve</td>
+              <td><span class="status">Settled</span></td>
+              <td class="num">$52,100.00</td>
+            </tr>
+            <tr data-row data-ref="MRD-4085">
+              <td class="id-cell">MRD-4085</td>
+              <td class="entity">Atelier Halvorsen</td>
+              <td>Industrial Design</td>
+              <td><span class="status">Settled</span></td>
+              <td class="num">$47,600.00</td>
+            </tr>
+            <tr data-row data-ref="MRD-4086">
+              <td class="id-cell">MRD-4086</td>
+              <td class="entity">Boreal Materials Ltd</td>
+              <td>Anodized Enclosures</td>
+              <td><span class="status review">In Review</span></td>
+              <td class="num">$71,340.00</td>
+            </tr>
+            <tr data-row data-ref="MRD-4087">
+              <td class="id-cell">MRD-4087</td>
+              <td class="entity">Helios Acoustic Test</td>
+              <td>Anechoic Certification</td>
+              <td><span class="status">Settled</span></td>
+              <td class="num">$28,900.00</td>
+            </tr>
+            <tr data-row data-ref="MRD-4088">
+              <td class="id-cell">MRD-4088</td>
+              <td class="entity">Solstice Semiconductor</td>
+              <td>DSP Silicon Batch</td>
+              <td><span class="status pending">Clearing</span></td>
+              <td class="num">$62,750.00</td>
+            </tr>
+            <tr data-row data-ref="MRD-4089">
+              <td class="id-cell">MRD-4089</td>
+              <td class="entity">Monolith Packaging Co</td>
+              <td>Molded Pulp Inserts</td>
+              <td><span class="status">Settled</span></td>
+              <td class="num">$33,700.00</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

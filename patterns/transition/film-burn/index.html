@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Film Burn Transition</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #100e0c;
+        color: #f3ebdd;
+      }
+
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1fr 1.15fr;
+        gap: 4vw;
+        padding: 7vh 6vw;
+        align-items: center;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 1;
+        will-change: transform, opacity;
+      }
+
+      .view.is-active {
+        opacity: 1;
+        pointer-events: auto;
+        z-index: 2;
+      }
+
+      .view--reel1 {
+        background: #14100d;
+        color: #f3ebdd;
+      }
+
+      .view--reel2 {
+        background: #0d161a;
+        color: #e9f0f2;
+      }
+
+      .copy {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1.45rem;
+      }
+
+      .stock {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #e89b48;
+      }
+
+      .view--reel2 .stock {
+        color: #ff7e47;
+      }
+
+      .stock::before {
+        content: '';
+        width: 24px;
+        height: 1px;
+        background: currentColor;
+      }
+
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.8rem, 5.6vw, 5.2rem) / 0.98 var(--serif);
+        letter-spacing: -0.025em;
+      }
+
+      h1 em {
+        font-style: italic;
+        color: #f4a24d;
+      }
+
+      .view--reel2 h1 em {
+        color: #ff7e47;
+      }
+
+      .lede {
+        margin: 0;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.66 var(--sans);
+        color: #b7ad9f;
+      }
+
+      .view--reel2 .lede {
+        color: #9eb0b6;
+      }
+
+      .trigger {
+        appearance: none;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        margin-top: 0.4rem;
+        padding: 0.95rem 1.75rem;
+        border: 1px solid rgba(244, 162, 77, 0.55);
+        border-radius: 2px;
+        background: rgba(244, 162, 77, 0.14);
+        color: #fdf4e5;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        transition: background 0.2s ease, border-color 0.2s ease;
+      }
+
+      .trigger:hover {
+        background: #e87a24;
+        border-color: #e87a24;
+        color: #100d0b;
+      }
+
+      .view--reel2 .trigger {
+        border-color: rgba(255, 126, 71, 0.55);
+        background: rgba(255, 126, 71, 0.14);
+      }
+
+      .view--reel2 .trigger:hover {
+        background: #ff7e47;
+        border-color: #ff7e47;
+        color: #0b1114;
+      }
+
+      .still {
+        position: relative;
+        height: min(74vh, 540px);
+        overflow: hidden;
+        border: 1px solid rgba(255, 240, 220, 0.2);
+        background: #080706;
+      }
+
+      .still img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .still::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(12, 10, 8, 0.72), transparent 36%);
+        pointer-events: none;
+      }
+
+      .meta {
+        position: absolute;
+        left: 20px;
+        right: 20px;
+        bottom: 18px;
+        z-index: 2;
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(248, 238, 222, 0.85);
+      }
+
+      .burn-canvas {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="view view--reel1 is-active" data-view="0">
+        <div class="copy">
+          <div class="stock">Reel 01 · 35mm Tungsten 500T</div>
+          <h1>Light leaks at the <em>splice</em></h1>
+          <p class="lede">
+            Where two celluloid strips meet, stray tungsten light floods the sprocket edge,
+            blooming from deep crimson into molten amber before cooling onto the incoming reel.
+          </p>
+          <button class="trigger" type="button" data-trigger>Splice to Reel 02 →</button>
+        </div>
+        <figure class="still">
+          <img src="/assets/abstract-05.jpg" alt="Warm sculpted sand dunes tones" />
+          <figcaption class="meta">
+            <span>EXT. DUSK — TAKE 04</span>
+            <span>TC 00:01:14:08</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="view view--reel2" data-view="1" aria-hidden="true">
+        <div class="copy">
+          <div class="stock">Reel 02 · Night Exterior 250D</div>
+          <h1>After the <em>ember</em> cools</h1>
+          <p class="lede">
+            A slight gate weave settles the new exposure into place as the last orange flare
+            bleeds off the perforation margin and leaves the frame crisp.
+          </p>
+          <button class="trigger" type="button" data-trigger>← Splice to Reel 01</button>
+        </div>
+        <figure class="still">
+          <img src="/assets/abstract-01.jpg" alt="Luminous atmospheric mesh gradient" />
+          <figcaption class="meta">
+            <span>INT. NIGHT — TAKE 09</span>
+            <span>TC 00:02:48:19</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <canvas class="burn-canvas" data-canvas aria-hidden="true"></canvas>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

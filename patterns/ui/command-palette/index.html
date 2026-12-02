@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Command Palette</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0f1013;
+        --surface: #16171c;
+        --raised: #1e1f26;
+        --line: #262830;
+        --ink: #ececf1;
+        --muted: #8b8d98;
+        --accent: #8b7cff;
+        --tint: rgb(139 124 255 / 0.14);
+        --palette-width: min(640px, 92vw);
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        min-height: 100vh;
+      }
+      a {
+        text-decoration: none;
+      }
+      .app {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 32px;
+      }
+
+      /* ---------- Issue tracker ---------- */
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 32px;
+        height: 64px;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 600 1.05rem / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.02em;
+      }
+      .brand i {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: conic-gradient(from 140deg, #8b7cff, #4fd1c5, #8b7cff);
+      }
+      .tabs {
+        display: flex;
+        gap: 2px;
+      }
+      .tabs a {
+        padding: 8px 12px;
+        border-radius: 8px;
+        font: 500 0.86rem / 1 var(--sans);
+        color: var(--muted);
+      }
+      .tabs a[aria-current] {
+        background: var(--raised);
+        color: var(--ink);
+      }
+      .trigger {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 280px;
+        height: 38px;
+        margin-left: auto;
+        padding: 0 8px 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+        color: var(--muted);
+        font: 400 0.88rem / 1 var(--sans);
+        text-align: left;
+      }
+      .trigger:hover {
+        border-color: #34363f;
+        color: var(--ink);
+      }
+      .trigger kbd {
+        margin-left: auto;
+        padding: 3px 6px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        font: 500 11px / 1 var(--sans);
+        color: var(--muted);
+      }
+      .crumbs {
+        margin: 44px 0 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      h1 {
+        margin: 0 0 20px;
+        font: 500 2rem / 1.05 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.03em;
+      }
+      .issues {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface);
+      }
+      .issue {
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr) auto 150px;
+        align-items: center;
+        gap: 16px;
+        padding: 12px 16px;
+        font: 400 0.9rem / 1.3 var(--sans);
+      }
+      .issue + .issue {
+        border-top: 1px solid var(--line);
+      }
+      .issue__id {
+        font-size: 0.84rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+      }
+      .issue__title {
+        font-weight: 500;
+      }
+      .issue__labels {
+        display: flex;
+        gap: 6px;
+      }
+      .label {
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: var(--raised);
+        font: 500 0.7rem / 1 var(--sans);
+        color: var(--muted);
+      }
+      .label--motion {
+        background: var(--tint);
+        color: var(--accent);
+      }
+      .label--design {
+        background: rgb(79 209 197 / 0.14);
+        color: #7fe3d8;
+      }
+      .label--bug {
+        background: rgb(255 107 107 / 0.14);
+        color: #ff9b9b;
+      }
+      .issue__owner {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.84rem;
+        color: var(--muted);
+      }
+      .issue__owner i {
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #3a3145;
+        color: #cdb9ff;
+        font: 600 0.58rem / 1 var(--sans);
+        font-style: normal;
+      }
+
+      /* ---------- Palette: blurred and transparent until it arrives ---------- */
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        background: rgb(5 6 10 / 0.62);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+        visibility: hidden;
+        opacity: 0;
+      }
+      .palette {
+        position: fixed;
+        left: 50%;
+        top: 12vh;
+        z-index: 50;
+        width: var(--palette-width);
+        margin-left: calc(var(--palette-width) / -2);
+        overflow: hidden;
+        border: 1px solid #2b2d36;
+        border-radius: 16px;
+        background: #17181d;
+        box-shadow: 0 40px 100px -20px rgb(0 0 0 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.04);
+        visibility: hidden;
+        opacity: 0;
+      }
+      .palette__search {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 56px;
+        padding: 0 18px;
+        border-bottom: 1px solid var(--line);
+        font: 400 1rem / 1 var(--sans);
+        color: var(--muted);
+      }
+      .palette__list {
+        margin: 0;
+        padding: 8px;
+        list-style: none;
+      }
+      .palette__section {
+        padding: 12px 10px 6px;
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .cmd {
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px;
+        height: 48px;
+        padding: 0 10px;
+        border-radius: 9px;
+        font: 500 0.92rem / 1.2 var(--sans);
+        cursor: pointer;
+      }
+      .cmd:hover {
+        background: var(--surface);
+      }
+      .cmd.is-active {
+        background: var(--raised);
+        box-shadow: inset 2px 0 0 var(--accent);
+      }
+      .cmd small {
+        display: block;
+        font: 400 0.76rem / 1.3 var(--sans);
+        color: var(--muted);
+      }
+      .cmd__icon {
+        display: grid;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        background: var(--raised);
+        color: var(--accent);
+      }
+      .cmd.is-active .cmd__icon {
+        background: var(--tint);
+      }
+      .cmd kbd {
+        padding: 3px 6px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        font: 500 11px / 1 var(--sans);
+        color: var(--muted);
+      }
+      .palette__section,
+      .cmd {
+        opacity: 0;
+        visibility: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <a class="brand" href="/"><i></i>Kestrel</a>
+        <nav class="tabs" aria-label="Workspace">
+          <a href="#queue">Queue</a>
+          <a href="#boards" aria-current="page">Boards</a>
+          <a href="#roadmap">Roadmap</a>
+        </nav>
+        <button class="trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="palette" data-trigger>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6" />
+            <path d="M11 11l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+          Search or jump to…
+          <kbd>⌘K</kbd>
+        </button>
+      </header>
+
+      <main>
+        <p class="crumbs">Sprint 42 · 8 issues</p>
+        <h1>Aurora launch</h1>
+        <ul class="issues">
+          <li class="issue">
+            <span class="issue__id">KEST-481</span>
+            <span class="issue__title">Hero sequence review</span>
+            <span class="issue__labels"><span class="label label--motion">Motion</span></span>
+            <span class="issue__owner"><i>MB</i>Marcus Bell</span>
+          </li>
+          <li class="issue">
+            <span class="issue__id">KEST-477</span>
+            <span class="issue__title">Pricing copy deck</span>
+            <span class="issue__labels"><span class="label label--design">Design</span></span>
+            <span class="issue__owner"><i>PR</i>Priya Raman</span>
+          </li>
+          <li class="issue">
+            <span class="issue__id">KEST-474</span>
+            <span class="issue__title">App crashes on cold start</span>
+            <span class="issue__labels"><span class="label label--bug">Bug</span></span>
+            <span class="issue__owner"><i>JW</i>Jonas Weber</span>
+          </li>
+          <li class="issue">
+            <span class="issue__id">KEST-470</span>
+            <span class="issue__title">Release notes generator</span>
+            <span class="issue__labels"><span class="label">Engineering</span></span>
+            <span class="issue__owner"><i>JW</i>Jonas Weber</span>
+          </li>
+          <li class="issue">
+            <span class="issue__id">KEST-468</span>
+            <span class="issue__title">Logo set export at 2x</span>
+            <span class="issue__labels"><span class="label label--design">Design</span></span>
+            <span class="issue__owner"><i>AT</i>Aiko Tanaka</span>
+          </li>
+        </ul>
+      </main>
+    </div>
+
+    <div class="scrim" data-scrim></div>
+    <section class="palette" id="palette" role="dialog" aria-label="Command palette" data-palette>
+      <div class="palette__search">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+          <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.7" />
+          <path d="M12.5 12.5l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+        </svg>
+        <span>Search or jump to…</span>
+      </div>
+      <ul class="palette__list">
+        <li class="palette__section">Suggested</li>
+        <li class="cmd is-active">
+          <span class="cmd__icon"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 4v10M4 9h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg></span>
+          <span>Create new issue<small>Opens a blank issue in Aurora launch</small></span>
+          <kbd>C</kbd>
+        </li>
+        <li class="cmd">
+          <span class="cmd__icon"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="6" r="3" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M3 15.5c1-3 3.5-4 6-4s5 1 6 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg></span>
+          <span>Invite teammate<small>Share this board by email</small></span>
+          <kbd>I</kbd>
+        </li>
+        <li class="cmd">
+          <span class="cmd__icon"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h11M10 5l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+          <span>Move to In progress<small>KEST-481 · Hero sequence review</small></span>
+          <kbd>P</kbd>
+        </li>
+        <li class="palette__section">Recent</li>
+        <li class="cmd">
+          <span class="cmd__icon"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3.5h4v11H3zM7 3.5h4v7H7zM11 3.5h4v9h-4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /></svg></span>
+          <span>Open Aurora launch board<small>Boards</small></span>
+        </li>
+        <li class="cmd">
+          <span class="cmd__icon"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><circle cx="6.5" cy="6" r="3" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M2 15.5c.8-2.8 2.8-3.8 4.5-3.8M10.5 13.5l2 2 3.5-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+          <span>Assign to Marcus Bell<small>KEST-477 · Pricing copy deck</small></span>
+        </li>
+        <li class="cmd">
+          <span class="cmd__icon"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M7.5 10.5l3-3M5.5 8l-2 2a2.8 2.8 0 0 0 4 4l2-2M12.5 10l2-2a2.8 2.8 0 0 0-4-4l-2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+          <span>Copy issue link<small>KEST-481 · Hero sequence review</small></span>
+        </li>
+      </ul>
+    </section>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aurelia Design System — Nested Indent Accordion</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0d1117;
+        color: #edf1f7;
+      }
+      .shell {
+        max-width: 1140px;
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 36px 44px;
+        display: grid;
+        grid-template-columns: 310px 1fr;
+        gap: 44px;
+        align-items: start;
+      }
+      .aside {
+        padding-top: 10px;
+      }
+      .kicker {
+        margin: 0 0 10px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #f0a44b;
+      }
+      h1 {
+        margin: 0 0 14px;
+        font: 500 clamp(2rem, 3.2vw, 2.75rem) / 1.04 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+      }
+      .aside p {
+        margin: 0 0 28px;
+        font: 400 14px / 1.62 var(--sans);
+        color: #8f9bb0;
+      }
+      .tier-card {
+        padding: 18px 20px;
+        border-radius: 16px;
+        background: #141a24;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .tier-heading {
+        margin: 0 0 14px;
+        font: 600 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #717f96;
+      }
+      .tier-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 9px 10px;
+        border-radius: 10px;
+        margin-bottom: 6px;
+        font: 500 12.5px / 1 var(--sans);
+        color: #7d8ba3;
+        background: rgba(255, 255, 255, 0.02);
+        transition: background-color 0.3s ease, color 0.3s ease;
+      }
+      .tier-row:last-child {
+        margin-bottom: 0;
+      }
+      .tier-row.is-reached {
+        color: #edf1f7;
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .tier-dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 9px;
+      }
+      .tier-px {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #93a1b8;
+      }
+      .tree {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .node {
+        position: relative;
+      }
+      .row-btn {
+        width: 100%;
+        padding: 16px 20px;
+        border-radius: 14px;
+        background: #141a24;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        text-align: left;
+        transition: border-color 0.25s ease, background-color 0.25s ease;
+      }
+      .row-btn:hover {
+        border-color: rgba(255, 255, 255, 0.18);
+      }
+      .node.is-open > .row-btn {
+        border-color: rgba(240, 164, 75, 0.42);
+        background: #171f2c;
+      }
+      .node[data-depth="1"] > .row-btn {
+        padding: 14px 18px;
+        background: #182130;
+        border-color: rgba(240, 164, 75, 0.2);
+      }
+      .node[data-depth="1"].is-open > .row-btn {
+        border-color: rgba(107, 181, 255, 0.48);
+        background: #1b2638;
+      }
+      .row-main {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .code {
+        font: 600 11.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7c89a0;
+      }
+      .node[data-depth="0"].is-open > .row-btn .code {
+        color: #f0a44b;
+      }
+      .node[data-depth="1"].is-open > .row-btn .code {
+        color: #6bb5ff;
+      }
+      .title {
+        font: 600 15px / 1.25 var(--sans);
+        color: #edf1f7;
+      }
+      .node[data-depth="1"] .title {
+        font-size: 14px;
+      }
+      .row-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .badge {
+        padding: 4px 9px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+        font: 500 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9ba8be;
+      }
+      .chev {
+        width: 18px;
+        height: 18px;
+        color: #8896ad;
+        transform-origin: 50% 50%;
+      }
+      .children-clip {
+        height: 0;
+        overflow: hidden;
+      }
+      .children-inner {
+        position: relative;
+        padding-top: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .guide-rail {
+        position: absolute;
+        left: 14px;
+        top: 6px;
+        bottom: 10px;
+        width: 2px;
+        border-radius: 2px;
+        transform-origin: 50% 0;
+        transform: scaleY(0);
+        pointer-events: none;
+      }
+      .node[data-depth="0"] > .children-clip > .children-inner > .guide-rail {
+        background: linear-gradient(180deg, #f0a44b, rgba(240, 164, 75, 0.2));
+      }
+      .node[data-depth="1"] > .children-clip > .children-inner > .guide-rail {
+        background: linear-gradient(180deg, #6bb5ff, rgba(107, 181, 255, 0.2));
+      }
+      .indent-box {
+        position: relative;
+        will-change: transform, opacity;
+      }
+      .indent-box::before {
+        content: '';
+        position: absolute;
+        left: -22px;
+        top: 24px;
+        width: 16px;
+        height: 1px;
+        background: rgba(255, 255, 255, 0.16);
+      }
+      .leaf {
+        padding: 13px 16px;
+        border-radius: 12px;
+        background: #1f2b3f;
+        border: 1px solid rgba(107, 181, 255, 0.22);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .leaf strong {
+        display: block;
+        font: 600 13.5px / 1.25 var(--sans);
+        color: #f3f7fc;
+        margin-bottom: 3px;
+      }
+      .leaf span {
+        display: block;
+        font: 400 12.5px / 1.45 var(--sans);
+        color: #9baac4;
+      }
+      .leaf-token {
+        flex-shrink: 0;
+        padding: 5px 9px;
+        border-radius: 7px;
+        background: rgba(107, 181, 255, 0.14);
+        color: #9ad0ff;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <aside class="aside">
+        <p class="kicker">Aurelia System · v3.4</p>
+        <h1>Hierarchy made visible</h1>
+        <p>Each expanded branch steps inward along its depth guide rail so nested groups separate spatially from their parent chapter without losing visual order.</p>
+
+        <div class="tier-card">
+          <p class="tier-heading">Active Indentation Depth</p>
+          <div class="tier-row is-reached" data-tier="0">
+            <span><i class="tier-dot" style="background: #93a1b8"></i>Level 0 · Chapters</span>
+            <span class="tier-px">+0px</span>
+          </div>
+          <div class="tier-row" data-tier="1">
+            <span><i class="tier-dot" style="background: #f0a44b"></i>Level 1 · Modules</span>
+            <span class="tier-px">+36px</span>
+          </div>
+          <div class="tier-row" data-tier="2">
+            <span><i class="tier-dot" style="background: #6bb5ff"></i>Level 2 · Specs</span>
+            <span class="tier-px">+72px</span>
+          </div>
+        </div>
+      </aside>
+
+      <section class="tree" aria-label="Design system architecture tree">
+        <div class="node" data-node="foundations" data-depth="0">
+          <button class="row-btn" aria-expanded="false" data-trigger="foundations">
+            <span class="row-main">
+              <span class="code">01</span>
+              <span class="title">Foundations &amp; Grid</span>
+            </span>
+            <span class="row-right">
+              <span class="badge">2 modules</span>
+              <svg class="chev" data-chev viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+          </button>
+          <div class="children-clip" data-clip>
+            <div class="children-inner">
+              <div class="guide-rail" data-rail></div>
+              <div class="indent-box" data-indent-item>
+                <div class="leaf">
+                  <div><strong>Fluid Column Rhythm</strong><span>12-column responsive tracks with 24px gutters.</span></div>
+                  <span class="leaf-token">grid.12</span>
+                </div>
+              </div>
+              <div class="indent-box" data-indent-item>
+                <div class="leaf">
+                  <div><strong>Optical Type Scale</strong><span>Modular 1.25 ratio from caption to display hero.</span></div>
+                  <span class="leaf-token">type.scale</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="node" data-node="motion" data-depth="0" data-cascade="choreography">
+          <button class="row-btn" aria-expanded="false" data-trigger="motion">
+            <span class="row-main">
+              <span class="code">02</span>
+              <span class="title">Motion Architecture</span>
+            </span>
+            <span class="row-right">
+              <span class="badge">2 modules · 2 nested</span>
+              <svg class="chev" data-chev viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+          </button>
+          <div class="children-clip" data-clip>
+            <div class="children-inner">
+              <div class="guide-rail" data-rail></div>
+
+              <div class="indent-box" data-indent-item>
+                <div class="node" data-node="choreography" data-depth="1">
+                  <button class="row-btn" aria-expanded="false" data-trigger="choreography">
+                    <span class="row-main">
+                      <span class="code">02.1</span>
+                      <span class="title">Choreography &amp; Depth</span>
+                    </span>
+                    <span class="row-right">
+                      <span class="badge">2 specs</span>
+                      <svg class="chev" data-chev viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </span>
+                  </button>
+                  <div class="children-clip" data-clip>
+                    <div class="children-inner">
+                      <div class="guide-rail" data-rail></div>
+                      <div class="indent-box" data-indent-item>
+                        <div class="leaf">
+                          <div><strong>Staggered Container Reveal</strong><span>Nested items offset 45ms apart as parent height opens.</span></div>
+                          <span class="leaf-token">45ms · out3</span>
+                        </div>
+                      </div>
+                      <div class="indent-box" data-indent-item>
+                        <div class="leaf">
+                          <div><strong>Spatial Indent Guide</strong><span>Each depth tier shifts +36px with a vertical connector rail.</span></div>
+                          <span class="leaf-token">+36px / tier</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="indent-box" data-indent-item>
+                <div class="node" data-node="reduced" data-depth="1">
+                  <button class="row-btn" aria-expanded="false" data-trigger="reduced">
+                    <span class="row-main">
+                      <span class="code">02.2</span>
+                      <span class="title">Reduced Motion Fallbacks</span>
+                    </span>
+                    <span class="row-right">
+                      <span class="badge">1 spec</span>
+                      <svg class="chev" data-chev viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </span>
+                  </button>
+                  <div class="children-clip" data-clip>
+                    <div class="children-inner">
+                      <div class="guide-rail" data-rail></div>
+                      <div class="indent-box" data-indent-item>
+                        <div class="leaf">
+                          <div><strong>Crossfade Substitution</strong><span>Replaces lateral shift with crisp opacity transitions.</span></div>
+                          <span class="leaf-token">180ms · fade</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="node" data-node="controls" data-depth="0">
+          <button class="row-btn" aria-expanded="false" data-trigger="controls">
+            <span class="row-main">
+              <span class="code">03</span>
+              <span class="title">Interactive Surfaces</span>
+            </span>
+            <span class="row-right">
+              <span class="badge">2 modules</span>
+              <svg class="chev" data-chev viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+          </button>
+          <div class="children-clip" data-clip>
+            <div class="children-inner">
+              <div class="guide-rail" data-rail></div>
+              <div class="indent-box" data-indent-item>
+                <div class="leaf">
+                  <div><strong>Focus Ring Elevation</strong><span>High-contrast 2px outline offset outside surface radius.</span></div>
+                  <span class="leaf-token">ring.2px</span>
+                </div>
+              </div>
+              <div class="indent-box" data-indent-item>
+                <div class="leaf">
+                  <div><strong>Keyboard Tree Navigation</strong><span>Arrow and Home/End bindings across expanded branches.</span></div>
+                  <span class="leaf-token">aria.tree</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="node" data-node="tokens" data-depth="0">
+          <button class="row-btn" aria-expanded="false" data-trigger="tokens">
+            <span class="row-main">
+              <span class="code">04</span>
+              <span class="title">Token Registry &amp; Export</span>
+            </span>
+            <span class="row-right">
+              <span class="badge">1 module</span>
+              <svg class="chev" data-chev viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+          </button>
+          <div class="children-clip" data-clip>
+            <div class="children-inner">
+              <div class="guide-rail" data-rail></div>
+              <div class="indent-box" data-indent-item>
+                <div class="leaf">
+                  <div><strong>W3C Design Token JSON</strong><span>Compiled to CSS custom properties, Swift, and Kotlin.</span></div>
+                  <span class="leaf-token">tokens.json</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

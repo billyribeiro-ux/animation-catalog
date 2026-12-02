@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Horizontal Gallery</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0a0c14;
+        --ink: #eef0f4;
+        --muted: #8b91a3;
+        --accent: #7d9bff;
+        --line: rgba(238, 240, 244, 0.2);
+        --pad: 5vw;
+      }
+      html,
+      body {
+        background: var(--bg);
+      }
+      body {
+        color: var(--ink);
+      }
+      .site-head {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 64px;
+        padding: 0 var(--pad);
+        font: 500 13px / 1 var(--sans);
+      }
+      .site-head .mark {
+        font: 700 15px / 1 var(--wide);
+        font-stretch: 120%;
+        letter-spacing: 0.22em;
+      }
+      .site-head nav {
+        display: flex;
+        gap: 28px;
+        color: var(--muted);
+      }
+      .site-head nav b {
+        color: var(--ink);
+        font-weight: 500;
+      }
+
+      /* --- The pinned run: without script (or with reduced motion) it is a native scroller ------- */
+      .gallery {
+        position: relative;
+        height: 100vh;
+        height: 100svh;
+        overflow-x: auto;
+        overflow-y: hidden;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+        scroll-snap-type: x proximity;
+      }
+      .gallery::-webkit-scrollbar {
+        display: none;
+      }
+      .gallery.is-run {
+        overflow: hidden;
+        scroll-snap-type: none;
+      }
+      .head {
+        position: absolute;
+        inset: 92px var(--pad) auto;
+        z-index: 2;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        pointer-events: none;
+      }
+      .head h1 {
+        margin: 0;
+        font: 300 clamp(2.4rem, 4.2vw, 4rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      .head h1 em {
+        font: italic 400 0.95em / 1 var(--serif);
+        letter-spacing: -0.02em;
+        color: var(--accent);
+      }
+      .head p {
+        margin: 0;
+        max-width: 30ch;
+        text-align: right;
+        font: 400 0.95rem / 1.5 var(--sans);
+        color: var(--muted);
+      }
+
+      .track {
+        display: flex;
+        gap: 28px;
+        width: max-content;
+        padding: 204px var(--pad) 0;
+        will-change: transform;
+      }
+      .piece {
+        flex: none;
+        margin: 0;
+        width: min(742px, 58vw);
+        scroll-snap-align: start;
+      }
+      .piece .window {
+        position: relative;
+        aspect-ratio: 742 / 380;
+        max-height: 53vh;
+        border-radius: 16px;
+        overflow: clip;
+        background: #141725;
+      }
+      .piece img {
+        position: absolute;
+        top: 0;
+        left: -10%;
+        width: 120%;
+        height: 100%;
+        max-width: none;
+        object-fit: cover;
+      }
+      .piece .num {
+        position: absolute;
+        top: 14px;
+        left: 16px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: rgba(10, 12, 20, 0.72);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: var(--ink);
+      }
+      .piece figcaption {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-top: 14px;
+      }
+      .piece h2 {
+        margin: 0;
+        font: 400 1.15rem / 1.2 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .piece span {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .rail {
+        position: absolute;
+        left: var(--pad);
+        right: var(--pad);
+        bottom: 34px;
+        z-index: 2;
+        pointer-events: none;
+      }
+      .rail .labels {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: var(--muted);
+      }
+      .rail .labels b {
+        color: var(--ink);
+        font-weight: 500;
+      }
+      .rail .line {
+        height: 2px;
+        background: var(--line);
+      }
+      .rail .fill {
+        height: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: var(--accent);
+      }
+
+      /* --- What follows the run ------------------------------------------------------------------ */
+      .studio {
+        position: relative;
+        z-index: 1;
+        padding: 12vh var(--pad) 8vh;
+        background: #07080e;
+      }
+      .studio h2 {
+        margin: 0 0 8vh;
+        max-width: 18ch;
+        font: 300 clamp(2.4rem, 5.2vw, 5rem) / 1.02 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+      }
+      .studio h2 em {
+        font: italic 400 0.95em / 1.02 var(--serif);
+        letter-spacing: -0.02em;
+        color: var(--accent);
+      }
+      .studio .cols {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4vw;
+        padding-top: 28px;
+        border-top: 1px solid var(--line);
+      }
+      .studio .cols h3 {
+        margin: 0 0 10px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .studio .cols p {
+        margin: 0;
+        font: 400 0.98rem / 1.65 var(--sans);
+      }
+      .studio footer {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 9vh;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      @media (max-width: 760px) {
+        .head p {
+          display: none;
+        }
+        .piece {
+          width: 78vw;
+        }
+        .studio .cols {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-head">
+      <div class="mark">OUTFRAME</div>
+      <nav><b>Work</b><span>Studio</span><span>Journal</span><span>Contact</span></nav>
+    </header>
+
+    <section class="gallery" data-gallery aria-label="Selected work">
+      <div class="head">
+        <h1>Selected <em>work</em></h1>
+        <p>Six recent projects across product, identity and spatial design. Scroll to travel along the shelf.</p>
+      </div>
+
+      <div class="track" data-track>
+        <figure class="piece">
+          <div class="window">
+            <img src="/assets/abstract-03.jpg" alt="Orange diagonal stripes on cream" />
+            <span class="num">01</span>
+          </div>
+          <figcaption><h2>Terra Ceramics</h2><span>Identity · 2024</span></figcaption>
+        </figure>
+        <figure class="piece">
+          <div class="window">
+            <img src="/assets/abstract-01.jpg" alt="Soft blue and coral light on navy" />
+            <span class="num">02</span>
+          </div>
+          <figcaption><h2>Meridian Bank</h2><span>Product · 2025</span></figcaption>
+        </figure>
+        <figure class="piece">
+          <div class="window">
+            <img src="/assets/abstract-04.jpg" alt="Orange dots swelling across black" />
+            <span class="num">03</span>
+          </div>
+          <figcaption><h2>Pulse Festival</h2><span>Identity · 2025</span></figcaption>
+        </figure>
+        <figure class="piece">
+          <div class="window">
+            <img src="/assets/abstract-08.jpg" alt="Rotating coloured tiles on black" />
+            <span class="num">04</span>
+          </div>
+          <figcaption><h2>Chroma Rooms</h2><span>Spatial · 2023</span></figcaption>
+        </figure>
+        <figure class="piece">
+          <div class="window">
+            <img src="/assets/abstract-06.jpg" alt="Glitching white and pink bars" />
+            <span class="num">05</span>
+          </div>
+          <figcaption><h2>Signal House</h2><span>Editorial · 2024</span></figcaption>
+        </figure>
+        <figure class="piece">
+          <div class="window">
+            <img src="/assets/abstract-05.jpg" alt="Layered dunes in peach and rust" />
+            <span class="num">06</span>
+          </div>
+          <figcaption><h2>Dune Travel</h2><span>Campaign · 2022</span></figcaption>
+        </figure>
+      </div>
+
+      <div class="rail" aria-hidden="true">
+        <div class="labels"><span>Selected work · 2022 → 2025</span><b data-readout>01 / 06</b></div>
+        <div class="line"><div class="fill" data-fill></div></div>
+      </div>
+    </section>
+
+    <section class="studio">
+      <h2>We design interfaces that <em>move</em> with intent.</h2>
+      <div class="cols">
+        <div>
+          <h3>Motion systems</h3>
+          <p>Timing, easing and choreography documented as tokens, so every team ships the same feel.</p>
+        </div>
+        <div>
+          <h3>Prototyping</h3>
+          <p>Working builds in the first week. If a transition cannot be felt, it cannot be approved.</p>
+        </div>
+        <div>
+          <h3>Engineering</h3>
+          <p>We ship what we design, pairing designers with the engineers who will build it.</p>
+        </div>
+      </div>
+      <footer><span>Outframe Studio</span><span>Rotterdam</span></footer>
+    </section>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

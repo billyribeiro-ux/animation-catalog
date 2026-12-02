@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Code Block Diff Highlight</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f6f4ef;
+        color: #171614;
+      }
+      .page {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 5vh 5vw;
+      }
+      .shell {
+        width: min(860px, 100%);
+      }
+      .top-bar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 1rem;
+        margin-bottom: 1.6rem;
+      }
+      .kicker {
+        margin: 0 0 0.5rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6f6a60;
+      }
+      h1 {
+        margin: 0;
+        font: 600 clamp(1.75rem, 3.2vw, 2.4rem) / 1.1 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .trigger {
+        padding: 0.65rem 1.2rem;
+        border-radius: 999px;
+        border: 1px solid #171614;
+        background: #171614;
+        color: #f6f4ef;
+        font: 500 13px / 1 var(--sans);
+        cursor: pointer;
+        transition: background 0.2s ease, transform 0.2s ease;
+      }
+      .trigger:hover {
+        background: #2c2a26;
+      }
+      .diff-card {
+        border-radius: 16px;
+        overflow: hidden;
+        background: #ffffff;
+        border: 1px solid rgba(23, 22, 20, 0.12);
+        box-shadow: 0 24px 60px rgba(23, 22, 20, 0.08);
+      }
+      .diff-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.85rem 1.25rem;
+        background: #fbfaf7;
+        border-bottom: 1px solid rgba(23, 22, 20, 0.09);
+        font: 500 12.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #4f4b44;
+      }
+      .stats {
+        display: flex;
+        gap: 0.65rem;
+        font-weight: 600;
+      }
+      .stat-add { color: #15803d; }
+      .stat-del { color: #b91c1c; }
+      .lines {
+        padding: 0.6rem 0;
+        font: 400 13.5px / 1.75 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .row {
+        position: relative;
+        display: grid;
+        grid-template-columns: 3.2rem 2rem 1fr;
+        padding: 0.06rem 1.25rem;
+        overflow: hidden;
+      }
+      .row .bg {
+        position: absolute;
+        inset: 0;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        pointer-events: none;
+      }
+      .row[data-diff="del"] .bg {
+        background: rgba(239, 68, 68, 0.14);
+        border-left: 3px solid #dc2626;
+      }
+      .row[data-diff="add"] .bg {
+        background: rgba(34, 197, 94, 0.16);
+        border-left: 3px solid #16a34a;
+      }
+      .ln,
+      .sign,
+      .code {
+        position: relative;
+        z-index: 1;
+      }
+      .ln {
+        color: #9c968b;
+        user-select: none;
+      }
+      .sign {
+        font-weight: 700;
+        opacity: 0;
+      }
+      .row[data-diff="del"] .sign { color: #dc2626; }
+      .row[data-diff="add"] .sign { color: #16a34a; }
+      .code {
+        white-space: pre;
+        color: #1f1e1b;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <div class="shell">
+        <div class="top-bar">
+          <div>
+            <p class="kicker">Pull Request #418 · Edge Cache</p>
+            <h1>Stale-while-revalidate headers</h1>
+          </div>
+          <button class="trigger" type="button" data-toggle>Highlight diff</button>
+        </div>
+
+        <section class="diff-card" aria-label="Code diff">
+          <div class="diff-head">
+            <span>src/edge/cache-headers.ts</span>
+            <div class="stats">
+              <span class="stat-add">+4</span>
+              <span class="stat-del">−2</span>
+            </div>
+          </div>
+
+          <div class="lines">
+            <div class="row"><span class="ln">14</span><span class="sign"> </span><span class="code">export function buildCacheControl(asset: AssetMeta) {</span></div>
+            <div class="row"><span class="ln">15</span><span class="sign"> </span><span class="code">  const maxAge = asset.immutable ? 31536000 : 300;</span></div>
+            <div class="row" data-diff="del"><div class="bg"></div><span class="ln">16</span><span class="sign">−</span><span class="code">  return `public, max-age=${maxAge}`;</span></div>
+            <div class="row" data-diff="del"><div class="bg"></div><span class="ln">17</span><span class="sign">−</span><span class="code">  // CDN revalidates synchronously on expiry</span></div>
+            <div class="row" data-diff="add"><div class="bg"></div><span class="ln">16</span><span class="sign">+</span><span class="code">  const swr = asset.immutable ? 0 : 86400;</span></div>
+            <div class="row" data-diff="add"><div class="bg"></div><span class="ln">17</span><span class="sign">+</span><span class="code">  const directives = ['public', `s-maxage=${maxAge}`];</span></div>
+            <div class="row" data-diff="add"><div class="bg"></div><span class="ln">18</span><span class="sign">+</span><span class="code">  if (swr &gt; 0) directives.push(`stale-while-revalidate=${swr}`);</span></div>
+            <div class="row" data-diff="add"><div class="bg"></div><span class="ln">19</span><span class="sign">+</span><span class="code">  return directives.join(', ');</span></div>
+            <div class="row"><span class="ln">20</span><span class="sign"> </span><span class="code">}</span></div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Overscroll Elastic</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f6f4ee;
+        --ink: #141416;
+        --muted: #6a6d73;
+        --line: rgba(20, 20, 22, 0.12);
+        --accent: #ff4d1c;
+      }
+      html,
+      body {
+        background: var(--bg);
+        overscroll-behavior-y: none;
+      }
+      body {
+        color: var(--ink);
+      }
+      /* The strips sit behind the sheet and are only visible while it is pulled away. */
+      .edge {
+        position: fixed;
+        left: 0;
+        right: 0;
+        z-index: 0;
+        height: 150px;
+        padding: 24px 6vw;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        background: var(--accent);
+        color: #fff;
+        font: 500 13px / 1.4 var(--sans);
+        letter-spacing: 0.06em;
+        opacity: var(--show, 0);
+      }
+      .edge.top {
+        top: 0;
+      }
+      .edge.bottom {
+        bottom: 0;
+        align-items: flex-end;
+      }
+      .edge i {
+        flex: none;
+        width: 8px;
+        height: 8px;
+        margin-top: 5px;
+        border-radius: 50%;
+        background: #fff;
+      }
+      .sheet {
+        position: relative;
+        z-index: 1;
+        background: var(--bg);
+        will-change: transform;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 64px;
+        padding: 0 6vw;
+        font: 500 13px / 1 var(--sans);
+      }
+      .mark {
+        font: 700 15px / 1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: 0.2em;
+      }
+      .mark span {
+        margin-left: 10px;
+        font: italic 400 15px / 1 var(--serif);
+        letter-spacing: 0;
+        color: var(--muted);
+      }
+      .bar nav {
+        display: flex;
+        gap: 28px;
+        color: var(--muted);
+      }
+      .bar nav b {
+        font-weight: 500;
+        color: var(--ink);
+      }
+      .sync {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 999px;
+        background: var(--ink);
+        color: var(--bg);
+        font: 500 13px / 1 var(--sans);
+      }
+      .sync i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .sync b {
+        display: grid;
+        place-items: center;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 10px;
+        background: var(--accent);
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 6vw;
+        align-items: end;
+        padding: 9vh 6vw 8vh;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .kicker::before {
+        content: '';
+        width: 28px;
+        height: 1px;
+        background: var(--accent);
+      }
+      .hero h1 {
+        margin: 16px 0 0;
+        font: 300 clamp(2.8rem, 6.4vw, 6rem) / 0.94 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      .hero h1 em {
+        font: italic 400 0.92em / 0.94 var(--serif);
+        letter-spacing: -0.03em;
+        color: var(--accent);
+      }
+      .hero p {
+        margin: 0 0 8px;
+        font: 400 1.08rem / 1.6 var(--sans);
+        color: var(--muted);
+      }
+      .entries {
+        padding: 0 6vw 10vh;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 72px 1fr 1.2fr;
+        gap: 32px;
+        padding: 26px 0;
+        border-top: 1px solid var(--line);
+      }
+      .row time {
+        padding-top: 4px;
+        font: 500 13px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--accent);
+      }
+      .row h2 {
+        margin: 0;
+        font: 500 1.4rem / 1.25 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.02em;
+      }
+      .row p {
+        margin: 0;
+        font: 400 0.98rem / 1.6 var(--sans);
+        color: var(--muted);
+      }
+      .end {
+        display: flex;
+        justify-content: space-between;
+        padding: 8vh 6vw 10vh;
+        background: var(--ink);
+        color: var(--bg);
+        font: 500 13px / 1 var(--sans);
+      }
+      .end b {
+        font: 700 15px / 1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: 0.2em;
+      }
+      @media (max-width: 860px) {
+        .bar nav {
+          display: none;
+        }
+        .hero,
+        .row {
+          grid-template-columns: 1fr;
+          gap: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="edge top" data-edge="top"><i></i><span>Synced just now — 3 new entries filed</span></div>
+    <div class="edge bottom" data-edge="bottom"><i></i><span>You're all caught up. Go make something.</span></div>
+
+    <div class="sheet" data-sheet>
+      <header class="bar">
+        <div class="mark">DAYBOOK<span>Studio journal</span></div>
+        <nav><span>Entries</span><span>Projects</span><b>Feed</b><span>Archive</span></nav>
+        <button class="sync" type="button" data-sync><i></i><span data-sync-label>Sync feed</span><b data-badge>3</b></button>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div>
+            <p class="kicker">Tuesday 28 November — Oslo</p>
+            <h1>Notes from<br /><em>the workshop</em></h1>
+          </div>
+          <p>Keep scrolling past either end of the page: the whole sheet stretches like rubber and springs back when you let go.</p>
+        </section>
+
+        <section class="entries">
+          <article class="row"><time>08:42</time><h2>Glue-ups for the reading chairs</h2><p>Twelve frames in the clamps overnight. The oak came in quarter-sawn this time, so the legs will move less between seasons.</p></article>
+          <article class="row"><time>10:15</time><h2>A new grain angle for the folio</h2><p>The stripes printed too tight on the first pass. Opening the angle by four degrees gives each band room to breathe on the page.</p></article>
+          <article class="row"><time>11:30</time><h2>Ink tests on cotton rag</h2><p>Three blacks compared side by side. The warm one disappears into the paper; the cool one sits on top and reads sharper at size.</p></article>
+          <article class="row"><time>13:05</time><h2>Lunch: the balcony, again</h2><p>The light turns the corner at one. Everyone knows it; nobody says it; the studio empties for twenty minutes.</p></article>
+          <article class="row"><time>15:40</time><h2>Registering the circle plates</h2><p>Four layers, each one knocked into place by hand on the proofing press. Two more sheets and the edition can be signed.</p></article>
+          <article class="row"><time>17:20</time><h2>Closing the shutters on the kiln</h2><p>The mosaic tiles cool slowly until morning. Tomorrow we sort them by colour and start the wall index again.</p></article>
+        </section>
+
+        <footer class="end"><b>DAYBOOK</b><span>That's everything from this week.</span></footer>
+      </main>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

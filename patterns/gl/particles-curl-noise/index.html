@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nimbus — The shape of moving air</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #05070d;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .shade {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          radial-gradient(70% 80% at 14% 92%, rgba(5, 7, 13, 0.82), transparent 62%),
+          linear-gradient(to top, rgba(5, 7, 13, 0.6), transparent 34%),
+          linear-gradient(to bottom, rgba(5, 7, 13, 0.55), transparent 22%);
+      }
+      .masthead {
+        position: fixed;
+        z-index: 4;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding: 4.4vh 5vw 0;
+      }
+      .brand {
+        display: flex;
+        align-items: baseline;
+        gap: 0.9rem;
+        text-decoration: none;
+        font: 600 15px / 1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #f4f1ea;
+      }
+      .brand span {
+        font: 400 12px / 1 var(--sans);
+        letter-spacing: 0.02em;
+        text-transform: none;
+        color: #8f96a6;
+      }
+      .masthead nav {
+        display: flex;
+        gap: 2.4rem;
+      }
+      .masthead nav a {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        text-decoration: none;
+        color: #c9cdd8;
+      }
+      .chapters {
+        position: fixed;
+        z-index: 3;
+        left: 5vw;
+        bottom: 8vh;
+        width: min(48rem, 78vw);
+        height: 1px;
+      }
+      .chapter {
+        position: absolute;
+        inset: auto auto 0 0;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .chapter:first-child {
+        opacity: 1;
+        visibility: visible;
+      }
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin: 0 0 1.3rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #ffb787;
+      }
+      .eyebrow::before {
+        content: '';
+        width: 34px;
+        height: 1px;
+        background: currentColor;
+      }
+      .chapter h1,
+      .chapter h2 {
+        margin: 0;
+        white-space: nowrap;
+        font: 300 clamp(3.2rem, 8.4vw, 8.4rem) / 0.88 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+        color: #f4f1ea;
+      }
+      .chapter em {
+        font: italic 400 0.86em / 0.88 var(--serif);
+        letter-spacing: -0.025em;
+        text-transform: none;
+        color: #ffb787;
+      }
+      .lede {
+        max-width: 26rem;
+        margin: 1.5rem 0 0;
+        font: 400 1.02rem / 1.55 var(--sans);
+        color: #b7bcc8;
+      }
+      .gauge {
+        position: fixed;
+        z-index: 4;
+        right: 5vw;
+        bottom: 9vh;
+        width: 13.5rem;
+      }
+      .gauge .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 0.7rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8f96a6;
+      }
+      .gauge .row b {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.04em;
+        color: #f4f1ea;
+      }
+      .gauge .bar {
+        position: relative;
+        height: 2px;
+        background: rgba(244, 241, 234, 0.18);
+      }
+      .gauge .bar i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        background: #ffb787;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .gauge .ticks {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 0.6rem;
+        font: 400 10px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        color: #6d7484;
+      }
+      .cue {
+        position: fixed;
+        z-index: 4;
+        left: 50%;
+        bottom: 3.4vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.8rem;
+        transform: translateX(-50%);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8f96a6;
+      }
+      .cue::after {
+        content: '';
+        width: 1px;
+        height: 30px;
+        overflow: hidden;
+        background: linear-gradient(#ffb787, rgba(255, 183, 135, 0.1));
+        transform-origin: 50% 0;
+        animation: cue 1.9s ease-in-out infinite;
+      }
+      @keyframes cue {
+        0%,
+        100% {
+          transform: scaleY(0.15);
+          opacity: 0.4;
+        }
+        50% {
+          transform: scaleY(1);
+          opacity: 1;
+        }
+      }
+      .track {
+        position: relative;
+        z-index: 5;
+        height: 600vh;
+      }
+      @media (max-width: 720px) {
+        .gauge,
+        .masthead nav {
+          display: none;
+        }
+        .chapters {
+          width: 90vw;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="shade" aria-hidden="true"></div>
+
+    <header class="masthead">
+      <a class="brand" href="#">Nimbus <span>Field office for moving air</span></a>
+      <nav aria-label="Primary"><a href="#">Work</a><a href="#">Studio</a><a href="#">Journal</a></nav>
+    </header>
+
+    <div class="chapters">
+      <section class="chapter" data-chapter>
+        <p class="eyebrow">01 · Laminar</p>
+        <h1>Still <em>air</em></h1>
+        <p class="lede">Twenty thousand tracers hang in the volume, each riding a streamline drawn by curl noise. Left alone, they drift.</p>
+      </section>
+      <section class="chapter" data-chapter>
+        <p class="eyebrow">02 · Shear</p>
+        <h2>A current <em>wakes</em></h2>
+        <p class="lede">Scroll feeds energy into the field. The streamlines swell and begin to turn around the centre.</p>
+      </section>
+      <section class="chapter" data-chapter>
+        <p class="eyebrow">03 · Vortex</p>
+        <h2>Everything <em>turns</em></h2>
+        <p class="lede">At full stir the tracers coil into one slow vortex. Scroll back up and the field unwinds.</p>
+      </section>
+    </div>
+
+    <aside class="gauge" aria-hidden="true">
+      <div class="row"><span>Turbulence</span><b><span data-readout>000</span> %</b></div>
+      <div class="bar"><i data-fill></i></div>
+      <div class="ticks"><span>calm</span><span>shear</span><span>vortex</span></div>
+    </aside>
+
+    <p class="cue" aria-hidden="true">Scroll to stir</p>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pressing Room — Midnight Transit</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f1e8d8;
+        color: #241d14;
+        min-height: 100vh;
+      }
+      .room {
+        width: 100vw;
+        height: 100vh;
+        display: grid;
+        place-items: center;
+        background:
+          radial-gradient(70% 90% at 30% 20%, rgba(255, 244, 222, 0.9), transparent 60%),
+          #f1e8d8;
+      }
+      .deck {
+        display: grid;
+        grid-template-columns: 460px 1fr;
+        gap: clamp(28px, 4vw, 64px);
+        align-items: center;
+        width: min(1020px, 90vw);
+        padding: clamp(24px, 4vh, 48px) clamp(24px, 3vw, 48px);
+        border-radius: 24px;
+        background: #faf3e6;
+        border: 1px solid rgba(36, 29, 20, 0.1);
+        box-shadow: 0 34px 90px rgba(36, 29, 20, 0.14);
+      }
+      .turntable {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1;
+        max-width: 460px;
+      }
+      .sleeve {
+        position: absolute;
+        inset: 0 22% 0 0;
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow: 0 18px 44px rgba(36, 29, 20, 0.28);
+        background: #241d14;
+      }
+      .sleeve img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .sleeve::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(115deg, rgba(255, 255, 255, 0.14), transparent 40%);
+      }
+      .disc {
+        position: absolute;
+        top: 50%;
+        right: 0;
+        width: 78%;
+        aspect-ratio: 1;
+        transform: translateY(-50%);
+      }
+      .disc-rotor {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background:
+          repeating-radial-gradient(circle at 50% 50%, #191512 0 1.6px, #221c17 1.6px 3.4px);
+        box-shadow:
+          0 16px 40px rgba(36, 29, 20, 0.4),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+        will-change: transform;
+      }
+      .disc-rotor::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: conic-gradient(
+          from 0deg,
+          rgba(255, 255, 255, 0.09),
+          transparent 18%,
+          rgba(255, 255, 255, 0.05) 34%,
+          transparent 55%,
+          rgba(255, 255, 255, 0.08) 74%,
+          transparent 92%,
+          rgba(255, 255, 255, 0.09)
+        );
+      }
+      .disc-label {
+        position: absolute;
+        inset: 31%;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 2px solid rgba(250, 243, 230, 0.85);
+      }
+      .disc-label img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .spindle {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 9%;
+        aspect-ratio: 1;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: #f7efdf;
+        box-shadow: inset 0 0 0 2px rgba(36, 29, 20, 0.25);
+        z-index: 2;
+      }
+      .spindle::after {
+        content: '';
+        position: absolute;
+        inset: 30%;
+        border-radius: 50%;
+        background: #241d14;
+      }
+      .rpm-badge {
+        position: absolute;
+        left: 0;
+        bottom: -30px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #7c6f5c;
+      }
+      .rpm-badge::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #c65b2e;
+        animation: rpm-pulse 1.8s ease-in-out infinite;
+      }
+      @keyframes rpm-pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.3;
+        }
+      }
+      .meta {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        min-width: 0;
+      }
+      .kicker {
+        margin: 0;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #c65b2e;
+      }
+      .meta h1 {
+        margin: 0;
+        font: 400 clamp(1.9rem, 3.2vw, 2.7rem) / 1.05 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .artist {
+        margin: 0;
+        font: 400 14.5px / 1.5 var(--sans);
+        color: #6f6353;
+      }
+      .track-strip {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .progress {
+        position: relative;
+        flex: 1;
+        height: 5px;
+        border-radius: 99px;
+        background: rgba(36, 29, 20, 0.14);
+      }
+      .progress-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        border-radius: 99px;
+        background: #c65b2e;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .stamp {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(198, 91, 46, 0.55);
+        display: grid;
+        place-items: center;
+      }
+      .stamp svg {
+        width: 16px;
+        height: 16px;
+        fill: #c65b2e;
+      }
+      .times {
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7c6f5c;
+      }
+      .eq {
+        display: flex;
+        align-items: flex-end;
+        gap: 5px;
+        height: 30px;
+      }
+      .eq span {
+        width: 5px;
+        height: 100%;
+        border-radius: 3px 3px 0 0;
+        background: #c65b2e;
+        transform-origin: 50% 100%;
+        transform: scaleY(0.25);
+      }
+      .playlist {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        font: 400 13px / 1.4 var(--sans);
+        color: #55493a;
+      }
+      .playlist li {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .playlist li.playing {
+        color: #241d14;
+        font-weight: 600;
+      }
+      .playlist .len {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7c6f5c;
+      }
+      @media (max-width: 900px) {
+        .deck {
+          grid-template-columns: 1fr;
+        }
+        .turntable {
+          max-width: 340px;
+          margin: 0 auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="room">
+      <section class="deck">
+        <div class="turntable">
+          <div class="sleeve">
+            <img src="/assets/abstract-06.jpg" alt="Midnight Transit sleeve art" />
+          </div>
+          <div class="disc">
+            <div class="disc-rotor" data-rotor>
+              <div class="disc-label">
+                <img src="/assets/abstract-03.jpg" alt="Record label" />
+              </div>
+            </div>
+            <div class="spindle"></div>
+          </div>
+          <p class="rpm-badge">33⅓ RPM · SIDE A</p>
+        </div>
+
+        <div class="meta">
+          <p class="kicker">Pressing Room · New Arrival</p>
+          <h1>Midnight Transit</h1>
+          <p class="artist">Aria Solenne · 1977 reissue · 180 g heavy vinyl, gatefold sleeve</p>
+
+          <div class="track-strip">
+            <div class="progress">
+              <div class="progress-fill" data-progress></div>
+            </div>
+            <div class="stamp" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" /></svg>
+            </div>
+          </div>
+          <div class="times">
+            <span data-now>02:41</span>
+            <span>06:12</span>
+          </div>
+
+          <div class="eq" data-eq aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+
+          <ul class="playlist">
+            <li class="playing"><span>A1 — Midnight Transit</span><span class="len">6:12</span></li>
+            <li><span>A2 — Cinder Platforms</span><span class="len">4:48</span></li>
+            <li><span>B1 — Last Ferry North</span><span class="len">5:33</span></li>
+          </ul>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

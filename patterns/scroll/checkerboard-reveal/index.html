@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Checkerboard Reveal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #edeae3;
+        color: #16161a;
+      }
+      .top {
+        position: fixed;
+        z-index: 10;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 22px 6vw;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .top b {
+        font-weight: 700;
+        letter-spacing: 0.26em;
+      }
+      .top span {
+        color: #6d6a63;
+      }
+      .track {
+        height: 300vh;
+      }
+      .stage {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+        align-items: center;
+        gap: 4vw;
+        padding: 0 6vw;
+      }
+      .copy {
+        max-width: 30rem;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6d6a63;
+      }
+      h1 {
+        margin: 0 0 1.3rem;
+        font: 600 clamp(2.8rem, 6vw, 5.6rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+        text-wrap: balance;
+      }
+      h1 em {
+        font: italic 400 0.9em var(--serif);
+        letter-spacing: -0.02em;
+        text-transform: none;
+        color: #c23bb4;
+      }
+      .lede {
+        margin: 0;
+        max-width: 36ch;
+        font: 400 1.05rem / 1.65 var(--sans);
+        color: #44424a;
+      }
+      .legend {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-top: 2.2rem;
+        padding-top: 1.1rem;
+        border-top: 1px solid rgba(22, 22, 26, 0.16);
+        font: 500 11px / 1.5 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6d6a63;
+      }
+      .legend i {
+        flex: none;
+        width: 44px;
+        height: 22px;
+        border-radius: 3px;
+        background: conic-gradient(#f6f3ec 25%, #e2ddd2 0 50%, #f6f3ec 0 75%, #e2ddd2 0) 0 0 / 22px 22px;
+        box-shadow: 0 0 0 1px rgba(22, 22, 26, 0.14);
+      }
+      .legend b {
+        display: block;
+        font: 500 1.2rem / 1.1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0;
+        color: #16161a;
+        font-variant-numeric: tabular-nums;
+      }
+      .board {
+        position: relative;
+        width: 100%;
+        max-width: 700px;
+        aspect-ratio: 4 / 3;
+        justify-self: end;
+        overflow: hidden;
+        border-radius: 4px;
+        background: #0f1428;
+        box-shadow:
+          0 34px 60px -34px rgba(20, 20, 40, 0.55),
+          0 0 0 1px rgba(22, 22, 26, 0.1);
+      }
+      .board img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .tile {
+        position: absolute;
+        box-shadow: inset 0 0 0 0.5px rgba(22, 22, 26, 0.14);
+      }
+      @media (max-width: 900px) {
+        .stage {
+          grid-template-columns: 1fr;
+          align-content: center;
+          gap: 2rem;
+        }
+        .copy {
+          max-width: none;
+        }
+        .board {
+          justify-self: start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top"><b>Tessera</b><span>Work · Studio · Shop</span></header>
+
+    <div class="track" data-track>
+      <section class="stage">
+        <div class="copy">
+          <p class="kicker">Collection 08 · Mosaic</p>
+          <h1>Square by <em>square</em></h1>
+          <p class="lede">
+            The picture is uncovered in two passes: the light tiles lift first and the dark ones
+            follow, so a checkerboard opens across the image before it settles into place.
+          </p>
+          <div class="legend">
+            <i aria-hidden="true"></i>
+            <span><b data-readout>Pass 1 · 00 / 48</b>Tiles lifted, from the centre out</span>
+          </div>
+        </div>
+
+        <div class="board" data-board>
+          <img src="/assets/abstract-08.jpg" alt="Mosaic of colourful squares on navy" />
+        </div>
+      </section>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

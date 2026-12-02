@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hero Focus Expand</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #fbf9f5;
+        --ink: #1c1a17;
+        --muted: #6b655c;
+        --line: #e6e0d5;
+        --accent: #1f6b4a;
+        --accent-soft: #e3eee8;
+        --card: #f3efe7;
+      }
+      body {
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .top {
+        position: sticky;
+        top: 0;
+        z-index: 60;
+        display: flex;
+        align-items: center;
+        gap: 36px;
+        height: 72px;
+        padding: 0 40px;
+        border-bottom: 1px solid var(--line);
+        background: var(--bg);
+        font: 500 0.95rem / 1 var(--sans);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 700 1.2rem / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.03em;
+      }
+      .brand i {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 30% 30%, #55b38a, #1f6b4a);
+      }
+      .brand span {
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: var(--card);
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .top nav {
+        display: flex;
+        gap: 28px;
+      }
+      .top nav a {
+        color: var(--muted);
+        transition: color 0.25s;
+      }
+      .top nav a:hover,
+      .top nav a.is-on {
+        color: var(--ink);
+      }
+
+      /* The field itself: compact in the header, then fixed and large for as long as it has focus. */
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 260px;
+        height: 42px;
+        margin-left: auto;
+        padding: 0 7px 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #fff;
+        color: var(--muted);
+        cursor: text;
+        transition: box-shadow 0.25s, border-color 0.25s;
+      }
+      .search:focus-within {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 4px var(--accent-soft);
+      }
+      .search svg {
+        flex: none;
+        width: 18px;
+        height: 18px;
+      }
+      .search input {
+        flex: 1;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        outline: 0;
+        background: none;
+        color: var(--ink);
+        font: 400 15px / 1 var(--sans);
+      }
+      .search input::placeholder {
+        color: var(--muted);
+      }
+      .search input::-webkit-search-cancel-button {
+        display: none;
+      }
+      .search kbd {
+        display: grid;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        font: 500 12px / 1 var(--sans);
+      }
+      .is-searching .search {
+        position: fixed;
+        top: 128px;
+        left: 50%;
+        translate: -50% 0;
+        width: min(760px, calc(100vw - 48px));
+        height: 84px;
+        padding: 0 22px 0 28px;
+        gap: 18px;
+        border-color: transparent;
+        border-radius: 22px;
+        transition: none;
+      }
+      .is-searching .search:focus-within {
+        box-shadow: 0 2px 4px rgb(28 26 23 / 0.04), 0 34px 60px -24px rgb(28 26 23 / 0.32);
+      }
+      .is-searching .search svg {
+        color: var(--accent);
+      }
+      .is-searching .search kbd {
+        visibility: hidden;
+      }
+
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: rgb(251 249 245 / 0.8);
+        backdrop-filter: blur(6px);
+        visibility: hidden;
+        opacity: 0;
+      }
+      .results {
+        position: fixed;
+        top: 242px;
+        left: 50%;
+        translate: -50% 0;
+        z-index: 60;
+        width: min(760px, calc(100vw - 48px));
+        padding: 26px;
+        border-radius: 22px;
+        background: #fff;
+        box-shadow: 0 2px 4px rgb(28 26 23 / 0.04), 0 34px 60px -28px rgb(28 26 23 / 0.32);
+        visibility: hidden;
+        opacity: 0;
+      }
+      .results__label {
+        margin: 0 0 10px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .result {
+        display: grid;
+        grid-template-columns: 40px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 16px;
+        padding: 11px 14px;
+        border-radius: 12px;
+        visibility: hidden;
+        opacity: 0;
+        transition: background 0.2s;
+      }
+      .result:hover {
+        background: var(--card);
+      }
+      .result i {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+      .result i svg {
+        width: 20px;
+        height: 20px;
+      }
+      .result strong {
+        display: block;
+        font: 600 1rem / 1.3 var(--sans);
+      }
+      .result small {
+        font: 400 0.88rem / 1.35 var(--sans);
+        color: var(--muted);
+      }
+      .result > span {
+        font: 500 12px / 1 var(--sans);
+        color: var(--muted);
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-top: 12px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+        visibility: hidden;
+        opacity: 0;
+      }
+      .chips > span {
+        margin-right: 4px;
+        font: 500 12px / 1 var(--sans);
+        color: var(--muted);
+      }
+      .chips a {
+        padding: 8px 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        font: 500 0.85rem / 1 var(--sans);
+        transition: border-color 0.2s, background 0.2s;
+      }
+      .chips a:hover {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+
+      .page {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 40px 72px;
+      }
+      .kicker {
+        margin: 0 0 20px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      h1 {
+        margin: 0;
+        max-width: 16ch;
+        font: 300 clamp(2.8rem, 6.2vw, 5.2rem) / 0.98 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.045em;
+      }
+      h1 em {
+        font: italic 400 0.96em / 0.98 var(--serif);
+        letter-spacing: -0.03em;
+        color: var(--accent);
+      }
+      .lede {
+        margin: 24px 0 0;
+        max-width: 46ch;
+        font: 400 1.15rem / 1.55 var(--sans);
+        color: #4a453d;
+      }
+      .topics {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+        margin-top: 56px;
+      }
+      .topic {
+        display: grid;
+        gap: 12px;
+        padding: 26px 26px 24px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: #fff;
+        transition: border-color 0.25s, transform 0.35s;
+      }
+      .topic:hover {
+        border-color: var(--accent);
+        transform: translateY(-2px);
+      }
+      .topic i {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+      .topic i svg {
+        width: 22px;
+        height: 22px;
+      }
+      .topic h2 {
+        margin: 6px 0 0;
+        font: 600 1.15rem / 1.25 var(--sans);
+      }
+      .topic p {
+        margin: 0;
+        font: 400 0.95rem / 1.55 var(--sans);
+        color: #4a453d;
+      }
+      .topic span {
+        font: 500 0.85rem / 1 var(--sans);
+        color: var(--accent);
+      }
+      @media (max-width: 860px) {
+        .top nav {
+          display: none;
+        }
+        .topics {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="/"><i></i>Marlow <span>Help</span></a>
+      <nav>
+        <a class="is-on" href="#guides">Guides</a>
+        <a href="#reference">Reference</a>
+        <a href="#changelog">Changelog</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <label class="search" data-search>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <input type="search" placeholder="Search help…" aria-label="Search help articles" data-input />
+        <kbd>/</kbd>
+      </label>
+    </header>
+
+    <main class="page">
+      <section class="hero">
+        <p class="kicker">Help Center</p>
+        <h1>Every answer, <em>one search away.</em></h1>
+        <p class="lede">Guides, references and fixes for Marlow. Focus the search field to widen it into a full search sheet, or start with a topic below.</p>
+      </section>
+
+      <section class="topics">
+        <a class="topic" href="#start">
+          <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 15c3-6 7 4 16-5" /></svg></i>
+          <h2>Getting started</h2>
+          <p>Create a workspace, invite the team and import what you already have.</p>
+          <span>14 articles →</span>
+        </a>
+        <a class="topic" href="#billing">
+          <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M3 10.5h18" /></svg></i>
+          <h2>Billing &amp; plans</h2>
+          <p>Seats, proration, invoices and what changes when you upgrade or pause.</p>
+          <span>9 articles →</span>
+        </a>
+        <a class="topic" href="#integrations">
+          <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 8V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V8M9 16v3.5a1.5 1.5 0 0 0 1.5 1.5h3a1.5 1.5 0 0 0 1.5-1.5V16M4 12h16" /></svg></i>
+          <h2>Integrations</h2>
+          <p>Connect Slack, GitHub, Figma and the calendar your team already lives in.</p>
+          <span>22 articles →</span>
+        </a>
+      </section>
+    </main>
+
+    <div class="backdrop" data-backdrop></div>
+
+    <section class="results" data-results aria-label="Suggested pages">
+      <p class="results__label">Quick links</p>
+      <a class="result" href="#import">
+        <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4-4 4" /><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></svg></i>
+        <span><strong>Import a board from Trello</strong><small>Guides · Moving your work</small></span>
+        <span>2 min</span>
+      </a>
+      <a class="result" href="#2fa">
+        <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2.5" /><path d="M8 10V7.5a4 4 0 0 1 8 0V10" /></svg></i>
+        <span><strong>Reset two-factor authentication</strong><small>Account · Security</small></span>
+        <span>3 min</span>
+      </a>
+      <a class="result" href="#guests">
+        <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5" /><path d="M18 8v6m3-3h-6" /></svg></i>
+        <span><strong>Invite guests to a single board</strong><small>Guides · Collaboration</small></span>
+        <span>2 min</span>
+      </a>
+      <a class="result" href="#export">
+        <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 15c3-6 7 4 16-5" /></svg></i>
+        <span><strong>Export a workspace to CSV</strong><small>Reference · Data</small></span>
+        <span>4 min</span>
+      </a>
+      <div class="chips">
+        <span>Popular</span>
+        <a href="#shortcut">Keyboard shortcuts</a>
+        <a href="#pause">Pause a subscription</a>
+        <a href="#offline">Offline mode</a>
+      </div>
+    </section>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hover Image Mirror Split</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0c10;
+        color: #f2ede4;
+        height: 100%;
+        overflow: hidden;
+      }
+      .gallery {
+        height: 100vh;
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: 4.5vh 5vw;
+        display: grid;
+        grid-template-columns: minmax(290px, 0.78fr) 1.22fr;
+        gap: 5vw;
+        align-items: center;
+      }
+      .meta {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+      }
+      .kicker {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #d4a373;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.4rem, 4.4vw, 4.2rem) / 0.96 var(--wide);
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.94em / 1 var(--serif);
+        color: #d4a373;
+      }
+      .lede {
+        margin: 0;
+        max-width: 34ch;
+        font: 400 0.98rem / 1.65 var(--sans);
+        color: #9b9994;
+      }
+      .telemetry {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(242, 237, 228, 0.12);
+      }
+      .telemetry div span {
+        display: block;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #706e6a;
+        margin-bottom: 0.45rem;
+      }
+      .telemetry div b {
+        font: 500 14px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f2ede4;
+      }
+      .plates {
+        display: flex;
+        gap: 0.75rem;
+        margin-top: 0.4rem;
+      }
+      .plate-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.45rem 0.75rem;
+        border: 1px solid rgba(242, 237, 228, 0.14);
+        border-radius: 999px;
+        background: transparent;
+        color: #b7b3ab;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: border-color 0.25s, color 0.25s;
+      }
+      .plate-btn.is-active,
+      .plate-btn:hover {
+        border-color: #d4a373;
+        color: #f2ede4;
+      }
+      .plate-btn i {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background-size: cover;
+        background-position: center;
+      }
+      .stage-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 11;
+        max-height: 76vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .mirror-frame {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        perspective: 1100px;
+        cursor: pointer;
+      }
+      .wings {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+      }
+      .axis {
+        position: absolute;
+        left: 50%;
+        top: 6%;
+        bottom: 6%;
+        width: 1px;
+        transform: translateX(-50%);
+        background: linear-gradient(to bottom, transparent, rgba(212, 163, 115, 0.85) 20%, rgba(212, 163, 115, 0.85) 80%, transparent);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 1;
+      }
+      .axis::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 7px;
+        height: 7px;
+        transform: translate(-50%, -50%) rotate(45deg);
+        background: #d4a373;
+        box-shadow: 0 0 18px rgba(212, 163, 115, 0.8);
+      }
+      .wing {
+        position: absolute;
+        top: 0;
+        width: 50%;
+        height: 100%;
+        overflow: hidden;
+        background: #14161d;
+        will-change: transform;
+        box-shadow: 0 28px 60px rgba(0, 0, 0, 0.45);
+      }
+      .wing.left {
+        left: 0;
+        transform-origin: 100% 50%;
+      }
+      .wing.right {
+        right: 0;
+        transform-origin: 0% 50%;
+      }
+      .photo-layer {
+        position: absolute;
+        inset: 0;
+      }
+      .photo-layer.mirror {
+        transform: scaleX(-1);
+        opacity: 0;
+      }
+      .photo-pan {
+        position: absolute;
+        inset: 0;
+        will-change: transform;
+      }
+      .photo-pan img {
+        position: absolute;
+        top: 0;
+        width: 200%;
+        height: 100%;
+        max-width: none;
+        object-fit: cover;
+        display: block;
+      }
+      .wing.left .photo-pan img {
+        left: 0;
+      }
+      .wing.right .photo-layer.real .photo-pan img {
+        left: -100%;
+      }
+      .wing.right .photo-layer.mirror .photo-pan img {
+        left: 0;
+      }
+      .sheen {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(115deg, transparent 25%, rgba(255, 245, 230, 0.22) 48%, rgba(255, 255, 255, 0.04) 55%, transparent 72%);
+        mix-blend-mode: screen;
+      }
+      .wing-tag {
+        position: absolute;
+        bottom: 14px;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(242, 237, 228, 0.78);
+        background: rgba(11, 12, 16, 0.56);
+        padding: 5px 8px;
+        backdrop-filter: blur(6px);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .wing.left .wing-tag {
+        left: 14px;
+      }
+      .wing.right .wing-tag {
+        right: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="gallery">
+      <section class="meta">
+        <span class="kicker">Monograph 04 · Optical Fold</span>
+        <h1>Reflected <em>diptych</em></h1>
+        <p class="lede">
+          Resting as a single architectural plate, the frame cleaves along its centre axis on hover.
+          Both wings hinge outward while the right plane mirrors the left and pans symmetrically with
+          the pointer.
+        </p>
+        <div class="telemetry">
+          <div><span>Split</span><b data-read-split>00%</b></div>
+          <div><span>Hinge</span><b data-read-angle>0.0°</b></div>
+          <div><span>Mirror Pan</span><b data-read-pan>+00px</b></div>
+        </div>
+        <div class="plates" aria-label="Artwork selector">
+          <button class="plate-btn is-active" type="button" data-plate="/assets/abstract-02.jpg">
+            <i style="background-image: url('/assets/abstract-02.jpg')"></i>Arcs
+          </button>
+          <button class="plate-btn" type="button" data-plate="/assets/abstract-05.jpg">
+            <i style="background-image: url('/assets/abstract-05.jpg')"></i>Dunes
+          </button>
+          <button class="plate-btn" type="button" data-plate="/assets/abstract-06.jpg">
+            <i style="background-image: url('/assets/abstract-06.jpg')"></i>Signal
+          </button>
+        </div>
+      </section>
+
+      <div class="stage-wrap">
+        <div class="mirror-frame" data-target>
+          <div class="wings">
+            <div class="axis" data-axis></div>
+
+            <div class="wing left" data-wing-left>
+              <div class="photo-layer real">
+                <div class="photo-pan" data-pan-left>
+                  <img src="/assets/abstract-02.jpg" alt="Architectural arcs plate" data-img />
+                </div>
+              </div>
+              <div class="sheen" data-sheen-left></div>
+              <span class="wing-tag" data-tag>Plate L · 1×</span>
+            </div>
+
+            <div class="wing right" data-wing-right>
+              <div class="photo-layer real">
+                <div class="photo-pan" data-pan-right-real>
+                  <img src="/assets/abstract-02.jpg" alt="" data-img />
+                </div>
+              </div>
+              <div class="photo-layer mirror" data-mirror-layer>
+                <div class="photo-pan" data-pan-right-mirror>
+                  <img src="/assets/abstract-02.jpg" alt="" data-img />
+                </div>
+              </div>
+              <div class="sheen" data-sheen-right></div>
+              <span class="wing-tag" data-tag>Plate R · Mirror −1×</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

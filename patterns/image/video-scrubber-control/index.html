@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Video Scrubber Control</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0d0f13;
+        color: #eceef2;
+      }
+      .suite {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 4vh 5vw;
+        gap: 1.5rem;
+      }
+      .shell {
+        width: min(920px, 90vw);
+        background: #14171d;
+        border: 1px solid rgba(236, 238, 242, 0.12);
+        border-radius: 12px;
+        padding: 1.4rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.2rem;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .head h1 {
+        margin: 0;
+        font: 500 1.15rem / 1.2 var(--sans);
+        letter-spacing: -0.015em;
+      }
+      .head span {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8a92a0;
+      }
+      .viewport {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #08090c;
+      }
+      .viewport video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .timecode-badge {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        padding: 0.4rem 0.7rem;
+        border-radius: 6px;
+        background: rgba(13, 15, 19, 0.78);
+        border: 1px solid rgba(236, 238, 242, 0.14);
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f59e0b;
+      }
+      .scrubber {
+        position: relative;
+        padding: 0.9rem 0 0.4rem;
+        cursor: ew-resize;
+        user-select: none;
+        touch-action: none;
+      }
+      .ticks {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.65rem;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7b8494;
+      }
+      .rail {
+        position: relative;
+        height: 28px;
+        border-radius: 6px;
+        background: #0b0d11;
+        border: 1px solid rgba(236, 238, 242, 0.1);
+        overflow: hidden;
+      }
+      .rail-fill {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(245, 158, 11, 0.18), rgba(245, 158, 11, 0.42));
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .playhead {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 3px;
+        background: #f59e0b;
+        box-shadow: 0 0 12px rgba(245, 158, 11, 0.75);
+        transform: translateX(-1.5px);
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8a92a0;
+      }
+      .foot b {
+        color: #eceef2;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="suite">
+      <section class="shell">
+        <header class="head">
+          <h1>Sequence Review · Shot 04</h1>
+          <span>Drag or Hover Timeline to Scrub</span>
+        </header>
+
+        <div class="viewport">
+          <video data-video preload="auto" muted playsinline>
+            <source src="/assets/sequence.mp4" type="video/mp4" />
+            <source src="/assets/sequence.webm" type="video/webm" />
+          </video>
+          <div class="timecode-badge" data-tc>00:00.00</div>
+        </div>
+
+        <div class="scrubber" data-scrubber>
+          <div class="ticks">
+            <span>00:00</span>
+            <span>00:00.4</span>
+            <span>00:00.8</span>
+            <span>00:01.2</span>
+            <span>00:01.6</span>
+          </div>
+          <div class="rail" data-rail>
+            <div class="rail-fill" data-fill></div>
+            <div class="playhead" data-head></div>
+          </div>
+        </div>
+
+        <footer class="foot">
+          <span>Frame <b data-frame>00 / 47</b></span>
+          <span>Progress <b data-pct>00%</b></span>
+        </footer>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

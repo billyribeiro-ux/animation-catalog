@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fieldwork — Northern Light</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101216;
+        min-height: 100vh;
+      }
+      .theater {
+        width: 100vw;
+        height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #0a0b0e;
+        padding: 4vh 4vw;
+      }
+      .player {
+        position: relative;
+        width: min(1080px, 92vw);
+        aspect-ratio: 16 / 9;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #000;
+        box-shadow: 0 40px 110px rgba(0, 0, 0, 0.7);
+      }
+      .player.is-idle {
+        cursor: none;
+      }
+      .poster {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform-origin: 60% 40%;
+        will-change: transform;
+      }
+      .scrim-top,
+      .scrim-bottom {
+        position: absolute;
+        left: 0;
+        right: 0;
+        pointer-events: none;
+      }
+      .scrim-top {
+        top: 0;
+        height: 28%;
+        background: linear-gradient(180deg, rgba(5, 6, 9, 0.82), transparent);
+      }
+      .scrim-bottom {
+        bottom: 0;
+        height: 36%;
+        background: linear-gradient(0deg, rgba(5, 6, 9, 0.88), transparent);
+      }
+      .ambient-rail {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background: rgba(255, 255, 255, 0.14);
+        z-index: 2;
+      }
+      .ambient-rail-fill {
+        width: 100%;
+        height: 100%;
+        background: #e5484d;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .idle-status {
+        position: absolute;
+        right: 22px;
+        top: 52px;
+        z-index: 2;
+        font: 500 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.65);
+      }
+      .title-block {
+        position: absolute;
+        left: 26px;
+        top: 20px;
+        z-index: 2;
+      }
+      .title-block h1 {
+        margin: 0;
+        font: 600 17px / 1.2 var(--sans);
+        letter-spacing: -0.01em;
+        color: #f2f4f8;
+      }
+      .title-block p {
+        margin: 4px 0 0;
+        font: 400 12px / 1 var(--sans);
+        color: rgba(242, 244, 248, 0.62);
+      }
+      .quality-badge {
+        position: absolute;
+        right: 22px;
+        top: 22px;
+        z-index: 2;
+        padding: 5px 9px;
+        border-radius: 5px;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: rgba(255, 255, 255, 0.85);
+      }
+      .controls {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 0 18px 14px;
+      }
+      .seek {
+        position: relative;
+        height: 4px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.22);
+        cursor: pointer;
+      }
+      .seek-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        border-radius: 99px;
+        background: #e5484d;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .seek-knob {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        width: 13px;
+        height: 13px;
+        margin: -6.5px 0 0 -6.5px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .ctrl-btn {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: #f2f4f8;
+        cursor: pointer;
+        transition: background 0.15s ease;
+      }
+      .ctrl-btn:hover {
+        background: rgba(255, 255, 255, 0.12);
+      }
+      .ctrl-btn svg {
+        width: 18px;
+        height: 18px;
+        fill: currentColor;
+      }
+      .timecode {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: rgba(255, 255, 255, 0.85);
+        white-space: nowrap;
+      }
+      .timecode span {
+        color: rgba(255, 255, 255, 0.45);
+      }
+      .bar-spacer {
+        flex: 1;
+      }
+      .live-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        margin-right: 4px;
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        color: #ffb4b6;
+      }
+      .live-chip::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #e5484d;
+        animation: live-pulse 1.6s ease-in-out infinite;
+      }
+      @keyframes live-pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.35;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="theater">
+      <figure class="player" data-player>
+        <img class="poster" src="/assets/depth-color.jpg" alt="Still frame from Northern Light" />
+        <div class="scrim-top" data-chrome></div>
+        <div class="scrim-bottom" data-chrome></div>
+
+        <div class="title-block" data-chrome>
+          <h1>Northern Light — A Portrait of Winter</h1>
+          <p>Fieldwork Films · Episode 04</p>
+        </div>
+        <div class="quality-badge" data-chrome>4K · HDR</div>
+        <div class="idle-status" data-idle-status>ACTIVE</div>
+
+        <div class="ambient-rail" aria-hidden="true">
+          <div class="ambient-rail-fill" data-ambient-fill></div>
+        </div>
+
+        <div class="controls" data-controls>
+          <div class="seek" data-seek>
+            <div class="seek-fill" data-seek-fill></div>
+            <div class="seek-knob" data-seek-knob></div>
+          </div>
+          <div class="bar">
+            <button class="ctrl-btn" type="button" aria-label="Play">
+              <svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" /></svg>
+            </button>
+            <button class="ctrl-btn" type="button" aria-label="Next chapter">
+              <svg viewBox="0 0 24 24"><path d="M5 4.5v15l9-7.5zM16 4.5h3v15h-3z" /></svg>
+            </button>
+            <span class="timecode"><span data-elapsed>00:00</span> <span>/ 01:36</span></span>
+            <span class="bar-spacer"></span>
+            <span class="live-chip">PREMIERE</span>
+            <button class="ctrl-btn" type="button" aria-label="Volume">
+              <svg viewBox="0 0 24 24"><path d="M4 9v6h4l6 5V4L8 9H4zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z" /></svg>
+            </button>
+            <button class="ctrl-btn" type="button" aria-label="Settings">
+              <svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 4-2.1-1.3.4-2.5-2.4-.8-1-2.3-2.4.7L12 4l-1.5 1.8-2.4-.7-1 2.3-2.4.8.4 2.5L3 12l2.1 1.3-.4 2.5 2.4.8 1 2.3 2.4-.7L12 20l1.5-1.8 2.4.7 1-2.3 2.4-.8-.4-2.5z" /></svg>
+            </button>
+            <button class="ctrl-btn" type="button" aria-label="Fullscreen">
+              <svg viewBox="0 0 24 24"><path d="M4 9V4h5v2H6v3H4zm11-5h5v5h-2V6h-3V4zM4 15h2v3h3v2H4v-5zm14 0h2v5h-5v-2h3v-3z" /></svg>
+            </button>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

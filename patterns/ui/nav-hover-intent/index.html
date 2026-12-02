@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nav Hover Intent</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #fbf8f2;
+        --ink: #1b2a22;
+        --soft: #46564d;
+        --muted: #7c8a81;
+        --line: #e3ddd1;
+        --accent: #2f6b4f;
+        --accent-soft: #e6efe8;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow: hidden;
+      }
+      a {
+        text-decoration: none;
+      }
+      .app {
+        position: relative;
+        height: 100vh;
+      }
+
+      /* ---------- Header: a trigger and its panel share one hover area ---------- */
+      .header {
+        position: relative;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        height: 68px;
+        padding: 0 40px;
+        border-bottom: 1px solid var(--line);
+        background: var(--bg);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-right: 8px;
+        font: 600 1.4rem / 1 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .brand svg {
+        width: 24px;
+        height: 24px;
+      }
+      .nav {
+        display: flex;
+        gap: 2px;
+      }
+      .trigger,
+      .plain {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 14px;
+        border-radius: 999px;
+        font: 500 14px / 1 var(--sans);
+      }
+      .trigger {
+        color: var(--ink);
+      }
+      .plain {
+        color: var(--soft);
+      }
+      .trigger:hover,
+      .plain:hover {
+        background: #f0eadf;
+      }
+      .trigger svg {
+        transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .trigger[aria-expanded='true'] svg {
+        transform: rotate(180deg);
+      }
+      /* The dwell made visible: this bar fills while the pointer rests on the trigger. */
+      .trigger__bar {
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        bottom: 5px;
+        height: 1.5px;
+        border-radius: 2px;
+        background: var(--accent);
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+      }
+      .header__end {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        margin-left: auto;
+        font: 500 14px / 1 var(--sans);
+      }
+      .bag {
+        padding: 10px 16px;
+        border-radius: 999px;
+        background: var(--ink);
+        color: var(--bg);
+        font: 500 13.5px / 1 var(--sans);
+      }
+
+      /* ---------- Mega menu panel: hangs from the header, full width ---------- */
+      .mega {
+        position: absolute;
+        inset: 100% 0 auto;
+        padding: 30px 40px 36px;
+        border-bottom: 1px solid var(--line);
+        background: var(--bg);
+        box-shadow: 0 34px 44px -34px rgb(27 42 34 / 0.4);
+        opacity: 0;
+        visibility: hidden;
+      }
+      .mega__grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr);
+        gap: 44px;
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+      .mega h3 {
+        margin: 0 0 14px;
+        font: 500 11.5px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .mega ul {
+        display: grid;
+        gap: 11px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .mega ul a {
+        font: 400 15px / 1 var(--sans);
+        color: var(--soft);
+      }
+      .mega ul a:hover {
+        color: var(--accent);
+      }
+      .mega__feature {
+        display: grid;
+        grid-template-columns: 138px minmax(0, 1fr);
+        align-items: center;
+        gap: 16px;
+        padding: 12px;
+        border-radius: 14px;
+        background: var(--accent-soft);
+      }
+      .mega__feature img {
+        width: 138px;
+        height: 104px;
+        border-radius: 9px;
+        object-fit: cover;
+      }
+      .mega__feature b {
+        display: block;
+        font: italic 400 1.25rem / 1.2 var(--serif);
+        letter-spacing: -0.01em;
+      }
+      .mega__feature span {
+        display: block;
+        margin-top: 7px;
+        font: 400 13.5px / 1.4 var(--sans);
+        color: var(--soft);
+      }
+
+      /* ---------- Page ---------- */
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+        gap: 56px;
+        align-items: center;
+        height: calc(100vh - 68px);
+        padding: 0 40px;
+      }
+      .eyebrow {
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      .hero h1 {
+        margin: 18px 0 0;
+        font: 400 clamp(3rem, 6.6vw, 6.6rem) / 0.96 var(--serif);
+        letter-spacing: -0.04em;
+      }
+      .hero h1 em {
+        font-style: italic;
+        color: var(--accent);
+      }
+      .hero p {
+        max-width: 40ch;
+        margin: 24px 0 0;
+        font: 400 1.08rem / 1.62 var(--sans);
+        color: var(--soft);
+      }
+      .hero__actions {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        margin-top: 30px;
+      }
+      .cta {
+        padding: 15px 25px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font: 500 15px / 1 var(--sans);
+      }
+      .hero__actions a:last-child {
+        padding-bottom: 5px;
+        border-bottom: 1px solid var(--ink);
+        font: 500 15px / 1 var(--sans);
+      }
+      .hero__art {
+        position: relative;
+        justify-self: end;
+        width: min(100%, 440px);
+        height: 86%;
+        max-height: 520px;
+        overflow: hidden;
+        border-radius: 12px;
+        background: #000;
+      }
+      .hero__art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .hero__tag {
+        position: absolute;
+        left: 18px;
+        bottom: 18px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 16px 10px 10px;
+        border-radius: 999px;
+        background: rgb(251 248 242 / 0.92);
+        color: var(--ink);
+        font: 500 14px / 1 var(--sans);
+        backdrop-filter: blur(8px);
+      }
+      .hero__tag i {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #9fd3a8, #2f6b4f 72%);
+      }
+      .hero__tag span {
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <a class="brand" href="/">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 21c-6-2-8-7-8-14 5 0 11 2 8 14Z" fill="#2f6b4f" />
+            <path d="M12 21c1.5-6 4-9 8-11-.5 6-3 10-8 11Z" fill="#7fb894" />
+          </svg>
+          Fern &amp; Field
+        </a>
+        <nav class="nav" aria-label="Main">
+          <button class="trigger" type="button" aria-expanded="false" aria-controls="menu-shop" data-trigger>
+            Shop
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 3.5 5 6.5l3-3" /></svg>
+            <span class="trigger__bar" data-bar aria-hidden="true"></span>
+          </button>
+          <button class="trigger" type="button" aria-expanded="false" aria-controls="menu-learn" data-trigger>
+            Learn
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 3.5 5 6.5l3-3" /></svg>
+            <span class="trigger__bar" data-bar aria-hidden="true"></span>
+          </button>
+          <a class="plain" href="#collections">Collections</a>
+          <a class="plain" href="#journal">Journal</a>
+        </nav>
+        <div class="header__end">
+          <a class="plain" href="#stores">Stores</a>
+          <a class="bag" href="#bag">Bag · 1</a>
+        </div>
+
+        <div class="mega" id="menu-shop">
+          <div class="mega__grid">
+            <div data-item>
+              <h3>Plants</h3>
+              <ul>
+                <li><a href="#trees">Indoor trees</a></li>
+                <li><a href="#succulents">Succulents &amp; cacti</a></li>
+                <li><a href="#herbs">Herb gardens</a></li>
+                <li><a href="#pet-safe">Pet-safe</a></li>
+              </ul>
+            </div>
+            <div data-item>
+              <h3>Pots</h3>
+              <ul>
+                <li><a href="#ceramic">Ceramic</a></li>
+                <li><a href="#terracotta">Terracotta</a></li>
+                <li><a href="#hanging">Hanging</a></li>
+                <li><a href="#self-watering">Self-watering</a></li>
+              </ul>
+            </div>
+            <div data-item>
+              <h3>Care</h3>
+              <ul>
+                <li><a href="#tools">Tools</a></li>
+                <li><a href="#soil">Potting soil</a></li>
+                <li><a href="#fertiliser">Fertiliser</a></li>
+                <li><a href="#mist">Mist &amp; water</a></li>
+              </ul>
+            </div>
+            <a class="mega__feature" href="#low-light" data-item>
+              <img src="/assets/abstract-07.jpg" alt="" />
+              <span><b>The low-light edit</b><span>Eight plants that thrive in a north-facing flat.</span></span>
+            </a>
+          </div>
+        </div>
+
+        <div class="mega" id="menu-learn">
+          <div class="mega__grid">
+            <div data-item>
+              <h3>Guides</h3>
+              <ul>
+                <li><a href="#basics">Beginner basics</a></li>
+                <li><a href="#watering">Watering 101</a></li>
+                <li><a href="#repotting">Repotting</a></li>
+              </ul>
+            </div>
+            <div data-item>
+              <h3>Journal</h3>
+              <ul>
+                <li><a href="#studios">Studio visits</a></li>
+                <li><a href="#profiles">Plant profiles</a></li>
+                <li><a href="#qa">Your questions</a></li>
+              </ul>
+            </div>
+            <div data-item>
+              <h3>Community</h3>
+              <ul>
+                <li><a href="#workshops">Workshops</a></li>
+                <li><a href="#swap">Plant swap</a></li>
+                <li><a href="#newsletter">Newsletter</a></li>
+              </ul>
+            </div>
+            <a class="mega__feature" href="#masterclass" data-item>
+              <img src="/assets/abstract-04.jpg" alt="" />
+              <span><b>Repotting masterclass</b><span>Saturday 12 December at the Hackney store.</span></span>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main class="hero">
+        <div>
+          <p class="eyebrow">Indoor greenery · Winter collection</p>
+          <h1>Bring the <em>outside</em> in.</h1>
+          <p>Easy-care plants, hand-thrown pots and the advice to keep both thriving, delivered to your door within two days.</p>
+          <div class="hero__actions">
+            <a class="cta" href="#shop">Shop plants</a>
+            <a href="#quiz">Find your plant</a>
+          </div>
+        </div>
+        <figure class="hero__art">
+          <img src="/assets/abstract-07.jpg" alt="Abstract circles in green tones" />
+          <figcaption class="hero__tag"><i></i>Monstera<span>from £49</span></figcaption>
+        </figure>
+      </main>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

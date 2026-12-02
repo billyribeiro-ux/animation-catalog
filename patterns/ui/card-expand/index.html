@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Card Expand</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      body {
+        background: #f4f0e8;
+        color: #1b1813;
+      }
+      a {
+        text-decoration: none;
+      }
+      .page {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 28px 40px 40px;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 18px;
+        border-bottom: 1px solid rgb(27 24 19 / 0.14);
+      }
+      .wordmark {
+        font: 700 1.2rem / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+      }
+      .nav {
+        display: flex;
+        gap: 28px;
+        font: 500 0.88rem / 1 var(--sans);
+        color: #6b6459;
+      }
+      .nav .is-current {
+        color: #1b1813;
+      }
+      .head {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: end;
+        gap: 40px;
+        padding: 30px 0 24px;
+      }
+      .head h1 {
+        margin: 0;
+        font: 300 clamp(2rem, 4.2vw, 3.5rem) / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.045em;
+      }
+      .head h1 em {
+        font: italic 400 0.96em / 1 var(--serif);
+        letter-spacing: -0.02em;
+        color: #b5451c;
+      }
+      .head p {
+        margin: 0;
+        max-width: 36ch;
+        font: 400 0.95rem / 1.55 var(--sans);
+        color: #6b6459;
+        text-align: right;
+      }
+
+      /* ---------- Row of cards. The open one takes width from its neighbours ---------- */
+      .row {
+        position: relative;
+        display: flex;
+        gap: 14px;
+        height: 452px;
+      }
+      .card {
+        position: relative;
+        flex: 1 1 0;
+        min-width: 0;
+        overflow: hidden;
+        border-radius: 6px;
+        background: #dcd4c5;
+        cursor: pointer;
+        outline: none;
+      }
+      .card:focus-visible {
+        outline: 3px solid #b5451c;
+        outline-offset: 4px;
+      }
+      .row.has-open .card {
+        flex-grow: 0.78;
+      }
+      .row.has-open .card.is-open {
+        flex-grow: 2.3;
+        cursor: default;
+      }
+      .card__img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .card__scrim {
+        position: absolute;
+        inset: auto 0 0;
+        height: 64%;
+        background: linear-gradient(to top, rgb(16 13 9 / 0.8), rgb(16 13 9 / 0));
+      }
+      .card__caption {
+        position: absolute;
+        inset: auto 20px 18px;
+        color: #fff;
+      }
+      .card__no {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        opacity: 0.75;
+      }
+      .card__caption h2 {
+        margin: 8px 0 6px;
+        font: 400 1.6rem / 1.05 var(--serif);
+        letter-spacing: -0.01em;
+      }
+      .card__caption p {
+        margin: 0;
+        font: 400 0.82rem / 1.4 var(--sans);
+        opacity: 0.88;
+      }
+      .card__plus {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: rgb(244 240 232 / 0.94);
+        color: #1b1813;
+        font: 300 1.25rem / 1 var(--sans);
+        pointer-events: none;
+        transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s;
+      }
+      .card:not(.is-open):hover .card__plus {
+        transform: rotate(90deg);
+      }
+      .card.is-open .card__plus {
+        opacity: 0;
+      }
+
+      /* ---------- Details panel: hidden until its card opens, then wiped in ---------- */
+      .card__detail {
+        position: absolute;
+        inset: 0 0 0 auto;
+        width: 336px;
+        display: flex;
+        flex-direction: column;
+        padding: 24px 26px 22px;
+        background: #f4f0e8;
+        color: #1b1813;
+        visibility: hidden;
+        opacity: 0;
+      }
+      .card__bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 28px;
+      }
+      .card__bar .card__no {
+        color: #8a8275;
+        opacity: 1;
+      }
+      .card__close {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        margin-right: -6px;
+        border-radius: 50%;
+        font: 300 1.25rem / 1 var(--sans);
+        transition: background-color 0.25s;
+      }
+      .card__close:hover {
+        background: rgb(27 24 19 / 0.08);
+      }
+      .card__detail h2 {
+        margin: 0 0 4px;
+        font: 400 2.1rem / 1.05 var(--serif);
+        letter-spacing: -0.015em;
+      }
+      .card__where {
+        margin: 0 0 16px;
+        font: 500 0.8rem / 1.4 var(--sans);
+        color: #b5451c;
+      }
+      .card__about {
+        margin: 0 0 18px;
+        font: 400 0.9rem / 1.6 var(--sans);
+        color: #4a443b;
+      }
+      .card__specs {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin: 0 0 22px;
+        padding: 14px 0;
+        border-top: 1px solid rgb(27 24 19 / 0.14);
+        border-bottom: 1px solid rgb(27 24 19 / 0.14);
+      }
+      .card__specs dt {
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8a8275;
+      }
+      .card__specs dd {
+        margin: 8px 0 0;
+        font: 600 1.05rem / 1.1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.02em;
+      }
+      .card__specs small {
+        display: block;
+        margin-top: 2px;
+        font: 400 0.72rem / 1.2 var(--sans);
+        letter-spacing: 0;
+        color: #8a8275;
+      }
+      .card__cta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: auto;
+        height: 46px;
+        padding: 0 20px;
+        border-radius: 999px;
+        background: #1b1813;
+        color: #f4f0e8;
+        font: 500 0.92rem / 1 var(--sans);
+        transition: background-color 0.25s;
+      }
+      .card__cta:hover {
+        background: #b5451c;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="top">
+        <a class="wordmark" href="/">Alcove</a>
+        <nav class="nav">
+          <a href="#about">About</a>
+          <a class="is-current" href="#houses">Houses</a>
+          <a href="#journal">Journal</a>
+        </nav>
+      </header>
+
+      <div class="head">
+        <h1>Three houses for <em>quiet</em> weeks</h1>
+        <p>
+          Small places in loud landscapes. Each one sleeps two to six, keeps a stocked kitchen and
+          asks for nothing but a slow morning.
+        </p>
+      </div>
+
+      <div class="row" data-row>
+        <article class="card" data-card tabindex="0" aria-expanded="false">
+          <img class="card__img" src="/assets/abstract-05.jpg" alt="Layered dunes in salmon and brown" />
+          <div class="card__scrim"></div>
+          <div class="card__caption" data-caption>
+            <span class="card__no">No. 01</span>
+            <h2>Dune House</h2>
+            <p>Praia do Malhão, Portugal</p>
+          </div>
+          <span class="card__plus" aria-hidden="true">+</span>
+          <div class="card__detail" data-detail>
+            <div class="card__bar">
+              <span class="card__no">No. 01</span>
+              <button class="card__close" type="button" aria-label="Close" data-close>×</button>
+            </div>
+            <h2>Dune House</h2>
+            <p class="card__where">Praia do Malhão · 37.87° N</p>
+            <p class="card__about">
+              A low timber house set into the sand, ten minutes on foot from the Atlantic. Shutters
+              on every side, a long table, and nothing scheduled.
+            </p>
+            <dl class="card__specs">
+              <div><dt>Sleeps</dt><dd>4</dd></div>
+              <div><dt>From</dt><dd>€240<small>per night</small></dd></div>
+              <div><dt>Minimum</dt><dd>3<small>nights</small></dd></div>
+            </dl>
+            <a class="card__cta" href="#reserve">Reserve dates <span aria-hidden="true">→</span></a>
+          </div>
+        </article>
+
+        <article class="card" data-card tabindex="0" aria-expanded="false">
+          <img class="card__img" src="/assets/abstract-02.jpg" alt="Concentric arcs in orange, black and yellow" />
+          <div class="card__scrim"></div>
+          <div class="card__caption" data-caption>
+            <span class="card__no">No. 02</span>
+            <h2>Arc House</h2>
+            <p>Hida, Japan</p>
+          </div>
+          <span class="card__plus" aria-hidden="true">+</span>
+          <div class="card__detail" data-detail>
+            <div class="card__bar">
+              <span class="card__no">No. 02</span>
+              <button class="card__close" type="button" aria-label="Close" data-close>×</button>
+            </div>
+            <h2>Arc House</h2>
+            <p class="card__where">Hida · 36.14° N</p>
+            <p class="card__about">
+              A cedar-clad room above a river, built around a single vaulted window. Steam rises
+              off the water at dawn and the whole valley turns white.
+            </p>
+            <dl class="card__specs">
+              <div><dt>Sleeps</dt><dd>2</dd></div>
+              <div><dt>From</dt><dd>€310<small>per night</small></dd></div>
+              <div><dt>Minimum</dt><dd>2<small>nights</small></dd></div>
+            </dl>
+            <a class="card__cta" href="#reserve">Reserve dates <span aria-hidden="true">→</span></a>
+          </div>
+        </article>
+
+        <article class="card" data-card tabindex="0" aria-expanded="false">
+          <img class="card__img" src="/assets/abstract-07.jpg" alt="Overlapping circles in green, navy and orange" />
+          <div class="card__scrim"></div>
+          <div class="card__caption" data-caption>
+            <span class="card__no">No. 03</span>
+            <h2>Orbit House</h2>
+            <p>Bornholm, Denmark</p>
+          </div>
+          <span class="card__plus" aria-hidden="true">+</span>
+          <div class="card__detail" data-detail>
+            <div class="card__bar">
+              <span class="card__no">No. 03</span>
+              <button class="card__close" type="button" aria-label="Close" data-close>×</button>
+            </div>
+            <h2>Orbit House</h2>
+            <p class="card__where">Bornholm · 55.13° N</p>
+            <p class="card__about">
+              A round brick house on a granite headland, with a kitchen at its centre and a door
+              on every side. In June the sun sets into the sea at eleven.
+            </p>
+            <dl class="card__specs">
+              <div><dt>Sleeps</dt><dd>6</dd></div>
+              <div><dt>From</dt><dd>€280<small>per night</small></dd></div>
+              <div><dt>Minimum</dt><dd>2<small>nights</small></dd></div>
+            </dl>
+            <a class="card__cta" href="#reserve">Reserve dates <span aria-hidden="true">→</span></a>
+          </div>
+        </article>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

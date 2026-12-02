@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Word Rotate</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #1d2bcf;
+        --ink: #f4f1ea;
+        --muted: rgba(244, 241, 234, 0.68);
+        --accent: #ffd35c;
+      }
+      html,
+      body {
+        background: var(--bg);
+      }
+      .track {
+        position: relative;
+        height: 360vh;
+      }
+      .scene {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: clip;
+        color: var(--ink);
+      }
+      .bar {
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 64px;
+        padding: 0 6vw;
+        font: 500 13px / 1 var(--sans);
+      }
+      .mark {
+        font: 700 15px / 1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: 0.2em;
+      }
+      .mark span {
+        margin-left: 10px;
+        font: italic 400 15px / 1 var(--serif);
+        letter-spacing: 0;
+        color: var(--muted);
+      }
+      .bar nav {
+        display: flex;
+        gap: 28px;
+        color: var(--muted);
+      }
+      .bar nav b {
+        font-weight: 500;
+        color: var(--ink);
+      }
+      .bar .cta {
+        padding-bottom: 2px;
+        border-bottom: 1px solid var(--ink);
+        text-decoration: none;
+      }
+      .index {
+        position: absolute;
+        right: 3vw;
+        bottom: -7vh;
+        font: 900 30rem / 1 var(--wide);
+        font-stretch: 120%;
+        letter-spacing: -0.06em;
+        color: rgba(244, 241, 234, 0.07);
+        pointer-events: none;
+        user-select: none;
+      }
+      .stage {
+        position: absolute;
+        left: 6vw;
+        right: 6vw;
+        top: 50%;
+        translate: 0 -50%;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 8.4vw, 8rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      .lead {
+        display: block;
+      }
+      /* The slot is a window one line tall; the words roll through it from below. */
+      .slot {
+        position: relative;
+        display: block;
+        height: 1.24em;
+        overflow: hidden;
+        font: italic 400 1.18em / 1.24 var(--serif);
+        letter-spacing: -0.03em;
+        color: var(--accent);
+      }
+      .word {
+        position: absolute;
+        left: 0;
+        top: 0;
+        white-space: nowrap;
+        will-change: transform;
+      }
+      .notes {
+        position: absolute;
+        right: 6vw;
+        bottom: 12vh;
+        display: grid;
+        width: min(34ch, 36vw);
+      }
+      .note {
+        grid-area: 1 / 1;
+        margin: 0;
+        font: italic 400 1.3rem / 1.45 var(--serif);
+        color: var(--muted);
+        opacity: 0;
+        visibility: hidden;
+      }
+      .note:first-child {
+        opacity: 1;
+        visibility: visible;
+      }
+      .rail {
+        position: absolute;
+        left: 6vw;
+        bottom: 12vh;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+      }
+      .rail b {
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--accent);
+      }
+      .rail span {
+        color: var(--muted);
+      }
+      .ticks {
+        display: flex;
+        gap: 6px;
+      }
+      .ticks i {
+        position: relative;
+        width: 34px;
+        height: 2px;
+        background: rgba(244, 241, 234, 0.28);
+        overflow: hidden;
+      }
+      .ticks i::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--accent);
+        transform-origin: 0 50%;
+        transform: scaleX(var(--fill, 0));
+      }
+      @media (max-width: 860px) {
+        .bar nav {
+          display: none;
+        }
+        .notes {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" data-track>
+      <section class="scene">
+        <header class="bar">
+          <div class="mark">STUDIO<span>Manifesto</span></div>
+          <nav><span>Work</span><span>Methods</span><b>Studio</b><span>Contact</span></nav>
+          <a class="cta" href="#start">Start a project</a>
+        </header>
+
+        <span class="index" data-index aria-hidden="true">01</span>
+
+        <div class="stage">
+          <h1>
+            <span class="lead">Design that feels</span>
+            <span class="slot" data-slot>
+              <span class="word">alive</span>
+              <span class="word">effortless</span>
+              <span class="word">inevitable</span>
+              <span class="word">personal</span>
+            </span>
+          </h1>
+        </div>
+
+        <div class="notes" aria-live="polite">
+          <p class="note">It answers before you finish the gesture.</p>
+          <p class="note">Nothing has to be learned twice.</p>
+          <p class="note">The next step is the one you were already reaching for.</p>
+          <p class="note">It remembers what you came for.</p>
+        </div>
+
+        <div class="rail"><b data-count>01</b><span>/ 04</span><div class="ticks"><i></i><i></i><i></i><i></i></div></div>
+      </section>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Smoother Effects</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f4f3ef;
+        --ink: #15161a;
+        --muted: #6c6f76;
+        --line: rgba(21, 22, 26, 0.12);
+        --accent: #c8552b;
+      }
+      html,
+      body {
+        background: var(--bg);
+      }
+      body {
+        color: var(--ink);
+      }
+      #smooth-content {
+        overflow: visible;
+      }
+
+      /* Fixed chrome lives outside the smoothed wrapper. */
+      .site-head {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 64px;
+        padding: 0 5vw;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .site-head .mark {
+        font: 700 15px / 1 var(--wide);
+        font-stretch: 120%;
+        letter-spacing: 0.2em;
+      }
+      .site-head nav {
+        display: flex;
+        gap: 28px;
+        color: var(--muted);
+      }
+      .site-head nav b {
+        color: var(--ink);
+        font-weight: 500;
+      }
+      .rail {
+        position: fixed;
+        z-index: 20;
+        left: 5vw;
+        top: 96px;
+        bottom: 40px;
+        width: 1px;
+        background: var(--line);
+      }
+      .rail .fill {
+        position: absolute;
+        inset: 0;
+        transform-origin: 0 0;
+        transform: scaleY(0);
+        background: var(--accent);
+      }
+      .readout {
+        position: fixed;
+        z-index: 20;
+        right: 5vw;
+        bottom: 36px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .readout b {
+        margin-right: 8px;
+        font: 300 1.6rem / 1 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* --- The journal -------------------------------------------------------------------------- */
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 0 24px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .kicker::before {
+        content: '';
+        width: 28px;
+        height: 1px;
+        background: var(--accent);
+      }
+      .hero {
+        min-height: 100vh;
+        padding: 18vh 5vw 10vh;
+        display: grid;
+        grid-template-columns: 6fr 5fr;
+        gap: 5vw;
+        align-items: center;
+      }
+      .hero h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 7.6vw, 7.6rem) / 0.92 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      .hero h1 em {
+        font: italic 400 0.9em / 0.92 var(--serif);
+        letter-spacing: -0.02em;
+        color: var(--accent);
+      }
+      .lede {
+        margin: 5vh 0 0;
+        max-width: 40ch;
+        font: 400 1.15rem / 1.55 var(--serif);
+      }
+
+      .shot {
+        position: relative;
+      }
+      .frame {
+        position: relative;
+        margin: 0;
+        overflow: clip;
+        border-radius: 18px;
+        background: #dcd9d2;
+      }
+      .frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .frame--hero {
+        aspect-ratio: 4 / 5;
+        max-height: 62vh;
+      }
+      /* The picture is larger than its frame and travels inside it at "auto" speed. */
+      .frame--hero img {
+        position: absolute;
+        left: 0;
+        top: -10%;
+        height: 120%;
+        max-width: none;
+      }
+      .frame--tall {
+        aspect-ratio: 4 / 5;
+      }
+      .frame--wide {
+        aspect-ratio: 4 / 3;
+      }
+      .frame--small {
+        aspect-ratio: 1 / 1;
+      }
+      .tag {
+        position: absolute;
+        z-index: 2;
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin: 0;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: var(--ink);
+        color: var(--bg);
+        font: 500 12px / 1.2 var(--sans);
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+        box-shadow: 0 16px 34px rgba(21, 22, 26, 0.22);
+      }
+      .tag b {
+        color: #f0a678;
+        font-weight: 600;
+      }
+      .shot--hero .tag {
+        left: -30px;
+        bottom: 8vh;
+      }
+      .shot--a .tag {
+        right: -20px;
+        top: 9vh;
+      }
+      .shot--b .tag {
+        left: -18px;
+        bottom: -18px;
+      }
+
+      .pair {
+        padding: 16vh 5vw;
+        display: grid;
+        grid-template-columns: 5fr 7fr;
+        gap: 5vw;
+        align-items: start;
+      }
+      .shot--a {
+        margin-top: 14vh;
+      }
+
+      .pull {
+        margin: 6vh auto 14vh;
+        padding: 0 5vw;
+        max-width: 1000px;
+        text-align: center;
+      }
+      .pull p {
+        margin: 0;
+        font: 400 clamp(2rem, 4.6vw, 4.4rem) / 1.12 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+      }
+      .pull p em {
+        font: italic 400 0.98em / 1.12 var(--serif);
+        letter-spacing: -0.02em;
+        color: var(--accent);
+      }
+      .pull cite {
+        display: inline-block;
+        margin-top: 28px;
+        padding: 10px 16px;
+        border-radius: 999px;
+        background: var(--ink);
+        color: var(--bg);
+        font: 500 12px / 1 var(--sans);
+        font-style: normal;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .closing {
+        padding: 10vh 5vw 16vh;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6vw;
+        align-items: center;
+      }
+      .closing h2 {
+        margin: 0;
+        font: 300 clamp(2.4rem, 4.8vw, 4.6rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      .closing ul {
+        margin: 5vh 0 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 18px;
+      }
+      .closing li {
+        display: grid;
+        grid-template-columns: 34px 1fr;
+        gap: 14px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        font: 400 1rem / 1.55 var(--sans);
+        color: #3b3d43;
+      }
+      .closing li b {
+        font: 500 12px / 1.8 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--accent);
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        padding: 0 5vw 5vh;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      @media (max-width: 860px) {
+        .site-head nav,
+        .rail,
+        .readout {
+          display: none;
+        }
+        .hero,
+        .pair,
+        .closing {
+          grid-template-columns: 1fr;
+          gap: 32px;
+        }
+        .shot--a {
+          margin-top: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-head">
+      <span class="mark">Mira</span>
+      <nav><span>Work</span><span>Journal</span><b>Kyoto</b><span>Contact</span></nav>
+      <span>November 2025</span>
+    </header>
+    <div class="rail" aria-hidden="true"><div class="fill" data-progress></div></div>
+    <div class="readout" aria-hidden="true"><b data-percent>000</b>read</div>
+
+    <div id="smooth-wrapper">
+      <div id="smooth-content">
+        <section class="hero">
+          <div>
+            <p class="kicker">Field journal · No. 14</p>
+            <h1>Kyoto, <em>late</em> November</h1>
+            <p class="lede">Two weeks of maples, mist and temples at seven in the morning, before the first coach arrives. Everything here was shot on foot, slowly.</p>
+          </div>
+          <div class="shot shot--hero">
+            <figure class="frame frame--hero">
+              <img data-speed="auto" src="/assets/abstract-01.jpg" alt="Soft blue and rose light over a dark hillside" />
+            </figure>
+            <p class="tag" data-lag="0.5"><b>01</b>Kiyomizu at dawn</p>
+          </div>
+        </section>
+
+        <section class="pair">
+          <div class="shot shot--a">
+            <figure class="frame frame--tall" data-speed="0.85">
+              <img src="/assets/abstract-02.jpg" alt="Concentric arcs in ink, orange and rust" />
+            </figure>
+            <p class="tag" data-lag="0.6"><b>02</b>The arc of a temple gate</p>
+          </div>
+          <div class="shot shot--b">
+            <figure class="frame frame--wide" data-speed="1.15">
+              <img src="/assets/abstract-05.jpg" alt="Layered dunes in peach and rust" />
+            </figure>
+            <p class="tag" data-lag="0.3"><b>03</b>Gravel, raked at six</p>
+          </div>
+        </section>
+
+        <blockquote class="pull">
+          <p data-speed="0.9">“The garden is not the point. <em>The walk to it</em> is.”</p>
+          <cite data-lag="0.7">Garden notes, day nine</cite>
+        </blockquote>
+
+        <section class="closing">
+          <div>
+            <p class="kicker">What to carry</p>
+            <h2>Less than you think.</h2>
+            <ul>
+              <li><b>01</b><span>A folding umbrella. The rain is part of the garden, not a reason to leave it.</span></li>
+              <li><b>02</b><span>Cash in small notes. The best noodle counters stopped taking cards years ago.</span></li>
+              <li><b>03</b><span>Shoes you can slip off. You will do it forty times a day.</span></li>
+            </ul>
+          </div>
+          <figure class="frame frame--small" data-speed="1.1">
+            <img src="/assets/abstract-06.jpg" alt="Glitch streaks of pink and cream on navy" />
+          </figure>
+        </section>
+
+        <footer class="foot"><span>Mira — Field journals</span><span>Next: Lisbon, February</span></footer>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

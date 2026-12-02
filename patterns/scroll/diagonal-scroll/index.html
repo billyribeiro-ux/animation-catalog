@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Diagonal Scroll</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #131316;
+      }
+      /* The board is twice the viewport in each direction; the scroll moves it by one
+         viewport on both axes, so the rail always runs corner to corner. */
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        color: #f2efe8;
+        --angle: 0.4636rad;
+      }
+      .grid {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 150vw;
+        height: 150vh;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+        background-size: 80px 80px;
+        will-change: transform;
+      }
+      .board {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 200vw;
+        height: 200vh;
+        will-change: transform;
+      }
+      .rail {
+        position: absolute;
+        left: 0;
+        top: -1px;
+        width: 320vw;
+        height: 2px;
+        transform-origin: 0 0;
+        transform: rotate(var(--angle));
+        background: linear-gradient(90deg, #ff7a45, rgba(255, 255, 255, 0.26) 25%, rgba(255, 255, 255, 0.26));
+      }
+      .dot {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        margin: -7px;
+        border: 2px solid rgba(255, 255, 255, 0.4);
+        border-radius: 50%;
+        background: #131316;
+      }
+      .dot.is-reached {
+        border-color: #ff7a45;
+        background: #ff7a45;
+      }
+      .dot.is-here {
+        box-shadow: 0 0 0 8px rgba(255, 122, 69, 0.18);
+      }
+      .photo {
+        position: absolute;
+        width: 22vw;
+        height: 26vh;
+        margin: 0;
+      }
+      .photo--sm {
+        width: 16vw;
+      }
+      .photo img {
+        display: block;
+        width: 100%;
+        height: calc(100% - 30px);
+        object-fit: cover;
+        border-radius: 4px;
+        background: #222226;
+      }
+      .photo figcaption {
+        margin-top: 9px;
+        font: 500 11px / 1.2 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8d8a84;
+        white-space: nowrap;
+      }
+      .kicker {
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #ff7a45;
+      }
+      .intro {
+        position: absolute;
+        left: 56vw;
+        top: 14vh;
+        width: 38vw;
+      }
+      .intro h1 {
+        margin: 16px 0 0;
+        font: 300 clamp(2.2rem, 4.3vw, 4.4rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      .intro h1 em {
+        font: italic 400 0.92em var(--serif);
+        letter-spacing: -0.02em;
+        color: #ff7a45;
+      }
+      .intro .lede,
+      .outro .lede {
+        margin: 18px 0 0;
+        max-width: 38ch;
+        font: 400 15px / 1.6 var(--sans);
+        color: #a9a59d;
+      }
+      .place {
+        position: absolute;
+        width: 16vw;
+      }
+      .place .n {
+        margin: 0;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #ff7a45;
+      }
+      .place h3 {
+        margin: 10px 0 8px;
+        font: 500 clamp(1.2rem, 1.9vw, 1.9rem) / 1.05 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.025em;
+      }
+      .place p {
+        margin: 0;
+        font: 400 14px / 1.5 var(--sans);
+        color: #a9a59d;
+      }
+      .place--lead {
+        width: 22vw;
+      }
+      .place--lead h3 {
+        font-size: clamp(1.6rem, 2.6vw, 2.7rem);
+      }
+      .place--lead p {
+        font-size: 15px;
+      }
+      .outro {
+        position: absolute;
+        left: 158vw;
+        top: 14vh;
+        width: 38vw;
+      }
+      .outro h2 {
+        margin: 16px 0 0;
+        max-width: 16ch;
+        font: 300 clamp(2.2rem, 3.8vw, 3.9rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      /* Rulers along the top and left edges slide with the board. */
+      .tape {
+        position: absolute;
+        z-index: 3;
+        pointer-events: none;
+        color: #6f6c66;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        will-change: transform;
+      }
+      .tape-x {
+        left: 0;
+        top: 0;
+        width: 200vw;
+        height: 30px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0 1px, transparent 1px 5vw) rgba(19, 19, 22, 0.6);
+      }
+      .tape-x span {
+        position: absolute;
+        top: 10px;
+        transform: translateX(8px);
+        white-space: nowrap;
+      }
+      .tape-y {
+        left: 0;
+        top: 0;
+        width: 30px;
+        height: 200vh;
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+        background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0 1px, transparent 1px 5vh) rgba(19, 19, 22, 0.6);
+      }
+      .tape-y span {
+        position: absolute;
+        left: 10px;
+        transform: translateY(8px);
+        writing-mode: vertical-rl;
+        white-space: nowrap;
+      }
+      .traveler {
+        position: absolute;
+        z-index: 3;
+        left: 50%;
+        top: 50%;
+        width: 40px;
+        height: 40px;
+        margin: -20px;
+        border: 1.5px solid #ff7a45;
+        border-radius: 50%;
+        box-shadow: 0 0 0 6px rgba(255, 122, 69, 0.14);
+        pointer-events: none;
+      }
+      .traveler::before,
+      .traveler::after {
+        content: '';
+        position: absolute;
+        background: #ff7a45;
+      }
+      .traveler::before {
+        left: 50%;
+        top: -13px;
+        width: 1.5px;
+        height: 8px;
+        margin-left: -0.75px;
+      }
+      .traveler::after {
+        left: -13px;
+        top: 50%;
+        width: 8px;
+        height: 1.5px;
+        margin-top: -0.75px;
+      }
+      .hud {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+      }
+      .hud b,
+      .hud span {
+        display: block;
+      }
+      .hud span {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8d8a84;
+      }
+      .hud b {
+        margin-top: 8px;
+        font: 500 13px / 1 var(--sans);
+        letter-spacing: 0.02em;
+      }
+      .brand {
+        position: absolute;
+        left: 48px;
+        top: 52px;
+      }
+      .count {
+        position: absolute;
+        right: 48px;
+        top: 52px;
+        text-align: right;
+      }
+      .walk {
+        position: absolute;
+        left: 48px;
+        bottom: 40px;
+        width: 180px;
+      }
+      .walk .bar {
+        height: 1px;
+        margin-top: 12px;
+        background: rgba(255, 255, 255, 0.18);
+      }
+      .walk .fill {
+        height: 1px;
+        background: #ff7a45;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .coords {
+        position: absolute;
+        right: 48px;
+        bottom: 40px;
+        text-align: right;
+        font: 400 12px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        color: #a9a59d;
+      }
+      .track {
+        height: 500vh;
+      }
+      @media (max-width: 760px), (max-height: 520px) {
+        .intro,
+        .outro {
+          width: 42vw;
+        }
+        .place p,
+        .intro .lede,
+        .outro .lede,
+        .hud .brand span {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" data-stage>
+      <div class="grid" data-grid></div>
+
+      <div class="board" data-board>
+        <div class="rail"></div>
+        <span class="dot" data-dot style="left: 50vw; top: 50vh"></span>
+        <span class="dot" data-dot style="left: 75vw; top: 75vh"></span>
+        <span class="dot" data-dot style="left: 100vw; top: 100vh"></span>
+        <span class="dot" data-dot style="left: 125vw; top: 125vh"></span>
+        <span class="dot" data-dot style="left: 150vw; top: 150vh"></span>
+
+        <div class="intro">
+          <p class="kicker">Field notes · Issue 07 · On foot</p>
+          <h1>Crossing the city on the <em>diagonal</em></h1>
+          <p class="lede">
+            Five stops from the harbour steps to the hilltop lookout. Scroll to walk south-east:
+            the whole board travels with you, corner to corner.
+          </p>
+        </div>
+
+        <figure class="photo photo--sm" style="left: 28vw; top: 46vh">
+          <img src="/assets/abstract-05.jpg" alt="Layered dunes in peach and rust" width="1600" height="1000" />
+          <figcaption>00 · Harbour steps</figcaption>
+        </figure>
+        <figure class="photo" style="left: 83vw; top: 56vh">
+          <img src="/assets/abstract-02.jpg" alt="Concentric arcs in rust on cream" width="1600" height="1000" />
+          <figcaption>01 · The Arcade · 07:40</figcaption>
+        </figure>
+        <div class="place" style="left: 53vw; top: 71vh">
+          <p class="n">Stop 01</p>
+          <h3>The Arcade</h3>
+          <p>Nine blocks under one glass roof. The light changes every hour and nobody hurries.</p>
+        </div>
+
+        <div class="place place--lead" style="left: 108vw; top: 81vh">
+          <p class="n">Stop 02</p>
+          <h3>Clocktower Square</h3>
+          <p>The centre of the city is not where the map says it is.</p>
+        </div>
+        <figure class="photo photo--sm" style="left: 78vw; top: 100vh">
+          <img src="/assets/abstract-07.jpg" alt="Overlapping circles in green, navy and orange" width="1600" height="1000" />
+          <figcaption>02 · Clocktower Sq.</figcaption>
+        </figure>
+
+        <figure class="photo" style="left: 133vw; top: 106vh">
+          <img src="/assets/abstract-04.jpg" alt="Orange halftone dots on black" width="1600" height="1000" />
+          <figcaption>03 · The Cut · 10:50</figcaption>
+        </figure>
+        <div class="place" style="left: 103vw; top: 121vh">
+          <p class="n">Stop 03</p>
+          <h3>The Cut</h3>
+          <p>A canal that runs dead straight for two kilometres, then gives up.</p>
+        </div>
+
+        <div class="outro">
+          <p class="kicker">End of the line</p>
+          <h2>The whole city, in one straight line.</h2>
+          <p class="lede">4.2 km · 2 h 10 on foot · 114 m climbed. Scroll back to walk it again.</p>
+        </div>
+        <figure class="photo photo--sm" style="left: 128vw; top: 150vh">
+          <img src="/assets/abstract-01.jpg" alt="Soft blue and red glows on navy" width="1600" height="1000" />
+          <figcaption>04 · Hilltop</figcaption>
+        </figure>
+      </div>
+
+      <div class="tape tape-x" data-tape-x></div>
+      <div class="tape tape-y" data-tape-y></div>
+      <div class="traveler"></div>
+
+      <div class="hud">
+        <div class="brand"><b>Diagonal walk</b><span>The board follows the scroll on both axes</span></div>
+        <div class="count"><span>Stop</span><b data-count>1 / 5</b></div>
+        <div class="walk"><span>Walked</span><div class="bar"><div class="fill" data-fill></div></div></div>
+        <div class="coords" data-coords>x 0640 · y 0360</div>
+      </div>
+    </div>
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
