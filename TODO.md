@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_2,400 of 3,000 patterns pass the gate. Generated 2026-12-03 15:44 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_2,500 of 3,000 patterns pass the gate. Generated 2026-12-03 17:02 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -11,10 +11,10 @@ _2,400 of 3,000 patterns pass the gate. Generated 2026-12-03 15:44 UTC by `node 
 |  | text | 275 | 0 | 0 | 0 | 100 | 375 | 73% |
 |  | image | 275 | 0 | 0 | 0 | 100 | 375 | 73% |
 |  | transition | 275 | 0 | 0 | 0 | 100 | 375 | 73% |
-|  | canvas | 275 | 0 | 0 | 0 | 100 | 375 | 73% |
+| done | canvas | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
 |  | pointer | 275 | 0 | 0 | 0 | 100 | 375 | 73% |
 | done | ui | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
-| | **All** | 2,400 | 0 | 0 | 0 | 600 | 3,000 | 80% |
+| | **All** | 2,500 | 0 | 0 | 0 | 500 | 3,000 | 83% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -1934,110 +1934,11 @@ _Nothing left._
 
 </details>
 
-## 6. canvas — 100 to do of 375
+## 6. canvas — 0 to do of 375
 
-- [ ] `canvas.wind-turbine-field-spin` — A field of wind turbines spins at wind-proportional speeds with drifting wind streaks.
-- [ ] `canvas.traffic-flow-highway-lanes` — Cars in three lanes accelerate, brake, and change lanes with smooth car-following physics.
-- [ ] `canvas.elevator-bank-dispatch` — Four elevator cars move between floors in response to lit call buttons with door timers.
-- [ ] `canvas.train-window-parallax-scenery` — Layers of hills, poles, and clouds stream past a train window at depth-based speeds.
-- [ ] `canvas.mechanical-orrery-planets` — A brass orrery with nested arms rotating planets at ratio-correct speeds around a sun.
-- [ ] `canvas.candlestick-chart-live-scroll` — A financial candlestick chart grows tick by tick and scrolls with a smooth price line.
-- [ ] `canvas.ecg-heartbeat-monitor-trace` — An ECG trace sweeps across a grid with a flatline erase bar and beeping pulse dots.
-- [ ] `canvas.eeg-brainwave-montage` — Eight stacked EEG channels trace independent noisy waveforms across a rolling monitor.
-- [ ] `canvas.polygraph-ink-trace` — Three ink needles on a moving paper drum react to alternating calm and stress phases.
-- [ ] `canvas.audio-spectrogram-waterfall` — A scrolling spectrogram renders harmonic content as a colored waterfall over time.
-- [ ] `canvas.analog-vu-meter-needle` — Twin analog VU needles swing with ballistics to layered signal bursts and peak lamps.
-- [ ] `canvas.tuning-fork-standing-waves` — A struck tuning fork vibrates and emits concentric rings as standing waves form.
-- [ ] `canvas.drum-membrane-vibration-modes` — A circular drum head ripples through its first three vibration modes with nodal lines.
-- [ ] `canvas.pipe-organ-standing-waves` — Organ pipes of different lengths show standing wave loops as notes play.
-- [ ] `canvas.doppler-ambulance-pitch-rings` — An ambulance passes with compressed sound rings ahead and stretched rings behind.
-- [ ] `canvas.sonic-boom-shockwave-cone` — A jet crosses the sound barrier, trailing a Mach cone and a shockwave ring.
-- [ ] `canvas.wind-chime-swaying-pendulums` — Hanging chime tubes sway on strings and flash softly as they collide.
-- [ ] `canvas.roulette-wheel-spin-ball` — A roulette wheel spins as a ball decelerates, bounces off frets, and settles in a pocket.
-- [ ] `canvas.pachinko-peg-board-drop` — Balls drop through a peg grid, bouncing with restitution into distribution slots.
-- [ ] `canvas.pinball-flippers-bumpers` — A pinball bounces off bumpers with flashing scores and flipper kicks.
-- [ ] `canvas.breakout-bricks-ball-trail` — A paddle and ball break a brick wall with a glowing trail and falling debris.
-- [ ] `canvas.pong-ai-rally` — Two paddles rally a ball with spin, angle-dependent bounce, and score flashes.
-- [ ] `canvas.snake-auto-play-grid` — An autonomous snake grows as it steers toward food on a grid, avoiding its own tail.
-- [ ] `canvas.tetris-auto-stack-clear` — Tetrominoes fall, lock, and clear lines with a flash and collapse animation.
-- [ ] `canvas.minesweeper-flood-reveal` — A minesweeper board reveals in a cascading flood fill with numbered cells and flag markers.
-- [ ] `canvas.asteroids-ship-thrust-dust` — A polygon ship thrusts with dust particles and drifts with inertia as asteroids tumble.
-- [ ] `canvas.space-invaders-step-march` — A grid of pixel invaders marches side to side, dropping a row at each edge.
-- [ ] `canvas.pac-man-maze-chomp` — A yellow chomper navigates a maze eating dots while ghosts pursue with pathfinding.
-- [ ] `canvas.tower-defense-path-creeps` — Creeps follow a winding path as turrets rotate and fire homing shots.
-- [ ] `canvas.lunar-lander-thrust-dust` — A lander descends under thrust with fuel, gravity, and dust kick-up on touchdown.
-- [ ] `canvas.flappy-gate-pass` — A bird flaps through gaps between pipes with parabolic fall and a scrolling ground.
-- [ ] `canvas.grand-prix-top-down-racing` — Top-down race cars follow a track spline with drift, slipstream, and lap counters.
-- [ ] `canvas.turing-pattern-spots-leopard` — A Turing reaction-diffusion pattern grows leopard spots and stripes.
-- [ ] `canvas.elementary-ca-rule-30-110` — Elementary cellular automata (rule 30 and 110) grow downward from a single seed.
-- [ ] `canvas.wireworld-electron-circuit` — Wireworld cells conduct electron heads through a diode and clock circuit.
-- [ ] `canvas.ant-colony-pheromone-trails` — Ants lay and follow evaporating pheromone trails between nest and food.
-- [ ] `canvas.slime-mold-physarum-network` — Slime mold agents self-organize into vein networks connecting food sources.
-- [ ] `canvas.gas-molecules-ideal-pressure` — Gas molecules bounce in a piston chamber; a pressure gauge tracks wall collisions.
-- [ ] `canvas.brownian-motion-pollen` — Pollen grains jitter with Brownian force among faster, smaller water molecules.
-- [ ] `canvas.crystal-growth-dendrite-solidification` — Dendritic crystals grow outward from a seed as a supercooled fluid solidifies.
-- [ ] `canvas.erosion-river-delta-carve` — Rain erodes a heightmap into branching rivers that deposit a delta.
-- [ ] `canvas.lava-lamp-blobs-rise` — Wax blobs heat, rise, cool, and sink in a lava lamp with smooth merging.
-- [ ] `canvas.milk-drop-crown-splash` — A droplet impact forms a crown splash of spikes and satellite droplets.
-- [ ] `canvas.confetti-cannon-burst` — A cannon fires fluttering confetti with tumbling rotation, drag, and drift.
-- [ ] `canvas.fireworks-multi-break-shells` — Firework shells rise, burst into rings and willows, and trigger secondary breaks.
-- [ ] `canvas.sparkler-wheel-rotation` — A spinning sparkler wheel throws arcing sparks with gravity and burnout.
-- [ ] `canvas.torch-flame-wind-flicker` — A torch flame flickers and leans with gusting wind, shedding embers.
-- [ ] `canvas.candle-blow-out-smoke` — A candle flame bends under a puff, extinguishes, and sends up a curling smoke wisp.
-- [ ] `canvas.steam-kettle-whistle-puff` — A kettle emits rhythmic puffs of steam from its spout that dissipate upward.
-- [ ] `canvas.dry-ice-fog-spill` — Cold fog spills over a container lip, creeping along the floor before thinning.
-- [ ] `canvas.waterfall-ledges-splash-mist` — Water pours over rocky ledges, splashing and rising as mist.
-- [ ] `canvas.river-rocks-flow-lines` — Streamlines bend around rocks, speeding up in narrows with gentle ripples.
-- [ ] `canvas.ocean-waves-shore-break` — Waves swell, break into foam on a shoreline, and wash back with a swash.
-- [ ] `canvas.tidal-whirlpool-drain` — A whirlpool spins debris inward toward a drain at its center.
-- [ ] `canvas.rain-on-window-droplets-trails` — Droplets bead on glass, merge, and leave wobbling trails as they run down.
-- [ ] `canvas.frost-fern-window-ice` — Frost ferns grow across a window pane from the corners inward.
-- [ ] `canvas.hail-bounce-accumulation` — Hailstones bounce with restitution and accumulate in a drifting pile.
-- [ ] `canvas.rainbow-prism-arc-mist` — A prism splits light into a rainbow arc over drifting mist.
-- [ ] `canvas.desert-mirage-heat-shimmer` — Heat shimmer distorts a desert horizon with rising refraction ripples.
-- [ ] `canvas.thundercloud-rain-cycle-storm` — A cloud gathers, darkens, rains, flashes lightning, and clears in a loop.
-- [ ] `canvas.tornado-funnel-dust-debris` — A tornado funnel sweeps across a plain, lifting a dust cloud and debris.
-- [ ] `canvas.hurricane-spiral-bands-satellite` — A top-down hurricane with spiral rain bands rotates around a clear eye.
-- [ ] `canvas.cloud-scallop-cumulus-drift` — Puffy cumulus clouds with scalloped edges drift and slowly morph.
-- [ ] `canvas.cirrus-streak-high-altitude` — Wispy cirrus streaks stretch and shear across a high-altitude sky.
-- [ ] `canvas.geese-v-formation-migration` — Geese fly in a V formation, taking turns at the apex against a dusk sky.
-- [ ] `canvas.starling-murmuration-roost` — Thousands of starlings swirl in tight murmuration balls before dropping to roost.
-- [ ] `canvas.ant-tunnel-burrow-network` — Ants dig an expanding tunnel network, carrying soil to the surface.
-- [ ] `canvas.bee-hive-waggle-dance` — A bee performs a figure-eight waggle dance while followers track the direction.
-- [ ] `canvas.butterfly-garden-flutter` — Butterflies with flapping wings wander between flowers and pause to feed.
-- [ ] `canvas.dragonfly-pond-hover-dart` — Dragonflies hover, dart to new perches, and skim the pond surface.
-- [ ] `canvas.whale-dive-tail-splash` — A whale arcs at the surface and dives with a lifted tail and a splash.
-- [ ] `canvas.jellyfish-pulse-bell-tentacles` — A jellyfish bell pulses and trailing tentacles follow with lag.
-- [ ] `canvas.coral-reef-sway-polyps` — Coral polyps sway in current and extend feeding tentacles in waves.
-- [ ] `canvas.kelp-forest-sway-current` — Kelp fronds sway with an underwater current and passing fish silhouettes.
-- [ ] `canvas.plankton-bioluminescence-wake` — A wake through dark water ignites glowing plankton that fades behind.
-- [ ] `canvas.city-skyline-day-night-cycle` — A skyline cycles from day to night as windows light up and stars appear.
-- [ ] `canvas.intersection-traffic-lights` — Cars queue and flow through a signalized intersection with light phases.
-- [ ] `canvas.pedestrian-crosswalk-flow` — Pedestrians cross a street in both directions when the walk signal turns on.
-- [ ] `canvas.marching-band-formation-drill` — A marching band shifts between formations on a field in drilled steps.
-- [ ] `canvas.basketball-free-throw-arc-swish` — A basketball arcs on a free throw, bounces off the rim, and swishes.
-- [ ] `canvas.tennis-rally-ball-shadow` — Two players rally a tennis ball with topspin arcs and a moving shadow.
-- [ ] `canvas.bowling-pin-scatter-strike` — A bowling ball rolls down the lane and scatters pins in a chain reaction.
-- [ ] `canvas.soccer-free-kick-curl-magnus` — A free kick curls around a wall with Magnus effect and beats the keeper.
-- [ ] `canvas.golf-putt-break-green` — A golf putt breaks along a sloped green and drops into the cup.
-- [ ] `canvas.dice-tumble-cube-faces` — Dice tumble with rotation, bounce on the felt, and settle on random faces.
-- [ ] `canvas.card-deal-arc-fan-table` — Cards deal in arcs from a deck to four hands and fan open.
-- [ ] `canvas.coin-flip-spin-toss` — A coin flips upward, spinning through edge-on and face-on phases, and lands.
-- [ ] `canvas.juggling-clubs-cascade` — Juggling clubs follow a cascade pattern between two hands with rotation.
-- [ ] `canvas.yo-yo-sleep-tricks` — A yo-yo unwinds, sleeps at the bottom, and climbs back with tricks.
-- [ ] `canvas.domino-chain-topple-wave` — Dominoes topple in a chain reaction wave through a curved path.
-- [ ] `canvas.rube-goldberg-marble-run` — A marble rolls through ramps, a funnel, a lever, and a zigzag to a bell.
-- [ ] `canvas.conveyor-belt-sorting-parcels` — Parcels ride a conveyor and are pushed onto chutes by sorting arms.
-- [ ] `canvas.factory-robot-arm-pick-place` — A two-jointed robot arm picks parts and places them on a pallet.
-- [ ] `canvas.gutenberg-press-print-pass` — A printing press roller passes over a sheet, leaving an inked impression.
-- [ ] `canvas.zoetrope-spin-slits` — A spinning zoetrope with viewing slits reveals a looping animation inside.
-- [ ] `canvas.sundial-shadow-hour-rotation` — A sundial gnomon shadow sweeps across hour lines as the sun moves.
-- [ ] `canvas.antikythera-mechanism-dials` — Interlocking bronze dials with pointers rotate at gear-ratio speeds.
-- [ ] `canvas.radio-tuner-dial-needle-glow` — A radio dial needle glides across a frequency band, locking onto stations.
-- [ ] `canvas.jacquard-loom-punch-card-weave` — Punched cards feed through a loom as colored threads weave a pattern.
-- [ ] `canvas.telegraph-key-click-waves` — A telegraph key taps out a message as dots and dashes ripple across the line.
+_Nothing left._
 
-<details><summary>Done (275)</summary>
+<details><summary>Done (375)</summary>
 
 - [x] `canvas.flow-field-particles` — 2D canvas particles following a noise flow field, bending toward the pointer.
 - [x] `canvas.image-particles` — An image dissolves into particles and reforms from canvas pixel sampling (click to trigger).
@@ -2314,6 +2215,106 @@ _Nothing left._
 - [x] `canvas.bouncing-dvd-polygon` — A glowing multi-vertex polygon bounces cleanly around the frame, shifting palette on each wall impact.
 - [x] `canvas.fractal-mandelbrot-zoom` — A smooth real-time Mandelbrot boundary palette-cycle and gentle zoom into a glowing seahorse valley.
 - [x] `canvas.kinetic-dot-pendulum` — A row of 20 glowing dots traces vertical sine waves at staggered frequencies, forming a living wave ribbon.
+- [x] `canvas.wind-turbine-field-spin` — A field of wind turbines spins at wind-proportional speeds with drifting wind streaks.
+- [x] `canvas.traffic-flow-highway-lanes` — Cars in three lanes accelerate, brake, and change lanes with smooth car-following physics.
+- [x] `canvas.elevator-bank-dispatch` — Four elevator cars move between floors in response to lit call buttons with door timers.
+- [x] `canvas.train-window-parallax-scenery` — Layers of hills, poles, and clouds stream past a train window at depth-based speeds.
+- [x] `canvas.mechanical-orrery-planets` — A brass orrery with nested arms rotating planets at ratio-correct speeds around a sun.
+- [x] `canvas.candlestick-chart-live-scroll` — A financial candlestick chart grows tick by tick and scrolls with a smooth price line.
+- [x] `canvas.ecg-heartbeat-monitor-trace` — An ECG trace sweeps across a grid with a flatline erase bar and beeping pulse dots.
+- [x] `canvas.eeg-brainwave-montage` — Eight stacked EEG channels trace independent noisy waveforms across a rolling monitor.
+- [x] `canvas.polygraph-ink-trace` — Three ink needles on a moving paper drum react to alternating calm and stress phases.
+- [x] `canvas.audio-spectrogram-waterfall` — A scrolling spectrogram renders harmonic content as a colored waterfall over time.
+- [x] `canvas.analog-vu-meter-needle` — Twin analog VU needles swing with ballistics to layered signal bursts and peak lamps.
+- [x] `canvas.tuning-fork-standing-waves` — A struck tuning fork vibrates and emits concentric rings as standing waves form.
+- [x] `canvas.drum-membrane-vibration-modes` — A circular drum head ripples through its first three vibration modes with nodal lines.
+- [x] `canvas.pipe-organ-standing-waves` — Organ pipes of different lengths show standing wave loops as notes play.
+- [x] `canvas.doppler-ambulance-pitch-rings` — An ambulance passes with compressed sound rings ahead and stretched rings behind.
+- [x] `canvas.sonic-boom-shockwave-cone` — A jet crosses the sound barrier, trailing a Mach cone and a shockwave ring.
+- [x] `canvas.wind-chime-swaying-pendulums` — Hanging chime tubes sway on strings and flash softly as they collide.
+- [x] `canvas.roulette-wheel-spin-ball` — A roulette wheel spins as a ball decelerates, bounces off frets, and settles in a pocket.
+- [x] `canvas.pachinko-peg-board-drop` — Balls drop through a peg grid, bouncing with restitution into distribution slots.
+- [x] `canvas.pinball-flippers-bumpers` — A pinball bounces off bumpers with flashing scores and flipper kicks.
+- [x] `canvas.breakout-bricks-ball-trail` — A paddle and ball break a brick wall with a glowing trail and falling debris.
+- [x] `canvas.pong-ai-rally` — Two paddles rally a ball with spin, angle-dependent bounce, and score flashes.
+- [x] `canvas.snake-auto-play-grid` — An autonomous snake grows as it steers toward food on a grid, avoiding its own tail.
+- [x] `canvas.tetris-auto-stack-clear` — Tetrominoes fall, lock, and clear lines with a flash and collapse animation.
+- [x] `canvas.minesweeper-flood-reveal` — A minesweeper board reveals in a cascading flood fill with numbered cells and flag markers.
+- [x] `canvas.asteroids-ship-thrust-dust` — A polygon ship thrusts with dust particles and drifts with inertia as asteroids tumble.
+- [x] `canvas.space-invaders-step-march` — A grid of pixel invaders marches side to side, dropping a row at each edge.
+- [x] `canvas.pac-man-maze-chomp` — A yellow chomper navigates a maze eating dots while ghosts pursue with pathfinding.
+- [x] `canvas.tower-defense-path-creeps` — Creeps follow a winding path as turrets rotate and fire homing shots.
+- [x] `canvas.lunar-lander-thrust-dust` — A lander descends under thrust with fuel, gravity, and dust kick-up on touchdown.
+- [x] `canvas.flappy-gate-pass` — A bird flaps through gaps between pipes with parabolic fall and a scrolling ground.
+- [x] `canvas.grand-prix-top-down-racing` — Top-down race cars follow a track spline with drift, slipstream, and lap counters.
+- [x] `canvas.turing-pattern-spots-leopard` — A Turing reaction-diffusion pattern grows leopard spots and stripes.
+- [x] `canvas.elementary-ca-rule-30-110` — Elementary cellular automata (rule 30 and 110) grow downward from a single seed.
+- [x] `canvas.wireworld-electron-circuit` — Wireworld cells conduct electron heads through a diode and clock circuit.
+- [x] `canvas.ant-colony-pheromone-trails` — Ants lay and follow evaporating pheromone trails between nest and food.
+- [x] `canvas.slime-mold-physarum-network` — Slime mold agents self-organize into vein networks connecting food sources.
+- [x] `canvas.gas-molecules-ideal-pressure` — Gas molecules bounce in a piston chamber; a pressure gauge tracks wall collisions.
+- [x] `canvas.brownian-motion-pollen` — Pollen grains jitter with Brownian force among faster, smaller water molecules.
+- [x] `canvas.crystal-growth-dendrite-solidification` — Dendritic crystals grow outward from a seed as a supercooled fluid solidifies.
+- [x] `canvas.erosion-river-delta-carve` — Rain erodes a heightmap into branching rivers that deposit a delta.
+- [x] `canvas.lava-lamp-blobs-rise` — Wax blobs heat, rise, cool, and sink in a lava lamp with smooth merging.
+- [x] `canvas.milk-drop-crown-splash` — A droplet impact forms a crown splash of spikes and satellite droplets.
+- [x] `canvas.confetti-cannon-burst` — A cannon fires fluttering confetti with tumbling rotation, drag, and drift.
+- [x] `canvas.fireworks-multi-break-shells` — Firework shells rise, burst into rings and willows, and trigger secondary breaks.
+- [x] `canvas.sparkler-wheel-rotation` — A spinning sparkler wheel throws arcing sparks with gravity and burnout.
+- [x] `canvas.torch-flame-wind-flicker` — A torch flame flickers and leans with gusting wind, shedding embers.
+- [x] `canvas.candle-blow-out-smoke` — A candle flame bends under a puff, extinguishes, and sends up a curling smoke wisp.
+- [x] `canvas.steam-kettle-whistle-puff` — A kettle emits rhythmic puffs of steam from its spout that dissipate upward.
+- [x] `canvas.dry-ice-fog-spill` — Cold fog spills over a container lip, creeping along the floor before thinning.
+- [x] `canvas.waterfall-ledges-splash-mist` — Water pours over rocky ledges, splashing and rising as mist.
+- [x] `canvas.river-rocks-flow-lines` — Streamlines bend around rocks, speeding up in narrows with gentle ripples.
+- [x] `canvas.ocean-waves-shore-break` — Waves swell, break into foam on a shoreline, and wash back with a swash.
+- [x] `canvas.tidal-whirlpool-drain` — A whirlpool spins debris inward toward a drain at its center.
+- [x] `canvas.rain-on-window-droplets-trails` — Droplets bead on glass, merge, and leave wobbling trails as they run down.
+- [x] `canvas.frost-fern-window-ice` — Frost ferns grow across a window pane from the corners inward.
+- [x] `canvas.hail-bounce-accumulation` — Hailstones bounce with restitution and accumulate in a drifting pile.
+- [x] `canvas.rainbow-prism-arc-mist` — A prism splits light into a rainbow arc over drifting mist.
+- [x] `canvas.desert-mirage-heat-shimmer` — Heat shimmer distorts a desert horizon with rising refraction ripples.
+- [x] `canvas.thundercloud-rain-cycle-storm` — A cloud gathers, darkens, rains, flashes lightning, and clears in a loop.
+- [x] `canvas.tornado-funnel-dust-debris` — A tornado funnel sweeps across a plain, lifting a dust cloud and debris.
+- [x] `canvas.hurricane-spiral-bands-satellite` — A top-down hurricane with spiral rain bands rotates around a clear eye.
+- [x] `canvas.cloud-scallop-cumulus-drift` — Puffy cumulus clouds with scalloped edges drift and slowly morph.
+- [x] `canvas.cirrus-streak-high-altitude` — Wispy cirrus streaks stretch and shear across a high-altitude sky.
+- [x] `canvas.geese-v-formation-migration` — Geese fly in a V formation, taking turns at the apex against a dusk sky.
+- [x] `canvas.starling-murmuration-roost` — Thousands of starlings swirl in tight murmuration balls before dropping to roost.
+- [x] `canvas.ant-tunnel-burrow-network` — Ants dig an expanding tunnel network, carrying soil to the surface.
+- [x] `canvas.bee-hive-waggle-dance` — A bee performs a figure-eight waggle dance while followers track the direction.
+- [x] `canvas.butterfly-garden-flutter` — Butterflies with flapping wings wander between flowers and pause to feed.
+- [x] `canvas.dragonfly-pond-hover-dart` — Dragonflies hover, dart to new perches, and skim the pond surface.
+- [x] `canvas.whale-dive-tail-splash` — A whale arcs at the surface and dives with a lifted tail and a splash.
+- [x] `canvas.jellyfish-pulse-bell-tentacles` — A jellyfish bell pulses and trailing tentacles follow with lag.
+- [x] `canvas.coral-reef-sway-polyps` — Coral polyps sway in current and extend feeding tentacles in waves.
+- [x] `canvas.kelp-forest-sway-current` — Kelp fronds sway with an underwater current and passing fish silhouettes.
+- [x] `canvas.plankton-bioluminescence-wake` — A wake through dark water ignites glowing plankton that fades behind.
+- [x] `canvas.city-skyline-day-night-cycle` — A skyline cycles from day to night as windows light up and stars appear.
+- [x] `canvas.intersection-traffic-lights` — Cars queue and flow through a signalized intersection with light phases.
+- [x] `canvas.pedestrian-crosswalk-flow` — Pedestrians cross a street in both directions when the walk signal turns on.
+- [x] `canvas.marching-band-formation-drill` — A marching band shifts between formations on a field in drilled steps.
+- [x] `canvas.basketball-free-throw-arc-swish` — A basketball arcs on a free throw, bounces off the rim, and swishes.
+- [x] `canvas.tennis-rally-ball-shadow` — Two players rally a tennis ball with topspin arcs and a moving shadow.
+- [x] `canvas.bowling-pin-scatter-strike` — A bowling ball rolls down the lane and scatters pins in a chain reaction.
+- [x] `canvas.soccer-free-kick-curl-magnus` — A free kick curls around a wall with Magnus effect and beats the keeper.
+- [x] `canvas.golf-putt-break-green` — A golf putt breaks along a sloped green and drops into the cup.
+- [x] `canvas.dice-tumble-cube-faces` — Dice tumble with rotation, bounce on the felt, and settle on random faces.
+- [x] `canvas.card-deal-arc-fan-table` — Cards deal in arcs from a deck to four hands and fan open.
+- [x] `canvas.coin-flip-spin-toss` — A coin flips upward, spinning through edge-on and face-on phases, and lands.
+- [x] `canvas.juggling-clubs-cascade` — Juggling clubs follow a cascade pattern between two hands with rotation.
+- [x] `canvas.yo-yo-sleep-tricks` — A yo-yo unwinds, sleeps at the bottom, and climbs back with tricks.
+- [x] `canvas.domino-chain-topple-wave` — Dominoes topple in a chain reaction wave through a curved path.
+- [x] `canvas.rube-goldberg-marble-run` — A marble rolls through ramps, a funnel, a lever, and a zigzag to a bell.
+- [x] `canvas.conveyor-belt-sorting-parcels` — Parcels ride a conveyor and are pushed onto chutes by sorting arms.
+- [x] `canvas.factory-robot-arm-pick-place` — A two-jointed robot arm picks parts and places them on a pallet.
+- [x] `canvas.gutenberg-press-print-pass` — A printing press roller passes over a sheet, leaving an inked impression.
+- [x] `canvas.zoetrope-spin-slits` — A spinning zoetrope with viewing slits reveals a looping animation inside.
+- [x] `canvas.sundial-shadow-hour-rotation` — A sundial gnomon shadow sweeps across hour lines as the sun moves.
+- [x] `canvas.antikythera-mechanism-dials` — Interlocking bronze dials with pointers rotate at gear-ratio speeds.
+- [x] `canvas.radio-tuner-dial-needle-glow` — A radio dial needle glides across a frequency band, locking onto stations.
+- [x] `canvas.jacquard-loom-punch-card-weave` — Punched cards feed through a loom as colored threads weave a pattern.
+- [x] `canvas.telegraph-key-click-waves` — A telegraph key taps out a message as dots and dashes ripple across the line.
 
 </details>
 

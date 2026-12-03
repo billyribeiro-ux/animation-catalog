@@ -140,6 +140,12 @@ const html = `<!doctype html>
       .wip { margin: 0 28px 40px; font: 13px/1.7 var(--sans); color: var(--mute); }
       .wip summary { cursor: pointer; color: #c9c6be; }
       .wip code { margin-right: 10px; }
+      .pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 28px; font: 13px/1 var(--sans); color: var(--mute); }
+      .pager__info { font-variant-numeric: tabular-nums; }
+      .pager__btns { display: flex; gap: 8px; }
+      .pager button { background: #141418; color: #f4f2ec; border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; font: 13px/1 var(--sans); cursor: pointer; }
+      .pager button:hover:not(:disabled) { border-color: #4a4a55; background: #1b1b21; }
+      .pager button:disabled { opacity: 0.35; cursor: default; }
     </style>
   </head>
   <body>
@@ -158,28 +164,58 @@ const html = `<!doctype html>
         <div class="panel" id="panel">${tags.map((tag) => `<button class="chip" data-tag="${escape(tag)}">${escape(tag)}</button>`).join('')}</div>
       </div>
     </header>
+    <nav class="pager" aria-label="Pagination top">
+      <span class="pager__info" data-pager-info></span>
+      <div class="pager__btns">
+        <button type="button" data-pager-prev>← Previous</button>
+        <button type="button" data-pager-next>Next →</button>
+      </div>
+    </nav>
     <main id="grid">
 ${cards}
     </main>
+    <nav class="pager" aria-label="Pagination bottom">
+      <span class="pager__info" data-pager-info></span>
+      <div class="pager__btns">
+        <button type="button" data-pager-prev>← Previous</button>
+        <button type="button" data-pager-next>Next →</button>
+      </div>
+    </nav>
 ${pending.length ? `    <details class="wip">
       <summary>${pending.length} ${pending.length === 1 ? 'pattern is' : 'patterns are'} still being written, hidden until verified</summary>
       <p>${pending.map((pattern) => `<code>${escape(pattern.id)}</code>`).join(' ')}</p>
     </details>` : ''}
     <script>
+      const PAGE_SIZE = 50;
       const cards = [...document.querySelectorAll('.card')];
-      const state = { q: '', tag: '', category: '', lib: '' };
+      const state = { q: '', tag: '', category: '', lib: '', page: 1 };
       const search = document.getElementById('search');
+      const pagerInfos = [...document.querySelectorAll('[data-pager-info]')];
+      const prevBtns = [...document.querySelectorAll('[data-pager-prev]')];
+      const nextBtns = [...document.querySelectorAll('[data-pager-next]')];
       const apply = () => {
-        let shown = 0;
+        const matched = [];
         for (const card of cards) {
           const ok = (!state.q || card.dataset.text.includes(state.q)) &&
             (!state.tag || card.dataset.tags.split('|').includes(state.tag)) &&
             (!state.category || card.dataset.id.startsWith(state.category + '.')) &&
             (!state.lib || card.dataset.libs.split('|').includes(state.lib));
-          card.hidden = !ok;
-          if (ok) shown++;
+          if (ok) matched.push(card);
+          card.hidden = true;
         }
-        document.getElementById('count').textContent = shown + ' of ${shown.length}';
+        const totalPages = Math.max(1, Math.ceil(matched.length / PAGE_SIZE));
+        if (state.page > totalPages) state.page = totalPages;
+        if (state.page < 1) state.page = 1;
+        const start = (state.page - 1) * PAGE_SIZE;
+        const end = Math.min(start + PAGE_SIZE, matched.length);
+        for (let i = start; i < end; i++) matched[i].hidden = false;
+        document.getElementById('count').textContent = matched.length + ' of ${shown.length}';
+        const info = matched.length
+          ? 'Page ' + state.page + ' of ' + totalPages + ' · showing ' + (start + 1) + '–' + end + ' of ' + matched.length
+          : 'No matching patterns';
+        for (const el of pagerInfos) el.textContent = info;
+        for (const btn of prevBtns) btn.disabled = state.page <= 1;
+        for (const btn of nextBtns) btn.disabled = state.page >= totalPages;
         drawRail();
       };
       // The rail carries the commonest tags plus the active one; the panel behind the button has all of them.
@@ -204,16 +240,18 @@ ${pending.length ? `    <details class="wip">
       const setPanel = (open) => { panel.classList.toggle('open', open); more.setAttribute('aria-expanded', String(open)); };
       more.addEventListener('click', () => setPanel(!panel.classList.contains('open')));
       document.addEventListener('keydown', (event) => { if (event.key === 'Escape') setPanel(false); });
-      search.addEventListener('input', () => { state.q = search.value.trim().toLowerCase(); apply(); });
-      document.getElementById('category').addEventListener('change', (event) => { state.category = event.target.value; apply(); });
-      document.getElementById('lib').addEventListener('change', (event) => { state.lib = event.target.value; apply(); });
+      search.addEventListener('input', () => { state.q = search.value.trim().toLowerCase(); state.page = 1; apply(); });
+      document.getElementById('category').addEventListener('change', (event) => { state.category = event.target.value; state.page = 1; apply(); });
+      document.getElementById('lib').addEventListener('change', (event) => { state.lib = event.target.value; state.page = 1; apply(); });
+      for (const btn of prevBtns) btn.addEventListener('click', () => { if (state.page > 1) { state.page--; apply(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+      for (const btn of nextBtns) btn.addEventListener('click', () => { state.page++; apply(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
       document.addEventListener('click', (event) => {
         if (!event.target.closest('.tagbar')) setPanel(false);
         // Chips in the rail and the panel, and the tag buttons on a card, all filter by tag.
         const tag = event.target.closest('.chip, .tag');
-        if (tag) { state.tag = state.tag === tag.dataset.tag ? '' : tag.dataset.tag; setPanel(false); apply(); }
+        if (tag) { state.tag = state.tag === tag.dataset.tag ? '' : tag.dataset.tag; state.page = 1; setPanel(false); apply(); }
         const category = event.target.closest('.pcat');
-        if (category) { event.preventDefault(); state.category = category.dataset.category; document.getElementById('category').value = state.category; apply(); }
+        if (category) { event.preventDefault(); state.category = category.dataset.category; document.getElementById('category').value = state.category; state.page = 1; apply(); }
         const play = event.target.closest('.play');
         if (play) {
           const card = play.closest('.card');
