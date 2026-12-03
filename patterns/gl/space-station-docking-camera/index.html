@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Docking Camera</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #04070b;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      /* Camera HUD sits above the canvas: scanlines, tint, brackets, reticle, telemetry. */
+      .scanlines {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.16;
+        background: repeating-linear-gradient(to bottom, rgba(134, 239, 172, 0.14) 0 1px, transparent 1px 4px);
+      }
+      .tint {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background: radial-gradient(120% 95% at 50% 50%, rgba(24, 46, 34, 0.12) 55%, rgba(3, 8, 6, 0.62));
+      }
+      .hud {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        color: #86efac;
+        font: 400 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        text-shadow: 0 1px 10px rgba(3, 8, 6, 0.8);
+      }
+      .corner {
+        position: absolute;
+        width: 26px;
+        height: 26px;
+        border-color: rgba(134, 239, 172, 0.7);
+        border-style: solid;
+        border-width: 0;
+      }
+      .corner.tl { top: 4vh; left: 4vw; border-top-width: 1px; border-left-width: 1px; }
+      .corner.tr { top: 4vh; right: 4vw; border-top-width: 1px; border-right-width: 1px; }
+      .corner.bl { bottom: 4vh; left: 4vw; border-bottom-width: 1px; border-left-width: 1px; }
+      .corner.br { bottom: 4vh; right: 4vw; border-bottom-width: 1px; border-right-width: 1px; }
+      .reticle {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 0;
+        height: 0;
+      }
+      .reticle .ring {
+        position: absolute;
+        left: -70px;
+        top: -70px;
+        width: 140px;
+        height: 140px;
+        border: 1px solid rgba(134, 239, 172, 0.65);
+        border-radius: 50%;
+      }
+      .reticle .dot {
+        position: absolute;
+        left: -2px;
+        top: -2px;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: rgba(134, 239, 172, 0.9);
+      }
+      .reticle .tick {
+        position: absolute;
+        background: rgba(134, 239, 172, 0.7);
+      }
+      .reticle .tick.n { left: -1px; top: -88px; width: 2px; height: 14px; }
+      .reticle .tick.s { left: -1px; top: 74px; width: 2px; height: 14px; }
+      .reticle .tick.w { left: -88px; top: -1px; width: 14px; height: 2px; }
+      .reticle .tick.e { left: 74px; top: -1px; width: 14px; height: 2px; }
+      .readout {
+        position: absolute;
+        left: 6vw;
+        top: 50%;
+        transform: translateY(-50%);
+        display: grid;
+        gap: 12px;
+      }
+      .readout div {
+        display: flex;
+        gap: 1rem;
+      }
+      .readout span {
+        width: 6.4rem;
+        color: rgba(134, 239, 172, 0.55);
+      }
+      .readout b {
+        font-weight: 500;
+      }
+      .mode {
+        font-weight: 500;
+        font-size: 13px;
+        padding: 6px 10px;
+        border: 1px solid rgba(134, 239, 172, 0.45);
+        border-radius: 4px;
+        display: inline-block;
+        width: 9.6rem;
+        text-align: center;
+      }
+      .mode.contact {
+        color: #fbbf24;
+        border-color: rgba(251, 191, 36, 0.6);
+      }
+      .camid {
+        position: absolute;
+        right: 6vw;
+        top: 6vh;
+        text-align: right;
+        display: grid;
+        gap: 8px;
+      }
+      .camid .rec {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        justify-content: flex-end;
+      }
+      .camid .rec::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #f87171;
+        animation: blink 1.2s steps(2) infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0.15;
+        }
+      }
+      .mission {
+        position: absolute;
+        left: 6vw;
+        bottom: 6vh;
+        max-width: 30rem;
+        color: rgba(134, 239, 172, 0.62);
+      }
+      .mission b {
+        color: #b6f5cb;
+        font-weight: 500;
+      }
+      .scrolltrack {
+        position: relative;
+        z-index: 4;
+        height: 600vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="tint" aria-hidden="true"></div>
+    <div class="scanlines" aria-hidden="true"></div>
+
+    <div class="hud" aria-hidden="true">
+      <span class="corner tl"></span><span class="corner tr"></span>
+      <span class="corner bl"></span><span class="corner br"></span>
+
+      <div class="reticle" data-reticle>
+        <span class="ring"></span>
+        <span class="tick n"></span><span class="tick s"></span>
+        <span class="tick w"></span><span class="tick e"></span>
+        <span class="dot"></span>
+      </div>
+
+      <div class="readout">
+        <div class="mode" data-mode>RANGE</div>
+        <div><span>Range</span><b data-dist>306.0 M</b></div>
+        <div><span>Closing</span><b data-rate>0.00 M/S</b></div>
+        <div><span>Align</span><b data-align>+0.04°</b></div>
+      </div>
+
+      <div class="camid">
+        <div class="rec">REC · CAM 02</div>
+        <div>docking axis · approach</div>
+      </div>
+
+      <div class="mission">
+        <b>STS-88 final approach.</b> Scroll flies the last 300 metres to the rotating
+        station; the camera holds the docking axis while RCS jets puff.
+      </div>
+    </div>
+
+    <div class="scrolltrack" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

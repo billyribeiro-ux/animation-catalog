@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Terrain Tessellation LOD Flyover</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e8e3d5;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .haze {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background: linear-gradient(to bottom, rgba(232, 227, 213, 0.55), transparent 26%, transparent 78%, rgba(232, 227, 213, 0.4));
+      }
+      .copy {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        top: 12vh;
+        max-width: 40rem;
+        color: #26281f;
+      }
+      .kicker {
+        margin: 0 0 1.2rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8a8471;
+      }
+      h1 {
+        margin: 0;
+        font: 350 clamp(2.4rem, 5.2vw, 5.4rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      h1 em {
+        font: italic 400 0.82em / 1 var(--serif);
+        letter-spacing: -0.02em;
+        color: #a4552a;
+      }
+      .hud {
+        position: fixed;
+        z-index: 3;
+        right: 6vw;
+        top: 12vh;
+        text-align: right;
+        font: 400 11px / 2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        color: #6d6857;
+      }
+      .caption {
+        position: fixed;
+        z-index: 3;
+        max-width: 30rem;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .caption.center {
+        left: 50%;
+        top: 52%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+      }
+      .caption.left {
+        left: 6vw;
+        bottom: 20vh;
+      }
+      .caption h2 {
+        margin: 0;
+        font: 400 clamp(1.8rem, 3.4vw, 3.2rem) / 1.04 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.025em;
+        color: #26281f;
+        text-transform: uppercase;
+      }
+      .caption p {
+        margin: 0.9rem 0 0;
+        font: 400 1rem / 1.6 var(--serif);
+        color: #4c4a3e;
+        text-shadow: 0 1px 10px rgba(232, 227, 213, 0.8);
+      }
+      .rail {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        bottom: 7vh;
+        width: 210px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 9px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8a8471;
+      }
+      .rail .label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #26281f;
+      }
+      .rail .track {
+        position: relative;
+        height: 1px;
+        background: rgba(38, 40, 31, 0.25);
+      }
+      .rail .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #a4552a;
+      }
+      .track {
+        position: relative;
+        z-index: 4;
+        height: 440vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="haze" aria-hidden="true"></div>
+
+    <header class="copy">
+      <p class="kicker">Terrain systems — flight 04</p>
+      <h1>Spend vertices<br />where the <em>eye</em> is</h1>
+    </header>
+
+    <div class="hud" aria-hidden="true">
+      concentric lod grid<br />
+      6 bands · 3,720 tris<br />
+      cells 0.2 m → 25 m
+    </div>
+
+    <section class="caption center" data-caption>
+      <h2>Near field</h2>
+      <p>Inside the first ring the lattice is sub-metre. The ground reads as solid geology at speed.</p>
+    </section>
+    <section class="caption left" data-caption>
+      <h2>Rings widen</h2>
+      <p>Every band outward doubles its cell size. The wireframe thins exactly as the detail budget says it should.</p>
+    </section>
+    <section class="caption center" data-caption>
+      <h2>The far shelf</h2>
+      <p>Two hundred metres out, cells are twenty-five metres wide and the haze takes over — detail the frame no longer needs.</p>
+    </section>
+
+    <div class="rail" aria-hidden="true">
+      <div class="label"><span>Flight</span><b data-distance>0.00 km</b></div>
+      <div class="track"><div class="fill" data-fill></div></div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
