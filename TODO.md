@@ -1,20 +1,20 @@
 # Motion Catalog: what is left
 
-_1,653 of 1,653 patterns pass the gate. Generated 2026-12-03 01:06 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_1,736 of 1,736 patterns pass the gate. Generated 2026-12-03 02:30 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
 | Order | Category | Done | Failing | Written | Assigned | Not started | Total | Finished |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | done | scroll | 173 | 0 | 0 | 0 | 0 | 173 | 100% |
-| done | gl | 269 | 0 | 0 | 0 | 0 | 269 | 100% |
+| done | gl | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | text | 164 | 0 | 0 | 0 | 0 | 164 | 100% |
 | done | image | 150 | 0 | 0 | 0 | 0 | 150 | 100% |
 | done | transition | 148 | 0 | 0 | 0 | 0 | 148 | 100% |
-| done | canvas | 198 | 0 | 0 | 0 | 0 | 198 | 100% |
+| done | canvas | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | pointer | 176 | 0 | 0 | 0 | 0 | 176 | 100% |
 | done | ui | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
-| | **All** | 1,653 | 0 | 0 | 0 | 0 | 1,653 | 100% |
+| | **All** | 1,736 | 0 | 0 | 0 | 0 | 1,736 | 100% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -200,11 +200,11 @@ _Nothing left._
 
 </details>
 
-## 2. gl — 0 to do of 269
+## 2. gl — 0 to do of 275
 
 _Nothing left._
 
-<details><summary>Done (269)</summary>
+<details><summary>Done (275)</summary>
 
 - [x] `gl.scroll-orbit` — The camera orbits a sculptural 3D object driven by scroll, with eased stops and a caption per stop.
 - [x] `gl.model-rotation` — An object pivots through a full turn as the user scrolls, pinned, with a degree readout.
@@ -475,6 +475,12 @@ _Nothing left._
 - [x] `gl.paper-lantern-glow-swarm` — Dozens of warm glowing instanced 3D lanterns drifting gently upward through a dark night sky.
 - [x] `gl.interference-moire-rings` — Overlapping animated concentric shader rings generating hypnotic optical moire interference fringes.
 - [x] `gl.voxel-city-flythrough` — An instanced minimalist dark voxel skyline with lit window grids gliding smoothly beneath an isometric camera.
+- [x] `gl.chromatic-torus-portal` — A glowing concentric 3D torus portal with chromatic dispersion rim lighting and inward particle drift.
+- [x] `gl.obsidian-shard-levitation` — Faceted black obsidian monolith shards levitate and rotate slowly with sharp gold rim reflections.
+- [x] `gl.bioluminescent-jellyfish-mesh` — A translucent pulsing wireframe-and-shader jellyfish bell undulating smoothly through deep abyssal blue.
+- [x] `gl.cyber-radar-hemisphere` — A 3D holographic wireframe hemisphere with rotating elevation rings and sweeping cyan telemetry arcs.
+- [x] `gl.prism-caustic-diamond` — A rotating faceted diamond in Three.js casting shifting spectral rainbow caustics across a dark floor.
+- [x] `gl.molten-magma-crust` — A dark cooling basalt sphere cracked with glowing incandescent orange magma veins pulsing in GLSL.
 
 </details>
 
@@ -967,11 +973,11 @@ _Nothing left._
 
 </details>
 
-## 6. canvas — 0 to do of 198
+## 6. canvas — 0 to do of 275
 
 _Nothing left._
 
-<details><summary>Done (198)</summary>
+<details><summary>Done (275)</summary>
 
 - [x] `canvas.flow-field-particles` — 2D canvas particles following a noise flow field, bending toward the pointer.
 - [x] `canvas.image-particles` — An image dissolves into particles and reforms from canvas pixel sampling (click to trigger).
@@ -1171,6 +1177,83 @@ _Nothing left._
 - [x] `canvas.bezier-ribbon-loom` — Multiple cubic Bezier curves weave and crossfade across the canvas like luminous silk threads on a loom.
 - [x] `canvas.radar-sweep-contacts` — A crisp phosphor green/cyan radar beam sweeps 360 degrees, illuminating fading echo blips and range rings.
 - [x] `canvas.acoustic-chladni-plates` — Thousands of fine sand particles settle along shifting Chladni nodal lines as resonant frequencies morph.
+- [x] `canvas.reaction-diffusion-stripes` — A 2D Gray-Scott reaction-diffusion zebra-stripe simulation evolving smoothly on a dark offscreen pixel buffer.
+- [x] `canvas.verlet-rope-bridge` — A suspended Verlet physics chain bridge swaying gently with traveling sinusoidal impulses along its links.
+- [x] `canvas.hilbert-curve-trace` — A glowing Hilbert space-filling curve continuously traces its recursive path with a smooth rainbow phase head.
+- [x] `canvas.attractor-lorenz-butterfly` — A 2D projected Lorenz strange attractor tracing luminous twin-lobe butterfly orbits with soft trail decay.
+- [x] `canvas.attractor-aizawa-torus` — A projected Aizawa strange attractor weaving glowing toroidal filaments across a dark canvas.
+- [x] `canvas.polar-rose-harmonics` — Animated Maurer and polar rose curves smoothly morphing their petal ratio k=n/d with delicate hairline strokes.
+- [x] `canvas.epidemic-particles-sim` — Bouncing 2D particles transfer luminous states on collision, rippling color waves through a bounded chamber.
+- [x] `canvas.langtons-ant-trail` — Multiple Langton’s Ant automata carve crisp geometric highways across a dark grid with glowing active heads.
+- [x] `canvas.barnsley-fern-grow` — An iterated function system progressively plots a luminous emerald Barnsley fern with gentle wind sway.
+- [x] `canvas.dragon-curve-unfold` — A Heighway dragon fractal unfolds segment by segment with crisp glowing vertices and subtle zoom framing.
+- [x] `canvas.sierpinski-chaos-game` — The chaos game rapidly populates a glowing Sierpinski triangle with shifting vertex palette tints.
+- [x] `canvas.newton-cradle-balls` — A precision 2D Newton’s cradle swings metallic spheres with realistic momentum transfer and subtle motion blur.
+- [x] `canvas.gear-epicycloid-spindle` — Interlocking procedural gears trace a glowing epicycloid curve as a planetary arm orbits a sun wheel.
+- [x] `canvas.falling-snow-parallax` — Three depth layers of soft hexagonal snowflakes drift with gentle sinusoidal wind gusts over a dark winter sky.
+- [x] `canvas.sonar-bathymetry-scan` — A scrolling 2D sonar waterfall renders glowing ocean-floor bathymetry ridges sweeping from top to bottom.
+- [x] `canvas.kaleidoscope-ink-bloom` — Symmetric 8-fold radial brush strokes bloom outward on canvas like rotating ink flowers.
+- [x] `canvas.fluid-grid-arrows` — A 2D velocity vector grid swirls smoothly around drifting vortex cores with color-coded speed arrows.
+- [x] `canvas.hexagon-packing-breathe` — Concentric rings of nested hexagons expand, rotate, and breathe in staggered harmonic phase.
+- [x] `canvas.pendulum-harmonograph` — A dual-pendulum damped harmonograph plots delicate glowing geometric ellipses that slowly decay inward.
+- [x] `canvas.electric-jacobs-ladder` — Rising high-voltage plasma arcs climb between two angled metal electrodes and re-ignite at the base.
+- [x] `canvas.ripple-tank-slits` — A 2D double-slit wave tank simulates constructive and destructive circular wave interference fringes.
+- [x] `canvas.bubble-soap-raft` — Soft translucent iridescent bubbles drift, collide elastically, and wobble inside a dark studio frame.
+- [x] `canvas.orbiting-epicycle-clock` — Concentric orbital rings mark seconds, minutes, and hours as glowing planetary nodes with comet tails.
+- [x] `canvas.perlin-contour-ribbons` — Stacked horizontal Perlin-noise ridgelines (Joy Division style) drift upward with crisp hidden-line occlusion.
+- [x] `canvas.triangle-mesh-shimmer` — A Delaunay-like triangulated low-poly mesh shimmers with shifting directional studio light across facets.
+- [x] `canvas.metronome-phase-sync` — Twelve oscillating pendulum bars drift in and out of phase synchronization along a clean horizontal rail.
+- [x] `canvas.aurora-curtain-pixels` — Vertical pixel columns shimmer with layered green and violet northern-lights curtain waves.
+- [x] `canvas.kinetic-string-art` — Straight glowing chords connect moving anchor points around a circle to weave shifting parabolic envelopes.
+- [x] `canvas.coral-branch-lsystem` — An L-system botanical branch grows recursively from center with glowing tips and gentle breeze sway.
+- [x] `canvas.bouncing-ball-trails` — Gravity-driven glowing spheres bounce inside a circular arena, leaving crisp parabolic arc trails.
+- [x] `canvas.wave-packet-dispersion` — A Gaussian quantum wave packet travels across a 1D rail, dispersing and reflecting cleanly off boundaries.
+- [x] `canvas.pixel-fire-embers` — A classic procedural 2D fire buffer sends warm amber and crimson flames plus rising spark embers upward.
+- [x] `canvas.geometric-tessellation-morph` — A repeating Islamic/Escher-inspired star-and-polygon tiling smoothly rotates and morphs symmetry.
+- [x] `canvas.radar-lidar-pointcloud` — A spinning 2D LiDAR beam sweeps a minimalist room silhouette, lighting up crisp distance-dot returns.
+- [x] `canvas.spiral-galaxy-arms` — Two hundred luminous particles orbit a central core in differentially rotating elliptical spiral arms.
+- [x] `canvas.oscilloscope-lissajous-3d` — A glowing green phosphor XY oscilloscope sweeps slowly morphing 3D-projected harmonic knots.
+- [x] `canvas.sand-dune-wind-ripples` — Layered golden-amber sand dune crests drift horizontally with fine blowing wind-grain streaks.
+- [x] `canvas.water-caustics-mesh` — An animated 2D Voronoi-edge caustic network shimmers brightly like sunlight on a shallow pool floor.
+- [x] `canvas.binary-tree-pulse` — A balanced glowing binary tree sends luminous data packets cascading from root to leaf nodes.
+- [x] `canvas.concentric-arc-gauges` — Nested broken circular arcs rotate at prime-ratio speeds like a futuristic orbital telemetry HUD.
+- [x] `canvas.dot-matrix-wave-field` — A 24x14 grid of dots scales in radius and brightness as a diagonal interference wave sweeps across.
+- [x] `canvas.ribbon-helix-twist` — Two intertwined glowing sine ribbons twist around a horizontal axis with depth-sorted crossover shading.
+- [x] `canvas.particle-fountain-arc` — A steady central fountain launches glowing micro-particles upward into graceful parabolic gravity arcs.
+- [x] `canvas.voronoi-stained-shards` — Drifting seed points partition the canvas into jewel-toned Voronoi polygons with dark leaded seams.
+- [x] `canvas.elastic-collision-billiards` — Color-coded billiard discs collide elastically with crisp momentum conservation and brief impact rings.
+- [x] `canvas.magnetic-pendulum-basin` — A swinging pendulum bob traces glowing curved paths as three fixed magnets pull it into shifting orbits.
+- [x] `canvas.sine-wave-interference-lines` — Twenty stacked horizontal wave lines undulate with phase-shifted harmonics and soft cyan-to-violet gradients.
+- [x] `canvas.snowflake-koch-fractal` — A glowing Koch snowflake fractal smoothly iterates edge subdivisions while rotating gently at center.
+- [x] `canvas.circuit-signal-packets` — Orthogonal PCB traces carry bright racing signal packets that branch cleanly at glowing junction nodes.
+- [x] `canvas.pendulum-spiral-rosette` — A multi-arm compound pendulum traces an intricate glowing rosette pattern with gradual trail fade.
+- [x] `canvas.fluid-smoke-rings` — Periodic translucent vortex smoke rings expand outward from center and dissipate softly.
+- [x] `canvas.star-constellation-morph` — A set of 40 stars smoothly interpolates positions and edges between three geometric constellation shapes.
+- [x] `canvas.hex-cellular-automata` — A hexagonal grid runs a symmetrical totalistic cellular automaton blooming crisp crystal patterns.
+- [x] `canvas.kinetic-bar-spectrum` — A 32-band symmetric audio-style frequency spectrum dances smoothly to layered procedural synth harmonics.
+- [x] `canvas.gravity-slingshot-probes` — Tiny glowing probes fire from the left edge, whip around a massive central planet, and streak away.
+- [x] `canvas.woven-basket-ribbons` — Over-under interlocking vertical and horizontal bands shift smoothly in a rhythmic textile weave.
+- [x] `canvas.laser-mirror-reflection` — A glowing laser beam bounces repeatedly inside a rotating polygonal mirror chamber, tracing crisp geometry.
+- [x] `canvas.cellular-voronoi-bubbles` — Soft glowing organic Voronoi cells pulse and jostle like microscopic foam under dark-field illumination.
+- [x] `canvas.spiral-vortex-dots` — Logarithmic spiral arms of glowing dots spin smoothly inward toward a quiet dark center.
+- [x] `canvas.isometric-staircase-pulse` — An isometric grid of stepped pillars rises and falls in concentric diamond ripples.
+- [x] `canvas.fourier-square-wave` — Nested rotating epicycles visually construct a traveling square wave on the right-hand oscilloscope trace.
+- [x] `canvas.particle-attractor-ring` — Hundreds of glowing particles swarm along a pulsing circular ring attractor with organic Perlin jitter.
+- [x] `canvas.neon-rain-streaks` — Diagonal cyberpunk neon rain streaks fall across a dark backdrop and burst into tiny bottom splashes.
+- [x] `canvas.pendulum-clock-escapement` — A stylized mechanical anchor escapement ticks steadily, advancing a glowing toothed escape wheel.
+- [x] `canvas.concentric-polygon-tunnel` — Nested rotating hexagons zoom continuously toward the viewer to form a crisp infinite geometric tunnel.
+- [x] `canvas.wave-string-harmonics` — Five stacked vibrating guitar strings oscillate at 1st through 5th harmonic overtones with glowing nodes.
+- [x] `canvas.flock-predator-evasion` — A school of cyan fish-like boids parts smoothly around a slow-cruising amber predator dot.
+- [x] `canvas.pixel-sorting-waterfall` — Vertical columns of colored pixels continuously sort and cascade downward like a digital waterfall.
+- [x] `canvas.orbiting-binary-stars` — Two luminous stars orbit their shared center of mass while trailing spiraling tidal dust streams.
+- [x] `canvas.geometric-origami-grid` — A grid of shaded right triangles rotates synchronously to create shifting 3D origami pinwheel illusions.
+- [x] `canvas.plasma-interference-field` — A classic smooth trigonometric plasma field shimmers in deep indigo, teal, and magenta bands.
+- [x] `canvas.spring-lattice-poke` — A 2D spring-mass net receives periodic rhythmic impulses that send taut elastic ripples across the mesh.
+- [x] `canvas.radar-weather-sweep` — A rotating meteorological radar sweep reveals drifting storm-cell precipitation blobs in green and amber.
+- [x] `canvas.hypnotic-spiral-moire` — Two counter-rotating Archimedean spirals overlap to generate shifting luminous moire petal rings.
+- [x] `canvas.bouncing-dvd-polygon` — A glowing multi-vertex polygon bounces cleanly around the frame, shifting palette on each wall impact.
+- [x] `canvas.fractal-mandelbrot-zoom` — A smooth real-time Mandelbrot boundary palette-cycle and gentle zoom into a glowing seahorse valley.
+- [x] `canvas.kinetic-dot-pendulum` — A row of 20 glowing dots traces vertical sine waves at staggered frequencies, forming a living wave ribbon.
 
 </details>
 
