@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vinyl Disc Reveal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #100e0d;
+        color: #f4efe6;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(280px, 0.85fr) 1.35fr;
+        align-items: center;
+        gap: clamp(2rem, 5vw, 5rem);
+        padding: 6vh 6vw;
+        overflow: hidden;
+        background:
+          radial-gradient(65% 70% at 68% 50%, rgba(224, 90, 50, 0.14), transparent 70%),
+          linear-gradient(160deg, #151210, #0c0b0a);
+      }
+      .copy {
+        position: relative;
+        z-index: 3;
+      }
+      .eyebrow {
+        margin: 0 0 1rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #e06a3f;
+      }
+      .copy h1 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 5vw, 4.8rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      .copy h1 em {
+        font: italic 400 0.88em / 0.96 var(--serif);
+        color: #f0b58a;
+      }
+      .lede {
+        margin: 1.4rem 0 2rem;
+        max-width: 34ch;
+        font: 400 1rem / 1.62 var(--sans);
+        color: #a9a197;
+      }
+      .tracklist {
+        list-style: none;
+        margin: 0 0 2rem;
+        padding: 0;
+        border-top: 1px solid rgba(244, 239, 230, 0.12);
+      }
+      .tracklist li {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.65rem 0;
+        border-bottom: 1px solid rgba(244, 239, 230, 0.08);
+        font: 400 0.9rem / 1.2 var(--sans);
+        color: #d8d1c7;
+      }
+      .tracklist small {
+        font: 500 11px / 1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8b8278;
+      }
+      .telemetry {
+        display: flex;
+        align-items: center;
+        gap: 1.4rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8b8278;
+      }
+      .telemetry b {
+        color: #f4efe6;
+      }
+      .turntable {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        padding-left: clamp(1rem, 4vw, 3.5rem);
+      }
+      .record-pack {
+        position: relative;
+        width: min(390px, 34vw);
+        aspect-ratio: 1;
+      }
+      .disc-carrier {
+        position: absolute;
+        inset: 3.5%;
+        z-index: 1;
+        will-change: transform;
+      }
+      .disc {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        background:
+          radial-gradient(circle at 50% 50%, transparent 32.5%, rgba(255, 255, 255, 0.06) 33%, transparent 34%),
+          repeating-radial-gradient(
+            circle at 50% 50%,
+            rgba(255, 255, 255, 0.045) 0 1px,
+            rgba(0, 0, 0, 0.35) 1px 3.5px
+          ),
+          conic-gradient(
+            from 25deg,
+            #101012 0deg,
+            #29282c 38deg,
+            #0e0e10 82deg,
+            #1e1d20 140deg,
+            #0b0b0d 198deg,
+            #2c2a2e 240deg,
+            #0f0f11 296deg,
+            #1d1c1f 335deg,
+            #101012 360deg
+          );
+        box-shadow:
+          0 28px 60px rgba(0, 0, 0, 0.72),
+          inset 0 0 0 2px rgba(255, 255, 255, 0.08),
+          inset 0 0 28px rgba(0, 0, 0, 0.8);
+        will-change: transform;
+      }
+      .disc::before {
+        content: '';
+        position: absolute;
+        inset: 3%;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .label {
+        position: absolute;
+        inset: 31%;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 2px solid #0c0b0a;
+        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06);
+      }
+      .label img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .label-ring {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        padding: 13% 10%;
+        background: radial-gradient(circle, rgba(16, 14, 13, 0.2), rgba(16, 14, 13, 0.62));
+        font: 600 8px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #f7f1e7;
+        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+      }
+      .spindle {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 16px;
+        height: 16px;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: #0d0c0b;
+        box-shadow:
+          0 0 0 3px #e06a3f,
+          inset 0 2px 4px rgba(0, 0, 0, 0.9);
+      }
+      .sleeve {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+        border-radius: 4px;
+        overflow: hidden;
+        background: #1d1a17;
+        box-shadow:
+          0 30px 65px -16px rgba(0, 0, 0, 0.82),
+          14px 0 30px -10px rgba(0, 0, 0, 0.72),
+          inset 1px 0 0 rgba(255, 255, 255, 0.14);
+        will-change: transform;
+      }
+      .sleeve img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .sleeve::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(90deg, rgba(255, 255, 255, 0.14) 0%, transparent 4%, rgba(0, 0, 0, 0.18) 6%, transparent 10%),
+          linear-gradient(180deg, rgba(16, 14, 13, 0.12), rgba(16, 14, 13, 0.58));
+      }
+      .sleeve-stamp {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 1.5rem;
+      }
+      .sleeve-top {
+        display: flex;
+        justify-content: space-between;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(244, 239, 230, 0.82);
+      }
+      .sleeve-title h2 {
+        margin: 0;
+        font: 400 clamp(1.5rem, 2.3vw, 2.2rem) / 1 var(--wide);
+        letter-spacing: -0.03em;
+        color: #fffaf0;
+      }
+      .sleeve-title p {
+        margin: 0.4rem 0 0;
+        font: italic 400 0.95rem / 1.2 var(--serif);
+        color: #f0c29a;
+      }
+      .track {
+        position: relative;
+        height: 320vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <div class="copy">
+        <p class="eyebrow">Pressing 014 · 180g Gatefold LP</p>
+        <h1>Dune <em>Nocturne</em></h1>
+        <p class="lede">
+          Cut at half speed on heavyweight matte black vinyl. Slide the record from its linen
+          jacket to inspect the center label and microgrooves.
+        </p>
+        <ul class="tracklist">
+          <li><span>A1 · Amber Horizon</span><small>04:18</small></li>
+          <li><span>A2 · Slow Meridian</span><small>05:42</small></li>
+          <li><span>A3 · Glass Transit</span><small>03:56</small></li>
+          <li><span>A4 · Quiet Spindle</span><small>06:11</small></li>
+        </ul>
+        <div class="telemetry">
+          <span>Slide <b data-slide>14%</b></span>
+          <span>Rotation <b data-angle>000°</b></span>
+          <span>33⅓ RPM</span>
+        </div>
+      </div>
+
+      <div class="turntable">
+        <div class="record-pack">
+          <div class="disc-carrier" data-carrier>
+            <div class="disc" data-disc>
+              <div class="label">
+                <img src="/assets/abstract-01.jpg" alt="Center vinyl label artwork" />
+                <div class="label-ring">
+                  <span>Side A · Stereo</span>
+                  <span>33⅓ RPM</span>
+                </div>
+                <div class="spindle"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sleeve" data-sleeve>
+            <img src="/assets/abstract-05.jpg" alt="Album jacket dune artwork" />
+            <div class="sleeve-stamp">
+              <div class="sleeve-top">
+                <span>KINO PRESS</span>
+                <span>KP—014</span>
+              </div>
+              <div class="sleeve-title">
+                <h2>Dune Nocturne</h2>
+                <p>Maren Solis Quartet</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Split Checkerboard Flip</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f5f1ea;
+        color: #191815;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        gap: 2.2vh;
+        padding: 4.2vh 5.5vw;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .header h1 {
+        margin: 0;
+        font: 300 clamp(2rem, 3.8vw, 3.4rem) / 0.96 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+      }
+      .header h1 em {
+        font: italic 400 0.88em / 0.96 var(--serif);
+        color: #c84b2a;
+      }
+      .phase-badge {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6b655a;
+      }
+      .phase-badge b {
+        color: #c84b2a;
+      }
+      .board-shell {
+        position: relative;
+        width: min(100%, calc(66vh * 1.6));
+        aspect-ratio: 16 / 10;
+        margin: auto;
+        padding: 10px;
+        background: #e9e3d7;
+        border: 1px solid rgba(25, 24, 21, 0.14);
+        box-shadow: 0 26px 56px rgba(25, 24, 21, 0.12);
+      }
+      .board {
+        width: 100%;
+        height: 100%;
+        display: grid;
+        gap: 0;
+      }
+      .tile {
+        perspective: 900px;
+      }
+      .tile-inner {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+      }
+      .face-front {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding: 0.65rem 0.75rem;
+        border: 0.5px solid rgba(245, 241, 234, 0.08);
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: rgba(245, 241, 234, 0.34);
+      }
+      .tile.even .face-front {
+        background: #1f1e1b;
+      }
+      .tile.odd .face-front {
+        background: #302e29;
+      }
+      .tile.even .face-front::after {
+        content: '';
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #c84b2a;
+        opacity: 0.8;
+      }
+      .face-back {
+        inset: -0.5px;
+        transform: rotateY(180deg);
+        background-image: url('/assets/abstract-05.jpg');
+        background-repeat: no-repeat;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 400 0.9rem / 1.4 var(--sans);
+        color: #635d52;
+      }
+      .meter {
+        width: 180px;
+        height: 2px;
+        background: rgba(25, 24, 21, 0.14);
+        position: relative;
+      }
+      .meter-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #c84b2a;
+      }
+      .track {
+        position: relative;
+        height: 420vh;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <header class="header">
+        <h1>Checkerboard <em>Flip</em></h1>
+        <div class="phase-badge">Parity Pass · <b data-phase>00 / 24 TILES</b></div>
+      </header>
+
+      <div class="board-shell">
+        <div class="board" data-board></div>
+      </div>
+
+      <footer class="footer">
+        <span>Even squares turn 180° first to reveal a half-plate checkerboard, then odd squares complete the dunes.</span>
+        <div class="meter"><div class="meter-fill" data-fill></div></div>
+      </footer>
+    </section>
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

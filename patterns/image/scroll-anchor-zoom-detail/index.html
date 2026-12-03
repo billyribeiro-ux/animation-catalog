@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scroll Anchor Zoom Detail</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #eae5d9;
+      }
+      body {
+        color: #201c14;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .wall {
+        display: flex;
+        gap: 4vw;
+        will-change: transform;
+      }
+      .print {
+        display: flex;
+        flex-direction: column;
+        width: 34vw;
+        min-width: 300px;
+        aspect-ratio: 4 / 5;
+        padding: 0.85vw;
+        background: #fbf8f0;
+        box-shadow:
+          0 30px 70px rgba(32, 28, 20, 0.3),
+          0 6px 16px rgba(32, 28, 20, 0.16);
+      }
+      .print img {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        object-fit: cover;
+      }
+      .print .label {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 0.65vw;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6f6858;
+      }
+      .reticle {
+        position: fixed;
+        z-index: 2;
+        left: 0;
+        top: 0;
+        width: 76px;
+        height: 76px;
+        border: 1px solid rgba(24, 20, 12, 0.7);
+        border-radius: 50%;
+        box-shadow:
+          0 0 0 1px rgba(255, 255, 255, 0.35),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+        pointer-events: none;
+      }
+      .reticle::before,
+      .reticle::after {
+        content: '';
+        position: absolute;
+        background: rgba(24, 20, 12, 0.7);
+      }
+      .reticle::before {
+        left: 50%;
+        top: -14px;
+        bottom: -14px;
+        width: 1px;
+      }
+      .reticle::after {
+        top: 50%;
+        left: -14px;
+        right: -14px;
+        height: 1px;
+      }
+      .chip {
+        background: rgba(250, 247, 240, 0.9);
+        border-radius: 10px;
+        box-shadow: 0 10px 30px rgba(32, 28, 20, 0.18);
+        padding: 1rem 1.2rem;
+      }
+      .copy {
+        position: fixed;
+        z-index: 3;
+        top: 7vh;
+        left: 5vw;
+        max-width: 26rem;
+      }
+      .copy .kicker {
+        margin: 0 0 0.8rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #6f6858;
+      }
+      .copy h1 {
+        margin: 0;
+        font: 320 clamp(2rem, 4.4vw, 3.8rem) / 1.04 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+      }
+      .copy p {
+        margin: 0.8rem 0 0;
+        font: 400 0.95rem / 1.5 var(--sans);
+        color: #4f493c;
+      }
+      .zoombox {
+        position: fixed;
+        z-index: 3;
+        top: 7vh;
+        right: 5vw;
+        text-align: right;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6f6858;
+      }
+      .zoombox b {
+        display: block;
+        margin-top: 0.45rem;
+        font: 500 17px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.06em;
+        color: #201c14;
+      }
+      .detail {
+        position: fixed;
+        z-index: 3;
+        right: 5vw;
+        bottom: 8vh;
+        max-width: 24rem;
+        text-align: right;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .detail h2 {
+        margin: 0;
+        font: 500 clamp(1.3rem, 2.2vw, 1.9rem) / 1.2 var(--wide);
+      }
+      .detail p {
+        margin: 0.6rem 0 0;
+        font: 400 0.95rem / 1.5 var(--sans);
+        color: #4f493c;
+      }
+      .range {
+        position: relative;
+        height: 480vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true">
+      <div class="wall" data-wall>
+        <figure class="print">
+          <img src="/assets/abstract-01.jpg" alt="" />
+          <figcaption class="label"><span>Study I</span><span>Mesh field</span></figcaption>
+        </figure>
+        <figure class="print" data-target>
+          <img src="/assets/abstract-03.jpg" alt="" />
+          <figcaption class="label"><span>Study II</span><span>Pigment arcs</span></figcaption>
+        </figure>
+        <figure class="print">
+          <img src="/assets/abstract-05.jpg" alt="" />
+          <figcaption class="label"><span>Study III</span><span>Dune tones</span></figcaption>
+        </figure>
+      </div>
+    </div>
+    <div class="reticle" data-reticle aria-hidden="true"></div>
+    <div class="copy chip" data-copy>
+      <p class="kicker">The Print Room</p>
+      <h1>Three studies, one wall</h1>
+      <p>Scroll to enter Study II — the zoom is anchored to a point on the print, not to its center.</p>
+    </div>
+    <div class="zoombox chip">Anchor zoom<b data-zoom>×1.00</b></div>
+    <div class="detail chip" data-detail>
+      <h2>Study II — pigment detail</h2>
+      <p>Held at 62% / 38% of the print while the wall scales past it.</p>
+    </div>
+    <div class="range" data-range></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

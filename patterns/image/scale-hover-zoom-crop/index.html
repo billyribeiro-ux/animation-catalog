@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hover Zoom Gallery</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #faf9f6;
+        color: #141413;
+        overflow: hidden;
+      }
+      .gallery {
+        height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr;
+        gap: clamp(1.2rem, 2.5vh, 1.8rem);
+        padding: clamp(1.5rem, 3.6vh, 2.5rem) clamp(2rem, 5vw, 4.5rem);
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(20, 20, 19, 0.14);
+      }
+      .header h1 {
+        margin: 0;
+        font: 300 clamp(1.6rem, 3vw, 2.6rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      .header h1 em {
+        font: italic 400 0.94em / 1 var(--serif);
+        color: #c83e26;
+      }
+      .header-meta {
+        display: flex;
+        gap: 1.6rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #706d66;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1.48fr 1fr;
+        gap: clamp(1.2rem, 2.4vw, 2rem);
+        min-height: 0;
+      }
+      .side {
+        display: grid;
+        grid-template-rows: 1fr 1fr;
+        gap: clamp(1rem, 2.2vh, 1.6rem);
+        min-height: 0;
+      }
+      .card {
+        display: grid;
+        grid-template-rows: 1fr auto;
+        gap: 0.7rem;
+        min-height: 0;
+        cursor: zoom-in;
+      }
+      .frame {
+        position: relative;
+        overflow: hidden;
+        background: #e9e6de;
+        border: 1px solid rgba(20, 20, 19, 0.12);
+      }
+      .frame img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform-origin: 50% 50%;
+        will-change: transform;
+      }
+      .crop-ui {
+        position: absolute;
+        inset: 16px;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .crop-ui i {
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        border-color: rgba(250, 249, 246, 0.92);
+        border-style: solid;
+        border-width: 0;
+      }
+      .crop-ui i:nth-child(1) { top: 0; left: 0; border-top-width: 1.5px; border-left-width: 1.5px; }
+      .crop-ui i:nth-child(2) { top: 0; right: 0; border-top-width: 1.5px; border-right-width: 1.5px; }
+      .crop-ui i:nth-child(3) { bottom: 0; left: 0; border-bottom-width: 1.5px; border-left-width: 1.5px; }
+      .crop-ui i:nth-child(4) { bottom: 0; right: 0; border-bottom-width: 1.5px; border-right-width: 1.5px; }
+      .zoom-pill {
+        position: absolute;
+        right: 14px;
+        bottom: 14px;
+        padding: 0.38rem 0.65rem;
+        background: rgba(20, 20, 19, 0.78);
+        color: #faf9f6;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        pointer-events: none;
+      }
+      .card.is-active .zoom-pill {
+        background: #c83e26;
+      }
+      .caption {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+      }
+      .caption h2 {
+        margin: 0;
+        font: 500 0.96rem / 1.2 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .caption span {
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #706d66;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="gallery">
+      <header class="header">
+        <h1>Galerie Vera · <em>Editions</em></h1>
+        <div class="header-meta">
+          <span>Autumn Catalogue</span>
+          <span>Hover plate to inspect</span>
+        </div>
+      </header>
+
+      <section class="grid">
+        <article class="card" data-zoom-card>
+          <div class="frame">
+            <img src="/assets/abstract-01.jpg" alt="Chromatic gradient print framed for inspection" data-zoom-img />
+            <div class="crop-ui" data-crop-ui aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <span class="zoom-pill" data-zoom-pill>1.00×</span>
+          </div>
+          <div class="caption">
+            <h2>No. 01 — Luminous Field</h2>
+            <span>Archival pigment · 90×60 cm</span>
+          </div>
+        </article>
+
+        <div class="side">
+          <article class="card" data-zoom-card>
+            <div class="frame">
+              <img src="/assets/abstract-04.jpg" alt="Geometric dot matrix print" data-zoom-img />
+              <div class="crop-ui" data-crop-ui aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <span class="zoom-pill" data-zoom-pill>1.00×</span>
+            </div>
+            <div class="caption">
+              <h2>No. 02 — Halftone Lattice</h2>
+              <span>Edition of 25</span>
+            </div>
+          </article>
+
+          <article class="card" data-zoom-card>
+            <div class="frame">
+              <img src="/assets/abstract-08.jpg" alt="Chromatic mosaic print" data-zoom-img />
+              <div class="crop-ui" data-crop-ui aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <span class="zoom-pill" data-zoom-pill>1.00×</span>
+            </div>
+            <div class="caption">
+              <h2>No. 03 — Tiled Study</h2>
+              <span>Edition of 40</span>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

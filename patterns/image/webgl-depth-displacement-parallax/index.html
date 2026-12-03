@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Depth Displacement Parallax</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #0c1015;
+        color: #edf1f6;
+        overflow: hidden;
+      }
+      .depth-stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        cursor: crosshair;
+      }
+      .depth-stage canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .vignette {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(12, 16, 21, 0.62), transparent 28%, transparent 64%, rgba(12, 16, 21, 0.82)),
+          radial-gradient(120% 95% at 50% 48%, transparent 56%, rgba(12, 16, 21, 0.56));
+      }
+      .hud {
+        position: relative;
+        z-index: 2;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 2.2rem 4.5vw 2.3rem;
+        pointer-events: none;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .kicker {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: rgba(237, 241, 246, 0.72);
+      }
+      .coords {
+        display: flex;
+        gap: 1.4rem;
+        padding: 0.48rem 0.9rem;
+        border: 1px solid rgba(237, 241, 246, 0.18);
+        border-radius: 4px;
+        background: rgba(12, 16, 21, 0.56);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #9bb0c7;
+      }
+      .coords b {
+        font-weight: 500;
+        color: #edf1f6;
+      }
+      .bottom {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 2rem;
+      }
+      .copy {
+        max-width: 34rem;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.4rem, 5.2vw, 4.8rem) / 0.94 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.86em / 0.94 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #7cc6ff;
+      }
+      .copy p {
+        margin: 0.9rem 0 0;
+        max-width: 38ch;
+        font: 400 0.96rem / 1.56 var(--sans);
+        color: rgba(237, 241, 246, 0.76);
+      }
+      .pip {
+        width: 192px;
+        padding: 0.55rem;
+        border: 1px solid rgba(237, 241, 246, 0.22);
+        border-radius: 4px;
+        background: rgba(12, 16, 21, 0.78);
+      }
+      .pip-head {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.45rem;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #9bb0c7;
+      }
+      .pip-head b {
+        color: #7cc6ff;
+      }
+      .pip-frame {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+        border: 1px solid rgba(237, 241, 246, 0.14);
+      }
+      .pip-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.9;
+      }
+      .pip-dot {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: 1.5px solid #7cc6ff;
+        background: rgba(124, 198, 255, 0.35);
+        transform: translate(-50%, -50%);
+        left: 82%;
+        top: 72%;
+      }
+      .reticle {
+        position: absolute;
+        z-index: 2;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1px solid rgba(124, 198, 255, 0.65);
+        pointer-events: none;
+        transform: translate(-50%, -50%);
+        left: 82%;
+        top: 72%;
+        opacity: 0.55;
+      }
+      .reticle::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: #7cc6ff;
+        transform: translate(-50%, -50%);
+      }
+      .preload {
+        position: fixed;
+        width: 0;
+        height: 0;
+        opacity: 0;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <img class="preload" data-color src="/assets/depth-color.jpg" alt="" />
+
+    <section class="depth-stage" data-stage aria-label="Depth parallax landscape">
+      <div class="vignette" aria-hidden="true"></div>
+      <div class="reticle" data-reticle aria-hidden="true"></div>
+
+      <div class="hud">
+        <header class="topbar">
+          <span class="kicker">Topographic Relief · 2.5D Shader</span>
+          <div class="coords">
+            <span>PAN <b data-pan>+0.82 / -0.52</b></span>
+            <span>FOCUS <b data-focus>0.46</b></span>
+          </div>
+        </header>
+
+        <footer class="bottom">
+          <div class="copy">
+            <h1>Layered <em>horizon</em></h1>
+            <p>
+              A grayscale depth map offsets foreground ridges farther than distant peaks as the
+              pointer shifts the virtual camera across the plane.
+            </p>
+          </div>
+
+          <aside class="pip" aria-label="Depth map preview">
+            <div class="pip-head">
+              <span>Depth Map</span>
+              <b>Bright = Near</b>
+            </div>
+            <div class="pip-frame">
+              <img data-depth src="/assets/depth-map.jpg" alt="Grayscale landscape depth map" />
+              <span class="pip-dot" data-pip-dot aria-hidden="true"></span>
+            </div>
+          </aside>
+        </footer>
+      </div>
+    </section>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

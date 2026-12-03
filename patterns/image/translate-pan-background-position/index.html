@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Panoramic Background Pan</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #181411;
+        color: #f3ece1;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        gap: clamp(1rem, 2.5vh, 1.8rem);
+        padding: clamp(1.5rem, 3.6vh, 2.6rem) clamp(2rem, 5vw, 4.8rem);
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #9e9487;
+      }
+      .coord {
+        padding: 0.42rem 0.8rem;
+        border: 1px solid rgba(243, 236, 225, 0.14);
+        background: rgba(255, 255, 255, 0.03);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #de8048;
+      }
+      .viewport-wrap {
+        display: grid;
+        place-items: center;
+        min-height: 0;
+      }
+      .pan-canvas {
+        position: relative;
+        width: min(88vw, 1080px);
+        height: 100%;
+        max-height: 58vh;
+        background-color: #211b17;
+        background-image: url('/assets/abstract-08.jpg');
+        background-repeat: no-repeat;
+        background-size: 190% auto;
+        background-position: 0% 10%;
+        border: 1px solid rgba(243, 236, 225, 0.16);
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.45);
+      }
+      .pan-canvas::after {
+        content: '';
+        position: absolute;
+        inset: 14px;
+        border: 1px solid rgba(243, 236, 225, 0.14);
+        pointer-events: none;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+      }
+      .copy h1 {
+        margin: 0 0 0.65rem;
+        font: 300 clamp(1.9rem, 3.8vw, 3.5rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      .copy h1 em {
+        font: italic 400 0.94em / 0.96 var(--serif);
+        color: #de8048;
+      }
+      .copy p {
+        margin: 0;
+        max-width: 48ch;
+        font: 400 0.95rem / 1.55 var(--sans);
+        color: #aba194;
+      }
+      .finder-wrap {
+        display: flex;
+        align-items: center;
+        gap: 1.1rem;
+      }
+      .finder-meta {
+        text-align: right;
+        font: 500 10px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #9e9487;
+      }
+      .finder-meta b {
+        display: block;
+        color: #f3ece1;
+      }
+      .finder {
+        position: relative;
+        width: 132px;
+        height: 82px;
+        border: 1px solid rgba(243, 236, 225, 0.24);
+        background: #231d19 url('/assets/abstract-08.jpg') center / cover no-repeat;
+        overflow: hidden;
+      }
+      .finder::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: rgba(24, 20, 17, 0.62);
+      }
+      .finder-box {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 52.6%;
+        height: 36%;
+        border: 1.5px solid #de8048;
+        background: rgba(222, 128, 72, 0.16);
+        box-shadow: 0 0 0 1px rgba(24, 20, 17, 0.5);
+      }
+      .track {
+        position: relative;
+        height: 330vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <header class="topbar">
+        <span>Cartography 12 · Surface Pan</span>
+        <span class="coord" data-coord>background-position: 0% 10%</span>
+      </header>
+
+      <div class="viewport-wrap">
+        <div
+          class="pan-canvas"
+          role="img"
+          aria-label="Oversized chromatic mosaic panning smoothly via CSS background-position"
+          data-pan-canvas
+        ></div>
+      </div>
+
+      <footer class="footer">
+        <div class="copy">
+          <h1>Sweep across <em>the canvas</em></h1>
+          <p>
+            Scroll scrubs CSS background-position diagonally across an oversized 190% background
+            layer, turning a single fixed frame into a roving panoramic camera.
+          </p>
+        </div>
+
+        <div class="finder-wrap" aria-hidden="true">
+          <div class="finder-meta">
+            <span>Viewfinder</span>
+            <b data-pct>000%</b>
+          </div>
+          <div class="finder">
+            <div class="finder-box" data-finder-box></div>
+          </div>
+        </div>
+      </footer>
+    </section>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

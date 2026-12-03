@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>3D Flip Card</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #eae7e0;
+        color: #16181c;
+      }
+      .gallery {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: minmax(280px, 0.85fr) minmax(340px, 1.15fr);
+        align-items: center;
+        gap: clamp(2rem, 6vw, 5.5rem);
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 5vh 5vw;
+      }
+      .info .kicker {
+        margin: 0 0 1rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #365d82;
+      }
+      .info h1 {
+        margin: 0;
+        font: 300 clamp(2.4rem, 4.6vw, 4.2rem) / 0.98 var(--wide);
+        letter-spacing: -0.038em;
+      }
+      .info h1 em {
+        font: italic 400 0.9em / 0.98 var(--serif);
+        color: #365d82;
+      }
+      .info p {
+        margin: 1.4rem 0 2rem;
+        max-width: 34ch;
+        font: 400 1rem / 1.65 var(--sans);
+        color: #4d5158;
+      }
+      .spec-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem 1.5rem;
+        padding: 1.2rem 0;
+        border-top: 1px solid rgba(22, 24, 28, 0.14);
+        border-bottom: 1px solid rgba(22, 24, 28, 0.14);
+        margin-bottom: 1.6rem;
+      }
+      .spec-list span {
+        display: block;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7a7e84;
+        margin-bottom: 0.4rem;
+      }
+      .spec-list strong {
+        font: 500 0.95rem / 1.2 var(--sans);
+        color: #16181c;
+      }
+      .state-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #365d82;
+      }
+      .state-pill::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #365d82;
+      }
+      .card-stage {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        perspective: 1500px;
+      }
+      .flip-card {
+        position: relative;
+        width: min(470px, 100%);
+        aspect-ratio: 4 / 4.8;
+        border: 0;
+        padding: 0;
+        background: transparent;
+        cursor: pointer;
+        text-align: left;
+        transform-style: preserve-3d;
+        outline: none;
+      }
+      .flip-card:focus-visible {
+        outline: 2px solid #365d82;
+        outline-offset: 8px;
+        border-radius: 10px;
+      }
+      .card-body {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        border-radius: 10px;
+        overflow: hidden;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        box-shadow:
+          0 32px 64px -24px rgba(18, 22, 30, 0.36),
+          0 6px 16px -6px rgba(18, 22, 30, 0.18);
+      }
+      .face-front {
+        background: #171a20;
+      }
+      .face-front img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .front-overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 1.5rem;
+        background: linear-gradient(180deg, rgba(16, 18, 22, 0.15), transparent 36%, rgba(16, 18, 22, 0.72));
+        color: #f6f4ef;
+      }
+      .front-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .badge {
+        padding: 0.45rem 0.75rem;
+        border-radius: 999px;
+        background: rgba(246, 244, 239, 0.16);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(246, 244, 239, 0.25);
+      }
+      .front-bottom h2 {
+        margin: 0;
+        font: 400 clamp(1.6rem, 2.6vw, 2.2rem) / 1.05 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .front-bottom p {
+        margin: 0.45rem 0 0;
+        font: 400 0.92rem / 1.4 var(--sans);
+        color: rgba(246, 244, 239, 0.8);
+      }
+      .face-back {
+        transform: rotateY(180deg);
+        background: #18222e;
+        color: #f4f1ea;
+        padding: 2.2rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        border: 1px solid rgba(244, 241, 234, 0.1);
+      }
+      .back-kicker {
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8bb4db;
+      }
+      .back-content h2 {
+        margin: 0 0 1rem;
+        font: italic 400 clamp(1.8rem, 2.8vw, 2.4rem) / 1.1 var(--serif);
+        color: #ffffff;
+      }
+      .back-content p {
+        margin: 0 0 1.2rem;
+        font: 400 0.98rem / 1.65 var(--sans);
+        color: #cbd5e1;
+      }
+      .back-notes {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.9rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(244, 241, 234, 0.14);
+        font: 400 0.85rem / 1.4 var(--sans);
+        color: #9bb1c7;
+      }
+      .back-notes strong {
+        display: block;
+        color: #f4f1ea;
+        font-weight: 500;
+        margin-top: 0.2rem;
+      }
+      .back-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(244, 241, 234, 0.12);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8bb4db;
+      }
+      .floor-shadow {
+        width: 72%;
+        height: 20px;
+        margin-top: 1.4rem;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(22, 24, 28, 0.24), transparent);
+        will-change: transform, opacity;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="gallery">
+      <div class="info">
+        <p class="kicker">Exhibition Catalogue · Plate 02</p>
+        <h1>Curved <em>concrete</em> &amp; light</h1>
+        <p>
+          Each exhibition plate carries its full photographic print on the front and archival
+          provenance notes printed on the reverse. Click the card to turn it in 3D space.
+        </p>
+        <div class="spec-list">
+          <div><span>Medium</span><strong>Archival Pigment Print</strong></div>
+          <div><span>Dimensions</span><strong>60 × 72 cm</strong></div>
+          <div><span>Edition</span><strong>04 / 25 Signed</strong></div>
+          <div><span>Location</span><strong>Zurich · Hall B</strong></div>
+        </div>
+        <div class="state-pill" data-state>Front · Photographic Plate</div>
+      </div>
+
+      <div class="card-stage">
+        <button class="flip-card" type="button" aria-pressed="false" data-flip-card>
+          <div class="card-body" data-card-body>
+            <div class="face face-front">
+              <img src="/assets/abstract-02.jpg" alt="Architectural curved arcs in warm light" />
+              <div class="front-overlay">
+                <div class="front-top">
+                  <span>Plate 02</span>
+                  <span class="badge">Click to flip</span>
+                </div>
+                <div class="front-bottom">
+                  <h2>Vault Study II</h2>
+                  <p>Chromatic curve &amp; grazing shadow, 2025</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="face face-back">
+              <div class="back-kicker">
+                <span>Archival Reverse</span>
+                <span>PL—02 / ZRH</span>
+              </div>
+              <div class="back-content">
+                <h2>Notes on the geometry</h2>
+                <p>
+                  Captured twenty minutes before dusk when low sun swept across the ribbed gallery
+                  ceiling. The exposure preserves the chalky highlight without crushing the deep
+                  cobalt shadows between arches.
+                </p>
+                <div class="back-notes">
+                  <div>Paper Stock<strong>Hahnemuhle Rag 308g</strong></div>
+                  <div>Camera<strong>Large Format 4×5</strong></div>
+                  <div>Exposure<strong>f/16 · 1/8 sec</strong></div>
+                  <div>Curator<strong>N. Lindholm</strong></div>
+                </div>
+              </div>
+              <div class="back-footer">
+                <span>Click to return to print</span>
+                <span>180°</span>
+              </div>
+            </div>
+          </div>
+        </button>
+        <div class="floor-shadow" data-shadow></div>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

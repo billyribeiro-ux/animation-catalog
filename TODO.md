@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_2,800 of 3,000 patterns pass the gate. Generated 2026-12-03 20:20 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_2,950 of 3,000 patterns pass the gate. Generated 2026-12-03 21:42 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -9,12 +9,12 @@ _2,800 of 3,000 patterns pass the gate. Generated 2026-12-03 20:20 UTC by `node 
 | done | scroll | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
 | done | gl | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
 | done | text | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
-| **now** | image | 275 | 0 | 0 | 0 | 100 | 375 | 73% |
-|  | transition | 275 | 0 | 0 | 0 | 100 | 375 | 73% |
+| done | image | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
+| **now** | transition | 325 | 0 | 0 | 0 | 50 | 375 | 87% |
 | done | canvas | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
 | done | pointer | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
 | done | ui | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
-| | **All** | 2,800 | 0 | 0 | 0 | 200 | 3,000 | 93% |
+| | **All** | 2,950 | 0 | 0 | 0 | 50 | 3,000 | 98% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -1170,110 +1170,11 @@ _Nothing left._
 
 </details>
 
-## 4. image — 100 to do of 375
+## 4. image — 0 to do of 375
 
-- [ ] `image.clip-inset-reveal-up` — An image is revealed from bottom to top by an animating clip-path inset.
-- [ ] `image.clip-circle-expand-center` — A circular clip-path expands from center to reveal the image.
-- [ ] `image.clip-polygon-diagonal-wipe` — A polygon clip-path wipes diagonally across the image.
-- [ ] `image.clip-ripple-stagger-grid` — A grid of image cells expands in clip-path circles with a radial stagger.
-- [ ] `image.mask-gradient-soft-fade` — A gradient mask softly fades an image in from one edge.
-- [ ] `image.mask-radial-iris` — A radial mask opens and closes like an iris over the image.
-- [ ] `image.mask-luminance-text-cutout` — Bright text areas reveal the image through a luminance mask.
-- [ ] `image.mask-cursor-spotlight` — A mask follows the pointer to spotlight parts of an image.
-- [ ] `image.mask-svg-blob-morph` — An SVG blob mask morphs as it reveals the image.
-- [ ] `image.scale-zoom-out-crop` — The image zooms out from a tight crop to its full composition.
-- [ ] `image.scale-ken-burns-slideshow` — Slides crossfade with a slow Ken Burns zoom on each.
-- [ ] `image.scale-parallax-inside-frame` — The image scales slightly larger and pans inside its frame on scroll.
-- [ ] `image.scale-hover-zoom-crop` — Hovering zooms the image within an overflow-hidden frame.
-- [ ] `image.translate-parallax-y-direction` — The image translates against scroll direction inside its frame.
-- [ ] `image.translate-pan-background-position` — Background-position pans across the image as scroll advances.
-- [ ] `image.translate-drag-gallery-track` — A horizontal image track is dragged with inertia.
-- [ ] `image.translate-infinite-marquee-row` — An infinite row of photos scrolls continuously.
-- [ ] `image.blur-to-sharp-reveal` — An image comes into focus from a heavy blur.
-- [ ] `image.blur-motion-streak` — Directional blur streaks sweep across the image during a transition.
-- [ ] `image.blur-glass-backdrop-card` — A frosted glass panel blurs the image area behind it.
-- [ ] `image.grayscale-to-color-scroll` — Images regain color as they reach the viewport center.
-- [ ] `image.grayscale-hover-restore` — Hover restores full color to a grayscale thumbnail.
-- [ ] `image.sepia-vintage-fade` — A sepia grade with lifted blacks for a faded vintage look.
-- [ ] `image.duotone-gradient-map` — A gradient-map overlay imposes a duotone on the image.
-- [ ] `image.invert-flash-negative` — The image flashes to a negative and back on interaction.
-- [ ] `image.brightness-contrast-punch` — Brightness and contrast punch in as the image enters.
-- [ ] `image.hue-rotate-cycle` — Filter hue-rotate cycles the image through the spectrum.
-- [ ] `image.saturate-vibrance-breathe` — Saturation breathes between muted and vivid.
-- [ ] `image.opacity-slideshow-timer` — A simple timed crossfade slideshow with dots.
-- [ ] `image.opacity-film-flicker` — Exposure flickers subtly like projected film.
-- [ ] `image.blend-overlay-grain-texture` — A grain texture overlays the image with blend overlay.
-- [ ] `image.blend-multiply-ghost-duplicate` — A duplicate layer in multiply drifts as a ghost.
-- [ ] `image.blend-screen-light-leak` — A gradient light leak in screen blend warms the frame.
-- [ ] `image.blend-difference-split-compare` — Two images compare through a difference-blend split.
-- [ ] `image.filter-drop-shadow-lift` — A drop shadow grows as the image lifts on hover.
-- [ ] `image.filter-skew-velocity-tilt` — Images skew with scroll velocity and settle.
-- [ ] `image.filter-rotate-tilt-polaroid` — Polaroids settle from a random tilt with a spring.
-- [ ] `image.rotate-vinyl-disc-reveal` — A vinyl disc slides out of its sleeve spinning.
-- [ ] `image.rotate-3d-flip-card` — A card flips in 3D between photo front and caption back.
-- [ ] `image.rotate-3d-cylinder-carousel` — Photos on a 3D cylinder rotate into focus.
-- [ ] `image.fold-origami-quad` — Four triangular panels fold open to reveal the image.
-- [ ] `image.fold-book-page-turn` — A diptych turns like a book page in 3D.
-- [ ] `image.flip-mirror-unfold` — Two mirrored halves unfold from the center seam.
-- [ ] `image.flip-shutter-panels` — Vertical panels flip in sequence like a shutter.
-- [ ] `image.stagger-tiles-random-order` — Tiles reveal in random order to complete the image.
-- [ ] `image.stagger-columns-rise` — Image columns rise in sequence from left to right.
-- [ ] `image.stagger-rows-zigzag` — Rows slide in alternating from left and right.
-- [ ] `image.stagger-zoom-diagonal-pulse` — Tiles zoom-pulse along a diagonal.
-- [ ] `image.stagger-spiral-order` — Tiles reveal in a spiral from the center outward.
-- [ ] `image.stagger-stripes-alternating` — Alternating stripe masks slide away in two beats.
-- [ ] `image.skeleton-shimmer-to-photo` — A shimmering skeleton resolves into the loaded photo.
-- [ ] `image.lqip-blur-up` — A tiny blurred placeholder sharpens as the full image loads.
-- [ ] `image.dominant-color-tint-fade` — The image fades in from its dominant color tint.
-- [ ] `image.scroll-frames-sequence-scrub` — An image sequence is scrubbed by scroll like video.
-- [ ] `image.scroll-thumb-hero-shared-element` — A thumbnail expands into the hero image on scroll.
-- [ ] `image.scroll-hero-header-shrink` — The hero image shrinks into the header logo.
-- [ ] `image.scroll-anchor-zoom-detail` — Scrolling zooms a gallery image into a detail crop.
-- [ ] `image.scroll-masonry-observer-cascade` — Masonry items reveal in a cascade via IntersectionObserver.
-- [ ] `image.scroll-lightbox-open-close` — A lightbox opens and closes with a shared-element zoom.
-- [ ] `image.scroll-fixed-background-parallax` — A fixed background reveals through masked sections.
-- [ ] `image.scroll-zoom-out-hero-unpin` — The hero image zooms out and unpins as the next section arrives.
-- [ ] `image.canvas-pixelate-load` — Pixelation resolves as the image streams in.
-- [ ] `image.canvas-glitch-slice-databend` — Canvas slices displace and databend the image in bursts.
-- [ ] `image.canvas-pixel-sort-gradient` — Pixels sort along brightness with a noise threshold.
-- [ ] `image.canvas-bayer-dither-to-photo` — Bayer dithering dissolves into the photo.
-- [ ] `image.canvas-ascii-brightness-glyphs` — ASCII glyphs map to image brightness and resolve to the photo.
-- [ ] `image.canvas-sobel-outline-glow` — Sobel edges glow over a darkened image.
-- [ ] `image.canvas-liquify-mesh-warp` — A mesh warp liquifies the image around the pointer.
-- [ ] `image.canvas-halftone-raster-scroll` — A halftone raster passes over the image as it scrolls.
-- [ ] `image.canvas-rgb-shift-hover` — Canvas RGB channels shift on hover.
-- [ ] `image.canvas-kaleidoscope-hex` — A hexagonal kaleidoscope tiles the image on canvas.
-- [ ] `image.canvas-displacement-ripple` — A displacement map ripples the image on canvas.
-- [ ] `image.webgl-flowmap-hover-distort` — A WebGL flowmap distorts the image on hover with RGB split.
-- [ ] `image.webgl-rgb-split-reveal` — A WebGL shader reveals the image with an RGB split edge.
-- [ ] `image.webgl-texture-melt-transition` — A WebGL displacement transition melts between two textures.
-- [ ] `image.webgl-depth-displacement-parallax` — A WebGL depth map parallaxes image layers with the pointer.
-- [ ] `image.webgl-glitch-post-pulse` — A WebGL post pass pulses digital glitch over the image.
-- [ ] `image.webgl-liquid-displacement-transition` — A liquid displacement shader blends two images.
-- [ ] `image.webgl-mosaic-shards-slideshow` — A slideshow transitions through triangular shards.
-- [ ] `image.webgl-lens-refraction` — A WebGL lens refracts and magnifies the image.
-- [ ] `image.webgl-scroll-velocity-distortion` — A WebGL plane distorts with scroll velocity.
-- [ ] `image.svg-mask-shape-morph` — An SVG mask morphs between shapes over the image.
-- [ ] `image.svg-clippath-draw-reveal` — An SVG clipPath polygon draws to reveal the image.
-- [ ] `image.svg-turbulence-displacement-flicker` — feTurbulence displacement flickers the image.
-- [ ] `image.svg-watery-distort` — feDisplacementMap gives the image a watery wobble.
-- [ ] `image.svg-morphology-poster-edge` — feMorphology creates a posterized edge treatment.
-- [ ] `image.svg-pattern-knockout-fill` — An SVG pattern fills the image through a knockout mask.
-- [ ] `image.split-columns-parallax` — Column slices of an image parallax at different speeds.
-- [ ] `image.split-diagonal-panels-peel` — Diagonal panels peel away to expose the image.
-- [ ] `image.split-door-halves-open` — Left and right halves slide open over the image.
-- [ ] `image.split-blind-slats-alternate` — Slats slide away in alternating directions.
-- [ ] `image.split-checkerboard-flip` — Checkerboard tiles flip to reveal the image.
-- [ ] `image.grid-flip-sequence-swap` — Tiles flip in sequence to swap images.
-- [ ] `image.grid-shuffle-resolve` — Tiles shuffle positions and resolve into the image.
-- [ ] `image.grid-mosaic-crossfade` — A mosaic of tiles crossfades into the full image.
-- [ ] `image.grid-3d-cube-facets` — A grid of cubes rotates facets to change images.
-- [ ] `image.hover-glare-angle-sweep` — A glare sweep follows pointer angle across the image.
-- [ ] `image.hover-tint-overlay-wipe` — A color tint wipes across the image on hover.
-- [ ] `image.hover-caption-slide-bottom` — A caption slides up from the bottom on hover.
-- [ ] `image.hover-cursor-image-trail` — A trail of images follows the pointer over a gallery.
+_Nothing left._
 
-<details><summary>Done (275)</summary>
+<details><summary>Done (375)</summary>
 
 - [x] `image.liquid-transition` — Reference pattern. A WebGL plane pours one image into the next with a noise-bent seam and RGB split.
 - [x] `image.reveal-clip-scale` — An image reveals through a clip-path inset while scaling from 1.25 down to 1, scrubbed as it enters.
@@ -1550,61 +1451,111 @@ _Nothing left._
 - [x] `image.polar-ring-unwrap-photo` — A circular ring-mapped canvas distortion unwraps smoothly into a crisp rectilinear studio photograph.
 - [x] `image.gallery-mat-aspect-morph` — A museum-framed photograph smoothly transitions its matte aperture between square, 4:3, and widescreen crops.
 - [x] `image.chromatic-echo-focus-lock` — Faint cyan and magenta echo plates converge smoothly onto a crisp monochrome portrait centerpiece.
+- [x] `image.clip-inset-reveal-up` — An image is revealed from bottom to top by an animating clip-path inset.
+- [x] `image.clip-circle-expand-center` — A circular clip-path expands from center to reveal the image.
+- [x] `image.clip-polygon-diagonal-wipe` — A polygon clip-path wipes diagonally across the image.
+- [x] `image.clip-ripple-stagger-grid` — A grid of image cells expands in clip-path circles with a radial stagger.
+- [x] `image.mask-gradient-soft-fade` — A gradient mask softly fades an image in from one edge.
+- [x] `image.mask-radial-iris` — A radial mask opens and closes like an iris over the image.
+- [x] `image.mask-luminance-text-cutout` — Bright text areas reveal the image through a luminance mask.
+- [x] `image.mask-cursor-spotlight` — A mask follows the pointer to spotlight parts of an image.
+- [x] `image.mask-svg-blob-morph` — An SVG blob mask morphs as it reveals the image.
+- [x] `image.scale-zoom-out-crop` — The image zooms out from a tight crop to its full composition.
+- [x] `image.scale-ken-burns-slideshow` — Slides crossfade with a slow Ken Burns zoom on each.
+- [x] `image.scale-parallax-inside-frame` — The image scales slightly larger and pans inside its frame on scroll.
+- [x] `image.scale-hover-zoom-crop` — Hovering zooms the image within an overflow-hidden frame.
+- [x] `image.translate-parallax-y-direction` — The image translates against scroll direction inside its frame.
+- [x] `image.translate-pan-background-position` — Background-position pans across the image as scroll advances.
+- [x] `image.translate-drag-gallery-track` — A horizontal image track is dragged with inertia.
+- [x] `image.translate-infinite-marquee-row` — An infinite row of photos scrolls continuously.
+- [x] `image.blur-to-sharp-reveal` — An image comes into focus from a heavy blur.
+- [x] `image.blur-motion-streak` — Directional blur streaks sweep across the image during a transition.
+- [x] `image.blur-glass-backdrop-card` — A frosted glass panel blurs the image area behind it.
+- [x] `image.grayscale-to-color-scroll` — Images regain color as they reach the viewport center.
+- [x] `image.grayscale-hover-restore` — Hover restores full color to a grayscale thumbnail.
+- [x] `image.sepia-vintage-fade` — A sepia grade with lifted blacks for a faded vintage look.
+- [x] `image.duotone-gradient-map` — A gradient-map overlay imposes a duotone on the image.
+- [x] `image.invert-flash-negative` — The image flashes to a negative and back on interaction.
+- [x] `image.brightness-contrast-punch` — Brightness and contrast punch in as the image enters.
+- [x] `image.hue-rotate-cycle` — Filter hue-rotate cycles the image through the spectrum.
+- [x] `image.saturate-vibrance-breathe` — Saturation breathes between muted and vivid.
+- [x] `image.opacity-slideshow-timer` — A simple timed crossfade slideshow with dots.
+- [x] `image.opacity-film-flicker` — Exposure flickers subtly like projected film.
+- [x] `image.blend-overlay-grain-texture` — A grain texture overlays the image with blend overlay.
+- [x] `image.blend-multiply-ghost-duplicate` — A duplicate layer in multiply drifts as a ghost.
+- [x] `image.blend-screen-light-leak` — A gradient light leak in screen blend warms the frame.
+- [x] `image.blend-difference-split-compare` — Two images compare through a difference-blend split.
+- [x] `image.filter-drop-shadow-lift` — A drop shadow grows as the image lifts on hover.
+- [x] `image.filter-skew-velocity-tilt` — Images skew with scroll velocity and settle.
+- [x] `image.filter-rotate-tilt-polaroid` — Polaroids settle from a random tilt with a spring.
+- [x] `image.rotate-vinyl-disc-reveal` — A vinyl disc slides out of its sleeve spinning.
+- [x] `image.rotate-3d-flip-card` — A card flips in 3D between photo front and caption back.
+- [x] `image.rotate-3d-cylinder-carousel` — Photos on a 3D cylinder rotate into focus.
+- [x] `image.fold-origami-quad` — Four triangular panels fold open to reveal the image.
+- [x] `image.fold-book-page-turn` — A diptych turns like a book page in 3D.
+- [x] `image.flip-mirror-unfold` — Two mirrored halves unfold from the center seam.
+- [x] `image.flip-shutter-panels` — Vertical panels flip in sequence like a shutter.
+- [x] `image.stagger-tiles-random-order` — Tiles reveal in random order to complete the image.
+- [x] `image.stagger-columns-rise` — Image columns rise in sequence from left to right.
+- [x] `image.stagger-rows-zigzag` — Rows slide in alternating from left and right.
+- [x] `image.stagger-zoom-diagonal-pulse` — Tiles zoom-pulse along a diagonal.
+- [x] `image.stagger-spiral-order` — Tiles reveal in a spiral from the center outward.
+- [x] `image.stagger-stripes-alternating` — Alternating stripe masks slide away in two beats.
+- [x] `image.skeleton-shimmer-to-photo` — A shimmering skeleton resolves into the loaded photo.
+- [x] `image.lqip-blur-up` — A tiny blurred placeholder sharpens as the full image loads.
+- [x] `image.dominant-color-tint-fade` — The image fades in from its dominant color tint.
+- [x] `image.scroll-frames-sequence-scrub` — An image sequence is scrubbed by scroll like video.
+- [x] `image.scroll-thumb-hero-shared-element` — A thumbnail expands into the hero image on scroll.
+- [x] `image.scroll-hero-header-shrink` — The hero image shrinks into the header logo.
+- [x] `image.scroll-anchor-zoom-detail` — Scrolling zooms a gallery image into a detail crop.
+- [x] `image.scroll-masonry-observer-cascade` — Masonry items reveal in a cascade via IntersectionObserver.
+- [x] `image.scroll-lightbox-open-close` — A lightbox opens and closes with a shared-element zoom.
+- [x] `image.scroll-fixed-background-parallax` — A fixed background reveals through masked sections.
+- [x] `image.scroll-zoom-out-hero-unpin` — The hero image zooms out and unpins as the next section arrives.
+- [x] `image.canvas-pixelate-load` — Pixelation resolves as the image streams in.
+- [x] `image.canvas-glitch-slice-databend` — Canvas slices displace and databend the image in bursts.
+- [x] `image.canvas-pixel-sort-gradient` — Pixels sort along brightness with a noise threshold.
+- [x] `image.canvas-bayer-dither-to-photo` — Bayer dithering dissolves into the photo.
+- [x] `image.canvas-ascii-brightness-glyphs` — ASCII glyphs map to image brightness and resolve to the photo.
+- [x] `image.canvas-sobel-outline-glow` — Sobel edges glow over a darkened image.
+- [x] `image.canvas-liquify-mesh-warp` — A mesh warp liquifies the image around the pointer.
+- [x] `image.canvas-halftone-raster-scroll` — A halftone raster passes over the image as it scrolls.
+- [x] `image.canvas-rgb-shift-hover` — Canvas RGB channels shift on hover.
+- [x] `image.canvas-kaleidoscope-hex` — A hexagonal kaleidoscope tiles the image on canvas.
+- [x] `image.canvas-displacement-ripple` — A displacement map ripples the image on canvas.
+- [x] `image.webgl-flowmap-hover-distort` — A WebGL flowmap distorts the image on hover with RGB split.
+- [x] `image.webgl-rgb-split-reveal` — A WebGL shader reveals the image with an RGB split edge.
+- [x] `image.webgl-texture-melt-transition` — A WebGL displacement transition melts between two textures.
+- [x] `image.webgl-depth-displacement-parallax` — A WebGL depth map parallaxes image layers with the pointer.
+- [x] `image.webgl-glitch-post-pulse` — A WebGL post pass pulses digital glitch over the image.
+- [x] `image.webgl-liquid-displacement-transition` — A liquid displacement shader blends two images.
+- [x] `image.webgl-mosaic-shards-slideshow` — A slideshow transitions through triangular shards.
+- [x] `image.webgl-lens-refraction` — A WebGL lens refracts and magnifies the image.
+- [x] `image.webgl-scroll-velocity-distortion` — A WebGL plane distorts with scroll velocity.
+- [x] `image.svg-mask-shape-morph` — An SVG mask morphs between shapes over the image.
+- [x] `image.svg-clippath-draw-reveal` — An SVG clipPath polygon draws to reveal the image.
+- [x] `image.svg-turbulence-displacement-flicker` — feTurbulence displacement flickers the image.
+- [x] `image.svg-watery-distort` — feDisplacementMap gives the image a watery wobble.
+- [x] `image.svg-morphology-poster-edge` — feMorphology creates a posterized edge treatment.
+- [x] `image.svg-pattern-knockout-fill` — An SVG pattern fills the image through a knockout mask.
+- [x] `image.split-columns-parallax` — Column slices of an image parallax at different speeds.
+- [x] `image.split-diagonal-panels-peel` — Diagonal panels peel away to expose the image.
+- [x] `image.split-door-halves-open` — Left and right halves slide open over the image.
+- [x] `image.split-blind-slats-alternate` — Slats slide away in alternating directions.
+- [x] `image.split-checkerboard-flip` — Checkerboard tiles flip to reveal the image.
+- [x] `image.grid-flip-sequence-swap` — Tiles flip in sequence to swap images.
+- [x] `image.grid-shuffle-resolve` — Tiles shuffle positions and resolve into the image.
+- [x] `image.grid-mosaic-crossfade` — A mosaic of tiles crossfades into the full image.
+- [x] `image.grid-3d-cube-facets` — A grid of cubes rotates facets to change images.
+- [x] `image.hover-glare-angle-sweep` — A glare sweep follows pointer angle across the image.
+- [x] `image.hover-tint-overlay-wipe` — A color tint wipes across the image on hover.
+- [x] `image.hover-caption-slide-bottom` — A caption slides up from the bottom on hover.
+- [x] `image.hover-cursor-image-trail` — A trail of images follows the pointer over a gallery.
 
 </details>
 
-## 5. transition — 100 to do of 375
+## 5. transition — 50 to do of 375
 
-- [ ] `transition.page-fade-through-black` — The page fades to black and the next fades in, with a brief hold.
-- [ ] `transition.page-crossfade-soft` — Outgoing and incoming pages crossfade with a soft opacity blend.
-- [ ] `transition.page-slide-push-horizontal` — The next page pushes the current one left.
-- [ ] `transition.page-slide-push-vertical` — The next page pushes the current one upward.
-- [ ] `transition.page-scale-down-fade` — The current page scales down and fades as the next fades in over it.
-- [ ] `transition.page-blur-fade` — Pages crossfade with a blur that sharpens on the incoming page.
-- [ ] `transition.page-wipe-band-horizontal` — A solid color band wipes across, hides the swap, and wipes away.
-- [ ] `transition.page-wipe-diagonal` — A diagonal edge sweeps across the page.
-- [ ] `transition.page-wipe-columns-stagger` — Vertical columns sweep across with staggered delays.
-- [ ] `transition.page-curtain-drop-lift` — A curtain drops, covers, and lifts to reveal the next page.
-- [ ] `transition.page-curtain-multi-layer` — Several colored curtains sweep in sequence.
-- [ ] `transition.page-overlay-slide-away` — A full cover slides away to reveal the new page beneath.
-- [ ] `transition.page-overlay-inset-collapse` — The cover's clip-path inset collapses toward the top.
-- [ ] `transition.page-clip-circle-expand` — A circular clip expands from the click point to the new page.
-- [ ] `transition.page-clip-polygon-arrow` — A polygon clip in an arrow shape sweeps the new page in.
-- [ ] `transition.page-clip-rounded-box` — A rounded rectangle clip grows and rounds into the full page.
-- [ ] `transition.page-svg-mask-path-morph` — An SVG mask path morphs between shapes.
-- [ ] `transition.page-svg-mask-brush-stroke` — A brush-stroke SVG mask sweeps across the page.
-- [ ] `transition.page-svg-mask-ink-splash` — An ink-splash mask blooms over the page.
-- [ ] `transition.page-svg-mask-torn-paper` — A torn-paper edge mask sweeps down.
-- [ ] `transition.page-grid-tiles-random` — Tiles reveal in random order to show the new page.
-- [ ] `transition.page-grid-tiles-diagonal` — Tiles reveal in a diagonal sequence.
-- [ ] `transition.page-strips-vertical-alternating` — Vertical strips slide alternately up and down.
-- [ ] `transition.page-strips-horizontal-stagger` — Horizontal strips slide in with stagger.
-- [ ] `transition.page-blocks-masonry-cover` — Blocks stack in a masonry order to cover, then unstack.
-- [ ] `transition.page-pixelate-dissolve` — The page pixelates into blocks and resolves into the next.
-- [ ] `transition.page-glitch-slices-cut` — Horizontal slices displace and cut to the next page.
-- [ ] `transition.page-glitch-rgb-split` — RGB channels split horizontally before snapping to the next page.
-- [ ] `transition.page-zoom-in-through` — The page zooms toward the viewer and the next appears through it.
-- [ ] `transition.page-zoom-out-overview` — The page zooms out to a thumbnail beside the next, then zooms in.
-- [ ] `transition.page-flip-3d-horizontal` — The page flips horizontally like a card.
-- [ ] `transition.page-flip-3d-vertical` — The page flips vertically like a notepad sheet.
-- [ ] `transition.page-rotate-3d-cube` — The viewport rotates like a cube face.
-- [ ] `transition.page-fold-origami-crease` — The page folds along a crease and unfolds as the next.
-- [ ] `transition.page-curl-corner-turn` — A page corner curls and turns like paper.
-- [ ] `transition.page-shared-element-hero-morph` — A hero image morphs between pages.
-- [ ] `transition.page-shared-element-card-expand` — A card expands into the header of the next page.
-- [ ] `transition.page-shared-element-image-zoom` — An image zooms seamlessly into the next page.
-- [ ] `transition.page-view-transition-circle` — The View Transitions API reveals with a circle clip.
-- [ ] `transition.view-transition-sliding-panels` — View transitions slide outgoing and incoming panels.
-- [ ] `transition.view-transition-wipe-clip` — A clip-path wipe using view-transition pseudo-elements.
-- [ ] `transition.component-fade-mount-unmount` — A component fades in on mount and out on unmount.
-- [ ] `transition.component-height-slide-in-out` — A component animates height from zero and back.
-- [ ] `transition.component-flip-reorder` — List items reorder with a FLIP animation.
-- [ ] `transition.component-flip-list-to-detail` — A list item expands into a detail view with FLIP.
-- [ ] `transition.component-modal-scale-backdrop` — A modal scales in while the backdrop dims and blurs.
-- [ ] `transition.component-modal-sheet-slide-up` — A modal sheet slides up with a spring.
-- [ ] `transition.component-drawer-side-push` — A side drawer pushes the page content as it opens.
-- [ ] `transition.component-dropdown-origin-expand` — A dropdown expands from its trigger with scale and clip.
-- [ ] `transition.component-popover-flip-placement` — A popover flips placement as the pointer moves.
 - [ ] `transition.component-tooltip-fade-scale` — Tooltips fade and scale in with a short delay.
 - [ ] `transition.component-tabs-underline-slide` — A tab underline slides between active tabs.
 - [ ] `transition.component-tabs-pill-morph` — A pill morphs its width and position between tabs.
@@ -1656,7 +1607,7 @@ _Nothing left._
 - [ ] `transition.page-exit-stagger-images` — Images on the outgoing page stagger out before the next enters.
 - [ ] `transition.page-enter-stagger-elements` — Elements of the incoming page stagger in with masks.
 
-<details><summary>Done (275)</summary>
+<details><summary>Done (325)</summary>
 
 - [x] `transition.curtain` — A multi-panel curtain wipes across the viewport between two views, with a title riding the curtain (click to trigger).
 - [x] `transition.clip-path-wipe` — A full-page clip-path wipe (inset, polygon) between sections, with a brief heading on the covering layer (click to trigger).
@@ -1933,6 +1884,56 @@ _Nothing left._
 - [x] `transition.spotlight-cross-beam-wipe` — Two diagonal light beams sweep across center in an X-pattern, leaving the incoming scene behind.
 - [x] `transition.accordion-book-close-open` — The viewport folds shut along its vertical centerline like a book, swaps views, and opens flat.
 - [x] `transition.minimal-fade-hairline-sweep` — A crisp 1px glowing vertical hairline sweeps across the viewport while scenes crossfade cleanly across it.
+- [x] `transition.page-fade-through-black` — The page fades to black and the next fades in, with a brief hold.
+- [x] `transition.page-crossfade-soft` — Outgoing and incoming pages crossfade with a soft opacity blend.
+- [x] `transition.page-slide-push-horizontal` — The next page pushes the current one left.
+- [x] `transition.page-slide-push-vertical` — The next page pushes the current one upward.
+- [x] `transition.page-scale-down-fade` — The current page scales down and fades as the next fades in over it.
+- [x] `transition.page-blur-fade` — Pages crossfade with a blur that sharpens on the incoming page.
+- [x] `transition.page-wipe-band-horizontal` — A solid color band wipes across, hides the swap, and wipes away.
+- [x] `transition.page-wipe-diagonal` — A diagonal edge sweeps across the page.
+- [x] `transition.page-wipe-columns-stagger` — Vertical columns sweep across with staggered delays.
+- [x] `transition.page-curtain-drop-lift` — A curtain drops, covers, and lifts to reveal the next page.
+- [x] `transition.page-curtain-multi-layer` — Several colored curtains sweep in sequence.
+- [x] `transition.page-overlay-slide-away` — A full cover slides away to reveal the new page beneath.
+- [x] `transition.page-overlay-inset-collapse` — The cover's clip-path inset collapses toward the top.
+- [x] `transition.page-clip-circle-expand` — A circular clip expands from the click point to the new page.
+- [x] `transition.page-clip-polygon-arrow` — A polygon clip in an arrow shape sweeps the new page in.
+- [x] `transition.page-clip-rounded-box` — A rounded rectangle clip grows and rounds into the full page.
+- [x] `transition.page-svg-mask-path-morph` — An SVG mask path morphs between shapes.
+- [x] `transition.page-svg-mask-brush-stroke` — A brush-stroke SVG mask sweeps across the page.
+- [x] `transition.page-svg-mask-ink-splash` — An ink-splash mask blooms over the page.
+- [x] `transition.page-svg-mask-torn-paper` — A torn-paper edge mask sweeps down.
+- [x] `transition.page-grid-tiles-random` — Tiles reveal in random order to show the new page.
+- [x] `transition.page-grid-tiles-diagonal` — Tiles reveal in a diagonal sequence.
+- [x] `transition.page-strips-vertical-alternating` — Vertical strips slide alternately up and down.
+- [x] `transition.page-strips-horizontal-stagger` — Horizontal strips slide in with stagger.
+- [x] `transition.page-blocks-masonry-cover` — Blocks stack in a masonry order to cover, then unstack.
+- [x] `transition.page-pixelate-dissolve` — The page pixelates into blocks and resolves into the next.
+- [x] `transition.page-glitch-slices-cut` — Horizontal slices displace and cut to the next page.
+- [x] `transition.page-glitch-rgb-split` — RGB channels split horizontally before snapping to the next page.
+- [x] `transition.page-zoom-in-through` — The page zooms toward the viewer and the next appears through it.
+- [x] `transition.page-zoom-out-overview` — The page zooms out to a thumbnail beside the next, then zooms in.
+- [x] `transition.page-flip-3d-horizontal` — The page flips horizontally like a card.
+- [x] `transition.page-flip-3d-vertical` — The page flips vertically like a notepad sheet.
+- [x] `transition.page-rotate-3d-cube` — The viewport rotates like a cube face.
+- [x] `transition.page-fold-origami-crease` — The page folds along a crease and unfolds as the next.
+- [x] `transition.page-curl-corner-turn` — A page corner curls and turns like paper.
+- [x] `transition.page-shared-element-hero-morph` — A hero image morphs between pages.
+- [x] `transition.page-shared-element-card-expand` — A card expands into the header of the next page.
+- [x] `transition.page-shared-element-image-zoom` — An image zooms seamlessly into the next page.
+- [x] `transition.page-view-transition-circle` — The View Transitions API reveals with a circle clip.
+- [x] `transition.view-transition-sliding-panels` — View transitions slide outgoing and incoming panels.
+- [x] `transition.view-transition-wipe-clip` — A clip-path wipe using view-transition pseudo-elements.
+- [x] `transition.component-fade-mount-unmount` — A component fades in on mount and out on unmount.
+- [x] `transition.component-height-slide-in-out` — A component animates height from zero and back.
+- [x] `transition.component-flip-reorder` — List items reorder with a FLIP animation.
+- [x] `transition.component-flip-list-to-detail` — A list item expands into a detail view with FLIP.
+- [x] `transition.component-modal-scale-backdrop` — A modal scales in while the backdrop dims and blurs.
+- [x] `transition.component-modal-sheet-slide-up` — A modal sheet slides up with a spring.
+- [x] `transition.component-drawer-side-push` — A side drawer pushes the page content as it opens.
+- [x] `transition.component-dropdown-origin-expand` — A dropdown expands from its trigger with scale and clip.
+- [x] `transition.component-popover-flip-placement` — A popover flips placement as the pointer moves.
 
 </details>
 

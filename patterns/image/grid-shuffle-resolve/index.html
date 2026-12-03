@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shuffle Resolve</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0d0c0a;
+      }
+      body {
+        color: #ece5d8;
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        display: grid;
+        place-items: center;
+      }
+      .plate {
+        position: relative;
+        width: min(56vw, 840px);
+        aspect-ratio: 16 / 10;
+        transform: translateX(10vw);
+        overflow: hidden;
+        background: #151310;
+        box-shadow:
+          0 44px 90px rgba(0, 0, 0, 0.62),
+          0 0 0 1px rgba(236, 229, 216, 0.1);
+      }
+      .tile {
+        position: absolute;
+        background-repeat: no-repeat;
+        will-change: transform;
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background: radial-gradient(120% 110% at 48% 44%, transparent 58%, rgba(13, 12, 10, 0.78));
+      }
+      .head {
+        position: fixed;
+        z-index: 2;
+        left: 6vw;
+        top: 9vh;
+        max-width: 26vw;
+      }
+      .kicker {
+        margin: 0 0 1.3rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #96907f;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.4rem, 4.6vw, 4.4rem) / 0.96 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.8em / 0.96 var(--serif);
+        letter-spacing: -0.02em;
+        text-transform: none;
+        color: #d98c4a;
+      }
+      .note {
+        position: fixed;
+        z-index: 2;
+        left: 6vw;
+        bottom: 9vh;
+        margin: 0;
+        max-width: 21rem;
+        font: 400 0.95rem / 1.65 var(--sans);
+        color: #a29b8c;
+      }
+      .readout {
+        position: fixed;
+        z-index: 2;
+        right: 6vw;
+        bottom: 9vh;
+        width: 220px;
+        text-align: right;
+      }
+      .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #96907f;
+      }
+      .label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ece5d8;
+      }
+      .bar {
+        height: 1px;
+        background: rgba(236, 229, 216, 0.18);
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        background: #d98c4a;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .state {
+        margin: 10px 0 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #d98c4a;
+      }
+      .track {
+        position: relative;
+        z-index: 3;
+        height: 340vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true">
+      <div class="plate" data-stage></div>
+    </div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header class="head">
+      <p class="kicker">Studio Meridian — Plate 07</p>
+      <h1>Shuffle,<br /><em>resolve</em></h1>
+    </header>
+
+    <p class="note">
+      The plate is cut into forty tiles and scattered like a sliding puzzle — every piece parked
+      in a neighbour's slot. The scroll brings each one home.
+    </p>
+
+    <div class="readout" aria-hidden="true">
+      <div class="label"><span>Restore</span><b data-value>000</b></div>
+      <div class="bar"><i data-fill></i></div>
+      <p class="state" data-state>Scattered</p>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
