@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tilt Hologram Badge</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0d0f14;
+        color: #f2f3f6;
+        overflow: hidden;
+      }
+      .page {
+        min-height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 5vh 6vw 5.5vh;
+        background:
+          radial-gradient(60% 55% at 50% 50%, rgba(104, 132, 224, 0.11), transparent 72%),
+          #0d0f14;
+      }
+      .topbar,
+      .bottombar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7c8393;
+      }
+      .topbar b,
+      .bottombar b {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #dce2ee;
+        font-weight: 500;
+      }
+      .centerpiece {
+        display: grid;
+        grid-template-columns: minmax(260px, 0.92fr) auto;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(2.5rem, 6vw, 6.5rem);
+      }
+      .copy h1 {
+        margin: 0;
+        font: 300 clamp(2.5rem, 4.8vw, 4.6rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      .copy h1 em {
+        font: italic 400 0.88em / 0.96 var(--serif);
+        color: #9ed2ff;
+        letter-spacing: -0.02em;
+      }
+      .copy p {
+        margin: 1.1rem 0 0;
+        max-width: 34ch;
+        font: 400 0.98rem / 1.6 var(--sans);
+        color: #939cad;
+      }
+      .badge-scene {
+        perspective: 1100px;
+        padding: 24px;
+      }
+      .badge {
+        --rx: 0deg;
+        --ry: 0deg;
+        --scale: 1;
+        --gx: 50%;
+        --gy: 50%;
+        --foil-pos: 50%;
+        --foil-angle: 118deg;
+        --foil-opacity: 0.26;
+        --glare-opacity: 0.16;
+        --shadow-x: 0px;
+        --shadow-y: 28px;
+        position: relative;
+        width: 472px;
+        height: 296px;
+        border-radius: 22px;
+        transform-style: preserve-3d;
+        transform: rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--scale));
+        background:
+          repeating-linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.018) 0px,
+            rgba(255, 255, 255, 0.018) 1px,
+            transparent 1px,
+            transparent 3px
+          ),
+          linear-gradient(135deg, #272c38 0%, #151820 46%, #1f2430 100%);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        box-shadow:
+          var(--shadow-x) var(--shadow-y) 60px rgba(0, 0, 0, 0.65),
+          0 2px 12px rgba(0, 0, 0, 0.4),
+          inset 0 1px 0 rgba(255, 255, 255, 0.24);
+        overflow: hidden;
+        cursor: pointer;
+        will-change: transform;
+      }
+      .badge-foil {
+        position: absolute;
+        inset: -20%;
+        opacity: var(--foil-opacity);
+        background:
+          linear-gradient(
+            var(--foil-angle),
+            rgba(255, 86, 152, 0.0) 14%,
+            rgba(255, 96, 166, 0.62) 28%,
+            rgba(255, 206, 84, 0.62) 39%,
+            rgba(74, 240, 178, 0.64) 50%,
+            rgba(76, 184, 255, 0.68) 62%,
+            rgba(182, 114, 255, 0.62) 73%,
+            rgba(182, 114, 255, 0.0) 86%
+          );
+        background-size: 220% 220%;
+        background-position: var(--foil-pos) var(--gy);
+        mix-blend-mode: color-dodge;
+        pointer-events: none;
+      }
+      .badge-micro {
+        position: absolute;
+        inset: 0;
+        opacity: calc(var(--foil-opacity) * 0.72);
+        background-image:
+          radial-gradient(circle at 2px 2px, rgba(255, 255, 255, 0.24) 1px, transparent 1px),
+          repeating-linear-gradient(
+            -45deg,
+            rgba(255, 255, 255, 0.08) 0 1px,
+            transparent 1px 9px
+          );
+        background-size: 16px 16px, 24px 24px;
+        mask-image: radial-gradient(circle at var(--gx) var(--gy), #000 0%, rgba(0, 0, 0, 0.45) 48%, transparent 82%);
+        -webkit-mask-image: radial-gradient(circle at var(--gx) var(--gy), #000 0%, rgba(0, 0, 0, 0.45) 48%, transparent 82%);
+        pointer-events: none;
+      }
+      .badge-glare {
+        position: absolute;
+        inset: 0;
+        opacity: var(--glare-opacity);
+        background: radial-gradient(
+          circle 230px at var(--gx) var(--gy),
+          rgba(255, 255, 255, 0.85) 0%,
+          rgba(216, 236, 255, 0.28) 38%,
+          transparent 72%
+        );
+        mix-blend-mode: overlay;
+        pointer-events: none;
+      }
+      .badge-rim {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: 1.5px;
+        opacity: var(--foil-opacity);
+        background: conic-gradient(
+          from var(--foil-angle) at var(--gx) var(--gy),
+          #ff79b0,
+          #ffd36e,
+          #58f0b8,
+          #66c4ff,
+          #bc82ff,
+          #ff79b0
+        );
+        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        pointer-events: none;
+      }
+      .badge-content {
+        position: relative;
+        z-index: 2;
+        height: 100%;
+        padding: 28px 32px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .badge-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .emblem {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(255, 255, 255, 0.06);
+        display: grid;
+        place-items: center;
+      }
+      .emblem svg {
+        width: 22px;
+        height: 22px;
+        stroke: #f2f5fc;
+        fill: none;
+        stroke-width: 1.5;
+      }
+      .brand-name {
+        font: 600 13px / 1.2 var(--wide);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .brand-sub {
+        display: block;
+        margin-top: 3px;
+        font: 400 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        color: #9ba4b8;
+      }
+      .tier {
+        padding: 6px 11px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.06);
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #e6eefc;
+      }
+      .badge-mid {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 8px 0;
+      }
+      .chip {
+        width: 48px;
+        height: 35px;
+        border-radius: 7px;
+        border: 1px solid rgba(255, 255, 255, 0.34);
+        background: linear-gradient(135deg, #d7dce6 0%, #8690a6 50%, #d4dae8 100%);
+        position: relative;
+      }
+      .chip::before {
+        content: '';
+        position: absolute;
+        inset: 7px 10px;
+        border: 1px solid rgba(24, 28, 38, 0.45);
+        border-radius: 3px;
+      }
+      .holo-seal {
+        width: 68px;
+        height: 68px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        display: grid;
+        place-items: center;
+        background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.03));
+      }
+      .holo-seal svg {
+        width: 46px;
+        height: 46px;
+        stroke: rgba(255, 255, 255, 0.72);
+        fill: none;
+        stroke-width: 1.2;
+      }
+      .badge-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding-top: 14px;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .holder small {
+        display: block;
+        font: 500 9px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8f98ab;
+      }
+      .holder strong {
+        display: block;
+        margin-top: 6px;
+        font: 500 17px / 1 var(--wide);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .serial {
+        text-align: right;
+        font: 500 12px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #cad3e4;
+      }
+      .serial span {
+        display: block;
+        font-size: 9px;
+        color: #8590a6;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="topbar">
+        <span>Foundry Guild · Credential 09</span>
+        <span>Tilt Vector <b data-tilt>0.0° / 0.0°</b></span>
+      </header>
+
+      <section class="centerpiece">
+        <div class="copy">
+          <h1>Iridescent <em>alloy</em> badge</h1>
+          <p>
+            Hover across the brushed titanium credential to tilt it in 3D perspective and sweep
+            the diffractive rainbow holographic foil across its surface.
+          </p>
+        </div>
+
+        <div class="badge-scene">
+          <article class="badge" data-badge>
+            <div class="badge-foil" aria-hidden="true"></div>
+            <div class="badge-micro" aria-hidden="true"></div>
+            <div class="badge-glare" aria-hidden="true"></div>
+            <div class="badge-rim" aria-hidden="true"></div>
+
+            <div class="badge-content">
+              <div class="badge-head">
+                <div class="brand">
+                  <div class="emblem">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" />
+                      <circle cx="12" cy="12" r="3.4" />
+                    </svg>
+                  </div>
+                  <div class="brand-name">
+                    Kinetik Labs
+                    <span class="brand-sub">Founding Fellow</span>
+                  </div>
+                </div>
+                <span class="tier">Alloy · 09</span>
+              </div>
+
+              <div class="badge-mid">
+                <div class="chip" aria-hidden="true"></div>
+                <div class="holo-seal" aria-hidden="true">
+                  <svg viewBox="0 0 48 48">
+                    <circle cx="24" cy="24" r="19" stroke-dasharray="3 3" />
+                    <polygon points="24 7 39 24 24 41 9 24" />
+                    <circle cx="24" cy="24" r="6" />
+                  </svg>
+                </div>
+              </div>
+
+              <div class="badge-foot">
+                <div class="holder">
+                  <small>Member</small>
+                  <strong>Claire Vance</strong>
+                </div>
+                <div class="serial">
+                  <span>EDITION</span>
+                  NO. 0418 / 1000
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <footer class="bottombar">
+        <span>Diffractive Foil · 3D Perspective</span>
+        <span>Foil Shift <b data-foil>Standby</b></span>
+      </footer>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

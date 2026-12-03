@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tilt Book Cover 3D</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #ece7dd;
+        color: #191714;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        display: grid;
+        grid-template-columns: 1fr 1.15fr;
+        align-items: center;
+        padding: 3.2rem 5.5vw;
+        box-sizing: border-box;
+        background:
+          radial-gradient(60% 70% at 68% 48%, #f8f5ee 0%, #ece7dd 58%, #e0d9cb 100%);
+      }
+      .copy {
+        max-width: 30rem;
+        z-index: 2;
+        pointer-events: none;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8b5a36;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.6rem, 4.8vw, 4.4rem) / 1.02 var(--serif);
+        letter-spacing: -0.025em;
+        color: #171411;
+      }
+      h1 em {
+        font-style: italic;
+        color: #8b5a36;
+      }
+      .lede {
+        margin: 1.4rem 0 2.2rem;
+        font: 400 1rem / 1.65 var(--sans);
+        color: #4f4a42;
+      }
+      .specs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.1rem 1.8rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(25, 23, 20, 0.14);
+        font: 500 12px / 1.4 var(--sans);
+      }
+      .specs span {
+        display: block;
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7c7569;
+        margin-bottom: 0.25rem;
+      }
+      .book-showcase {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        perspective: 1300px;
+        pointer-events: none;
+      }
+      .book-shadow {
+        position: absolute;
+        width: 330px;
+        height: 455px;
+        border-radius: 10px;
+        background: rgba(24, 18, 12, 0.34);
+        filter: blur(34px);
+        transform: translate3d(20px, 34px, -90px) scale(0.95);
+        will-change: transform, opacity;
+      }
+      .book {
+        position: relative;
+        width: 344px;
+        height: 468px;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .cover {
+        position: absolute;
+        inset: 0;
+        border-radius: 3px 12px 12px 3px;
+        background: #171a20;
+        color: #f3ede2;
+        overflow: hidden;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.22),
+          inset -1px 0 0 rgba(255, 255, 255, 0.08);
+        transform: translateZ(19px);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 28px 28px 26px 46px;
+        box-sizing: border-box;
+      }
+      .cover::before {
+        /* Cloth binding texture + hinge crease */
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(
+            90deg,
+            rgba(0, 0, 0, 0.55) 0px,
+            rgba(255, 255, 255, 0.18) 12px,
+            rgba(0, 0, 0, 0.48) 19px,
+            rgba(255, 255, 255, 0.14) 24px,
+            transparent 34px
+          );
+        pointer-events: none;
+        z-index: 3;
+      }
+      .specular {
+        position: absolute;
+        inset: -30%;
+        z-index: 4;
+        pointer-events: none;
+        background: linear-gradient(
+          115deg,
+          transparent 28%,
+          rgba(255, 248, 232, 0.06) 40%,
+          rgba(255, 250, 240, 0.42) 48%,
+          rgba(255, 235, 200, 0.14) 55%,
+          transparent 68%
+        );
+        transform: translate3d(var(--spec-x, 12%), var(--spec-y, -10%), 0);
+        mix-blend-mode: screen;
+      }
+      .spine-glint {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 11px;
+        width: 14px;
+        z-index: 5;
+        pointer-events: none;
+        background: linear-gradient(
+          180deg,
+          transparent 0%,
+          rgba(255, 244, 222, 0.72) var(--spine-y, 35%),
+          transparent calc(var(--spine-y, 35%) + 26%)
+        );
+        opacity: var(--spine-op, 0.65);
+        mix-blend-mode: screen;
+      }
+      .cover-top {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        justify-content: space-between;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #c9a77c;
+      }
+      .cover-art {
+        position: relative;
+        z-index: 2;
+        height: 224px;
+        border-radius: 3px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 238, 214, 0.18);
+      }
+      .cover-art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .cover-title {
+        position: relative;
+        z-index: 2;
+      }
+      .cover-title h2 {
+        margin: 0;
+        font: 400 2.05rem / 0.96 var(--serif);
+        letter-spacing: -0.02em;
+        color: #f6efe3;
+      }
+      .cover-title p {
+        margin: 0.55rem 0 0;
+        font: 500 10px / 1.4 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(243, 237, 226, 0.62);
+      }
+      /* 3D book thickness: left spine + right/top/bottom page blocks */
+      .spine {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 38px;
+        background: linear-gradient(90deg, #0e1015 0%, #242934 45%, #12151b 100%);
+        transform-origin: left center;
+        transform: translateZ(19px) rotateY(-90deg);
+        border-radius: 3px 0 0 3px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      .spine::after {
+        content: 'MONOLITH · IV';
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.28em;
+        color: #d6b68a;
+      }
+      .pages-right {
+        position: absolute;
+        top: 6px;
+        bottom: 6px;
+        right: 0;
+        width: 34px;
+        background: repeating-linear-gradient(
+          90deg,
+          #e8e0cf 0px,
+          #e8e0cf 2px,
+          #cfc5b1 2px,
+          #cfc5b1 3px
+        );
+        transform-origin: right center;
+        transform: translateZ(17px) rotateY(90deg);
+      }
+      .pages-top {
+        position: absolute;
+        left: 6px;
+        right: 4px;
+        top: 0;
+        height: 34px;
+        background: repeating-linear-gradient(
+          0deg,
+          #ece5d6 0px,
+          #ece5d6 2px,
+          #d1c7b4 2px,
+          #d1c7b4 3px
+        );
+        transform-origin: top center;
+        transform: translateZ(17px) rotateX(90deg);
+      }
+      .pages-bottom {
+        position: absolute;
+        left: 6px;
+        right: 4px;
+        bottom: 0;
+        height: 34px;
+        background: repeating-linear-gradient(
+          0deg,
+          #ded5c3 0px,
+          #ded5c3 2px,
+          #c4b9a3 2px,
+          #c4b9a3 3px
+        );
+        transform-origin: bottom center;
+        transform: translateZ(17px) rotateX(-90deg);
+      }
+      .back-cover {
+        position: absolute;
+        inset: 0;
+        border-radius: 3px 12px 12px 3px;
+        background: #101318;
+        transform: translateZ(-19px);
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage" data-stage>
+      <div class="copy">
+        <p class="kicker">Press Editions · Monograph 04</p>
+        <h1>Architecture of <em>Quiet Light</em></h1>
+        <p class="lede">
+          Clothbound in midnight linen with blind-debossed foil typography. Sweep across the table
+          to inspect the binding crease, page block, and moving specular reflection.
+        </p>
+        <div class="specs">
+          <div><span>Binding</span>Swiss Linen Hardcover</div>
+          <div><span>Format</span>240 × 320 mm · 312 pp</div>
+          <div><span>Edition</span>Numbered · 1,500 Copies</div>
+          <div><span>Angle</span><b data-angle>14° / 5°</b></div>
+        </div>
+      </div>
+
+      <div class="book-showcase">
+        <div class="book-shadow" data-shadow></div>
+        <div class="book" data-book>
+          <div class="back-cover"></div>
+          <div class="spine"></div>
+          <div class="pages-right"></div>
+          <div class="pages-top"></div>
+          <div class="pages-bottom"></div>
+          <div class="cover">
+            <div class="specular" data-specular></div>
+            <div class="spine-glint" data-spine-glint></div>
+            <div class="cover-top">
+              <span>Vol. IV</span>
+              <span>Zurich · 2026</span>
+            </div>
+            <div class="cover-art">
+              <img src="/assets/abstract-01.jpg" alt="Abstract architectural study" />
+            </div>
+            <div class="cover-title">
+              <h2>Monolith &amp; Form</h2>
+              <p>H. Lindqvist · Archival Press</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cursor Speed Gauge</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #090b0f;
+        color: #f1f4f8;
+        overflow: hidden;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 1px 1px, rgba(241, 244, 248, 0.08) 1px, transparent 0),
+          radial-gradient(80% 80% at 50% 50%, #10141c 0%, #090b0f 100%);
+        background-size: 36px 36px, 100% 100%;
+      }
+      .trail-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        display: block;
+      }
+      .chrome {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 36px 50px;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7c8594;
+      }
+      .top b {
+        color: #c4ff4d;
+      }
+      .copy {
+        max-width: 28rem;
+      }
+      .copy h1 {
+        margin: 0;
+        font: 300 clamp(2.4rem, 4.6vw, 4.1rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      .copy h1 em {
+        font: italic 400 0.9em / 0.96 var(--serif);
+        color: #c4ff4d;
+      }
+      .copy p {
+        margin: 1rem 0 0;
+        max-width: 31ch;
+        font: 400 0.95rem / 1.55 var(--sans);
+        color: #939cab;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding-top: 16px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7c8594;
+      }
+      .stats {
+        display: flex;
+        gap: 32px;
+      }
+      .stats b {
+        display: block;
+        margin-top: 6px;
+        font-size: 20px;
+        color: #f1f4f8;
+        letter-spacing: 0.05em;
+      }
+      .stats b.lime {
+        color: #c4ff4d;
+      }
+      .hud {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 4;
+        width: 176px;
+        height: 176px;
+        margin-left: -88px;
+        margin-top: -88px;
+        pointer-events: none;
+        will-change: transform;
+      }
+      .hud-svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .hud-tag {
+        position: absolute;
+        left: 146px;
+        top: 50%;
+        transform: translateY(-50%);
+        padding: 7px 11px;
+        border-radius: 8px;
+        background: rgba(11, 14, 20, 0.88);
+        border: 1px solid rgba(196, 255, 77, 0.34);
+        font: 600 13px / 1.1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.06em;
+        color: #f4f7fb;
+        white-space: nowrap;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      }
+      .hud-tag span {
+        display: block;
+        margin-top: 3px;
+        font-size: 9px;
+        font-weight: 500;
+        letter-spacing: 0.18em;
+        color: #c4ff4d;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage" data-stage>
+      <canvas class="trail-canvas" data-canvas aria-hidden="true"></canvas>
+
+      <div class="hud" data-hud aria-hidden="true">
+        <svg class="hud-svg" viewBox="-88 -88 176 176">
+          <circle r="68" fill="rgba(9, 11, 15, 0.42)" stroke="rgba(241, 244, 248, 0.12)" stroke-width="1" />
+          <g data-ticks></g>
+          <circle r="56" fill="none" stroke="rgba(241, 244, 248, 0.14)" stroke-width="3.5" />
+          <circle data-peak-arc r="56" fill="none" stroke="rgba(196, 255, 77, 0.32)" stroke-width="3.5" stroke-linecap="round" transform="rotate(-90)" />
+          <circle data-speed-arc r="56" fill="none" stroke="#c4ff4d" stroke-width="4" stroke-linecap="round" transform="rotate(-90)" />
+          <g data-heading>
+            <polygon points="0,-78 4,-70 -4,-70" fill="#c4ff4d" />
+          </g>
+          <circle r="10" fill="none" stroke="rgba(196, 255, 77, 0.55)" stroke-width="1" />
+          <circle r="2.5" fill="#c4ff4d" />
+        </svg>
+        <div class="hud-tag">
+          <b data-hud-speed>0000</b>
+          <span>PX / SEC</span>
+        </div>
+      </div>
+
+      <div class="chrome">
+        <header class="top">
+          <span>Veloce Telemetry · <b>HUD-04</b></span>
+          <span>Live Pointer Dynamics</span>
+        </header>
+
+        <div class="copy">
+          <h1>Cursor <em>velocity</em></h1>
+          <p>
+            A minimalist radial HUD orbits the pointer, expanding its luminous gauge arc and ticking
+            live pixel-per-second telemetry as you accelerate across the stage.
+          </p>
+        </div>
+
+        <footer class="footer">
+          <div class="stats">
+            <div>
+              Current Speed
+              <b class="lime" data-live>0000 PX/S</b>
+            </div>
+            <div>
+              Peak Hold
+              <b data-peak>0000 PX/S</b>
+            </div>
+            <div>
+              Heading
+              <b data-dir>000°</b>
+            </div>
+          </div>
+          <span>Scale 0 — 2400 PX/S</span>
+        </footer>
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_1,736 of 1,736 patterns pass the gate. Generated 2026-12-03 02:30 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_1,835 of 1,835 patterns pass the gate. Generated 2026-12-03 03:33 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -12,9 +12,9 @@ _1,736 of 1,736 patterns pass the gate. Generated 2026-12-03 02:30 UTC by `node 
 | done | image | 150 | 0 | 0 | 0 | 0 | 150 | 100% |
 | done | transition | 148 | 0 | 0 | 0 | 0 | 148 | 100% |
 | done | canvas | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
-| done | pointer | 176 | 0 | 0 | 0 | 0 | 176 | 100% |
+| done | pointer | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | ui | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
-| | **All** | 1,736 | 0 | 0 | 0 | 0 | 1,736 | 100% |
+| | **All** | 1,835 | 0 | 0 | 0 | 0 | 1,835 | 100% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -1257,11 +1257,11 @@ _Nothing left._
 
 </details>
 
-## 7. pointer — 0 to do of 176
+## 7. pointer — 0 to do of 275
 
 _Nothing left._
 
-<details><summary>Done (176)</summary>
+<details><summary>Done (275)</summary>
 
 - [x] `pointer.magnetic-button` — A button is attracted to the pointer within a radius and springs back on leave.
 - [x] `pointer.custom-cursor` — A lerped cursor follower that scales and blends over interactive targets and shows a label near hover targets.
@@ -1439,6 +1439,105 @@ _Nothing left._
 - [x] `pointer.split-image-cursor-wipe` — Horizontal pointer position directly scrubs a crisp vertical divider comparing two visual grades of a scene.
 - [x] `pointer.bouncing-orbit-dots` — Six colored micro-dots orbit the pointer at staggered phase angles, expanding outward when the pointer accelerates.
 - [x] `pointer.sonar-ping-coordinates` — Pointer movement leaves quiet fading sonar rings alongside a crisp minimal coordinate crosshair readout.
+- [x] `pointer.magnetic-icon-dock` — A horizontal dock of minimalist SVG icons pulls smoothly toward the pointer with spring-damped lift and soft glow.
+- [x] `pointer.lens-flare-sweep` — An anamorphic horizontal lens flare and subtle ghost bokeh rings track the pointer across a dark studio backdrop.
+- [x] `pointer.grid-cell-ripple` — A 12x7 grid of dark tiles lights up and scales subtly in concentric distance ripples around the moving pointer.
+- [x] `pointer.velvet-ribbon-trail` — A wide translucent silk ribbon trails behind the cursor with smooth Catmull-Rom curvature and edge sheen.
+- [x] `pointer.tilt-hologram-badge` — A metallic membership card tilts in 3D perspective toward the pointer with shifting rainbow holographic foil.
+- [x] `pointer.gravity-sling-dots` — Floating neon dots curve dynamically around the pointer as a moving gravity well, leaving faint velocity streaks.
+- [x] `pointer.elastic-border-pill` — A centered pill button stretches its outline elastically toward the nearby pointer before snapping cleanly back.
+- [x] `pointer.radar-cone-scanner` — A rotating radar beam locks its angle onto the pointer, illuminating hidden coordinate blips inside the cone.
+- [x] `pointer.chalk-dust-brush` — Moving the pointer scatters fine chalky micro-particles that drift slowly downward and fade into the dark canvas.
+- [x] `pointer.kaleidoscope-cursor-mirror` — Pointer motion draws 6-fold symmetrical luminous strokes radiating from the center of a dark kaleidoscope stage.
+- [x] `pointer.parallax-typography-layers` — Three stacked typographic layers shift at distinct parallax depths in response to pointer X/Y coordinates.
+- [x] `pointer.spring-rope-pendant` — A glowing geometric pendant hangs from the pointer on a multi-segment Verlet rope that swings with inertia.
+- [x] `pointer.magnetic-grid-dots` — A crisp 16x10 dot matrix pulls nearby dots gently toward the cursor while tinting them bright cyan.
+- [x] `pointer.spotlight-stencil-words` — A soft circular cursor spotlight reveals crisp white editorial typography otherwise hidden in near-black ink.
+- [x] `pointer.repel-hex-honeycomb` — A honeycomb grid of hexagons shrinks and shifts away from the pointer, springing smoothly back into place.
+- [x] `pointer.crosshair-zoom-loupe` — A crisp circular magnifier with hairline crosshairs glides with the pointer over a fine architectural grid.
+- [x] `pointer.orbiting-electron-shell` — Three tilted atomic electron rings follow the pointer with smooth spring lag and glowing orbital nodes.
+- [x] `pointer.skew-velocity-marquee` — Pointer horizontal velocity skews and accelerates a bold typographic marquee band in real time.
+- [x] `pointer.glow-ember-wake` — Fast pointer sweeps ignite warm amber embers that rise buoyantly with gentle horizontal turbulence.
+- [x] `pointer.hover-accordion-slats` — Seven vertical editorial slats smoothly expand whichever slat the pointer crosses while compressing neighbors.
+- [x] `pointer.wave-curtain-push` — Vertical hanging silk threads part smoothly around the pointer like walking through a beaded curtain.
+- [x] `pointer.pixel-trail-fade` — Pointer movement lights up crisp 24px square grid cells that cool down through a violet-to-indigo decay trail.
+- [x] `pointer.tilt-book-cover-3d` — A hardcover editorial book tilts in 3D perspective toward the pointer with a moving specular spine highlight.
+- [x] `pointer.magnetic-nav-underline` — A fluid glowing underline stretches and snaps elastically beneath whichever navigation link the pointer approaches.
+- [x] `pointer.sonar-distance-rings` — Four fixed target nodes emit crisp distance rings and live pixel-range labels reacting to pointer proximity.
+- [x] `pointer.ink-drop-bloom-cursor` — Pointer motion periodically drops soft translucent ink rings that expand and blend cleanly on a dark canvas.
+- [x] `pointer.vector-hair-fur-field` — Hundreds of fine directional hair strands bend smoothly away from the moving pointer like wind over grass.
+- [x] `pointer.chromatic-ghost-cursor` — Three offset RGB cursor rings trail the pointer at staggered spring stiffnesses, separating on fast sweeps.
+- [x] `pointer.flip-tile-hover-wall` — A 6x4 wall of dark square tiles flips 180 degrees in 3D perspective as the pointer sweeps across each tile.
+- [x] `pointer.laser-beam-tracker` — Four corner emitters fire crisp converging laser beams directly onto the moving pointer coordinates.
+- [x] `pointer.bubble-repulsion-foam` — Soft translucent circles pack tightly around the stage and part smoothly around the pointer with elastic bounce.
+- [x] `pointer.gradient-mesh-follow` — A smooth multi-stop ambient aurora mesh shifts its brightest luminous lobe toward the pointer position.
+- [x] `pointer.mechanical-dial-aim` — A central precision brass dial and vernier needle rotate smoothly to point directly at the cursor angle.
+- [x] `pointer.staggered-ring-tunnel` — Ten concentric wire rings shift in nested parallax toward the pointer to create a deep 3D optical tunnel.
+- [x] `pointer.hover-word-highlight-pill` — Moving across a grid of topic tags glides a smooth glowing pill backdrop seamlessly between hovered words.
+- [x] `pointer.particle-magnet-brush` — Resting particles across the canvas flock briskly into a tight luminous halo around the moving pointer.
+- [x] `pointer.shadow-cast-light-orb` — The pointer acts as a warm overhead point light casting dynamic long directional shadows from geometric blocks.
+- [x] `pointer.elastic-card-skew` — A featured editorial card tilts and subtly skews along the pointer’s velocity vector, then settles flat.
+- [x] `pointer.constellation-web-mesh` — A drifting particle field weaves glowing triangular facets around the pointer whenever three nodes come close.
+- [x] `pointer.cursor-speed-gauge` — A minimalist circular HUD ring around the pointer expands its arc and ticks up live px/s velocity readouts.
+- [x] `pointer.ripple-water-surface` — Pointer sweeps disturb a 2D heightfield water simulation, sending crisp refracting ripples across the canvas.
+- [x] `pointer.hover-split-text-lift` — Hovering a row of bold display links lifts each character in a staggered wave with a crisp color inversion.
+- [x] `pointer.magnetic-arrow-circle` — A circular CTA button pulls toward the pointer while its inner arrow slides further in the same direction.
+- [x] `pointer.neon-tube-trace-cursor` — Pointer movement draws a glowing neon plasma tube that smoothly retracts from its tail end.
+- [x] `pointer.isometric-tile-lift` — An isometric diamond grid elevates whichever tiles fall beneath the pointer with soft drop shadows.
+- [x] `pointer.orbit-ring-lock-on` — Hovering any of four target nodes snaps a rotating dashed targeting reticle cleanly around the active node.
+- [x] `pointer.parallax-star-window` — A framed viewport window shifts three depth layers of glowing stars and nebulae as the pointer glides.
+- [x] `pointer.spring-bar-equalizer` — Twenty vertical bars rise smoothly in a Gaussian bell curve centered horizontally on the pointer’s X position.
+- [x] `pointer.glass-lens-refract-grid` — A circular glass cursor magnifies and subtly warps a fine geometric coordinate grid directly beneath it.
+- [x] `pointer.hover-color-invert-blob` — A smooth organic morphing blob follows the pointer with mix-blend-mode difference, inverting bold typography.
+- [x] `pointer.confetti-burst-trail` — Pointer motion releases tiny crisp geometric confetti shards that spin with air drag and gentle gravity.
+- [x] `pointer.wireframe-cube-aim` — A central 3D-projected wireframe cube rotates smoothly to face the pointer’s X/Y angle with glowing edges.
+- [x] `pointer.magnetic-list-rows` — Hovering rows in a minimalist index shifts the active row slightly right while revealing a crisp arrow badge.
+- [x] `pointer.caustic-light-cursor` — A soft shimmering underwater caustic patch follows the pointer across a dark midnight-blue tiled surface.
+- [x] `pointer.elastic-pendulum-cursor` — A heavy glowing bob lags behind the pointer on a visible spring line, oscillating smoothly on sudden stops.
+- [x] `pointer.hover-blur-focus-cards` — A row of four editorial cards sharpens and lifts the hovered card while softly dimming and blurring its siblings.
+- [x] `pointer.dot-wave-ripple-cursor` — A fine grid of dots pulses in radial sine waves emanating outward from the pointer’s current position.
+- [x] `pointer.ribbon-kite-tail` — A geometric kite icon steers smoothly along the pointer’s heading angle while trailing a fluttering segmented tail.
+- [x] `pointer.spotlight-radial-border` — Four dark bento cards illuminate crisp glowing corner borders strictly along the edges nearest the pointer.
+- [x] `pointer.gravity-orbit-moons` — Five tiny colored moons orbit the pointer along tilted elliptical paths that stretch with pointer speed.
+- [x] `pointer.hover-curtain-button` — A set of minimalist outline buttons fills smoothly from the exact entry side of the pointer with a liquid sweep.
+- [x] `pointer.smoke-wisp-cursor` — Pointer movement emits soft translucent curling smoke puffs that expand, drift upward, and vanish cleanly.
+- [x] `pointer.compass-ring-hud` — A minimal circular compass bezel around the pointer rotates tick marks to track live movement bearing.
+- [x] `pointer.tilt-photo-stack` — Three stacked editorial cards fan out at distinct Z-rotations and 3D tilt angles as the pointer moves across.
+- [x] `pointer.laser-grid-intersection` — A bright vertical and horizontal laser rule tracks the pointer, flaring a crisp diamond spark at the intersection.
+- [x] `pointer.repel-text-scatter` — Characters in a centered headline gently scatter away from the nearby pointer and spring back into alignment.
+- [x] `pointer.glowing-filament-web` — Eight perimeter anchor points cast glowing elastic Bezier filaments that curve smoothly toward the pointer.
+- [x] `pointer.hover-badge-tilt-shine` — A metallic achievement medallion tilts toward the pointer while a crisp diagonal specular glint sweeps across.
+- [x] `pointer.particle-firefly-follow` — A small cluster of warm bioluminescent fireflies lazily chases the pointer with organic wandering orbits.
+- [x] `pointer.pixel-magnify-grid` — A square pixel-art mosaic enlarges and brightens cells within a circular radius around the moving pointer.
+- [x] `pointer.elastic-circle-morph` — A soft cursor circle stretches into an oriented ellipse along the pointer’s velocity vector and relaxes round.
+- [x] `pointer.hover-line-draw-cards` — Hovering any of three dark cards draws a crisp 1px perimeter border around it in a smooth continuous stroke.
+- [x] `pointer.magnetic-slider-ticks` — A horizontal ruler of 40 vertical ticks grows taller and brighter in a smooth wave beneath the pointer’s X.
+- [x] `pointer.vortex-spiral-cursor` — Pointer motion spins a delicate glowing spiral vortex of micro-dots that slowly unwinds when stationary.
+- [x] `pointer.tilt-glass-prism-card` — A frosted glass card tilts in 3D toward the pointer with a moving iridescent edge reflection.
+- [x] `pointer.sonar-sweep-grid` — A grid of small crosshairs pulses softly in brightness as a circular wave radiates from the pointer.
+- [x] `pointer.hover-thumbnail-fan` — Hovering a project title fans three crisp micro-thumbnails outward from behind the text in a smooth arc.
+- [x] `pointer.spring-coil-tether` — A stylized zigzag spring coil stretches between a fixed center anchor and the moving pointer coordinates.
+- [x] `pointer.chromatic-text-cursor` — A bold centered word shifts its red and cyan shadow channels smoothly in opposite directions of pointer offset.
+- [x] `pointer.fluid-blob-attract` — Four soft metaball-like glowing circles drift toward the pointer and merge smoothly when close.
+- [x] `pointer.hover-corner-glow-grid` — A 3x2 grid of dark tiles lights up subtle radial corner highlights tracking the pointer’s exact position.
+- [x] `pointer.orbit-crosshair-snap` — Moving near any of six circular waypoints smoothly snaps a crisp rotating crosshair ring onto that node.
+- [x] `pointer.ribbon-brush-calligraphy` — Pointer sweeps paint a flat-nib calligraphy ribbon whose thickness varies naturally with stroke direction.
+- [x] `pointer.parallax-layer-rings` — Five concentric gradient rings shift at nested parallax offsets to create a deep recessed optical well.
+- [x] `pointer.sparkle-star-trail` — Moving the pointer sprinkles crisp 4-point twinkling star sparkles that scale down and fade cleanly.
+- [x] `pointer.hover-arrow-reveal-list` — A vertical editorial list slides a glowing indicator bar and directional arrow smoothly to the hovered row.
+- [x] `pointer.magnetic-orb-cluster` — Seven floating glass orbs repel each other while being gently pulled toward the moving pointer.
+- [x] `pointer.grid-arrow-vortex` — A 10x6 matrix of minimal arrows aligns tangentially around the pointer to form a living swirling vortex.
+- [x] `pointer.tilt-vinyl-disc-shine` — A grooved dark vinyl record tilts in 3D toward the pointer with realistic rotating anisotropic light bands.
+- [x] `pointer.elastic-dot-chain` — Eight connected glowing dots follow the pointer in a damped spring chain with subtle line tension.
+- [x] `pointer.spotlight-grid-reveal` — A crisp architectural blueprint grid stays dark except inside a soft circular lantern following the pointer.
+- [x] `pointer.hover-scale-pill-bar` — A row of minimal category pills scales up smoothly under the pointer with spring-eased neighbor spacing.
+- [x] `pointer.ripple-ring-cursor-pulse` — Pointer motion spawns crisp thin-stroke concentric rings that expand and fade with clean geometric pacing.
+- [x] `pointer.vector-compass-rose` — A centered geometric compass rose tilts in 3D and aligns its primary pointer needle with the cursor.
+- [x] `pointer.hover-duotone-card-shift` — Hovering a dark portrait card smoothly shifts its split duotone color channels and subtle inner scale.
+- [x] `pointer.magnetic-corner-frame` — Four minimal L-shaped viewfinder brackets contract gently around whichever quadrant the pointer occupies.
+- [x] `pointer.trail-comet-particles` — A bright comet head tracks the pointer with smooth lag, shedding a tapering tail of glowing cyan stardust.
+- [x] `pointer.elastic-wave-bars` — Twelve vertical equalizer bars tilt and stretch smoothly toward the pointer as it sweeps across the stage.
+- [x] `pointer.focus-ring-telemetry` — A precision dual-ring optical sight follows the pointer with live X/Y angle ticks and smooth lock-on scale.
 
 </details>
 

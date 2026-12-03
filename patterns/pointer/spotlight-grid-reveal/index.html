@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spotlight Grid Reveal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #06090f;
+        color: #e8f1fa;
+        overflow: hidden;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 42%, #0b1220 0%, #06090f 75%);
+        --lx: 50%;
+        --ly: 50%;
+        --lr: 0px;
+        --glow-alpha: 0;
+      }
+      .blueprint-dim,
+      .blueprint-lit {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .blueprint-dim {
+        opacity: 0.14;
+      }
+      .blueprint-lit {
+        opacity: 1;
+        -webkit-mask-image: radial-gradient(
+          circle var(--lr) at var(--lx) var(--ly),
+          rgba(0, 0, 0, 1) 0%,
+          rgba(0, 0, 0, 0.92) 48%,
+          rgba(0, 0, 0, 0.35) 76%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        mask-image: radial-gradient(
+          circle var(--lr) at var(--lx) var(--ly),
+          rgba(0, 0, 0, 1) 0%,
+          rgba(0, 0, 0, 0.92) 48%,
+          rgba(0, 0, 0, 0.35) 76%,
+          rgba(0, 0, 0, 0) 100%
+        );
+      }
+      .lantern-glow {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: var(--glow-alpha);
+        background: radial-gradient(
+          circle calc(var(--lr) * 1.08) at var(--lx) var(--ly),
+          rgba(82, 196, 255, 0.2) 0%,
+          rgba(38, 138, 224, 0.09) 46%,
+          rgba(12, 34, 62, 0) 78%
+        );
+      }
+      .lantern-ring {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 36px;
+        height: 36px;
+        margin: -18px 0 0 -18px;
+        border: 1px solid rgba(152, 224, 255, 0.65);
+        border-radius: 50%;
+        pointer-events: none;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+      .lantern-ring::before,
+      .lantern-ring::after {
+        content: '';
+        position: absolute;
+        background: rgba(152, 224, 255, 0.7);
+      }
+      .lantern-ring::before {
+        left: 50%;
+        top: -8px;
+        width: 1px;
+        height: 50px;
+        transform: translateX(-0.5px);
+      }
+      .lantern-ring::after {
+        top: 50%;
+        left: -8px;
+        width: 50px;
+        height: 1px;
+        transform: translateY(-0.5px);
+      }
+      .chrome {
+        position: relative;
+        z-index: 3;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 4.5vh 5vw 5vh;
+        pointer-events: none;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        border-bottom: 1px solid rgba(154, 206, 245, 0.14);
+        padding-bottom: 1.1rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7e97b4;
+      }
+      .topbar strong {
+        font-weight: 500;
+        color: #cbe7ff;
+      }
+      .bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 3rem;
+      }
+      .copy {
+        max-width: 34rem;
+      }
+      .kicker {
+        margin: 0 0 0.9rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #6bc4ff;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.5rem, 5.4vw, 5.2rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+        color: #eef6ff;
+      }
+      h1 em {
+        font: italic 400 0.9em / 0.96 var(--serif);
+        letter-spacing: -0.02em;
+        color: #7cd0ff;
+      }
+      .lede {
+        margin: 1.15rem 0 0;
+        max-width: 38ch;
+        font: 400 0.98rem / 1.58 var(--sans);
+        color: #8fa6c1;
+      }
+      .telemetry {
+        display: grid;
+        grid-template-columns: repeat(3, auto);
+        gap: 1.8rem;
+        padding: 1rem 1.35rem;
+        border: 1px solid rgba(124, 208, 255, 0.2);
+        background: rgba(6, 11, 20, 0.72);
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .telemetry dt {
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #64809f;
+      }
+      .telemetry dd {
+        margin: 0.25rem 0 0;
+        font-size: 13px;
+        color: #dff3ff;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage" data-stage>
+      <svg class="blueprint-dim" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true" data-blueprint-dim></svg>
+      <div class="lantern-glow" aria-hidden="true"></div>
+      <svg class="blueprint-lit" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true" data-blueprint-lit></svg>
+      <div class="lantern-ring" data-ring aria-hidden="true"></div>
+
+      <div class="chrome">
+        <header class="topbar">
+          <span><strong>Atelier Vermeer</strong> · Sheet 04-B</span>
+          <span>Scale 1 : 200 · Pavilion North</span>
+          <span>Elev +14.80m</span>
+        </header>
+
+        <div class="bottom">
+          <div class="copy">
+            <p class="kicker">Architectural Blueprint</p>
+            <h1>Drafted in <em>shadow</em></h1>
+            <p class="lede">
+              Sweep the pointer across the dark elevation plate to cast a circular drafting lantern
+              over structural axes, radial load rings and section coordinates.
+            </p>
+          </div>
+          <dl class="telemetry">
+            <div>
+              <dt>Grid Sector</dt>
+              <dd data-sector>IDLE</dd>
+            </div>
+            <div>
+              <dt>Axis X</dt>
+              <dd data-x>0640 mm</dd>
+            </div>
+            <div>
+              <dt>Axis Y</dt>
+              <dd data-y>0360 mm</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vector Compass Rose</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #f2eee6;
+        color: #191a1d;
+        overflow: hidden;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 4vh 5vw 4.5vh;
+        background:
+          radial-gradient(circle at 50% 43%, rgba(255, 255, 255, 0.75) 0%, rgba(242, 238, 230, 0) 60%),
+          linear-gradient(180deg, #f5f2eb 0%, #ebe5d8 100%);
+      }
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(to right, rgba(25, 26, 29, 0.045) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(25, 26, 29, 0.045) 1px, transparent 1px);
+        background-size: 64px 64px;
+      }
+      .topbar,
+      .footer {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        pointer-events: none;
+      }
+      .topbar {
+        align-items: center;
+        border-bottom: 1px solid rgba(25, 26, 29, 0.14);
+        padding-bottom: 1rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6b675f;
+      }
+      .topbar strong {
+        color: #191a1d;
+        font-weight: 600;
+      }
+      .compass-viewport {
+        position: absolute;
+        left: 50%;
+        top: 43%;
+        transform: translate(-50%, -50%);
+        width: 390px;
+        height: 390px;
+        perspective: 1100px;
+        pointer-events: none;
+      }
+      .compass-3d {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .compass-shadow {
+        position: absolute;
+        inset: 26px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(25, 26, 29, 0.2) 0%, rgba(25, 26, 29, 0.05) 56%, transparent 74%);
+        transform: translateZ(-36px) scale(1.06);
+        transition: opacity 0.4s ease;
+      }
+      .layer {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+      }
+      .layer-bezel {
+        border-radius: 50%;
+        background: radial-gradient(circle at 38% 32%, #fdfcf9 0%, #ede7da 72%, #dfd6c3 100%);
+        border: 1px solid rgba(25, 26, 29, 0.18);
+        box-shadow: inset 0 0 0 10px rgba(255, 255, 255, 0.45), 0 18px 44px rgba(25, 26, 29, 0.08);
+        transform: translateZ(0px);
+      }
+      .layer-sheen {
+        border-radius: 50%;
+        opacity: 0;
+        background: radial-gradient(circle at var(--sx, 50%) var(--sy, 50%), rgba(201, 67, 36, 0.14) 0%, rgba(176, 134, 62, 0.08) 38%, transparent 70%);
+        transform: translateZ(6px);
+        transition: opacity 0.35s ease;
+      }
+      .stage.is-active .layer-sheen {
+        opacity: 1;
+      }
+      .layer-ticks {
+        transform: translateZ(14px);
+      }
+      .layer-rose {
+        transform: translateZ(26px);
+      }
+      .layer-needle {
+        transform: translateZ(42px);
+      }
+      .compass-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        overflow: visible;
+      }
+      .needle-group {
+        transform-origin: 200px 200px;
+      }
+      .bearing-arc {
+        transition: opacity 0.35s ease;
+      }
+      .footer {
+        gap: 2rem;
+      }
+      .title-block h1 {
+        margin: 0;
+        font: 300 clamp(2.2rem, 4.4vw, 4.1rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      .title-block h1 em {
+        font: italic 400 0.92em / 0.96 var(--serif);
+        color: #c94324;
+      }
+      .title-block p {
+        margin: 0.7rem 0 0;
+        max-width: 36ch;
+        font: 400 0.94rem / 1.5 var(--sans);
+        color: #5e5a51;
+      }
+      .readout {
+        display: flex;
+        gap: 2rem;
+        padding: 0.9rem 1.3rem;
+        border: 1px solid rgba(25, 26, 29, 0.14);
+        background: rgba(252, 250, 245, 0.85);
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .readout span {
+        display: block;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7d776c;
+      }
+      .readout strong {
+        display: block;
+        margin-top: 0.25rem;
+        font-size: 14px;
+        color: #191a1d;
+      }
+      .readout strong.accent {
+        color: #c94324;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage" data-stage>
+      <header class="topbar">
+        <span><strong>Meridian Instrument Co.</strong> · MK-IV</span>
+        <span>Azimuth Vector Compass</span>
+        <span>Lat 47°22'N · Lon 08°32'E</span>
+      </header>
+
+      <div class="compass-viewport" data-compass-box>
+        <div class="compass-3d" data-compass-3d>
+          <div class="compass-shadow"></div>
+          <div class="layer layer-bezel"></div>
+          <div class="layer layer-sheen" data-sheen></div>
+
+          <div class="layer layer-ticks">
+            <svg class="compass-svg" viewBox="0 0 400 400" aria-hidden="true" data-ticks-svg></svg>
+          </div>
+
+          <div class="layer layer-rose">
+            <svg class="compass-svg" viewBox="0 0 400 400" aria-hidden="true">
+              <circle cx="200" cy="200" r="124" fill="none" stroke="rgba(25,26,29,0.16)" stroke-width="1" />
+              <circle cx="200" cy="200" r="82" fill="none" stroke="rgba(25,26,29,0.14)" stroke-width="1" stroke-dasharray="3 5" />
+              <!-- Intercardinal points -->
+              <g fill="#cfc5b2" stroke="#191a1d" stroke-width="0.9">
+                <polygon points="200,200 264,136 214,200" />
+                <polygon points="200,200 264,264 200,214" />
+                <polygon points="200,200 136,264 186,200" />
+                <polygon points="200,200 136,136 200,186" />
+              </g>
+              <g fill="#f7f4ec" stroke="#191a1d" stroke-width="0.9">
+                <polygon points="200,200 264,136 200,186" />
+                <polygon points="200,200 264,264 214,200" />
+                <polygon points="200,200 136,264 200,214" />
+                <polygon points="200,200 136,136 186,200" />
+              </g>
+              <!-- Cardinal 4-point geometric rose -->
+              <g stroke="#191a1d" stroke-width="1">
+                <polygon points="200,72 218,182 200,200" fill="#191a1d" />
+                <polygon points="200,72 182,182 200,200" fill="#fbf9f4" />
+                <polygon points="328,200 218,218 200,200" fill="#191a1d" />
+                <polygon points="328,200 218,182 200,200" fill="#fbf9f4" />
+                <polygon points="200,328 182,218 200,200" fill="#191a1d" />
+                <polygon points="200,328 218,218 200,200" fill="#fbf9f4" />
+                <polygon points="72,200 182,182 200,200" fill="#191a1d" />
+                <polygon points="72,200 182,218 200,200" fill="#fbf9f4" />
+              </g>
+            </svg>
+          </div>
+
+          <div class="layer layer-needle">
+            <svg class="compass-svg" viewBox="0 0 400 400" aria-hidden="true">
+              <circle class="bearing-arc" data-bearing-ring cx="200" cy="200" r="154" fill="none" stroke="#c94324" stroke-width="2" stroke-dasharray="18 950" opacity="0.25" />
+              <g class="needle-group" data-needle>
+                <line x1="200" y1="34" x2="200" y2="366" stroke="rgba(201,67,36,0.22)" stroke-width="1" />
+                <polygon points="200,46 211,200 200,188 189,200" fill="#c94324" stroke="#8f2912" stroke-width="0.8" />
+                <polygon points="200,354 209,200 200,212 191,200" fill="#23252a" stroke="#111214" stroke-width="0.8" />
+                <circle cx="200" cy="200" r="13" fill="#f7f4ec" stroke="#191a1d" stroke-width="1.6" />
+                <circle cx="200" cy="200" r="4.5" fill="#c94324" />
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <div class="title-block">
+          <h1>True <em>bearing</em></h1>
+          <p>
+            A layered vector compass rose tilts in perspective toward the pointer while its
+            balanced needle rotates along the shortest angular arc.
+          </p>
+        </div>
+        <div class="readout">
+          <div><span>Heading</span><strong class="accent" data-heading>000° N</strong></div>
+          <div><span>Pitch / Roll</span><strong data-tilt>+00° / +00°</strong></div>
+          <div><span>Mode</span><strong data-mode>STANDBY</strong></div>
+        </div>
+      </footer>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

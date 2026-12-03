@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Laser Grid Intersection</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #07080b;
+        color: #f2f4f8;
+        overflow: hidden;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background:
+          linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0 / 80px 80px,
+          linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0 / 80px 80px,
+          #07080b;
+      }
+      .laser-x,
+      .laser-y {
+        position: absolute;
+        pointer-events: none;
+        z-index: 3;
+        will-change: transform;
+      }
+      .laser-x {
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 1px;
+        background: linear-gradient(90deg, rgba(255, 59, 92, 0.15), rgba(255, 59, 92, 0.95) 50%, rgba(255, 59, 92, 0.15));
+        box-shadow: 0 0 12px rgba(255, 59, 92, 0.75), 0 0 28px rgba(255, 59, 92, 0.35);
+      }
+      .laser-y {
+        left: 0;
+        top: 0;
+        width: 1px;
+        height: 100%;
+        background: linear-gradient(180deg, rgba(255, 59, 92, 0.15), rgba(255, 59, 92, 0.95) 50%, rgba(255, 59, 92, 0.15));
+        box-shadow: 0 0 12px rgba(255, 59, 92, 0.75), 0 0 28px rgba(255, 59, 92, 0.35);
+      }
+      .spark {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 56px;
+        height: 56px;
+        margin: -28px 0 0 -28px;
+        pointer-events: none;
+        z-index: 4;
+        will-change: transform;
+      }
+      .spark svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        filter: drop-shadow(0 0 10px rgba(255, 59, 92, 0.95));
+      }
+      .coord-pill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 5;
+        pointer-events: none;
+        padding: 4px 8px;
+        border: 1px solid rgba(255, 59, 92, 0.45);
+        background: rgba(7, 8, 11, 0.9);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #ffd6de;
+        white-space: nowrap;
+        will-change: transform;
+      }
+      .chrome {
+        position: relative;
+        z-index: 2;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 5vh 6vw;
+        pointer-events: none;
+      }
+      .top,
+      .bottom {
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7c8391;
+      }
+      .top b,
+      .bottom b {
+        color: #ff3b5c;
+      }
+      .hero-copy {
+        max-width: 36rem;
+      }
+      .hero-copy h1 {
+        margin: 0 0 1rem;
+        font: 340 clamp(2.8rem, 5.8vw, 5.4rem) / 0.95 var(--wide);
+        letter-spacing: -0.04em;
+      }
+      .hero-copy p {
+        margin: 0;
+        font: 400 1rem / 1.6 var(--sans);
+        color: #939aa8;
+        max-width: 36ch;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <div class="chrome">
+        <div class="top">
+          <span>OPTIC-LAB // DATUM 01</span>
+          <span>LOCK <b data-lock>STANDBY</b></span>
+        </div>
+        <div class="hero-copy">
+          <h1>Laser axis intersection</h1>
+          <p>
+            Orthogonal optical guides track the pointer across the calibration grid and flare a
+            crisp diamond spark at the live intersection point.
+          </p>
+        </div>
+        <div class="bottom">
+          <span>GRID PITCH 80PX</span>
+          <span>COORDS <b data-coords>0000 , 0000</b></span>
+        </div>
+      </div>
+
+      <div class="laser-x" data-lx aria-hidden="true"></div>
+      <div class="laser-y" data-ly aria-hidden="true"></div>
+      <div class="spark" data-spark aria-hidden="true">
+        <svg viewBox="-32 -32 64 64">
+          <polygon points="0,-24 5,-5 24,0 5,5 0,24 -5,5 -24,0 -5,-5" fill="#ff3b5c" opacity="0.88" />
+          <polygon points="0,-13 3,-3 13,0 3,3 0,13 -3,3 -13,0 -3,-3" fill="#ffffff" />
+          <circle cx="0" cy="0" r="16" fill="none" stroke="rgba(255, 59, 92, 0.55)" stroke-width="1" />
+        </svg>
+      </div>
+      <div class="coord-pill" data-pill aria-hidden="true">X 0000 · Y 0000</div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

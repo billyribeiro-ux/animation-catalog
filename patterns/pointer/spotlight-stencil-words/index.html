@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spotlight Stencil Words</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #070709;
+        color: #ffffff;
+        overflow: hidden;
+      }
+      .stage {
+        --mx: 26%;
+        --my: 21%;
+        --radius: 250px;
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: #070709;
+      }
+      .chrome {
+        position: absolute;
+        left: 4.5vw;
+        right: 4.5vw;
+        z-index: 5;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        pointer-events: none;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6b6c75;
+      }
+      .chrome.top {
+        top: 4.2vh;
+      }
+      .chrome.bottom {
+        bottom: 4.2vh;
+      }
+      .chrome b {
+        color: #d6d7de;
+        font-weight: 500;
+      }
+      .beam-halo {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background: radial-gradient(
+          circle calc(var(--radius) * 1.15) at var(--mx) var(--my),
+          rgba(255, 255, 255, 0.085) 0%,
+          rgba(255, 255, 255, 0.025) 48%,
+          transparent 75%
+        );
+      }
+      .stencil {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 10vh 4.5vw;
+        gap: 0.9vh;
+        pointer-events: none;
+        user-select: none;
+      }
+      .row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 2.5vw;
+        border-bottom: 1px solid currentColor;
+        padding-bottom: 0.9vh;
+      }
+      .row:last-child {
+        border-bottom: none;
+      }
+      .word {
+        margin: 0;
+        font: 600 clamp(3rem, 7.6vw, 7.4rem) / 0.92 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .word em {
+        font: italic 400 0.88em / 0.92 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+      }
+      .note {
+        font: 400 clamp(0.76rem, 1.05vw, 0.95rem) / 1.35 var(--sans);
+        letter-spacing: 0.04em;
+        max-width: 24ch;
+        text-align: right;
+      }
+      .layer-dim {
+        z-index: 2;
+        color: #16161c;
+      }
+      .layer-dim .row {
+        border-color: rgba(255, 255, 255, 0.038);
+      }
+      .layer-lit {
+        z-index: 3;
+        color: #ffffff;
+        -webkit-mask-image: radial-gradient(
+          circle var(--radius) at var(--mx) var(--my),
+          #000 0%,
+          #000 38%,
+          rgba(0, 0, 0, 0.52) 66%,
+          transparent 100%
+        );
+        mask-image: radial-gradient(
+          circle var(--radius) at var(--mx) var(--my),
+          #000 0%,
+          #000 38%,
+          rgba(0, 0, 0, 0.52) 66%,
+          transparent 100%
+        );
+      }
+      .layer-lit .row {
+        border-color: rgba(255, 255, 255, 0.28);
+      }
+      .layer-lit .word em {
+        color: #f6ddb2;
+      }
+      .layer-lit .note {
+        color: #c9ccd6;
+      }
+      .reticle {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 14px;
+        height: 14px;
+        margin: -7px 0 0 -7px;
+        border: 1px solid rgba(255, 255, 255, 0.55);
+        border-radius: 50%;
+        z-index: 4;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage" data-stage>
+      <div class="beam-halo" aria-hidden="true"></div>
+
+      <header class="chrome top">
+        <span>Nocturne Editions · Monograph 14</span>
+        <span>Aperture <b data-beam>X 0947 · Y 0202</b></span>
+      </header>
+
+      <div class="stencil layer-dim" aria-hidden="true">
+        <div class="row">
+          <p class="word">Light <em>reveals</em></p>
+          <span class="note">01 · Matte obsidian paper absorbs ambient glare</span>
+        </div>
+        <div class="row">
+          <p class="word">What silence</p>
+          <span class="note">02 · Near-black ink holds form in shadow</span>
+        </div>
+        <div class="row">
+          <p class="word"><em>Holds</em> in the</p>
+          <span class="note">03 · Soft radial aperture glides with cursor</span>
+        </div>
+        <div class="row">
+          <p class="word">Shadow of</p>
+          <span class="note">04 · High-contrast editorial typography</span>
+        </div>
+        <div class="row">
+          <p class="word">Every <em>form</em></p>
+          <span class="note">05 · Sweep across the sheet to read</span>
+        </div>
+      </div>
+
+      <div class="stencil layer-lit">
+        <div class="row">
+          <p class="word">Light <em>reveals</em></p>
+          <span class="note">01 · Matte obsidian paper absorbs ambient glare</span>
+        </div>
+        <div class="row">
+          <p class="word">What silence</p>
+          <span class="note">02 · Near-black ink holds form in shadow</span>
+        </div>
+        <div class="row">
+          <p class="word"><em>Holds</em> in the</p>
+          <span class="note">03 · Soft radial aperture glides with cursor</span>
+        </div>
+        <div class="row">
+          <p class="word">Shadow of</p>
+          <span class="note">04 · High-contrast editorial typography</span>
+        </div>
+        <div class="row">
+          <p class="word">Every <em>form</em></p>
+          <span class="note">05 · Sweep across the sheet to read</span>
+        </div>
+      </div>
+
+      <div class="reticle" data-reticle aria-hidden="true"></div>
+
+      <footer class="chrome bottom">
+        <span>Move pointer to illuminate hidden ink</span>
+        <span>Soft Mask · R = 240 px</span>
+      </footer>
+    </section>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

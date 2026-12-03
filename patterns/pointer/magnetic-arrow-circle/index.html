@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Magnetic Arrow Circle</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #101114;
+        color: #f3efe8;
+        overflow: hidden;
+      }
+      .hero {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: minmax(320px, 1fr) 560px;
+        align-items: center;
+        gap: 4vw;
+        padding: 6vh 6vw;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8f939e;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 5.8vw, 5.5rem) / 0.96 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.88em / 0.96 var(--serif);
+        color: #d9ff4d;
+        letter-spacing: -0.02em;
+      }
+      .lede {
+        margin: 1.5rem 0 2.4rem;
+        max-width: 36ch;
+        font: 400 1.02rem / 1.62 var(--sans);
+        color: #9ba0ab;
+      }
+      .telemetry {
+        display: inline-grid;
+        grid-template-columns: repeat(3, auto);
+        gap: 0.45rem 2rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(243, 239, 232, 0.14);
+        font: 500 11px / 1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7c808b;
+      }
+      .telemetry b {
+        display: block;
+        margin-top: 0.25rem;
+        font-size: 13px;
+        color: #f3efe8;
+      }
+      .magnetic-field {
+        position: relative;
+        width: 560px;
+        height: 480px;
+        border: 1px solid rgba(243, 239, 232, 0.1);
+        border-radius: 24px;
+        background:
+          radial-gradient(circle at 66% 36%, rgba(217, 255, 77, 0.08), transparent 56%),
+          linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0.005));
+        overflow: hidden;
+      }
+      .field-grid {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        width: 100%;
+        height: 100%;
+      }
+      .cta {
+        position: absolute;
+        left: 66%;
+        top: 36%;
+        width: 196px;
+        height: 196px;
+        margin-left: -98px;
+        margin-top: -98px;
+        border-radius: 50%;
+        border: 1px solid rgba(243, 239, 232, 0.3);
+        background: #17191f;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        box-shadow: 0 24px 55px rgba(0, 0, 0, 0.5);
+        transition: background 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+        will-change: transform;
+      }
+      .cta.is-captured {
+        background: #d9ff4d;
+        border-color: #d9ff4d;
+        box-shadow: 0 28px 65px rgba(217, 255, 77, 0.22);
+      }
+      .arrow-wrap {
+        width: 64px;
+        height: 64px;
+        margin-top: -18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        will-change: transform;
+      }
+      .arrow-svg {
+        width: 54px;
+        height: 54px;
+        stroke: #f3efe8;
+        transition: stroke 0.25s ease;
+      }
+      .cta.is-captured .arrow-svg {
+        stroke: #101114;
+      }
+      .cta-label {
+        position: absolute;
+        bottom: 24px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(243, 239, 232, 0.72);
+        transition: color 0.25s ease;
+        pointer-events: none;
+      }
+      .cta.is-captured .cta-label {
+        color: #101114;
+      }
+      .field-caption {
+        position: absolute;
+        left: 22px;
+        bottom: 18px;
+        pointer-events: none;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #707582;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="hero">
+      <section class="copy">
+        <p class="kicker">Atelier Nord · Commission 09</p>
+        <h1>Pull toward<br /><em>intent</em></h1>
+        <p class="lede">
+          Approach the circular call to action and its spring-damped disk leans across the anchor
+          ring while the inner arrow slides even further along the same vector.
+        </p>
+        <div class="telemetry">
+          <div>Button Pull<b data-btn-vec>+00, +00</b></div>
+          <div>Arrow Lead<b data-arrow-vec>+00, +00</b></div>
+          <div>Field<b data-field-state>At Rest</b></div>
+        </div>
+      </section>
+
+      <div class="magnetic-field" data-field>
+        <svg class="field-grid" viewBox="0 0 560 480" aria-hidden="true">
+          <g stroke="rgba(243, 239, 232, 0.08)" stroke-width="1" fill="none">
+            <line x1="369.6" y1="0" x2="369.6" y2="480" />
+            <line x1="0" y1="172.8" x2="560" y2="172.8" />
+            <circle cx="369.6" cy="172.8" r="158" stroke-dasharray="3 7" />
+            <circle cx="369.6" cy="172.8" r="245" stroke-dasharray="2 9" />
+          </g>
+          <!-- Resting anchor ring showing displacement immediately -->
+          <circle
+            cx="369.6"
+            cy="172.8"
+            r="98"
+            fill="none"
+            stroke="rgba(243, 239, 232, 0.28)"
+            stroke-width="1.2"
+            stroke-dasharray="6 6"
+          />
+          <line data-tether x1="369.6" y1="172.8" x2="369.6" y2="172.8" stroke="#d9ff4d" stroke-width="1.5" stroke-dasharray="4 4" opacity="0" />
+          <circle cx="369.6" cy="172.8" r="3.5" fill="rgba(243, 239, 232, 0.45)" />
+          <circle data-pointer-dot cx="369.6" cy="172.8" r="7" fill="none" stroke="#d9ff4d" stroke-width="1.4" opacity="0" />
+        </svg>
+
+        <button class="cta" type="button" data-cta aria-label="Start a project">
+          <span class="arrow-wrap" data-arrow>
+            <svg class="arrow-svg" viewBox="0 0 56 56" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="28" x2="44" y2="28" />
+              <polyline points="31 15 44 28 31 41" />
+            </svg>
+          </span>
+          <span class="cta-label">Start Project</span>
+        </button>
+
+        <span class="field-caption">Magnetic Capture · 1.55× Inner Arrow Lead</span>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

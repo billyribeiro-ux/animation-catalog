@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hover Line Draw Cards</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #090a0d;
+        color: #f3f0e8;
+        min-height: 100%;
+      }
+      .page {
+        min-height: 100vh;
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: 7vh 5vw 6vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4.5vh;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+      }
+      .eyebrow {
+        margin: 0 0 0.85rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7c8290;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(1.9rem, 3.3vw, 3rem) / 1.05 var(--wide);
+        font-stretch: 105%;
+        letter-spacing: -0.03em;
+      }
+      h1 em {
+        font: italic 400 0.94em / 1 var(--serif);
+        color: #e6c68f;
+      }
+      .sub {
+        margin: 0;
+        max-width: 30ch;
+        font: 400 0.94rem / 1.55 var(--sans);
+        color: #8b919f;
+        text-align: right;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 22px;
+      }
+      .card {
+        position: relative;
+        min-height: 390px;
+        padding: 32px 30px 28px;
+        border-radius: 10px;
+        background: #101218;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+        cursor: pointer;
+        --mx: 50%;
+        --my: 50%;
+        --glow: 0;
+      }
+      .card::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(300px circle at var(--mx) var(--my), rgba(230, 198, 143, 0.17), transparent 68%);
+        opacity: var(--glow);
+        transition: opacity 0.45s ease;
+        pointer-events: none;
+      }
+      .border-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        overflow: visible;
+      }
+      .border-glow {
+        fill: none;
+        stroke: rgba(230, 198, 143, 0.35);
+        stroke-width: 3;
+        filter: blur(2px);
+      }
+      .border-path {
+        fill: none;
+        stroke: #f4ebd8;
+        stroke-width: 1;
+      }
+      .card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        position: relative;
+        z-index: 2;
+      }
+      .idx {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #6b7280;
+        transition: color 0.35s ease;
+      }
+      .tag {
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6b7280;
+        padding: 5px 8px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 99px;
+        transition: color 0.35s ease, border-color 0.35s ease;
+      }
+      .card.is-active .idx {
+        color: #e6c68f;
+      }
+      .card.is-active .tag {
+        color: #f3f0e8;
+        border-color: rgba(230, 198, 143, 0.4);
+      }
+      .card-body {
+        position: relative;
+        z-index: 2;
+        margin: auto 0 2rem;
+        padding-top: 3.4rem;
+      }
+      .card h2 {
+        margin: 0 0 0.9rem;
+        font: 400 1.65rem / 1.12 var(--wide);
+        letter-spacing: -0.025em;
+        color: #d7dae2;
+        transition: color 0.35s ease;
+      }
+      .card.is-active h2 {
+        color: #ffffff;
+      }
+      .card p {
+        margin: 0;
+        font: 400 0.94rem / 1.62 var(--sans);
+        color: #7c8391;
+      }
+      .card-foot {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 16px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6c7280;
+      }
+      .card.is-active .card-foot {
+        color: #e6c68f;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="header">
+        <div>
+          <p class="eyebrow">Atelier Monolith · Disciplines</p>
+          <h1>Precision drafted in <em>continuous</em> line</h1>
+        </div>
+        <p class="sub">
+          Inspect each architectural pillar to trace its perimeter in a single crisp 1px stroke.
+        </p>
+      </header>
+
+      <section class="grid" aria-label="Disciplines">
+        <article class="card" data-card>
+          <svg class="border-svg" aria-hidden="true">
+            <rect class="border-glow" data-stroke />
+            <rect class="border-path" data-stroke />
+          </svg>
+          <div class="card-top">
+            <span class="idx">01</span>
+            <span class="tag">Optics</span>
+          </div>
+          <div class="card-body">
+            <h2>Spatial Refraction</h2>
+            <p>Custom lens assemblies and sub-millimeter light guides built for quiet gallery spaces.</p>
+          </div>
+          <div class="card-foot">
+            <span>SPEC · A-09</span>
+            <span data-status>IDLE</span>
+          </div>
+        </article>
+
+        <article class="card" data-card>
+          <svg class="border-svg" aria-hidden="true">
+            <rect class="border-glow" data-stroke />
+            <rect class="border-path" data-stroke />
+          </svg>
+          <div class="card-top">
+            <span class="idx">02</span>
+            <span class="tag">Structure</span>
+          </div>
+          <div class="card-body">
+            <h2>Tension Grids</h2>
+            <p>Minimal carbon-frame armatures engineered to hold acoustic tension across open halls.</p>
+          </div>
+          <div class="card-foot">
+            <span>SPEC · B-14</span>
+            <span data-status>IDLE</span>
+          </div>
+        </article>
+
+        <article class="card" data-card>
+          <svg class="border-svg" aria-hidden="true">
+            <rect class="border-glow" data-stroke />
+            <rect class="border-path" data-stroke />
+          </svg>
+          <div class="card-top">
+            <span class="idx">03</span>
+            <span class="tag">Acoustics</span>
+          </div>
+          <div class="card-body">
+            <h2>Resonant Surfaces</h2>
+            <p>Micro-perforated anodized aluminum panels tuned to dissolve room flutter naturally.</p>
+          </div>
+          <div class="card-foot">
+            <span>SPEC · C-22</span>
+            <span data-status>IDLE</span>
+          </div>
+        </article>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

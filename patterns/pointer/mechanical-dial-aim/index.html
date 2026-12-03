@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mechanical Dial Aim</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #0c0b09;
+        color: #efe9dc;
+        overflow: hidden;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background:
+          radial-gradient(62% 62% at 50% 54%, rgba(212, 168, 83, 0.13), transparent 70%),
+          radial-gradient(120% 90% at 50% 50%, #14120e 0%, #0a0907 100%);
+      }
+      .grid-bg {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.22;
+        background-image:
+          linear-gradient(rgba(212, 168, 83, 0.12) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(212, 168, 83, 0.12) 1px, transparent 1px);
+        background-size: 64px 64px;
+      }
+      .chrome {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 34px 48px;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+      }
+      .brand {
+        font: 500 11px / 1.5 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #c9a763;
+      }
+      .brand span {
+        display: block;
+        color: rgba(239, 233, 220, 0.52);
+        letter-spacing: 0.16em;
+      }
+      .spec {
+        text-align: right;
+        font: 500 11px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(239, 233, 220, 0.56);
+      }
+      .bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+      .title-block h1 {
+        margin: 0;
+        font: 300 clamp(1.8rem, 3vw, 2.7rem) / 1 var(--wide);
+        letter-spacing: -0.03em;
+        color: #efe9dc;
+      }
+      .title-block h1 em {
+        font: italic 400 0.92em / 1 var(--serif);
+        color: #e4bc6e;
+      }
+      .title-block p {
+        margin: 0.65rem 0 0;
+        max-width: 30ch;
+        font: 400 0.88rem / 1.5 var(--sans);
+        color: rgba(239, 233, 220, 0.62);
+      }
+      .readout-box {
+        display: flex;
+        gap: 28px;
+        align-items: baseline;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(239, 233, 220, 0.56);
+      }
+      .readout-box b {
+        display: block;
+        margin-top: 6px;
+        font-size: 26px;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        color: #f3d285;
+      }
+      .dial-wrap {
+        position: absolute;
+        left: 50%;
+        top: 54%;
+        transform: translate(-50%, -50%);
+        width: min(460px, 64vh);
+        height: min(460px, 64vh);
+        z-index: 2;
+        pointer-events: none;
+      }
+      .dial-svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .sight-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage" data-stage>
+      <div class="grid-bg" aria-hidden="true"></div>
+
+      <svg class="sight-svg" data-sight aria-hidden="true">
+        <line data-ray stroke="rgba(228, 188, 110, 0.28)" stroke-width="1" stroke-dasharray="4 6" />
+        <circle data-reticle r="11" fill="none" stroke="rgba(224, 72, 50, 0.65)" stroke-width="1.2" opacity="0" />
+      </svg>
+
+      <div class="dial-wrap" data-dial-wrap>
+        <svg class="dial-svg" viewBox="-220 -220 440 440" aria-hidden="true">
+          <defs>
+            <linearGradient id="brassRing" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f7df9d" />
+              <stop offset="32%" stop-color="#b98a3a" />
+              <stop offset="68%" stop-color="#e3bc6d" />
+              <stop offset="100%" stop-color="#6b4d1c" />
+            </linearGradient>
+            <radialGradient id="faceGrad" cx="46%" cy="42%" r="62%">
+              <stop offset="0%" stop-color="#221e17" />
+              <stop offset="72%" stop-color="#13110d" />
+              <stop offset="100%" stop-color="#090806" />
+            </radialGradient>
+            <linearGradient id="needleBrass" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ff6b4a" />
+              <stop offset="22%" stop-color="#e04832" />
+              <stop offset="22.1%" stop-color="#f5d58c" />
+              <stop offset="100%" stop-color="#9e742b" />
+            </linearGradient>
+          </defs>
+
+          <!-- Outer chamfered brass housing -->
+          <circle r="204" fill="url(#brassRing)" />
+          <circle r="192" fill="#0d0b08" />
+          <circle r="186" fill="url(#faceGrad)" stroke="rgba(243, 210, 133, 0.35)" stroke-width="1" />
+
+          <!-- Static degree ring and vernier ticks populated by script -->
+          <g data-ticks></g>
+
+          <!-- Sweeping illuminated bearing arc from 0 deg to current azimuth -->
+          <path data-arc fill="none" stroke="rgba(228, 188, 110, 0.48)" stroke-width="4" stroke-linecap="round" />
+
+          <!-- Rotating brushed brass vernier inner ring -->
+          <g data-vernier>
+            <circle r="118" fill="none" stroke="rgba(212, 168, 83, 0.4)" stroke-width="1.2" />
+            <circle r="102" fill="none" stroke="rgba(212, 168, 83, 0.16)" stroke-width="1" stroke-dasharray="2 5" />
+            <g data-vernier-ticks></g>
+          </g>
+
+          <!-- Precision counter-weighted vernier needle -->
+          <g data-needle>
+            <polygon points="0,-174 5.5,-24 0,-14 -5.5,-24" fill="url(#needleBrass)" />
+            <polygon points="0,78 7,16 0,26 -7,16" fill="#c79a49" />
+            <circle cy="56" r="6" fill="#13110d" stroke="#e4bc6e" stroke-width="1.6" />
+            <line x1="0" y1="-174" x2="0" y2="-132" stroke="#ff7a5c" stroke-width="2" />
+          </g>
+
+          <!-- Center jewel cap -->
+          <circle r="18" fill="url(#brassRing)" />
+          <circle r="11" fill="#181510" stroke="#f5d58c" stroke-width="1.2" />
+          <circle r="4.5" fill="#e04832" />
+        </svg>
+      </div>
+
+      <div class="chrome">
+        <header class="top">
+          <div class="brand">
+            Krono Instrumente
+            <span>Calibre 44 · Azimuth Compass</span>
+          </div>
+          <div class="spec">
+            Vernier Div · 0.1°<br />
+            Damped Brass Escapement
+          </div>
+        </header>
+
+        <footer class="bottom">
+          <div class="title-block">
+            <h1>Precision <em>bearing</em></h1>
+            <p>
+              A balanced brass vernier needle tracks the cursor angle via shortest-path damped
+              spring physics.
+            </p>
+          </div>
+          <div class="readout-box">
+            <div>
+              Azimuth
+              <b data-deg>052.0°</b>
+            </div>
+            <div>
+              Bearing
+              <b data-cardinal>NE</b>
+            </div>
+          </div>
+        </footer>
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
