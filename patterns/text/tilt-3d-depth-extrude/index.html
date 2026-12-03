@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>3D Depth Extrude</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0b12;
+      }
+      body {
+        color: #f4efe6;
+        overflow: hidden;
+      }
+      .stage {
+        position: relative;
+        height: 100vh;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 4.8vh 6vw;
+        overflow: hidden;
+        background: #0a0b12;
+      }
+      .glow {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(
+          640px circle at var(--lx, 54%) var(--ly, 46%),
+          rgba(235, 92, 52, 0.22),
+          rgba(67, 45, 130, 0.12) 44%,
+          transparent 72%
+        );
+      }
+      .grid-bg {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.22;
+        background-image:
+          linear-gradient(rgba(244, 239, 230, 0.08) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(244, 239, 230, 0.08) 1px, transparent 1px);
+        background-size: 64px 64px;
+        mask-image: radial-gradient(ellipse 72% 68% at 50% 50%, #000 35%, transparent 100%);
+      }
+      .top,
+      .foot {
+        position: relative;
+        z-index: 4;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11.5px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #888ba0;
+      }
+      .telemetry {
+        font: 500 11.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f0956c;
+      }
+      .viewport {
+        position: relative;
+        z-index: 3;
+        flex: 1;
+        display: grid;
+        place-items: center;
+        perspective: 1100px;
+        perspective-origin: 50% 50%;
+      }
+      .rig {
+        position: relative;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .slice {
+        grid-area: 1 / 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        user-select: none;
+        pointer-events: none;
+        transform-style: preserve-3d;
+      }
+      .rig-grid {
+        display: grid;
+        transform-style: preserve-3d;
+      }
+      .word {
+        font: 800 clamp(4.2rem, 11.4vw, 10.6rem) / 0.86 var(--wide);
+        font-stretch: 116%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .subword {
+        margin-top: 0.08em;
+        font: 700 clamp(3rem, 7.6vw, 7.2rem) / 0.9 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .slice.front {
+        position: relative;
+        color: #f9f5ec;
+        text-shadow: 0 0 28px rgba(249, 245, 236, 0.16);
+      }
+      .slice.shadow {
+        color: rgba(4, 5, 10, 0.72);
+        filter: blur(14px);
+      }
+      .caption {
+        position: relative;
+        z-index: 4;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 3vw;
+        margin-bottom: 1vh;
+      }
+      .caption p {
+        margin: 0;
+        max-width: 42ch;
+        font: 400 0.98rem / 1.6 var(--sans);
+        color: #9ba0b5;
+      }
+      .legend {
+        text-align: right;
+        font: 500 11px / 1.7 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #777b90;
+      }
+      .legend b {
+        color: #f4efe6;
+        font-weight: 500;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-stage>
+      <div class="glow" aria-hidden="true"></div>
+      <div class="grid-bg" aria-hidden="true"></div>
+
+      <header class="top">
+        <span>Foundry · Spatial Type Study</span>
+        <span class="telemetry" data-angles>PITCH +20° · YAW +26° · 18 LAYERS</span>
+      </header>
+
+      <section class="viewport">
+        <div class="rig" data-rig>
+          <div class="rig-grid" data-stack></div>
+        </div>
+      </section>
+
+      <div class="caption">
+        <p>
+          Move across the stage to tilt the stacked display planes in perspective. Eighteen
+          extruded slices step back along the z-axis, grading from ivory face to copper core
+          and indigo shadow.
+        </p>
+        <div class="legend">
+          <div>DEPTH STACK <b data-depth>61px</b></div>
+          <div>PERSPECTIVE <b>1100px</b></div>
+        </div>
+      </div>
+
+      <footer class="foot">
+        <span>Pointer perspective · stacked Z-layers</span>
+        <span>Exhibition 09 · Volume</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

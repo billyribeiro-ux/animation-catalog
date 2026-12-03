@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KPI Counter Tally</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f5f2eb;
+        color: #161512;
+      }
+      .track {
+        position: relative;
+        height: 280vh;
+      }
+      .stage {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 3.6vh 5vw 3.6vh;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 0.85rem;
+        border-bottom: 1px solid #d9d3c5;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6b675d;
+      }
+      .topbar .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        color: #0d7a55;
+      }
+      .topbar .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #0d7a55;
+      }
+      .hero-head {
+        display: grid;
+        grid-template-columns: 1.35fr 1fr;
+        gap: 3vw;
+        align-items: end;
+        margin: 1.4vh 0 2vh;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.1rem, 3.8vw, 3.6rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.96em / 0.98 var(--serif);
+        color: #0d7a55;
+      }
+      .lede {
+        margin: 0;
+        font: 400 0.96rem / 1.55 var(--sans);
+        color: #545047;
+        max-width: 38ch;
+        justify-self: end;
+      }
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+      }
+      .card {
+        background: #fbf9f4;
+        border: 1px solid #dfd9cc;
+        border-radius: 10px;
+        padding: 1.25rem 1.6rem 1.15rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 0.85rem;
+      }
+      .card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+      }
+      .card-label {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #6b675d;
+      }
+      .card-delta {
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #0d7a55;
+        background: rgba(13, 122, 85, 0.09);
+        padding: 0.34rem 0.55rem;
+        border-radius: 999px;
+      }
+      .card-value {
+        margin: 0;
+        font: 600 clamp(2.4rem, 4.4vw, 4.1rem) / 1 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.04em;
+        font-variant-numeric: tabular-nums;
+        color: #161512;
+      }
+      .card-value .unit {
+        font-size: 0.56em;
+        font-weight: 500;
+        color: #6b675d;
+        margin-left: 0.12em;
+      }
+      .meter-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+      }
+      .meter {
+        position: relative;
+        height: 4px;
+        border-radius: 99px;
+        background: #e7e1d4;
+        overflow: hidden;
+      }
+      .meter-fill {
+        position: absolute;
+        inset: 0;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #0d7a55;
+      }
+      .card[data-accent='warm'] .meter-fill {
+        background: #c94e1f;
+      }
+      .card[data-accent='warm'] .card-delta {
+        color: #b54318;
+        background: rgba(201, 78, 31, 0.1);
+      }
+      .card-note {
+        display: flex;
+        justify-content: space-between;
+        font: 400 0.85rem / 1.3 var(--sans);
+        color: #706c62;
+      }
+      .card-note b {
+        font: 500 0.8rem / 1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #403d36;
+      }
+      .footer-rail {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 1.1rem;
+        border-top: 1px solid #d9d3c5;
+        font: 500 12px / 1 var(--sans);
+        color: #6b675d;
+      }
+      .progress-group {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .rail-track {
+        width: 180px;
+        height: 3px;
+        background: #ded8ca;
+        border-radius: 99px;
+        overflow: hidden;
+      }
+      .rail-fill {
+        height: 100%;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #161512;
+      }
+      .rail-num {
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #161512;
+        min-width: 4ch;
+        text-align: right;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="track" data-track>
+      <div class="stage">
+        <header class="topbar">
+          <span>Meridian Grid · Annual Report 2026</span>
+          <span class="pill"><span class="dot"></span>Verified Telemetry</span>
+        </header>
+
+        <div class="hero-head">
+          <h1>Measured output across <em>four</em> regional grids</h1>
+          <p class="lede">
+            Verified full-year performance totals audited across 42 renewable substations and
+            municipal storage nodes.
+          </p>
+        </div>
+
+        <div class="kpi-grid">
+          <article class="card" data-kpi="0">
+            <div class="card-top">
+              <span class="card-label">Clean Dispatch</span>
+              <span class="card-delta" data-delta>+0.0% YoY</span>
+            </div>
+            <p class="card-value"><span data-num>0</span><span class="unit">MWh</span></p>
+            <div class="meter-wrap">
+              <div class="meter"><div class="meter-fill" data-bar></div></div>
+              <div class="card-note"><span>Target 1,500,000 MWh</span><b data-pct>0%</b></div>
+            </div>
+          </article>
+
+          <article class="card" data-kpi="1" data-accent="warm">
+            <div class="card-top">
+              <span class="card-label">Avoided Fuel Cost</span>
+              <span class="card-delta" data-delta>+0.0% YoY</span>
+            </div>
+            <p class="card-value" data-num>$0.0M</p>
+            <div class="meter-wrap">
+              <div class="meter"><div class="meter-fill" data-bar></div></div>
+              <div class="card-note"><span>Municipal grid rebate pool</span><b data-pct>0%</b></div>
+            </div>
+          </article>
+
+          <article class="card" data-kpi="2">
+            <div class="card-top">
+              <span class="card-label">Grid Availability</span>
+              <span class="card-delta" data-delta>+0.00% YoY</span>
+            </div>
+            <p class="card-value" data-num>0.00%</p>
+            <div class="meter-wrap">
+              <div class="meter"><div class="meter-fill" data-bar></div></div>
+              <div class="card-note"><span>SLA threshold 99.90%</span><b data-pct>0%</b></div>
+            </div>
+          </article>
+
+          <article class="card" data-kpi="3" data-accent="warm">
+            <div class="card-top">
+              <span class="card-label">Connected Homes</span>
+              <span class="card-delta" data-delta>+0.0% YoY</span>
+            </div>
+            <p class="card-value" data-num>0+</p>
+            <div class="meter-wrap">
+              <div class="meter"><div class="meter-fill" data-bar></div></div>
+              <div class="card-note"><span>Active smart-meter households</span><b data-pct>0%</b></div>
+            </div>
+          </article>
+        </div>
+
+        <footer class="footer-rail">
+          <span>Scroll to tally full-year figures</span>
+          <div class="progress-group">
+            <div class="rail-track"><div class="rail-fill" data-rail></div></div>
+            <span class="rail-num" data-readout>000%</span>
+          </div>
+        </footer>
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

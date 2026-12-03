@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TextPath Scroll Draw</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f6f7fa;
+        color: #10131c;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 3.8vh 4.5vw 4.2vh;
+        background:
+          linear-gradient(to right, rgba(28, 75, 232, 0.045) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(28, 75, 232, 0.045) 1px, transparent 1px),
+          #f6f7fa;
+        background-size: 80px 80px;
+        overflow: hidden;
+      }
+      .bar-top,
+      .bar-bottom {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1.5rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #697082;
+      }
+      .bar-top .studio {
+        color: #10131c;
+        font-weight: 600;
+      }
+      .bar-top b,
+      .bar-bottom b {
+        color: #1c4be8;
+        font-weight: 600;
+      }
+      .svg-wrap {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+      }
+      .curve-svg {
+        width: 100%;
+        height: 100%;
+        max-height: 78vh;
+        overflow: visible;
+      }
+      .guide-path {
+        fill: none;
+        stroke: #cfd5e3;
+        stroke-width: 1.5;
+      }
+      .draw-path {
+        fill: none;
+        stroke: #1c4be8;
+        stroke-width: 3;
+        stroke-linecap: round;
+      }
+      .anchor-dot {
+        fill: #f6f7fa;
+        stroke: #1c4be8;
+        stroke-width: 2;
+      }
+      .curve-text {
+        font: 600 41px / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: 0.03em;
+        fill: #10131c;
+      }
+      .nib-halo {
+        fill: rgba(28, 75, 232, 0.16);
+      }
+      .nib-core {
+        fill: #1c4be8;
+      }
+      .bar-bottom {
+        align-items: flex-end;
+      }
+      .bar-bottom .note {
+        max-width: 46ch;
+        font: 400 0.94rem / 1.5 var(--sans);
+        letter-spacing: 0;
+        text-transform: none;
+        color: #4f5666;
+      }
+      .meter {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        flex-shrink: 0;
+      }
+      .meter-track {
+        width: 168px;
+        height: 3px;
+        background: #d7dceb;
+        border-radius: 2px;
+        overflow: hidden;
+      }
+      .meter-fill {
+        height: 100%;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #1c4be8;
+      }
+      .scroll-track {
+        position: relative;
+        z-index: 1;
+        height: 440vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header class="bar-top">
+        <span class="studio">Monoline Press · Monograph 11</span>
+        <div>
+          <span>ARC <b data-arc>024%</b></span>
+          &nbsp;&nbsp;·&nbsp;&nbsp;
+          <span>NIB <b data-coords>000, 000</b></span>
+        </div>
+      </header>
+
+      <div class="svg-wrap">
+        <svg class="curve-svg" viewBox="0 0 1280 620" preserveAspectRatio="xMidYMid meet" aria-label="Scroll-drawn text along an S-curve">
+          <defs>
+            <path id="ribbon-curve" d="M 52,465 C 260,72 455,72 640,310 S 1020,548 1228,155" />
+          </defs>
+
+          <!-- Full dotted trajectory preview -->
+          <path class="guide-path" d="M 52,465 C 260,72 455,72 640,310 S 1020,548 1228,155" stroke-dasharray="4 9" />
+
+          <!-- Start and end control anchors -->
+          <circle class="anchor-dot" cx="52" cy="465" r="5" />
+          <circle class="anchor-dot" cx="640" cy="310" r="4" />
+          <circle class="anchor-dot" cx="1228" cy="155" r="5" />
+
+          <!-- Progressive cobalt stroke driven by DrawSVGPlugin -->
+          <path class="draw-path" data-draw-path d="M 52,465 C 260,72 455,72 640,310 S 1020,548 1228,155" />
+
+          <!-- Curved typography riding above the drawn path -->
+          <text class="curve-text" dy="-18" data-curve-text>
+            <textPath href="#ribbon-curve" startOffset="3.5%" data-textpath></textPath>
+          </text>
+
+          <!-- Leading drawing nib marker -->
+          <g data-nib>
+            <circle class="nib-halo" r="15" />
+            <circle class="nib-core" r="5.5" />
+          </g>
+        </svg>
+      </div>
+
+      <footer class="bar-bottom">
+        <p class="note">
+          Scroll advances both the cobalt cubic Bézier stroke and the letterforms riding its
+          SVG textPath, revealing the sentence along the curve as the nib travels.
+        </p>
+        <div class="meter" aria-hidden="true">
+          <span>SCROLL</span>
+          <div class="meter-track"><div class="meter-fill" data-fill></div></div>
+          <b data-pct>000%</b>
+        </div>
+      </footer>
+    </div>
+
+    <div class="scroll-track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

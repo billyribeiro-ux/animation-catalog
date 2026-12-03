@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_2,700 of 3,000 patterns pass the gate. Generated 2026-12-03 19:22 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_2,800 of 3,000 patterns pass the gate. Generated 2026-12-03 20:20 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -8,13 +8,13 @@ _2,700 of 3,000 patterns pass the gate. Generated 2026-12-03 19:22 UTC by `node 
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | done | scroll | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
 | done | gl | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
-| **now** | text | 275 | 0 | 0 | 0 | 100 | 375 | 73% |
-|  | image | 275 | 0 | 0 | 0 | 100 | 375 | 73% |
+| done | text | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
+| **now** | image | 275 | 0 | 0 | 0 | 100 | 375 | 73% |
 |  | transition | 275 | 0 | 0 | 0 | 100 | 375 | 73% |
 | done | canvas | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
 | done | pointer | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
 | done | ui | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
-| | **All** | 2,700 | 0 | 0 | 0 | 300 | 3,000 | 90% |
+| | **All** | 2,800 | 0 | 0 | 0 | 200 | 3,000 | 93% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -786,110 +786,11 @@ _Nothing left._
 
 </details>
 
-## 3. text — 100 to do of 375
+## 3. text — 0 to do of 375
 
-- [ ] `text.split-lines-clip-up` — Headline lines rise from overflow-hidden masks with a staggered clip reveal.
-- [ ] `text.split-words-opacity-stagger` — Words fade in one by one with a soft stagger and tiny upward drift.
-- [ ] `text.split-chars-flip-random-3d` — Characters flip in around x or y axes in random order with perspective.
-- [ ] `text.split-chars-typewriter-varied` — A typewriter reveal types characters at varied, human-like intervals.
-- [ ] `text.split-chars-scramble-settle` — Characters cycle random glyphs before settling left to right.
-- [ ] `text.split-chars-elastic-drop` — Characters drop in with elastic overshoot from above, staggered.
-- [ ] `text.split-chars-scale-breathe` — Each character pulses in scale with a phase offset for a breathing wave.
-- [ ] `text.split-chars-hue-wave` — Character colors cycle through the hue wheel in a traveling wave.
-- [ ] `text.split-chars-blur-sharpen` — Characters emerge from heavy blur to sharp focus in sequence.
-- [ ] `text.split-chars-rotate-settle` — Characters rotate from a tilted angle to upright with a springy settle.
-- [ ] `text.lines-diagonal-mask-wipe` — Each line is revealed by a diagonal wipe mask moving across it.
-- [ ] `text.lines-width-justify-expand` — Line widths grow from a narrow column to full justified width.
-- [ ] `text.lines-slide-opposite-skew` — Alternating lines slide in from opposite sides with skew that settles.
-- [ ] `text.lines-phrase-rotate-swap` — Lines rotate out like slats and are replaced by the next phrase.
-- [ ] `text.words-soft-fade-up` — A gentle word-by-word fade-up with long soft easing.
-- [ ] `text.words-mask-marquee-entry` — Words enter horizontally through a mask and settle into the line.
-- [ ] `text.words-scale-punch` — Words scale up with a quick punch and settle, in sequence.
-- [ ] `text.words-box-fill-highlight` — A highlight box fills behind each keyword left to right.
-- [ ] `text.words-svg-underline-draw` — A hand-drawn SVG underline draws itself beneath each word.
-- [ ] `text.words-perspective-fan-depth` — Words fan out in perspective depth, receding into the distance.
-- [ ] `text.font-weight-morph` — A variable font animates its weight axis in a continuous loop.
-- [ ] `text.font-width-tracking-kinetic` — Font width and letter-spacing animate together in a kinetic rhythm.
-- [ ] `text.font-italic-slant-oscillate` — A variable font slants between roman and italic smoothly.
-- [ ] `text.font-optical-size-breathe` — The optical size axis breathes, shifting from caption to display forms.
-- [ ] `text.font-custom-axis-loop` — A custom variable axis (for example, roundness) loops end to end.
-- [ ] `text.gradient-clip-shift` — A background-clip text gradient slides through the letterforms.
-- [ ] `text.gradient-hue-flow` — Text gradient hues rotate continuously for a flowing rainbow.
-- [ ] `text.gradient-metal-shimmer` — A metallic gradient shimmer sweeps across chrome-like text.
-- [ ] `text.gradient-mesh-drift` — A layered gradient mesh drifts inside bold text.
-- [ ] `text.stroke-glow-pulse` — A stroked outline pulses its glow radius and width.
-- [ ] `text.stroke-handwriting-loop` — A script word is drawn by stroke-dashoffset in a continuous loop.
-- [ ] `text.stroke-to-fill-cycle` — Text alternates between hollow outline and solid fill in a smooth cycle.
-- [ ] `text.stroke-offset-echo` — An outline echo trails offset behind the solid text, oscillating.
-- [ ] `text.shadow-3d-extrude-depth` — Layered text shadows build an extruded 3D block that shifts angle.
-- [ ] `text.shadow-stack-colors` — Stacked hard shadows in several colors shift in sequence.
-- [ ] `text.shadow-neon-flicker-layers` — Multi-layer neon shadows flicker and buzz like a sign.
-- [ ] `text.shadow-drop-lift` — A drop shadow grows and softens as text lifts off the page.
-- [ ] `text.clip-image-pan-fill` — Text clips a photograph that pans slowly inside.
-- [ ] `text.clip-video-fill` — A video texture plays inside large display letterforms.
-- [ ] `text.clip-pattern-flow` — Stripes and dots flow through text as an animated pattern fill.
-- [ ] `text.blend-difference-over-image` — Text in blend difference inverts over a moving image.
-- [ ] `text.blend-overlay-gradient` — Overlay blending lets a gradient glow through text over texture.
-- [ ] `text.mask-brush-stroke-reveal` — A brush-stroke SVG mask sweeps to reveal text.
-- [ ] `text.mask-ink-splash-expand` — An ink splash mask expands to uncover the headline.
-- [ ] `text.mask-circle-bloom` — A cluster of growing circle masks blooms to reveal text.
-- [ ] `text.mask-halftone-dissolve` — A halftone dot mask dissolves away to leave crisp text.
-- [ ] `text.scrub-fill-reading-highlight` — Words light up in sequence as scroll passes through a paragraph.
-- [ ] `text.scrub-scale-tracking-zoom` — Pinned text zooms and widens tracking with scroll.
-- [ ] `text.scrub-blur-focus-per-line` — Lines blur except the one at the viewport center, which is sharp.
-- [ ] `text.scrub-color-luminance-shift` — Text color shifts from dim to bright with scroll progress.
-- [ ] `text.marquee-seamless-loop` — A seamless infinite text marquee built with a duplicated track.
-- [ ] `text.marquee-dual-opposite-rows` — Two marquee rows scroll in opposite directions.
-- [ ] `text.marquee-scroll-velocity-coupled` — Marquee speed and skew follow scroll velocity.
-- [ ] `text.marquee-pause-hover` — A marquee pauses smoothly on hover and resumes on leave.
-- [ ] `text.marquee-diagonal-ribbons` — Tilted marquee ribbons cross the page diagonally.
-- [ ] `text.marquee-outline-fill-alternate` — Marquee words alternate between outline and fill.
-- [ ] `text.marquee-icon-spacers` — A marquee interleaves icon glyphs between words.
-- [ ] `text.rotator-fade-words` — A rotating word swaps with a soft crossfade on a timer.
-- [ ] `text.rotator-vertical-slot` — Words roll through a vertical slot like a flip counter.
-- [ ] `text.rotator-flip-card-swap` — Words swap with a 3D flip-card rotation.
-- [ ] `text.rotator-typewriter-delete-retype` — A word is typed, paused, deleted, and replaced.
-- [ ] `text.rotator-slide-push-replace` — The new phrase pushes the old one out with a slide.
-- [ ] `text.rotator-scramble-cycle` — Each rotation decodes through a scramble.
-- [ ] `text.rotator-scale-bounce-sequence` — Words pop in with a scale bounce in sequence.
-- [ ] `text.counter-count-up-ease` — A number counts up to its target with an ease-out.
-- [ ] `text.counter-odometer-roll` — Digits roll vertically in an odometer to the new value.
-- [ ] `text.counter-slot-machine-spin` — Digit reels spin and stop one by one on the target number.
-- [ ] `text.counter-percentage-bar-fill` — A percentage counts up as a bar fills beneath it.
-- [ ] `text.counter-digital-clock-flip` — A digital clock flips changed digits with a hinge.
-- [ ] `text.counter-currency-tick` — A currency amount ticks with rolling decimal places.
-- [ ] `text.counter-stopwatch-laps` — A stopwatch runs with split laps appearing in a list.
-- [ ] `text.counter-calendar-days` — A countdown shows days, hours, and minutes rolling down.
-- [ ] `text.counter-kpi-tally` — KPI numbers tally up with commas and suffixes.
-- [ ] `text.glitch-clip-slices-jitter` — Clip-path slices of text jitter horizontally in bursts.
-- [ ] `text.glitch-rgb-shadow-split` — Red and cyan text shadows split and snap back.
-- [ ] `text.glitch-random-flicker-spikes` — Random characters flicker to others in brief spikes.
-- [ ] `text.glitch-scanline-displacement` — A scanline band displaces text as it sweeps down.
-- [ ] `text.glitch-pixel-corruption-burst` — Blocks of pixels corrupt the text briefly before repairing.
-- [ ] `text.decode-binary-cascade` — Binary digits cascade into readable letters.
-- [ ] `text.decode-glyph-columns` — Columns of glyphs resolve into a headline bottom to top.
-- [ ] `text.decode-hex-lock-ltr` — Hex digits lock into place left to right.
-- [ ] `text.decode-alphabet-ratchet` — Letters cycle through the alphabet and ratchet to the target.
-- [ ] `text.path-textpath-scroll-draw` — Text on an SVG path draws along the curve with scroll.
-- [ ] `text.path-circle-orbit-letters` — Letters orbit a circle at even angular spacing.
-- [ ] `text.path-sine-letters-bob` — Letters sit on a sine curve and bob along it.
-- [ ] `text.path-spiral-inward` — Letters spiral inward toward center on an Archimedean path.
-- [ ] `text.path-stroke-order-write` — A CJK-like character writes itself in stroke order.
-- [ ] `text.path-arc-letters-follow` — Letters follow an arrow arc and align to its tangent.
-- [ ] `text.flap-airport-board` — Split-flap tiles cycle through glyphs to show destinations.
-- [ ] `text.flap-mechanical-digit-roll` — Mechanical digit flaps roll over a hinge pin.
-- [ ] `text.flap-clock-hinge` — Flip clock numerals hinge over a center pin each minute.
-- [ ] `text.flap-calendar-tear-page` — A calendar page tears away to reveal the next date.
-- [ ] `text.tilt-3d-depth-extrude` — Text tilts in perspective revealing stacked depth layers.
-- [ ] `text.tilt-magnetic-letter-shift` — Letters shift toward the pointer position as text tilts.
-- [ ] `text.tilt-cylinder-curvature` — Text wraps onto a curved cylinder surface that rotates.
-- [ ] `text.tilt-fisheye-bulge` — Text bulges in the center with a fisheye distortion.
-- [ ] `text.tilt-arch-curve-sag` — Text bends along an arch that sags and rises.
-- [ ] `text.tilt-flag-cloth-ripple` — Text ripples like cloth on a flag in wind.
-- [ ] `text.tilt-prism-rainbow-split` — A tilted title splits into rainbow prism layers.
-- [ ] `text.tilt-mirror-water-fade` — A mirrored reflection fades and wobbles beneath the title.
+_Nothing left._
 
-<details><summary>Done (275)</summary>
+<details><summary>Done (375)</summary>
 
 - [x] `text.line-mask-reveal` — Reference pattern. Text split into lines, each in a clipped mask, rising into view as its block enters.
 - [x] `text.char-stagger-scroll` — SplitText chars scrubbed by scroll: characters enter from the left with a negative stagger, hold, then exit to the right (the Codrops cinematic scroll pattern).
@@ -1166,6 +1067,106 @@ _Nothing left._
 - [x] `text.variable-slant-wave-type` — Characters oscillate smoothly between upright and italic slant angles in a continuous left-to-right wave.
 - [x] `text.echo-outline-zoom-pulse` — Three concentric outlined echoes expand rhythmically behind a solid centered display wordmark.
 - [x] `text.precision-vernier-type-scale` — A centered headline sits above a sliding millimeter vernier scale that glides smoothly in sync with tracking.
+- [x] `text.split-lines-clip-up` — Headline lines rise from overflow-hidden masks with a staggered clip reveal.
+- [x] `text.split-words-opacity-stagger` — Words fade in one by one with a soft stagger and tiny upward drift.
+- [x] `text.split-chars-flip-random-3d` — Characters flip in around x or y axes in random order with perspective.
+- [x] `text.split-chars-typewriter-varied` — A typewriter reveal types characters at varied, human-like intervals.
+- [x] `text.split-chars-scramble-settle` — Characters cycle random glyphs before settling left to right.
+- [x] `text.split-chars-elastic-drop` — Characters drop in with elastic overshoot from above, staggered.
+- [x] `text.split-chars-scale-breathe` — Each character pulses in scale with a phase offset for a breathing wave.
+- [x] `text.split-chars-hue-wave` — Character colors cycle through the hue wheel in a traveling wave.
+- [x] `text.split-chars-blur-sharpen` — Characters emerge from heavy blur to sharp focus in sequence.
+- [x] `text.split-chars-rotate-settle` — Characters rotate from a tilted angle to upright with a springy settle.
+- [x] `text.lines-diagonal-mask-wipe` — Each line is revealed by a diagonal wipe mask moving across it.
+- [x] `text.lines-width-justify-expand` — Line widths grow from a narrow column to full justified width.
+- [x] `text.lines-slide-opposite-skew` — Alternating lines slide in from opposite sides with skew that settles.
+- [x] `text.lines-phrase-rotate-swap` — Lines rotate out like slats and are replaced by the next phrase.
+- [x] `text.words-soft-fade-up` — A gentle word-by-word fade-up with long soft easing.
+- [x] `text.words-mask-marquee-entry` — Words enter horizontally through a mask and settle into the line.
+- [x] `text.words-scale-punch` — Words scale up with a quick punch and settle, in sequence.
+- [x] `text.words-box-fill-highlight` — A highlight box fills behind each keyword left to right.
+- [x] `text.words-svg-underline-draw` — A hand-drawn SVG underline draws itself beneath each word.
+- [x] `text.words-perspective-fan-depth` — Words fan out in perspective depth, receding into the distance.
+- [x] `text.font-weight-morph` — A variable font animates its weight axis in a continuous loop.
+- [x] `text.font-width-tracking-kinetic` — Font width and letter-spacing animate together in a kinetic rhythm.
+- [x] `text.font-italic-slant-oscillate` — A variable font slants between roman and italic smoothly.
+- [x] `text.font-optical-size-breathe` — The optical size axis breathes, shifting from caption to display forms.
+- [x] `text.font-custom-axis-loop` — A custom variable axis (for example, roundness) loops end to end.
+- [x] `text.gradient-clip-shift` — A background-clip text gradient slides through the letterforms.
+- [x] `text.gradient-hue-flow` — Text gradient hues rotate continuously for a flowing rainbow.
+- [x] `text.gradient-metal-shimmer` — A metallic gradient shimmer sweeps across chrome-like text.
+- [x] `text.gradient-mesh-drift` — A layered gradient mesh drifts inside bold text.
+- [x] `text.stroke-glow-pulse` — A stroked outline pulses its glow radius and width.
+- [x] `text.stroke-handwriting-loop` — A script word is drawn by stroke-dashoffset in a continuous loop.
+- [x] `text.stroke-to-fill-cycle` — Text alternates between hollow outline and solid fill in a smooth cycle.
+- [x] `text.stroke-offset-echo` — An outline echo trails offset behind the solid text, oscillating.
+- [x] `text.shadow-3d-extrude-depth` — Layered text shadows build an extruded 3D block that shifts angle.
+- [x] `text.shadow-stack-colors` — Stacked hard shadows in several colors shift in sequence.
+- [x] `text.shadow-neon-flicker-layers` — Multi-layer neon shadows flicker and buzz like a sign.
+- [x] `text.shadow-drop-lift` — A drop shadow grows and softens as text lifts off the page.
+- [x] `text.clip-image-pan-fill` — Text clips a photograph that pans slowly inside.
+- [x] `text.clip-video-fill` — A video texture plays inside large display letterforms.
+- [x] `text.clip-pattern-flow` — Stripes and dots flow through text as an animated pattern fill.
+- [x] `text.blend-difference-over-image` — Text in blend difference inverts over a moving image.
+- [x] `text.blend-overlay-gradient` — Overlay blending lets a gradient glow through text over texture.
+- [x] `text.mask-brush-stroke-reveal` — A brush-stroke SVG mask sweeps to reveal text.
+- [x] `text.mask-ink-splash-expand` — An ink splash mask expands to uncover the headline.
+- [x] `text.mask-circle-bloom` — A cluster of growing circle masks blooms to reveal text.
+- [x] `text.mask-halftone-dissolve` — A halftone dot mask dissolves away to leave crisp text.
+- [x] `text.scrub-fill-reading-highlight` — Words light up in sequence as scroll passes through a paragraph.
+- [x] `text.scrub-scale-tracking-zoom` — Pinned text zooms and widens tracking with scroll.
+- [x] `text.scrub-blur-focus-per-line` — Lines blur except the one at the viewport center, which is sharp.
+- [x] `text.scrub-color-luminance-shift` — Text color shifts from dim to bright with scroll progress.
+- [x] `text.marquee-seamless-loop` — A seamless infinite text marquee built with a duplicated track.
+- [x] `text.marquee-dual-opposite-rows` — Two marquee rows scroll in opposite directions.
+- [x] `text.marquee-scroll-velocity-coupled` — Marquee speed and skew follow scroll velocity.
+- [x] `text.marquee-pause-hover` — A marquee pauses smoothly on hover and resumes on leave.
+- [x] `text.marquee-diagonal-ribbons` — Tilted marquee ribbons cross the page diagonally.
+- [x] `text.marquee-outline-fill-alternate` — Marquee words alternate between outline and fill.
+- [x] `text.marquee-icon-spacers` — A marquee interleaves icon glyphs between words.
+- [x] `text.rotator-fade-words` — A rotating word swaps with a soft crossfade on a timer.
+- [x] `text.rotator-vertical-slot` — Words roll through a vertical slot like a flip counter.
+- [x] `text.rotator-flip-card-swap` — Words swap with a 3D flip-card rotation.
+- [x] `text.rotator-typewriter-delete-retype` — A word is typed, paused, deleted, and replaced.
+- [x] `text.rotator-slide-push-replace` — The new phrase pushes the old one out with a slide.
+- [x] `text.rotator-scramble-cycle` — Each rotation decodes through a scramble.
+- [x] `text.rotator-scale-bounce-sequence` — Words pop in with a scale bounce in sequence.
+- [x] `text.counter-count-up-ease` — A number counts up to its target with an ease-out.
+- [x] `text.counter-odometer-roll` — Digits roll vertically in an odometer to the new value.
+- [x] `text.counter-slot-machine-spin` — Digit reels spin and stop one by one on the target number.
+- [x] `text.counter-percentage-bar-fill` — A percentage counts up as a bar fills beneath it.
+- [x] `text.counter-digital-clock-flip` — A digital clock flips changed digits with a hinge.
+- [x] `text.counter-currency-tick` — A currency amount ticks with rolling decimal places.
+- [x] `text.counter-stopwatch-laps` — A stopwatch runs with split laps appearing in a list.
+- [x] `text.counter-calendar-days` — A countdown shows days, hours, and minutes rolling down.
+- [x] `text.counter-kpi-tally` — KPI numbers tally up with commas and suffixes.
+- [x] `text.glitch-clip-slices-jitter` — Clip-path slices of text jitter horizontally in bursts.
+- [x] `text.glitch-rgb-shadow-split` — Red and cyan text shadows split and snap back.
+- [x] `text.glitch-random-flicker-spikes` — Random characters flicker to others in brief spikes.
+- [x] `text.glitch-scanline-displacement` — A scanline band displaces text as it sweeps down.
+- [x] `text.glitch-pixel-corruption-burst` — Blocks of pixels corrupt the text briefly before repairing.
+- [x] `text.decode-binary-cascade` — Binary digits cascade into readable letters.
+- [x] `text.decode-glyph-columns` — Columns of glyphs resolve into a headline bottom to top.
+- [x] `text.decode-hex-lock-ltr` — Hex digits lock into place left to right.
+- [x] `text.decode-alphabet-ratchet` — Letters cycle through the alphabet and ratchet to the target.
+- [x] `text.path-textpath-scroll-draw` — Text on an SVG path draws along the curve with scroll.
+- [x] `text.path-circle-orbit-letters` — Letters orbit a circle at even angular spacing.
+- [x] `text.path-sine-letters-bob` — Letters sit on a sine curve and bob along it.
+- [x] `text.path-spiral-inward` — Letters spiral inward toward center on an Archimedean path.
+- [x] `text.path-stroke-order-write` — A CJK-like character writes itself in stroke order.
+- [x] `text.path-arc-letters-follow` — Letters follow an arrow arc and align to its tangent.
+- [x] `text.flap-airport-board` — Split-flap tiles cycle through glyphs to show destinations.
+- [x] `text.flap-mechanical-digit-roll` — Mechanical digit flaps roll over a hinge pin.
+- [x] `text.flap-clock-hinge` — Flip clock numerals hinge over a center pin each minute.
+- [x] `text.flap-calendar-tear-page` — A calendar page tears away to reveal the next date.
+- [x] `text.tilt-3d-depth-extrude` — Text tilts in perspective revealing stacked depth layers.
+- [x] `text.tilt-magnetic-letter-shift` — Letters shift toward the pointer position as text tilts.
+- [x] `text.tilt-cylinder-curvature` — Text wraps onto a curved cylinder surface that rotates.
+- [x] `text.tilt-fisheye-bulge` — Text bulges in the center with a fisheye distortion.
+- [x] `text.tilt-arch-curve-sag` — Text bends along an arch that sags and rises.
+- [x] `text.tilt-flag-cloth-ripple` — Text ripples like cloth on a flag in wind.
+- [x] `text.tilt-prism-rainbow-split` — A tilted title splits into rainbow prism layers.
+- [x] `text.tilt-mirror-water-fade` — A mirrored reflection fades and wobbles beneath the title.
 
 </details>
 

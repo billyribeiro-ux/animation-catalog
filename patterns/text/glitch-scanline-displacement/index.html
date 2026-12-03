@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Glitch Scanline Displacement</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0c14;
+        color: #f0eff7;
+      }
+      .monitor {
+        position: relative;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 5vh 6vw;
+        overflow: hidden;
+        background-image: repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.025) 0px,
+          rgba(255, 255, 255, 0.025) 1px,
+          transparent 1px,
+          transparent 4px
+        );
+      }
+      .chrome-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7d829e;
+      }
+      .chrome-top b {
+        color: #67e8ff;
+        font-weight: 600;
+      }
+      .stage-wrap {
+        position: relative;
+        margin: auto 0;
+        padding: 2vh 0;
+      }
+      .signal-stage {
+        position: relative;
+        overflow: visible;
+      }
+      .signal-copy {
+        margin: 0;
+        font: 800 clamp(3.3rem, 8.6vw, 8.4rem) / 0.92 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+        color: #f2f1f9;
+      }
+      .signal-copy .ital {
+        display: block;
+        font: italic 400 0.78em / 1.02 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #c5b8ff;
+      }
+      .signal-base {
+        visibility: hidden;
+      }
+      .signal-layer {
+        position: absolute;
+        inset: 0;
+        will-change: clip-path, transform;
+      }
+      .layer-core {
+        color: #ffffff;
+        text-shadow:
+          -4px 0 0 rgba(103, 232, 255, 0.72),
+          4px 0 0 rgba(196, 132, 255, 0.65);
+      }
+      .layer-edge {
+        text-shadow: -2px 0 0 rgba(103, 232, 255, 0.45);
+      }
+      .scan-beam {
+        position: absolute;
+        left: -4vw;
+        right: -4vw;
+        top: 0;
+        pointer-events: none;
+        background: linear-gradient(
+          to bottom,
+          transparent 0%,
+          rgba(103, 232, 255, 0.08) 20%,
+          rgba(103, 232, 255, 0.22) 50%,
+          rgba(196, 132, 255, 0.1) 80%,
+          transparent 100%
+        );
+        border-top: 1px solid rgba(103, 232, 255, 0.35);
+        border-bottom: 1px solid rgba(196, 132, 255, 0.35);
+      }
+      .scan-beam::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 2px;
+        background: rgba(165, 243, 255, 0.85);
+        box-shadow: 0 0 18px rgba(103, 232, 255, 0.85);
+      }
+      .beam-tag {
+        position: absolute;
+        right: 4vw;
+        top: 50%;
+        transform: translateY(-130%);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #67e8ff;
+      }
+      .chrome-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(125, 130, 158, 0.24);
+      }
+      .chrome-foot p {
+        margin: 0;
+        max-width: 48ch;
+        font: 400 0.96rem / 1.55 var(--sans);
+        color: #9398b3;
+      }
+      .readout {
+        font: 600 12px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        text-align: right;
+        color: #7d829e;
+        white-space: nowrap;
+      }
+      .readout strong {
+        color: #f0eff7;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="monitor">
+      <header class="chrome-top">
+        <span>Channel 04 · Raster Sync Study</span>
+        <span>H-Sync: <b>15.734 kHz</b></span>
+      </header>
+
+      <section class="stage-wrap">
+        <div class="signal-stage" data-stage>
+          <h1 class="signal-copy signal-base">
+            Broadcast<br />
+            <span class="ital">Horizontal</span>
+            Sweep 04
+          </h1>
+          <div class="scan-beam" data-beam aria-hidden="true">
+            <span class="beam-tag" data-tag>SCAN Y: 000%</span>
+          </div>
+        </div>
+      </section>
+
+      <footer class="chrome-foot">
+        <p>
+          A sweeping raster scanline band isolates a horizontal slice of the typography and
+          shears it laterally as the beam travels from top to bottom.
+        </p>
+        <div class="readout">
+          <div>BAND POS <strong data-pos>000%</strong></div>
+          <div>OFFSET <strong data-shift>+38PX</strong></div>
+        </div>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

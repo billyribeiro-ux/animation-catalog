@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Currency Tick</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #071009;
+      }
+      body {
+        color: #d9e6dc;
+        font-family: var(--sans);
+      }
+      .desk {
+        min-height: 100vh;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        padding: 6vh 6vw;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 2rem;
+        padding-bottom: 1.8rem;
+        border-bottom: 1px solid rgba(90, 220, 140, 0.14);
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #5f7a68;
+      }
+      .live {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        color: #41d97e;
+      }
+      .live i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #41d97e;
+        animation: beat 1.2s ease-in-out infinite;
+      }
+      @keyframes beat {
+        50% {
+          opacity: 0.25;
+        }
+      }
+      .card {
+        margin: auto;
+        width: min(860px, 100%);
+        background: #0a150e;
+        border: 1px solid rgba(90, 220, 140, 0.16);
+        border-radius: 20px;
+        padding: clamp(1.8rem, 4vw, 3rem) clamp(1.6rem, 3.6vw, 3rem);
+        box-shadow: 0 40px 90px rgba(0, 0, 0, 0.5);
+      }
+      .issue {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1.6rem;
+      }
+      .sym {
+        font: 800 15px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        background: #142c1d;
+        color: #41d97e;
+        padding: 0.55rem 0.7rem;
+        border-radius: 8px;
+      }
+      .name {
+        font: 500 13px / 1.4 var(--sans);
+        letter-spacing: 0.04em;
+        color: #7fa38c;
+      }
+      .badge {
+        margin-left: auto;
+        font: 700 10px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        color: #0a150e;
+        background: #41d97e;
+        padding: 0.45rem 0.65rem;
+        border-radius: 999px;
+      }
+      .price {
+        display: flex;
+        align-items: baseline;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-weight: 600;
+        font-size: clamp(3.2rem, 8.6vw, 7rem);
+        line-height: 1;
+        color: #eafbee;
+        font-variant-numeric: tabular-nums;
+      }
+      .price .cur,
+      .price .dot {
+        color: #4f6b5b;
+        font-size: 0.62em;
+        font-weight: 500;
+      }
+      .reel {
+        position: relative;
+        width: 1ch;
+        height: 1em;
+        overflow: hidden;
+      }
+      .reel::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), transparent 35% 65%, rgba(0, 0, 0, 0.4));
+      }
+      .strip {
+        display: block;
+        will-change: transform;
+      }
+      .strip b {
+        display: block;
+        height: 1em;
+        line-height: 1;
+        font-weight: inherit;
+        text-align: center;
+      }
+      .delta {
+        display: flex;
+        align-items: baseline;
+        gap: 0.8rem;
+        margin-top: 1.1rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: clamp(1rem, 2vw, 1.3rem);
+      }
+      .delta.up {
+        color: #41d97e;
+      }
+      .delta.down {
+        color: #ff6b5e;
+      }
+      .delta .lbl {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #5f7a68;
+      }
+      .spark {
+        display: block;
+        width: 100%;
+        height: 76px;
+        margin-top: 2rem;
+      }
+      .spark polyline {
+        fill: none;
+        stroke: #41d97e;
+        stroke-width: 2;
+        vector-effect: non-scaling-stroke;
+      }
+      .spark .base {
+        stroke: rgba(90, 220, 140, 0.2);
+        stroke-width: 1;
+        stroke-dasharray: 4 5;
+        vector-effect: non-scaling-stroke;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem 2.8rem;
+        margin-top: 1.8rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(90, 220, 140, 0.14);
+        font: 500 11px / 1.7 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #5f7a68;
+      }
+      .meta b {
+        display: block;
+        font: 600 15px / 1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0;
+        text-transform: none;
+        color: #c9e7d3;
+      }
+      .foot {
+        margin-top: 2.2rem;
+        text-align: center;
+        font: 400 11px / 1.6 var(--sans);
+        color: #3f5748;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="desk">
+      <header class="topbar">
+        <span>Harbor Exchange — Equities desk</span>
+        <span class="live"><i></i>Streaming</span>
+      </header>
+      <main class="card">
+        <div class="issue">
+          <span class="sym">VLTA</span>
+          <span class="name">Volta Energy plc · HNX</span>
+          <span class="badge">Live</span>
+        </div>
+        <div class="price" data-price>
+          <span class="cur">$</span><span data-dollars>24</span><span class="dot">.</span><span class="reel" data-cent></span><span class="reel" data-cent></span>
+        </div>
+        <div class="delta" data-delta>
+          <span data-change>+0.00</span>
+          <span data-pct>+0.00%</span>
+          <span class="lbl">Today</span>
+        </div>
+        <svg class="spark" viewBox="0 0 300 74" preserveAspectRatio="none" aria-hidden="true">
+          <line class="base" data-base x1="0" x2="300" y1="40" y2="40"></line>
+          <polyline data-line points=""></polyline>
+        </svg>
+        <div class="meta">
+          <span>Open<b>23.86</b></span>
+          <span>High<b data-high>—</b></span>
+          <span>Low<b data-low>—</b></span>
+          <span>Volume<b>2.41M</b></span>
+          <span>Market cap<b>$12.8B</b></span>
+        </div>
+      </main>
+      <p class="foot">Simulated quote feed · 15-minute delay in production · Harbor Exchange is a fictional venue.</p>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

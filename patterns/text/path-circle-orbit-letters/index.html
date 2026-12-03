@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Circle Orbit Letters</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #120e16;
+        color: #f5eee6;
+      }
+      .sleeve {
+        position: relative;
+        min-height: 100vh;
+        padding: 4vh 4.5vw;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 3vw;
+        overflow: hidden;
+        background:
+          radial-gradient(50% 60% at 50% 50%, rgba(255, 107, 74, 0.1), transparent 68%),
+          radial-gradient(80% 80% at 50% 50%, #1d1526 0%, #120e16 74%);
+      }
+      .side {
+        display: flex;
+        flex-direction: column;
+        gap: 1.4rem;
+      }
+      .side.right {
+        align-items: flex-end;
+        text-align: right;
+      }
+      .kicker {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #ff6b4a;
+      }
+      .side h1 {
+        margin: 0;
+        font: 400 clamp(2rem, 3.2vw, 3.1rem) / 1.06 var(--serif);
+        letter-spacing: -0.02em;
+        max-width: 11ch;
+      }
+      .side p {
+        margin: 0;
+        max-width: 26ch;
+        font: 400 0.94rem / 1.6 var(--sans);
+        color: #a99eb5;
+      }
+      .spec-list {
+        display: grid;
+        gap: 0.9rem;
+        margin-top: 0.4rem;
+        font: 500 11px / 1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #847791;
+      }
+      .spec-list b {
+        display: block;
+        margin-top: 4px;
+        font-size: 16px;
+        color: #f5eee6;
+      }
+      .spec-list b.accent {
+        color: #ff6b4a;
+      }
+      .dial {
+        position: relative;
+        width: min(560px, 78vh, 52vw);
+        aspect-ratio: 1;
+        display: grid;
+        place-items: center;
+      }
+      .compass-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .ring-outer {
+        fill: none;
+        stroke: rgba(245, 238, 230, 0.12);
+        stroke-width: 1;
+      }
+      .ring-orbit {
+        fill: none;
+        stroke: rgba(255, 107, 74, 0.34);
+        stroke-width: 1.2;
+      }
+      .ring-inner {
+        fill: rgba(18, 14, 22, 0.72);
+        stroke: rgba(245, 238, 230, 0.16);
+        stroke-width: 1;
+      }
+      .tick-line {
+        stroke: rgba(245, 238, 230, 0.22);
+        stroke-width: 1;
+      }
+      .tick-line.major {
+        stroke: #ff6b4a;
+        stroke-width: 1.6;
+      }
+      .cardinal {
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        fill: #8c7f99;
+        text-anchor: middle;
+        dominant-baseline: central;
+      }
+      .needle {
+        stroke: #ff6b4a;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+      }
+      .letters-layer {
+        position: absolute;
+        inset: 0;
+      }
+      .orbit-char {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        font: 600 clamp(1.7rem, 3.1vw, 2.55rem) / 1 var(--wide);
+        font-stretch: 108%;
+        color: #f5eee6;
+        will-change: transform, color;
+        user-select: none;
+      }
+      .orbit-char.is-sep {
+        color: #ff6b4a;
+        font-size: clamp(1.3rem, 2.3vw, 1.85rem);
+      }
+      .orbit-char.is-zenith {
+        color: #ff8e72;
+      }
+      .core {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.45rem;
+        text-align: center;
+      }
+      .core .deg {
+        font: 600 clamp(1.8rem, 3vw, 2.6rem) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: -0.02em;
+        color: #f5eee6;
+      }
+      .core .sub {
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #ff6b4a;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="sleeve">
+      <section class="side left">
+        <span class="kicker">Equinox Editions · No. 14</span>
+        <h1>Celestial Meridian</h1>
+        <p>
+          Thirty characters occupy fixed twelve-degree intervals around a single radius, orbiting
+          tangent to the bezel in unbroken circular phase.
+        </p>
+      </section>
+
+      <section class="dial" data-dial aria-label="Orbiting circular typography">
+        <svg class="compass-svg" viewBox="-280 -280 560 560" aria-hidden="true">
+          <circle class="ring-outer" r="256" />
+          <circle class="ring-orbit" r="210" />
+          <circle class="ring-inner" r="144" />
+          <g data-ticks></g>
+          <!-- Fixed zenith indicator at 12 o'clock -->
+          <polygon points="0,-247 -6,-260 6,-260" fill="#ff6b4a" />
+          <text class="cardinal" x="0" y="-269">000°</text>
+          <text class="cardinal" x="268" y="0">090°</text>
+          <text class="cardinal" x="0" y="269">180°</text>
+          <text class="cardinal" x="-268" y="0">270°</text>
+          <!-- Rotating radial index needle tracking glyph 0 -->
+          <line class="needle" data-needle x1="0" y1="-144" x2="0" y2="-174" />
+        </svg>
+
+        <div class="letters-layer" data-letters></div>
+
+        <div class="core">
+          <span class="sub">ZENITH PHASE</span>
+          <span class="deg" data-deg>000°</span>
+          <span class="sub" data-zenith-glyph>◆ · SLOT 01</span>
+        </div>
+      </section>
+
+      <aside class="side right">
+        <div class="spec-list">
+          <div>Angular Spacing<b data-step>12.0°</b></div>
+          <div>Orbital Velocity<b data-vel>40° / S</b></div>
+          <div>Glyph Count<b class="accent" data-total>30 SLOTS</b></div>
+        </div>
+      </aside>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

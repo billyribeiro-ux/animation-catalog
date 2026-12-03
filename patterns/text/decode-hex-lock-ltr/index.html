@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Decode Hex Lock Left to Right</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f3f0e8;
+        color: #141310;
+      }
+      .sheet {
+        min-height: 100vh;
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 4.5vh 4.5vw 5vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        gap: 3vh;
+      }
+      .masthead {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding-bottom: 1.2rem;
+        border-bottom: 1px solid #d5cfc1;
+      }
+      .masthead .issuer {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #141310;
+      }
+      .masthead .meta {
+        display: flex;
+        gap: 2rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #746e61;
+      }
+      .masthead .meta b {
+        color: #e03c1f;
+        font-weight: 600;
+      }
+      .center {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2.2rem;
+      }
+      .intro {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+      }
+      .intro h1 {
+        margin: 0;
+        font: 500 clamp(1.9rem, 3.6vw, 3.3rem) / 1.02 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+        max-width: 18ch;
+      }
+      .intro p {
+        margin: 0;
+        max-width: 38ch;
+        font: 400 0.96rem / 1.55 var(--sans);
+        color: #5b564a;
+      }
+      .vault {
+        position: relative;
+        padding: 2rem 2rem 1.8rem;
+        border: 1px solid #cbc4b4;
+        border-radius: 6px;
+        background: #ebe6da;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      }
+      .vault-head {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 1.4rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #756f62;
+      }
+      .vault-head b {
+        color: #141310;
+      }
+      .hex-stage {
+        position: relative;
+        display: grid;
+        gap: 0.9rem;
+      }
+      .scanline {
+        position: absolute;
+        top: -8px;
+        bottom: -8px;
+        left: 0;
+        width: 2px;
+        background: #e03c1f;
+        pointer-events: none;
+        z-index: 3;
+      }
+      .scanline::before {
+        content: '';
+        position: absolute;
+        top: -4px;
+        left: -4px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #e03c1f;
+      }
+      .hex-row {
+        display: grid;
+        grid-template-columns: 74px repeat(16, minmax(0, 1fr));
+        gap: 6px;
+        align-items: center;
+      }
+      .hex-row .addr {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        color: #847d6f;
+      }
+      .nibble {
+        position: relative;
+        display: grid;
+        place-items: center;
+        height: clamp(64px, 9.6vh, 88px);
+        border: 1px solid #d7d0c2;
+        border-radius: 4px;
+        background: #f6f3ec;
+        font: 600 clamp(1.9rem, 3.7vw, 3.2rem) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #a8a090;
+        will-change: transform;
+      }
+      .nibble:nth-child(5),
+      .nibble:nth-child(9),
+      .nibble:nth-child(13) {
+        margin-left: 8px;
+      }
+      .nibble::after {
+        content: '';
+        position: absolute;
+        left: 22%;
+        right: 22%;
+        bottom: 7px;
+        height: 3px;
+        border-radius: 2px;
+        background: transparent;
+      }
+      .nibble[data-state='locked'] {
+        color: #141310;
+        background: #fdfbf6;
+        border-color: #bfb7a6;
+        box-shadow: 0 2px 6px rgba(20, 19, 16, 0.05);
+      }
+      .nibble[data-state='locked']::after {
+        background: #141310;
+      }
+      .nibble[data-state='active'] {
+        color: #fdfbf6;
+        background: #e03c1f;
+        border-color: #c63116;
+        box-shadow: 0 6px 18px rgba(224, 60, 31, 0.28);
+      }
+      .nibble[data-state='active']::after {
+        background: rgba(253, 251, 246, 0.75);
+      }
+      .progress-strip {
+        margin-top: 1.5rem;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 1.2rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #6b6558;
+      }
+      .rail {
+        height: 4px;
+        background: #d7d0c2;
+        border-radius: 2px;
+        overflow: hidden;
+      }
+      .rail-fill {
+        height: 100%;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #e03c1f;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 1.2rem;
+        border-top: 1px solid #d5cfc1;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #746e61;
+      }
+      .footer b {
+        color: #141310;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="sheet">
+      <header class="masthead">
+        <div class="issuer">Vera Cryptographic Foundry</div>
+        <div class="meta">
+          <span>SWEEP <b>LEFT → RIGHT</b></span>
+          <span>ENCLAVE <b data-block>BLK-01</b></span>
+          <span>DIGITS <b data-count>00 / 32</b></span>
+        </div>
+      </header>
+
+      <section class="center">
+        <div class="intro">
+          <h1>Hardware Root Attestation</h1>
+          <p>
+            Each hexadecimal nibble cycles rapidly across base-16 values until the verification head
+            sweeps left to right and commits the digest.
+          </p>
+        </div>
+
+        <div class="vault">
+          <div class="vault-head">
+            <span>SHA-256 TRUNCATED DIGEST · BASE-16</span>
+            <span>STATUS <b data-status>VERIFYING</b></span>
+          </div>
+
+          <div class="hex-stage" data-stage>
+            <div class="scanline" data-scanline aria-hidden="true"></div>
+            <div class="hex-row" data-row="0"><span class="addr">0x0000</span></div>
+            <div class="hex-row" data-row="1"><span class="addr">0x0010</span></div>
+          </div>
+
+          <div class="progress-strip">
+            <span>LOCK HEAD</span>
+            <div class="rail"><div class="rail-fill" data-fill></div></div>
+            <span data-readout>00%</span>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>KEY DERIVATION · <b>DETERMINISTIC CHECKSUM</b></span>
+        <span>ACTIVE HEX <b data-preview>0x----</b></span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
