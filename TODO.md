@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_2,500 of 3,000 patterns pass the gate. Generated 2026-12-03 17:02 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_2,600 of 3,000 patterns pass the gate. Generated 2026-12-03 18:22 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -12,9 +12,9 @@ _2,500 of 3,000 patterns pass the gate. Generated 2026-12-03 17:02 UTC by `node 
 |  | image | 275 | 0 | 0 | 0 | 100 | 375 | 73% |
 |  | transition | 275 | 0 | 0 | 0 | 100 | 375 | 73% |
 | done | canvas | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
-|  | pointer | 275 | 0 | 0 | 0 | 100 | 375 | 73% |
+| done | pointer | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
 | done | ui | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
-| | **All** | 2,500 | 0 | 0 | 0 | 500 | 3,000 | 83% |
+| | **All** | 2,600 | 0 | 0 | 0 | 400 | 3,000 | 87% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -2318,110 +2318,11 @@ _Nothing left._
 
 </details>
 
-## 7. pointer — 100 to do of 375
+## 7. pointer — 0 to do of 375
 
-- [ ] `pointer.cursor-blend-difference-invert` — A custom circle cursor in mix-blend-mode difference inverts everything it passes over.
-- [ ] `pointer.cursor-context-label-swap` — The cursor morphs into a text label, arrow, or plus icon depending on the target hovered.
-- [ ] `pointer.cursor-view-flip-label` — Over project cards the cursor flips to reveal a View label with a 3D rotation.
-- [ ] `pointer.cursor-scale-on-link-hover` — The custom cursor ring grows and softens whenever it passes over a link.
-- [ ] `pointer.cursor-velocity-stretch-skew` — The cursor stretches into an oriented ellipse and skews with pointer velocity, relaxing at rest.
-- [ ] `pointer.cursor-text-trail-letters` — A trail of letters spelling a phrase follows the pointer with spring lag.
-- [ ] `pointer.cursor-image-trail-sequence` — Each pointer step leaves behind the next image from a sequence, fading in place.
-- [ ] `pointer.cursor-normal-map-distort` — A circular cursor lens distorts the layer beneath using a normal-map refraction.
-- [ ] `pointer.cursor-loupe-context-zoom` — The cursor becomes a loupe over images and a plain dot elsewhere.
-- [ ] `pointer.cursor-press-ring-shrink` — The cursor ring shrinks and fills on pointer-down and springs back on release.
-- [ ] `pointer.cursor-idle-hide-reveal` — The cursor fades out after two idle seconds and snaps back on movement.
-- [ ] `pointer.snap-magnetic-target-grid` — The cursor snaps smoothly onto the nearest target node in a grid, then releases.
-- [ ] `pointer.snap-carousel-drag-velocity` — Dragging a carousel flings it with inertia and snaps to the nearest slide.
-- [ ] `pointer.drag-card-throw-inertia` — A draggable card can be thrown, slides with friction, and springs back if dropped near center.
-- [ ] `pointer.drag-overscroll-elastic-bounce` — Dragging a list past its ends stretches elastically and bounces back.
-- [ ] `pointer.drag-trackball-rotate-object` — Dragging rotates a 3D object like a trackball with momentum.
-- [ ] `pointer.drag-sticker-peel-gooey` — Dragging a sticker peels it away with gooey stretch until it releases or snaps back.
-- [ ] `pointer.drag-stretchy-taffy-band` — Dragging a bar stretches it like taffy with narrowing width, then it snaps back.
-- [ ] `pointer.drag-tether-anchored-panel` — A panel tethered by an elastic cord to its anchor follows the drag and oscillates on release.
-- [ ] `pointer.wheel-zoom-map-centered` — Wheel zoom on a map stays centered on the pointer position with smooth easing.
-- [ ] `pointer.wheel-horizontal-velocity-marquee` — Wheel scrolling drives a horizontal marquee with velocity-coupled speed and skew.
-- [ ] `pointer.click-material-ripple-button` — A Material-style ink ripple expands from the click point inside a button.
-- [ ] `pointer.click-shockwave-ring-kick` — Clicks emit a thick shockwave ring that kicks nearby particles outward.
-- [ ] `pointer.click-squash-stretch-pop` — Buttons squash on press and overshoot with a springy stretch on release.
-- [ ] `pointer.click-radial-menu-bloom` — A radial menu blooms out from the click point with staggered items.
-- [ ] `pointer.click-fragment-burst-particles` — Clicking bursts polygon fragments that spin, fall with gravity, and fade.
-- [ ] `pointer.click-ink-splat-stamp` — Clicking stamps an organic ink splat on the canvas that bleeds and settles.
-- [ ] `pointer.click-timeline-seek-scrub` — Pressing and dragging on a timeline scrubs a playhead with a magnified time tooltip.
-- [ ] `pointer.long-press-progress-ring` — Holding the pointer down fills a ring; completing it triggers a haptic-like pulse.
-- [ ] `pointer.hover-depth-map-parallax` — A layered depth map shifts in response to the pointer for stereo parallax.
-- [ ] `pointer.hover-title-image-trail` — Hovering a list title spawns a trail of preview images along the pointer path.
-- [ ] `pointer.hover-clip-circle-expand-nav` — Nav items expand from a small circle clip to a full pill on hover.
-- [ ] `pointer.hover-liquid-mesh-distort` — A plane of image vertices bends toward the pointer like a viscous liquid.
-- [ ] `pointer.hover-rgb-split-glitch-card` — Card hover triggers brief RGB channel splits and slice jitter before locking crisp.
-- [ ] `pointer.hover-scramble-decode-link` — Hovering a link scrambles its characters before decoding into a different label.
-- [ ] `pointer.hover-roll-letters-vertical` — Each letter of a link rolls vertically to a duplicate on hover.
-- [ ] `pointer.hover-underline-directional-wipe` — Underlines draw in from the entry side and exit toward the leave side.
-- [ ] `pointer.hover-fill-rise-liquid` — A liquid fill with a wavy top edge rises from the bottom of a button on hover.
-- [ ] `pointer.hover-flip-content-swap` — Hover flips a card's content from front to back with a 3D hinge.
-- [ ] `pointer.hover-border-beam-angle` — A glowing border beam follows the pointer angle around the hovered card.
-- [ ] `pointer.hover-ticker-title-marquee` — Hovering a card starts its title scrolling as a ticker with speed set by hover position.
-- [ ] `pointer.hover-image-zoom-mask` — Hovering expands a circular mask over an image while it zooms slightly.
-- [ ] `pointer.hover-magnetic-radius-strength` — Buttons pull toward the pointer with strength falling off by distance radius.
-- [ ] `pointer.hover-layered-depth-card` — A card with multiple depth layers shifts each layer by different parallax factors.
-- [ ] `pointer.hover-tooltip-lag-lerp` — A tooltip follows the pointer with exponential lag and flips sides near edges.
-- [ ] `pointer.hover-moonlight-sweep-rows` — A soft moonlight band sweeps across table rows as the pointer crosses them.
-- [ ] `pointer.hover-row-expand-table` — Hovered table rows expand in height and reveal a detail line.
-- [ ] `pointer.hover-sound-bars-reactive` — Sound bars animate faster and taller when hovered, with ripple to neighbors.
-- [ ] `pointer.hover-arrow-rotate-direction` — Arrow icons rotate to point in the direction of pointer movement across buttons.
-- [ ] `pointer.hover-neon-flicker-sign` — Hovering a neon wordmark makes it flicker and buzz brighter.
-- [ ] `pointer.proximity-nav-underline-neighbors` — Links near the pointer lift their underline in proportion to proximity.
-- [ ] `pointer.proximity-gallery-magnify-neighbors` — Gallery thumbnails near the pointer scale up with a falloff curve.
-- [ ] `pointer.proximity-icon-bounce-nearest` — The icon nearest the pointer bounces and glows, relaxing when farther away.
-- [ ] `pointer.proximity-text-jitter-static` — Letters near the pointer jitter with static noise and settle beyond a radius.
-- [ ] `pointer.proximity-bento-border-glow` — Bento tiles near the pointer reveal a border glow scaled by distance.
-- [ ] `pointer.proximity-card-stack-depth` — A card stack fans and tilts its layers according to pointer proximity.
-- [ ] `pointer.proximity-tiles-mesh-light` — Tiles tilt toward the pointer and brighten as a light field passes.
-- [ ] `pointer.field-delaunay-triangulation-links` — Points near the pointer connect into a live Delaunay mesh with glowing edges.
-- [ ] `pointer.field-hex-tilt-dome` — Hexagons tilt up in a dome under the pointer with smooth falloff.
-- [ ] `pointer.field-magnetic-pendulum-forest` — A forest of pendulums swings toward the pointer as it passes.
-- [ ] `pointer.field-grass-blades-bend` — Grass blades bend away from the pointer and spring back with damped oscillation.
-- [ ] `pointer.field-bubbles-rise-pop` — Bubbles rise from the pointer path and pop with a ring.
-- [ ] `pointer.field-pixel-flow-noise` — Pixels drift along a flow field and accelerate around the pointer.
-- [ ] `pointer.field-ribbon-streamlines-curl` — Streamline ribbons curl around the pointer as a moving vortex.
-- [ ] `pointer.field-verlet-chain-curtain` — A curtain of Verlet chains parts and swings as the pointer passes through.
-- [ ] `pointer.field-stardust-twinkle` — Stardust particles twinkle and gather in the pointer wake.
-- [ ] `pointer.field-metaball-goo-cursor` — The cursor is a metaball that merges with and pulls from field blobs.
-- [ ] `pointer.field-fan-blades-spin-wind` — Fan blades spin faster as the pointer sweeps past like wind.
-- [ ] `pointer.field-heat-map-trail` — A thermographic heat map blooms along the pointer trail and cools.
-- [ ] `pointer.field-pixel-sort-slice` — Pointer sweeps trigger pixel-sort slices that smear colors across the field.
-- [ ] `pointer.field-typography-ripple` — A wall of type ripples with a wave emitted at the pointer position.
-- [ ] `pointer.field-tangent-flow-stream` — Flow particles follow tangents around the pointer, forming orbit streams.
-- [ ] `pointer.field-origami-fold-mirror` — Quad facets fold up along creases near the pointer like origami.
-- [ ] `pointer.lens-anamorphic-cylinder-stretch` — A cylindrical lens stretches the content beneath it horizontally.
-- [ ] `pointer.lens-radial-shutter-slice` — A lens reveals the hidden layer through rotating shutter slices.
-- [ ] `pointer.lens-prism-dispersion-split` — A lens splits content into spectral bands at its edges.
-- [ ] `pointer.lens-thermal-vision-spot` — A lens renders the area beneath it in a thermal false-color palette.
-- [ ] `pointer.lens-torch-dark-maze` — A torch radius reveals a dark maze only around the pointer.
-- [ ] `pointer.mask-svg-text-fill-follow` — Text acts as a mask for a moving image driven by pointer position.
-- [ ] `pointer.mask-clip-trail-reveal` — A trail of clip-path circles reveals a hidden image layer.
-- [ ] `pointer.mask-difference-invert-spot` — A soft spot inverts colors beneath it using blend difference.
-- [ ] `pointer.mask-watermark-tile-follow` — A tiled watermark pattern slides opposite to the pointer beneath a mask.
-- [ ] `pointer.parallax-window-scene-pan` — A framed window pans a larger scene in the opposite direction of the pointer.
-- [ ] `pointer.parallax-kinetic-type-grid` — Three type layers drift at different parallax speeds under the pointer.
-- [ ] `pointer.parallax-stagger-columns` — Columns shift vertically with staggered lag based on pointer x.
-- [ ] `pointer.parallax-hero-z-layers` — Hero layers at different z-depths translate and scale with pointer offset.
-- [ ] `pointer.parallax-panorama-wrap` — A wide panorama wraps horizontally following the pointer with wrap-around.
-- [ ] `pointer.tilt-cube-trackball` — A 3D cube rotates as a trackball following the pointer, with face shading.
-- [ ] `pointer.tilt-phone-mockup-rotate` — A phone mockup rotates in 3D toward the pointer with a screen glare.
-- [ ] `pointer.tilt-book-spine-bend` — A book cover tilts while its spine bends slightly with the tilt.
-- [ ] `pointer.tilt-card-glare-angle` — A card's glare highlight moves according to pointer angle and elevation.
-- [ ] `pointer.tilt-frame-perspective-shift` — A gallery frame shifts in perspective as if viewed from the pointer position.
-- [ ] `pointer.tilt-kinetic-shadow-length` — A tilting card casts a soft shadow whose offset and blur track the tilt.
-- [ ] `pointer.tilt-poster-fisheye-warp` — A poster bulges with a fisheye warp centered on the pointer.
-- [ ] `pointer.tilt-portal-look-through` — A ring portal reveals another scene with parallax according to pointer.
-- [ ] `pointer.tilt-bottle-product-rotate` — A product bottle rotates on its axis following pointer x, tilting with y.
-- [ ] `pointer.tilt-hologram-sheet-shift` — A holographic sheet shifts rainbow bands as it tilts toward the pointer.
-- [ ] `pointer.tilt-grid-floor-perspective` — A perspective floor grid pitches and yaws with the pointer like a flight sim.
-- [ ] `pointer.press-hold-card-lift-scale` — Pressing and holding a card lifts and scales it while the backdrop blurs, until release.
-- [ ] `pointer.drag-ghost-clone-follow` — Dragging an item leaves a ghost clone that follows with elastic lag while the original snaps to the grid.
+_Nothing left._
 
-<details><summary>Done (275)</summary>
+<details><summary>Done (375)</summary>
 
 - [x] `pointer.magnetic-button` — A button is attracted to the pointer within a radius and springs back on leave.
 - [x] `pointer.custom-cursor` — A lerped cursor follower that scales and blends over interactive targets and shows a label near hover targets.
@@ -2698,6 +2599,106 @@ _Nothing left._
 - [x] `pointer.trail-comet-particles` — A bright comet head tracks the pointer with smooth lag, shedding a tapering tail of glowing cyan stardust.
 - [x] `pointer.elastic-wave-bars` — Twelve vertical equalizer bars tilt and stretch smoothly toward the pointer as it sweeps across the stage.
 - [x] `pointer.focus-ring-telemetry` — A precision dual-ring optical sight follows the pointer with live X/Y angle ticks and smooth lock-on scale.
+- [x] `pointer.cursor-blend-difference-invert` — A custom circle cursor in mix-blend-mode difference inverts everything it passes over.
+- [x] `pointer.cursor-context-label-swap` — The cursor morphs into a text label, arrow, or plus icon depending on the target hovered.
+- [x] `pointer.cursor-view-flip-label` — Over project cards the cursor flips to reveal a View label with a 3D rotation.
+- [x] `pointer.cursor-scale-on-link-hover` — The custom cursor ring grows and softens whenever it passes over a link.
+- [x] `pointer.cursor-velocity-stretch-skew` — The cursor stretches into an oriented ellipse and skews with pointer velocity, relaxing at rest.
+- [x] `pointer.cursor-text-trail-letters` — A trail of letters spelling a phrase follows the pointer with spring lag.
+- [x] `pointer.cursor-image-trail-sequence` — Each pointer step leaves behind the next image from a sequence, fading in place.
+- [x] `pointer.cursor-normal-map-distort` — A circular cursor lens distorts the layer beneath using a normal-map refraction.
+- [x] `pointer.cursor-loupe-context-zoom` — The cursor becomes a loupe over images and a plain dot elsewhere.
+- [x] `pointer.cursor-press-ring-shrink` — The cursor ring shrinks and fills on pointer-down and springs back on release.
+- [x] `pointer.cursor-idle-hide-reveal` — The cursor fades out after two idle seconds and snaps back on movement.
+- [x] `pointer.snap-magnetic-target-grid` — The cursor snaps smoothly onto the nearest target node in a grid, then releases.
+- [x] `pointer.snap-carousel-drag-velocity` — Dragging a carousel flings it with inertia and snaps to the nearest slide.
+- [x] `pointer.drag-card-throw-inertia` — A draggable card can be thrown, slides with friction, and springs back if dropped near center.
+- [x] `pointer.drag-overscroll-elastic-bounce` — Dragging a list past its ends stretches elastically and bounces back.
+- [x] `pointer.drag-trackball-rotate-object` — Dragging rotates a 3D object like a trackball with momentum.
+- [x] `pointer.drag-sticker-peel-gooey` — Dragging a sticker peels it away with gooey stretch until it releases or snaps back.
+- [x] `pointer.drag-stretchy-taffy-band` — Dragging a bar stretches it like taffy with narrowing width, then it snaps back.
+- [x] `pointer.drag-tether-anchored-panel` — A panel tethered by an elastic cord to its anchor follows the drag and oscillates on release.
+- [x] `pointer.wheel-zoom-map-centered` — Wheel zoom on a map stays centered on the pointer position with smooth easing.
+- [x] `pointer.wheel-horizontal-velocity-marquee` — Wheel scrolling drives a horizontal marquee with velocity-coupled speed and skew.
+- [x] `pointer.click-material-ripple-button` — A Material-style ink ripple expands from the click point inside a button.
+- [x] `pointer.click-shockwave-ring-kick` — Clicks emit a thick shockwave ring that kicks nearby particles outward.
+- [x] `pointer.click-squash-stretch-pop` — Buttons squash on press and overshoot with a springy stretch on release.
+- [x] `pointer.click-radial-menu-bloom` — A radial menu blooms out from the click point with staggered items.
+- [x] `pointer.click-fragment-burst-particles` — Clicking bursts polygon fragments that spin, fall with gravity, and fade.
+- [x] `pointer.click-ink-splat-stamp` — Clicking stamps an organic ink splat on the canvas that bleeds and settles.
+- [x] `pointer.click-timeline-seek-scrub` — Pressing and dragging on a timeline scrubs a playhead with a magnified time tooltip.
+- [x] `pointer.long-press-progress-ring` — Holding the pointer down fills a ring; completing it triggers a haptic-like pulse.
+- [x] `pointer.hover-depth-map-parallax` — A layered depth map shifts in response to the pointer for stereo parallax.
+- [x] `pointer.hover-title-image-trail` — Hovering a list title spawns a trail of preview images along the pointer path.
+- [x] `pointer.hover-clip-circle-expand-nav` — Nav items expand from a small circle clip to a full pill on hover.
+- [x] `pointer.hover-liquid-mesh-distort` — A plane of image vertices bends toward the pointer like a viscous liquid.
+- [x] `pointer.hover-rgb-split-glitch-card` — Card hover triggers brief RGB channel splits and slice jitter before locking crisp.
+- [x] `pointer.hover-scramble-decode-link` — Hovering a link scrambles its characters before decoding into a different label.
+- [x] `pointer.hover-roll-letters-vertical` — Each letter of a link rolls vertically to a duplicate on hover.
+- [x] `pointer.hover-underline-directional-wipe` — Underlines draw in from the entry side and exit toward the leave side.
+- [x] `pointer.hover-fill-rise-liquid` — A liquid fill with a wavy top edge rises from the bottom of a button on hover.
+- [x] `pointer.hover-flip-content-swap` — Hover flips a card's content from front to back with a 3D hinge.
+- [x] `pointer.hover-border-beam-angle` — A glowing border beam follows the pointer angle around the hovered card.
+- [x] `pointer.hover-ticker-title-marquee` — Hovering a card starts its title scrolling as a ticker with speed set by hover position.
+- [x] `pointer.hover-image-zoom-mask` — Hovering expands a circular mask over an image while it zooms slightly.
+- [x] `pointer.hover-magnetic-radius-strength` — Buttons pull toward the pointer with strength falling off by distance radius.
+- [x] `pointer.hover-layered-depth-card` — A card with multiple depth layers shifts each layer by different parallax factors.
+- [x] `pointer.hover-tooltip-lag-lerp` — A tooltip follows the pointer with exponential lag and flips sides near edges.
+- [x] `pointer.hover-moonlight-sweep-rows` — A soft moonlight band sweeps across table rows as the pointer crosses them.
+- [x] `pointer.hover-row-expand-table` — Hovered table rows expand in height and reveal a detail line.
+- [x] `pointer.hover-sound-bars-reactive` — Sound bars animate faster and taller when hovered, with ripple to neighbors.
+- [x] `pointer.hover-arrow-rotate-direction` — Arrow icons rotate to point in the direction of pointer movement across buttons.
+- [x] `pointer.hover-neon-flicker-sign` — Hovering a neon wordmark makes it flicker and buzz brighter.
+- [x] `pointer.proximity-nav-underline-neighbors` — Links near the pointer lift their underline in proportion to proximity.
+- [x] `pointer.proximity-gallery-magnify-neighbors` — Gallery thumbnails near the pointer scale up with a falloff curve.
+- [x] `pointer.proximity-icon-bounce-nearest` — The icon nearest the pointer bounces and glows, relaxing when farther away.
+- [x] `pointer.proximity-text-jitter-static` — Letters near the pointer jitter with static noise and settle beyond a radius.
+- [x] `pointer.proximity-bento-border-glow` — Bento tiles near the pointer reveal a border glow scaled by distance.
+- [x] `pointer.proximity-card-stack-depth` — A card stack fans and tilts its layers according to pointer proximity.
+- [x] `pointer.proximity-tiles-mesh-light` — Tiles tilt toward the pointer and brighten as a light field passes.
+- [x] `pointer.field-delaunay-triangulation-links` — Points near the pointer connect into a live Delaunay mesh with glowing edges.
+- [x] `pointer.field-hex-tilt-dome` — Hexagons tilt up in a dome under the pointer with smooth falloff.
+- [x] `pointer.field-magnetic-pendulum-forest` — A forest of pendulums swings toward the pointer as it passes.
+- [x] `pointer.field-grass-blades-bend` — Grass blades bend away from the pointer and spring back with damped oscillation.
+- [x] `pointer.field-bubbles-rise-pop` — Bubbles rise from the pointer path and pop with a ring.
+- [x] `pointer.field-pixel-flow-noise` — Pixels drift along a flow field and accelerate around the pointer.
+- [x] `pointer.field-ribbon-streamlines-curl` — Streamline ribbons curl around the pointer as a moving vortex.
+- [x] `pointer.field-verlet-chain-curtain` — A curtain of Verlet chains parts and swings as the pointer passes through.
+- [x] `pointer.field-stardust-twinkle` — Stardust particles twinkle and gather in the pointer wake.
+- [x] `pointer.field-metaball-goo-cursor` — The cursor is a metaball that merges with and pulls from field blobs.
+- [x] `pointer.field-fan-blades-spin-wind` — Fan blades spin faster as the pointer sweeps past like wind.
+- [x] `pointer.field-heat-map-trail` — A thermographic heat map blooms along the pointer trail and cools.
+- [x] `pointer.field-pixel-sort-slice` — Pointer sweeps trigger pixel-sort slices that smear colors across the field.
+- [x] `pointer.field-typography-ripple` — A wall of type ripples with a wave emitted at the pointer position.
+- [x] `pointer.field-tangent-flow-stream` — Flow particles follow tangents around the pointer, forming orbit streams.
+- [x] `pointer.field-origami-fold-mirror` — Quad facets fold up along creases near the pointer like origami.
+- [x] `pointer.lens-anamorphic-cylinder-stretch` — A cylindrical lens stretches the content beneath it horizontally.
+- [x] `pointer.lens-radial-shutter-slice` — A lens reveals the hidden layer through rotating shutter slices.
+- [x] `pointer.lens-prism-dispersion-split` — A lens splits content into spectral bands at its edges.
+- [x] `pointer.lens-thermal-vision-spot` — A lens renders the area beneath it in a thermal false-color palette.
+- [x] `pointer.lens-torch-dark-maze` — A torch radius reveals a dark maze only around the pointer.
+- [x] `pointer.mask-svg-text-fill-follow` — Text acts as a mask for a moving image driven by pointer position.
+- [x] `pointer.mask-clip-trail-reveal` — A trail of clip-path circles reveals a hidden image layer.
+- [x] `pointer.mask-difference-invert-spot` — A soft spot inverts colors beneath it using blend difference.
+- [x] `pointer.mask-watermark-tile-follow` — A tiled watermark pattern slides opposite to the pointer beneath a mask.
+- [x] `pointer.parallax-window-scene-pan` — A framed window pans a larger scene in the opposite direction of the pointer.
+- [x] `pointer.parallax-kinetic-type-grid` — Three type layers drift at different parallax speeds under the pointer.
+- [x] `pointer.parallax-stagger-columns` — Columns shift vertically with staggered lag based on pointer x.
+- [x] `pointer.parallax-hero-z-layers` — Hero layers at different z-depths translate and scale with pointer offset.
+- [x] `pointer.parallax-panorama-wrap` — A wide panorama wraps horizontally following the pointer with wrap-around.
+- [x] `pointer.tilt-cube-trackball` — A 3D cube rotates as a trackball following the pointer, with face shading.
+- [x] `pointer.tilt-phone-mockup-rotate` — A phone mockup rotates in 3D toward the pointer with a screen glare.
+- [x] `pointer.tilt-book-spine-bend` — A book cover tilts while its spine bends slightly with the tilt.
+- [x] `pointer.tilt-card-glare-angle` — A card's glare highlight moves according to pointer angle and elevation.
+- [x] `pointer.tilt-frame-perspective-shift` — A gallery frame shifts in perspective as if viewed from the pointer position.
+- [x] `pointer.tilt-kinetic-shadow-length` — A tilting card casts a soft shadow whose offset and blur track the tilt.
+- [x] `pointer.tilt-poster-fisheye-warp` — A poster bulges with a fisheye warp centered on the pointer.
+- [x] `pointer.tilt-portal-look-through` — A ring portal reveals another scene with parallax according to pointer.
+- [x] `pointer.tilt-bottle-product-rotate` — A product bottle rotates on its axis following pointer x, tilting with y.
+- [x] `pointer.tilt-hologram-sheet-shift` — A holographic sheet shifts rainbow bands as it tilts toward the pointer.
+- [x] `pointer.tilt-grid-floor-perspective` — A perspective floor grid pitches and yaws with the pointer like a flight sim.
+- [x] `pointer.press-hold-card-lift-scale` — Pressing and holding a card lifts and scales it while the backdrop blurs, until release.
+- [x] `pointer.drag-ghost-clone-follow` — Dragging an item leaves a ghost clone that follows with elastic lag while the original snaps to the grid.
 
 </details>
 

@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Drag Ghost Clone Follow</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #111216;
+        color: #f4f1ea;
+        overflow: hidden;
+      }
+      .studio {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: 100vh;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 2.3rem 2.5rem 2rem;
+      }
+      .studio-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding-bottom: 1.15rem;
+        border-bottom: 1px solid rgba(244, 241, 234, 0.12);
+      }
+      .eyebrow {
+        margin: 0 0 0.45rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #ff6e3a;
+      }
+      .studio-head h1 {
+        margin: 0;
+        font: 600 clamp(1.9rem, 3.2vw, 2.75rem) / 0.98 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+      }
+      .hint {
+        margin: 0;
+        max-width: 34ch;
+        text-align: right;
+        font: 400 0.9rem / 1.5 var(--sans);
+        color: #9b9da6;
+      }
+      .board-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 1;
+      }
+      .board {
+        position: relative;
+        width: 984px;
+        height: 384px;
+        background-image: radial-gradient(rgba(244, 241, 234, 0.14) 1px, transparent 1px);
+        background-size: 20px 20px;
+        border-radius: 18px;
+      }
+      .slots-grid {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: repeat(5, 184px);
+        grid-template-rows: repeat(2, 184px);
+        gap: 16px;
+        pointer-events: none;
+      }
+      .slot-cell {
+        border: 1px dashed rgba(244, 241, 234, 0.16);
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.018);
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: rgba(244, 241, 234, 0.28);
+      }
+      .slot-highlight {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 184px;
+        height: 184px;
+        border-radius: 14px;
+        border: 2px solid #ff5a1f;
+        background: rgba(255, 90, 31, 0.12);
+        box-shadow: 0 0 28px rgba(255, 90, 31, 0.28);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 2;
+      }
+      .tether-svg {
+        position: absolute;
+        inset: -80px;
+        width: calc(100% + 160px);
+        height: calc(100% + 160px);
+        pointer-events: none;
+        z-index: 15;
+        overflow: visible;
+      }
+      .tiles-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+      }
+      .tile {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 184px;
+        height: 184px;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #1b1d24;
+        border: 1px solid rgba(244, 241, 234, 0.14);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+        cursor: grab;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+        will-change: transform;
+      }
+      .tile.is-snapped {
+        z-index: 8;
+        border-color: #ff5a1f;
+        box-shadow:
+          0 0 0 2px rgba(255, 90, 31, 0.35),
+          0 16px 36px rgba(0, 0, 0, 0.55);
+      }
+      .tile img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+      }
+      .tile-overlay {
+        position: absolute;
+        inset: 0;
+        padding: 12px 13px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background: linear-gradient(
+          to bottom,
+          rgba(12, 13, 18, 0.48) 0%,
+          rgba(12, 13, 18, 0.05) 45%,
+          rgba(12, 13, 18, 0.82) 100%
+        );
+        pointer-events: none;
+      }
+      .tile-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: rgba(244, 241, 234, 0.88);
+      }
+      .tile-chip {
+        padding: 0.25rem 0.45rem;
+        border-radius: 999px;
+        background: rgba(17, 18, 22, 0.72);
+        border: 1px solid rgba(244, 241, 234, 0.2);
+      }
+      .tile-chip.accent {
+        background: #ff5a1f;
+        border-color: #ff8c61;
+        color: #111216;
+      }
+      .tile-name {
+        font: 600 0.94rem / 1.15 var(--sans);
+        color: #f4f1ea;
+      }
+      .tile-meta {
+        margin-top: 0.25rem;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        color: #b7b9c2;
+      }
+      .tile-type {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 14px;
+        background: linear-gradient(155deg, #21242f 0%, #15171e 100%);
+      }
+      .tile-type .big-glyph {
+        font: 700 3.6rem / 0.85 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.04em;
+        color: #f4f1ea;
+      }
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        height: 78px;
+      }
+      .swatches span {
+        border-radius: 7px;
+      }
+      .ghost-clone {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 184px;
+        height: 184px;
+        border-radius: 14px;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 25;
+        opacity: 0;
+        border: 2px dashed #ff8252;
+        box-shadow:
+          0 28px 54px rgba(0, 0, 0, 0.62),
+          0 0 32px rgba(255, 90, 31, 0.34);
+        will-change: transform, opacity;
+      }
+      .ghost-clone::after {
+        content: 'GHOST CLONE';
+        position: absolute;
+        left: 10px;
+        top: 10px;
+        padding: 0.28rem 0.55rem;
+        border-radius: 999px;
+        background: #ff5a1f;
+        color: #111216;
+        font: 700 9px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        z-index: 3;
+      }
+      .ghost-clone .ghost-tint {
+        position: absolute;
+        inset: 0;
+        background: rgba(255, 102, 46, 0.18);
+        pointer-events: none;
+        z-index: 2;
+      }
+      .studio-foot {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(244, 241, 234, 0.12);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #848794;
+      }
+      .studio-foot strong {
+        color: #ff7a49;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="studio">
+      <header class="studio-head">
+        <div>
+          <p class="eyebrow">Grid Composer · Board 04</p>
+          <h1>Magnetic Moodboard</h1>
+        </div>
+        <p class="hint">
+          Drag any tile across the coordinate grid. The original locks magnetically to each slot
+          while a ghost clone trails your cursor on an elastic spring.
+        </p>
+      </header>
+
+      <div class="board-wrap">
+        <div class="board" data-board>
+          <div class="slots-grid" aria-hidden="true">
+            <div class="slot-cell"><span>A1</span><span>SLOT</span></div>
+            <div class="slot-cell"><span>B1</span><span>DROP SLOT</span></div>
+            <div class="slot-cell"><span>C1</span><span>DROP SLOT</span></div>
+            <div class="slot-cell"><span>D1</span><span>SLOT</span></div>
+            <div class="slot-cell"><span>E1</span><span>SLOT</span></div>
+            <div class="slot-cell"><span>A2</span><span>SLOT</span></div>
+            <div class="slot-cell"><span>B2</span><span>SLOT</span></div>
+            <div class="slot-cell"><span>C2</span><span>SLOT</span></div>
+            <div class="slot-cell"><span>D2</span><span>DROP SLOT</span></div>
+            <div class="slot-cell"><span>E2</span><span>SLOT</span></div>
+          </div>
+
+          <div class="slot-highlight" data-slot-highlight aria-hidden="true"></div>
+
+          <svg class="tether-svg" viewBox="-80 -80 1144 544" aria-hidden="true">
+            <path
+              data-tether-line
+              d=""
+              fill="none"
+              stroke="#ff6a33"
+              stroke-width="2.2"
+              stroke-dasharray="6 5"
+              opacity="0"
+            />
+            <circle data-tether-orig cx="0" cy="0" r="5" fill="#ff5a1f" opacity="0" />
+            <circle data-tether-ghost cx="0" cy="0" r="5" fill="#ffd2be" opacity="0" />
+          </svg>
+
+          <div class="tiles-layer" data-tiles>
+            <article class="tile" data-tile data-drag-target data-col="0" data-row="0" data-label="01 · STRIPES">
+              <img src="/assets/abstract-03.jpg" alt="Kinetic stripes artwork" />
+              <div class="tile-overlay">
+                <div class="tile-top">
+                  <span class="tile-chip accent">01</span>
+                  <span data-slot-badge>A1</span>
+                </div>
+                <div>
+                  <div class="tile-name">Kinetic Stripes</div>
+                  <div class="tile-meta">KEY VISUAL · DRAG</div>
+                </div>
+              </div>
+            </article>
+
+            <article class="tile" data-tile data-col="3" data-row="0" data-label="02 · GLITCH">
+              <img src="/assets/abstract-06.jpg" alt="Chromatic scanlines artwork" />
+              <div class="tile-overlay">
+                <div class="tile-top">
+                  <span class="tile-chip">02</span>
+                  <span data-slot-badge>D1</span>
+                </div>
+                <div>
+                  <div class="tile-name">Signal Drift</div>
+                  <div class="tile-meta">TEXTURE STUDY</div>
+                </div>
+              </div>
+            </article>
+
+            <article class="tile tile-type" data-tile data-col="4" data-row="0" data-label="03 · TYPE">
+              <div class="tile-top">
+                <span class="tile-chip">03</span>
+                <span data-slot-badge>E1</span>
+              </div>
+              <div class="big-glyph">Aa</div>
+              <div>
+                <div class="tile-name">Mona Sans Wide</div>
+                <div class="tile-meta">DISPLAY SPECIMEN</div>
+              </div>
+            </article>
+
+            <article class="tile" data-tile data-col="0" data-row="1" data-label="04 · ARCS">
+              <img src="/assets/abstract-02.jpg" alt="Geometric arcs artwork" />
+              <div class="tile-overlay">
+                <div class="tile-top">
+                  <span class="tile-chip">04</span>
+                  <span data-slot-badge>A2</span>
+                </div>
+                <div>
+                  <div class="tile-name">Orbital Arcs</div>
+                  <div class="tile-meta">POSTER PRINT</div>
+                </div>
+              </div>
+            </article>
+
+            <article class="tile" data-tile data-col="1" data-row="1" data-label="05 · MOSAIC">
+              <img src="/assets/abstract-08.jpg" alt="Architectural mosaic study" />
+              <div class="tile-overlay">
+                <div class="tile-top">
+                  <span class="tile-chip">05</span>
+                  <span data-slot-badge>B2</span>
+                </div>
+                <div>
+                  <div class="tile-name">Modular Mosaic</div>
+                  <div class="tile-meta">GRID REFERENCE</div>
+                </div>
+              </div>
+            </article>
+
+            <article class="tile tile-type" data-tile data-col="2" data-row="1" data-label="06 · PALETTE">
+              <div class="tile-top">
+                <span class="tile-chip">06</span>
+                <span data-slot-badge>C2</span>
+              </div>
+              <div class="swatches">
+                <span style="background: #ff5a1f"></span>
+                <span style="background: #f4f1ea"></span>
+                <span style="background: #2f3444"></span>
+              </div>
+              <div>
+                <div class="tile-name">Signal Palette</div>
+                <div class="tile-meta">3 SWATCHES</div>
+              </div>
+            </article>
+
+            <article class="tile" data-tile data-col="4" data-row="1" data-label="07 · DOTS">
+              <img src="/assets/abstract-04.jpg" alt="Halftone dot matrix artwork" />
+              <div class="tile-overlay">
+                <div class="tile-top">
+                  <span class="tile-chip">07</span>
+                  <span data-slot-badge>E2</span>
+                </div>
+                <div>
+                  <div class="tile-name">Matrix Field</div>
+                  <div class="tile-meta">PATTERN PROOF</div>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="ghost-clone" data-ghost aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <footer class="studio-foot">
+        <span data-telemetry>ORIGINAL AT <strong>A1</strong> · READY TO DRAG</span>
+        <span>5 × 2 MAGNETIC GRID · ELASTIC GHOST SPRING</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

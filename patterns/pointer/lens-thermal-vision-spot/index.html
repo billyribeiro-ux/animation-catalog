@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Thermal Vision Spot Lens</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0c1015;
+        color: #eef2f7;
+        height: 100%;
+        overflow: hidden;
+      }
+      .stage {
+        position: relative;
+        width: 100%;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .stage canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .hud-top {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 2;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.4rem 2.4rem;
+        pointer-events: none;
+        background: linear-gradient(to bottom, rgba(12, 16, 21, 0.88), transparent);
+      }
+      .hud-title {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+      }
+      .hud-kicker {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8ca0b5;
+      }
+      .hud-title h1 {
+        margin: 0;
+        font: 500 clamp(1.2rem, 2.2vw, 1.8rem) / 1 var(--wide);
+        letter-spacing: -0.02em;
+        text-transform: uppercase;
+      }
+      .hud-stats {
+        display: flex;
+        gap: 1.6rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #9cb0c4;
+      }
+      .hud-stats b {
+        color: #ffb838;
+        font-weight: 600;
+      }
+      .scale-bar {
+        position: absolute;
+        right: 2.4rem;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 0.55rem;
+        background: rgba(12, 16, 21, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        pointer-events: none;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #cad5e2;
+      }
+      .scale-grad {
+        width: 12px;
+        height: 168px;
+        border-radius: 2px;
+        background: linear-gradient(
+          to top,
+          #050318 0%,
+          #3c0a6e 22%,
+          #9d1c6b 45%,
+          #e84d27 68%,
+          #f8b620 88%,
+          #fffbe2 100%
+        );
+      }
+      .hud-bottom {
+        position: absolute;
+        left: 2.4rem;
+        right: 2.4rem;
+        bottom: 1.5rem;
+        z-index: 2;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        pointer-events: none;
+      }
+      .spot-meta {
+        padding: 0.6rem 0.95rem;
+        background: rgba(12, 16, 21, 0.84);
+        border: 1px solid rgba(248, 182, 32, 0.34);
+        font: 500 11px / 1.35 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #d9e3ee;
+      }
+      .spot-meta span {
+        color: #ffb838;
+      }
+      .caption {
+        max-width: 23rem;
+        padding: 0.68rem 1rem;
+        background: rgba(12, 16, 21, 0.84);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        font: 400 0.86rem / 1.48 var(--sans);
+        color: #b5c3d1;
+        text-align: right;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-stage>
+      <header class="hud-top">
+        <div class="hud-title">
+          <span class="hud-kicker">LWIR Survey · Sector 04 · Ironbow Palette</span>
+          <h1>Thermal Vision Optic</h1>
+        </div>
+        <div class="hud-stats">
+          <span>Spot <b data-temp>46.8°C</b></span>
+          <span>Range <b>8–14 µm</b></span>
+        </div>
+      </header>
+
+      <aside class="scale-bar" aria-hidden="true">
+        <span>72°</span>
+        <div class="scale-grad"></div>
+        <span>12°</span>
+      </aside>
+
+      <footer class="hud-bottom">
+        <div class="spot-meta">Reticle <span data-coords>72% · 36%</span> · Isotherms Active</div>
+        <p class="caption">
+          A circular infrared optic remaps terrain luminance and depth beneath the pointer into an
+          ironbow thermal spectrum with live isotherm contours.
+        </p>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

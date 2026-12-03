@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Perspective Floor Grid</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #06090f;
+        color: #eaf5ff;
+        overflow: hidden;
+      }
+      .flight-stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        cursor: crosshair;
+      }
+      .canvas-layer {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+      }
+      .hud-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+      }
+      .hud-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .top-bar {
+        position: absolute;
+        top: 2rem;
+        left: 3rem;
+        right: 3rem;
+        z-index: 3;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7ea3be;
+        pointer-events: none;
+      }
+      .heading-chip {
+        padding: 0.45rem 0.9rem;
+        border: 1px solid rgba(98, 224, 255, 0.45);
+        background: rgba(6, 12, 22, 0.72);
+        color: #62e0ff;
+      }
+      .hero-copy {
+        position: absolute;
+        left: 3rem;
+        bottom: 2.6rem;
+        z-index: 3;
+        max-width: 28rem;
+        pointer-events: none;
+      }
+      .hero-copy h1 {
+        margin: 0;
+        font: 600 clamp(2.1rem, 3.6vw, 3.3rem) / 0.96 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+        color: #f0f8ff;
+        text-shadow: 0 4px 24px rgba(4, 8, 16, 0.85);
+      }
+      .hero-copy h1 em {
+        font-style: normal;
+        color: #ff9f2e;
+      }
+      .hero-copy p {
+        margin: 0.75rem 0 0;
+        font: 400 0.92rem / 1.55 var(--sans);
+        color: #9cb8cf;
+      }
+      .telemetry {
+        position: absolute;
+        right: 3rem;
+        bottom: 2.6rem;
+        z-index: 3;
+        display: flex;
+        gap: 1.8rem;
+        padding: 0.9rem 1.25rem;
+        border: 1px solid rgba(98, 224, 255, 0.26);
+        background: rgba(6, 12, 22, 0.72);
+        pointer-events: none;
+      }
+      .stat-label {
+        display: block;
+        margin-bottom: 0.35rem;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7295b0;
+      }
+      .stat-val {
+        font: 600 14px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #eaf5ff;
+      }
+      .stat-val.amber {
+        color: #ff9f2e;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="flight-stage" data-flight-stage>
+      <div class="canvas-layer" data-canvas></div>
+
+      <div class="hud-layer" aria-hidden="true">
+        <svg class="hud-svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
+          <!-- Attitude pitch & roll group driven directly by pointer flight attitude -->
+          <g data-hud-attitude transform="translate(640 360)">
+            <line x1="-220" y1="0" x2="-64" y2="0" stroke="rgba(98,224,255,0.68)" stroke-width="1.5" />
+            <line x1="64" y1="0" x2="220" y2="0" stroke="rgba(98,224,255,0.68)" stroke-width="1.5" />
+            <!-- Pitch rungs above and below the artificial horizon -->
+            <line x1="-110" y1="-64" x2="-46" y2="-64" stroke="rgba(98,224,255,0.45)" stroke-width="1.2" />
+            <line x1="46" y1="-64" x2="110" y2="-64" stroke="rgba(98,224,255,0.45)" stroke-width="1.2" />
+            <line x1="-82" y1="-128" x2="-36" y2="-128" stroke="rgba(98,224,255,0.34)" stroke-width="1.2" />
+            <line x1="36" y1="-128" x2="82" y2="-128" stroke="rgba(98,224,255,0.34)" stroke-width="1.2" />
+            <line x1="-110" y1="64" x2="-46" y2="64" stroke="rgba(255,159,46,0.52)" stroke-width="1.2" stroke-dasharray="6 4" />
+            <line x1="46" y1="64" x2="110" y2="64" stroke="rgba(255,159,46,0.52)" stroke-width="1.2" stroke-dasharray="6 4" />
+            <line x1="-82" y1="128" x2="-36" y2="128" stroke="rgba(255,159,46,0.4)" stroke-width="1.2" stroke-dasharray="6 4" />
+            <line x1="36" y1="128" x2="82" y2="128" stroke="rgba(255,159,46,0.4)" stroke-width="1.2" stroke-dasharray="6 4" />
+          </g>
+          <!-- Fixed aircraft boresight reticle -->
+          <g transform="translate(640 360)">
+            <path d="M-28 0 H-10 L0 10 L10 0 H28" fill="none" stroke="#ff9f2e" stroke-width="2" />
+            <circle cx="0" cy="0" r="2.6" fill="#ff9f2e" />
+          </g>
+        </svg>
+      </div>
+
+      <header class="top-bar">
+        <span>VECTR-09 · ATTITUDE SYSTEM</span>
+        <span class="heading-chip" data-hdg-out>HDG 017°</span>
+        <span>MACH 0.84 · FL 120</span>
+      </header>
+
+      <section class="hero-copy">
+        <h1>Vector <em>Horizon</em></h1>
+        <p>
+          Steer across the cockpit viewport to pitch, yaw, and bank above an infinite perspective
+          terrain grid locked to a real-time attitude horizon.
+        </p>
+      </section>
+
+      <footer class="telemetry">
+        <div>
+          <span class="stat-label">Pitch</span>
+          <span class="stat-val" data-pitch-out>+09.2°</span>
+        </div>
+        <div>
+          <span class="stat-label">Yaw</span>
+          <span class="stat-val" data-yaw-out>-17.2°</span>
+        </div>
+        <div>
+          <span class="stat-label">Bank</span>
+          <span class="stat-val amber" data-roll-out>-10.3°</span>
+        </div>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

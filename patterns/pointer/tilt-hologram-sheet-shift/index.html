@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hologram Sheet Shift</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #0a0b10;
+        color: #f3f4f8;
+        overflow: hidden;
+      }
+      .vault {
+        display: grid;
+        grid-template-columns: minmax(300px, 0.9fr) minmax(420px, 1.1fr);
+        align-items: center;
+        gap: clamp(2rem, 5vw, 4.5rem);
+        height: 100vh;
+        max-width: 1340px;
+        margin: 0 auto;
+        padding: 3rem clamp(2rem, 5vw, 4.5rem);
+      }
+      .info {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: min(560px, 80vh);
+      }
+      .kicker {
+        display: flex;
+        justify-content: space-between;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #888ea0;
+      }
+      h1 {
+        margin: 0;
+        font: 600 clamp(2.7rem, 4.9vw, 4.6rem) / 0.95 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      h1 span {
+        display: block;
+        background: linear-gradient(95deg, #ff70b8 0%, #ffd56b 32%, #5cf2be 65%, #6cb8ff 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .lede {
+        margin: 1.45rem 0 0;
+        max-width: 34ch;
+        font: 400 0.96rem / 1.65 var(--sans);
+        color: #9ba1b2;
+      }
+      .readout-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.1rem;
+        padding-top: 1.1rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .readout-label {
+        display: block;
+        margin-bottom: 0.35rem;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6d7486;
+      }
+      .readout-val {
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f3f4f8;
+      }
+      .foil-stage {
+        position: relative;
+        width: min(460px, 100%);
+        height: min(580px, 82vh);
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        perspective: 1100px;
+        cursor: crosshair;
+      }
+      .foil-sheet {
+        --band-pos: 18%;
+        --band-pos-2: 64%;
+        --hue: 0deg;
+        --glare-x: 72%;
+        --glare-y: 26%;
+        --glare-opacity: 0.35;
+        position: relative;
+        width: 386px;
+        height: 520px;
+        border-radius: 18px;
+        overflow: hidden;
+        background: #1a1d27;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        box-shadow:
+          0 34px 74px rgba(0, 0, 0, 0.65),
+          0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .foil-base {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(
+            132deg,
+            #262b38 0%,
+            #41495c 24%,
+            #1c202b 48%,
+            #4b5369 72%,
+            #181b25 100%
+          );
+      }
+      .foil-rainbow {
+        position: absolute;
+        inset: -28%;
+        background-image: repeating-linear-gradient(
+          118deg,
+          #ff2488 0%,
+          #ff9422 5.5%,
+          #f5f042 11%,
+          #1df2a2 16.5%,
+          #1ec4ff 22%,
+          #7952ff 27.5%,
+          #ff2488 33%
+        );
+        background-size: 260% 260%;
+        background-position: var(--band-pos) var(--band-pos);
+        filter: hue-rotate(var(--hue)) saturate(1.45) contrast(1.18);
+        opacity: 0.82;
+        mix-blend-mode: color-dodge;
+        pointer-events: none;
+      }
+      .foil-counter-bands {
+        position: absolute;
+        inset: -28%;
+        background-image:
+          repeating-linear-gradient(
+            -56deg,
+            rgba(255, 55, 165, 0.72) 0%,
+            rgba(45, 245, 195, 0.72) 8%,
+            rgba(65, 145, 255, 0.72) 16%,
+            rgba(255, 224, 65, 0.72) 24%,
+            rgba(255, 55, 165, 0.72) 32%
+          ),
+          repeating-linear-gradient(
+            0deg,
+            rgba(255, 255, 255, 0.16) 0px,
+            rgba(255, 255, 255, 0.16) 1px,
+            transparent 1px,
+            transparent 4px
+          );
+        background-size: 240% 240%, 100% 4px;
+        background-position: var(--band-pos-2) var(--band-pos), 0 0;
+        filter: hue-rotate(calc(var(--hue) * -0.85));
+        opacity: 0.58;
+        mix-blend-mode: screen;
+        pointer-events: none;
+      }
+      .foil-glare {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          circle 250px at var(--glare-x) var(--glare-y),
+          rgba(255, 255, 255, 0.85) 0%,
+          rgba(220, 242, 255, 0.34) 36%,
+          rgba(255, 255, 255, 0) 76%
+        );
+        opacity: var(--glare-opacity);
+        mix-blend-mode: overlay;
+        pointer-events: none;
+      }
+      .foil-art {
+        position: absolute;
+        inset: 0;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        z-index: 2;
+      }
+      .card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.88);
+      }
+      .badge {
+        padding: 0.32rem 0.6rem;
+        border: 1px solid rgba(255, 255, 255, 0.42);
+        border-radius: 999px;
+        background: rgba(12, 14, 22, 0.48);
+      }
+      .emblem {
+        width: 240px;
+        height: 240px;
+        margin: 0 auto;
+        filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.45));
+      }
+      .card-bottom {
+        padding-top: 16px;
+        border-top: 1px solid rgba(255, 255, 255, 0.32);
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+      .card-title {
+        margin: 0;
+        font: 700 1.65rem / 0.96 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.02em;
+        text-transform: uppercase;
+        color: #ffffff;
+        text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
+      }
+      .card-sub {
+        margin: 0.35rem 0 0;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.8);
+      }
+      .serial {
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: rgba(255, 255, 255, 0.9);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="vault">
+      <section class="info">
+        <header class="kicker">
+          <span>Prism Vault</span>
+          <span>Diffraction Foil · 04</span>
+        </header>
+
+        <div>
+          <h1>
+            Holographic
+            <span>Spectral Foil</span>
+          </h1>
+          <p class="lede">
+            Dual-grating diffraction bands sweep across a brushed metallic sheet as it tilts toward
+            the cursor, shifting chromatic phase and specular sheen in real time.
+          </p>
+        </div>
+
+        <footer class="readout-grid">
+          <div>
+            <span class="readout-label">Tilt Axis</span>
+            <span class="readout-val" data-tilt-out>+14° · +08°</span>
+          </div>
+          <div>
+            <span class="readout-label">Band Shift</span>
+            <span class="readout-val" data-band-out>442 nm</span>
+          </div>
+          <div>
+            <span class="readout-label">Pressing</span>
+            <span class="readout-val">042 / 500</span>
+          </div>
+        </footer>
+      </section>
+
+      <div class="foil-stage" data-foil-stage>
+        <article class="foil-sheet" data-foil-sheet>
+          <div class="foil-base"></div>
+          <div class="foil-rainbow"></div>
+          <div class="foil-counter-bands"></div>
+          <div class="foil-glare"></div>
+
+          <div class="foil-art">
+            <div class="card-top">
+              <span>AUTHENTICATED FOIL</span>
+              <span class="badge">PRISM IV</span>
+            </div>
+
+            <svg class="emblem" viewBox="0 0 240 240" fill="none" aria-hidden="true">
+              <circle cx="120" cy="120" r="102" stroke="rgba(255,255,255,0.72)" stroke-width="1.4" />
+              <circle cx="120" cy="120" r="76" stroke="rgba(255,255,255,0.48)" stroke-width="1.1" stroke-dasharray="4 6" />
+              <circle cx="120" cy="120" r="46" stroke="rgba(255,255,255,0.85)" stroke-width="1.8" />
+              <polygon points="120,26 202,168 38,168" stroke="rgba(255,255,255,0.9)" stroke-width="1.8" fill="rgba(255,255,255,0.06)" />
+              <polygon points="120,214 202,72 38,72" stroke="rgba(255,255,255,0.45)" stroke-width="1.1" />
+              <line x1="120" y1="8" x2="120" y2="232" stroke="rgba(255,255,255,0.34)" stroke-width="1" />
+              <line x1="8" y1="120" x2="232" y2="120" stroke="rgba(255,255,255,0.34)" stroke-width="1" />
+              <circle cx="120" cy="120" r="10" fill="#ffffff" />
+            </svg>
+
+            <div class="card-bottom">
+              <div>
+                <h2 class="card-title">Chromatic<br />Archive</h2>
+                <p class="card-sub">Micro-Etched Silver Stock</p>
+              </div>
+              <span class="serial">#042</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

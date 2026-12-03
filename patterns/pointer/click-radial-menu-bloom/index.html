@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fieldnote — Sprint 42</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101216;
+        color: #e7eaf0;
+      }
+      .app {
+        position: relative;
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.1rem 6vw;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        font: 600 15px / 1 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .brand i {
+        width: 22px;
+        height: 22px;
+        border-radius: 7px;
+        background: linear-gradient(135deg, #ffb454, #f06449);
+      }
+      .avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: #262b34;
+        font: 600 12px / 1 var(--sans);
+        color: #aeb6c2;
+      }
+      .doc {
+        flex: 1;
+        overflow: hidden;
+        padding: 5.5vh 6vw 0;
+        max-width: 62rem;
+      }
+      .crumb {
+        margin: 0 0 1.1rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #767e8a;
+      }
+      h1 {
+        margin: 0 0 1.4rem;
+        font: 300 clamp(2rem, 4.2vw, 3.6rem) / 1.04 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+      }
+      .doc p.body {
+        margin: 0 0 1.1rem;
+        max-width: 56ch;
+        font: 400 1.02rem / 1.7 var(--sans);
+        color: #b6bcc7;
+      }
+      .todos {
+        margin: 1.6rem 0 0;
+        padding: 0;
+        list-style: none;
+        max-width: 34rem;
+      }
+      .todos li {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        padding: 0.62rem 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        font: 400 0.95rem / 1.4 var(--sans);
+        color: #cdd2db;
+      }
+      .todos li i {
+        width: 16px;
+        height: 16px;
+        border-radius: 5px;
+        border: 1.5px solid #4a5160;
+        flex: none;
+      }
+      .todos li.done i {
+        background: #58b98c;
+        border-color: #58b98c;
+        position: relative;
+      }
+      .todos li.done {
+        color: #7d8592;
+        text-decoration: line-through;
+        text-decoration-color: rgba(125, 133, 146, 0.5);
+      }
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        background: rgba(6, 8, 12, 0.55);
+        opacity: 0;
+        visibility: hidden;
+      }
+      .menu {
+        position: fixed;
+        z-index: 6;
+        inset: 0;
+        pointer-events: none;
+      }
+      .item {
+        position: absolute;
+        left: 0;
+        top: 0;
+        display: grid;
+        justify-items: center;
+        gap: 0.45rem;
+        pointer-events: auto;
+        visibility: hidden;
+      }
+      .item .disc {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: #1b2028;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.7);
+      }
+      .item .disc svg {
+        width: 22px;
+        height: 22px;
+        stroke: #e7eaf0;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .item .tag {
+        padding: 0.28rem 0.6rem;
+        border-radius: 999px;
+        background: rgba(20, 24, 30, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.06em;
+        color: #c6ccd6;
+        opacity: 0;
+      }
+      .fab {
+        position: fixed;
+        z-index: 7;
+        right: 7vw;
+        bottom: 9vh;
+        width: 64px;
+        height: 64px;
+        border: 0;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        background: linear-gradient(140deg, #ffb454, #f06449);
+        box-shadow: 0 16px 38px -12px rgba(240, 100, 73, 0.65);
+      }
+      .fab svg {
+        width: 24px;
+        height: 24px;
+        stroke: #14100c;
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .pulse {
+        position: fixed;
+        z-index: 6;
+        right: calc(7vw + 32px);
+        bottom: calc(9vh + 32px);
+        width: 64px;
+        height: 64px;
+        margin: -32px;
+        border: 1.5px solid rgba(255, 180, 84, 0.7);
+        border-radius: 50%;
+        pointer-events: none;
+        opacity: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <p class="brand"><i></i>Fieldnote</p>
+        <p class="avatar">MK</p>
+      </header>
+
+      <section class="doc">
+        <p class="crumb">Notes / Sprint 42 / Field research</p>
+        <h1>Kickoff — what we heard on the road</h1>
+        <p class="body">
+          Six visits, four warehouses, one very cold morning in Rotterdam. The pattern that
+          keeps coming up: people annotate while walking, one-handed, gloves on. Every capture
+          flow we design should assume the keyboard is somewhere else.
+        </p>
+        <p class="body">
+          Attachments matter more than prose — photos, a ten-second voice memo, a tag on the
+          shelf that failed. The compose menu is the product.
+        </p>
+        <ul class="todos">
+          <li class="done"><i></i>Transcribe Rotterdam voice memos</li>
+          <li><i></i>Map the glove-tap failure cases</li>
+          <li><i></i>Draft the one-hand capture spec</li>
+        </ul>
+      </section>
+
+      <div class="scrim" data-scrim></div>
+      <div class="pulse" data-pulse aria-hidden="true"></div>
+      <div class="menu" data-menu></div>
+      <button class="fab" data-fab type="button" aria-label="Compose attachment" aria-expanded="false">
+        <svg viewBox="0 0 24 24" data-fab-icon aria-hidden="true">
+          <path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19l-4 1z" />
+          <path d="M14.5 6.5l3 3" />
+        </svg>
+      </button>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

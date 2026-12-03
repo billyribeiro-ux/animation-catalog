@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Row Expand Table</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f4f0e8;
+        color: #1a1712;
+        height: 100%;
+        overflow: hidden;
+      }
+      .desk {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        height: 100vh;
+        padding: 6vh 8vw;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 4rem;
+        margin-bottom: 4.5vh;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin: 0 0 1.3rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7d7666;
+      }
+      .kicker::before {
+        content: '';
+        width: 26px;
+        height: 1px;
+        background: #b8451a;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 4.6vw, 4.6rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.9em / 1 var(--serif);
+        color: #b8451a;
+      }
+      .head p {
+        margin: 0;
+        max-width: 28ch;
+        font: 400 0.95rem / 1.65 var(--sans);
+        color: #6d675a;
+      }
+
+      .sheet {
+        position: relative;
+        border-top: 2px solid #1a1712;
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: 92px 1fr 180px 90px;
+        gap: 1.4rem;
+        padding: 0.85rem 1rem;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8a8375;
+      }
+      .row {
+        position: relative;
+        border-bottom: 1px solid rgba(26, 23, 18, 0.16);
+        transition: background-color 0.35s ease;
+      }
+      .row .bar {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: #b8451a;
+        transform: scaleY(0);
+        transform-origin: 50% 0;
+        transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .line {
+        display: grid;
+        grid-template-columns: 92px 1fr 180px 90px;
+        gap: 1.4rem;
+        align-items: baseline;
+        padding: 1.15rem 1rem;
+      }
+      .line .date {
+        font: 400 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #8a8375;
+        transition: color 0.3s ease;
+      }
+      .line h3 {
+        margin: 0;
+        font: 400 clamp(1.15rem, 1.8vw, 1.5rem) / 1.15 var(--serif);
+        letter-spacing: -0.01em;
+        transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease;
+      }
+      .line .studio {
+        font: 400 0.9rem / 1 var(--sans);
+        color: #6d675a;
+      }
+      .line .fee {
+        font: 400 14px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        text-align: right;
+      }
+      .detail {
+        height: 0;
+        overflow: hidden;
+      }
+      .detail-in {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 2rem;
+        align-items: start;
+        padding: 0.15rem 1rem 1.3rem 116px;
+        opacity: 0;
+      }
+      .detail-in p {
+        margin: 0;
+        max-width: 58ch;
+        font: 400 0.95rem / 1.6 var(--sans);
+        color: #4c463b;
+      }
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        padding-top: 0.3rem;
+      }
+      .tags span {
+        padding: 0.35rem 0.7rem;
+        border: 1px solid rgba(26, 23, 18, 0.22);
+        border-radius: 999px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.06em;
+        color: #4c463b;
+        white-space: nowrap;
+      }
+      .row.is-open {
+        background: rgba(184, 69, 26, 0.055);
+      }
+      .row.is-open .bar {
+        transform: scaleY(1);
+      }
+      .row.is-open .line h3 {
+        transform: translateX(10px);
+        color: #b8451a;
+      }
+      .row.is-open .line .date {
+        color: #b8451a;
+      }
+      .sum {
+        display: flex;
+        justify-content: space-between;
+        padding: 1rem 1rem 0;
+        font: 400 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8a8375;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="desk">
+      <div class="head">
+        <div>
+          <p class="kicker">Aldgate Atelier — production diary</p>
+          <h1>March at the <em>atelier</em></h1>
+        </div>
+        <p>Rest on a booking and the row opens to its working notes — the rest of the diary keeps its line.</p>
+      </div>
+
+      <section class="sheet" data-sheet>
+        <div class="cols"><span>Date</span><span>Session</span><span>Studio</span><span>Fee</span></div>
+
+        <article class="row">
+          <div class="bar"></div>
+          <div class="line">
+            <span class="date">MAR 03</span>
+            <h3>Rig check — Haller Quartet</h3>
+            <span class="studio">North studio</span>
+            <span class="fee">£380</span>
+          </div>
+          <div class="detail"><div class="detail-in">
+            <p>Line check and backline plot ahead of Thursday's session. Drum riser rebuilt to the new plot and the monitor wedges re-foamed.</p>
+            <div class="tags"><span>Prep</span><span>Live rig</span></div>
+          </div></div>
+        </article>
+
+        <article class="row">
+          <div class="bar"></div>
+          <div class="line">
+            <span class="date">MAR 04</span>
+            <h3>Editorial — Ceramics Quarterly</h3>
+            <span class="studio">North studio</span>
+            <span class="fee">£1,450</span>
+          </div>
+          <div class="detail"><div class="detail-in">
+            <p>Two-day still-life build for the spring issue. Kiln-fired pieces arrive Tuesday; we shoot Wednesday morning under north light.</p>
+            <div class="tags"><span>Still life</span><span>Medium format</span><span>2 days</span></div>
+          </div></div>
+        </article>
+
+        <article class="row">
+          <div class="bar"></div>
+          <div class="line">
+            <span class="date">MAR 09</span>
+            <h3>Portraits — Vellum &amp; Co</h3>
+            <span class="studio">South corridor</span>
+            <span class="fee">£720</span>
+          </div>
+          <div class="detail"><div class="detail-in">
+            <p>Four founders' portraits against the grey sweep, mixed natural and strobe. Retouch is outsourced; proofs back within the week.</p>
+            <div class="tags"><span>Portrait</span><span>Grey sweep</span></div>
+          </div></div>
+        </article>
+
+        <article class="row">
+          <div class="bar"></div>
+          <div class="line">
+            <span class="date">MAR 12</span>
+            <h3>Campaign — Ondo Athletics</h3>
+            <span class="studio">Both studios</span>
+            <span class="fee">£2,300</span>
+          </div>
+          <div class="detail"><div class="detail-in">
+            <p>Spring runner campaign, motion stills. Grip day Monday, talent Tuesday; polaroids to the client the same evening.</p>
+            <div class="tags"><span>Motion stills</span><span>Talent</span><span>Grip day</span></div>
+          </div></div>
+        </article>
+
+        <article class="row">
+          <div class="bar"></div>
+          <div class="line">
+            <span class="date">MAR 18</span>
+            <h3>Archive — Ossuary Press</h3>
+            <span class="studio">South corridor</span>
+            <span class="fee">£540</span>
+          </div>
+          <div class="detail"><div class="detail-in">
+            <p>Flat-art reproduction of 34 lithographs for the catalogue raisonné, shot on the colour-managed copy stand.</p>
+            <div class="tags"><span>Reproduction</span><span>Copy stand</span></div>
+          </div></div>
+        </article>
+
+        <article class="row">
+          <div class="bar"></div>
+          <div class="line">
+            <span class="date">MAR 24</span>
+            <h3>Lookbook — Ferrow Home</h3>
+            <span class="studio">North studio</span>
+            <span class="fee">£1,180</span>
+          </div>
+          <div class="detail"><div class="detail-in">
+            <p>Autumn textile lookbook, twelve setups across two days. Steam station on set; the swatch boards are built in-house.</p>
+            <div class="tags"><span>Lookbook</span><span>Textile</span></div>
+          </div></div>
+        </article>
+
+        <footer class="sum"><span>Month to date — £6,570</span><span>6 sessions booked</span></footer>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

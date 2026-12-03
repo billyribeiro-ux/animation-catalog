@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tethered Panel</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #ece5d4;
+      }
+      body {
+        color: #2b2822;
+      }
+      .board {
+        position: relative;
+        height: 100vh;
+        overflow: hidden;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .board::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        opacity: 0.05;
+        background: url('/assets/noise.png') repeat;
+        background-size: 280px;
+      }
+      .head {
+        position: absolute;
+        z-index: 2;
+        left: 6vw;
+        top: 9vh;
+        max-width: 30rem;
+        pointer-events: none;
+      }
+      .kicker {
+        margin: 0 0 1.2rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8a8065;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 5.6vw, 5.2rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      h1 em {
+        font: italic 400 0.86em / 0.96 var(--serif);
+        color: #b8432c;
+      }
+      .lede {
+        margin: 1.3rem 0 0;
+        max-width: 34ch;
+        font: 400 1.02rem / 1.62 var(--sans);
+        color: #57503d;
+      }
+      .stage {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+      .cord {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .cord path {
+        fill: none;
+        stroke-linecap: round;
+      }
+      .anchor {
+        position: absolute;
+        z-index: 2;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 5px solid #b98c4f;
+        box-shadow:
+          0 3px 8px rgba(43, 40, 34, 0.35),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+      }
+      .anchor::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 8px;
+        height: 8px;
+        transform: translate(-50%, -50%);
+        border-radius: 2px;
+        background: #8a6a3c;
+      }
+      .tag {
+        position: absolute;
+        z-index: 3;
+        left: 0;
+        top: 0;
+        width: 290px;
+        background: #fffdf6;
+        border-radius: 6px;
+        padding: 10px 10px 0;
+        box-shadow:
+          0 24px 44px -22px rgba(43, 40, 34, 0.5),
+          0 1px 0 rgba(43, 40, 34, 0.15);
+        cursor: grab;
+        touch-action: none;
+        will-change: transform;
+      }
+      .tag.dragging {
+        cursor: grabbing;
+      }
+      .tag img {
+        width: 100%;
+        height: 168px;
+        object-fit: cover;
+        border-radius: 3px;
+      }
+      .tag-body {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: baseline;
+        gap: 2px 10px;
+        padding: 12px 4px 14px;
+      }
+      .tag-body h2 {
+        margin: 0;
+        font: 400 1.35rem / 1.1 var(--serif);
+      }
+      .tag-body p {
+        grid-column: 1 / -1;
+        margin: 0;
+        font: 400 12px / 1.4 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #8a8065;
+      }
+      .tag-body .price {
+        font: 600 15px / 1 var(--sans);
+        color: #b8432c;
+      }
+      .tape {
+        position: absolute;
+        left: 50%;
+        top: -12px;
+        width: 92px;
+        height: 26px;
+        transform: translateX(-50%) rotate(-3deg);
+        background: rgba(214, 197, 158, 0.7);
+        box-shadow: 0 1px 2px rgba(43, 40, 34, 0.18);
+      }
+      .note {
+        position: absolute;
+        z-index: 2;
+        background: #fffdf6;
+        padding: 10px 14px;
+        font: 500 11px / 1.4 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #6f684f;
+        box-shadow: 0 10px 22px -12px rgba(43, 40, 34, 0.45);
+        pointer-events: none;
+      }
+      .note::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: -9px;
+        width: 56px;
+        height: 18px;
+        transform: translateX(-50%) rotate(-2deg);
+        background: rgba(214, 197, 158, 0.7);
+      }
+      .note-a {
+        right: 8vw;
+        bottom: 12vh;
+        transform: rotate(2deg);
+      }
+      .note-b {
+        left: 8vw;
+        bottom: 10vh;
+        transform: rotate(-2deg);
+      }
+      .readout {
+        position: absolute;
+        z-index: 2;
+        right: 6vw;
+        top: 9vh;
+        pointer-events: none;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8a8065;
+      }
+      .readout b {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #2b2822;
+        margin-left: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="board">
+      <div class="stage" data-stage>
+        <svg class="cord" data-cord aria-hidden="true">
+          <path data-cord-main stroke="#b8432c" stroke-width="4.2" />
+          <path data-cord-core stroke="#e0906f" stroke-width="1.6" />
+          <circle data-knot-a r="4.5" fill="#8a3a28" />
+          <circle data-knot-b r="3.5" fill="#8a3a28" />
+        </svg>
+        <div class="anchor" data-anchor aria-hidden="true"></div>
+
+        <article class="tag" data-tag>
+          <span class="tape" aria-hidden="true"></span>
+          <img src="/assets/abstract-05.jpg" alt="Specimen plate artwork" />
+          <div class="tag-body">
+            <h2>Specimen 12</h2>
+            <span class="price">$48</span>
+            <p>Harbor moth — ink on card</p>
+          </div>
+        </article>
+
+        <div class="note note-a">Press board — n°3</div>
+        <div class="note note-b">Cord: 2 mm elastic</div>
+      </div>
+
+      <div class="head">
+        <p class="kicker">Atelier — fixture notes</p>
+        <h1>The tethered <em>tag</em></h1>
+        <p class="lede">
+          The specimen card hangs from a brass ring on an elastic cord. Drag it anywhere on the
+          board — the cord thins as it stretches — then let go and it swings home in a slow
+          wobble.
+        </p>
+      </div>
+      <div class="readout" aria-hidden="true">cord tension<b data-tension>000%</b></div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

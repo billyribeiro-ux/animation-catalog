@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Drag Card Throw &amp; Inertia</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #ebe7df;
+        color: #151412;
+        overflow: hidden;
+      }
+      .desk {
+        position: relative;
+        height: 100vh;
+        padding: 4vh 5vw 4.5vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background:
+          radial-gradient(rgba(21, 20, 18, 0.16) 1px, transparent 1px) 0 0 / 28px 28px,
+          #ebe7df;
+        user-select: none;
+      }
+      .top {
+        position: relative;
+        z-index: 4;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .brand {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .zone-badge {
+        padding: 0.48rem 0.85rem;
+        border-radius: 999px;
+        border: 1px solid rgba(21, 20, 18, 0.16);
+        background: #f8f5ee;
+        color: #151412;
+        transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+      }
+      .zone-badge.is-return {
+        border-color: #d9481e;
+        background: #fff2ec;
+        color: #b53510;
+      }
+      .zone-badge.is-throw {
+        border-color: #1a6349;
+        background: #e6f4ee;
+        color: #134d38;
+      }
+      .reset-btn {
+        padding: 0.48rem 0.85rem;
+        border-radius: 999px;
+        border: 1px solid rgba(21, 20, 18, 0.2);
+        background: #151412;
+        color: #f8f5ee;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      /* Center return zone ring + elastic tether SVG */
+      .zone-ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 300px;
+        height: 300px;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        border: 2px dashed rgba(21, 20, 18, 0.24);
+        pointer-events: none;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding-bottom: 14px;
+        transition: border-color 0.2s ease, background 0.2s ease;
+      }
+      .zone-ring.is-return {
+        border-color: rgba(217, 72, 30, 0.72);
+        background: rgba(217, 72, 30, 0.05);
+      }
+      .zone-ring.is-throw {
+        border-color: rgba(26, 99, 73, 0.55);
+        background: rgba(26, 99, 73, 0.04);
+      }
+      .zone-ring span {
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6b655c;
+      }
+      .tether-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 2;
+      }
+      .bg-title {
+        position: absolute;
+        left: 5vw;
+        top: 15vh;
+        max-width: 24rem;
+        pointer-events: none;
+      }
+      .bg-title h1 {
+        margin: 0;
+        font: 300 clamp(2.1rem, 3.6vw, 3.4rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+        color: rgba(21, 20, 18, 0.86);
+      }
+      .bg-title h1 em {
+        font: italic 400 0.88em / 1 var(--serif);
+        color: #d9481e;
+      }
+      .bg-title p {
+        margin: 1rem 0 0;
+        font: 400 0.94rem / 1.55 var(--sans);
+        color: #5b564f;
+      }
+      /* Draggable physical card */
+      .throw-card {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        z-index: 6;
+        width: 304px;
+        margin-left: -152px;
+        margin-top: -196px;
+        border-radius: 18px;
+        background: #fbf9f4;
+        border: 1px solid rgba(21, 20, 18, 0.12);
+        box-shadow:
+          0 20px 50px rgba(21, 20, 18, 0.15),
+          0 4px 12px rgba(21, 20, 18, 0.08);
+        overflow: hidden;
+        cursor: grab;
+        touch-action: none;
+        will-change: transform;
+      }
+      .throw-card.is-dragging {
+        cursor: grabbing;
+        box-shadow:
+          0 34px 72px rgba(21, 20, 18, 0.24),
+          0 8px 20px rgba(21, 20, 18, 0.12);
+      }
+      .card-art {
+        height: 224px;
+        position: relative;
+        overflow: hidden;
+      }
+      .card-art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+        -webkit-user-drag: none;
+      }
+      .card-chip {
+        position: absolute;
+        top: 14px;
+        left: 14px;
+        padding: 0.35rem 0.65rem;
+        border-radius: 999px;
+        background: rgba(21, 20, 18, 0.72);
+        color: #f8f5ee;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .card-body {
+        padding: 1.25rem 1.4rem 1.35rem;
+      }
+      .card-body h2 {
+        margin: 0;
+        font: 500 1.35rem / 1.15 var(--wide);
+        letter-spacing: -0.025em;
+      }
+      .card-body p {
+        margin: 0.45rem 0 0;
+        font: 400 0.86rem / 1.45 var(--sans);
+        color: #5b564f;
+      }
+      .card-metrics {
+        margin-top: 1rem;
+        padding-top: 0.8rem;
+        border-top: 1px solid rgba(21, 20, 18, 0.1);
+        display: flex;
+        justify-content: space-between;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #777168;
+      }
+      .foot {
+        position: relative;
+        z-index: 4;
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #6b655c;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="desk" data-desk>
+      <header class="top">
+        <span class="brand">Oslo Studio · Object Desk</span>
+        <div class="controls">
+          <span class="zone-badge" data-zone-badge>Centered · 0px</span>
+          <button class="reset-btn" type="button" data-reset>Recenter</button>
+        </div>
+      </header>
+
+      <div class="bg-title">
+        <h1>Throw &amp; <em>recoil</em></h1>
+        <p>
+          Fling the specimen card across the desk to slide under friction. Drop it inside the
+          dashed radius and a spring pulls it smoothly back to center.
+        </p>
+      </div>
+
+      <div class="zone-ring" data-ring><span>Return zone · R 150px</span></div>
+
+      <svg class="tether-svg" aria-hidden="true">
+        <line data-tether x1="0" y1="0" x2="0" y2="0" stroke="#d9481e" stroke-width="2" stroke-dasharray="5 5" opacity="0"></line>
+        <circle data-origin cx="0" cy="0" r="5" fill="#151412" opacity="0.55"></circle>
+      </svg>
+
+      <article class="throw-card" data-card>
+        <div class="card-art">
+          <img src="/assets/abstract-07.jpg" alt="Specimen study 042" />
+          <span class="card-chip">Pass · 042</span>
+        </div>
+        <div class="card-body">
+          <h2>Helios Specimen</h2>
+          <p>Drag to lift, toss freely across the table, or drop near origin to snap home.</p>
+          <div class="card-metrics">
+            <span data-offset>Offset 0px</span>
+            <span data-speed>0 px/s</span>
+          </div>
+        </div>
+      </article>
+
+      <footer class="foot">
+        <span>Friction 0.92 · Wall bounce 0.58</span>
+        <span data-mode>Resting at origin</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
