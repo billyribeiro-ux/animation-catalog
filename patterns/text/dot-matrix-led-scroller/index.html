@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dot Matrix LED Scroller</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0d0e11;
+        color: #edeae4;
+        overflow: hidden;
+      }
+      .shell {
+        min-height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 4.5vh 5.5vw 5vh;
+        background:
+          radial-gradient(65% 45% at 50% 54%, rgba(255, 166, 28, 0.08), transparent 72%),
+          #0d0e11;
+      }
+      .head,
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1.5rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7d8089;
+      }
+      .head .pilot {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        color: #ffbe4f;
+      }
+      .head .pilot::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #ffaa1d;
+        box-shadow: 0 0 10px rgba(255, 170, 29, 0.85);
+      }
+      .center {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2.2rem;
+      }
+      .intro {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+        flex-wrap: wrap;
+      }
+      .intro h1 {
+        margin: 0;
+        font: 600 clamp(2rem, 3.8vw, 3.4rem) / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+        color: #f3efe8;
+      }
+      .intro p {
+        margin: 0;
+        max-width: 38ch;
+        font: 400 0.98rem / 1.55 var(--sans);
+        color: #8f939e;
+      }
+      .bezel {
+        position: relative;
+        padding: 26px 30px 24px;
+        border-radius: 16px;
+        background: linear-gradient(180deg, #212329 0%, #15171c 100%);
+        border: 1px solid rgba(255, 255, 255, 0.11);
+        box-shadow:
+          0 28px 64px rgba(0, 0, 0, 0.65),
+          inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      }
+      .bezel-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6b707a;
+      }
+      .screw {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 35%, #4b4f58, #1c1e24 75%);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .bezel-top .group {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .screen-well {
+        position: relative;
+        width: 100%;
+        height: clamp(160px, 27vh, 250px);
+        border-radius: 9px;
+        overflow: hidden;
+        background: #080705;
+        border: 1px solid rgba(255, 175, 48, 0.18);
+        box-shadow:
+          inset 0 8px 26px rgba(0, 0, 0, 0.9),
+          0 0 36px rgba(255, 162, 24, 0.11);
+      }
+      .screen-well canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .glass-glare {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(
+          168deg,
+          rgba(255, 255, 255, 0.07) 0%,
+          rgba(255, 255, 255, 0.015) 36%,
+          transparent 37%
+        );
+      }
+      .bezel-bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 14px;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #636772;
+      }
+      .bezel-bottom b {
+        color: #ffbe4f;
+        font-weight: 500;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="head">
+        <span>KINETIC TRANSIT SIGNAGE · SERIES IV</span>
+        <span class="pilot">590NM AMBER LIVE</span>
+      </header>
+
+      <section class="center">
+        <div class="intro">
+          <h1>Dot-Matrix Telemetry</h1>
+          <p>
+            High-contrast 5×7 bitmap characters shift column by column across a recessed amber LED
+            array with subtle phosphor decay.
+          </p>
+        </div>
+
+        <div class="bezel">
+          <div class="bezel-top">
+            <span class="group"><span class="screw"></span><span>MATRIX-6407 // RAIL DISPLAY</span></span>
+            <span class="group"><span>REFRESH 60HZ</span><span class="screw"></span></span>
+          </div>
+
+          <div class="screen-well" data-well>
+            <canvas data-canvas aria-label="Scrolling amber LED dot-matrix display"></canvas>
+            <div class="glass-glare" aria-hidden="true"></div>
+          </div>
+
+          <div class="bezel-bottom">
+            <span>LINE 04 · CENTRAL EXPRESS</span>
+            <span>COLUMN <b data-col>000</b> / <b data-total>000</b></span>
+          </div>
+        </div>
+      </section>
+
+      <footer class="foot">
+        <span>BITMAP 5×7 MONO</span>
+        <span>CONTRAST 1800:1 · PHOSPHOR DECAY ENABLED</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

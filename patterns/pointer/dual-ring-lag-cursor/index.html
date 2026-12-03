@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dual Ring Lag Cursor</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #efece6;
+        color: #161615;
+        overflow: hidden;
+      }
+      .studio {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 100vh;
+        padding: 4.5vh 5vw;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid rgba(22, 22, 21, 0.14);
+        padding-bottom: 1.2rem;
+      }
+      .brand {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .nav {
+        display: flex;
+        gap: 2rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #5e5a52;
+      }
+      .center-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        gap: 4vw;
+        align-items: center;
+        margin: auto 0;
+      }
+      .kicker {
+        margin: 0 0 1rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #c94a24;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6.2vw, 5.8rem) / 0.95 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.92em / 0.95 var(--serif);
+        color: #c94a24;
+      }
+      .lede {
+        margin: 1.4rem 0 0;
+        max-width: 36ch;
+        font: 400 1.02rem / 1.6 var(--sans);
+        color: #4f4c45;
+      }
+      .index-list {
+        border-top: 1px solid rgba(22, 22, 21, 0.16);
+      }
+      .index-row {
+        display: grid;
+        grid-template-columns: 3rem 1fr auto;
+        align-items: baseline;
+        gap: 1rem;
+        padding: 1.15rem 0.6rem;
+        border-bottom: 1px solid rgba(22, 22, 21, 0.14);
+        transition: background 0.25s ease;
+      }
+      .index-row:hover {
+        background: rgba(201, 74, 36, 0.06);
+      }
+      .index-row .num {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #c94a24;
+      }
+      .index-row .title {
+        font: 500 1.25rem / 1.2 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .index-row .tag {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #777268;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid rgba(22, 22, 21, 0.14);
+        padding-top: 1rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #6b665d;
+      }
+      .footer b {
+        color: #161615;
+      }
+      .cursor-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        pointer-events: none;
+      }
+      .cursor-tether {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .cursor-ring {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 76px;
+        height: 76px;
+        margin: -38px 0 0 -38px;
+        border-radius: 50%;
+        border: 2.2px solid #c94a24;
+        background: rgba(201, 74, 36, 0.13);
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+      .cursor-ring::after {
+        content: '';
+        position: absolute;
+        inset: 9px;
+        border-radius: 50%;
+        border: 1px dashed rgba(22, 22, 21, 0.28);
+      }
+      .cursor-dot {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 13px;
+        height: 13px;
+        margin: -6.5px 0 0 -6.5px;
+        border-radius: 50%;
+        background: #161615;
+        box-shadow: 0 0 0 3px rgba(239, 236, 230, 0.88);
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="studio" data-stage>
+      <header class="header">
+        <span class="brand">Atelier Nord</span>
+        <nav class="nav" aria-label="Primary">
+          <span data-interactive>Works</span>
+          <span data-interactive>Practice</span>
+          <span data-interactive>Journal</span>
+        </nav>
+      </header>
+
+      <section class="center-grid">
+        <div>
+          <p class="kicker">Pointer Choreography · 03</p>
+          <h1>Measured <em>Inertia</em></h1>
+          <p class="lede">
+            An inner point locks onto every cursor coordinate immediately while a larger outer ring
+            trails with smooth exponential lag, giving motion physical weight without hiding the
+            native cursor.
+          </p>
+        </div>
+
+        <div class="index-list">
+          <div class="index-row" data-interactive>
+            <span class="num">01</span>
+            <span class="title">Kyoto Sound Pavilion</span>
+            <span class="tag">Architecture</span>
+          </div>
+          <div class="index-row" data-interactive>
+            <span class="num">02</span>
+            <span class="title">Monolith Foundry Spec</span>
+            <span class="tag">Typography</span>
+          </div>
+          <div class="index-row" data-interactive>
+            <span class="num">03</span>
+            <span class="title">Solstice Optics Lab</span>
+            <span class="tag">Identity</span>
+          </div>
+          <div class="index-row" data-interactive>
+            <span class="num">04</span>
+            <span class="title">Boreal Wayfinding</span>
+            <span class="tag">Spatial</span>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer" aria-hidden="true">
+        <span>Inner Dot <b data-dot-pos>---, ---</b></span>
+        <span>Outer Ring Lag <b data-lag>0.0px</b></span>
+        <span>Zürich · 2026</span>
+      </footer>
+    </main>
+
+    <div class="cursor-layer" aria-hidden="true">
+      <svg class="cursor-tether">
+        <line data-tether x1="0" y1="0" x2="0" y2="0" stroke="rgba(201, 74, 36, 0.45)" stroke-width="1.2" stroke-dasharray="3 4" />
+      </svg>
+      <div class="cursor-ring" data-ring></div>
+      <div class="cursor-dot" data-dot></div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

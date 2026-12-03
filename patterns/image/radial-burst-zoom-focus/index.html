@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Radial Burst Zoom Focus</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0c0d10;
+        color: #f4f1ea;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .gl-wrap {
+        position: absolute;
+        inset: 0;
+      }
+      .gl-wrap canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(12, 13, 16, 0.52), transparent 26%, transparent 62%, rgba(12, 13, 16, 0.82)),
+          radial-gradient(90% 90% at 50% 50%, transparent 45%, rgba(12, 13, 16, 0.56));
+      }
+      .hud {
+        position: absolute;
+        inset: 0;
+        padding: 4vh 5vw 4.6vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        pointer-events: none;
+      }
+      .mast {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.72);
+      }
+      .badge {
+        color: #ff7954;
+      }
+      .reticle-frame {
+        position: relative;
+        align-self: center;
+        justify-self: center;
+        width: min(58vw, 620px);
+        height: min(44vh, 330px);
+      }
+      .corner {
+        position: absolute;
+        width: 22px;
+        height: 22px;
+        border-color: rgba(244, 241, 234, 0.58);
+        border-style: solid;
+      }
+      .corner.tl { top: 0; left: 0; border-width: 1.5px 0 0 1.5px; }
+      .corner.tr { top: 0; right: 0; border-width: 1.5px 1.5px 0 0; }
+      .corner.bl { bottom: 0; left: 0; border-width: 0 0 1.5px 1.5px; }
+      .corner.br { bottom: 0; right: 0; border-width: 0 1.5px 1.5px 0; }
+      .bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+      }
+      .headline {
+        margin: 0;
+        font: 300 clamp(2.4rem, 5.4vw, 5.2rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.03em;
+        transform-origin: left bottom;
+      }
+      .headline em {
+        font: italic 400 0.88em / 0.94 var(--serif);
+        color: #ff8c69;
+      }
+      .note {
+        max-width: 30ch;
+        text-align: right;
+      }
+      .note p {
+        margin: 0 0 0.65rem;
+        font: 400 0.95rem / 1.5 var(--sans);
+        color: rgba(244, 241, 234, 0.78);
+      }
+      .focal {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #ff8c69;
+      }
+      .track {
+        position: relative;
+        height: 400vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="gl-wrap" data-gl></div>
+      <div class="scrim" aria-hidden="true"></div>
+
+      <div class="hud">
+        <header class="mast">
+          <span>APERTURE EDITION · ISSUE 11</span>
+          <span class="badge" data-state>RADIAL BURST · 100%</span>
+        </header>
+
+        <div class="reticle-frame" data-reticle aria-hidden="true">
+          <span class="corner tl"></span>
+          <span class="corner tr"></span>
+          <span class="corner bl"></span>
+          <span class="corner br"></span>
+        </div>
+
+        <footer class="bottom">
+          <h1 class="headline" data-title>Optical <em>Lock</em></h1>
+          <div class="note">
+            <p>Motion streaks collapse radially toward the optical axis as the focal plane snaps crisp.</p>
+            <div class="focal" data-focal>24MM BURST · UNLOCKED</div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

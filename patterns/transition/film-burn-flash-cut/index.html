@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Film Burn Flash Cut</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0e0b09;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .reel {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1fr 1.05fr;
+        gap: 4vw;
+        align-items: center;
+        padding: 8vh 6vw;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .reel.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+      .reel--amber {
+        background: #0e0b09;
+        color: #f6efe4;
+      }
+      .reel--silver {
+        background: #11151b;
+        color: #edf0f5;
+      }
+      .timecode {
+        margin: 0 0 1.4rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #f59b2a;
+      }
+      .reel--silver .timecode {
+        color: #e86b3a;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6vw, 5.8rem) / 0.94 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.88em / 0.94 var(--serif);
+        color: #f59b2a;
+      }
+      .reel--silver h1 em {
+        color: #f28a4b;
+      }
+      .synopsis {
+        margin: 1.5rem 0 2.2rem;
+        max-width: 36ch;
+        font: 400 1.04rem / 1.65 var(--sans);
+        opacity: 0.74;
+      }
+      .stock {
+        display: flex;
+        gap: 2rem;
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        opacity: 0.56;
+      }
+      .frame-box {
+        position: relative;
+        height: min(74vh, 540px);
+        overflow: hidden;
+        border: 1px solid rgba(255, 224, 180, 0.18);
+      }
+      .frame-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .frame-stamp {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        padding: 0.4rem 0.75rem;
+        background: rgba(14, 11, 9, 0.78);
+        color: #f59b2a;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+      }
+      .burn-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 12;
+        pointer-events: none;
+        filter: blur(5px) saturate(1.22);
+      }
+      .grain {
+        position: absolute;
+        inset: 0;
+        z-index: 13;
+        pointer-events: none;
+        opacity: 0.14;
+        background: url('/assets/noise.png') repeat;
+        background-size: 320px;
+      }
+      .trigger {
+        position: fixed;
+        left: 6vw;
+        bottom: 6vh;
+        z-index: 20;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.92rem 1.5rem;
+        border: 1px solid rgba(245, 155, 42, 0.65);
+        border-radius: 4px;
+        background: rgba(14, 11, 9, 0.88);
+        color: #f6efe4;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .trigger:hover {
+        background: #f59b2a;
+        color: #0e0b09;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="reel reel--amber is-active" data-reel="0">
+        <div>
+          <p class="timecode">Reel 01 · 500T Tungsten · 00:14:08:19</p>
+          <h1>Tangerine <em>Dusk</em></h1>
+          <p class="synopsis">
+            Hand-spliced 35mm dailies from the coastal highway shoot, exposed two stops warm as sodium lamps flicker on.
+          </p>
+          <div class="stock">
+            <span>24 FPS</span>
+            <span>Anamorphic 2.39</span>
+            <span>Take 07</span>
+          </div>
+        </div>
+        <div class="frame-box">
+          <img src="/assets/abstract-05.jpg" alt="Warm dune tones on film" />
+          <span class="frame-stamp">KODAK 5219</span>
+        </div>
+      </section>
+
+      <section class="reel reel--silver" data-reel="1">
+        <div>
+          <p class="timecode">Reel 02 · Double-X 5222 · 00:41:22:04</p>
+          <h1>Silver <em>Harbor</em></h1>
+          <p class="synopsis">
+            Early fog rolling across dry-dock cranes, printed with deep shadow toe and crisp highlight halation.
+          </p>
+          <div class="stock">
+            <span>24 FPS</span>
+            <span>Anamorphic 2.39</span>
+            <span>Take 12</span>
+          </div>
+        </div>
+        <div class="frame-box">
+          <img src="/assets/abstract-01.jpg" alt="Atmospheric dusk gradient" />
+          <span class="frame-stamp">REEL B · CUT</span>
+        </div>
+      </section>
+
+      <canvas class="burn-canvas" data-burn aria-hidden="true"></canvas>
+      <div class="grain" aria-hidden="true"></div>
+
+      <button class="trigger" type="button" data-transition-btn>Splice to Reel 02</button>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

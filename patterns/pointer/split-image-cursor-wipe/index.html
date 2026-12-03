@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Split Image Cursor Wipe</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0d0e11;
+        color: #f4f1ea;
+        height: 100%;
+        overflow: hidden;
+      }
+      .suite {
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        height: 100vh;
+        padding: 20px 30px 22px;
+        gap: 16px;
+      }
+      .header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+      }
+      .header h1 {
+        margin: 0;
+        font: 400 1.4rem / 1 var(--wide);
+        letter-spacing: -0.025em;
+      }
+      .header h1 em {
+        font: italic 400 1.05rem / 1 var(--serif);
+        color: #f0b15a;
+        margin-left: 10px;
+      }
+      .header-meta {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8b919d;
+      }
+      .stage {
+        --split: 72%;
+        --handle-y: 50%;
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: #090a0d;
+      }
+      .grade {
+        position: absolute;
+        inset: 0;
+      }
+      .grade img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        user-select: none;
+        pointer-events: none;
+      }
+      /* Base right grade: lush Kodak 2383 golden hour warmth */
+      .grade-warm img {
+        filter: contrast(1.2) saturate(1.75) sepia(0.32) hue-rotate(-14deg) brightness(1.06);
+      }
+      .grade-warm::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(120deg, rgba(255, 166, 68, 0.24), rgba(196, 72, 28, 0.18));
+        mix-blend-mode: soft-light;
+        pointer-events: none;
+      }
+      /* Top clipped left grade: crisp desaturated silver-cyan cinema print */
+      .grade-cool {
+        clip-path: inset(0 calc(100% - var(--split)) 0 0);
+      }
+      .grade-cool img {
+        filter: contrast(1.24) saturate(0.22) brightness(0.94) hue-rotate(155deg);
+      }
+      .grade-cool::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(96, 178, 212, 0.22), rgba(14, 34, 48, 0.28));
+        mix-blend-mode: color;
+        pointer-events: none;
+      }
+      .badge {
+        position: absolute;
+        top: 22px;
+        z-index: 3;
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 13px;
+        border-radius: 999px;
+        background: rgba(11, 13, 17, 0.72);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        pointer-events: none;
+      }
+      .badge-left {
+        left: 22px;
+        color: #bce4f2;
+      }
+      .badge-right {
+        right: 22px;
+        color: #ffd399;
+      }
+      .swatch {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+      .badge-left .swatch {
+        background: #67c9e6;
+      }
+      .badge-right .swatch {
+        background: #f4a448;
+      }
+      .divider {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: var(--split);
+        width: 2px;
+        margin-left: -1px;
+        z-index: 4;
+        background: rgba(255, 255, 255, 0.94);
+        box-shadow: 0 0 18px rgba(0, 0, 0, 0.65);
+        pointer-events: none;
+      }
+      .handle {
+        position: absolute;
+        top: var(--handle-y);
+        left: 50%;
+        transform: translate(-50%, -50%);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 14px;
+        border-radius: 999px;
+        background: #f7f4ee;
+        color: #121316;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.6);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        white-space: nowrap;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8b919d;
+      }
+      .footer strong {
+        color: #f4f1ea;
+      }
+      .bar {
+        position: relative;
+        width: 220px;
+        height: 3px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.14);
+        overflow: hidden;
+      }
+      .bar-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        background: linear-gradient(90deg, #67c9e6, #f4a448);
+        transform-origin: 0 50%;
+        transform: scaleX(0.72);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="suite">
+      <header class="header">
+        <h1>Chromatic Compare <em>Reel 03 · Highland Ridge</em></h1>
+        <span class="header-meta">REC.709 · 2.39:1 WIPE</span>
+      </header>
+
+      <main class="stage" data-stage>
+        <div class="grade grade-warm">
+          <img src="/assets/depth-color.jpg" alt="Warm amber color grade of alpine ridge" />
+        </div>
+        <div class="grade grade-cool">
+          <img src="/assets/depth-color.jpg" alt="Cool silver-cyan color grade of alpine ridge" />
+        </div>
+
+        <span class="badge badge-left"><span class="swatch"></span>Grade A · Silver Cyan</span>
+        <span class="badge badge-right"><span class="swatch"></span>Grade B · Amber 2383</span>
+
+        <div class="divider" aria-hidden="true">
+          <div class="handle">‹ <span data-pct>72%</span> ›</div>
+        </div>
+      </main>
+
+      <footer class="footer">
+        <span>LUT A <strong>Silver Print</strong> vs LUT B <strong>Kodak Amber</strong></span>
+        <div class="bar"><div class="bar-fill" data-bar></div></div>
+        <span>Wipe Position <strong data-readout>72.0%</strong></span>
+      </footer>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

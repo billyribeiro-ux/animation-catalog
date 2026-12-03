@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Origami Crane Unfold</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0d2744;
+        color: #eaf3fb;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: #0d2744;
+      }
+      .blueprint {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .blueprint svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .paper-backdrop {
+        position: absolute;
+        inset: 0;
+        background: #f2ede2;
+        pointer-events: none;
+        will-change: opacity;
+      }
+      .origami-scene {
+        position: absolute;
+        inset: 0;
+        perspective: 1400px;
+        perspective-origin: 50% 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+      }
+      .rig {
+        position: relative;
+        width: min(86vw, 960px);
+        height: min(74vh, 540px);
+        transform-style: preserve-3d;
+      }
+      .facet {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+        backface-visibility: visible;
+        will-change: transform, opacity;
+      }
+      .facet-face {
+        position: absolute;
+        inset: 0;
+        background: #f5f0e6;
+        box-shadow: inset 0 0 0 1px rgba(24, 34, 48, 0.14);
+      }
+      .facet-face::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.45), rgba(19, 44, 72, 0.16));
+      }
+      .facet--core .facet-face {
+        clip-path: polygon(50% 10%, 72% 48%, 50% 88%, 28% 48%);
+        background: #faf6ee;
+      }
+      .facet--left-wing {
+        transform-origin: 36% 48%;
+      }
+      .facet--left-wing .facet-face {
+        clip-path: polygon(4% 18%, 49% 14%, 38% 52%, 49% 84%, 14% 72%);
+        background: #ebe4d5;
+      }
+      .facet--right-wing {
+        transform-origin: 64% 48%;
+      }
+      .facet--right-wing .facet-face {
+        clip-path: polygon(96% 18%, 51% 14%, 62% 52%, 51% 84%, 86% 72%);
+        background: #e5ddc9;
+      }
+      .facet--crest {
+        transform-origin: 50% 24%;
+      }
+      .facet--crest .facet-face {
+        clip-path: polygon(50% 2%, 78% 26%, 50% 42%, 22% 26%);
+        background: #f1eadc;
+      }
+      .facet--tail {
+        transform-origin: 50% 76%;
+      }
+      .facet--tail .facet-face {
+        clip-path: polygon(24% 72%, 50% 56%, 76% 72%, 50% 98%);
+        background: #dfd6c3;
+      }
+      .facet--beak {
+        transform-origin: 20% 26%;
+      }
+      .facet--beak .facet-face {
+        clip-path: polygon(0% 4%, 34% 18%, 22% 44%, 4% 30%);
+        background: #d8ceba;
+      }
+      .facet--plume {
+        transform-origin: 80% 26%;
+      }
+      .facet--plume .facet-face {
+        clip-path: polygon(100% 4%, 66% 18%, 78% 44%, 96% 30%);
+        background: #d8ceba;
+      }
+      .hud-top {
+        position: absolute;
+        top: 5vh;
+        left: 5vw;
+        right: 5vw;
+        z-index: 4;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+      }
+      .title-block h1 {
+        margin: 0.45rem 0 0;
+        font: 600 clamp(2rem, 3.8vw, 3.4rem) / 0.96 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+        transition: color 0.2s linear;
+      }
+      .kicker {
+        margin: 0;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .readout-box {
+        display: flex;
+        gap: 1.6rem;
+        padding: 0.75rem 1.1rem;
+        border: 1px solid currentColor;
+        border-radius: 4px;
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        backdrop-filter: blur(4px);
+      }
+      .readout-box span {
+        display: block;
+        opacity: 0.65;
+        font-size: 9px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .hud-bottom {
+        position: absolute;
+        left: 5vw;
+        right: 5vw;
+        bottom: 5vh;
+        z-index: 4;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+      .stage-caption {
+        max-width: 38ch;
+        margin: 0;
+        font: 400 0.98rem / 1.5 var(--sans);
+      }
+      .steps {
+        display: flex;
+        gap: 0.6rem;
+      }
+      .step-pill {
+        padding: 0.45rem 0.8rem;
+        border: 1px solid currentColor;
+        border-radius: 999px;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.42;
+      }
+      .step-pill.active {
+        opacity: 1;
+      }
+      .track {
+        position: relative;
+        height: 520vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" data-stage>
+      <div class="blueprint" aria-hidden="true">
+        <svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <pattern id="bpGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(148, 206, 255, 0.14)" stroke-width="1" />
+            </pattern>
+            <pattern id="bpMajor" width="200" height="200" patternUnits="userSpaceOnUse">
+              <rect width="200" height="200" fill="url(#bpGrid)" />
+              <path d="M 200 0 L 0 0 0 200" fill="none" stroke="rgba(148, 206, 255, 0.26)" stroke-width="1.2" />
+            </pattern>
+          </defs>
+          <rect width="1280" height="720" fill="#0d2744" />
+          <rect width="1280" height="720" fill="url(#bpMajor)" />
+
+          <!-- Architectural Pavilion Elevation Drawing -->
+          <g stroke="#8ed0ff" fill="none" stroke-width="1.5">
+            <!-- Ground datum -->
+            <line x1="80" y1="540" x2="1200" y2="540" stroke="#e8f4fc" stroke-width="2" />
+            <!-- Cantilevered folded roof truss -->
+            <polygon points="180,310 640,175 1100,310 980,342 640,235 300,342" fill="rgba(142,208,255,0.08)" stroke="#e8f4fc" stroke-width="2" />
+            <line x1="640" y1="175" x2="640" y2="540" stroke-dasharray="6 6" opacity="0.7" />
+            <line x1="300" y1="342" x2="430" y2="540" />
+            <line x1="980" y1="342" x2="850" y2="540" />
+            <line x1="430" y1="302" x2="430" y2="540" stroke-width="2.2" />
+            <line x1="850" y1="302" x2="850" y2="540" stroke-width="2.2" />
+            <!-- Mezzanine floor deck -->
+            <rect x="360" y="420" width="560" height="16" fill="rgba(232,244,252,0.14)" stroke="#e8f4fc" />
+            <!-- Diagonal origami truss braces -->
+            <polyline points="300,342 430,420 535,268 640,420 745,268 850,420 980,342" opacity="0.85" />
+            <!-- Mullions -->
+            <line x1="500" y1="436" x2="500" y2="540" opacity="0.55" />
+            <line x1="570" y1="436" x2="570" y2="540" opacity="0.55" />
+            <line x1="710" y1="436" x2="710" y2="540" opacity="0.55" />
+            <line x1="780" y1="436" x2="780" y2="540" opacity="0.55" />
+            <!-- Radial fold geometry arcs -->
+            <circle cx="640" cy="360" r="245" stroke-dasharray="4 7" opacity="0.45" />
+            <circle cx="640" cy="360" r="155" stroke-dasharray="2 5" opacity="0.45" />
+            <!-- Dimension lines -->
+            <line x1="180" y1="582" x2="1100" y2="582" stroke="#7ec8f8" stroke-width="1" />
+            <line x1="180" y1="572" x2="180" y2="592" stroke="#7ec8f8" stroke-width="1" />
+            <line x1="1100" y1="572" x2="1100" y2="592" stroke="#7ec8f8" stroke-width="1" />
+            <line x1="1152" y1="175" x2="1152" y2="540" stroke="#7ec8f8" stroke-width="1" />
+            <line x1="1142" y1="175" x2="1162" y2="175" stroke="#7ec8f8" stroke-width="1" />
+            <line x1="1142" y1="540" x2="1162" y2="540" stroke="#7ec8f8" stroke-width="1" />
+          </g>
+          <g fill="#bfe3ff" font-family="ui-monospace, Menlo, monospace" font-size="11">
+            <text x="640" y="575" text-anchor="middle">SPAN 46.00 M — FOLDED PLATE CANTILEVER</text>
+            <text x="1162" y="362" transform="rotate(-90 1162 362)" text-anchor="middle">RIDGE +18.40 M</text>
+            <text x="190" y="294">A-01 WING TIP</text>
+            <text x="995" y="294">A-02 COUNTER SPAN</text>
+            <text x="652" y="168">APEX HINGE +18.4M</text>
+            <text x="372" y="410">MEZZANINE DECK +6.0M</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="paper-backdrop" data-paper></div>
+
+      <div class="origami-scene">
+        <div class="rig" data-rig>
+          <div class="facet facet--core" data-facet="core"><div class="facet-face"></div></div>
+          <div class="facet facet--left-wing" data-facet="leftWing"><div class="facet-face"></div></div>
+          <div class="facet facet--right-wing" data-facet="rightWing"><div class="facet-face"></div></div>
+          <div class="facet facet--crest" data-facet="crest"><div class="facet-face"></div></div>
+          <div class="facet facet--tail" data-facet="tail"><div class="facet-face"></div></div>
+          <div class="facet facet--beak" data-facet="beak"><div class="facet-face"></div></div>
+          <div class="facet facet--plume" data-facet="plume"><div class="facet-face"></div></div>
+        </div>
+      </div>
+
+      <header class="hud-top" data-hud-top>
+        <div class="title-block">
+          <p class="kicker">Kurokawa Spatial · Plate 09</p>
+          <h1>Origami<br />Elevation</h1>
+        </div>
+        <div class="readout-box">
+          <div><span>Fold Angle</span><b data-angle>168°</b></div>
+          <div><span>Unfold</span><b data-unfold>000%</b></div>
+          <div><span>Scale</span><b>1:100</b></div>
+        </div>
+      </header>
+
+      <footer class="hud-bottom" data-hud-bottom>
+        <p class="stage-caption" data-caption>
+          Folded paper geometry holds the structural logic of the pavilion before a single beam is drawn.
+        </p>
+        <div class="steps">
+          <span class="step-pill active" data-step="0">01 Folded</span>
+          <span class="step-pill" data-step="1">02 Unfurling</span>
+          <span class="step-pill" data-step="2">03 Blueprint</span>
+        </div>
+      </footer>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

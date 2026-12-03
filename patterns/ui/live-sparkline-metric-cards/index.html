@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Live Sparkline Metric Cards</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #080a0e;
+        color: #edf0f7;
+        font-family: var(--sans);
+      }
+      .page {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 40px 5vw;
+        background:
+          radial-gradient(65% 55% at 20% 0%, rgba(56, 189, 248, 0.08), transparent 60%),
+          radial-gradient(55% 45% at 85% 100%, rgba(52, 211, 153, 0.07), transparent 60%),
+          #080a0e;
+      }
+      .dashboard {
+        width: min(1140px, 100%);
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+      }
+      .topbar {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+      .kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 8px;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7c8599;
+      }
+      .live-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #34d399;
+        box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.18);
+      }
+      h1 {
+        margin: 0;
+        font: 500 clamp(1.9rem, 3.6vw, 2.7rem) / 1.04 var(--wide);
+        letter-spacing: -0.035em;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .range-btn {
+        padding: 7px 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        background: rgba(255, 255, 255, 0.03);
+        color: #8b94a8;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        cursor: pointer;
+      }
+      .range-btn.is-active {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.22);
+        color: #f3f6fc;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+      .metric-card {
+        position: relative;
+        border-radius: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        background: linear-gradient(180deg, #11151d 0%, #0d1017 100%);
+        padding: 22px 22px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+      }
+      .card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .metric-name {
+        font-size: 13px;
+        font-weight: 500;
+        color: #939db2;
+      }
+      .delta-pill {
+        padding: 4px 8px;
+        border-radius: 999px;
+        font: 600 11.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+      .delta-up {
+        background: rgba(52, 211, 153, 0.14);
+        color: #6ee7b7;
+      }
+      .delta-down {
+        background: rgba(251, 191, 36, 0.14);
+        color: #fcd34d;
+      }
+      .kpi-row {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .kpi-value {
+        font: 600 36px / 1 var(--wide);
+        letter-spacing: -0.04em;
+        font-variant-numeric: tabular-nums;
+        color: #f8fafc;
+      }
+      .kpi-unit {
+        font: 500 14px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6e778c;
+      }
+      .spark-wrap {
+        position: relative;
+        height: 112px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        overflow: hidden;
+      }
+      .spark-svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .grid-line {
+        stroke: rgba(255, 255, 255, 0.06);
+        stroke-width: 1;
+        stroke-dasharray: 3 4;
+      }
+      .card-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font: 500 11.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #677085;
+        font-variant-numeric: tabular-nums;
+      }
+      .card-foot b {
+        color: #b5bece;
+        font-weight: 500;
+      }
+      @media (max-width: 900px) {
+        .cards {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <div class="dashboard">
+        <header class="topbar">
+          <div>
+            <p class="kicker"><span class="live-dot" data-live-dot></span>Cluster Telemetry · us-east-1 · 60 Hz stream</p>
+            <h1>Real-Time Service Vitals</h1>
+          </div>
+          <div class="controls">
+            <button class="range-btn is-active" type="button" data-speed="1">1m live</button>
+            <button class="range-btn" type="button" data-speed="0.55">15m</button>
+            <button class="range-btn" type="button" data-speed="1.75">burst</button>
+          </div>
+        </header>
+
+        <section class="cards">
+          <article class="metric-card" data-card="0">
+            <div class="card-head">
+              <span class="metric-name">Edge Throughput</span>
+              <span class="delta-pill delta-up" data-delta>+4.2%</span>
+            </div>
+            <div class="kpi-row">
+              <span class="kpi-value" data-value>42.8</span>
+              <span class="kpi-unit">k req/s</span>
+            </div>
+            <div class="spark-wrap">
+              <svg class="spark-svg" viewBox="0 0 320 112" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="grad-0" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.36" />
+                    <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <line class="grid-line" x1="0" y1="28" x2="320" y2="28" />
+                <line class="grid-line" x1="0" y1="56" x2="320" y2="56" />
+                <line class="grid-line" x1="0" y1="84" x2="320" y2="84" />
+                <path data-area fill="url(#grad-0)" />
+                <path data-line fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                <circle data-pulse r="8" fill="#38bdf8" opacity="0.24" />
+                <circle data-head r="3.8" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2" />
+              </svg>
+            </div>
+            <div class="card-foot">
+              <span>Min <b data-min>34.2</b></span>
+              <span>Peak <b data-max>49.6</b></span>
+            </div>
+          </article>
+
+          <article class="metric-card" data-card="1">
+            <div class="card-head">
+              <span class="metric-name">P95 API Latency</span>
+              <span class="delta-pill delta-up" data-delta>-1.8 ms</span>
+            </div>
+            <div class="kpi-row">
+              <span class="kpi-value" data-value>18.4</span>
+              <span class="kpi-unit">ms</span>
+            </div>
+            <div class="spark-wrap">
+              <svg class="spark-svg" viewBox="0 0 320 112" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="grad-1" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#34d399" stop-opacity="0.34" />
+                    <stop offset="100%" stop-color="#34d399" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <line class="grid-line" x1="0" y1="28" x2="320" y2="28" />
+                <line class="grid-line" x1="0" y1="56" x2="320" y2="56" />
+                <line class="grid-line" x1="0" y1="84" x2="320" y2="84" />
+                <path data-area fill="url(#grad-1)" />
+                <path data-line fill="none" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                <circle data-pulse r="8" fill="#34d399" opacity="0.24" />
+                <circle data-head r="3.8" fill="#d1fae5" stroke="#34d399" stroke-width="2" />
+              </svg>
+            </div>
+            <div class="card-foot">
+              <span>Min <b data-min>12.1</b></span>
+              <span>Peak <b data-max>24.8</b></span>
+            </div>
+          </article>
+
+          <article class="metric-card" data-card="2">
+            <div class="card-head">
+              <span class="metric-name">Inference GPU Load</span>
+              <span class="delta-pill delta-down" data-delta>+2.4%</span>
+            </div>
+            <div class="kpi-row">
+              <span class="kpi-value" data-value>74.6</span>
+              <span class="kpi-unit">%</span>
+            </div>
+            <div class="spark-wrap">
+              <svg class="spark-svg" viewBox="0 0 320 112" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="grad-2" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.34" />
+                    <stop offset="100%" stop-color="#fbbf24" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <line class="grid-line" x1="0" y1="28" x2="320" y2="28" />
+                <line class="grid-line" x1="0" y1="56" x2="320" y2="56" />
+                <line class="grid-line" x1="0" y1="84" x2="320" y2="84" />
+                <path data-area fill="url(#grad-2)" />
+                <path data-line fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                <circle data-pulse r="8" fill="#fbbf24" opacity="0.24" />
+                <circle data-head r="3.8" fill="#fef3c7" stroke="#fbbf24" stroke-width="2" />
+              </svg>
+            </div>
+            <div class="card-foot">
+              <span>Min <b data-min>58.4</b></span>
+              <span>Peak <b data-max>88.9</b></span>
+            </div>
+          </article>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

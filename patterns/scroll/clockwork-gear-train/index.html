@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clockwork Gear Train</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0d0b09;
+        color: #f2eadc;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(320px, 430px) 1fr;
+        align-items: center;
+        gap: 3vw;
+        padding: 5vh 5vw;
+        background:
+          radial-gradient(62% 72% at 68% 50%, rgba(212, 168, 83, 0.12), transparent 72%),
+          radial-gradient(40% 50% at 15% 85%, rgba(168, 72, 42, 0.08), transparent 70%),
+          #0d0b09;
+        overflow: hidden;
+      }
+      .panel {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        gap: 1.4rem;
+      }
+      .kicker {
+        margin: 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #c8a258;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.4rem, 4.1vw, 3.9rem) / 0.98 var(--serif);
+        letter-spacing: -0.02em;
+        color: #f6efe2;
+      }
+      h1 em {
+        font-style: italic;
+        color: #e4bd6d;
+      }
+      .lede {
+        margin: 0;
+        max-width: 34ch;
+        font: 400 0.96rem / 1.6 var(--sans);
+        color: #a99f8e;
+      }
+      .gauge-card {
+        display: grid;
+        grid-template-columns: 112px 1fr;
+        gap: 1.2rem;
+        align-items: center;
+        padding: 1.1rem 1.25rem;
+        border: 1px solid rgba(212, 168, 83, 0.24);
+        border-radius: 10px;
+        background: rgba(20, 17, 13, 0.88);
+      }
+      .phase-dial {
+        width: 112px;
+        height: 112px;
+        display: block;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.9rem 1rem;
+      }
+      .metric-label {
+        display: block;
+        margin-bottom: 0.25rem;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8b806d;
+      }
+      .metric-val {
+        font: 500 1.25rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f3d58d;
+      }
+      .ratios {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.55rem;
+      }
+      .ratio-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.55rem 0.75rem;
+        border: 1px solid rgba(242, 234, 220, 0.08);
+        border-radius: 6px;
+        background: rgba(255, 245, 224, 0.025);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #bdb29f;
+      }
+      .ratio-row b {
+        color: #f2eadc;
+        font-weight: 600;
+      }
+      .ratio-row.active {
+        border-color: rgba(228, 189, 109, 0.55);
+        background: rgba(212, 168, 83, 0.1);
+      }
+      .stage-note {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 0.3rem;
+        border-top: 1px solid rgba(242, 234, 220, 0.1);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8b806d;
+      }
+      .stage-note strong {
+        color: #e4bd6d;
+        font-weight: 600;
+      }
+      .canvas-wrap {
+        position: relative;
+        width: 100%;
+        height: min(84vh, 660px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .gear-svg {
+        width: 100%;
+        height: 100%;
+        max-width: 780px;
+        overflow: visible;
+      }
+      .track {
+        position: relative;
+        height: 520vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <aside class="panel">
+        <p class="kicker">Calibre 48 · Kinematic Study</p>
+        <h1>Brass Gear<br /><em>Reduction Train</em></h1>
+        <p class="lede">
+          Four involute-cut wheels mesh at exact pitch radii. Scroll winds the barrel while
+          each pinion multiplies angular speed in alternating directions.
+        </p>
+
+        <div class="gauge-card">
+          <svg class="phase-dial" viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(242,234,220,0.12)" stroke-width="2" />
+            <circle cx="60" cy="60" r="39" fill="none" stroke="rgba(212,168,83,0.18)" stroke-width="1" />
+            <path data-phase-arc d="" fill="none" stroke="#e4bd6d" stroke-width="4" stroke-linecap="round" />
+            <g data-phase-needle transform="rotate(0 60 60)">
+              <line x1="60" y1="60" x2="60" y2="16" stroke="#c83e37" stroke-width="2" stroke-linecap="round" />
+              <circle cx="60" cy="60" r="4" fill="#e4bd6d" />
+            </g>
+            <text x="60" y="84" text-anchor="middle" fill="#a99f8e" font-size="9" font-family="ui-monospace, Menlo, monospace" data-phase-deg>000°</text>
+          </svg>
+          <div class="metrics">
+            <div>
+              <span class="metric-label">Escape RPM</span>
+              <span class="metric-val" data-rpm>00.0</span>
+            </div>
+            <div>
+              <span class="metric-label">Mainspring</span>
+              <span class="metric-val" data-torque>000%</span>
+            </div>
+            <div>
+              <span class="metric-label">Barrel Rev</span>
+              <span class="metric-val" data-revs>0.00</span>
+            </div>
+            <div>
+              <span class="metric-label">Meshed Teeth</span>
+              <span class="metric-val" data-teeth>000</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ratios">
+          <div class="ratio-row active" data-gear-card="0"><span>I · Barrel 36T</span><b>+1.00×</b></div>
+          <div class="ratio-row" data-gear-card="1"><span>II · Center 24T</span><b>−1.50×</b></div>
+          <div class="ratio-row" data-gear-card="2"><span>III · Third 16T</span><b>+2.25×</b></div>
+          <div class="ratio-row" data-gear-card="3"><span>IV · Escape 12T</span><b>−3.00×</b></div>
+        </div>
+
+        <div class="stage-note">
+          <span>Active Stage</span>
+          <strong data-stage-name>01 · Mainspring Wind</strong>
+        </div>
+      </aside>
+
+      <div class="canvas-wrap">
+        <svg class="gear-svg" viewBox="0 0 760 560" data-gear-svg aria-label="Interlocking brass gear train">
+          <defs>
+            <linearGradient id="brassMain" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f3d68f" />
+              <stop offset="48%" stop-color="#c9973e" />
+              <stop offset="100%" stop-color="#7c561b" />
+            </linearGradient>
+            <linearGradient id="brassDark" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#6c4d1d" />
+              <stop offset="55%" stop-color="#b88839" />
+              <stop offset="100%" stop-color="#e9c878" />
+            </linearGradient>
+            <linearGradient id="steelPlate" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#2b2621" />
+              <stop offset="100%" stop-color="#171411" />
+            </linearGradient>
+            <radialGradient id="rubyJewel" cx="35%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#ff8a7a" />
+              <stop offset="45%" stop-color="#c83e37" />
+              <stop offset="100%" stop-color="#5e1210" />
+            </radialGradient>
+          </defs>
+          <g data-chassis></g>
+          <g data-gears></g>
+          <g data-bridges></g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

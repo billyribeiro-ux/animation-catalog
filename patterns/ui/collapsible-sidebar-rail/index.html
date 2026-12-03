@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Collapsible Sidebar Rail</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0c11;
+        color: #eef1f7;
+      }
+      .viewport {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 32px;
+        background:
+          radial-gradient(640px 420px at 20% 20%, rgba(99, 102, 241, 0.14), transparent 70%),
+          #0a0c11;
+      }
+      .app-frame {
+        width: min(1060px, 100%);
+        height: 580px;
+        display: flex;
+        border-radius: 22px;
+        background: #10131b;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        box-shadow: 0 36px 90px rgba(0, 0, 0, 0.65);
+        overflow: hidden;
+      }
+      .rail {
+        position: relative;
+        width: 76px;
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        background: #141822;
+        border-right: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 18px 14px;
+        z-index: 4;
+      }
+      .rail-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 44px;
+        margin-bottom: 18px;
+      }
+      .brand-lockup {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        overflow: hidden;
+      }
+      .brand-glyph {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        flex: 0 0 34px;
+        background: linear-gradient(135deg, #6366f1, #38bdf8);
+        display: grid;
+        place-items: center;
+        font: 700 15px / 1 var(--sans);
+        color: #0a0c11;
+      }
+      .brand-name {
+        font: 600 15px / 1 var(--sans);
+        white-space: nowrap;
+        opacity: 0;
+        transform: translateX(-8px);
+      }
+      .toggle-btn {
+        position: absolute;
+        right: -14px;
+        top: 26px;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 1px solid rgba(129, 140, 248, 0.45);
+        background: #1b2030;
+        color: #e0e7ff;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+        z-index: 6;
+      }
+      .toggle-btn:hover {
+        background: #4f46e5;
+        color: #ffffff;
+      }
+      .nav-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: 1;
+      }
+      .nav-item {
+        position: relative;
+        height: 44px;
+        border: 0;
+        border-radius: 11px;
+        background: transparent;
+        color: #8f9bb0;
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 0 11px;
+        cursor: pointer;
+        text-align: left;
+        transition: background-color 0.2s ease, color 0.2s ease;
+      }
+      .nav-item:hover {
+        background: rgba(255, 255, 255, 0.05);
+        color: #f3f6fc;
+      }
+      .nav-item.is-active {
+        background: rgba(99, 102, 241, 0.16);
+        color: #ffffff;
+      }
+      .nav-item.is-active::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 10px;
+        bottom: 10px;
+        width: 3px;
+        border-radius: 0 4px 4px 0;
+        background: #818cf8;
+      }
+      .nav-icon {
+        width: 22px;
+        height: 22px;
+        flex: 0 0 22px;
+        display: grid;
+        place-items: center;
+      }
+      .nav-label {
+        font: 500 14px / 1 var(--sans);
+        white-space: nowrap;
+        opacity: 0;
+        transform: translateX(-10px);
+        overflow: hidden;
+      }
+      .nav-kbd {
+        margin-left: auto;
+        font: 500 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6b768c;
+        padding: 3px 6px;
+        border-radius: 5px;
+        background: rgba(255, 255, 255, 0.05);
+        opacity: 0;
+        white-space: nowrap;
+      }
+      .nav-tooltip {
+        position: absolute;
+        left: 62px;
+        top: 50%;
+        transform: translateY(-50%);
+        padding: 6px 11px;
+        border-radius: 8px;
+        background: #1f2536;
+        border: 1px solid rgba(129, 140, 248, 0.35);
+        color: #eef2ff;
+        font: 500 12px / 1 var(--sans);
+        white-space: nowrap;
+        pointer-events: none;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+        opacity: 0;
+      }
+      .nav-item.is-active .nav-tooltip.is-shown,
+      .rail.is-compact .nav-item:hover .nav-tooltip {
+        opacity: 1;
+      }
+      .rail-footer {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 12px 6px 4px;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        overflow: hidden;
+      }
+      .avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        flex: 0 0 34px;
+        background: linear-gradient(135deg, #34d399, #0ea5e9);
+        display: grid;
+        place-items: center;
+        font: 700 12px / 1 var(--sans);
+        color: #0a0c11;
+      }
+      .user-copy {
+        white-space: nowrap;
+        opacity: 0;
+        transform: translateX(-8px);
+      }
+      .user-copy strong {
+        display: block;
+        font: 600 13px / 1.2 var(--sans);
+      }
+      .user-copy span {
+        font: 400 11.5px / 1.2 var(--sans);
+        color: #778399;
+      }
+      .workspace {
+        flex: 1;
+        min-width: 0;
+        padding: 30px 34px;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+      .ws-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .ws-header h1 {
+        margin: 0 0 4px;
+        font: 600 24px / 1.15 var(--sans);
+        letter-spacing: -0.025em;
+      }
+      .ws-header p {
+        margin: 0;
+        font: 400 13.5px / 1.4 var(--sans);
+        color: #7d89a0;
+      }
+      .mode-pill {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #a5b4fc;
+        background: rgba(99, 102, 241, 0.14);
+        border: 1px solid rgba(129, 140, 248, 0.3);
+        padding: 7px 12px;
+        border-radius: 999px;
+      }
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+      }
+      .kpi-card {
+        padding: 18px 20px;
+        border-radius: 14px;
+        background: #151924;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .kpi-card small {
+        display: block;
+        font: 500 11.5px / 1 var(--sans);
+        color: #7e8aa1;
+        margin-bottom: 10px;
+      }
+      .kpi-card strong {
+        font: 600 26px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f3f6fc;
+      }
+      .kpi-card em {
+        font-style: normal;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #34d399;
+        margin-left: 8px;
+      }
+      .panel {
+        flex: 1;
+        border-radius: 16px;
+        background: #141822;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        padding: 20px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .panel-title {
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #7a869d;
+        margin-bottom: 4px;
+      }
+      .stream-row {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr 110px;
+        align-items: center;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.025);
+        font: 400 13.5px / 1.2 var(--sans);
+        color: #c8d1e1;
+      }
+      .stream-row span:last-child {
+        text-align: right;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        color: #7b879d;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="viewport">
+      <div class="app-frame">
+        <aside class="rail is-compact" data-rail aria-label="Workspace navigation">
+          <div class="rail-top">
+            <div class="brand-lockup">
+              <span class="brand-glyph">A</span>
+              <span class="brand-name" data-brand>Aether Cloud</span>
+            </div>
+            <button type="button" class="toggle-btn" data-toggle-rail aria-expanded="false" aria-label="Toggle sidebar rail">
+              <svg data-chevron width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+
+          <nav class="nav-list">
+            <button type="button" class="nav-item" data-nav="Overview">
+              <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="11" y="3" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="11" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="11" y="11" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/></svg></span>
+              <span class="nav-label">Overview</span>
+              <span class="nav-kbd">G O</span>
+              <span class="nav-tooltip">Overview</span>
+            </button>
+
+            <button type="button" class="nav-item is-active" data-nav="Analytics">
+              <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M4 15V10M10 15V5M16 15V8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+              <span class="nav-label">Analytics</span>
+              <span class="nav-kbd">G A</span>
+              <span class="nav-tooltip is-shown" data-active-tip>Analytics</span>
+            </button>
+
+            <button type="button" class="nav-item" data-nav="Deployments">
+              <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M10 3L16 6.5V13.5L10 17L4 13.5V6.5L10 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+              <span class="nav-label">Deployments</span>
+              <span class="nav-kbd">G D</span>
+              <span class="nav-tooltip">Deployments</span>
+            </button>
+
+            <button type="button" class="nav-item" data-nav="Workflows">
+              <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 20 20" fill="none"><circle cx="5" cy="5" r="2.2" stroke="currentColor" stroke-width="1.6"/><circle cx="15" cy="15" r="2.2" stroke="currentColor" stroke-width="1.6"/><path d="M7.2 5H12a3 3 0 0 1 3 3v4.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+              <span class="nav-label">Workflows</span>
+              <span class="nav-kbd">G W</span>
+              <span class="nav-tooltip">Workflows</span>
+            </button>
+
+            <button type="button" class="nav-item" data-nav="Team">
+              <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 20 20" fill="none"><circle cx="8" cy="7" r="2.8" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 16c.6-2.5 2.4-4 4.5-4s3.9 1.5 4.5 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M13.5 6.2a2.2 2.2 0 1 1 0 4.4M14 12.6c1.5.4 2.5 1.6 3 3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+              <span class="nav-label">Team</span>
+              <span class="nav-kbd">G T</span>
+              <span class="nav-tooltip">Team</span>
+            </button>
+
+            <button type="button" class="nav-item" data-nav="Settings">
+              <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="2.6" stroke="currentColor" stroke-width="1.6"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2M5.1 5.1l1.4 1.4M13.5 13.5l1.4 1.4M14.9 5.1l-1.4 1.4M6.5 13.5l-1.4 1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+              <span class="nav-label">Settings</span>
+              <span class="nav-kbd">G S</span>
+              <span class="nav-tooltip">Settings</span>
+            </button>
+          </nav>
+
+          <div class="rail-footer">
+            <span class="avatar">MC</span>
+            <div class="user-copy" data-user>
+              <strong>Maya Chen</strong>
+              <span>Staff Engineer</span>
+            </div>
+          </div>
+        </aside>
+
+        <section class="workspace">
+          <div class="ws-header">
+            <div>
+              <h1 data-view-title>Analytics</h1>
+              <p>Live edge traffic and deployment telemetry across 18 global regions</p>
+            </div>
+            <span class="mode-pill" data-mode-pill>Rail · Compact (76px)</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <small>Requests / sec</small>
+              <strong>48.2k</strong><em>+12.4%</em>
+            </div>
+            <div class="kpi-card">
+              <small>Global P95 Latency</small>
+              <strong>34 ms</strong><em>-6.1%</em>
+            </div>
+            <div class="kpi-card">
+              <small>Cache Hit Ratio</small>
+              <strong>98.7%</strong><em>+0.9%</em>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title">Recent Pipeline Events</div>
+            <div class="stream-row">
+              <strong>edge-router · v4.18.2</strong>
+              <span>Promoted to eu-central-1 &amp; ap-northeast-1</span>
+              <span>2m ago</span>
+            </div>
+            <div class="stream-row">
+              <strong>image-optimizer · workers</strong>
+              <span>Cold start reduced from 92ms to 29ms</span>
+              <span>18m ago</span>
+            </div>
+            <div class="stream-row">
+              <strong>telemetry-ingest · stream</strong>
+              <span>Partition rebalance completed cleanly</span>
+              <span>44m ago</span>
+            </div>
+            <div class="stream-row">
+              <strong>auth-gateway · keys</strong>
+              <span>Rotated JWKS signing bundle zero-downtime</span>
+              <span>1h ago</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

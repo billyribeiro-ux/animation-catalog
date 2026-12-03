@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Layered Stage Flats</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0d0a0a;
+        color: #f4eee4;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: #0d0a0a;
+      }
+      /* Lit central vignette */
+      .vignette-center {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        z-index: 1;
+      }
+      .spotlight {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(46% 62% at 50% 48%, rgba(255, 206, 134, 0.28), rgba(13, 10, 10, 0.92) 72%);
+        pointer-events: none;
+      }
+      .center-piece {
+        position: relative;
+        z-index: 2;
+        width: min(640px, 56vw);
+        text-align: center;
+      }
+      .center-frame {
+        aspect-ratio: 16 / 10;
+        border-radius: 4px;
+        overflow: hidden;
+        border: 1px solid rgba(217, 178, 111, 0.45);
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.75);
+        margin-bottom: 24px;
+      }
+      .center-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .center-piece .eyebrow {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #d9b26f;
+        margin-bottom: 10px;
+      }
+      .center-piece h1 {
+        margin: 0 0 10px;
+        font: 400 clamp(2rem, 4.2vw, 3.6rem) / 1.02 var(--serif);
+      }
+      .center-piece p {
+        margin: 0 auto;
+        max-width: 44ch;
+        font: 400 0.98rem / 1.6 var(--sans);
+        color: #c5bbb0;
+      }
+      /* Stage flats */
+      .flat {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 52vw;
+        will-change: transform;
+        pointer-events: none;
+      }
+      .flat-back-l {
+        left: 0;
+        z-index: 2;
+        background: linear-gradient(90deg, #1b1716 0%, #2a221f 92%, #d9b26f 100%);
+        box-shadow: 24px 0 60px rgba(0, 0, 0, 0.65);
+      }
+      .flat-back-r {
+        right: 0;
+        z-index: 2;
+        background: linear-gradient(270deg, #1b1716 0%, #2a221f 92%, #d9b26f 100%);
+        box-shadow: -24px 0 60px rgba(0, 0, 0, 0.65);
+      }
+      .flat-mid-l {
+        left: 0;
+        z-index: 3;
+        width: 46vw;
+        background:
+          repeating-linear-gradient(90deg, rgba(217, 178, 111, 0.06) 0 2px, transparent 2px 44px),
+          linear-gradient(90deg, #271519 0%, #3d1b22 94%, rgba(217, 178, 111, 0.55) 100%);
+        box-shadow: 28px 0 70px rgba(0, 0, 0, 0.72);
+      }
+      .flat-mid-r {
+        right: 0;
+        z-index: 3;
+        width: 46vw;
+        background:
+          repeating-linear-gradient(90deg, rgba(217, 178, 111, 0.06) 0 2px, transparent 2px 44px),
+          linear-gradient(270deg, #271519 0%, #3d1b22 94%, rgba(217, 178, 111, 0.55) 100%);
+        box-shadow: -28px 0 70px rgba(0, 0, 0, 0.72);
+      }
+      .flat-fore-l {
+        left: 0;
+        z-index: 4;
+        width: 38vw;
+        background: linear-gradient(90deg, #110b0c 0%, #1d1013 96%, #d9b26f 100%);
+        box-shadow: 32px 0 80px rgba(0, 0, 0, 0.85);
+      }
+      .flat-fore-r {
+        right: 0;
+        z-index: 4;
+        width: 38vw;
+        background: linear-gradient(270deg, #110b0c 0%, #1d1013 96%, #d9b26f 100%);
+        box-shadow: -32px 0 80px rgba(0, 0, 0, 0.85);
+      }
+      .flat-label {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: rgba(217, 178, 111, 0.72);
+        writing-mode: vertical-rl;
+      }
+      .flat-fore-l .flat-label,
+      .flat-mid-l .flat-label,
+      .flat-back-l .flat-label {
+        right: 18px;
+      }
+      .flat-fore-r .flat-label,
+      .flat-mid-r .flat-label,
+      .flat-back-r .flat-label {
+        left: 18px;
+      }
+      .hud {
+        position: fixed;
+        top: 24px;
+        left: 4vw;
+        right: 4vw;
+        z-index: 8;
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #b7a48a;
+      }
+      .hud b {
+        color: #d9b26f;
+      }
+      .track {
+        position: relative;
+        height: 400vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="hud">
+      <span>Teatro Piccolo · Proscenium Study</span>
+      <span>Wings <b data-open>00% OPEN</b></span>
+    </div>
+
+    <div class="stage">
+      <div class="vignette-center">
+        <div class="spotlight" data-spot></div>
+        <div class="center-piece" data-center>
+          <div class="center-frame">
+            <img src="/assets/abstract-05.jpg" alt="Lit theatrical central tableau" />
+          </div>
+          <div class="eyebrow">Act II · Central Tableau</div>
+          <h1>Three wings part to reveal the stage</h1>
+          <p>
+            Foreground, midground, and backdrop flats slide laterally at staggered parallax speeds,
+            opening a theatrical proscenium onto the lit central vignette.
+          </p>
+        </div>
+      </div>
+
+      <div class="flat flat-back-l" data-back-l><span class="flat-label">Backdrop · L</span></div>
+      <div class="flat flat-back-r" data-back-r><span class="flat-label">Backdrop · R</span></div>
+
+      <div class="flat flat-mid-l" data-mid-l><span class="flat-label">Midground · L</span></div>
+      <div class="flat flat-mid-r" data-mid-r><span class="flat-label">Midground · R</span></div>
+
+      <div class="flat flat-fore-l" data-fore-l><span class="flat-label">Proscenium · L</span></div>
+      <div class="flat flat-fore-r" data-fore-r><span class="flat-label">Proscenium · R</span></div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

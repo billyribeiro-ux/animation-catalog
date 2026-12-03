@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Compass Bearing Rose</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #08121c;
+        color: #ede8dc;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 1fr;
+        align-items: center;
+        gap: 4vw;
+        padding: 8vh 6vw;
+        background:
+          radial-gradient(60% 70% at 32% 50%, rgba(42, 92, 118, 0.28), transparent 72%),
+          #08121c;
+      }
+      .hud {
+        position: fixed;
+        top: 26px;
+        left: 6vw;
+        right: 6vw;
+        z-index: 5;
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7d96a8;
+      }
+      .hud b {
+        color: #d9b061;
+      }
+      .compass-wrap {
+        position: relative;
+        display: grid;
+        place-items: center;
+      }
+      .compass-svg {
+        width: min(440px, 42vw);
+        height: min(440px, 42vw);
+        overflow: visible;
+      }
+      .dial {
+        transform-box: view-box;
+        transform-origin: 200px 200px;
+      }
+      .bearing-badge {
+        position: absolute;
+        bottom: -26px;
+        padding: 7px 14px;
+        border: 1px solid rgba(217, 176, 97, 0.45);
+        border-radius: 999px;
+        background: rgba(8, 18, 28, 0.9);
+        font: 600 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #d9b061;
+      }
+      .waypoints {
+        position: relative;
+        min-height: 320px;
+      }
+      .waypoint {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        opacity: 0;
+      }
+      .wp-kicker {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #67d1c6;
+        margin-bottom: 14px;
+      }
+      .waypoint h2 {
+        margin: 0 0 16px;
+        font: 300 clamp(2.2rem, 4.4vw, 4rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      .waypoint p {
+        margin: 0 0 24px;
+        max-width: 42ch;
+        font: 400 1rem / 1.65 var(--sans);
+        color: #a9bcc9;
+      }
+      .wp-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(237, 232, 220, 0.14);
+        font: 500 11px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7d96a8;
+      }
+      .wp-grid b {
+        display: block;
+        color: #ede8dc;
+        font-size: 13px;
+        margin-top: 2px;
+      }
+      .track {
+        position: relative;
+        height: 440vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="hud">
+      <span>Nordic Hydrographic · Chart 09</span>
+      <span>Heading <b data-heading>000° N</b></span>
+    </div>
+
+    <div class="stage">
+      <div class="compass-wrap">
+        <svg class="compass-svg" viewBox="0 0 400 400" aria-hidden="true">
+          <!-- Fixed outer bezel & lubber marker -->
+          <circle cx="200" cy="200" r="186" fill="none" stroke="rgba(217,176,97,0.28)" stroke-width="1.2" />
+          <circle cx="200" cy="200" r="174" fill="none" stroke="rgba(103,209,198,0.18)" stroke-width="1" stroke-dasharray="2 6" />
+          <polygon points="200,4 193,18 207,18" fill="#67d1c6" />
+
+          <!-- Rotating compass rose dial -->
+          <g class="dial" data-dial>
+            <circle cx="200" cy="200" r="158" fill="rgba(13,29,44,0.85)" stroke="#d9b061" stroke-width="1.5" />
+            <g data-ticks stroke="rgba(237,232,220,0.45)" stroke-width="1"></g>
+            <!-- 8-point nautical rose -->
+            <polygon points="200,56 216,184 200,200 184,184" fill="#d9b061" />
+            <polygon points="200,344 216,216 200,200 184,216" fill="#4f6b7d" />
+            <polygon points="344,200 216,216 200,200 216,184" fill="#9fb2bf" />
+            <polygon points="56,200 184,216 200,200 184,184" fill="#4f6b7d" />
+            <!-- Intercardinal points -->
+            <polygon points="292,108 212,188 200,200 188,188" fill="rgba(217,176,97,0.45)" />
+            <polygon points="292,292 212,212 200,200 212,188" fill="rgba(103,209,198,0.35)" />
+            <polygon points="108,292 188,212 200,200 188,188" fill="rgba(103,209,198,0.35)" />
+            <polygon points="108,108 188,188 200,200 188,212" fill="rgba(217,176,97,0.45)" />
+            <!-- Cardinal labels -->
+            <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="700" font-size="16" text-anchor="middle" fill="#ede8dc">
+              <text x="200" y="42" fill="#d9b061">N</text>
+              <text x="364" y="206">E</text>
+              <text x="200" y="370">S</text>
+              <text x="36" y="206">W</text>
+            </g>
+            <circle cx="200" cy="200" r="14" fill="#08121c" stroke="#d9b061" stroke-width="2" />
+            <circle cx="200" cy="200" r="4" fill="#67d1c6" />
+          </g>
+        </svg>
+        <div class="bearing-badge" data-badge>000° TRUE</div>
+      </div>
+
+      <div class="waypoints">
+        <article class="waypoint" data-wp="0">
+          <div class="wp-kicker">Waypoint 01 · True North</div>
+          <h2>Svalbard Approach</h2>
+          <p>
+            Set directly on 000°, the compass rose aligns the gilt north needle with the fixed
+            lubber line. Cold katabatic winds sweep across the strait as the first leg begins.
+          </p>
+          <div class="wp-grid">
+            <div>LATITUDE<b>78° 13' N</b></div>
+            <div>BEARING<b>000° N</b></div>
+            <div>DEPTH<b>410 M</b></div>
+          </div>
+        </article>
+
+        <article class="waypoint" data-wp="1">
+          <div class="wp-kicker">Waypoint 02 · Due South</div>
+          <h2>Drake Passage</h2>
+          <p>
+            Halfway down the scroll track, the dial completes a 180-degree swing. Swell height
+            builds across the southern convergence while the waypoint notes crossfade cleanly.
+          </p>
+          <div class="wp-grid">
+            <div>LATITUDE<b>58° 24' S</b></div>
+            <div>BEARING<b>180° S</b></div>
+            <div>DEPTH<b>3,420 M</b></div>
+          </div>
+        </article>
+
+        <article class="waypoint" data-wp="2">
+          <div class="wp-kicker">Waypoint 03 · Northwest</div>
+          <h2>Reykjavik Sound</h2>
+          <p>
+            The final turn brings the rose to 315° NW, tucking into sheltered volcanic waters.
+            Every degree of scroll maps directly to the brass dial and live heading readout.
+          </p>
+          <div class="wp-grid">
+            <div>LATITUDE<b>64° 09' N</b></div>
+            <div>BEARING<b>315° NW</b></div>
+            <div>DEPTH<b>185 M</b></div>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

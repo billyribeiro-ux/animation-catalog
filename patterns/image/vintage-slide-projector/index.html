@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vintage Slide Projector</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #12100e;
+        color: #f0e8dc;
+        height: 100%;
+        overflow: hidden;
+      }
+      .room {
+        height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 3vh 5vw 3.2vh;
+        gap: 2vh;
+        background:
+          radial-gradient(62% 58% at 50% 48%, rgba(255, 224, 182, 0.12), rgba(18, 16, 14, 0.94) 72%),
+          #12100e;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        border-bottom: 1px solid rgba(240, 232, 220, 0.12);
+        padding-bottom: 0.85rem;
+      }
+      .spec {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #9e9384;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(1.3rem, 2.3vw, 2.1rem) / 1 var(--serif);
+        letter-spacing: -0.015em;
+      }
+      h1 em {
+        font-style: italic;
+        color: #e67e45;
+      }
+      .screen-wrap {
+        position: relative;
+        min-height: 0;
+        display: grid;
+        place-items: center;
+      }
+      .mount {
+        position: relative;
+        width: min(76vw, 880px);
+        height: 100%;
+        max-height: 500px;
+        padding: 20px 24px 26px;
+        background: #e9e2d4;
+        border-radius: 6px;
+        box-shadow:
+          0 0 90px rgba(255, 214, 158, 0.16),
+          0 28px 70px rgba(0, 0, 0, 0.72),
+          inset 0 1px 0 rgba(255, 255, 255, 0.65);
+        display: grid;
+        grid-template-rows: 1fr auto;
+        gap: 10px;
+      }
+      .gate {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #090807;
+        box-shadow: inset 0 0 0 3px rgba(15, 13, 11, 0.85);
+      }
+      .slide-img {
+        position: absolute;
+        inset: -14px;
+        width: calc(100% + 28px);
+        height: calc(100% + 28px);
+        object-fit: cover;
+        opacity: 0;
+        will-change: transform, filter, opacity;
+      }
+      .slide-img.current {
+        opacity: 1;
+      }
+      .vignette {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(85% 82% at 50% 50%, transparent 56%, rgba(12, 9, 6, 0.58) 100%);
+      }
+      .dust {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: url('/assets/noise.png') repeat;
+        background-size: 260px;
+        opacity: 0.12;
+      }
+      .shutter {
+        position: absolute;
+        inset: 0;
+        background: #070605;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .mount-stamp {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #5b5347;
+      }
+      .mount-stamp b {
+        color: #c24b1c;
+      }
+      .controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid rgba(240, 232, 220, 0.12);
+        padding-top: 0.85rem;
+      }
+      .tray {
+        display: flex;
+        gap: 0.55rem;
+        align-items: center;
+      }
+      .slot {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        padding: 0.42rem 0.68rem;
+        border: 1px solid rgba(240, 232, 220, 0.18);
+        color: #8c8274;
+        border-radius: 3px;
+      }
+      .slot.active {
+        border-color: #e67e45;
+        background: rgba(230, 126, 69, 0.16);
+        color: #f6ede0;
+      }
+      .readout {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #9e9384;
+      }
+      .readout strong {
+        color: #f0e8dc;
+      }
+      .btns {
+        display: flex;
+        gap: 0.6rem;
+      }
+      .btn {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        padding: 0.5rem 0.9rem;
+        border: 1px solid rgba(240, 232, 220, 0.22);
+        border-radius: 3px;
+        color: #f0e8dc;
+      }
+      .btn:hover {
+        border-color: #e67e45;
+        color: #ffab78;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="room">
+      <header class="topbar">
+        <span class="spec">CAROUSEL 760H · 85MM f/2.8</span>
+        <h1>35mm <em>Kodachrome Carousel</em></h1>
+        <span class="spec" data-mech-state>LAMP · LOCKED FOCUS</span>
+      </header>
+
+      <section class="screen-wrap">
+        <div class="mount" data-mount>
+          <div class="gate">
+            <img class="slide-img current" data-slide="0" src="/assets/abstract-05.jpg" alt="Dunes study" />
+            <img class="slide-img" data-slide="1" src="/assets/depth-color.jpg" alt="Layered ridge landscape" />
+            <img class="slide-img" data-slide="2" src="/assets/abstract-01.jpg" alt="Chromatic horizon" />
+            <img class="slide-img" data-slide="3" src="/assets/abstract-04.jpg" alt="Halftone field" />
+            <div class="vignette" aria-hidden="true"></div>
+            <div class="dust" aria-hidden="true"></div>
+            <div class="shutter" data-shutter aria-hidden="true"></div>
+          </div>
+          <div class="mount-stamp">
+            <span><b>KODACHROME II</b> · SAFETY FILM 5032</span>
+            <span data-slide-title>01A — DESERT DUNE STUDY</span>
+            <span>MADE IN ROCHESTER</span>
+          </div>
+        </div>
+      </section>
+
+      <footer class="controls">
+        <div class="tray" data-tray>
+          <span class="slot active" data-slot="0">01</span>
+          <span class="slot" data-slot="1">02</span>
+          <span class="slot" data-slot="2">03</span>
+          <span class="slot" data-slot="3">04</span>
+        </div>
+        <div class="readout">FOCUS <strong data-focus>0.0PX · SHARP</strong></div>
+        <div class="btns">
+          <button class="btn" type="button" data-prev>Prev</button>
+          <button class="btn" type="button" data-next>Next</button>
+        </div>
+      </footer>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

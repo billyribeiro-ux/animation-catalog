@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spotlight Sweep Reveal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0b0d12;
+        color: #f3efe7;
+      }
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.04fr 1fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 7vh 7vw 11vh;
+      }
+      .scene--nocturne {
+        background: #0b0d12;
+        color: #f3efe7;
+        z-index: 2;
+      }
+      .scene--champagne {
+        background: #f5efe3;
+        color: #191612;
+        z-index: 1;
+        visibility: hidden;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #9ba8bd;
+      }
+      .scene--champagne .kicker {
+        color: #a46a22;
+      }
+      .scene h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6.2vw, 5.9rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      .scene h1 em {
+        font: italic 400 0.88em / 0.94 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #f0c97a;
+      }
+      .scene--champagne h1 em {
+        color: #a46a22;
+      }
+      .scene p {
+        margin: 1.5rem 0 0;
+        max-width: 36ch;
+        font: 400 1.04rem / 1.66 var(--sans);
+        color: #9ca5b5;
+      }
+      .scene--champagne p {
+        color: #544c40;
+      }
+      .cue {
+        display: flex;
+        gap: 2.5rem;
+        margin-top: 2.2rem;
+        padding-top: 1.3rem;
+        border-top: 1px solid rgba(243, 239, 231, 0.14);
+        font: 500 11px / 1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: #7c8596;
+      }
+      .scene--champagne .cue {
+        border-top-color: rgba(25, 22, 18, 0.14);
+        color: #796f61;
+      }
+      .cue b {
+        display: block;
+        margin-top: 0.25rem;
+        color: #f3efe7;
+        font-weight: 500;
+      }
+      .scene--champagne .cue b {
+        color: #191612;
+      }
+      .artwork {
+        position: relative;
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      .scene--champagne .artwork {
+        border-color: rgba(25, 22, 18, 0.14);
+        box-shadow: 0 26px 64px rgba(25, 22, 18, 0.14);
+      }
+      .artwork img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      /* Wide luminous diagonal beam riding directly along the clip-path wake edge. */
+      .beam {
+        position: fixed;
+        left: 0;
+        top: 0;
+        z-index: 4;
+        width: 360px;
+        height: 240vmax;
+        pointer-events: none;
+        opacity: 0;
+        transform-origin: 50% 50%;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 230, 165, 0) 0%,
+          rgba(255, 226, 152, 0.26) 24%,
+          rgba(255, 245, 212, 0.78) 44%,
+          rgba(255, 252, 240, 0.98) 50%,
+          rgba(255, 240, 195, 0.72) 56%,
+          rgba(255, 212, 128, 0.22) 78%,
+          rgba(255, 212, 128, 0) 100%
+        );
+        will-change: transform, opacity;
+      }
+      .beam::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 0;
+        bottom: 0;
+        width: 6px;
+        transform: translateX(-50%);
+        background: rgba(255, 254, 246, 0.95);
+        box-shadow: 0 0 42px 14px rgba(255, 236, 178, 0.72);
+      }
+
+      .bar {
+        position: fixed;
+        z-index: 6;
+        left: 7vw;
+        right: 7vw;
+        bottom: 4.5vh;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      .act {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8892a4;
+      }
+      .trigger {
+        pointer-events: auto;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.92rem 1.55rem;
+        border: 1px solid rgba(240, 201, 122, 0.55);
+        background: rgba(15, 18, 26, 0.9);
+        color: #f3efe7;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+      .trigger:hover {
+        background: #f0c97a;
+        color: #0b0d12;
+      }
+      body.is-champagne .act {
+        color: #6d6356;
+      }
+      body.is-champagne .trigger {
+        border-color: #191612;
+        background: #191612;
+        color: #f5efe3;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="viewport">
+      <section class="scene scene--nocturne" data-scene="0">
+        <div>
+          <p class="kicker">Stage Lighting · Cue 01</p>
+          <h1>Shadow<br /><em>Before</em> Dawn</h1>
+          <p>
+            A wide diagonal spotlight sweeps from the upper-left rig to the lower-right corner,
+            igniting the frame and leaving the sunlit stage cleanly in its wake.
+          </p>
+          <div class="cue">
+            <div>Angle<b>45° Diagonal</b></div>
+            <div>Beam<b>360px Sweep</b></div>
+          </div>
+        </div>
+        <figure class="artwork">
+          <img src="/assets/abstract-06.jpg" alt="Dark stage light texture" />
+        </figure>
+      </section>
+
+      <section class="scene scene--champagne" data-scene="1">
+        <div>
+          <p class="kicker">Stage Lighting · Cue 02</p>
+          <h1>Golden<br /><em>Overture</em></h1>
+          <p>
+            Warm architectural daylight replaces the nocturnal backdrop as the diagonal beam
+            clears the lower-right frame and dims softly to rest.
+          </p>
+          <div class="cue">
+            <div>Color Temp<b>3,400 K</b></div>
+            <div>State<b>Full Wash</b></div>
+          </div>
+        </div>
+        <figure class="artwork">
+          <img src="/assets/abstract-02.jpg" alt="Warm luminous curved arcs" />
+        </figure>
+      </section>
+
+      <div class="beam" data-beam aria-hidden="true"></div>
+
+      <div class="bar">
+        <span class="act" data-act>Cue 01 / 02 · Nocturne</span>
+        <button class="trigger" type="button" data-trigger>
+          <span data-label>Sweep to Overture</span>
+          <span>↘</span>
+        </button>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

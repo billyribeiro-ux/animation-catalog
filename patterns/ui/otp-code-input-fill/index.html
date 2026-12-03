@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OTP Code Input Fill</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f3f1ec;
+        color: #16181d;
+      }
+      .shell {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 40px 24px;
+        background:
+          radial-gradient(640px 420px at 50% 18%, rgba(79, 70, 229, 0.08), transparent 70%),
+          linear-gradient(180deg, #f6f4ef 0%, #edeae2 100%);
+      }
+      .card {
+        width: min(560px, 100%);
+        background: #ffffff;
+        border: 1px solid rgba(22, 24, 29, 0.08);
+        border-radius: 24px;
+        padding: 40px 42px 36px;
+        box-shadow:
+          0 24px 60px -24px rgba(18, 22, 33, 0.16),
+          0 2px 6px rgba(18, 22, 33, 0.04);
+      }
+      .brand-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 28px;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #16181d;
+      }
+      .brand-mark {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: #16181d;
+        color: #ffffff;
+        display: grid;
+        place-items: center;
+      }
+      .session-tag {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6b7280;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: #f3f4f6;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font: 500 30px / 1.15 var(--serif);
+        letter-spacing: -0.02em;
+        color: #111318;
+      }
+      .subtitle {
+        margin: 0 0 30px;
+        font: 400 15px / 1.55 var(--sans);
+        color: #5a606d;
+      }
+      .subtitle strong {
+        color: #16181d;
+        font-weight: 600;
+      }
+      .otp-stage {
+        position: relative;
+        margin-bottom: 24px;
+      }
+      .otp-input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 5;
+        background: transparent;
+        border: 0;
+        outline: none;
+        color: transparent;
+        caret-color: transparent;
+        font-size: 32px;
+        letter-spacing: 2em;
+        cursor: text;
+      }
+      .otp-grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 12px;
+        position: relative;
+        z-index: 1;
+      }
+      .otp-slot {
+        position: relative;
+        height: 78px;
+        border-radius: 14px;
+        background: #faf9f6;
+        border: 2px solid #dfe2e8;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+      }
+      .otp-slot.is-active {
+        border-color: #4f46e5;
+        background: #ffffff;
+        box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.14);
+      }
+      .otp-slot.is-filled {
+        border-color: #4338ca;
+        background: #f5f4ff;
+      }
+      .otp-slot.is-valid {
+        border-color: #16a34a;
+        background: #ecfdf3;
+        box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.14);
+      }
+      .otp-char {
+        font: 600 32px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #111318;
+        display: inline-block;
+        will-change: transform, opacity;
+      }
+      .otp-slot.is-valid .otp-char {
+        color: #15803d;
+      }
+      .otp-caret {
+        position: absolute;
+        width: 2px;
+        height: 28px;
+        border-radius: 2px;
+        background: #4f46e5;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .otp-slot.is-active:not(.is-filled) .otp-caret {
+        opacity: 1;
+        animation: caretBlink 0.9s steps(2) infinite;
+      }
+      @keyframes caretBlink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0; }
+      }
+      .otp-progress {
+        height: 3px;
+        border-radius: 99px;
+        background: #ebedf2;
+        overflow: hidden;
+        margin-bottom: 22px;
+      }
+      .otp-progress-bar {
+        height: 100%;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #4f46e5;
+        border-radius: 99px;
+      }
+      .status-banner {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 16px;
+        border-radius: 14px;
+        background: #f6f7f9;
+        border: 1px solid #e5e7ec;
+        margin-bottom: 24px;
+        transition: background-color 0.28s ease, border-color 0.28s ease;
+      }
+      .status-banner.is-valid {
+        background: #ecfdf3;
+        border-color: #bbf7d0;
+      }
+      .status-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #e5e7eb;
+        color: #4b5563;
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+        transition: background-color 0.28s ease, color 0.28s ease;
+      }
+      .status-banner.is-valid .status-icon {
+        background: #16a34a;
+        color: #ffffff;
+      }
+      .status-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .status-title {
+        font: 600 13.5px / 1.25 var(--sans);
+        color: #16181d;
+      }
+      .status-banner.is-valid .status-title {
+        color: #14532d;
+      }
+      .status-meta {
+        font: 400 12.5px / 1.3 var(--sans);
+        color: #6b7280;
+      }
+      .status-banner.is-valid .status-meta {
+        color: #166534;
+      }
+      .footer-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 18px;
+        border-top: 1px solid #eceef2;
+        font: 400 13px / 1 var(--sans);
+        color: #6b7280;
+      }
+      .action-btn {
+        border: 0;
+        background: transparent;
+        font: 600 13px / 1 var(--sans);
+        color: #4f46e5;
+        cursor: pointer;
+        padding: 6px 10px;
+        border-radius: 8px;
+      }
+      .action-btn:hover {
+        background: rgba(79, 70, 229, 0.08);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="card" aria-label="Two-factor verification">
+        <div class="brand-row">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <rect x="2.5" y="7" width="11" height="7" rx="2" stroke="currentColor" stroke-width="1.6" />
+                <path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span>Relay Vault</span>
+          </div>
+          <span class="session-tag" data-count>0 / 6 digits</span>
+        </div>
+
+        <h1>Verify your sign-in</h1>
+        <p class="subtitle">
+          Enter the 6-digit security code sent to <strong>m.chen@relay.studio</strong> to approve
+          this macOS Safari session.
+        </p>
+
+        <div class="otp-stage">
+          <input
+            id="otp-field"
+            class="otp-input"
+            type="text"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="6"
+            aria-label="Six-digit verification code"
+          />
+          <div class="otp-grid" data-slots>
+            <div class="otp-slot is-active" data-slot="0"><span class="otp-char"></span><span class="otp-caret"></span></div>
+            <div class="otp-slot" data-slot="1"><span class="otp-char"></span><span class="otp-caret"></span></div>
+            <div class="otp-slot" data-slot="2"><span class="otp-char"></span><span class="otp-caret"></span></div>
+            <div class="otp-slot" data-slot="3"><span class="otp-char"></span><span class="otp-caret"></span></div>
+            <div class="otp-slot" data-slot="4"><span class="otp-char"></span><span class="otp-caret"></span></div>
+            <div class="otp-slot" data-slot="5"><span class="otp-char"></span><span class="otp-caret"></span></div>
+          </div>
+        </div>
+
+        <div class="otp-progress" aria-hidden="true">
+          <div class="otp-progress-bar" data-bar></div>
+        </div>
+
+        <div class="status-banner" data-status>
+          <div class="status-icon" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+              <path data-check d="M3.2 8.4L6.4 11.5L12.8 4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div class="status-copy">
+            <span class="status-title" data-status-title>Awaiting 6-digit verification code</span>
+            <span class="status-meta" data-status-meta>Each digit highlights and validates automatically on completion</span>
+          </div>
+        </div>
+
+        <div class="footer-row">
+          <span>Trusted device · San Francisco, US</span>
+          <button type="button" class="action-btn" data-reset>Clear code</button>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

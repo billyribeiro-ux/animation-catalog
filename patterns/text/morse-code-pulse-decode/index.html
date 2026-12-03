@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Morse Code Pulse Decode</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #090d10;
+        color: #edf1ef;
+        overflow: hidden;
+      }
+      .console {
+        height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 5.5vh 6vw 6vh;
+        background:
+          radial-gradient(65% 55% at 50% 48%, rgba(255, 179, 64, 0.06), transparent 72%),
+          linear-gradient(180deg, #0b1014 0%, #070a0d 100%);
+      }
+      .top,
+      .bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6b7a84;
+      }
+      .top strong,
+      .bottom strong {
+        color: #ffb340;
+        font-weight: 500;
+      }
+      .center {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2.8rem;
+        max-width: 1100px;
+        width: 100%;
+        margin: 0 auto;
+      }
+      .rail-panel {
+        border: 1px solid rgba(237, 241, 239, 0.1);
+        border-radius: 10px;
+        background: rgba(15, 21, 26, 0.85);
+        padding: 1.25rem 1.5rem;
+      }
+      .rail-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7c8d98;
+      }
+      .rail-head b {
+        color: #ffb340;
+        font-weight: 500;
+      }
+      .rail-track {
+        position: relative;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        overflow: hidden;
+        border-radius: 6px;
+        background: #070a0d;
+        border: 1px solid rgba(255, 179, 64, 0.16);
+      }
+      .rail-baseline {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 1px;
+        background: rgba(255, 179, 64, 0.16);
+      }
+      .rail-pulses {
+        position: relative;
+        width: 100%;
+        height: 100%;
+      }
+      .pulse {
+        position: absolute;
+        top: 50%;
+        height: 12px;
+        margin-top: -6px;
+        border-radius: 999px;
+        background: #ffb340;
+        box-shadow: 0 0 12px rgba(255, 179, 64, 0.7);
+      }
+      .pulse.past {
+        background: rgba(255, 179, 64, 0.32);
+        box-shadow: none;
+      }
+      .beacon {
+        position: absolute;
+        right: 14px;
+        top: 50%;
+        width: 10px;
+        height: 10px;
+        margin-top: -5px;
+        border-radius: 50%;
+        background: rgba(255, 179, 64, 0.2);
+      }
+      .beacon.on {
+        background: #ffd37a;
+        box-shadow: 0 0 16px #ffb340, 0 0 32px rgba(255, 179, 64, 0.75);
+      }
+      .headline {
+        display: flex;
+        justify-content: center;
+        flex-wrap: nowrap;
+        gap: clamp(0.35rem, 1vw, 0.85rem);
+        margin: 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .slot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.65rem;
+        min-width: clamp(2.1rem, 4.9vw, 4.4rem);
+      }
+      .slot.space {
+        min-width: clamp(1.1rem, 2.4vw, 2.2rem);
+      }
+      .char {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        height: clamp(3.4rem, 6.8vw, 5.8rem);
+        border: 1px solid rgba(237, 241, 239, 0.09);
+        border-radius: 6px;
+        background: rgba(237, 241, 239, 0.025);
+        font-size: clamp(2rem, 4.6vw, 4.1rem);
+        font-weight: 600;
+        color: #34414a;
+      }
+      .slot.space .char {
+        border-color: transparent;
+        background: transparent;
+      }
+      .slot.active .char {
+        border-color: rgba(255, 179, 64, 0.7);
+        background: rgba(255, 179, 64, 0.1);
+        color: #ffb340;
+        box-shadow: 0 0 22px rgba(255, 179, 64, 0.22);
+      }
+      .slot.done .char {
+        border-color: rgba(237, 241, 239, 0.22);
+        background: rgba(237, 241, 239, 0.06);
+        color: #edf1ef;
+      }
+      .code {
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        color: #4b5962;
+        min-height: 1em;
+      }
+      .slot.active .code {
+        color: #ffb340;
+      }
+      .slot.done .code {
+        color: #7c8d98;
+      }
+      .sub {
+        margin: 0 auto;
+        max-width: 38rem;
+        text-align: center;
+        font: 400 0.96rem / 1.6 var(--sans);
+        color: #82939e;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="console">
+      <header class="top">
+        <span>North Atlantic Beacon · 492.5 kHz</span>
+        <span>RX <strong data-rx>SYNC</strong> · <span data-count>00 / 12</span></span>
+      </header>
+
+      <section class="center">
+        <div class="rail-panel">
+          <div class="rail-head">
+            <span>Signal Rail · Continuous Wave</span>
+            <b data-active-code>· — ·</b>
+          </div>
+          <div class="rail-track" aria-hidden="true">
+            <div class="rail-baseline"></div>
+            <div class="rail-pulses" data-pulses></div>
+            <div class="beacon" data-beacon></div>
+          </div>
+        </div>
+
+        <h1 class="headline" data-headline aria-label="SIGNAL LOCKED"></h1>
+
+        <p class="sub">
+          Incoming dits and dahs traverse the receiver rail and commit each decoded glyph to the monospace register.
+        </p>
+      </section>
+
+      <footer class="bottom">
+        <span>ITU-R M.1677 · 24 WPM</span>
+        <span data-clock>T+00.0S</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

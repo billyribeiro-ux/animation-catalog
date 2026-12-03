@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Liquid Wave Curtain</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #f2ece1;
+        color: #142228;
+      }
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.02fr 1fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 7vh 7vw 11vh;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .scene.is-active {
+        opacity: 1;
+        visibility: visible;
+      }
+      .scene--shore {
+        background: #f2ece1;
+        color: #142228;
+      }
+      .scene--pelagic {
+        background: #0a1b24;
+        color: #ebf3f5;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #1e6e85;
+      }
+      .scene--pelagic .kicker {
+        color: #6fd3e6;
+      }
+      .scene h1 {
+        margin: 0;
+        font: 400 clamp(2.8rem, 6vw, 5.7rem) / 0.96 var(--serif);
+        letter-spacing: -0.025em;
+      }
+      .scene h1 em {
+        font-style: italic;
+        color: #1e6e85;
+      }
+      .scene--pelagic h1 em {
+        color: #6fd3e6;
+      }
+      .scene p {
+        margin: 1.5rem 0 0;
+        max-width: 36ch;
+        font: 400 1.04rem / 1.68 var(--sans);
+        color: #465a63;
+      }
+      .scene--pelagic p {
+        color: #a8c2cb;
+      }
+      .tide-stats {
+        display: flex;
+        gap: 2.5rem;
+        margin-top: 2.2rem;
+        padding-top: 1.3rem;
+        border-top: 1px solid rgba(20, 34, 40, 0.14);
+        font: 500 11px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: #677d87;
+      }
+      .scene--pelagic .tide-stats {
+        border-top-color: rgba(235, 243, 245, 0.14);
+        color: #7da1ad;
+      }
+      .tide-stats b {
+        display: block;
+        margin-top: 0.25rem;
+        color: #142228;
+        font-weight: 500;
+      }
+      .scene--pelagic .tide-stats b {
+        color: #ebf3f5;
+      }
+      .figure {
+        position: relative;
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+        border-radius: 6px;
+        box-shadow: 0 26px 60px rgba(10, 27, 36, 0.16);
+      }
+      .scene--pelagic .figure {
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.45);
+      }
+      .figure img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .wave-curtain {
+        position: fixed;
+        inset: 0;
+        z-index: 4;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none;
+        visibility: hidden;
+      }
+
+      .bar {
+        position: fixed;
+        z-index: 6;
+        left: 7vw;
+        right: 7vw;
+        bottom: 4.5vh;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      .station {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #5e747e;
+      }
+      .trigger {
+        pointer-events: auto;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.92rem 1.55rem;
+        border: 1px solid #142228;
+        border-radius: 999px;
+        background: #142228;
+        color: #f2ece1;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        transition: background 0.25s ease, border-color 0.25s ease;
+      }
+      .trigger:hover {
+        background: #1e6e85;
+        border-color: #1e6e85;
+      }
+      body.is-pelagic .station {
+        color: #8ab0bc;
+      }
+      body.is-pelagic .trigger {
+        background: #6fd3e6;
+        border-color: #6fd3e6;
+        color: #0a1b24;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="viewport">
+      <section class="scene scene--shore is-active" data-scene="0">
+        <div>
+          <p class="kicker">Oceanic Journal · Tide 01</p>
+          <h1>Littoral<br /><em>Swell</em></h1>
+          <p>
+            A sculpted sine-wave curtain rises smoothly from the lower horizon, washing across
+            the viewport to carry the reader from sunlit shallows into deep water.
+          </p>
+          <div class="tide-stats">
+            <div>Depth<b>14 m Shelf</b></div>
+            <div>Current<b>2.4 kn North</b></div>
+          </div>
+        </div>
+        <figure class="figure">
+          <img src="/assets/abstract-02.jpg" alt="Curved coastal tide forms" />
+        </figure>
+      </section>
+
+      <section class="scene scene--pelagic" data-scene="1">
+        <div>
+          <p class="kicker">Oceanic Journal · Tide 02</p>
+          <h1>Pelagic<br /><em>Current</em></h1>
+          <p>
+            As the trailing wave crest clears the upper edge, abyssal marine blues settle into
+            view with calm typography and luminous depth.
+          </p>
+          <div class="tide-stats">
+            <div>Depth<b>420 m Basin</b></div>
+            <div>Temp<b>6.8 °C</b></div>
+          </div>
+        </div>
+        <figure class="figure">
+          <img src="/assets/abstract-01.jpg" alt="Deep pelagic color gradient" />
+        </figure>
+      </section>
+
+      <svg
+        class="wave-curtain"
+        data-wave-svg
+        viewBox="0 0 1280 720"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="waveGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1c647d" />
+            <stop offset="52%" stop-color="#113c4f" />
+            <stop offset="100%" stop-color="#09212c" />
+          </linearGradient>
+        </defs>
+        <path data-wave-back fill="rgba(70, 178, 204, 0.55)" />
+        <path data-wave-front fill="url(#waveGrad)" />
+        <path data-wave-crest fill="none" stroke="rgba(165, 232, 245, 0.72)" stroke-width="3" />
+      </svg>
+
+      <div class="bar">
+        <span class="station" data-station>Tide 01 / 02 · Littoral</span>
+        <button class="trigger" type="button" data-trigger>
+          <span data-label>Wash to Pelagic</span>
+          <span>↑</span>
+        </button>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

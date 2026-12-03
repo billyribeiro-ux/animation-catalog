@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Breadcrumb Path Collapse</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0d12;
+        color: #eef1f6;
+      }
+      .shell {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 40px 32px;
+        background:
+          radial-gradient(760px 420px at 22% 14%, rgba(99, 102, 241, 0.14), transparent 70%),
+          radial-gradient(640px 400px at 82% 84%, rgba(45, 212, 191, 0.08), transparent 65%),
+          #0b0d12;
+      }
+      .workspace {
+        width: min(980px, 100%);
+        border-radius: 20px;
+        background: #12151d;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        box-shadow: 0 32px 80px rgba(0, 0, 0, 0.55);
+        overflow: hidden;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 26px;
+        background: #0f1219;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .repo-meta {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .repo-badge {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #6366f1, #2dd4bf);
+        display: grid;
+        place-items: center;
+        font: 700 13px / 1 var(--sans);
+        color: #0b0d12;
+      }
+      .repo-name {
+        font: 600 14px / 1.2 var(--sans);
+        color: #f3f5f9;
+      }
+      .repo-branch {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8f9bb0;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .collapse-btn {
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.04);
+        color: #b7c0d1;
+        font: 500 12px / 1 var(--sans);
+        padding: 8px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .collapse-btn:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: #ffffff;
+      }
+      .crumb-strip {
+        padding: 22px 26px 0;
+        background: #141822;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .crumb-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+      .crumb-label {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7c879c;
+      }
+      .depth-pill {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #93c5fd;
+        background: rgba(99, 102, 241, 0.16);
+        border: 1px solid rgba(129, 140, 248, 0.3);
+        padding: 5px 10px;
+        border-radius: 999px;
+      }
+      .breadcrumbs {
+        position: relative;
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 4px;
+        padding-bottom: 16px;
+        overflow: hidden;
+      }
+      .crumb-item {
+        position: relative;
+        border: 0;
+        background: transparent;
+        color: #9ba5b8;
+        font: 500 15px / 1 var(--sans);
+        padding: 8px 11px;
+        border-radius: 8px;
+        cursor: pointer;
+        white-space: nowrap;
+        flex: 0 0 auto;
+        transition: color 0.2s ease, background-color 0.2s ease;
+      }
+      .crumb-item:hover {
+        color: #f3f5f9;
+        background: rgba(255, 255, 255, 0.05);
+      }
+      .crumb-item.is-active {
+        color: #ffffff;
+        font-weight: 600;
+      }
+      .crumb-sep {
+        color: #4b5568;
+        font: 400 14px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        user-select: none;
+        flex: 0 0 auto;
+      }
+      .ellipsis-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        border: 1px solid rgba(129, 140, 248, 0.45);
+        background: rgba(99, 102, 241, 0.18);
+        color: #c7d2fe;
+        font: 600 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        padding: 7px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        flex: 0 0 auto;
+        white-space: nowrap;
+        box-shadow: 0 0 18px rgba(99, 102, 241, 0.2);
+      }
+      .ellipsis-btn:hover {
+        background: rgba(99, 102, 241, 0.28);
+      }
+      .ellipsis-count {
+        font-size: 11px;
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: rgba(11, 13, 18, 0.55);
+        color: #a5b4fc;
+      }
+      .hidden-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        overflow: hidden;
+        width: 0;
+        opacity: 0;
+      }
+      .active-underline {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        height: 2.5px;
+        width: 80px;
+        border-radius: 99px;
+        background: linear-gradient(90deg, #818cf8, #2dd4bf);
+        box-shadow: 0 0 14px rgba(129, 140, 248, 0.75);
+        pointer-events: none;
+      }
+      .inspector {
+        padding: 24px 26px 28px;
+      }
+      .inspector-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+      .inspector-head h2 {
+        margin: 0;
+        font: 500 22px / 1.2 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .inspector-path {
+        font: 400 12.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7f8ca3;
+      }
+      .file-table {
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .file-row {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr 120px 100px;
+        align-items: center;
+        padding: 13px 18px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        font: 400 13.5px / 1.2 var(--sans);
+        color: #c5cedd;
+        background: #12151d;
+        transition: background-color 0.25s ease;
+      }
+      .file-row:last-child {
+        border-bottom: 0;
+      }
+      .file-row.is-highlighted {
+        background: rgba(99, 102, 241, 0.14);
+        color: #ffffff;
+      }
+      .file-name {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 500;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #4b5568;
+      }
+      .file-row.is-highlighted .dot {
+        background: #2dd4bf;
+        box-shadow: 0 0 8px rgba(45, 212, 191, 0.7);
+      }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        color: #7e8aa1;
+      }
+      .right {
+        text-align: right;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="workspace" aria-label="Repository file path browser">
+        <header class="topbar">
+          <div class="repo-meta">
+            <span class="repo-badge">M</span>
+            <span class="repo-name">monolith-design-system</span>
+            <span class="repo-branch">main · v4.12</span>
+          </div>
+          <button type="button" class="collapse-btn" data-reset-btn>Collapse path</button>
+        </header>
+
+        <div class="crumb-strip">
+          <div class="crumb-header">
+            <span class="crumb-label">File Hierarchy</span>
+            <span class="depth-pill" data-depth-pill>Collapsed · 3 hidden levels</span>
+          </div>
+
+          <nav class="breadcrumbs" data-breadcrumbs aria-label="Breadcrumb">
+            <button type="button" class="crumb-item" data-crumb="monolith">monolith</button>
+            <span class="crumb-sep" aria-hidden="true">/</span>
+
+            <button type="button" class="ellipsis-btn" data-expand-btn aria-expanded="false">
+              <span>•••</span>
+              <span class="ellipsis-count">+3</span>
+            </button>
+
+            <span class="hidden-group" data-hidden-group>
+              <button type="button" class="crumb-item" data-crumb="packages">packages</button>
+              <span class="crumb-sep" aria-hidden="true">/</span>
+              <button type="button" class="crumb-item" data-crumb="ui-kit">ui-kit</button>
+              <span class="crumb-sep" aria-hidden="true">/</span>
+              <button type="button" class="crumb-item" data-crumb="primitives">primitives</button>
+            </span>
+
+            <span class="crumb-sep" aria-hidden="true">/</span>
+            <button type="button" class="crumb-item" data-crumb="components">components</button>
+            <span class="crumb-sep" aria-hidden="true">/</span>
+            <button type="button" class="crumb-item is-active" data-crumb="tokens.json">tokens.json</button>
+
+            <span class="active-underline" data-underline aria-hidden="true"></span>
+          </nav>
+        </div>
+
+        <div class="inspector">
+          <div class="inspector-head">
+            <h2 data-active-heading>tokens.json</h2>
+            <span class="inspector-path" data-full-path>monolith / … / components / tokens.json</span>
+          </div>
+
+          <div class="file-table">
+            <div class="file-row" data-row="primitives">
+              <span class="file-name"><span class="dot"></span>primitives/</span>
+              <span>Core spacing, radii, and elevation scales</span>
+              <span class="mono">14 files</span>
+              <span class="mono right">2h ago</span>
+            </div>
+            <div class="file-row" data-row="components">
+              <span class="file-name"><span class="dot"></span>components/</span>
+              <span>Interactive surfaces and form controls</span>
+              <span class="mono">38 files</span>
+              <span class="mono right">42m ago</span>
+            </div>
+            <div class="file-row is-highlighted" data-row="tokens.json">
+              <span class="file-name"><span class="dot"></span>tokens.json</span>
+              <span>Compiled semantic dark &amp; light theme tokens</span>
+              <span class="mono">18.4 KB</span>
+              <span class="mono right">Just now</span>
+            </div>
+            <div class="file-row" data-row="ui-kit">
+              <span class="file-name"><span class="dot"></span>ui-kit/</span>
+              <span>Published package entrypoint and theme provider</span>
+              <span class="mono">v4.12.0</span>
+              <span class="mono right">Yesterday</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

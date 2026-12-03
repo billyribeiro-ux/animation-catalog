@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Venetian Diagonal Blades</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0d1613;
+        color: #f1eee7;
+      }
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .underlay {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1fr 1.1fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 7vh 7vw 11vh;
+      }
+      .scene--forest {
+        background: #0d1613;
+        color: #f1eee7;
+      }
+      .scene--ivory {
+        background: #eeece5;
+        color: #15171c;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #d6a465;
+      }
+      .scene--ivory .kicker {
+        color: #1f4aa8;
+      }
+      .scene h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6vw, 5.7rem) / 0.94 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      .scene p {
+        margin: 1.5rem 0 0;
+        max-width: 35ch;
+        font: 400 1.04rem / 1.66 var(--sans);
+        color: #aeb7b2;
+      }
+      .scene--ivory p {
+        color: #4f5460;
+      }
+      .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(2, max-content);
+        gap: 1.2rem 2.8rem;
+        margin-top: 2.2rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(241, 238, 231, 0.14);
+        font: 500 12px / 1.45 var(--sans);
+        color: #8c9992;
+      }
+      .scene--ivory .meta-grid {
+        border-top-color: rgba(21, 23, 28, 0.14);
+        color: #6b717e;
+      }
+      .meta-grid b {
+        display: block;
+        color: #f1eee7;
+        font-weight: 500;
+      }
+      .scene--ivory .meta-grid b {
+        color: #15171c;
+      }
+      .art {
+        position: relative;
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .scene--ivory .art {
+        border-color: rgba(21, 23, 28, 0.14);
+      }
+      .art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .art-tag {
+        position: absolute;
+        left: 1rem;
+        bottom: 1rem;
+        padding: 0.42rem 0.72rem;
+        background: rgba(13, 22, 19, 0.85);
+        color: #d6a465;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .scene--ivory .art-tag {
+        background: rgba(238, 236, 229, 0.9);
+        color: #1f4aa8;
+      }
+
+      /* Diagonal slat overlay: rotated -24deg; inner scene counter-rotates +24deg to stay upright. */
+      .blades-wrap {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        overflow: hidden;
+        visibility: hidden;
+      }
+      .blades-stage {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 152vmax;
+        height: 152vmax;
+        transform: translate(-50%, -50%) rotate(-24deg);
+        display: flex;
+      }
+      .blade {
+        position: relative;
+        flex: 1 0 10%;
+        height: 100%;
+        overflow: hidden;
+        transform-origin: 50% 50%;
+        backface-visibility: hidden;
+        will-change: transform;
+      }
+      .blade-inner {
+        position: absolute;
+        top: 0;
+        width: 1000%;
+        height: 100%;
+      }
+      .blade-scene {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 100vw;
+        height: 100vh;
+        transform: translate(-50%, -50%) rotate(24deg);
+      }
+      .blade-shade {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(
+          90deg,
+          rgba(214, 164, 101, 0.42) 0%,
+          rgba(0, 0, 0, 0.14) 8%,
+          rgba(0, 0, 0, 0.62) 100%
+        );
+        box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.25);
+      }
+
+      .controls {
+        position: fixed;
+        z-index: 6;
+        left: 7vw;
+        right: 7vw;
+        bottom: 4.5vh;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      .index {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8c9992;
+      }
+      .trigger {
+        pointer-events: auto;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.92rem 1.5rem;
+        border: 1px solid #d6a465;
+        background: #d6a465;
+        color: #0d1613;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+      .trigger:hover {
+        background: #e8bc84;
+      }
+      body.is-ivory .index {
+        color: #5e6573;
+      }
+      body.is-ivory .trigger {
+        border-color: #1f4aa8;
+        background: #1f4aa8;
+        color: #eeece5;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="viewport">
+      <div class="underlay" data-underlay></div>
+      <div class="blades-wrap" data-blades-wrap aria-hidden="true">
+        <div class="blades-stage" data-blades-stage></div>
+      </div>
+
+      <template id="scene-forest">
+        <section class="scene scene--forest">
+          <div>
+            <p class="kicker">Pavilion 01 · Louver Facade</p>
+            <h1>Timber<br />Shade</h1>
+            <p>
+              Ten architectural slats angle across the elevation and pivot open in sequence,
+              filtering light before revealing the bright gallery beyond.
+            </p>
+            <div class="meta-grid">
+              <div>Elevation<b>-24° Diagonal</b></div>
+              <div>Louvers<b>10 Blades</b></div>
+            </div>
+          </div>
+          <figure class="art">
+            <img src="/assets/abstract-04.jpg" alt="Architectural dot grid facade" />
+            <figcaption class="art-tag">North Atrium · Closed</figcaption>
+          </figure>
+        </section>
+      </template>
+
+      <template id="scene-ivory">
+        <section class="scene scene--ivory">
+          <div>
+            <p class="kicker">Pavilion 02 · Daylight Hall</p>
+            <h1>Chalk<br />Gallery</h1>
+            <p>
+              With every diagonal blade rotated edge-on, unobstructed gallery daylight washes
+              over stone mosaic panels and crisp structural lines.
+            </p>
+            <div class="meta-grid">
+              <div>Exposure<b>Full Daylight</b></div>
+              <div>Surface<b>Honed Mosaic</b></div>
+            </div>
+          </div>
+          <figure class="art">
+            <img src="/assets/abstract-08.jpg" alt="Geometric mosaic hall" />
+            <figcaption class="art-tag">South Wing · Open</figcaption>
+          </figure>
+        </section>
+      </template>
+
+      <div class="controls">
+        <span class="index" data-index>Pavilion 01 / 02</span>
+        <button class="trigger" type="button" data-trigger>
+          <span data-label>Rotate Blades Open</span>
+          <span>→</span>
+        </button>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Credit Card 3D Flip</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #08090d;
+        color: #f2f4f8;
+        font-family: var(--sans);
+        overflow: hidden;
+      }
+      .vault {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 40px 6vw;
+        background:
+          radial-gradient(50% 45% at 68% 48%, rgba(212, 175, 114, 0.14), transparent 65%),
+          radial-gradient(55% 50% at 25% 15%, rgba(99, 102, 241, 0.08), transparent 60%),
+          #08090d;
+      }
+      .layout {
+        width: min(1040px, 100%);
+        display: grid;
+        grid-template-columns: 0.9fr 1.1fr;
+        gap: 48px;
+        align-items: center;
+      }
+      .copy {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .kicker {
+        margin: 0;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #c8a975;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.1rem, 4vw, 3.2rem) / 1.02 var(--wide);
+        letter-spacing: -0.035em;
+      }
+      .lede {
+        margin: 0;
+        font: 400 15px / 1.6 var(--sans);
+        color: #939aa9;
+        max-width: 36ch;
+      }
+      .meta-row {
+        display: flex;
+        gap: 24px;
+        padding: 16px 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .meta-item span {
+        display: block;
+        font: 500 11px / 1 var(--sans);
+        color: #6f7787;
+        margin-bottom: 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+      .meta-item strong {
+        font: 500 14px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #e6e9f0;
+      }
+      .flip-btn {
+        align-self: flex-start;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 13px 22px;
+        border-radius: 12px;
+        border: 1px solid rgba(200, 169, 117, 0.4);
+        background: linear-gradient(135deg, #d7b983, #a8864e);
+        color: #0b0c10;
+        font: 600 13.5px / 1 var(--sans);
+        cursor: pointer;
+        box-shadow: 0 10px 30px rgba(200, 169, 117, 0.22);
+      }
+      .stage {
+        position: relative;
+        display: grid;
+        place-items: center;
+        perspective: 1400px;
+        padding: 36px 0;
+      }
+      .card-shadow {
+        position: absolute;
+        bottom: 6px;
+        width: 380px;
+        height: 44px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(0, 0, 0, 0.78), transparent 72%);
+        filter: blur(12px);
+        pointer-events: none;
+      }
+      .card-3d {
+        position: relative;
+        width: 456px;
+        height: 286px;
+        transform-style: preserve-3d;
+        cursor: pointer;
+        will-change: transform;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        border-radius: 22px;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow: 0 28px 65px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      }
+      .face-front {
+        background:
+          radial-gradient(110% 90% at 15% 10%, rgba(255, 255, 255, 0.12), transparent 55%),
+          linear-gradient(135deg, #252832 0%, #14161c 48%, #0c0d12 100%);
+        padding: 28px 30px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .sheen {
+        position: absolute;
+        inset: -30% -60%;
+        background: linear-gradient(112deg, transparent 36%, rgba(255, 240, 210, 0.18) 50%, transparent 64%);
+        pointer-events: none;
+        transform: translateX(-35%);
+      }
+      .front-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .issuer {
+        font: 600 14px / 1 var(--wide);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #e6d3b1;
+      }
+      .tier {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #8b91a0;
+      }
+      .chip-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .emv-chip {
+        width: 48px;
+        height: 36px;
+        border-radius: 7px;
+        background: linear-gradient(135deg, #e7cfa1, #b39258 55%, #846838);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        position: relative;
+      }
+      .emv-chip::after {
+        content: '';
+        position: absolute;
+        inset: 7px 10px;
+        border: 1px solid rgba(20, 16, 10, 0.35);
+        border-radius: 3px;
+      }
+      .card-num {
+        font: 500 22px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #f4f5f8;
+        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+      }
+      .front-foot {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+      .field-label {
+        display: block;
+        font: 500 9.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7c8291;
+        margin-bottom: 5px;
+      }
+      .field-val {
+        font: 500 14px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        color: #e6e8ee;
+      }
+      .circles {
+        display: flex;
+      }
+      .circles span {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 1px solid rgba(230, 211, 177, 0.45);
+      }
+      .circles span:first-child {
+        background: rgba(215, 185, 131, 0.35);
+      }
+      .circles span:last-child {
+        margin-left: -10px;
+        background: rgba(255, 255, 255, 0.14);
+      }
+      .face-back {
+        transform: rotateY(180deg);
+        background: linear-gradient(145deg, #1b1e26 0%, #101218 55%, #0a0b0f 100%);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 26px 0 24px;
+      }
+      .magstripe {
+        height: 50px;
+        background: linear-gradient(180deg, #06070a, #171920 50%, #050608);
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .sig-row {
+        padding: 0 28px;
+        display: grid;
+        grid-template-columns: 1fr 92px;
+        gap: 12px;
+        align-items: center;
+      }
+      .sig-strip {
+        height: 44px;
+        border-radius: 6px;
+        background: repeating-linear-gradient(
+          -12deg,
+          #e6e8ec,
+          #e6e8ec 8px,
+          #d5d9e0 8px,
+          #d5d9e0 14px
+        );
+        display: flex;
+        align-items: center;
+        padding: 0 14px;
+        font: italic 500 15px / 1 var(--serif);
+        color: #363c49;
+      }
+      .cvv-box {
+        height: 44px;
+        border-radius: 8px;
+        background: #ffffff;
+        border: 2px solid #d7b983;
+        box-shadow: 0 0 22px rgba(215, 185, 131, 0.4);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+      }
+      .cvv-box small {
+        font: 700 9px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        color: #8a6c3a;
+      }
+      .cvv-box strong {
+        font: 700 18px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #0b0c10;
+      }
+      .back-foot {
+        padding: 0 28px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .legal {
+        margin: 0;
+        font-size: 10.5px;
+        line-height: 1.45;
+        color: #6e7585;
+        max-width: 280px;
+      }
+      .holo {
+        width: 48px;
+        height: 30px;
+        border-radius: 6px;
+        background: linear-gradient(125deg, #c8a975, #89b4fa, #f5c2e7, #c8a975);
+        opacity: 0.72;
+      }
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+          gap: 28px;
+        }
+        .card-3d {
+          width: min(440px, 90vw);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="vault">
+      <div class="layout">
+        <section class="copy">
+          <p class="kicker">Obsidian Metal · Card Vault</p>
+          <h1>3D Metallic Payment Card</h1>
+          <p class="lede">
+            Inspect the brushed titanium front or rotate 180 degrees in perspective to reveal the
+            signature panel and dynamic CVV security code.
+          </p>
+          <div class="meta-row">
+            <div class="meta-item"><span>Card Status</span><strong data-face-state>Front · Active</strong></div>
+            <div class="meta-item"><span>Security Code</span><strong data-cvv-status>Hidden</strong></div>
+          </div>
+          <button class="flip-btn" type="button" data-card-flip>
+            <span data-btn-label>Reveal CVV Strip</span>
+            <span>↻</span>
+          </button>
+        </section>
+
+        <section class="stage">
+          <div class="card-shadow" data-shadow></div>
+          <div class="card-3d" data-card role="button" tabindex="0" aria-label="Flip payment card">
+            <div class="face face-front">
+              <div class="sheen" data-sheen-front></div>
+              <div class="front-top">
+                <span class="issuer">AURELIA RESERVE</span>
+                <span class="tier">METAL · WORLD</span>
+              </div>
+              <div class="chip-row">
+                <div class="emv-chip"></div>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c8a975" stroke-width="1.8" aria-hidden="true">
+                  <path d="M8.5 8.5a5 5 0 0 1 0 7" stroke-linecap="round" />
+                  <path d="M12 6a8.5 8.5 0 0 1 0 12" stroke-linecap="round" />
+                  <path d="M15.5 3.5a12 12 0 0 1 0 17" stroke-linecap="round" />
+                </svg>
+              </div>
+              <div class="card-num">4921 &nbsp;8402 &nbsp;3910 &nbsp;7748</div>
+              <div class="front-foot">
+                <div>
+                  <span class="field-label">Cardholder</span>
+                  <span class="field-val">ELENA VANCE</span>
+                </div>
+                <div>
+                  <span class="field-label">Valid Thru</span>
+                  <span class="field-val">09 / 29</span>
+                </div>
+                <div class="circles" aria-hidden="true"><span></span><span></span></div>
+              </div>
+            </div>
+
+            <div class="face face-back">
+              <div class="sheen" data-sheen-back></div>
+              <div class="magstripe"></div>
+              <div class="sig-row">
+                <div class="sig-strip">Elena Vance</div>
+                <div class="cvv-box" data-cvv-box>
+                  <small>CVV</small>
+                  <strong>842</strong>
+                </div>
+              </div>
+              <div class="back-foot">
+                <p class="legal">
+                  Authorized signature required. Issued by Aurelia Financial N.A. Dynamic security
+                  code rotates every 24 hours inside the vault.
+                </p>
+                <div class="holo" aria-hidden="true"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

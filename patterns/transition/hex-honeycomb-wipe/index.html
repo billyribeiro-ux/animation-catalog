@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hex Honeycomb Wipe</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0c0e12;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 4vw;
+        align-items: center;
+        padding: 7vh 6vw;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .view.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+      .view--dark {
+        background: #0c0e12;
+        color: #f3efe6;
+      }
+      .view--light {
+        background: #f1ece2;
+        color: #181612;
+      }
+      .eyebrow {
+        margin: 0 0 1.4rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #e6a95c;
+      }
+      .view--light .eyebrow {
+        color: #b85a2a;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6vw, 5.8rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.88em / 0.94 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #e6a95c;
+      }
+      .view--light h1 em {
+        color: #b85a2a;
+      }
+      .lede {
+        margin: 1.6rem 0 2.4rem;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.65 var(--sans);
+        color: rgba(243, 239, 230, 0.72);
+      }
+      .view--light .lede {
+        color: rgba(24, 22, 18, 0.7);
+      }
+      .meta {
+        display: flex;
+        gap: 2.4rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.14);
+        font: 500 11px / 1.4 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(243, 239, 230, 0.56);
+      }
+      .view--light .meta {
+        border-top-color: rgba(24, 22, 18, 0.15);
+        color: rgba(24, 22, 18, 0.54);
+      }
+      .meta b {
+        display: block;
+        margin-top: 0.35rem;
+        font: 500 13px / 1 var(--sans);
+        letter-spacing: 0.06em;
+        color: inherit;
+      }
+      .art {
+        position: relative;
+        height: min(74vh, 560px);
+        overflow: hidden;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .view--light .art {
+        border-color: rgba(24, 22, 18, 0.14);
+      }
+      .art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .art-tag {
+        position: absolute;
+        left: 1.2rem;
+        bottom: 1.2rem;
+        padding: 0.45rem 0.8rem;
+        background: rgba(12, 14, 18, 0.78);
+        color: #f3efe6;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .hex-layer {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 10;
+        pointer-events: none;
+      }
+      .trigger {
+        position: fixed;
+        left: 6vw;
+        bottom: 6vh;
+        z-index: 20;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.9rem 1.45rem;
+        border: 1px solid rgba(230, 169, 92, 0.55);
+        border-radius: 999px;
+        background: rgba(15, 17, 22, 0.88);
+        color: #f3efe6;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: transform 0.25s ease, background 0.25s ease;
+      }
+      .trigger:hover {
+        background: #e6a95c;
+        color: #0c0e12;
+      }
+      .trigger .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="view view--dark is-active" data-view="0">
+        <div>
+          <p class="eyebrow">01 · Architectural Monograph</p>
+          <h1>Solstice <em>Pavilion</em></h1>
+          <p class="lede">
+            Cast bronze lattice and basalt walls filter desert light into crisp geometric cells across the gallery nave.
+          </p>
+          <div class="meta">
+            <div>Location<b>Atacama Ridge</b></div>
+            <div>Completion<b>Autumn 2026</b></div>
+            <div>Material<b>Bronze · Basalt</b></div>
+          </div>
+        </div>
+        <figure class="art">
+          <img src="/assets/abstract-01.jpg" alt="Warm architectural gradient composition" />
+          <figcaption class="art-tag">Plate 01 · Dawn Elevation</figcaption>
+        </figure>
+      </section>
+
+      <section class="view view--light" data-view="1">
+        <div>
+          <p class="eyebrow">02 · Spatial Archive</p>
+          <h1>Meridian <em>Courtyard</em></h1>
+          <p class="lede">
+            Honed travertine colonnades open onto a quiet mineral basin where afternoon shadows trace the solar arc.
+          </p>
+          <div class="meta">
+            <div>Location<b>Alentejo Coast</b></div>
+            <div>Completion<b>Spring 2027</b></div>
+            <div>Material<b>Travertine · Lime</b></div>
+          </div>
+        </div>
+        <figure class="art">
+          <img src="/assets/abstract-05.jpg" alt="Dune forms in warm light" />
+          <figcaption class="art-tag">Plate 02 · South Colonnade</figcaption>
+        </figure>
+      </section>
+
+      <canvas class="hex-layer" data-hex aria-hidden="true"></canvas>
+
+      <button class="trigger" type="button" data-transition-btn>
+        <span class="dot" aria-hidden="true"></span>
+        <span data-btn-label>Next Chapter · 02</span>
+      </button>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

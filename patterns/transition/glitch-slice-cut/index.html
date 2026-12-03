@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Glitch Slice Cut</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #08090d;
+        color: #f3f5f8;
+      }
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .scene-layer,
+      .slice-stage {
+        position: absolute;
+        inset: 0;
+      }
+      .scene-layer {
+        z-index: 1;
+      }
+      .slice-stage {
+        z-index: 3;
+        pointer-events: none;
+        visibility: hidden;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 1fr;
+        align-items: center;
+        padding: 7vh 6vw 11vh;
+        gap: 5vw;
+        background: #08090d;
+      }
+      .scene--b {
+        background: #0d0b14;
+      }
+      .scene::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 22% 28%, rgba(56, 242, 255, 0.11), transparent 54%);
+        pointer-events: none;
+      }
+      .scene--b::before {
+        background: radial-gradient(circle at 76% 32%, rgba(255, 72, 112, 0.14), transparent 56%);
+      }
+      .copy {
+        position: relative;
+        z-index: 2;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        margin: 0 0 1.6rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #5ee7ff;
+      }
+      .scene--b .kicker {
+        color: #ff6b8b;
+      }
+      .kicker i {
+        display: inline-block;
+        width: 28px;
+        height: 1px;
+        background: currentColor;
+      }
+      .scene h1 {
+        margin: 0;
+        font: 700 clamp(2.8rem, 6.2vw, 6rem) / 0.92 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      .scene p {
+        margin: 1.5rem 0 0;
+        max-width: 38ch;
+        font: 400 1.05rem / 1.62 var(--sans);
+        color: #adb5c4;
+      }
+      .specs {
+        display: flex;
+        gap: 2.2rem;
+        margin-top: 2.2rem;
+        padding-top: 1.3rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        font: 500 12px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #7c8596;
+      }
+      .specs b {
+        display: block;
+        margin-top: 0.35rem;
+        font-weight: 500;
+        color: #f3f5f8;
+      }
+      .frame {
+        position: relative;
+        z-index: 2;
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: #12151e;
+      }
+      .frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .frame-tag {
+        position: absolute;
+        left: 1rem;
+        bottom: 1rem;
+        padding: 0.4rem 0.65rem;
+        background: rgba(8, 9, 13, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #e4e9f2;
+      }
+      .slice {
+        position: absolute;
+        left: 0;
+        width: 100vw;
+        overflow: hidden;
+        will-change: transform;
+      }
+      .slice-content,
+      .slice-ghost {
+        position: absolute;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+      }
+      .slice-ghost {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .slice-ghost--r {
+        mix-blend-mode: screen;
+        filter: saturate(2.4) contrast(1.25);
+      }
+      .slice-ghost--r::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: rgba(255, 38, 86, 0.52);
+      }
+      .slice-ghost--c {
+        mix-blend-mode: screen;
+        filter: saturate(2.3) contrast(1.25);
+      }
+      .slice-ghost--c::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: rgba(28, 242, 255, 0.48);
+      }
+      .slice-seam {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background: linear-gradient(90deg, rgba(255, 58, 98, 0.95), rgba(56, 242, 255, 0.98), transparent);
+        opacity: 0;
+      }
+      .hud {
+        position: fixed;
+        z-index: 6;
+        left: 6vw;
+        right: 6vw;
+        bottom: 4.5vh;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      .hud-meta {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8b94a6;
+      }
+      .trigger {
+        pointer-events: auto;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.9rem 1.45rem;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        background: rgba(14, 17, 24, 0.88);
+        color: #f3f5f8;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        transition: border-color 0.2s ease, background 0.2s ease;
+      }
+      .trigger:hover {
+        border-color: #5ee7ff;
+        background: rgba(24, 30, 42, 0.95);
+      }
+      .trigger span {
+        color: #5ee7ff;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="viewport">
+      <div class="scene-layer" data-stage></div>
+      <div class="slice-stage" data-slices aria-hidden="true"></div>
+
+      <template id="scene-a">
+        <section class="scene scene--a">
+          <div class="copy">
+            <p class="kicker"><i></i>Broadcast Archive · 01</p>
+            <h1>Signal<br />Rupture</h1>
+            <p>
+              High-frequency telemetry captured across five horizontal scan bands before the frame
+              locks onto the incoming transmission.
+            </p>
+            <div class="specs">
+              <div>Channel<b>48.2 MHz</b></div>
+              <div>Scanline<b>5 Bands</b></div>
+              <div>Offset<b>RGB Split</b></div>
+            </div>
+          </div>
+          <figure class="frame">
+            <img src="/assets/abstract-06.jpg" alt="Glitch signal composition" />
+            <figcaption class="frame-tag">Feed A · Active</figcaption>
+          </figure>
+        </section>
+      </template>
+
+      <template id="scene-b">
+        <section class="scene scene--b">
+          <div class="copy">
+            <p class="kicker"><i></i>Broadcast Archive · 02</p>
+            <h1>Spectral<br />Lattice</h1>
+            <p>
+              Harmonic interference resolves into clean parallel geometry as each displaced ribbon
+              snaps back onto the central grid.
+            </p>
+            <div class="specs">
+              <div>Channel<b>91.6 MHz</b></div>
+              <div>Phase<b>Locked</b></div>
+              <div>Carrier<b>Clean Sync</b></div>
+            </div>
+          </div>
+          <figure class="frame">
+            <img src="/assets/abstract-03.jpg" alt="Parallel spectral bands" />
+            <figcaption class="frame-tag">Feed B · Locked</figcaption>
+          </figure>
+        </section>
+      </template>
+
+      <div class="hud">
+        <div class="hud-meta" data-status>Feed 01 / 02 · Ready</div>
+        <button class="trigger" type="button" data-trigger>
+          <b data-btn-label>Switch to Spectral Lattice</b>
+          <span>→</span>
+        </button>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

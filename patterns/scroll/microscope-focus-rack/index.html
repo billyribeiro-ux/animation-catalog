@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Microscope Focus Rack</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #080c10;
+        color: #e6eff5;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 320px 1fr 220px;
+        align-items: center;
+        gap: 2.6vw;
+        padding: 4.5vh 4.5vw;
+        background:
+          radial-gradient(48% 58% at 52% 50%, rgba(92, 225, 230, 0.1), transparent 72%),
+          #080c10;
+        overflow: hidden;
+      }
+      .info-col {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+      }
+      .kicker {
+        margin: 0;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #5ce1e6;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2rem, 3.2vw, 2.9rem) / 1 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      h1 em {
+        font-style: italic;
+        color: #9deef0;
+      }
+      .lede {
+        margin: 0;
+        font: 400 0.92rem / 1.55 var(--sans);
+        color: #93a6b4;
+      }
+      .planes {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+      }
+      .plane-card {
+        padding: 0.85rem 1rem;
+        border: 1px solid rgba(230, 239, 245, 0.12);
+        border-radius: 8px;
+        background: rgba(15, 24, 31, 0.72);
+        opacity: 0.5;
+        transition: opacity 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+      }
+      .plane-card.active {
+        opacity: 1;
+        border-color: var(--tint);
+        background: rgba(20, 34, 44, 0.92);
+      }
+      .plane-head {
+        display: flex;
+        justify-content: space-between;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: var(--tint);
+        margin-bottom: 0.35rem;
+      }
+      .plane-card h2 {
+        margin: 0 0 0.25rem;
+        font: 500 0.96rem / 1.2 var(--serif);
+        font-style: italic;
+      }
+      .plane-card p {
+        margin: 0;
+        font: 400 0.78rem / 1.4 var(--sans);
+        color: #9cb0be;
+      }
+      .scope-center {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .eyepiece {
+        position: relative;
+        width: min(76vh, 520px);
+        height: min(76vh, 520px);
+        border-radius: 50%;
+        background: radial-gradient(circle at 46% 42%, #132530, #09131a 68%, #04080b 100%);
+        box-shadow:
+          0 0 0 12px #10171d,
+          0 0 0 14px rgba(230, 239, 245, 0.12),
+          0 28px 60px rgba(0, 0, 0, 0.72),
+          inset 0 0 60px rgba(0, 0, 0, 0.85);
+        overflow: hidden;
+      }
+      .knurl-ring {
+        position: absolute;
+        width: min(82vh, 560px);
+        height: min(82vh, 560px);
+        pointer-events: none;
+      }
+      .specimen-layer {
+        position: absolute;
+        inset: 0;
+        will-change: transform, filter, opacity;
+      }
+      .specimen-layer svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .reticle {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 4;
+      }
+      .vernier-col {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1rem;
+      }
+      .vernier-box {
+        padding: 1rem;
+        border: 1px solid rgba(230, 239, 245, 0.12);
+        border-radius: 10px;
+        background: rgba(13, 21, 28, 0.82);
+      }
+      .vernier-label {
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7d93a3;
+        margin-bottom: 0.45rem;
+      }
+      .vernier-val {
+        font: 600 1.45rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #e6eff5;
+      }
+      .vernier-rail {
+        position: relative;
+        height: 290px;
+        margin-top: 0.9rem;
+        border-left: 1px solid rgba(230, 239, 245, 0.22);
+        padding-left: 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6d8291;
+      }
+      .vernier-needle {
+        position: absolute;
+        left: -6px;
+        top: 0%;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #5ce1e6;
+        box-shadow: 0 0 14px #5ce1e6;
+        transform: translateY(-50%);
+      }
+      .focus-badge {
+        margin-top: 0.75rem;
+        padding: 0.48rem 0.65rem;
+        border-radius: 5px;
+        background: rgba(92, 225, 230, 0.12);
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-align: center;
+        color: #5ce1e6;
+      }
+      .track {
+        position: relative;
+        height: 520vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <aside class="info-col">
+        <p class="kicker">Optical Bench · 400× Darkfield</p>
+        <h1>Focal Depth<br /><em>Specimen Rack</em></h1>
+        <p class="lede">
+          Scrolling turns the fine-focus micrometer, stepping the objective lens through three
+          optical planes separated by 36 micrometers.
+        </p>
+
+        <div class="planes">
+          <article class="plane-card active" style="--tint: #5ce1e6" data-plane-card="0">
+            <div class="plane-head"><span>PLANE I · +36 µm</span><b data-sharp="0">100%</b></div>
+            <h2>Arachnoidiscus ehrenbergii</h2>
+            <p>Surface radial silica diatom frustules with hexagonal pore lattice.</p>
+          </article>
+          <article class="plane-card" style="--tint: #a4f56a" data-plane-card="1">
+            <div class="plane-head"><span>PLANE II · 00 µm</span><b data-sharp="1">12%</b></div>
+            <h2>Elodea canadensis</h2>
+            <p>Mid-depth vascular parenchyma walls and chloroplast rings.</p>
+          </article>
+          <article class="plane-card" style="--tint: #f06595" data-plane-card="2">
+            <div class="plane-head"><span>PLANE III · -36 µm</span><b data-sharp="2">04%</b></div>
+            <h2>Calcite Micro-Needles</h2>
+            <p>Sub-layer birefringent mineral shards resting on the glass slide.</p>
+          </article>
+        </div>
+      </aside>
+
+      <div class="scope-center">
+        <svg class="knurl-ring" viewBox="0 0 560 560" aria-hidden="true">
+          <g data-focus-ring transform="rotate(0 280 280)">
+            <circle cx="280" cy="280" r="274" fill="none" stroke="rgba(230,239,245,0.22)" stroke-width="5" stroke-dasharray="3 9" />
+            <circle cx="280" cy="6" r="4.5" fill="#5ce1e6" />
+          </g>
+        </svg>
+
+        <div class="eyepiece">
+          <!-- Plane III: Deep Mineral Crystals (bottom layer) -->
+          <div class="specimen-layer" data-layer="2">
+            <svg viewBox="0 0 500 500">
+              <g stroke="#f06595" fill="rgba(240, 101, 149, 0.16)" stroke-width="2">
+                <polygon points="140,120 350,210 315,245 110,152" />
+                <polygon points="390,145 190,360 156,332 358,118" />
+                <polygon points="105,285 375,335 362,368 92,318" />
+                <polygon points="240,84 282,402 252,410 212,92" fill="rgba(240, 101, 149, 0.1)" />
+                <polygon points="250,188 308,246 250,312 192,246" fill="rgba(255, 165, 200, 0.22)" stroke="#ffb3cf" stroke-width="2.2" />
+              </g>
+              <g fill="#ffc2d9">
+                <circle cx="250" cy="250" r="6" />
+                <circle cx="176" cy="148" r="3.5" />
+                <circle cx="332" cy="348" r="4" />
+                <circle cx="348" cy="166" r="3.5" />
+              </g>
+            </svg>
+          </div>
+
+          <!-- Plane II: Mid-Depth Vascular Cells -->
+          <div class="specimen-layer" data-layer="1">
+            <svg viewBox="0 0 500 500">
+              <g fill="rgba(164, 245, 106, 0.12)" stroke="#a4f56a" stroke-width="2.2">
+                <path d="M 110 190 Q 155 118 242 132 Q 304 142 292 222 Q 280 284 198 272 Q 118 260 110 190 Z" />
+                <path d="M 278 156 Q 362 126 396 206 Q 422 276 346 312 Q 272 342 262 246 Q 256 184 278 156 Z" />
+                <path d="M 122 296 Q 198 258 266 302 Q 312 360 232 404 Q 146 426 112 356 Q 98 320 122 296 Z" />
+                <path d="M 268 326 Q 344 294 388 348 Q 374 420 298 418 Q 248 408 268 326 Z" />
+              </g>
+              <g fill="#d6ff9e" opacity="0.92">
+                <circle cx="204" cy="202" r="14" fill="rgba(164,245,106,0.34)" stroke="#d6ff9e" stroke-width="1.8" />
+                <circle cx="332" cy="228" r="16" fill="rgba(164,245,106,0.34)" stroke="#d6ff9e" stroke-width="1.8" />
+                <circle cx="198" cy="348" r="13" fill="rgba(164,245,106,0.34)" stroke="#d6ff9e" stroke-width="1.8" />
+                <circle cx="326" cy="364" r="11" fill="rgba(164,245,106,0.34)" stroke="#d6ff9e" stroke-width="1.8" />
+              </g>
+            </svg>
+          </div>
+
+          <!-- Plane I: Surface Diatom Lattice (top layer) -->
+          <div class="specimen-layer" data-layer="0">
+            <svg viewBox="0 0 500 500" data-diatom-svg>
+              <g stroke="#5ce1e6" fill="none">
+                <circle cx="250" cy="250" r="142" stroke-width="2.4" fill="rgba(92,225,230,0.08)" />
+                <circle cx="250" cy="250" r="122" stroke-width="1.4" stroke-dasharray="4 6" />
+                <circle cx="250" cy="250" r="88" stroke-width="1.8" />
+                <circle cx="250" cy="250" r="52" stroke-width="1.4" />
+                <circle cx="250" cy="250" r="20" stroke-width="2" fill="rgba(92,225,230,0.22)" />
+                <g data-diatom-spokes></g>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Calibrated Optical Reticle -->
+          <svg class="reticle" viewBox="0 0 500 500" aria-hidden="true">
+            <g stroke="rgba(230, 239, 245, 0.24)" stroke-width="1">
+              <line x1="250" y1="26" x2="250" y2="218" />
+              <line x1="250" y1="282" x2="250" y2="474" />
+              <line x1="26" y1="250" x2="218" y2="250" />
+              <line x1="282" y1="250" x2="474" y2="250" />
+              <circle cx="250" cy="250" r="32" fill="none" stroke-dasharray="3 4" />
+            </g>
+            <text x="262" y="460" fill="rgba(230,239,245,0.48)" font-size="10" font-family="ui-monospace, Menlo, monospace">SCALE 50 µm</text>
+          </svg>
+        </div>
+      </div>
+
+      <aside class="vernier-col">
+        <div class="vernier-box">
+          <div class="vernier-label">Objective Z-Depth</div>
+          <div class="vernier-val" data-z-val>+36.0 µm</div>
+          <div class="vernier-rail">
+            <span>+36 µm · PLANE I</span>
+            <span>+18 µm</span>
+            <span>00 µm · PLANE II</span>
+            <span>-18 µm</span>
+            <span>-36 µm · PLANE III</span>
+            <div class="vernier-needle" data-needle></div>
+          </div>
+          <div class="focus-badge" data-lock-badge>LOCKED · SURFACE</div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

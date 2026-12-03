@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Split-Flap Chapter Rail</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f3efe7;
+        color: #161513;
+      }
+      .rail {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: #121316;
+        color: #f4f0e8;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 14px 4vw;
+        display: grid;
+        grid-template-columns: auto auto 1fr auto;
+        align-items: center;
+        gap: 24px;
+      }
+      .rail-brand {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8f949e;
+      }
+      .flap-group {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .flap-bank {
+        display: flex;
+        gap: 4px;
+        perspective: 420px;
+      }
+      .flap-cell {
+        position: relative;
+        width: 28px;
+        height: 38px;
+        border-radius: 4px;
+        background: #1d2026;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 3px 8px rgba(0, 0, 0, 0.4);
+        display: grid;
+        place-items: center;
+        font: 700 19px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f7f4ec;
+        transform-style: preserve-3d;
+        overflow: hidden;
+      }
+      .flap-cell::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 1.5px;
+        background: rgba(0, 0, 0, 0.65);
+        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06);
+      }
+      .flap-cell.accent {
+        color: #ffb04c;
+        background: #221d17;
+      }
+      .rail-bars {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+      }
+      .rail-seg {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .rail-seg-head {
+        display: flex;
+        justify-content: space-between;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7c828d;
+      }
+      .rail-seg.active .rail-seg-head {
+        color: #f4f0e8;
+      }
+      .rail-track {
+        height: 4px;
+        background: rgba(255, 255, 255, 0.12);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+      .rail-fill {
+        height: 100%;
+        width: 100%;
+        background: #ffb04c;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .rail-pct {
+        font: 600 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ffb04c;
+        min-width: 44px;
+        text-align: right;
+      }
+      .band {
+        min-height: 92vh;
+        padding: 9vh 5vw 8vh;
+        border-bottom: 1px solid rgba(22, 21, 19, 0.12);
+        display: grid;
+        grid-template-columns: 1.05fr 1fr;
+        gap: 5vw;
+        align-items: center;
+      }
+      .band:nth-child(odd) {
+        background: #ebe5d9;
+      }
+      .band:last-child {
+        border-bottom: none;
+      }
+      .band-meta {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8a5620;
+        margin-bottom: 1.2rem;
+      }
+      .band h2 {
+        margin: 0 0 1.4rem;
+        font: 300 clamp(2.4rem, 5.2vw, 4.8rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      .band h2 em {
+        font: italic 400 0.92em / 0.96 var(--serif);
+        color: #b44b1e;
+      }
+      .band p {
+        margin: 0 0 1.6rem;
+        max-width: 44ch;
+        font: 400 1.05rem / 1.68 var(--sans);
+        color: #3f3b34;
+      }
+      .band-specs {
+        display: flex;
+        gap: 28px;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(22, 21, 19, 0.14);
+        font: 500 12px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #5c564c;
+      }
+      .band-specs b {
+        display: block;
+        color: #161513;
+        font-size: 14px;
+        margin-top: 3px;
+      }
+      .band-figure {
+        position: relative;
+        aspect-ratio: 16 / 10;
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow: 0 24px 60px rgba(22, 21, 19, 0.14);
+      }
+      .band-figure img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .band-tag {
+        position: absolute;
+        left: 16px;
+        bottom: 16px;
+        padding: 6px 10px;
+        background: rgba(18, 19, 22, 0.84);
+        color: #f4f0e8;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        border-radius: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="rail" aria-label="Chapter telemetry">
+      <div class="rail-brand">Atlas Line · Dispatch</div>
+      <div class="flap-group">
+        <div class="flap-bank" data-code-bank aria-label="Chapter code">
+          <span class="flap-cell accent">0</span>
+          <span class="flap-cell accent">1</span>
+        </div>
+        <div class="flap-bank" data-word-bank aria-label="Chapter title">
+          <span class="flap-cell">O</span>
+          <span class="flap-cell">R</span>
+          <span class="flap-cell">I</span>
+          <span class="flap-cell">G</span>
+          <span class="flap-cell">I</span>
+          <span class="flap-cell">N</span>
+        </div>
+      </div>
+      <div class="rail-bars">
+        <div class="rail-seg active" data-seg="0">
+          <div class="rail-seg-head"><span>01 Origin</span><span>00–25</span></div>
+          <div class="rail-track"><div class="rail-fill" data-seg-fill="0"></div></div>
+        </div>
+        <div class="rail-seg" data-seg="1">
+          <div class="rail-seg-head"><span>02 Transit</span><span>25–50</span></div>
+          <div class="rail-track"><div class="rail-fill" data-seg-fill="1"></div></div>
+        </div>
+        <div class="rail-seg" data-seg="2">
+          <div class="rail-seg-head"><span>03 Signal</span><span>50–75</span></div>
+          <div class="rail-track"><div class="rail-fill" data-seg-fill="2"></div></div>
+        </div>
+        <div class="rail-seg" data-seg="3">
+          <div class="rail-seg-head"><span>04 Arrive</span><span>75–100</span></div>
+          <div class="rail-track"><div class="rail-fill" data-seg-fill="3"></div></div>
+        </div>
+      </div>
+      <div class="rail-pct" data-pct>000%</div>
+    </header>
+
+    <main>
+      <section class="band" data-band data-code="01" data-word="ORIGIN">
+        <div>
+          <div class="band-meta">Chapter 01 — Departure Board</div>
+          <h2>Mechanical <em>clarity</em> at a glance</h2>
+          <p>
+            Split-flap displays earned their place in railway halls because every state change is
+            audible, legible from across the concourse, and unmistakably discrete. Anchored to the
+            top of a long editorial feature, the rail keeps chapter context locked in view.
+          </p>
+          <div class="band-specs">
+            <div>STATION<b>ZURICH HB</b></div>
+            <div>TRACK<b>NORTH 04</b></div>
+            <div>CADENCE<b>120 MS</b></div>
+          </div>
+        </div>
+        <figure class="band-figure">
+          <img src="/assets/abstract-01.jpg" alt="Warm architectural gradient composition" />
+          <span class="band-tag">PLATE 01 · ORIGIN</span>
+        </figure>
+      </section>
+
+      <section class="band" data-band data-code="02" data-word="TRANSIT">
+        <div>
+          <div class="band-meta">Chapter 02 — Corridor Rhythm</div>
+          <h2>Four bands, one <em>continuous</em> rail</h2>
+          <p>
+            As each editorial band crosses the viewport, its dedicated segment bar fills from left
+            to right. The mechanical character cells only flip when the active chapter boundary is
+            crossed, avoiding restless motion while reading.
+          </p>
+          <div class="band-specs">
+            <div>CORRIDOR<b>GOTTHARD</b></div>
+            <div>ELEVATION<b>1,142 M</b></div>
+            <div>GRADIENT<b>2.4%</b></div>
+          </div>
+        </div>
+        <figure class="band-figure">
+          <img src="/assets/abstract-02.jpg" alt="Sweeping geometric arcs" />
+          <span class="band-tag">PLATE 02 · TRANSIT</span>
+        </figure>
+      </section>
+
+      <section class="band" data-band data-code="03" data-word="SIGNAL">
+        <div>
+          <div class="band-meta">Chapter 03 — Relay Telemetry</div>
+          <h2>Staggered <em>leaves</em> lock the code</h2>
+          <p>
+            Each character cell rotates across its horizontal hinge with a tight stagger, echoing
+            the ripple of physical Solari boards. High-contrast amber numerals separate the chapter
+            index from the six-letter station label.
+          </p>
+          <div class="band-specs">
+            <div>RELAY<b>SECTOR 07</b></div>
+            <div>SIGNAL<b>CLEAR</b></div>
+            <div>STAGGER<b>35 MS</b></div>
+          </div>
+        </div>
+        <figure class="band-figure">
+          <img src="/assets/abstract-05.jpg" alt="Layered dune contours" />
+          <span class="band-tag">PLATE 03 · SIGNAL</span>
+        </figure>
+      </section>
+
+      <section class="band" data-band data-code="04" data-word="ARRIVE">
+        <div>
+          <div class="band-meta">Chapter 04 — Terminal Stop</div>
+          <h2>Settled at the <em>final</em> platform</h2>
+          <p>
+            By the bottom of the essay, all four progress segments read full and the rail settles
+            on the closing code. Scrolling back up reverses the sequence cleanly, keeping the rail
+            faithful to document position at all times.
+          </p>
+          <div class="band-specs">
+            <div>TERMINAL<b>MILANO C.</b></div>
+            <div>STATUS<b>ON TIME</b></div>
+            <div>PROGRESS<b>100%</b></div>
+          </div>
+        </div>
+        <figure class="band-figure">
+          <img src="/assets/abstract-08.jpg" alt="Architectural mosaic study" />
+          <span class="band-tag">PLATE 04 · ARRIVE</span>
+        </figure>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

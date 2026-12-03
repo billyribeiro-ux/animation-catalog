@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Architectural Section Cut</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #ebe6dc;
+        color: #1c1b18;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.38fr 0.62fr;
+        gap: 2.5vw;
+        padding: 4.5vh 4.5vw;
+        background:
+          linear-gradient(to right, rgba(28, 27, 24, 0.04) 1px, transparent 1px) 0 0 / 48px 48px,
+          linear-gradient(to bottom, rgba(28, 27, 24, 0.04) 1px, transparent 1px) 0 0 / 48px 48px,
+          #ebe6dc;
+        overflow: hidden;
+      }
+      .drawing-col {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+      .sheet-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding-bottom: 0.75rem;
+        border-bottom: 1.5px solid #1c1b18;
+      }
+      .sheet-head h1 {
+        margin: 0;
+        font: 500 clamp(1.7rem, 2.9vw, 2.6rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      .sheet-head span {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #c94a28;
+      }
+      .cut-viewport {
+        position: relative;
+        flex: 1;
+        border: 1.5px solid #1c1b18;
+        background: #f5f1e8;
+        overflow: hidden;
+      }
+      .layer {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .layer svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .cutaway-layer {
+        clip-path: inset(0 88% 0 0);
+        will-change: clip-path;
+      }
+      .plane-rule {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 12%;
+        width: 2px;
+        background: #c94a28;
+        box-shadow: 0 0 18px rgba(201, 74, 40, 0.45);
+        pointer-events: none;
+        z-index: 4;
+      }
+      .plane-tag {
+        position: absolute;
+        top: 12px;
+        left: 10px;
+        padding: 0.3rem 0.55rem;
+        background: #c94a28;
+        color: #faf7f2;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        white-space: nowrap;
+      }
+      .spec-col {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .spec-kicker {
+        margin: 0 0 0.45rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6b665c;
+      }
+      .spec-lead {
+        margin: 0 0 1.2rem;
+        font: 400 0.96rem / 1.55 var(--serif);
+        color: #3e3b35;
+      }
+      .callouts {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+      }
+      .callout {
+        padding: 0.85rem 1rem;
+        border: 1px solid rgba(28, 27, 24, 0.16);
+        background: rgba(255, 253, 248, 0.55);
+        transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+      }
+      .callout.active {
+        border-color: #c94a28;
+        border-left-width: 4px;
+        background: #fffdf8;
+        transform: translateX(-4px);
+      }
+      .callout-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.3rem;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #7c766b;
+      }
+      .callout.active .callout-top {
+        color: #c94a28;
+      }
+      .callout h2 {
+        margin: 0 0 0.25rem;
+        font: 600 0.98rem / 1.2 var(--sans);
+        color: #1c1b18;
+      }
+      .callout p {
+        margin: 0;
+        font: 400 0.82rem / 1.45 var(--sans);
+        color: #555148;
+      }
+      .datum-bar {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.8rem;
+        padding-top: 0.9rem;
+        border-top: 1.5px solid #1c1b18;
+      }
+      .datum-bar span {
+        display: block;
+        font: 600 9px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6b665c;
+        margin-bottom: 0.25rem;
+      }
+      .datum-bar b {
+        font: 600 1.15rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #1c1b18;
+      }
+      .track {
+        position: relative;
+        height: 520vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="drawing-col">
+        <header class="sheet-head">
+          <h1>Section A–A · Atrium House</h1>
+          <span data-cut-label>SECTION PLANE X = 03.4 M</span>
+        </header>
+
+        <div class="cut-viewport">
+          <!-- Layer 1: Exterior Architectural Elevation -->
+          <div class="layer" aria-hidden="true">
+            <svg viewBox="0 0 840 540" preserveAspectRatio="xMidYMid meet">
+              <!-- Ground line -->
+              <rect x="0" y="420" width="840" height="120" fill="#e1dacb" />
+              <line x1="20" y1="420" x2="820" y2="420" stroke="#1c1b18" stroke-width="2" />
+
+              <!-- Exterior Concrete Shell -->
+              <rect x="110" y="96" width="620" height="324" fill="#d5cfc2" stroke="#1c1b18" stroke-width="2" />
+              <!-- Upper Roof Parapet & Clerestory -->
+              <rect x="150" y="58" width="540" height="38" fill="#c7c0b2" stroke="#1c1b18" stroke-width="1.8" />
+              <!-- Vertical Concrete Brise-Soleil Louvers -->
+              <g stroke="#6c675e" stroke-width="1.2">
+                <rect x="150" y="132" width="170" height="104" fill="#a8b4bc" stroke="#1c1b18" />
+                <rect x="355" y="132" width="170" height="104" fill="#a8b4bc" stroke="#1c1b18" />
+                <rect x="560" y="132" width="130" height="104" fill="#a8b4bc" stroke="#1c1b18" />
+                <rect x="150" y="274" width="230" height="114" fill="#9ba7b0" stroke="#1c1b18" />
+                <rect x="420" y="274" width="270" height="114" fill="#9ba7b0" stroke="#1c1b18" />
+              </g>
+              <!-- Facade Horizontal Slab Reveals -->
+              <line x1="110" y1="254" x2="730" y2="254" stroke="#1c1b18" stroke-width="2" />
+              <line x1="110" y1="118" x2="730" y2="118" stroke="#1c1b18" stroke-width="1.2" />
+
+              <!-- Elevation level tags -->
+              <g fill="#5e5a52" font-family="ui-monospace, Menlo, monospace" font-size="10">
+                <text x="34" y="64">+14.2M</text>
+                <text x="34" y="122">+10.6M</text>
+                <text x="34" y="258">+05.2M</text>
+                <text x="34" y="416">±00.0M</text>
+                <text x="34" y="502">-03.6M</text>
+                <text x="640" y="455">EXTERIOR FACADE</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Layer 2: Interior Structural Cutaway (clipped dynamically by scroll) -->
+          <div class="layer cutaway-layer" data-cutaway aria-hidden="true">
+            <svg viewBox="0 0 840 540" preserveAspectRatio="xMidYMid meet">
+              <defs>
+                <pattern id="soilHatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <line x1="0" y1="0" x2="0" y2="12" stroke="#8b8375" stroke-width="1.2" />
+                </pattern>
+                <pattern id="concreteCut" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+                  <line x1="0" y1="0" x2="0" y2="8" stroke="#1c1b18" stroke-width="1.4" />
+                </pattern>
+              </defs>
+
+              <!-- Subterranean Earth Hatch -->
+              <rect x="0" y="420" width="840" height="120" fill="url(#soilHatch)" opacity="0.45" />
+              <line x1="20" y1="420" x2="820" y2="420" stroke="#1c1b18" stroke-width="2" />
+
+              <!-- Deep Structural Foundation Vault -->
+              <rect x="110" y="420" width="620" height="86" fill="#232c35" stroke="#1c1b18" stroke-width="2.5" />
+              <rect x="128" y="434" width="196" height="58" fill="#314150" stroke="#9ab5c9" stroke-width="1.2" />
+              <rect x="348" y="434" width="212" height="58" fill="#314150" stroke="#9ab5c9" stroke-width="1.2" />
+              <rect x="584" y="434" width="128" height="58" fill="#314150" stroke="#9ab5c9" stroke-width="1.2" />
+              <!-- Geothermal Loop Pipes -->
+              <path d="M 156 462 C 156 446, 186 446, 186 462 C 186 478, 216 478, 216 462 C 216 446, 246 446, 246 462 C 246 478, 276 478, 276 462" fill="none" stroke="#c94a28" stroke-width="2.6" />
+
+              <!-- Cutaway Interior Cavity -->
+              <rect x="110" y="96" width="620" height="324" fill="#fbf8f0" stroke="#1c1b18" stroke-width="2.5" />
+
+              <!-- Exposed Roof Steel Truss -->
+              <rect x="150" y="58" width="540" height="38" fill="#eef3f7" stroke="#1c1b18" stroke-width="2" />
+              <polyline points="150,96 204,58 258,96 312,58 366,96 420,58 474,96 528,58 582,96 636,58 690,96" fill="none" stroke="#3b556b" stroke-width="2.4" />
+
+              <!-- Heavy Cut Concrete Walls & Floor Slabs -->
+              <rect x="110" y="96" width="18" height="324" fill="url(#concreteCut)" stroke="#1c1b18" stroke-width="1.5" />
+              <rect x="712" y="96" width="18" height="324" fill="url(#concreteCut)" stroke="#1c1b18" stroke-width="1.5" />
+              <rect x="128" y="246" width="290" height="16" fill="url(#concreteCut)" stroke="#1c1b18" stroke-width="1.5" />
+              <rect x="556" y="246" width="156" height="16" fill="url(#concreteCut)" stroke="#1c1b18" stroke-width="1.5" />
+
+              <!-- Double-Height Atrium Gallery Space -->
+              <rect x="418" y="110" width="138" height="310" fill="rgba(59, 85, 107, 0.08)" />
+              <line x1="418" y1="96" x2="418" y2="420" stroke="#3b556b" stroke-width="2" stroke-dasharray="6 4" />
+              <line x1="556" y1="96" x2="556" y2="420" stroke="#3b556b" stroke-width="2" stroke-dasharray="6 4" />
+
+              <!-- Architectural Scissor Staircase -->
+              <polyline points="240,420 264,400 288,400 312,380 336,380 360,360 384,360 408,340" fill="none" stroke="#c94a28" stroke-width="3" />
+              <polyline points="408,340 384,320 360,320 336,300 312,300 288,280 264,280 240,262" fill="none" stroke="#c94a28" stroke-width="3" />
+              <line x1="240" y1="262" x2="240" y2="420" stroke="#1c1b18" stroke-width="1.5" />
+
+              <!-- Upper Studio Bookshelves & Cantilever Mezzanine -->
+              <rect x="150" y="148" width="94" height="98" fill="none" stroke="#3b556b" stroke-width="1.5" />
+              <line x1="150" y1="178" x2="244" y2="178" stroke="#3b556b" stroke-width="1.2" />
+              <line x1="150" y1="210" x2="244" y2="210" stroke="#3b556b" stroke-width="1.2" />
+              <circle cx="487" cy="182" r="26" fill="none" stroke="#c94a28" stroke-width="1.8" stroke-dasharray="4 3" />
+              <line x1="487" y1="96" x2="487" y2="156" stroke="#c94a28" stroke-width="1.5" />
+
+              <!-- East Reading Room & Mechanical Riser -->
+              <rect x="652" y="110" width="24" height="310" fill="rgba(201,74,40,0.16)" stroke="#c94a28" stroke-width="1.4" />
+              <line x1="664" y1="110" x2="664" y2="434" stroke="#c94a28" stroke-width="1.5" stroke-dasharray="5 5" />
+
+              <!-- Cutaway Labels -->
+              <g fill="#1c1b18" font-family="ui-monospace, Menlo, monospace" font-size="10">
+                <text x="200" y="136">02 · UPPER STUDIO</text>
+                <text x="438" y="232" fill="#3b556b">03 · ATRIUM VOID</text>
+                <text x="150" y="348" fill="#c94a28">SCISSOR STAIR</text>
+                <text x="364" y="467" fill="#eef3f7">04 · GEOTHERMAL VAULT</text>
+                <text x="580" y="136" fill="#c94a28">RISER SHAFT</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Sliding Section Cut Plane Indicator -->
+          <div class="plane-rule" data-plane>
+            <div class="plane-tag" data-plane-tag>A–A · 12%</div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="spec-col">
+        <div>
+          <p class="spec-kicker">Monolith Press · Plate 14</p>
+          <p class="spec-lead">
+            Scroll sweeps section plane A–A laterally through the poured-concrete envelope,
+            exposing load-bearing slabs, vertical circulation, and subterranean thermal loops.
+          </p>
+
+          <div class="callouts">
+            <div class="callout active" data-callout="0">
+              <div class="callout-top"><span>01 · West Envelope</span><b>X 00–07 M</b></div>
+              <h2>Brise-Soleil &amp; Studio Stack</h2>
+              <p>Cast-in-place shear wall shields the library bay while filtering low west light.</p>
+            </div>
+            <div class="callout" data-callout="1">
+              <div class="callout-top"><span>02 · Vertical Core</span><b>X 07–15 M</b></div>
+              <h2>Suspended Scissor Stair</h2>
+              <p>Folded terracotta-steel stringers span 5.2 m without mid-flight columns.</p>
+            </div>
+            <div class="callout" data-callout="2">
+              <div class="callout-top"><span>03 · Atrium Span</span><b>X 15–22 M</b></div>
+              <h2>Clear-Span Steel Roof Truss</h2>
+              <p>Clerestory Warren truss floods the double-height gallery with north zenith light.</p>
+            </div>
+            <div class="callout" data-callout="3">
+              <div class="callout-top"><span>04 · East &amp; Sub-Grade</span><b>X 22–28 M</b></div>
+              <h2>Riser Core &amp; Thermal Vault</h2>
+              <p>Closed-loop hydronic manifold anchors radiant heating beneath the slab.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="datum-bar">
+          <div>
+            <span>Cut Depth</span>
+            <b data-depth>03.4 m</b>
+          </div>
+          <div>
+            <span>Section Revealed</span>
+            <b data-reveal-pct>12%</b>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

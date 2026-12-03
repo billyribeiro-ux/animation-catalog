@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Framed Gallery Mat Zoom</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #d8d1c5;
+        color: #1f1c18;
+        height: 100%;
+        overflow: hidden;
+      }
+      .gallery {
+        position: relative;
+        height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 3.2vh 5vw 3.2vh;
+        background:
+          linear-gradient(to bottom, #ccc4b7 0%, #ded8cd 22%, #e4dfd5 76%, #cbc3b5 100%);
+        --spot-x: 28%;
+        --spot-y: 22%;
+        --shadow-x: 24px;
+        --sheen-x: 24%;
+      }
+      .wall-spot {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(
+            42% 68% at var(--spot-x) var(--spot-y),
+            rgba(255, 250, 236, 0.82) 0%,
+            rgba(255, 245, 224, 0.34) 44%,
+            rgba(74, 65, 52, 0.24) 84%,
+            rgba(48, 42, 34, 0.36) 100%
+          );
+      }
+      .wall-grain {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: url('/assets/noise.png') repeat;
+        background-size: 320px;
+        opacity: 0.08;
+      }
+      .header,
+      .footer {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .header {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #5c5449;
+      }
+      .exhibition {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(2rem, 4.5vw, 4.4rem);
+        min-height: 0;
+      }
+      .frame-outer {
+        position: relative;
+        width: min(56vw, 680px);
+        aspect-ratio: 4 / 3;
+        padding: 16px;
+        background: linear-gradient(145deg, #2b251f 0%, #191512 52%, #241f1a 100%);
+        border: 1px solid rgba(255, 245, 230, 0.14);
+        box-shadow:
+          var(--shadow-x) 30px 56px rgba(28, 23, 17, 0.38),
+          calc(var(--shadow-x) * 0.35) 10px 18px rgba(28, 23, 17, 0.24),
+          inset 0 1px 1px rgba(255, 245, 232, 0.18),
+          inset 0 -2px 3px rgba(0, 0, 0, 0.65);
+      }
+      .mat {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        padding: clamp(28px, 4.4vw, 48px) clamp(34px, 5vw, 56px);
+        background: linear-gradient(160deg, #faf7f2 0%, #f1ece2 100%);
+        box-shadow:
+          inset 0 2px 6px rgba(0, 0, 0, 0.24),
+          inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+      }
+      .bevel {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        padding: 5px;
+        /* Crisp 45-degree beveled mat cut with top/left shadow and bottom/right paper catchlight */
+        background: linear-gradient(135deg, #c6bfb2 0%, #d9d3c8 48%, #ffffff 52%, #f4efe6 100%);
+        box-shadow: inset 1px 1px 3px rgba(32, 26, 18, 0.25);
+      }
+      .aperture {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #1a1714;
+        box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45);
+      }
+      .print {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform-origin: 50% 50%;
+        will-change: transform;
+      }
+      .glass-sheen {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(
+          115deg,
+          transparent calc(var(--sheen-x) - 24%),
+          rgba(255, 252, 245, 0.18) var(--sheen-x),
+          transparent calc(var(--sheen-x) + 24%)
+        );
+      }
+      .placard {
+        width: 210px;
+        align-self: flex-end;
+        margin-bottom: 18px;
+        padding: 16px 18px;
+        background: rgba(250, 247, 241, 0.82);
+        border: 1px solid rgba(31, 28, 24, 0.1);
+        box-shadow: 0 8px 22px rgba(31, 28, 24, 0.09);
+      }
+      .placard h1 {
+        margin: 0 0 0.4rem;
+        font: 400 1.08rem / 1.2 var(--serif);
+        color: #1c1915;
+      }
+      .placard .artist {
+        margin: 0 0 0.7rem;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6b6154;
+      }
+      .placard p {
+        margin: 0;
+        font: 400 0.78rem / 1.5 var(--sans);
+        color: #544d43;
+      }
+      .footer {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #5c5449;
+      }
+      .footer strong {
+        color: #1f1c18;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="gallery" data-gallery>
+      <div class="wall-spot" aria-hidden="true"></div>
+      <div class="wall-grain" aria-hidden="true"></div>
+
+      <header class="header">
+        <span>West Pavilion · Room 04</span>
+        <span>Archival Pigment Exhibition</span>
+      </header>
+
+      <section class="exhibition">
+        <div class="frame-outer">
+          <div class="mat">
+            <div class="bevel">
+              <div class="aperture">
+                <img class="print" data-print src="/assets/abstract-05.jpg" alt="Dune Study IV archival print" />
+              </div>
+            </div>
+            <div class="glass-sheen" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <aside class="placard">
+          <div class="artist">Clara Lindholm</div>
+          <h1>Dune Study IV</h1>
+          <p>Archival pigment print on 310gsm cotton rag, 8-ply museum bevel mat, smoked walnut frame. 2024.</p>
+        </aside>
+      </section>
+
+      <footer class="footer">
+        <span>PRINT BREATH <strong data-scale>1.00×</strong></span>
+        <span>TRACK SPOTLIGHT <strong data-spot>28% · WARM 3000K</strong></span>
+      </footer>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

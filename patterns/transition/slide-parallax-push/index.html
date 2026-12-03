@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Slide Parallax Push</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0d1015;
+        color: #f6f2ea;
+      }
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .slide {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        will-change: transform;
+      }
+      .slide--a {
+        z-index: 2;
+      }
+      .slide--b {
+        z-index: 1;
+        visibility: hidden;
+      }
+      .slide.is-incoming {
+        box-shadow: -34px 0 85px rgba(0, 0, 0, 0.58);
+      }
+      .bg-wrap {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: -14%;
+        width: 128%;
+        will-change: transform;
+      }
+      .bg-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .slide--a .scrim {
+        background:
+          linear-gradient(90deg, rgba(24, 15, 11, 0.84) 0%, rgba(24, 15, 11, 0.45) 52%, rgba(24, 15, 11, 0.18) 100%),
+          linear-gradient(to top, rgba(24, 15, 11, 0.65), transparent 36%);
+      }
+      .slide--b .scrim {
+        background:
+          linear-gradient(90deg, rgba(10, 16, 26, 0.86) 0%, rgba(10, 16, 26, 0.48) 54%, rgba(10, 16, 26, 0.16) 100%),
+          linear-gradient(to top, rgba(10, 16, 26, 0.68), transparent 36%);
+      }
+      .fg {
+        position: relative;
+        z-index: 2;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 0 7vw 6vh;
+        max-width: 44rem;
+        will-change: transform, opacity;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #f3b178;
+      }
+      .slide--b .kicker {
+        color: #8cc9ff;
+      }
+      .fg h1 {
+        margin: 0;
+        font: 400 clamp(3rem, 6.8vw, 6.4rem) / 0.95 var(--serif);
+        letter-spacing: -0.025em;
+        text-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+      }
+      .fg h1 em {
+        font-style: italic;
+        color: #f3b178;
+      }
+      .slide--b .fg h1 em {
+        color: #8cc9ff;
+      }
+      .fg p {
+        margin: 1.5rem 0 0;
+        max-width: 38ch;
+        font: 400 1.06rem / 1.66 var(--sans);
+        color: rgba(246, 242, 234, 0.86);
+      }
+      .details {
+        display: flex;
+        gap: 2.5rem;
+        margin-top: 2.3rem;
+        padding-top: 1.3rem;
+        border-top: 1px solid rgba(246, 242, 234, 0.22);
+        font: 500 11px / 1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(246, 242, 234, 0.65);
+      }
+      .details b {
+        display: block;
+        margin-top: 0.25rem;
+        color: #f6f2ea;
+        font-weight: 500;
+      }
+      .seam-edge {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: rgba(255, 255, 255, 0.32);
+        z-index: 3;
+      }
+
+      .hud {
+        position: fixed;
+        z-index: 6;
+        left: 7vw;
+        right: 7vw;
+        bottom: 4.5vh;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      .chapter {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(246, 242, 234, 0.78);
+      }
+      .trigger {
+        pointer-events: auto;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.92rem 1.55rem;
+        border: 1px solid rgba(246, 242, 234, 0.35);
+        background: rgba(14, 16, 22, 0.78);
+        color: #f6f2ea;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        backdrop-filter: blur(8px);
+        transition: background 0.2s ease, border-color 0.2s ease;
+      }
+      .trigger:hover {
+        background: #f6f2ea;
+        color: #0d1015;
+        border-color: #f6f2ea;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="viewport">
+      <section class="slide slide--a" data-slide="0">
+        <div class="bg-wrap" data-bg>
+          <img src="/assets/abstract-05.jpg" alt="Ochre desert dunes" />
+        </div>
+        <div class="scrim"></div>
+        <div class="seam-edge"></div>
+        <div class="fg" data-fg>
+          <p class="kicker">Expedition · Leg 01</p>
+          <h1>Red <em>Mesa</em><br />Traverse</h1>
+          <p>
+            The incoming horizon slides in from the right edge to push this chapter offscreen
+            while the canyon backdrop lags behind for unmistakable depth.
+          </p>
+          <div class="details">
+            <div>Elevation<b>1,840 m</b></div>
+            <div>Parallax<b>0.55× Lag</b></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide slide--b" data-slide="1">
+        <div class="bg-wrap" data-bg>
+          <img src="/assets/abstract-01.jpg" alt="Glacial alpine twilight" />
+        </div>
+        <div class="scrim"></div>
+        <div class="seam-edge"></div>
+        <div class="fg" data-fg>
+          <p class="kicker">Expedition · Leg 02</p>
+          <h1>Glacier<br /><em>Pass</em></h1>
+          <p>
+            Cool atmospheric tones settle cleanly into full bleed as the foreground typography
+            and distant mountain field glide into alignment.
+          </p>
+          <div class="details">
+            <div>Elevation<b>3,120 m</b></div>
+            <div>Heading<b>340° NNW</b></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="hud">
+        <span class="chapter" data-chapter>Leg 01 / 02 · Red Mesa</span>
+        <button class="trigger" type="button" data-trigger>
+          <span data-label>Push to Glacier Pass</span>
+          <span>→</span>
+        </button>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

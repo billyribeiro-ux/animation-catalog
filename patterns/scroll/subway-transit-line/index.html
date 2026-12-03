@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Subway Transit Line</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f4f2ec;
+        color: #15171a;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.32fr 0.68fr;
+        gap: 2.5vw;
+        padding: 4.5vh 4.5vw;
+        background:
+          radial-gradient(circle at 20% 20%, rgba(217, 56, 41, 0.045), transparent 55%),
+          #f4f2ec;
+        overflow: hidden;
+      }
+      .map-column {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 1.2rem;
+      }
+      .map-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding-bottom: 0.9rem;
+        border-bottom: 2px solid #15171a;
+      }
+      .line-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+      }
+      .bullet {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #d93829;
+        color: #ffffff;
+        font: 700 16px / 1 var(--sans);
+      }
+      h1 {
+        margin: 0;
+        font: 700 clamp(1.7rem, 2.8vw, 2.5rem) / 1 var(--sans);
+        letter-spacing: -0.035em;
+      }
+      .map-meta {
+        font: 600 11px / 1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+        text-align: right;
+        text-transform: uppercase;
+        color: #5b6069;
+      }
+      .map-frame {
+        flex: 1;
+        position: relative;
+        border: 1px solid rgba(21, 23, 26, 0.14);
+        border-radius: 12px;
+        background: #fbfaf6;
+        padding: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .transit-svg {
+        width: 100%;
+        height: 100%;
+        max-height: 520px;
+      }
+      .station-label {
+        font: 600 12px / 1 var(--sans);
+        fill: #6f747d;
+        transition: fill 0.2s ease;
+      }
+      .station-label.reached {
+        fill: #15171a;
+      }
+      .station-code {
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        fill: #8d929b;
+      }
+      .board {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 1.4rem;
+        border-radius: 14px;
+        background: #14171c;
+        color: #eef1f5;
+        box-shadow: 0 22px 44px rgba(18, 22, 28, 0.14);
+      }
+      .led-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 0.9rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8c95a3;
+      }
+      .led-top b {
+        color: #ffb830;
+      }
+      .current-stop {
+        margin: 1.15rem 0 1rem;
+        padding: 1rem 1.1rem;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.05);
+        border-left: 4px solid #d93829;
+      }
+      .current-kicker {
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #ff8c7a;
+      }
+      .current-name {
+        margin: 0.45rem 0 0.35rem;
+        font: 600 1.65rem / 1.08 var(--sans);
+        letter-spacing: -0.025em;
+        color: #ffffff;
+      }
+      .current-desc {
+        margin: 0;
+        font: 400 0.85rem / 1.45 var(--sans);
+        color: #a6afbd;
+      }
+      .transfers {
+        display: flex;
+        gap: 0.45rem;
+        margin-top: 0.75rem;
+      }
+      .xfer {
+        padding: 0.25rem 0.55rem;
+        border-radius: 4px;
+        font: 700 10px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        color: #ffffff;
+      }
+      .stop-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.42rem;
+        margin: 0.6rem 0;
+      }
+      .stop-row {
+        display: grid;
+        grid-template-columns: 38px 1fr auto;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.56rem 0.75rem;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.03);
+        font: 500 0.86rem / 1.1 var(--sans);
+        color: #7c8594;
+      }
+      .stop-row.reached {
+        color: #dfe5ee;
+      }
+      .stop-row.active {
+        background: rgba(217, 56, 41, 0.22);
+        color: #ffffff;
+      }
+      .stop-row .code {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ffb830;
+      }
+      .stop-row .eta {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9ba4b2;
+      }
+      .board-foot {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.8rem;
+        padding-top: 0.9rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .board-foot span {
+        display: block;
+        font: 500 9px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7d8696;
+        margin-bottom: 0.28rem;
+      }
+      .board-foot b {
+        font: 600 1.05rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ffb830;
+      }
+      .track {
+        position: relative;
+        height: 540vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="map-column">
+        <header class="map-header">
+          <div class="line-badge">
+            <span class="bullet">4</span>
+            <h1>Cross-Harbor Express</h1>
+          </div>
+          <div class="map-meta">
+            <div>Zone 01–04 · 14.8 km</div>
+            <div data-pct>Route 000%</div>
+          </div>
+        </header>
+
+        <div class="map-frame">
+          <svg class="transit-svg" viewBox="0 0 820 500" aria-label="Schematic transit route map">
+            <!-- Subtle harbor water contour & grid -->
+            <path d="M 480 0 L 580 120 L 555 280 L 635 420 L 590 500 L 820 500 L 820 0 Z" fill="rgba(30, 91, 184, 0.06)" />
+            <text x="695" y="472" fill="rgba(30,91,184,0.34)" font-size="11" font-family="ui-monospace, Menlo, monospace" letter-spacing="3">EAST HARBOR</text>
+
+            <!-- Secondary intersecting lines (muted until transfer reached) -->
+            <path d="M 320 35 L 320 465" fill="none" stroke="#1e5bb8" stroke-width="6" stroke-linecap="round" opacity="0.22" data-xfer-line="blue" />
+            <path d="M 180 430 L 320 290 L 490 290 L 620 160 L 760 160" fill="none" stroke="#1b8a5a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.22" data-xfer-line="green" />
+            <path d="M 590 45 L 590 360 L 725 465" fill="none" stroke="#d48a14" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.22" data-xfer-line="amber" />
+
+            <!-- Inactive ghost trunk route -->
+            <path
+              d="M 76 110 L 210 110 L 320 220 L 455 220 L 590 355 L 744 355"
+              fill="none"
+              stroke="rgba(21, 23, 26, 0.14)"
+              stroke-width="11"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+
+            <!-- Scroll-drawn active Line 4 route -->
+            <path
+              data-route-path
+              d="M 76 110 L 210 110 L 320 220 L 455 220 L 590 355 L 744 355"
+              fill="none"
+              stroke="#d93829"
+              stroke-width="11"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+
+            <!-- Station Nodes -->
+            <g data-stations></g>
+
+            <!-- Live Train Marker -->
+            <g data-train transform="translate(76, 110)">
+              <circle r="15" fill="rgba(217, 56, 41, 0.22)" />
+              <circle r="8" fill="#15171a" stroke="#ffffff" stroke-width="2.5" />
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <aside class="board">
+        <div>
+          <div class="led-top">
+            <span>Service Board · L4</span>
+            <b data-status>BOARDING</b>
+          </div>
+
+          <div class="current-stop">
+            <div class="current-kicker" data-stop-code>STATION M01 · 0.0 KM</div>
+            <h2 class="current-name" data-stop-name>West Pier</h2>
+            <p class="current-desc" data-stop-desc>Ferry concourse and western waterfront terminal.</p>
+            <div class="transfers" data-transfers></div>
+          </div>
+
+          <div class="stop-list" data-stop-list></div>
+        </div>
+
+        <div class="board-foot">
+          <div>
+            <span>Distance Covered</span>
+            <b data-km>00.0 km</b>
+          </div>
+          <div>
+            <span>Next Express</span>
+            <b data-eta>02 min</b>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tag Chip Input Bar</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f3f5f8;
+        color: #141721;
+      }
+      .shell {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 36px 28px;
+        background:
+          radial-gradient(720px 420px at 18% 12%, rgba(79, 70, 229, 0.08), transparent 68%),
+          radial-gradient(640px 380px at 84% 86%, rgba(14, 165, 233, 0.08), transparent 66%),
+          #f3f5f8;
+      }
+      .console {
+        width: min(940px, 100%);
+        background: #ffffff;
+        border: 1px solid rgba(20, 23, 33, 0.09);
+        border-radius: 22px;
+        padding: 30px 32px 32px;
+        box-shadow:
+          0 24px 64px -26px rgba(15, 23, 42, 0.16),
+          0 2px 6px rgba(15, 23, 42, 0.04);
+      }
+      .head-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+      .head-row h1 {
+        margin: 0;
+        font: 600 23px / 1.2 var(--sans);
+        letter-spacing: -0.025em;
+      }
+      .count-badge {
+        font: 500 12.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #4f46e5;
+        background: #eef2ff;
+        padding: 6px 11px;
+        border-radius: 999px;
+      }
+      .tag-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 9px;
+        min-height: 60px;
+        padding: 10px 14px;
+        border-radius: 15px;
+        background: #f8f9fc;
+        border: 2px solid #dfe3ec;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+      }
+      .tag-bar:focus-within {
+        background: #ffffff;
+        border-color: #4f46e5;
+        box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.13);
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 10px 7px 12px;
+        border-radius: 10px;
+        background: #ffffff;
+        border: 1px solid #d7dce8;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+        font: 500 13.5px / 1 var(--sans);
+        color: #1e2330;
+        will-change: transform;
+      }
+      .chip-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex: 0 0 auto;
+      }
+      .chip-remove {
+        border: 0;
+        background: #f1f3f8;
+        color: #6b7280;
+        width: 20px;
+        height: 20px;
+        border-radius: 6px;
+        display: grid;
+        place-items: center;
+        font: 600 13px / 1 var(--sans);
+        cursor: pointer;
+        padding: 0;
+      }
+      .chip-remove:hover {
+        background: #fee2e2;
+        color: #dc2626;
+      }
+      .tag-input {
+        flex: 1 1 180px;
+        min-width: 160px;
+        height: 36px;
+        border: 0;
+        outline: none;
+        background: transparent;
+        font: 400 14.5px / 1.2 var(--sans);
+        color: #141721;
+      }
+      .tag-input::placeholder {
+        color: #8c95a6;
+      }
+      .suggestions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 14px 0 24px;
+        flex-wrap: wrap;
+      }
+      .sug-label {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7c8598;
+        margin-right: 4px;
+      }
+      .sug-pill {
+        border: 1px dashed #cbd2e1;
+        background: #fafbfe;
+        color: #4b5565;
+        font: 500 12.5px / 1 var(--sans);
+        padding: 6px 11px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .sug-pill:hover {
+        border-color: #4f46e5;
+        color: #4f46e5;
+        background: #eef2ff;
+      }
+      .asset-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+      }
+      .asset-card {
+        padding: 16px 18px;
+        border-radius: 14px;
+        background: #fafbfd;
+        border: 1px solid #e6e9f1;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .asset-card.is-matched {
+        background: #f5f7ff;
+        border-color: #c7d2fe;
+      }
+      .asset-card.is-dimmed {
+        opacity: 0.35;
+      }
+      .asset-title {
+        font: 600 14.5px / 1.25 var(--sans);
+        color: #161922;
+      }
+      .asset-desc {
+        font: 400 12.5px / 1.45 var(--sans);
+        color: #667085;
+      }
+      .asset-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: auto;
+      }
+      .mini-tag {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: #edf0f7;
+        color: #475467;
+      }
+      .mini-tag.is-hit {
+        background: #4f46e5;
+        color: #ffffff;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="console" aria-label="Multi-tag filter console">
+        <div class="head-row">
+          <h1>Design System Taxonomy Filter</h1>
+          <span class="count-badge" data-summary>2 active tags · 6 templates</span>
+        </div>
+
+        <div class="tag-bar" data-bar>
+          <input
+            id="tag-input"
+            class="tag-input"
+            type="text"
+            placeholder="Type a tag and press comma or Enter…"
+            aria-label="Add filter tag"
+          />
+        </div>
+
+        <div class="suggestions">
+          <span class="sug-label">Quick add</span>
+          <button type="button" class="sug-pill" data-add="motion">+ motion</button>
+          <button type="button" class="sug-pill" data-add="shader">+ shader</button>
+          <button type="button" class="sug-pill" data-add="layout">+ layout</button>
+          <button type="button" class="sug-pill" data-add="spring">+ spring</button>
+        </div>
+
+        <div class="asset-grid" data-grid>
+          <article class="asset-card" data-tags="editorial,motion,layout">
+            <div class="asset-title">Editorial Line Mask</div>
+            <div class="asset-desc">Staggered typographic entrance synced to scroll cadence.</div>
+            <div class="asset-tags">
+              <span class="mini-tag">editorial</span>
+              <span class="mini-tag">motion</span>
+              <span class="mini-tag">layout</span>
+            </div>
+          </article>
+          <article class="asset-card" data-tags="ui-kit,motion,spring">
+            <div class="asset-title">Spring Command Sheet</div>
+            <div class="asset-desc">Interruptible modal drawer with keyboard focus lock.</div>
+            <div class="asset-tags">
+              <span class="mini-tag">ui-kit</span>
+              <span class="mini-tag">motion</span>
+              <span class="mini-tag">spring</span>
+            </div>
+          </article>
+          <article class="asset-card" data-tags="shader,motion,editorial">
+            <div class="asset-title">Refractive Glass Hero</div>
+            <div class="asset-desc">Chromatic displacement plane reactive to pointer velocity.</div>
+            <div class="asset-tags">
+              <span class="mini-tag">shader</span>
+              <span class="mini-tag">motion</span>
+              <span class="mini-tag">editorial</span>
+            </div>
+          </article>
+          <article class="asset-card" data-tags="ui-kit,layout">
+            <div class="asset-title">Collapsible Rail Shell</div>
+            <div class="asset-desc">Fluid icon-to-label navigation rail with workspace reflow.</div>
+            <div class="asset-tags">
+              <span class="mini-tag">ui-kit</span>
+              <span class="mini-tag">layout</span>
+            </div>
+          </article>
+          <article class="asset-card" data-tags="shader,spring">
+            <div class="asset-title">Fluid Ribbon Backdrop</div>
+            <div class="asset-desc">Low-cost fragment wave shader tuned for subtle SaaS headers.</div>
+            <div class="asset-tags">
+              <span class="mini-tag">shader</span>
+              <span class="mini-tag">spring</span>
+            </div>
+          </article>
+          <article class="asset-card" data-tags="editorial,ui-kit,shader">
+            <div class="asset-title">Duotone Media Frame</div>
+            <div class="asset-desc">Interactive image surface with custom tone curve transition.</div>
+            <div class="asset-tags">
+              <span class="mini-tag">editorial</span>
+              <span class="mini-tag">ui-kit</span>
+              <span class="mini-tag">shader</span>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

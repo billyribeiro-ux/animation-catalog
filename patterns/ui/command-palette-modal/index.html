@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Command Palette Modal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #090a0f;
+        color: #eceef4;
+        font-family: var(--sans);
+        overflow: hidden;
+      }
+      .app {
+        position: relative;
+        height: 100vh;
+        display: grid;
+        grid-template-columns: 230px 1fr;
+        background: radial-gradient(75% 65% at 50% 0%, rgba(99, 102, 241, 0.12), transparent 65%), #090a0f;
+      }
+      .sidebar {
+        border-right: 1px solid rgba(255, 255, 255, 0.06);
+        padding: 22px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        background: rgba(12, 14, 20, 0.72);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 14px;
+        letter-spacing: -0.02em;
+      }
+      .brand-dot {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: linear-gradient(135deg, #818cf8, #4f46e5);
+        box-shadow: 0 4px 16px rgba(99, 102, 241, 0.4);
+      }
+      .nav-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 13px;
+        color: #7d8596;
+      }
+      .nav-item {
+        padding: 8px 10px;
+        border-radius: 7px;
+      }
+      .nav-item.active {
+        background: rgba(255, 255, 255, 0.05);
+        color: #eceef4;
+      }
+      .workspace {
+        display: flex;
+        flex-direction: column;
+        padding: 22px 32px;
+        gap: 24px;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .crumb {
+        font-size: 13px;
+        color: #7d8596;
+      }
+      .crumb strong {
+        color: #e4e7ef;
+        font-weight: 500;
+      }
+      .open-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.04);
+        color: #c7cddb;
+        font: 500 12px / 1 var(--sans);
+        cursor: pointer;
+      }
+      .kbd {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 5px;
+        border-radius: 5px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.05);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9ba3b4;
+      }
+      .bg-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        opacity: 0.35;
+      }
+      .bg-card {
+        height: 150px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        background: rgba(255, 255, 255, 0.025);
+        padding: 18px;
+      }
+      .bg-card h3 {
+        margin: 0 0 8px;
+        font-size: 13px;
+        font-weight: 500;
+        color: #d6dbe6;
+      }
+      .bg-card p {
+        margin: 0;
+        font-size: 12px;
+        color: #7b8394;
+        line-height: 1.5;
+      }
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: grid;
+        place-items: center;
+        background: rgba(6, 7, 11, 0.62);
+        backdrop-filter: blur(8px);
+      }
+      .palette {
+        width: min(640px, 92vw);
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: linear-gradient(180deg, #141720 0%, #10121a 100%);
+        box-shadow: 0 32px 90px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(129, 140, 248, 0.14);
+        overflow: hidden;
+        transform-origin: 50% 42%;
+      }
+      .search-bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .search-icon {
+        width: 18px;
+        height: 18px;
+        color: #818cf8;
+        flex: none;
+      }
+      .search-input {
+        flex: 1;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: #f4f6fb;
+        font: 400 16px / 1.3 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .search-input::placeholder {
+        color: #5e6678;
+      }
+      .count-pill {
+        padding: 4px 9px;
+        border-radius: 999px;
+        background: rgba(129, 140, 248, 0.14);
+        border: 1px solid rgba(129, 140, 248, 0.28);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #a5b4fc;
+        white-space: nowrap;
+      }
+      .results-wrap {
+        position: relative;
+        padding: 10px 10px 12px;
+        min-height: 310px;
+      }
+      .highlight-pill {
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        top: 0;
+        height: 48px;
+        border-radius: 10px;
+        background: rgba(129, 140, 248, 0.13);
+        border: 1px solid rgba(129, 140, 248, 0.3);
+        pointer-events: none;
+        z-index: 0;
+      }
+      .group-label {
+        position: relative;
+        z-index: 1;
+        padding: 6px 12px 6px;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #636b7e;
+      }
+      .list {
+        position: relative;
+        z-index: 1;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 48px;
+        padding: 0 12px;
+        border-radius: 10px;
+        cursor: pointer;
+        color: #b4bccb;
+      }
+      .row.is-active {
+        color: #f8f9fc;
+      }
+      .row-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+      .row-badge {
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        display: grid;
+        place-items: center;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8f98ab;
+        flex: none;
+      }
+      .row.is-active .row-badge {
+        background: rgba(129, 140, 248, 0.22);
+        border-color: rgba(129, 140, 248, 0.45);
+        color: #c7d2fe;
+      }
+      .row-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .row-title {
+        font-size: 14px;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+      }
+      .row-title mark {
+        background: rgba(129, 140, 248, 0.32);
+        color: #eef2ff;
+        border-radius: 3px;
+        padding: 0 2px;
+      }
+      .row-sub {
+        font-size: 11.5px;
+        color: #6b7386;
+      }
+      .row-right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .tag {
+        font-size: 11px;
+        color: #7c8599;
+        margin-right: 6px;
+      }
+      .preview-card {
+        margin: 12px 12px 4px;
+        padding: 14px 16px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .preview-card strong {
+        display: block;
+        font-size: 13px;
+        color: #e6e9f2;
+        margin-bottom: 3px;
+      }
+      .preview-card span {
+        font-size: 12px;
+        color: #7d8699;
+      }
+      .run-pill {
+        padding: 6px 11px;
+        border-radius: 7px;
+        background: #6366f1;
+        color: #fff;
+        font: 600 11.5px / 1 var(--sans);
+        white-space: nowrap;
+      }
+      .footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 11px 18px;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        background: rgba(9, 10, 15, 0.65);
+        font-size: 11.5px;
+        color: #6d7588;
+      }
+      .hints {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .hint {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand"><span class="brand-dot"></span>Meridian Cloud</div>
+        <div class="nav-list">
+          <div class="nav-item active">Deployments</div>
+          <div class="nav-item">Edge Functions</div>
+          <div class="nav-item">Observability</div>
+          <div class="nav-item">Environment Keys</div>
+          <div class="nav-item">Team Access</div>
+        </div>
+      </aside>
+      <main class="workspace">
+        <header class="topbar">
+          <div class="crumb">meridian-core / <strong>production</strong></div>
+          <button class="open-btn" type="button" data-open-btn>
+            <span>Quick Actions</span>
+            <kbd class="kbd">⌘</kbd><kbd class="kbd">K</kbd>
+          </button>
+        </header>
+        <section class="bg-grid" aria-hidden="true">
+          <div class="bg-card"><h3>us-east-1 cluster</h3><p>12 healthy nodes · p95 14ms · release v4.18.2 active</p></div>
+          <div class="bg-card"><h3>eu-central-1 cluster</h3><p>8 healthy nodes · p95 19ms · zero error budget burn</p></div>
+          <div class="bg-card"><h3>ap-northeast-1</h3><p>6 healthy nodes · edge cache hit ratio 98.4%</p></div>
+        </section>
+      </main>
+    </div>
+
+    <div class="backdrop" data-backdrop>
+      <section class="palette" data-palette role="dialog" aria-label="Command palette">
+        <div class="search-bar">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
+          </svg>
+          <input
+            class="search-input"
+            type="text"
+            placeholder="Type a command or search releases..."
+            autocomplete="off"
+            spellcheck="false"
+            data-cmd-input
+          />
+          <span class="count-pill" data-count>7 commands</span>
+        </div>
+
+        <div class="results-wrap" data-results-wrap>
+          <div class="highlight-pill" data-highlight></div>
+          <div class="group-label" data-group-label>Suggested Actions</div>
+          <ul class="list" data-list></ul>
+          <div class="preview-card" data-preview>
+            <div>
+              <strong data-preview-title>Deploy Production</strong>
+              <span data-preview-desc>Promote commit a91f2c to all 14 global edge regions</span>
+            </div>
+            <span class="run-pill">Run ↵</span>
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="hints">
+            <span class="hint"><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+            <span class="hint"><kbd class="kbd">↵</kbd> execute</span>
+            <span class="hint"><kbd class="kbd">esc</kbd> close</span>
+          </div>
+          <span data-status>Ready</span>
+        </footer>
+      </section>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

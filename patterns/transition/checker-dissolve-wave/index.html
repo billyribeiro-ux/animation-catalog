@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Checker Dissolve Wave</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #ebe7dc;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .palette {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4vw;
+        align-items: center;
+        padding: 8vh 6vw;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .palette.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+      .palette--sage {
+        background: #ebe7dc;
+        color: #1c2420;
+      }
+      .palette--plum {
+        background: #1b1420;
+        color: #f4ece6;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #3a6b54;
+      }
+      .palette--plum .kicker {
+        color: #e28466;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6vw, 5.8rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.88em / 0.94 var(--serif);
+        color: #3a6b54;
+      }
+      .palette--plum h1 em {
+        color: #e28466;
+      }
+      .copy {
+        margin: 1.5rem 0 2.2rem;
+        max-width: 36ch;
+        font: 400 1.04rem / 1.65 var(--sans);
+        opacity: 0.74;
+      }
+      .swatches {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+      }
+      .swatch {
+        width: 28px;
+        height: 28px;
+        border-radius: 4px;
+        border: 1px solid rgba(0, 0, 0, 0.14);
+      }
+      .palette--plum .swatch {
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+      .specimen {
+        position: relative;
+        height: min(74vh, 550px);
+        overflow: hidden;
+        border-radius: 6px;
+        border: 1px solid rgba(28, 36, 32, 0.14);
+      }
+      .palette--plum .specimen {
+        border-color: rgba(244, 236, 230, 0.16);
+      }
+      .specimen img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .checker-grid {
+        position: absolute;
+        inset: 0;
+        z-index: 12;
+        display: grid;
+        grid-template-columns: repeat(10, 1fr);
+        grid-template-rows: repeat(6, 1fr);
+        pointer-events: none;
+      }
+      .tile {
+        opacity: 0;
+        will-change: opacity;
+        box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+      }
+      .tile--even {
+        background: #23302a;
+      }
+      .tile--odd {
+        background: #c86446;
+      }
+      .trigger {
+        position: fixed;
+        left: 6vw;
+        bottom: 6vh;
+        z-index: 20;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.92rem 1.5rem;
+        border: 1px solid #3a6b54;
+        border-radius: 6px;
+        background: #1c2420;
+        color: #ebe7dc;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .trigger:hover {
+        background: #c86446;
+        border-color: #c86446;
+        color: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="palette palette--sage is-active" data-palette="0">
+        <div>
+          <p class="kicker">Palette 01 · Mineral Daylight</p>
+          <h1>Lichen <em>&amp;</em> Clay</h1>
+          <p class="copy">
+            Chalky celadon pigment paired with raw limestone washes for calm daylight interiors and archival print editions.
+          </p>
+          <div class="swatches" aria-label="Daylight palette swatches">
+            <span class="swatch" style="background: #ebe7dc"></span>
+            <span class="swatch" style="background: #3a6b54"></span>
+            <span class="swatch" style="background: #c86446"></span>
+            <span class="swatch" style="background: #1c2420"></span>
+          </div>
+        </div>
+        <div class="specimen">
+          <img src="/assets/abstract-08.jpg" alt="Geometric color mosaic study" />
+        </div>
+      </section>
+
+      <section class="palette palette--plum" data-palette="1">
+        <div>
+          <p class="kicker">Palette 02 · Evening Glaze</p>
+          <h1>Aubergine <em>&amp;</em> Kiln</h1>
+          <p class="copy">
+            Deep mulberry glaze warmed by fired terracotta accents, tuned for low-light exhibition rooms and evening typography.
+          </p>
+          <div class="swatches" aria-label="Evening palette swatches">
+            <span class="swatch" style="background: #1b1420"></span>
+            <span class="swatch" style="background: #e28466"></span>
+            <span class="swatch" style="background: #47324e"></span>
+            <span class="swatch" style="background: #f4ece6"></span>
+          </div>
+        </div>
+        <div class="specimen">
+          <img src="/assets/abstract-04.jpg" alt="Warm amber dot pattern on deep ground" />
+        </div>
+      </section>
+
+      <div class="checker-grid" data-grid aria-hidden="true"></div>
+
+      <button class="trigger" type="button" data-transition-btn>Dissolve to Evening</button>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

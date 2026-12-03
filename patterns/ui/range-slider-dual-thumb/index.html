@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dual-Thumb Range Slider</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #f5f3ee;
+        color: #161614;
+        font-family: var(--sans);
+        user-select: none;
+      }
+      .shell {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 40px 24px;
+      }
+      .panel {
+        width: min(740px, 100%);
+        border-radius: 24px;
+        background: #ffffff;
+        border: 1px solid rgba(22, 22, 20, 0.09);
+        box-shadow: 0 28px 70px rgba(22, 22, 20, 0.08);
+        padding: 34px 36px 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+      }
+      .head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .kicker {
+        margin: 0 0 6px;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7c786e;
+      }
+      h1 {
+        margin: 0;
+        font: 500 clamp(1.7rem, 3vw, 2.25rem) / 1.06 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .match-badge {
+        padding: 8px 13px;
+        border-radius: 999px;
+        background: #eff6ff;
+        border: 1px solid rgba(37, 99, 235, 0.2);
+        font: 600 12.5px / 1 var(--sans);
+        color: #1d4ed8;
+        font-variant-numeric: tabular-nums;
+      }
+      .histogram {
+        height: 82px;
+        display: grid;
+        grid-template-columns: repeat(24, 1fr);
+        align-items: end;
+        gap: 6px;
+        padding: 0 4px;
+      }
+      .hist-bar {
+        border-radius: 4px 4px 2px 2px;
+        background: #e7e4dc;
+        transition: background-color 0.22s ease;
+      }
+      .hist-bar.is-in {
+        background: linear-gradient(180deg, #3b82f6, #2563eb);
+      }
+      .slider-area {
+        position: relative;
+        padding: 46px 0 18px;
+      }
+      .track-rail {
+        position: relative;
+        height: 8px;
+        border-radius: 999px;
+        background: #e9e6de;
+      }
+      .track-fill {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #1d4ed8, #3b82f6);
+        box-shadow: 0 2px 12px rgba(37, 99, 235, 0.35);
+      }
+      .thumb {
+        position: absolute;
+        top: 50%;
+        width: 28px;
+        height: 28px;
+        margin-top: -14px;
+        margin-left: -14px;
+        border-radius: 50%;
+        background: #ffffff;
+        border: 3px solid #2563eb;
+        box-shadow: 0 6px 18px rgba(22, 22, 20, 0.16), 0 0 0 0 rgba(37, 99, 235, 0.2);
+        cursor: grab;
+        touch-action: none;
+        z-index: 2;
+      }
+      .thumb.is-dragging {
+        cursor: grabbing;
+        box-shadow: 0 10px 24px rgba(37, 99, 235, 0.28), 0 0 0 8px rgba(37, 99, 235, 0.14);
+        z-index: 4;
+      }
+      .thumb-pill {
+        position: absolute;
+        bottom: 36px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 6px 11px;
+        border-radius: 9px;
+        background: #161614;
+        color: #ffffff;
+        font: 600 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        box-shadow: 0 8px 20px rgba(22, 22, 20, 0.18);
+        pointer-events: none;
+      }
+      .thumb-pill::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        bottom: -5px;
+        width: 10px;
+        height: 10px;
+        background: #161614;
+        transform: translateX(-50%) rotate(45deg);
+        border-radius: 1px;
+      }
+      .thumb.is-dragging .thumb-pill {
+        background: #2563eb;
+      }
+      .thumb.is-dragging .thumb-pill::after {
+        background: #2563eb;
+      }
+      .ticks {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 14px;
+        font: 500 11.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8a857a;
+      }
+      .summary-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr auto;
+        gap: 14px;
+        align-items: center;
+        padding-top: 8px;
+        border-top: 1px solid #efede7;
+      }
+      .readout-box {
+        padding: 12px 15px;
+        border-radius: 12px;
+        background: #f8f7f3;
+        border: 1px solid rgba(22, 22, 20, 0.07);
+      }
+      .readout-box span {
+        display: block;
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #827d73;
+        margin-bottom: 6px;
+      }
+      .readout-box strong {
+        font: 600 18px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        color: #161614;
+      }
+      .presets {
+        display: flex;
+        gap: 8px;
+      }
+      .preset-btn {
+        padding: 10px 13px;
+        border-radius: 10px;
+        border: 1px solid rgba(22, 22, 20, 0.12);
+        background: #ffffff;
+        color: #3a3833;
+        font: 600 12px / 1 var(--sans);
+        cursor: pointer;
+      }
+      .preset-btn:hover {
+        background: #f5f3ee;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="panel">
+        <header class="head">
+          <div>
+            <p class="kicker">Acoustic Hardware · Catalog Filter</p>
+            <h1>Price Range Precision</h1>
+          </div>
+          <span class="match-badge" data-matches>31 of 48 items</span>
+        </header>
+
+        <div>
+          <div class="histogram" data-histogram aria-hidden="true"></div>
+          <div class="slider-area">
+            <div class="track-rail" data-track>
+              <div class="track-fill" data-fill></div>
+              <div class="thumb" data-thumb-min role="slider" tabindex="0" aria-label="Minimum price">
+                <div class="thumb-pill" data-pill-min>$180</div>
+              </div>
+              <div class="thumb" data-thumb-max role="slider" tabindex="0" aria-label="Maximum price">
+                <div class="thumb-pill" data-pill-max>$780</div>
+              </div>
+            </div>
+            <div class="ticks">
+              <span>$0</span>
+              <span>$250</span>
+              <span>$500</span>
+              <span>$750</span>
+              <span>$1,000</span>
+            </div>
+          </div>
+        </div>
+
+        <footer class="summary-row">
+          <div class="readout-box">
+            <span>Minimum</span>
+            <strong data-out-min>$180</strong>
+          </div>
+          <div class="readout-box">
+            <span>Maximum</span>
+            <strong data-out-max>$780</strong>
+          </div>
+          <div class="presets">
+            <button class="preset-btn" type="button" data-preset="100,450">Studio</button>
+            <button class="preset-btn" type="button" data-preset="300,820">Pro</button>
+            <button class="preset-btn" type="button" data-preset="180,780">Reset</button>
+          </div>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

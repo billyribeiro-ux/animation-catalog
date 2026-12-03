@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Accordion Spine Books</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #171412;
+        color: #f4eee4;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 4.5vh 5vw 4.5vh;
+        background:
+          radial-gradient(65% 55% at 50% 42%, rgba(208, 152, 76, 0.1), transparent 72%),
+          #171412;
+        overflow: hidden;
+      }
+      .shelf-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+      .kicker {
+        margin: 0 0 0.45rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #b49a74;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2rem, 3.6vw, 3.2rem) / 1 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      h1 em {
+        font-style: italic;
+        color: #e4b876;
+      }
+      .counter {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #b7ad9f;
+      }
+      .counter b {
+        color: #f4eee4;
+      }
+      .shelf-area {
+        position: relative;
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        perspective: 1600px;
+        margin: 2.2vh 0 1.4vh;
+      }
+      .books {
+        display: flex;
+        align-items: stretch;
+        gap: 14px;
+        width: 100%;
+        max-width: 1120px;
+        height: min(60vh, 450px);
+        transform-style: preserve-3d;
+      }
+      .book {
+        position: relative;
+        display: flex;
+        min-width: 78px;
+        border-radius: 6px;
+        transform-style: preserve-3d;
+        overflow: hidden;
+        box-shadow: 0 22px 42px rgba(0, 0, 0, 0.45);
+        border: 1px solid rgba(255, 245, 230, 0.14);
+      }
+      .spine {
+        position: relative;
+        flex: 0 0 78px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.25rem 0.4rem;
+        background: var(--cloth);
+        border-right: 1px solid rgba(0, 0, 0, 0.3);
+        box-shadow: inset -8px 0 14px rgba(0, 0, 0, 0.25), inset 3px 0 8px rgba(255, 255, 255, 0.14);
+      }
+      .spine-vol {
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: rgba(249, 244, 236, 0.72);
+      }
+      .spine-title {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        font: 500 1.05rem / 1 var(--serif);
+        letter-spacing: 0.04em;
+        color: #faf4eb;
+        white-space: nowrap;
+      }
+      .spine-mark {
+        width: 14px;
+        height: 14px;
+        border: 1.5px solid rgba(250, 244, 235, 0.65);
+        transform: rotate(45deg);
+      }
+      .cover-wrap {
+        flex: 1;
+        min-width: 0;
+        position: relative;
+        transform-origin: left center;
+        background: #f3ede2;
+        color: #191614;
+        display: grid;
+        grid-template-columns: 190px 1fr;
+        overflow: hidden;
+      }
+      .cover-art {
+        position: relative;
+        height: 100%;
+        overflow: hidden;
+        background: var(--cloth);
+      }
+      .cover-art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.86;
+        mix-blend-mode: luminosity;
+      }
+      .cover-art::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(20, 17, 15, 0.55), transparent 55%);
+      }
+      .cover-badge {
+        position: absolute;
+        left: 14px;
+        bottom: 14px;
+        z-index: 2;
+        padding: 0.3rem 0.55rem;
+        background: #f3ede2;
+        color: #191614;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+      }
+      .cover-body {
+        padding: 1.65rem 1.75rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-width: 240px;
+      }
+      .cover-meta {
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7c7162;
+      }
+      .cover-body h2 {
+        margin: 0.55rem 0 0.75rem;
+        font: 400 1.85rem / 1.05 var(--serif);
+        letter-spacing: -0.02em;
+        color: #181512;
+      }
+      .cover-body p {
+        margin: 0;
+        font: 400 0.92rem / 1.58 var(--sans);
+        color: #463f37;
+      }
+      .cover-foot {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 0.9rem;
+        border-top: 1px solid rgba(25, 22, 20, 0.14);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6a6054;
+      }
+      .shelf-ledge {
+        height: 10px;
+        border-radius: 3px;
+        background: linear-gradient(to bottom, #4b3b2c, #241b14);
+        box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55);
+      }
+      .shelf-rail {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 0.85rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9e9383;
+      }
+      .rail-bar {
+        width: 220px;
+        height: 2px;
+        background: rgba(244, 238, 228, 0.15);
+        overflow: hidden;
+      }
+      .rail-fill {
+        height: 100%;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #e4b876;
+      }
+      .track {
+        position: relative;
+        height: 540vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header class="shelf-top">
+        <div>
+          <p class="kicker">Folio Editions · Archive Shelf</p>
+          <h1>Five Volumes in <em>Linen</em></h1>
+        </div>
+        <div class="counter">ACTIVE <b data-vol-readout>01 / 05</b></div>
+      </header>
+
+      <div class="shelf-area">
+        <div class="books" data-books>
+          <article class="book" style="--cloth: #9e3f2b" data-book="0">
+            <div class="spine">
+              <span class="spine-vol">VOL I</span>
+              <span class="spine-title">Thermal Stone</span>
+              <span class="spine-mark"></span>
+            </div>
+            <div class="cover-wrap" data-cover>
+              <div class="cover-art">
+                <img src="/assets/abstract-01.jpg" alt="" />
+                <span class="cover-badge">ISBN 01</span>
+              </div>
+              <div class="cover-body">
+                <div>
+                  <span class="cover-meta">Architecture · 2024 · 288 pp</span>
+                  <h2>Thermal Stone</h2>
+                  <p>
+                    Field drawings of monolithic baths across the Alps, tracing how limestone walls
+                    store winter heat and guide quiet shafts of daylight.
+                  </p>
+                </div>
+                <div class="cover-foot"><span>H. Lindqvist</span><span>Edition of 600</span></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="book" style="--cloth: #28455c" data-book="1">
+            <div class="spine">
+              <span class="spine-vol">VOL II</span>
+              <span class="spine-title">Tidal Cartography</span>
+              <span class="spine-mark"></span>
+            </div>
+            <div class="cover-wrap" data-cover>
+              <div class="cover-art">
+                <img src="/assets/abstract-02.jpg" alt="" />
+                <span class="cover-badge">ISBN 02</span>
+              </div>
+              <div class="cover-body">
+                <div>
+                  <span class="cover-meta">Hydrology · 2024 · 312 pp</span>
+                  <h2>Tidal Cartography</h2>
+                  <p>
+                    Archival depth soundings and woodblock harbor charts documenting six centuries
+                    of shifting sandbars along the North Sea.
+                  </p>
+                </div>
+                <div class="cover-foot"><span>M. Vermeer</span><span>Edition of 450</span></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="book" style="--cloth: #2f5241" data-book="2">
+            <div class="spine">
+              <span class="spine-vol">VOL III</span>
+              <span class="spine-title">Botanical Grids</span>
+              <span class="spine-mark"></span>
+            </div>
+            <div class="cover-wrap" data-cover>
+              <div class="cover-art">
+                <img src="/assets/abstract-05.jpg" alt="" />
+                <span class="cover-badge">ISBN 03</span>
+              </div>
+              <div class="cover-body">
+                <div>
+                  <span class="cover-meta">Ecology · 2025 · 264 pp</span>
+                  <h2>Botanical Grids</h2>
+                  <p>
+                    Pressed herbarium plates paired with modular timber conservatory plans, studying
+                    how glasshouse geometry shapes microclimates.
+                  </p>
+                </div>
+                <div class="cover-foot"><span>S. Takahashi</span><span>Edition of 500</span></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="book" style="--cloth: #b07f2e" data-book="3">
+            <div class="spine">
+              <span class="spine-vol">VOL IV</span>
+              <span class="spine-title">Brass &amp; Pendulum</span>
+              <span class="spine-mark"></span>
+            </div>
+            <div class="cover-wrap" data-cover>
+              <div class="cover-art">
+                <img src="/assets/abstract-07.jpg" alt="" />
+                <span class="cover-badge">ISBN 04</span>
+              </div>
+              <div class="cover-body">
+                <div>
+                  <span class="cover-meta">Horology · 2025 · 240 pp</span>
+                  <h2>Brass &amp; Pendulum</h2>
+                  <p>
+                    Macro photographic plates of marine chronometers and observatory regulators,
+                    annotated with original workshop ledger notes.
+                  </p>
+                </div>
+                <div class="cover-foot"><span>A. Delacroix</span><span>Edition of 350</span></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="book" style="--cloth: #5c3148" data-book="4">
+            <div class="spine">
+              <span class="spine-vol">VOL V</span>
+              <span class="spine-title">Nocturne Type</span>
+              <span class="spine-mark"></span>
+            </div>
+            <div class="cover-wrap" data-cover>
+              <div class="cover-art">
+                <img src="/assets/abstract-08.jpg" alt="" />
+                <span class="cover-badge">ISBN 05</span>
+              </div>
+              <div class="cover-body">
+                <div>
+                  <span class="cover-meta">Typography · 2026 · 336 pp</span>
+                  <h2>Nocturne Type</h2>
+                  <p>
+                    Metal punch-cutting specimens and optical-size essays exploring high-contrast
+                    serifs designed for dim candlelit reading rooms.
+                  </p>
+                </div>
+                <div class="cover-foot"><span>E. Moretti</span><span>Edition of 700</span></div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div>
+        <div class="shelf-ledge"></div>
+        <div class="shelf-rail">
+          <span data-active-title>VOL I — Thermal Stone</span>
+          <div class="rail-bar"><div class="rail-fill" data-rail-fill></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

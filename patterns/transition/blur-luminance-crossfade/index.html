@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Blur Luminance Crossfade</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #f5f0e7;
+        color: #1c1915;
+      }
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.15fr 0.95fr;
+        align-items: center;
+        gap: 6vw;
+        padding: 7vh 7vw 11vh;
+        will-change: transform, opacity, filter;
+      }
+      .scene--day {
+        background: #f5f0e7;
+        color: #1c1915;
+        z-index: 2;
+      }
+      .scene--dusk {
+        background: #131117;
+        color: #f4efe8;
+        opacity: 0;
+        visibility: hidden;
+        z-index: 1;
+      }
+      .media {
+        position: relative;
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+      }
+      .media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .media-note {
+        position: absolute;
+        left: 1.2rem;
+        top: 1.2rem;
+        padding: 0.42rem 0.72rem;
+        background: rgba(245, 240, 231, 0.88);
+        color: #1c1915;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .scene--dusk .media-note {
+        background: rgba(19, 17, 23, 0.82);
+        color: #f4efe8;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #9e5c34;
+      }
+      .scene--dusk .kicker {
+        color: #e6a87c;
+      }
+      .scene h1 {
+        margin: 0;
+        font: 400 clamp(2.6rem, 5.4vw, 5.1rem) / 1.02 var(--serif);
+        letter-spacing: -0.025em;
+      }
+      .scene h1 em {
+        font-style: italic;
+        color: #9e5c34;
+      }
+      .scene--dusk h1 em {
+        color: #e6a87c;
+      }
+      .scene p {
+        margin: 1.6rem 0 0;
+        max-width: 34ch;
+        font: 400 1.04rem / 1.68 var(--sans);
+        color: #5b5349;
+      }
+      .scene--dusk p {
+        color: #b7b1bf;
+      }
+      .exposure {
+        margin-top: 2rem;
+        display: flex;
+        gap: 2rem;
+        font: 500 11px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8c8274;
+      }
+      .scene--dusk .exposure {
+        color: #8b8496;
+      }
+
+      .bloom-veil {
+        position: fixed;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(
+          ellipse 85% 75% at 50% 48%,
+          rgba(255, 249, 236, 0.85) 0%,
+          rgba(255, 233, 204, 0.48) 52%,
+          rgba(255, 224, 190, 0.14) 100%
+        );
+      }
+
+      .footer {
+        position: fixed;
+        z-index: 6;
+        left: 7vw;
+        right: 7vw;
+        bottom: 4.5vh;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      .counter {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7c7366;
+      }
+      .trigger {
+        pointer-events: auto;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.92rem 1.55rem;
+        border: 1px solid rgba(28, 25, 21, 0.25);
+        border-radius: 999px;
+        background: #1c1915;
+        color: #f5f0e7;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        transition: background 0.25s ease, color 0.25s ease;
+      }
+      .trigger:hover {
+        background: #9e5c34;
+        border-color: #9e5c34;
+      }
+      body.is-dusk .counter {
+        color: #968fa3;
+      }
+      body.is-dusk .trigger {
+        background: #f4efe8;
+        color: #131117;
+        border-color: rgba(244, 239, 232, 0.4);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="viewport">
+      <section class="scene scene--day" data-scene="0">
+        <figure class="media">
+          <img src="/assets/abstract-05.jpg" alt="Sunlit desert ridges" />
+          <figcaption class="media-note">Frame 01 · +0.0 EV</figcaption>
+        </figure>
+        <div>
+          <p class="kicker">Photobook · Essay I</p>
+          <h1>Soft <em>Aperture</em><br />Bloom</h1>
+          <p>
+            Optical highlights lift and defocus as the exposure swells, dissolving the sunlit
+            frame smoothly into a crisp twilight plate.
+          </p>
+          <div class="exposure">
+            <span>ISO 100</span>
+            <span>f / 2.8</span>
+            <span>65mm Medium</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="scene scene--dusk" data-scene="1">
+        <figure class="media">
+          <img src="/assets/abstract-01.jpg" alt="Atmospheric dusk gradient" />
+          <figcaption class="media-note">Frame 02 · Afterglow</figcaption>
+        </figure>
+        <div>
+          <p class="kicker">Photobook · Essay II</p>
+          <h1>Afterglow<br /><em>Resolved</em></h1>
+          <p>
+            Luminance settles back to neutral contrast while focus sharpens across the incoming
+            editorial spread, completing the optical crossfade.
+          </p>
+          <div class="exposure">
+            <span>ISO 400</span>
+            <span>f / 2.0</span>
+            <span>Twilight Study</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="bloom-veil" data-bloom aria-hidden="true"></div>
+
+      <div class="footer">
+        <span class="counter" data-counter>Essay 01 / 02 · Sunlit</span>
+        <button class="trigger" type="button" data-trigger>
+          <span data-label>Crossfade to Afterglow</span>
+          <span>→</span>
+        </button>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

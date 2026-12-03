@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Domino Cascade Cards</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f2eee6;
+        color: #161614;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 4.5vh 5vw;
+        background:
+          radial-gradient(70% 55% at 54% 72%, rgba(223, 72, 38, 0.08), transparent 68%),
+          #f2eee6;
+        overflow: hidden;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        z-index: 4;
+      }
+      .kicker {
+        margin: 0 0 0.45rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #df4826;
+      }
+      h1 {
+        margin: 0;
+        font: 600 clamp(2.1rem, 4vw, 3.6rem) / 0.96 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      .stats {
+        display: flex;
+        gap: 1.8rem;
+        padding: 0.75rem 1.15rem;
+        border: 1.5px solid #161614;
+        background: #faf7f1;
+        font: 600 11px / 1.35 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .stats span {
+        display: block;
+        font-size: 9px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #777166;
+      }
+      .stats b {
+        font-size: 1.15rem;
+        color: #161614;
+      }
+      .floor-scene {
+        position: relative;
+        flex: 1;
+        perspective: 1450px;
+        perspective-origin: 50% 42%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .floor-grid {
+        position: absolute;
+        width: 1160px;
+        height: 460px;
+        transform: rotateX(68deg) translateY(90px);
+        background:
+          linear-gradient(to right, rgba(22, 22, 20, 0.09) 1px, transparent 1px) 0 0 / 72px 72px,
+          linear-gradient(to bottom, rgba(22, 22, 20, 0.09) 1px, transparent 1px) 0 0 / 72px 72px;
+        border: 1px solid rgba(22, 22, 20, 0.12);
+        pointer-events: none;
+      }
+      .domino-row {
+        position: relative;
+        width: min(92vw, 1080px);
+        height: 360px;
+        transform-style: preserve-3d;
+      }
+      .domino-slot {
+        position: absolute;
+        width: 184px;
+        height: 252px;
+        transform-style: preserve-3d;
+      }
+      .domino-shadow {
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        bottom: -8px;
+        height: 24px;
+        border-radius: 50%;
+        background: rgba(22, 22, 20, 0.24);
+        filter: blur(8px);
+        transform-origin: center;
+      }
+      .domino {
+        position: absolute;
+        inset: 0;
+        transform-origin: 50% 100%;
+        transform-style: preserve-3d;
+        border-radius: 10px;
+        background: #171715;
+        color: #f4f0e8;
+        padding: 1.15rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        border: 1.5px solid rgba(255, 255, 255, 0.12);
+        box-shadow:
+          0 16px 32px rgba(22, 22, 20, 0.25),
+          inset 0 2px 0 rgba(255, 255, 255, 0.14);
+        will-change: transform;
+      }
+      .domino.accent {
+        background: #df4826;
+        color: #faf6ef;
+      }
+      .domino-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: rgba(244, 240, 232, 0.62);
+      }
+      .domino-pip {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #df4826;
+      }
+      .domino.accent .domino-pip {
+        background: #faf6ef;
+      }
+      .domino-num {
+        font: 600 3.2rem / 0.9 var(--wide);
+        font-stretch: 115%;
+        letter-spacing: -0.04em;
+      }
+      .domino-title {
+        margin: 0.4rem 0 0.2rem;
+        font: 600 0.98rem / 1.15 var(--sans);
+      }
+      .domino-copy {
+        margin: 0;
+        font: 400 0.78rem / 1.38 var(--sans);
+        color: rgba(244, 240, 232, 0.72);
+      }
+      .domino-foot {
+        padding-top: 0.65rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.14);
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #e6a997;
+      }
+      .domino.accent .domino-foot {
+        color: #161614;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 0.9rem;
+        border-top: 1.5px solid #161614;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #555148;
+      }
+      .footer b {
+        color: #161614;
+      }
+      .track {
+        position: relative;
+        height: 520vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header class="header">
+        <div>
+          <p class="kicker">Kinetic Sequence · Chain Reaction</p>
+          <h1>Domino<br />Cascade</h1>
+        </div>
+        <div class="stats">
+          <div><span>Tipped</span><b data-tipped>00 / 07</b></div>
+          <div><span>Wave Front</span><b data-wave>000%</b></div>
+        </div>
+      </header>
+
+      <div class="floor-scene">
+        <div class="floor-grid" aria-hidden="true"></div>
+        <div class="domino-row" data-row></div>
+      </div>
+
+      <footer class="footer">
+        <span data-status>STANDING · SCROLL TO TRIGGER IMPULSE WAVE</span>
+        <b data-phase>PHASE 01 — INITIAL IMPACT</b>
+      </footer>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
