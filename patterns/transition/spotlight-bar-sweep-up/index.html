@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spotlight Bar Sweep Up</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #101012;
+      }
+      .nav {
+        position: fixed;
+        inset: 0 0 auto 0;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.8rem 5vw;
+        pointer-events: none;
+      }
+      .tag {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #f6f2e9;
+        padding: 0.55rem 0.9rem;
+        border-radius: 4px;
+        background: rgba(16, 16, 18, 0.78);
+      }
+      .sweep-btn {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.8rem 1.35rem;
+        border: 1px solid rgba(255, 226, 173, 0.45);
+        border-radius: 999px;
+        background: #141315;
+        color: #fff6e6;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 0 24px rgba(245, 194, 107, 0.22);
+        transition: background 0.25s ease, color 0.25s ease;
+      }
+      .sweep-btn:hover {
+        background: #f5c26b;
+        color: #141315;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .panel {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.1fr 0.95fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 12vh 5vw 7vh;
+        box-sizing: border-box;
+      }
+      .panel--dark {
+        background: radial-gradient(circle at 75% 40%, #231e19, #0e0e10 70%);
+        color: #f4efe6;
+      }
+      .panel--light {
+        background: radial-gradient(circle at 25% 30%, #ffffff, #ebe5d8 78%);
+        color: #161513;
+      }
+      .eyebrow {
+        margin: 0 0 1.1rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .panel--dark .eyebrow {
+        color: #f5c26b;
+      }
+      .panel--light .eyebrow {
+        color: #c85c18;
+      }
+      .panel h1 {
+        margin: 0 0 1.4rem;
+        font: 300 clamp(2.8rem, 6.2vw, 6.2rem) / 0.94 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: -0.04em;
+      }
+      .panel h1 em {
+        font: italic 400 0.88em / 0.95 var(--serif);
+      }
+      .panel p {
+        margin: 0;
+        max-width: 40ch;
+        font: 400 1.05rem / 1.65 var(--sans);
+        opacity: 0.78;
+      }
+      .spec {
+        display: flex;
+        gap: 2.2rem;
+        margin-top: 2.2rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(128, 128, 128, 0.28);
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        opacity: 0.72;
+      }
+      .media {
+        position: relative;
+        height: 68vh;
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow: 0 28px 64px rgba(0, 0, 0, 0.28);
+      }
+      .media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .light-band {
+        position: fixed;
+        left: 0;
+        right: 0;
+        top: 100%;
+        height: 150px;
+        transform: translateY(-50%);
+        z-index: 20;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .light-band::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to bottom,
+          rgba(255, 214, 138, 0) 0%,
+          rgba(255, 224, 160, 0.32) 34%,
+          rgba(255, 250, 232, 0.92) 48%,
+          #ffffff 50%,
+          rgba(255, 246, 214, 0.92) 52%,
+          rgba(255, 198, 108, 0.35) 66%,
+          rgba(255, 198, 108, 0) 100%
+        );
+      }
+      .light-band::after {
+        content: '';
+        position: absolute;
+        left: 6vw;
+        right: 6vw;
+        top: 50%;
+        height: 3px;
+        transform: translateY(-50%);
+        background: linear-gradient(90deg, transparent, #fffdf5 18%, #ffffff 50%, #fffdf5 82%, transparent);
+        box-shadow: 0 0 24px 6px rgba(255, 236, 185, 0.85), 0 0 60px 14px rgba(255, 184, 77, 0.45);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="nav">
+      <div class="tag">Solstice Optics · Exhibition 04</div>
+      <button class="sweep-btn" type="button" data-trigger>
+        <span data-label>Scan Exposure 02</span>
+        <span aria-hidden="true">↑</span>
+      </button>
+    </header>
+
+    <main class="stage">
+      <section class="panel panel--dark" data-panel="0">
+        <div class="copy-block">
+          <p class="eyebrow">Exposure 01 · Low-Key Tungsten</p>
+          <h1>Shadow<br /><em>calibrated</em> glass</h1>
+          <p>
+            A narrow slit of 3200K illumination passes across the negative plane, registering fine
+            chromatic grain before daylight balance enters the frame.
+          </p>
+          <div class="spec">
+            <span>ISO 100</span>
+            <span>f/2.8 · 50mm</span>
+            <span>3200K Warm</span>
+          </div>
+        </div>
+        <div class="media">
+          <img src="/assets/abstract-03.jpg" alt="Graphic diagonal stripe study" />
+        </div>
+      </section>
+
+      <section class="panel panel--light" data-panel="1">
+        <div class="copy-block">
+          <p class="eyebrow">Exposure 02 · High-Key Daylight</p>
+          <h1>Luminous<br /><em>mineral</em> plate</h1>
+          <p>
+            Once the sweeping light band crosses the horizon, reflected daylight resolves every
+            faceted plane in crisp alabaster contrast.
+          </p>
+          <div class="spec">
+            <span>ISO 400</span>
+            <span>f/8.0 · 85mm</span>
+            <span>5600K Neutral</span>
+          </div>
+        </div>
+        <div class="media">
+          <img src="/assets/abstract-08.jpg" alt="Geometric mosaic light artwork" />
+        </div>
+      </section>
+
+      <div class="light-band" data-band aria-hidden="true"></div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

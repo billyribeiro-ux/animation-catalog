@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Glass Frosted Panel Slide</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #edf1f6;
+      }
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        visibility: hidden;
+        pointer-events: none;
+        padding: 5.5vh 6vw;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        will-change: clip-path;
+      }
+      .scene.is-base {
+        z-index: 10;
+        visibility: visible;
+        pointer-events: auto;
+      }
+      .scene.is-incoming {
+        z-index: 20;
+        visibility: visible;
+      }
+      .scene--light {
+        background: #edf1f6;
+        color: #131924;
+      }
+      .scene--dark {
+        background: #0b1018;
+        color: #eef3f9;
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 1.2rem;
+        border-bottom: 1px solid rgba(19, 25, 36, 0.14);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .scene--dark .bar {
+        border-color: rgba(238, 243, 249, 0.14);
+        color: #8b9bb2;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 1fr 1.05fr;
+        gap: 5vw;
+        align-items: center;
+        min-height: 0;
+      }
+      .label {
+        margin: 0 0 1rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #2665eb;
+      }
+      .scene--dark .label {
+        color: #6ce0ff;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 6.2vw, 6.2rem) / 0.94 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.04em;
+      }
+      .copy {
+        margin: 1.5rem 0 0;
+        max-width: 38ch;
+        font: 400 1.03rem / 1.65 var(--sans);
+        opacity: 0.78;
+      }
+      .frame {
+        height: 62vh;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 28px 65px rgba(10, 18, 34, 0.16);
+      }
+      .frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .metric {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        opacity: 0.62;
+      }
+      .glass-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.98rem 1.75rem;
+        border-radius: 999px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .scene--light .glass-btn {
+        background: #131924;
+        color: #edf1f6;
+      }
+      .scene--dark .glass-btn {
+        background: #6ce0ff;
+        color: #0b1018;
+      }
+      /* Translucent fluted frosted-glass divider panel */
+      .frosted-panel {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 24vw;
+        z-index: 40;
+        pointer-events: none;
+        visibility: hidden;
+        will-change: transform;
+        background:
+          linear-gradient(
+            105deg,
+            rgba(255, 255, 255, 0.72) 0%,
+            rgba(220, 236, 252, 0.52) 38%,
+            rgba(182, 212, 244, 0.38) 68%,
+            rgba(255, 255, 255, 0.76) 100%
+          ),
+          repeating-linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.24) 0 10px,
+            rgba(195, 216, 240, 0.08) 10px 22px
+          );
+        border-left: 2px solid rgba(255, 255, 255, 0.92);
+        border-right: 2px solid rgba(255, 255, 255, 0.78);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 4.5vh 1.8vw;
+      }
+      .frosted-panel::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: -28px;
+        width: 28px;
+        background: linear-gradient(90deg, transparent, rgba(8, 16, 30, 0.28));
+      }
+      .frosted-panel::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: -28px;
+        width: 28px;
+        background: linear-gradient(90deg, rgba(8, 16, 30, 0.24), transparent);
+      }
+      .panel-sheen {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          -55deg,
+          transparent 34%,
+          rgba(255, 255, 255, 0.42) 48%,
+          rgba(255, 255, 255, 0.1) 56%,
+          transparent 66%
+        );
+      }
+      .panel-tag {
+        position: relative;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: rgba(14, 22, 36, 0.82);
+      }
+      .panel-rule {
+        position: relative;
+        height: 1px;
+        background: rgba(255, 255, 255, 0.85);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="viewport">
+      <section class="scene scene--light is-base" data-scene="0">
+        <header class="bar">
+          <span>Optica 01 &mdash; Stockholm</span>
+          <span>Refractive Surface</span>
+        </header>
+        <div class="layout">
+          <div>
+            <p class="label">Borosilicate Glass</p>
+            <h1>Frosted<br />Optical Wipe</h1>
+            <p class="copy">
+              A translucent frosted-glass divider panel glides horizontally across the screen,
+              softening the seam as it unveils the crisp incoming viewport directly behind it.
+            </p>
+          </div>
+          <figure class="frame">
+            <img src="/assets/abstract-01.jpg" alt="Soft atmospheric gradient field" />
+          </figure>
+        </div>
+        <footer class="foot">
+          <span class="metric">IOR 1.52 &middot; Blur 14px</span>
+          <button class="glass-btn" type="button" data-trigger>
+            <span>Slide to Specular</span>
+            <span aria-hidden="true">&rarr;</span>
+          </button>
+        </footer>
+      </section>
+
+      <section class="scene scene--dark" data-scene="1">
+        <header class="bar">
+          <span>Optica 02 &mdash; Oslo</span>
+          <span>Specular Depth</span>
+        </header>
+        <div class="layout">
+          <div>
+            <p class="label">Darkroom Calibration</p>
+            <h1>Luminous<br />Clarity</h1>
+            <p class="copy">
+              Paired with a synchronized clip-path edge, the sliding frosted pane replaces abrupt
+              cutaways with a tactile architectural glass sweep suited to product stories.
+            </p>
+          </div>
+          <figure class="frame">
+            <img src="/assets/abstract-02.jpg" alt="Crisp dark geometric arc study" />
+          </figure>
+        </div>
+        <footer class="foot">
+          <span class="metric">IOR 1.52 &middot; Crisp Behind</span>
+          <button class="glass-btn" type="button" data-trigger>
+            <span>Slide to Daylight</span>
+            <span aria-hidden="true">&rarr;</span>
+          </button>
+        </footer>
+      </section>
+
+      <div class="frosted-panel" data-panel aria-hidden="true">
+        <div class="panel-sheen"></div>
+        <span class="panel-tag">OPTICA &middot; DIFFUSER</span>
+        <div class="panel-rule"></div>
+        <span class="panel-tag">FROSTED &middot; 24VW</span>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

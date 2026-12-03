@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Staircase Columns Up</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #ede9e0;
+        color: #151515;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      .view-a {
+        background: #ede9e0;
+        color: #151515;
+      }
+      .view-b {
+        background: #121317;
+        color: #f4f1ea;
+      }
+      .layout {
+        position: relative;
+        height: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1.15fr;
+        gap: 4vw;
+        padding: 6.5vh 5.5vw;
+        align-items: stretch;
+      }
+      .copy-col {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .eyebrow {
+        display: flex;
+        justify-content: space-between;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(21, 21, 21, 0.16);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6b675e;
+      }
+      .view-b .eyebrow {
+        border-bottom-color: rgba(244, 241, 234, 0.16);
+        color: #9398a3;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.8rem, 6.2vw, 6.2rem) / 0.94 var(--wide);
+        font-stretch: 105%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.9em / 0.94 var(--serif);
+        color: #c64b24;
+      }
+      .view-b h1 em {
+        color: #e6b86a;
+      }
+      .lede {
+        margin: 1.5rem 0 0;
+        max-width: 34ch;
+        font: 400 1.04rem / 1.65 var(--sans);
+        color: #46433c;
+      }
+      .view-b .lede {
+        color: #b4b9c4;
+      }
+      .foot {
+        display: flex;
+        gap: 2.5rem;
+        font: 500 11px / 1.45 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6b675e;
+      }
+      .view-b .foot {
+        color: #8c919c;
+      }
+      .foot b {
+        display: block;
+        margin-top: 0.2rem;
+        color: #151515;
+      }
+      .view-b .foot b {
+        color: #f4f1ea;
+      }
+      .art-frame {
+        position: relative;
+        overflow: hidden;
+        border-radius: 6px;
+      }
+      .art-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .art-badge {
+        position: absolute;
+        top: 1.2rem;
+        right: 1.2rem;
+        padding: 0.45rem 0.8rem;
+        background: rgba(18, 19, 23, 0.78);
+        color: #f4f1ea;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .columns-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 8;
+        pointer-events: none;
+        visibility: hidden;
+      }
+      .col-slice {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        overflow: hidden;
+        will-change: clip-path;
+      }
+      .col-slice-inner {
+        position: absolute;
+        top: 0;
+        height: 100%;
+      }
+      .col-cap {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: #c64b24;
+        z-index: 3;
+        will-change: transform;
+      }
+      .trigger-btn {
+        position: fixed;
+        right: 5.5vw;
+        bottom: 6vh;
+        z-index: 20;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.9rem 1.45rem;
+        border: 1px solid rgba(244, 241, 234, 0.32);
+        border-radius: 4px;
+        background: #151515;
+        color: #f4f1ea;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .trigger-btn.is-light {
+        background: #f4f1ea;
+        color: #151515;
+        border-color: rgba(21, 21, 21, 0.25);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-stage>
+      <section class="view view-a" data-view="0">
+        <div class="layout">
+          <div class="copy-col">
+            <div class="eyebrow"><span>Basel Architecture Triennial</span><span>Pavilion 01</span></div>
+            <div>
+              <h1>Linear <em>Order</em><br />in Stone</h1>
+              <p class="lede">
+                Eight load-bearing bays divide the gallery into rhythmic intervals of daylight, shadow, and raw travertine mass.
+              </p>
+            </div>
+            <div class="foot">
+              <div>Elevation<b>24.0 m</b></div>
+              <div>Span<b>8 Bays</b></div>
+              <div>Material<b>Travertine</b></div>
+            </div>
+          </div>
+          <div class="art-frame">
+            <img src="/assets/abstract-03.jpg" alt="Architectural stripe study" />
+            <span class="art-badge">Plate A · Daylight</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="view view-b" data-view="1">
+        <div class="layout">
+          <div class="copy-col">
+            <div class="eyebrow"><span>Basel Architecture Triennial</span><span>Pavilion 02</span></div>
+            <div>
+              <h1>Basalt <em>Vault</em><br />After Dark</h1>
+              <p class="lede">
+                Beneath the upper colonnade, recessed bronze louvers channel warm indirect light across dark volcanic masonry.
+              </p>
+            </div>
+            <div class="foot">
+              <div>Elevation<b>16.5 m</b></div>
+              <div>Span<b>8 Bays</b></div>
+              <div>Material<b>Cast Basalt</b></div>
+            </div>
+          </div>
+          <div class="art-frame">
+            <img src="/assets/abstract-08.jpg" alt="Mosaic vault study" />
+            <span class="art-badge">Plate B · Nocturne</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="columns-layer" data-columns aria-hidden="true"></div>
+
+      <button class="trigger-btn" type="button" data-trigger>
+        <span data-trigger-label>Unveil Pavilion 02</span>
+        <span aria-hidden="true">↑</span>
+      </button>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

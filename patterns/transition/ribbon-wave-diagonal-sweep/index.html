@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ribbon Wave Diagonal Sweep</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f5f3ee;
+        color: #151722;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .exhibit {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 0.95fr 1.05fr;
+        align-items: center;
+        gap: 4vw;
+        padding: 11vh 6vw 10vh;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .exhibit.is-active {
+        opacity: 1;
+        visibility: visible;
+      }
+      .exhibit--day {
+        background: #f5f3ee;
+        color: #161822;
+      }
+      .exhibit--night {
+        background: #101528;
+        color: #f3f1eb;
+      }
+      .poster {
+        position: relative;
+        aspect-ratio: 4 / 3;
+        overflow: hidden;
+        border-radius: 6px;
+        box-shadow: 0 24px 60px rgba(10, 12, 24, 0.22);
+      }
+      .poster img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .tag {
+        display: inline-block;
+        margin: 0 0 1.4rem;
+        padding: 0.45rem 0.8rem;
+        border-radius: 2px;
+        background: #e94d2f;
+        color: #fff;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .exhibit--night .tag {
+        background: #f2b73b;
+        color: #101528;
+      }
+      h1 {
+        margin: 0 0 1.4rem;
+        font: 400 clamp(2.8rem, 5.8vw, 5.6rem) / 0.95 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.04em;
+      }
+      .desc {
+        margin: 0 0 2.2rem;
+        max-width: 38ch;
+        font: 400 1.05rem / 1.62 var(--sans);
+        opacity: 0.78;
+      }
+      .schedule {
+        display: flex;
+        gap: 2.2rem;
+        font: 500 13px / 1.4 var(--sans);
+        opacity: 0.85;
+      }
+      .schedule span {
+        display: block;
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        opacity: 0.55;
+        margin-bottom: 0.3rem;
+      }
+      /* Five curved diagonal color ribbons */
+      .ribbon-stage {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .ribbon-field {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 175vmax;
+        height: 98vmax;
+        display: flex;
+        flex-direction: column;
+        transform: translate(-50%, -50%) rotate(-24deg);
+      }
+      .ribbon {
+        position: relative;
+        flex: 1 0 0;
+        width: 100%;
+        margin: -2px 0;
+        will-change: transform;
+      }
+      .ribbon svg {
+        width: 100%;
+        height: 112%;
+        display: block;
+        transform: translateY(-6%);
+      }
+      .hud {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 9;
+        display: flex;
+        justify-content: space-between;
+        padding: 2rem 6vw;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #f5f3ee;
+        mix-blend-mode: difference;
+        pointer-events: none;
+      }
+      .sweep-btn {
+        position: fixed;
+        right: 6vw;
+        bottom: 6vh;
+        z-index: 12;
+        padding: 1rem 1.7rem;
+        border: 1.5px solid #161822;
+        background: #161822;
+        color: #f5f3ee;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.25s ease, color 0.25s ease;
+      }
+      .sweep-btn:hover {
+        background: #e94d2f;
+        border-color: #e94d2f;
+        color: #fff;
+      }
+      .sweep-btn.is-night {
+        background: #f2b73b;
+        border-color: #f2b73b;
+        color: #101528;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="exhibit exhibit--day is-active" data-exhibit="0">
+        <figure class="poster">
+          <img src="/assets/abstract-03.jpg" alt="Chromatic stripe study" />
+        </figure>
+        <div>
+          <span class="tag">Gallery A · Daylight</span>
+          <h1>Chromatic Ribbon Study</h1>
+          <p class="desc">
+            Five hand-screened pigment bands glide diagonally across the atrium wall, shifting the
+            exhibition sequence from morning light into evening resonance.
+          </p>
+          <div class="schedule">
+            <div><span>Curator</span>M. Lindqvist</div>
+            <div><span>Room</span>North Pavilion</div>
+            <div><span>Dates</span>Oct 14 – Feb 02</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="exhibit exhibit--night" data-exhibit="1">
+        <figure class="poster">
+          <img src="/assets/abstract-06.jpg" alt="Nocturnal glitch wave study" />
+        </figure>
+        <div>
+          <span class="tag">Gallery B · Nocturne</span>
+          <h1>Cobalt Wave Interference</h1>
+          <p class="desc">
+            Projected harmonic stripes intersect across dark acoustic panels as each ribbon clears
+            the frame to unveil the evening sound installation.
+          </p>
+          <div class="schedule">
+            <div><span>Curator</span>S. Takahashi</div>
+            <div><span>Room</span>Vault 03</div>
+            <div><span>Dates</span>Nov 01 – Mar 18</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="ribbon-stage" aria-hidden="true">
+        <div class="ribbon-field" data-ribbon-field></div>
+      </div>
+
+      <header class="hud" aria-hidden="true">
+        <span>Kunsthalle Nord</span>
+        <span data-room>Room 01 / 02</span>
+      </header>
+
+      <button class="sweep-btn" type="button" data-transition-trigger>
+        <span data-btn-text>Sweep to Gallery B</span>
+      </button>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

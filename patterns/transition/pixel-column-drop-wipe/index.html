@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pixel Column Drop Wipe</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #0b0c0e;
+      }
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        z-index: 1;
+      }
+      .scene.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        z-index: 2;
+      }
+      .scene-inner {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        padding: 5.5vh 5.5vw;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+      }
+      .scene--signal .scene-inner {
+        background: #0b0c0e;
+        color: #f3f5f0;
+      }
+      .scene--archive .scene-inner {
+        background: #f4f4ef;
+        color: #0e1118;
+      }
+      .top-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        padding-bottom: 1.2rem;
+        border-bottom: 1px solid rgba(243, 245, 240, 0.14);
+      }
+      .scene--archive .top-meta {
+        border-color: rgba(14, 17, 24, 0.14);
+        color: #4f5668;
+      }
+      .grid-body {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 4.5vw;
+        align-items: center;
+        min-height: 0;
+      }
+      .badge {
+        display: inline-block;
+        padding: 0.38rem 0.65rem;
+        margin-bottom: 1.25rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .scene--signal .badge {
+        background: #c8f135;
+        color: #0b0c0e;
+      }
+      .scene--archive .badge {
+        background: #1a3cff;
+        color: #f4f4ef;
+      }
+      h1 {
+        margin: 0;
+        font: 700 clamp(3rem, 6.4vw, 6.4rem) / 0.9 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.045em;
+        text-transform: uppercase;
+      }
+      .copy {
+        margin: 1.6rem 0 0;
+        max-width: 39ch;
+        font: 400 1.03rem / 1.62 var(--sans);
+        opacity: 0.78;
+      }
+      .visual {
+        height: 62vh;
+        overflow: hidden;
+        border: 1px solid rgba(243, 245, 240, 0.16);
+      }
+      .scene--archive .visual {
+        border-color: rgba(14, 17, 24, 0.16);
+      }
+      .visual img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .col-ticks {
+        display: flex;
+        gap: 5px;
+      }
+      .col-ticks span {
+        width: 4px;
+        height: 14px;
+        background: currentColor;
+        opacity: 0.35;
+      }
+      .col-ticks span:nth-child(3n) {
+        height: 22px;
+        opacity: 0.85;
+      }
+      .drop-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 1rem 1.7rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .scene--signal .drop-btn {
+        background: #c8f135;
+        color: #0b0c0e;
+      }
+      .scene--archive .drop-btn {
+        background: #1a3cff;
+        color: #f4f4ef;
+      }
+      /* 16 dropping pixel columns */
+      .columns-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        pointer-events: none;
+        visibility: hidden;
+        overflow: hidden;
+      }
+      .drop-col {
+        position: absolute;
+        top: 0;
+        height: 100vh;
+        overflow: hidden;
+        will-change: transform;
+        box-shadow: 0 24px 40px rgba(0, 0, 0, 0.35);
+      }
+      .drop-col-inner {
+        position: absolute;
+        top: 0;
+        width: 100vw;
+        height: 100vh;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="viewport">
+      <section class="scene scene--signal is-active" data-scene="0">
+        <div class="scene-inner">
+          <header class="top-meta">
+            <span>SIGNAL / 016 &mdash; BERLIN</span>
+            <span>16 VERTICAL STRIPS</span>
+          </header>
+          <div class="grid-body">
+            <div>
+              <span class="badge">Live Issue &middot; Disassembly</span>
+              <h1>Vertical<br />Column Drop</h1>
+              <p class="copy">
+                Sixteen narrow vertical slices of the outgoing frame detach at staggered offsets and
+                fall cleanly out of view to expose the incoming edition directly beneath.
+              </p>
+            </div>
+            <figure class="visual">
+              <img src="/assets/abstract-06.jpg" alt="Glitched digital horizontal scan bars" />
+            </figure>
+          </div>
+          <footer class="foot">
+            <div class="col-ticks" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <button class="drop-btn" type="button" data-trigger>
+              <span>Drop to Archive 017</span>
+              <span aria-hidden="true">&darr;</span>
+            </button>
+          </footer>
+        </div>
+      </section>
+
+      <section class="scene scene--archive" data-scene="1">
+        <div class="scene-inner">
+          <header class="top-meta">
+            <span>ARCHIVE / 017 &mdash; ZURICH</span>
+            <span>PIXEL STRATIGRAPHY</span>
+          </header>
+          <div class="grid-body">
+            <div>
+              <span class="badge">Index &middot; High Contrast</span>
+              <h1>Raster<br />Clearance</h1>
+              <p class="copy">
+                Each strip falls with gravity acceleration while preserving crisp pixel alignment,
+                turning dark-to-light view swaps into a kinetic vertical cascade.
+              </p>
+            </div>
+            <figure class="visual">
+              <img src="/assets/abstract-08.jpg" alt="Geometric square tile grid mosaic" />
+            </figure>
+          </div>
+          <footer class="foot">
+            <div class="col-ticks" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <button class="drop-btn" type="button" data-trigger>
+              <span>Drop to Signal 016</span>
+              <span aria-hidden="true">&darr;</span>
+            </button>
+          </footer>
+        </div>
+      </section>
+
+      <div class="columns-layer" data-layer aria-hidden="true"></div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

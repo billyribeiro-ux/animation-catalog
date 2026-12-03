@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paper Page Slide Peel</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #dfd8cb;
+      }
+      .bar {
+        position: fixed;
+        inset: 0 0 auto 0;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.75rem 5vw;
+        pointer-events: none;
+      }
+      .imprint {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #f6f1e6;
+        background: #23201b;
+        padding: 0.58rem 0.95rem;
+        border-radius: 3px;
+      }
+      .turn-btn {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.82rem 1.4rem;
+        border: 1px solid rgba(28, 26, 23, 0.22);
+        border-radius: 999px;
+        background: #a64628;
+        color: #fdf9f2;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 10px 26px rgba(28, 24, 18, 0.24);
+        transition: background 0.25s ease, transform 0.25s ease;
+      }
+      .turn-btn:hover {
+        background: #23201b;
+        transform: translateY(-1px);
+      }
+      .folio {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        perspective: 2200px;
+      }
+      .page {
+        position: absolute;
+        inset: 0;
+        transform-origin: left center;
+        will-change: transform;
+      }
+      .page-body {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 13vh 6vw 8vh;
+        box-sizing: border-box;
+      }
+      .page--cotton .page-body {
+        background: linear-gradient(90deg, #ede4d3 0%, #f6f0e4 8%, #f5efe3 92%, #e8decb 100%);
+        color: #1c1a17;
+      }
+      .page--linen .page-body {
+        background: linear-gradient(90deg, #dce2ea 0%, #edf1f6 8%, #eaeef3 92%, #d8e0eb 100%);
+        color: #151a24;
+      }
+      /* Subtle curved paper curl highlight near the peeling right edge */
+      .curl-sheen {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 140px;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(
+          90deg,
+          rgba(28, 24, 18, 0) 0%,
+          rgba(28, 24, 18, 0.12) 46%,
+          rgba(255, 255, 255, 0.68) 78%,
+          rgba(28, 24, 18, 0.24) 96%,
+          rgba(28, 24, 18, 0.46) 100%
+        );
+      }
+      /* Curved spine shadow cast onto the underlying page */
+      .spine-cast {
+        position: absolute;
+        top: -8vh;
+        left: 100%;
+        bottom: -8vh;
+        width: 170px;
+        pointer-events: none;
+        opacity: 0;
+        border-radius: 0 55% 55% 0 / 0 38% 38% 0;
+        background: linear-gradient(
+          90deg,
+          rgba(16, 14, 12, 0.64) 0%,
+          rgba(16, 14, 12, 0.34) 30%,
+          rgba(16, 14, 12, 0.1) 66%,
+          rgba(16, 14, 12, 0) 100%
+        );
+      }
+      .under-dim {
+        position: absolute;
+        inset: 0;
+        background: #14120f;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .chapter {
+        margin: 0 0 1.2rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .page--cotton .chapter {
+        color: #a64628;
+      }
+      .page--linen .chapter {
+        color: #224398;
+      }
+      .page h1 {
+        margin: 0 0 1.5rem;
+        font: 400 clamp(2.8rem, 5.8vw, 5.8rem) / 0.98 var(--serif);
+        letter-spacing: -0.025em;
+      }
+      .page h1 em {
+        font-style: italic;
+        display: block;
+      }
+      .page p {
+        margin: 0;
+        max-width: 39ch;
+        font: 400 1.04rem / 1.72 var(--sans);
+        opacity: 0.78;
+      }
+      .colophon {
+        display: flex;
+        justify-content: space-between;
+        max-width: 34ch;
+        margin-top: 2.4rem;
+        padding-top: 1.1rem;
+        border-top: 1px solid rgba(28, 26, 23, 0.2);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.65;
+      }
+      .plate {
+        position: relative;
+        height: 66vh;
+        padding: 1.1rem;
+        background: rgba(255, 255, 255, 0.62);
+        border: 1px solid rgba(28, 26, 23, 0.12);
+        box-shadow: 0 22px 48px rgba(24, 22, 18, 0.16);
+        box-sizing: border-box;
+      }
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="bar">
+      <div class="imprint">Aldine Press · Monograph IV</div>
+      <button class="turn-btn" type="button" data-trigger>
+        <span data-label>Turn to Chapter V</span>
+        <span aria-hidden="true">→</span>
+      </button>
+    </header>
+
+    <main class="folio">
+      <article class="page page--cotton" data-page="0">
+        <div class="page-body">
+          <div>
+            <p class="chapter">Chapter IV · Cotton Rag</p>
+            <h1>Paper grain<br /><em>&amp; soft spine</em></h1>
+            <p>
+              Mould-made sheets hold a faint deckle curve along the fore-edge; as one leaf slides
+              aside, its weight casts a feathered crescent shadow onto the facing plate beneath.
+            </p>
+            <div class="colophon">
+              <span>p. 114</span>
+              <span>300 gsm Cotton</span>
+            </div>
+          </div>
+          <div class="plate">
+            <img src="/assets/abstract-05.jpg" alt="Warm ochre desert ridge study" />
+          </div>
+        </div>
+        <div class="curl-sheen" data-sheen aria-hidden="true"></div>
+        <div class="spine-cast" data-cast aria-hidden="true"></div>
+        <div class="under-dim" data-dim aria-hidden="true"></div>
+      </article>
+
+      <article class="page page--linen" data-page="1">
+        <div class="page-body">
+          <div>
+            <p class="chapter">Chapter V · Linen Binding</p>
+            <h1>Archival<br /><em>cobalt plate</em></h1>
+            <p>
+              Underneath the lifted sheet, cold-pressed linen stock settles into focus with cool
+              mineral clarity and sewn signatures aligned squarely to the gutter.
+            </p>
+            <div class="colophon">
+              <span>p. 116</span>
+              <span>Smyth Sewn</span>
+            </div>
+          </div>
+          <div class="plate">
+            <img src="/assets/abstract-07.jpg" alt="Circular overlapping color lithograph" />
+          </div>
+        </div>
+        <div class="curl-sheen" data-sheen aria-hidden="true"></div>
+        <div class="spine-cast" data-cast aria-hidden="true"></div>
+        <div class="under-dim" data-dim aria-hidden="true"></div>
+      </article>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

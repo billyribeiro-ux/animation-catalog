@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bar Equalizer Wipe</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f4f0e8;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 7vh 6vw 11vh;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .view.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+      .view--a {
+        background: #f4f0e8;
+        color: #161513;
+      }
+      .view--b {
+        background: #0e1118;
+        color: #f4f1ea;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #c26a19;
+      }
+      .view--b .kicker {
+        color: #f2b749;
+      }
+      .view h1 {
+        margin: 0;
+        font: 400 clamp(2.8rem, 6.2vw, 6rem) / 0.92 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      .view h1 em {
+        display: block;
+        font: italic 400 0.85em / 0.95 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #c26a19;
+      }
+      .view--b h1 em {
+        color: #f2b749;
+      }
+      .view p {
+        margin: 1.7rem 0 0;
+        max-width: 39ch;
+        font: 400 1.04rem / 1.65 var(--sans);
+        opacity: 0.78;
+      }
+      .meters {
+        display: flex;
+        gap: 2.2rem;
+        margin-top: 2.4rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(128, 128, 128, 0.28);
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .meters b {
+        display: block;
+        margin-top: 0.35rem;
+        font: 600 14px / 1 var(--sans);
+        letter-spacing: 0.04em;
+      }
+      .sleeve {
+        position: relative;
+        height: min(68vh, 530px);
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.22);
+      }
+      .sleeve img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .sleeve-badge {
+        position: absolute;
+        left: 1.2rem;
+        bottom: 1.2rem;
+        padding: 0.45rem 0.75rem;
+        background: rgba(14, 17, 24, 0.82);
+        color: #f2b749;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .eq-curtain {
+        position: fixed;
+        inset: 0;
+        z-index: 16;
+        display: grid;
+        grid-template-columns: repeat(16, 1fr);
+        pointer-events: none;
+      }
+      .eq-bar {
+        position: relative;
+        height: 100%;
+        transform-origin: 50% 100%;
+        transform: scaleY(0);
+        background: linear-gradient(to top, #10131c 0%, #1a2030 72%, #242d42 100%);
+        border-right: 1px solid rgba(255, 255, 255, 0.06);
+        will-change: transform;
+      }
+      .eq-bar::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 5px;
+        background: #f2b749;
+        box-shadow: 0 0 14px rgba(242, 183, 73, 0.65);
+      }
+      .eq-bar:nth-child(odd) {
+        background: linear-gradient(to top, #121621 0%, #1e2538 72%, #2a344c 100%);
+      }
+      .trigger {
+        position: fixed;
+        left: 6vw;
+        bottom: 4.2vh;
+        z-index: 25;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.88rem 1.55rem;
+        border-radius: 999px;
+        border: 1px solid rgba(242, 183, 73, 0.7);
+        background: #121620;
+        color: #f4f1ea;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.3);
+      }
+      .eq-mini {
+        display: inline-flex;
+        align-items: flex-end;
+        gap: 2px;
+        height: 12px;
+      }
+      .eq-mini i {
+        width: 3px;
+        background: #f2b749;
+        display: block;
+      }
+      .eq-mini i:nth-child(1) { height: 5px; }
+      .eq-mini i:nth-child(2) { height: 11px; }
+      .eq-mini i:nth-child(3) { height: 7px; }
+      .eq-mini i:nth-child(4) { height: 12px; }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="view view--a is-active" data-view="0">
+        <div class="copy">
+          <p class="kicker">Studio Session · Side A</p>
+          <h1>Analog Tape<em>Harmonic Floor</em></h1>
+          <p>
+            Sixteen discrete frequency bands surge upward from the baseline at staggered amplitudes
+            to seal the viewport, swap the master track, and fall cleanly back to silence.
+          </p>
+          <div class="meters">
+            <div>Bands<b>16 Octave</b></div>
+            <div>Sample Rate<b>96 kHz</b></div>
+            <div>Peak<b>-0.3 dBFS</b></div>
+          </div>
+        </div>
+        <figure class="sleeve">
+          <img src="/assets/abstract-04.jpg" alt="Structured acoustic dot matrix" />
+          <figcaption class="sleeve-badge">SIDE A · DAYLIGHT MIX</figcaption>
+        </figure>
+      </section>
+
+      <section class="view view--b" data-view="1">
+        <div class="copy">
+          <p class="kicker">Studio Session · Side B</p>
+          <h1>Night Bus<em>Subharmonic</em></h1>
+          <p>
+            As the sixteen equalizer columns drop away in wave order, the late-night mastering
+            session surfaces with warm amber metering and deep headroom.
+          </p>
+          <div class="meters">
+            <div>Bands<b>16 Octave</b></div>
+            <div>Tape Speed<b>30 IPS</b></div>
+            <div>Headroom<b>+18 dBu</b></div>
+          </div>
+        </div>
+        <figure class="sleeve">
+          <img src="/assets/abstract-02.jpg" alt="Sweeping geometric acoustic arcs" />
+          <figcaption class="sleeve-badge">SIDE B · NIGHT MASTER</figcaption>
+        </figure>
+      </section>
+    </main>
+
+    <div class="eq-curtain" data-curtain aria-hidden="true"></div>
+
+    <button class="trigger" type="button" data-trigger>
+      <span class="eq-mini" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span data-label>Switch to Side B</span>
+    </button>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

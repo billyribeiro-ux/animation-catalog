@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pixel Mosaic Crunch Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #0e0f14;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 11vh 6vw 6.5vh;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .view.is-active {
+        z-index: 2;
+        opacity: 1;
+        visibility: visible;
+      }
+      .view--a {
+        background: #0e0f14;
+        color: #ecebe6;
+      }
+      .view--b {
+        background: #f2ede3;
+        color: #131615;
+      }
+      .strip {
+        position: relative;
+        z-index: 3;
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .view--a .strip {
+        color: #9ca1ae;
+      }
+      .view--b .strip {
+        color: #55615c;
+      }
+      .strip .sig {
+        color: #ffd166;
+      }
+      .view--b .strip .sig {
+        color: #167a4e;
+      }
+      .view__bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: 0;
+      }
+      .view--a .view__bg {
+        opacity: 0.68;
+      }
+      .view--b .view__bg {
+        opacity: 0.56;
+      }
+      .view__scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+      .view--a .view__scrim {
+        background: linear-gradient(105deg, rgba(14, 15, 20, 0.92) 8%, rgba(14, 15, 20, 0.54) 55%, rgba(14, 15, 20, 0.25) 100%);
+      }
+      .view--b .view__scrim {
+        background: linear-gradient(105deg, rgba(242, 237, 227, 0.94) 10%, rgba(242, 237, 227, 0.6) 56%, rgba(242, 237, 227, 0.22) 100%);
+      }
+      .view__body {
+        position: relative;
+        z-index: 3;
+        align-self: center;
+        max-width: 44rem;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 7.4vw, 7.2rem) / 0.94 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.9em / 0.96 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .view--a h1 em {
+        color: #ffd166;
+      }
+      .view--b h1 em {
+        color: #167a4e;
+      }
+      .lede {
+        margin: 1.5rem 0 0;
+        max-width: 30rem;
+        font: 400 1.02rem / 1.62 var(--sans);
+      }
+      .view--a .lede {
+        color: rgba(236, 235, 230, 0.8);
+      }
+      .view--b .lede {
+        color: rgba(19, 22, 21, 0.78);
+      }
+      .mosaic-canvas {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        opacity: 0;
+        image-rendering: pixelated;
+      }
+      .topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 10;
+        display: flex;
+        justify-content: space-between;
+        padding: 4.5vh 6vw 0;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #ecebe6;
+        transition: color 0.4s ease;
+        pointer-events: none;
+      }
+      .topbar.is-dark {
+        color: #131615;
+      }
+      .trigger {
+        position: fixed;
+        right: 6vw;
+        bottom: 6vh;
+        z-index: 12;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.95rem 1.7rem;
+        border: 1px solid rgba(236, 235, 230, 0.28);
+        border-radius: 4px;
+        background: rgba(14, 15, 20, 0.82);
+        color: #ecebe6;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        transition: background 0.35s ease, color 0.35s ease, border-color 0.35s ease, transform 0.2s ease;
+      }
+      .trigger:hover {
+        transform: translateY(-2px);
+      }
+      .trigger.is-dark {
+        background: #131615;
+        border-color: #131615;
+        color: #f2ede3;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar" data-topbar>
+      <span>Relay Satellite Uplink</span>
+      <span data-feed-label>FEED 01 · 512KB/S</span>
+    </header>
+
+    <main class="stage">
+      <section class="view view--a is-active" data-view="0">
+        <img class="view__bg" src="/assets/abstract-08.jpg" alt="" />
+        <div class="view__scrim" aria-hidden="true"></div>
+        <div class="strip">
+          <span>Downlink A · Night pass</span>
+          <span class="sig">● LOCKED</span>
+        </div>
+        <div class="view__body" data-copy>
+          <h1>Coarse <em>signal</em></h1>
+          <p class="lede">
+            The outgoing transmission breaks into heavy mosaic blocks as the relay re-aims,
+            holding just enough structure to read the frame before the swap.
+          </p>
+        </div>
+        <div class="strip">
+          <span>Frame 048 / 512</span>
+          <span>Relay orb-4</span>
+        </div>
+      </section>
+
+      <section class="view view--b" data-view="1">
+        <img class="view__bg" src="/assets/abstract-02.jpg" alt="" />
+        <div class="view__scrim" aria-hidden="true"></div>
+        <div class="strip">
+          <span>Downlink B · Ground station</span>
+          <span class="sig">● SYNCED</span>
+        </div>
+        <div class="view__body" data-copy>
+          <h1>Sharp <em>vector</em></h1>
+          <p class="lede">
+            New telemetry resolves block by block, the coarse grid refining into a clean
+            ground-station frame with full-fidelity imagery.
+          </p>
+        </div>
+        <div class="strip">
+          <span>Frame 001 / 512</span>
+          <span>Relay orb-7</span>
+        </div>
+      </section>
+
+      <canvas class="mosaic-canvas" data-canvas aria-hidden="true"></canvas>
+    </main>
+
+    <button class="trigger" type="button" data-trigger>
+      <span data-trigger-label>Swap feed</span>
+      <span aria-hidden="true">▣</span>
+    </button>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

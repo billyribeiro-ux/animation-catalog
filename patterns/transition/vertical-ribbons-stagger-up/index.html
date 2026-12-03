@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vertical Ribbons Stagger Up</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f4f2ee;
+      }
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        z-index: 1;
+        padding: 5vh 5.5vw;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+      }
+      .scene.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        z-index: 2;
+      }
+      .scene--stone {
+        background: #f4f2ee;
+        color: #131417;
+      }
+      .scene--teal {
+        background: #0c1a1e;
+        color: #f0f4f3;
+      }
+      .nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        opacity: 0.72;
+      }
+      .center-grid {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 4.5vw;
+        align-items: center;
+        min-height: 0;
+      }
+      .eyebrow {
+        margin: 0 0 1.1rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .scene--stone .eyebrow {
+        color: #c84b2c;
+      }
+      .scene--teal .eyebrow {
+        color: #5ee2b8;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 6.4vw, 6.4rem) / 0.92 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: -0.04em;
+      }
+      .copy {
+        margin: 1.6rem 0 0;
+        max-width: 38ch;
+        font: 400 1.03rem / 1.64 var(--sans);
+        opacity: 0.8;
+      }
+      .card-frame {
+        height: 62vh;
+        border-radius: 6px;
+        overflow: hidden;
+        position: relative;
+      }
+      .card-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 1.5rem;
+        border-top: 1px solid rgba(19, 20, 23, 0.14);
+      }
+      .scene--teal .bottom {
+        border-color: rgba(240, 244, 243, 0.14);
+      }
+      .swatches {
+        display: flex;
+        gap: 6px;
+      }
+      .swatches i {
+        width: 18px;
+        height: 6px;
+        border-radius: 1px;
+        display: block;
+      }
+      .wave-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.95rem 1.7rem;
+        border-radius: 999px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .scene--stone .wave-btn {
+        background: #131417;
+        color: #f4f2ee;
+      }
+      .scene--teal .wave-btn {
+        background: #5ee2b8;
+        color: #0c1a1e;
+      }
+      .ribbons {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        display: grid;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .ribbon {
+        position: relative;
+        width: calc(100% + 1px);
+        height: 100%;
+        visibility: hidden;
+        will-change: transform;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 2.6vh 0.9vw;
+        box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.12);
+      }
+      .ribbon-index {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: rgba(255, 255, 255, 0.65);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="viewport">
+      <section class="scene scene--stone is-active" data-scene="0">
+        <header class="nav">
+          <span>Chromatic Studio &middot; Copenhagen</span>
+          <span>09 Vertical Bands</span>
+        </header>
+        <div class="center-grid">
+          <div>
+            <p class="eyebrow">Print &amp; Motion Identity</p>
+            <h1>Color in<br />Rising Cadence</h1>
+            <p class="copy">
+              Nine vertical color ribbons lift from the bottom margin in a sweeping wave, hide the
+              scene switch in motion, and clear upward out of the frame.
+            </p>
+          </div>
+          <figure class="card-frame">
+            <img src="/assets/abstract-06.jpg" alt="High-contrast chromatic band study" />
+          </figure>
+        </div>
+        <footer class="bottom">
+          <div class="swatches" aria-hidden="true">
+            <i style="background: #c84b2c"></i>
+            <i style="background: #e27834"></i>
+            <i style="background: #e9b140"></i>
+            <i style="background: #4e9a78"></i>
+            <i style="background: #1f7484"></i>
+          </div>
+          <button class="wave-btn" type="button" data-trigger>
+            <span>Open Spectrum Lab</span>
+            <span aria-hidden="true">&uarr;</span>
+          </button>
+        </footer>
+      </section>
+
+      <section class="scene scene--teal" data-scene="1">
+        <header class="nav">
+          <span>Spectrum Lab &middot; Stockholm</span>
+          <span>Series 02 &middot; Pigment</span>
+        </header>
+        <div class="center-grid">
+          <div>
+            <p class="eyebrow">Kinetic Color Systems</p>
+            <h1>Fluid<br />Spectrum Wall</h1>
+            <p class="copy">
+              Staggered vertical curtains let every brand hue flash past in order without pausing
+              on a dead monochrome screen, energizing transitions between playful pages.
+            </p>
+          </div>
+          <figure class="card-frame">
+            <img src="/assets/abstract-01.jpg" alt="Soft blended spectrum mesh gradient" />
+          </figure>
+        </div>
+        <footer class="bottom">
+          <div class="swatches" aria-hidden="true">
+            <i style="background: #5ee2b8"></i>
+            <i style="background: #2f8fa4"></i>
+            <i style="background: #3355a6"></i>
+            <i style="background: #7c4b8e"></i>
+            <i style="background: #c84b2c"></i>
+          </div>
+          <button class="wave-btn" type="button" data-trigger>
+            <span>Return to Studio</span>
+            <span aria-hidden="true">&uarr;</span>
+          </button>
+        </footer>
+      </section>
+
+      <div class="ribbons" data-ribbons aria-hidden="true"></div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

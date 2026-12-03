@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Glitch Scanline Tear Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #0a0c12;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 7vh 6vw 11vh;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        will-change: transform;
+      }
+      .view.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+      .view--a {
+        background: #0a0c12;
+        color: #f0f4f8;
+      }
+      .view--b {
+        background: #eef0f5;
+        color: #0e121c;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #00e5ff;
+      }
+      .view--b .kicker {
+        color: #e0245e;
+      }
+      .view h1 {
+        margin: 0;
+        font: 500 clamp(2.8rem, 6.4vw, 6.2rem) / 0.92 var(--wide);
+        font-stretch: 115%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      .view h1 em {
+        display: block;
+        font: italic 400 0.85em / 0.95 var(--serif);
+        text-transform: none;
+        color: #ff2e63;
+      }
+      .view--b h1 em {
+        color: #0077b6;
+      }
+      .view p {
+        margin: 1.7rem 0 0;
+        max-width: 39ch;
+        font: 400 1.04rem / 1.65 var(--sans);
+        opacity: 0.8;
+      }
+      .bus {
+        display: flex;
+        gap: 2.3rem;
+        margin-top: 2.4rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(128, 128, 128, 0.3);
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .bus b {
+        display: block;
+        margin-top: 0.35rem;
+        font: 600 14px / 1 var(--sans);
+      }
+      .monitor {
+        position: relative;
+        height: min(68vh, 530px);
+        border: 1px solid rgba(0, 229, 255, 0.35);
+        overflow: hidden;
+        box-shadow: 0 28px 72px rgba(0, 0, 0, 0.32);
+      }
+      .view--b .monitor {
+        border-color: rgba(224, 36, 94, 0.35);
+      }
+      .monitor img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .monitor-tag {
+        position: absolute;
+        left: 1rem;
+        top: 1rem;
+        padding: 0.4rem 0.7rem;
+        background: rgba(10, 12, 18, 0.84);
+        color: #00e5ff;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+      }
+      .glitch-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 16;
+        pointer-events: none;
+      }
+      .trigger {
+        position: fixed;
+        left: 6vw;
+        bottom: 4.2vh;
+        z-index: 25;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.88rem 1.55rem;
+        border-radius: 999px;
+        border: 1px solid rgba(0, 229, 255, 0.72);
+        background: #0b0e16;
+        color: #f0f4f8;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+      }
+      .trigger .rgb {
+        display: inline-flex;
+        gap: 3px;
+      }
+      .trigger .rgb i {
+        width: 5px;
+        height: 10px;
+        display: block;
+      }
+      .trigger .rgb i:nth-child(1) { background: #ff2e63; }
+      .trigger .rgb i:nth-child(2) { background: #00e5ff; }
+      .trigger .rgb i:nth-child(3) { background: #f0f4f8; }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="view view--a is-active" data-view="0">
+        <div class="copy">
+          <p class="kicker">Broadcast Bus · Feed A</p>
+          <h1>Signal Lock<em>Raster 01</em></h1>
+          <p>
+            Horizontal RGB scanline tears shear across the frame with red-cyan chromatic shift
+            as the carrier signal snaps cleanly from Feed A to Feed B.
+          </p>
+          <div class="bus">
+            <div>Channel<b>CH-01</b></div>
+            <div>Sync<b>60 Hz</b></div>
+            <div>Jitter<b>0.0 ms</b></div>
+          </div>
+        </div>
+        <figure class="monitor">
+          <img src="/assets/abstract-04.jpg" alt="Structured red matrix signal field" />
+          <figcaption class="monitor-tag">FEED A · LIVE</figcaption>
+        </figure>
+      </section>
+
+      <section class="view view--b" data-view="1">
+        <div class="copy">
+          <p class="kicker">Broadcast Bus · Feed B</p>
+          <h1>Carrier Wave<em>Raster 02</em></h1>
+          <p>
+            After the horizontal tear burst resolves, Feed B locks crisp and stable with zero
+            residual scanline drift or chromatic ghosting.
+          </p>
+          <div class="bus">
+            <div>Channel<b>CH-02</b></div>
+            <div>Sync<b>60 Hz</b></div>
+            <div>Signal<b>Nominal</b></div>
+          </div>
+        </div>
+        <figure class="monitor">
+          <img src="/assets/abstract-06.jpg" alt="Horizontal chromatic scanline bars" />
+          <figcaption class="monitor-tag">FEED B · LOCKED</figcaption>
+        </figure>
+      </section>
+    </main>
+
+    <canvas class="glitch-canvas" data-canvas aria-hidden="true"></canvas>
+
+    <button class="trigger" type="button" data-trigger>
+      <span class="rgb" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span data-label>Tear to Feed B</span>
+    </button>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

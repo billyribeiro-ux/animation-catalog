@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spotlight Twin Circle Merge</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #141019;
+        color: #f5efe6;
+        overflow: hidden;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.6rem 5vw;
+        pointer-events: none;
+      }
+      .mark {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        padding: 0.55rem 1rem;
+        border-radius: 999px;
+        background: rgba(20, 16, 25, 0.86);
+        color: #f5efe6;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+      }
+      .trigger {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.82rem 1.5rem;
+        border-radius: 999px;
+        background: #f4a23a;
+        color: #161019;
+        font: 700 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        box-shadow: 0 12px 28px rgba(244, 162, 58, 0.32);
+        transition: transform 0.2s ease, background 0.2s ease;
+      }
+      .trigger:hover {
+        transform: translateY(-1px);
+        background: #ffb454;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 12vh 6vw 8vh;
+        visibility: hidden;
+        will-change: clip-path;
+      }
+      .view.is-current {
+        visibility: visible;
+        z-index: 2;
+      }
+      .view.is-incoming {
+        visibility: visible;
+        z-index: 6;
+      }
+      .view--velvet {
+        background: radial-gradient(circle at 68% 44%, #291c36 0%, #141019 68%);
+        color: #f5efe6;
+      }
+      .view--daylight {
+        background: #f6f3ec;
+        color: #15192e;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .view--velvet .kicker {
+        color: #f4a23a;
+      }
+      .view--daylight .kicker {
+        color: #e04f26;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6vw, 5.8rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        display: block;
+        font: italic 400 0.9em / 1 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .view--velvet h1 em {
+        color: #f4a23a;
+      }
+      .view--daylight h1 em {
+        color: #e04f26;
+      }
+      .lede {
+        margin: 1.6rem 0 0;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.66 var(--sans);
+      }
+      .view--velvet .lede {
+        color: #c4bacb;
+      }
+      .view--daylight .lede {
+        color: #4b4f62;
+      }
+      .cue {
+        display: flex;
+        gap: 2.5rem;
+        margin-top: 2.4rem;
+        padding-top: 1.3rem;
+        border-top: 1px solid rgba(128, 128, 128, 0.28);
+        font: 500 12px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .plate {
+        position: relative;
+        height: min(68vh, 500px);
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 28px 60px rgba(0, 0, 0, 0.28);
+      }
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .spot-svg {
+        position: absolute;
+        inset: 0;
+        z-index: 15;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        visibility: hidden;
+      }
+      .spot-outline {
+        fill: none;
+        stroke: #f4a23a;
+        stroke-width: 3;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-stage>
+      <header class="topbar">
+        <span class="mark">Stage Lighting · Dual Followspot</span>
+        <button class="trigger" type="button" data-trigger>Cue Act II ◎</button>
+      </header>
+
+      <article class="view view--velvet is-current" data-view="0">
+        <div>
+          <p class="kicker">Act I · Velvet Overture</p>
+          <h1>Amber <em>Proscenium</em></h1>
+          <p class="lede">
+            Two matched Fresnel beams warm up at the left and right thirds of the stage before
+            expanding across the dark curtain to bring up full house daylight.
+          </p>
+          <div class="cue">
+            <span>CUE 014</span>
+            <span>33% / 67%</span>
+            <span>DIMMER 28%</span>
+          </div>
+        </div>
+        <figure class="plate">
+          <img src="/assets/abstract-06.jpg" alt="Spectral glitch light study" />
+        </figure>
+      </article>
+
+      <article class="view view--daylight" data-view="1" aria-hidden="true">
+        <div>
+          <p class="kicker">Act II · Full House Illumination</p>
+          <h1>Daylight <em>Tableau</em></h1>
+          <p class="lede">
+            As the twin apertures cross center stage they fuse seamlessly into a single luminous
+            field, exposing crisp drafting paper tones and halftone vermilion ink.
+          </p>
+          <div class="cue">
+            <span>CUE 015</span>
+            <span>MERGED FIELD</span>
+            <span>DIMMER 100%</span>
+          </div>
+        </div>
+        <figure class="plate">
+          <img src="/assets/abstract-04.jpg" alt="Halftone vermilion dot grid artwork" />
+        </figure>
+      </article>
+
+      <svg class="spot-svg" data-spot-svg aria-hidden="true">
+        <path class="spot-outline" data-spot-outline d="" />
+      </svg>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

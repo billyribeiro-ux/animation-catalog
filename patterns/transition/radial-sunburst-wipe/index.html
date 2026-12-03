@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Radial Sunburst Wipe</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #0f1126;
+        color: #f3f1f8;
+        overflow: hidden;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.6rem 5vw;
+        pointer-events: none;
+      }
+      .badge {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        padding: 0.55rem 1rem;
+        border-radius: 999px;
+        background: rgba(15, 17, 38, 0.82);
+        color: #f3f1f8;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+      }
+      .trigger {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.82rem 1.5rem;
+        border-radius: 999px;
+        background: #ff6a4d;
+        color: #fffaf7;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        box-shadow: 0 12px 28px rgba(255, 106, 77, 0.32);
+        transition: transform 0.2s ease, background 0.2s ease;
+      }
+      .trigger:hover {
+        transform: translateY(-1px);
+        background: #e9583b;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 12vh 6vw 8vh;
+        visibility: hidden;
+        will-change: clip-path, transform;
+      }
+      .view.is-current {
+        visibility: visible;
+        z-index: 2;
+      }
+      .view.is-incoming {
+        visibility: visible;
+        z-index: 5;
+      }
+      .view--eclipse {
+        background: radial-gradient(circle at 72% 45%, #20234d 0%, #0f1126 68%);
+        color: #f3f1f8;
+      }
+      .view--zenith {
+        background: radial-gradient(circle at 72% 45%, #fdf6e6 0%, #f4ebd5 68%);
+        color: #13172b;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .view--eclipse .kicker {
+        color: #ff8a70;
+      }
+      .view--zenith .kicker {
+        color: #d66914;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6vw, 5.8rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        display: block;
+        font: italic 400 0.9em / 1 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+      }
+      .view--eclipse h1 em {
+        color: #ff8a70;
+      }
+      .view--zenith h1 em {
+        color: #d66914;
+      }
+      .lede {
+        margin: 1.6rem 0 0;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.66 var(--sans);
+      }
+      .view--eclipse .lede {
+        color: #b7b9d2;
+      }
+      .view--zenith .lede {
+        color: #46495c;
+      }
+      .coords {
+        display: flex;
+        gap: 2.4rem;
+        margin-top: 2.4rem;
+        padding-top: 1.3rem;
+        border-top: 1px solid rgba(128, 128, 128, 0.28);
+        font: 500 12px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .art-card {
+        position: relative;
+        height: min(68vh, 500px);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 28px 64px rgba(0, 0, 0, 0.28);
+      }
+      .art-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .sun-core {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        z-index: 15;
+        width: 120px;
+        height: 120px;
+        margin: -60px 0 0 -60px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 224, 152, 0.8);
+        background: radial-gradient(circle, rgba(255, 240, 194, 0.6) 0%, rgba(255, 160, 72, 0) 70%);
+        opacity: 0;
+        transform: scale(0.2);
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-stage>
+      <header class="topbar">
+        <span class="badge">Solstice Almanac · 12 Rays</span>
+        <button class="trigger" type="button" data-trigger>Unveil Solstice ☀</button>
+      </header>
+
+      <article class="view view--eclipse is-current" data-view="0">
+        <div>
+          <p class="kicker">Equinox Plate 01 · Penumbra</p>
+          <h1>Midnight <em>Eclipse</em></h1>
+          <p class="lede">
+            Recorded during the brief totality window when twilight wraps the entire horizon in
+            indigo. Radial corona plates trace twelve evenly spaced azimuth bearings.
+          </p>
+          <div class="coords">
+            <span>AZ 000°–330°</span>
+            <span>12 SECTORS</span>
+            <span>03:18 UTC</span>
+          </div>
+        </div>
+        <figure class="art-card">
+          <img src="/assets/abstract-07.jpg" alt="Circular orbital ring artwork" />
+        </figure>
+      </article>
+
+      <article class="view view--zenith" data-view="1" aria-hidden="true">
+        <div>
+          <p class="kicker">Equinox Plate 02 · Meridian</p>
+          <h1>High Noon <em>Zenith</em></h1>
+          <p class="lede">
+            Direct overhead light washes sandstone courtyards in warm ochre and sharp geometric
+            stripes. Twelve apertures open in unison to flood the folio with daylight.
+          </p>
+          <div class="coords">
+            <span>ALT 88.4°</span>
+            <span>12 SECTORS</span>
+            <span>12:04 UTC</span>
+          </div>
+        </div>
+        <figure class="art-card">
+          <img src="/assets/abstract-03.jpg" alt="Crisp warm stripes artwork" />
+        </figure>
+      </article>
+
+      <div class="sun-core" data-core aria-hidden="true"></div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

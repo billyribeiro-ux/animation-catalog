@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Diamond Checker Wave</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #140e18;
+      }
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        z-index: 1;
+        padding: 5.5vh 6vw;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+      }
+      .scene.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        z-index: 2;
+      }
+      .scene--plum {
+        background: #140e18;
+        color: #f6efe6;
+      }
+      .scene--chalk {
+        background: #f3efe8;
+        color: #20141c;
+      }
+      .nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 1.2rem;
+        border-bottom: 1px solid rgba(246, 239, 230, 0.16);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+      .scene--chalk .nav {
+        border-color: rgba(32, 20, 28, 0.16);
+        color: #6b5a64;
+      }
+      .body-grid {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 5vw;
+        align-items: center;
+        min-height: 0;
+      }
+      .eyebrow {
+        margin: 0 0 1.1rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #e09b72;
+      }
+      .scene--chalk .eyebrow {
+        color: #19785d;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 6.2vw, 6.2rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        display: block;
+        font: italic 400 0.88em / 1 var(--serif);
+      }
+      .copy {
+        margin: 1.5rem 0 0;
+        max-width: 38ch;
+        font: 400 1.03rem / 1.65 var(--sans);
+        opacity: 0.8;
+      }
+      .jewel-frame {
+        height: 62vh;
+        border-radius: 6px;
+        overflow: hidden;
+        position: relative;
+        box-shadow: 0 28px 65px rgba(0, 0, 0, 0.28);
+      }
+      .jewel-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .diamond-marks {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .diamond-marks i {
+        width: 10px;
+        height: 10px;
+        transform: rotate(45deg);
+        display: block;
+      }
+      .facet-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 1rem 1.75rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        border-radius: 2px;
+      }
+      .scene--plum .facet-btn {
+        background: #e09b72;
+        color: #140e18;
+      }
+      .scene--chalk .facet-btn {
+        background: #20141c;
+        color: #f3efe8;
+      }
+      /* Alternating diamond-clipped mosaic overlay */
+      .diamond-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .diamond-cell {
+        position: absolute;
+        clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+        visibility: hidden;
+        will-change: transform;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="viewport">
+      <section class="scene scene--plum is-active" data-scene="0">
+        <header class="nav">
+          <span>Maison Facet &mdash; Antwerp</span>
+          <span>Tessellated Diamond Wave</span>
+        </header>
+        <div class="body-grid">
+          <div>
+            <p class="eyebrow">Collection 01 &middot; Obsidian</p>
+            <h1>Crystalline<br /><em>Geometry</em></h1>
+            <p class="copy">
+              Two interleaved checkerboards of diamond-clipped tiles scale across the viewport in a
+              smooth diagonal wave, swapping scenes at peak tessellation before dissolving cleanly.
+            </p>
+          </div>
+          <figure class="jewel-frame">
+            <img src="/assets/abstract-03.jpg" alt="High-contrast linear refraction pattern" />
+          </figure>
+        </div>
+        <footer class="foot">
+          <div class="diamond-marks" aria-hidden="true">
+            <i style="background: #e09b72"></i>
+            <i style="background: #8e4c5d"></i>
+            <i style="background: #f6efe6; opacity: 0.45"></i>
+          </div>
+          <button class="facet-btn" type="button" data-trigger>
+            <span>Explore Facet 02</span>
+            <span aria-hidden="true">&diams;</span>
+          </button>
+        </footer>
+      </section>
+
+      <section class="scene scene--chalk" data-scene="1">
+        <header class="nav">
+          <span>Maison Facet &mdash; Geneva</span>
+          <span>Collection 02 &middot; Chalk</span>
+        </header>
+        <div class="body-grid">
+          <div>
+            <p class="eyebrow">Collection 02 &middot; Alabaster</p>
+            <h1>Tessellated<br /><em>Light</em></h1>
+            <p class="copy">
+              Alternating dark and metallic diamond cells offset by half a pitch guarantee seamless
+              edge-to-edge coverage while keeping the diagonal mosaic visible throughout the cut.
+            </p>
+          </div>
+          <figure class="jewel-frame">
+            <img src="/assets/abstract-04.jpg" alt="Structured dot relief study in warm stone" />
+          </figure>
+        </div>
+        <footer class="foot">
+          <div class="diamond-marks" aria-hidden="true">
+            <i style="background: #19785d"></i>
+            <i style="background: #20141c"></i>
+            <i style="background: #e09b72"></i>
+          </div>
+          <button class="facet-btn" type="button" data-trigger>
+            <span>Return to Facet 01</span>
+            <span aria-hidden="true">&diams;</span>
+          </button>
+        </footer>
+      </section>
+
+      <div class="diamond-layer" data-diamonds aria-hidden="true"></div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

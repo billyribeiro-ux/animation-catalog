@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Grid Zoom Out Pan In</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #0d0f14;
+        color: #f4f1ea;
+        overflow: hidden;
+      }
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background:
+          linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px) 0 0 / 64px 100%,
+          linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px) 0 0 / 100% 64px,
+          #0d0f14;
+      }
+      .hud {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.5rem 4.5vw;
+        pointer-events: none;
+      }
+      .hud-tag {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        padding: 0.55rem 1rem;
+        border-radius: 999px;
+        background: rgba(13, 15, 20, 0.85);
+        color: #f4f1ea;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+      }
+      .trigger {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.82rem 1.5rem;
+        border-radius: 999px;
+        background: #d13b27;
+        color: #fffaf5;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        box-shadow: 0 12px 28px rgba(209, 59, 39, 0.34);
+        transition: transform 0.2s ease, background 0.2s ease;
+      }
+      .trigger:hover {
+        transform: translateY(-1px);
+        background: #b82f1d;
+      }
+      .camera {
+        position: absolute;
+        inset: 0;
+        transform-origin: 50% 50%;
+        will-change: transform;
+      }
+      .rail {
+        position: absolute;
+        top: 0;
+        left: 0;
+        display: flex;
+        gap: 5vw;
+        will-change: transform;
+      }
+      .scene-card {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        flex-shrink: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 4.5vw;
+        padding: 12vh 6vw 8vh;
+        overflow: hidden;
+        box-shadow: 0 36px 90px rgba(0, 0, 0, 0.55);
+      }
+      .scene--gallery {
+        background: #f5f2eb;
+        color: #161513;
+      }
+      .scene--emerald {
+        background: #0e1f1c;
+        color: #f3f1e9;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .scene--gallery .kicker {
+        color: #d13b27;
+      }
+      .scene--emerald .kicker {
+        color: #e8b84b;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6vw, 5.8rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        display: block;
+        font: italic 400 0.9em / 1 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+      }
+      .scene--gallery h1 em {
+        color: #d13b27;
+      }
+      .scene--emerald h1 em {
+        color: #e8b84b;
+      }
+      .lede {
+        margin: 1.6rem 0 0;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.66 var(--sans);
+      }
+      .scene--gallery .lede {
+        color: #49453e;
+      }
+      .scene--emerald .lede {
+        color: #b4c7c2;
+      }
+      .meta {
+        display: flex;
+        gap: 2.5rem;
+        margin-top: 2.4rem;
+        padding-top: 1.3rem;
+        border-top: 1px solid rgba(128, 128, 128, 0.28);
+        font: 500 12px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .plate {
+        position: relative;
+        height: min(68vh, 500px);
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 24px 56px rgba(0, 0, 0, 0.22);
+      }
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .overview-caption {
+        position: fixed;
+        bottom: 2.2rem;
+        left: 50%;
+        z-index: 30;
+        transform: translateX(-50%);
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #9ba4b4;
+        opacity: 0;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="viewport">
+      <header class="hud">
+        <span class="hud-tag">Kunsthalle · Room Map</span>
+        <button class="trigger" type="button" data-trigger>Pan Gallery →</button>
+      </header>
+
+      <div class="camera" data-camera>
+        <div class="rail" data-rail>
+          <article class="scene-card scene--gallery" data-card>
+            <div>
+              <p class="kicker">Room 01 · West Wing</p>
+              <h1>Monolith <em>Curves</em></h1>
+              <p class="lede">
+                Bent laminated timber arches frame the main daylight corridor. Pull back from the
+                wall to view both adjacent rooms side-by-side before entering the east hall.
+              </p>
+              <div class="meta">
+                <span>GALLERY A</span>
+                <span>01 / 02</span>
+                <span>ZURICH</span>
+              </div>
+            </div>
+            <figure class="plate">
+              <img src="/assets/abstract-02.jpg" alt="Concentric gallery arcs artwork" />
+            </figure>
+          </article>
+
+          <article class="scene-card scene--emerald" data-card>
+            <div>
+              <p class="kicker">Room 02 · East Wing</p>
+              <h1>Emerald <em>Horizon</em></h1>
+              <p class="lede">
+                Deep serpentine green plaster anchors a nocturnal collection of overlapping glass
+                discs, brass plinths, and directional gallery washes.
+              </p>
+              <div class="meta">
+                <span>GALLERY B</span>
+                <span>02 / 02</span>
+                <span>BASEL</span>
+              </div>
+            </div>
+            <figure class="plate">
+              <img src="/assets/abstract-07.jpg" alt="Overlapping circular discs artwork" />
+            </figure>
+          </article>
+        </div>
+      </div>
+
+      <div class="overview-caption" data-overview>OVERVIEW · ROOM 01 ↔ ROOM 02</div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

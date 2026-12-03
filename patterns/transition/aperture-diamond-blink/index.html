@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aperture Diamond Blink</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #0a090c;
+        color: #f4efe6;
+      }
+      .shell {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      /* Aperture chamber visible while the diamond closes and reopens */
+      .chamber {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        background:
+          radial-gradient(circle at 50% 50%, #1c1821 0%, #0b0a0e 65%, #060508 100%);
+      }
+      .chamber-guides {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          linear-gradient(45deg, transparent calc(50% - 0.5px), rgba(216, 178, 120, 0.14) 50%, transparent calc(50% + 0.5px)),
+          linear-gradient(-45deg, transparent calc(50% - 0.5px), rgba(216, 178, 120, 0.14) 50%, transparent calc(50% + 0.5px));
+      }
+      .chamber-mark {
+        text-align: center;
+        font: 500 11px / 1.4 var(--sans);
+        letter-spacing: 0.32em;
+        text-transform: uppercase;
+        color: rgba(216, 178, 120, 0.72);
+      }
+      .chamber-mark span {
+        display: block;
+        width: 12px;
+        height: 12px;
+        margin: 0 auto 1rem;
+        border: 1px solid #d8b278;
+        transform: rotate(45deg);
+      }
+      /* Clipped viewport housing the two swappable views */
+      .aperture-stage {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        will-change: clip-path;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 4vw;
+        padding: 12vh 6vw 10vh;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .view.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+      .view--noir {
+        background: #121016;
+        color: #f5efe4;
+      }
+      .view--ivory {
+        background: #efeae0;
+        color: #161412;
+      }
+      .view-copy {
+        position: relative;
+        z-index: 2;
+        max-width: 36rem;
+      }
+      .eyebrow {
+        margin: 0 0 1.4rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #c89f64;
+      }
+      .view--ivory .eyebrow {
+        color: #8a6230;
+      }
+      h1 {
+        margin: 0 0 1.6rem;
+        font: 300 clamp(2.8rem, 6vw, 5.8rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.92em / 0.96 var(--serif);
+        color: #d8b278;
+      }
+      .view--ivory h1 em {
+        color: #8a6230;
+      }
+      .lede {
+        margin: 0 0 2.2rem;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.65 var(--sans);
+        color: rgba(245, 239, 228, 0.72);
+      }
+      .view--ivory .lede {
+        color: rgba(22, 20, 18, 0.72);
+      }
+      .specs {
+        display: flex;
+        gap: 2.4rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.14);
+        font: 500 12px / 1.4 var(--sans);
+      }
+      .view--ivory .specs {
+        border-top-color: rgba(22, 20, 18, 0.16);
+      }
+      .specs span {
+        display: block;
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        opacity: 0.55;
+        margin-bottom: 0.35rem;
+      }
+      .frame {
+        position: relative;
+        aspect-ratio: 4 / 3;
+        overflow: hidden;
+        border-radius: 2px;
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.35);
+      }
+      .frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .frame::after {
+        content: '';
+        position: absolute;
+        inset: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        pointer-events: none;
+      }
+      /* Crisp SVG diamond rim synced to the aperture radius */
+      .rim-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .chrome-top {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 8;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 2rem 6vw;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #f5efe4;
+        mix-blend-mode: difference;
+        pointer-events: none;
+      }
+      .trigger {
+        position: absolute;
+        right: 6vw;
+        bottom: 6vh;
+        z-index: 10;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.95rem 1.55rem;
+        border: 1px solid rgba(216, 178, 120, 0.65);
+        background: rgba(12, 11, 16, 0.92);
+        color: #f5efe4;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.25s ease, border-color 0.25s ease;
+      }
+      .trigger:hover {
+        background: #d8b278;
+        border-color: #d8b278;
+        color: #121016;
+      }
+      .trigger .glyph {
+        width: 9px;
+        height: 9px;
+        border: 1.5px solid currentColor;
+        transform: rotate(45deg);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <div class="chamber" aria-hidden="true">
+        <div class="chamber-guides"></div>
+        <div class="chamber-mark"><span></span>Calibre 04 · Optical Shutter</div>
+      </div>
+
+      <div class="aperture-stage" data-stage>
+        <section class="view view--noir is-active" data-view="0">
+          <div class="view-copy">
+            <p class="eyebrow">Atelier Lumière · 01 / 02</p>
+            <h1>Nocturne <em>Calibre</em></h1>
+            <p class="lede">
+              Hand-beveled obsidian dials paired with a four-blade aperture shutter that frames each
+              chapter of the seasonal horology monograph.
+            </p>
+            <div class="specs">
+              <div><span>Diameter</span>39.5 mm</div>
+              <div><span>Reserve</span>72 Hours</div>
+              <div><span>Edition</span>48 Pieces</div>
+            </div>
+          </div>
+          <figure class="frame">
+            <img src="/assets/abstract-01.jpg" alt="Iridescent mesh gradient study" />
+          </figure>
+        </section>
+
+        <section class="view view--ivory" data-view="1">
+          <div class="view-copy">
+            <p class="eyebrow">Atelier Lumière · 02 / 02</p>
+            <h1>Daylight <em>Porcelain</em></h1>
+            <p class="lede">
+              Kiln-fired bone enamel and brushed brass indexes revealed as the diamond iris blooms
+              back across the full frame.
+            </p>
+            <div class="specs">
+              <div><span>Diameter</span>38.0 mm</div>
+              <div><span>Reserve</span>84 Hours</div>
+              <div><span>Edition</span>32 Pieces</div>
+            </div>
+          </div>
+          <figure class="frame">
+            <img src="/assets/abstract-07.jpg" alt="Concentric optical rings study" />
+          </figure>
+        </section>
+      </div>
+
+      <svg class="rim-layer" data-rim aria-hidden="true">
+        <polygon data-rim-outer fill="none" stroke="rgba(216, 178, 120, 0.85)" stroke-width="1.5" />
+        <polygon data-rim-inner fill="none" stroke="rgba(216, 178, 120, 0.35)" stroke-width="1" />
+      </svg>
+
+      <header class="chrome-top" aria-hidden="true">
+        <span>Maison Vesper</span>
+        <span data-index>Plate 01 — Nocturne</span>
+      </header>
+
+      <button class="trigger" type="button" data-transition-trigger>
+        <span class="glyph" aria-hidden="true"></span>
+        <span data-trigger-label>Next Plate</span>
+      </button>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

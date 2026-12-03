@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cube Tilt Downward Roll</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #090b10;
+        color: #f4f1ea;
+      }
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        perspective: 1450px;
+        background: radial-gradient(circle at 50% 45%, #161a26 0%, #090b10 78%);
+      }
+      .cube {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4vw;
+        align-items: center;
+        padding: 11vh 6vw 10vh;
+        backface-visibility: hidden;
+        overflow: hidden;
+      }
+      .face--slate {
+        background: #141923;
+        color: #f4f1ea;
+      }
+      .face--alabaster {
+        background: #f0ece4;
+        color: #171a26;
+      }
+      .shade {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        background: #06070b;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #ff7a48;
+      }
+      .face--alabaster .kicker {
+        color: #2f49b5;
+      }
+      h1 {
+        margin: 0 0 1.5rem;
+        font: 300 clamp(2.8rem, 6vw, 5.8rem) / 0.94 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.9em / 0.94 var(--serif);
+      }
+      .body-copy {
+        margin: 0 0 2.2rem;
+        max-width: 39ch;
+        font: 400 1.04rem / 1.65 var(--sans);
+        opacity: 0.78;
+      }
+      .stats {
+        display: flex;
+        gap: 2.4rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.16);
+        font: 500 13px / 1.4 var(--sans);
+      }
+      .face--alabaster .stats {
+        border-top-color: rgba(23, 26, 38, 0.18);
+      }
+      .stats small {
+        display: block;
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        opacity: 0.55;
+        margin-bottom: 0.3rem;
+      }
+      .plate {
+        position: relative;
+        aspect-ratio: 4 / 3;
+        overflow: hidden;
+        border-radius: 4px;
+        box-shadow: 0 26px 64px rgba(0, 0, 0, 0.28);
+      }
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .chrome {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 10;
+        display: flex;
+        justify-content: space-between;
+        padding: 2rem 6vw;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #f4f1ea;
+        mix-blend-mode: difference;
+        pointer-events: none;
+      }
+      .roll-btn {
+        position: fixed;
+        right: 6vw;
+        bottom: 6vh;
+        z-index: 14;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.95rem 1.65rem;
+        border: 1px solid rgba(255, 122, 72, 0.7);
+        background: #ff7a48;
+        color: #10131b;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+        transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+      }
+      .roll-btn.is-alabaster {
+        background: #2f49b5;
+        border-color: #2f49b5;
+        color: #f4f1ea;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="viewport">
+      <div class="cube" data-cube>
+        <section class="face face--slate" data-face="0">
+          <div class="shade" data-shade></div>
+          <div>
+            <p class="kicker">Spatial Series · Face 01</p>
+            <h1>Kinetic <em>Pendulum</em> Hall</h1>
+            <p class="body-copy">
+              Suspended brass arcs pivot overhead across a darkened concrete atrium, rotating the
+              gallery axis ninety degrees with every chapter handoff.
+            </p>
+            <div class="stats">
+              <div><small>Axis</small>90° Pitch</div>
+              <div><small>Medium</small>Brushed Brass</div>
+              <div><small>Year</small>2026</div>
+            </div>
+          </div>
+          <figure class="plate">
+            <img src="/assets/abstract-02.jpg" alt="Architectural luminous arcs" />
+          </figure>
+        </section>
+
+        <section class="face face--alabaster" data-face="1">
+          <div class="shade" data-shade></div>
+          <div>
+            <p class="kicker">Spatial Series · Face 02</p>
+            <h1>Acoustic <em>Terrace</em> Study</h1>
+            <p class="body-copy">
+              Stepped plaster baffles diffuse daylight across the upper pavilion, presenting a bright
+              counterpoint as the top face tilts down to meet the viewer.
+            </p>
+            <div class="stats">
+              <div><small>Axis</small>Top Face</div>
+              <div><small>Medium</small>Lime Plaster</div>
+              <div><small>Year</small>2026</div>
+            </div>
+          </div>
+          <figure class="plate">
+            <img src="/assets/abstract-05.jpg" alt="Sculpted sandstone relief" />
+          </figure>
+        </section>
+      </div>
+
+      <header class="chrome" aria-hidden="true">
+        <span>Vektor Spatial</span>
+        <span data-face-label>Face 01 — Kinetic Hall</span>
+      </header>
+
+      <button class="roll-btn" type="button" data-transition-trigger>
+        <span data-btn-label>Roll Top Face Down ↓</span>
+      </button>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

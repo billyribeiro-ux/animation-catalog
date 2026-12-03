@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Film Reel Vertical Whip</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #0a090b;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: #080709;
+      }
+      .reel-track {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        will-change: transform;
+      }
+      .reel-frame {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .gate-bar {
+        position: relative;
+        width: 100vw;
+        height: 18vh;
+        background: #060608;
+        border-top: 2px solid rgba(255, 198, 128, 0.35);
+        border-bottom: 2px solid rgba(255, 198, 128, 0.35);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 7vw;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #f0a856;
+      }
+      .gate-bar__center {
+        padding: 0.45rem 1rem;
+        border: 1px solid rgba(240, 168, 86, 0.45);
+        color: #f4efe6;
+      }
+      .scene-card {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 13vh 8vw 7.5vh;
+        overflow: hidden;
+      }
+      .scene-card--a {
+        background: #0b0a0e;
+        color: #f3eee5;
+      }
+      .scene-card--b {
+        background: #ebe6dc;
+        color: #151310;
+      }
+      .scene-card__img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: 0;
+      }
+      .scene-card--a .scene-card__img {
+        opacity: 0.7;
+      }
+      .scene-card--b .scene-card__img {
+        opacity: 0.56;
+      }
+      .scene-card__scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+      .scene-card--a .scene-card__scrim {
+        background:
+          linear-gradient(105deg, rgba(11, 10, 14, 0.92) 8%, rgba(11, 10, 14, 0.46) 56%, rgba(11, 10, 14, 0.7) 100%),
+          linear-gradient(to top, rgba(11, 10, 14, 0.86) 0%, transparent 45%);
+      }
+      .scene-card--b .scene-card__scrim {
+        background:
+          linear-gradient(105deg, rgba(235, 230, 220, 0.92) 10%, rgba(235, 230, 220, 0.56) 56%, rgba(235, 230, 220, 0.25) 100%),
+          linear-gradient(to top, rgba(235, 230, 220, 0.86) 0%, transparent 44%);
+      }
+      .scene-card__body {
+        position: relative;
+        z-index: 2;
+        max-width: 48rem;
+        margin-top: auto;
+        margin-bottom: auto;
+      }
+      .eyebrow {
+        margin: 0 0 1.3rem;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .scene-card--a .eyebrow {
+        color: #eb4a3a;
+      }
+      .scene-card--b .eyebrow {
+        color: #1f4ed0;
+      }
+      .scene-card h1 {
+        margin: 0;
+        font: 700 clamp(3.3rem, 8vw, 7.8rem) / 0.9 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      .scene-card h1 em {
+        display: block;
+        font: italic 400 0.84em / 0.94 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+      }
+      .scene-card--a h1 em {
+        color: #f2ae62;
+      }
+      .scene-card--b h1 em {
+        color: #1f4ed0;
+      }
+      .lede {
+        margin: 1.5rem 0 0;
+        max-width: 31rem;
+        font: 400 1.04rem / 1.6 var(--sans);
+      }
+      .scene-card--a .lede {
+        color: rgba(243, 238, 229, 0.8);
+      }
+      .scene-card--b .lede {
+        color: #3f3a32;
+      }
+      .reel-meta {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        gap: 3rem;
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .scene-card--a .reel-meta {
+        color: rgba(243, 238, 229, 0.56);
+      }
+      .scene-card--b .reel-meta {
+        color: #6d665b;
+      }
+      .reel-meta b {
+        display: block;
+        margin-top: 0.25rem;
+        font-weight: 600;
+      }
+      .scene-card--a .reel-meta b {
+        color: #f3eee5;
+      }
+      .scene-card--b .reel-meta b {
+        color: #151310;
+      }
+      .sprockets {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        z-index: 6;
+        width: 34px;
+        background: rgba(8, 8, 10, 0.88);
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .sprockets--left {
+        left: 0;
+        border-right: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .sprockets--right {
+        right: 0;
+        border-left: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .sprockets__strip {
+        position: absolute;
+        left: 7px;
+        top: -120px;
+        width: 20px;
+        height: calc(100% + 240px);
+        background-image: repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 14px,
+          rgba(244, 238, 226, 0.82) 14px,
+          rgba(244, 238, 226, 0.82) 28px,
+          transparent 28px,
+          transparent 44px
+        );
+        border-radius: 2px;
+        will-change: transform;
+      }
+      .blur-canvas {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 10;
+        display: flex;
+        justify-content: space-between;
+        padding: 4.5vh 8vw 0;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #f3eee5;
+        transition: color 0.4s ease;
+        pointer-events: none;
+      }
+      .topbar.is-light {
+        color: #151310;
+      }
+      .trigger {
+        position: fixed;
+        right: 8vw;
+        bottom: 6vh;
+        z-index: 12;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.95rem 1.7rem;
+        border-radius: 999px;
+        border: 1px solid rgba(243, 238, 229, 0.28);
+        background: rgba(11, 10, 14, 0.84);
+        color: #f3eee5;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        transition: background 0.35s ease, color 0.35s ease, border-color 0.35s ease, transform 0.2s ease;
+      }
+      .trigger:hover {
+        transform: translateY(-2px);
+      }
+      .trigger.is-light {
+        background: #151310;
+        border-color: #151310;
+        color: #ebe6dc;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar" data-topbar>
+      <span>Cineteca 35mm Archive</span>
+      <span data-reel-label>REEL 01A · 24 FPS</span>
+    </header>
+
+    <main class="stage">
+      <div class="reel-track" data-track>
+        <div class="reel-frame" data-slot="0"></div>
+        <div class="gate-bar" aria-hidden="true">
+          <span>35MM GATE · PULLDOWN</span>
+          <span class="gate-bar__center">FRAME LINE 042A</span>
+          <span>KODAK 5219 · 500T</span>
+        </div>
+        <div class="reel-frame" data-slot="1"></div>
+      </div>
+
+      <canvas class="blur-canvas" data-canvas aria-hidden="true"></canvas>
+
+      <div class="sprockets sprockets--left" aria-hidden="true">
+        <div class="sprockets__strip" data-sprocket></div>
+      </div>
+      <div class="sprockets sprockets--right" aria-hidden="true">
+        <div class="sprockets__strip" data-sprocket></div>
+      </div>
+    </main>
+
+    <button class="trigger" type="button" data-trigger>
+      <span data-trigger-label>Advance Reel 02</span>
+      <span aria-hidden="true">↑</span>
+    </button>
+
+    <template data-scene="0">
+      <article class="scene-card scene-card--a">
+        <img class="scene-card__img" src="/assets/abstract-01.jpg" alt="" />
+        <div class="scene-card__scrim" aria-hidden="true"></div>
+        <div class="scene-card__body">
+          <p class="eyebrow">Reel 01 · Tungsten Negative</p>
+          <h1>Night <em>Gate</em></h1>
+          <p class="lede">
+            A mechanical 35mm film-gate whip pulls the outgoing negative vertically upward with
+            directional motion streak and sprocket travel before locking the silver print in place.
+          </p>
+        </div>
+        <div class="reel-meta">
+          <div><span>Stock</span><b>500T Tungsten</b></div>
+          <div><span>Shutter</span><b>180° Rotary</b></div>
+          <div><span>Gate</span><b>4-Perf Vertical</b></div>
+        </div>
+      </article>
+    </template>
+
+    <template data-scene="1">
+      <article class="scene-card scene-card--b">
+        <img class="scene-card__img" src="/assets/abstract-06.jpg" alt="" />
+        <div class="scene-card__scrim" aria-hidden="true"></div>
+        <div class="scene-card__body">
+          <p class="eyebrow">Reel 02 · Silver Gelatin Print</p>
+          <h1>Silver <em>Print</em></h1>
+          <p class="lede">
+            Crisp archival daylight stock snaps cleanly behind the aperture plate as the vertical
+            motion streak settles and the claw pins lock the next frame.
+          </p>
+        </div>
+        <div class="reel-meta">
+          <div><span>Stock</span><b>250D Daylight</b></div>
+          <div><span>Ratio</span><b>1.85:1 Flat</b></div>
+          <div><span>Gate</span><b>Locked Frame 043</b></div>
+        </div>
+      </article>
+    </template>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

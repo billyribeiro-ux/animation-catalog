@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_2,173 of 2,173 patterns pass the gate. Generated 2026-12-03 06:17 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_2,300 of 2,300 patterns pass the gate. Generated 2026-12-03 07:41 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -10,11 +10,11 @@ _2,173 of 2,173 patterns pass the gate. Generated 2026-12-03 06:17 UTC by `node 
 | done | gl | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | text | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | image | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
-| done | transition | 148 | 0 | 0 | 0 | 0 | 148 | 100% |
+| done | transition | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | canvas | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | pointer | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | ui | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
-| | **All** | 2,173 | 0 | 0 | 0 | 0 | 2,173 | 100% |
+| | **All** | 2,300 | 0 | 0 | 0 | 0 | 2,300 | 100% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -1154,11 +1154,11 @@ _Nothing left._
 
 </details>
 
-## 5. transition — 0 to do of 148
+## 5. transition — 0 to do of 275
 
 _Nothing left._
 
-<details><summary>Done (148)</summary>
+<details><summary>Done (275)</summary>
 
 - [x] `transition.curtain` — A multi-panel curtain wipes across the viewport between two views, with a title riding the curtain (click to trigger).
 - [x] `transition.clip-path-wipe` — A full-page clip-path wipe (inset, polygon) between sections, with a brief heading on the covering layer (click to trigger).
@@ -1308,6 +1308,133 @@ _Nothing left._
 - [x] `transition.aperture-blade-iris` — Six geometric camera-aperture blades close smoothly to a dark center and reopen onto the incoming scene.
 - [x] `transition.slide-parallax-push` — The incoming scene pushes the outgoing scene left while the outgoing background lags slightly for parallax depth.
 - [x] `transition.spotlight-sweep-reveal` — A wide diagonal beam of light sweeps from top-left to bottom-right, leaving the incoming scene in its wake.
+- [x] `transition.curtain-two-tone-sweep` — Two staggered full-height color curtains sweep left-to-right across the viewport to swap cleanly between views.
+- [x] `transition.circular-pinhole-snap` — A circular viewport mask contracts rapidly to a center pinhole, swaps scenes, and blooms back to full bleed.
+- [x] `transition.diagonal-ribbon-fan` — Six angled geometric ribbons fan across the screen from bottom-left to top-right to unveil the incoming scene.
+- [x] `transition.grid-cells-radial-wave` — A 10x6 grid of tiles scales in from center outward to cover the page, swaps views, and scales away.
+- [x] `transition.split-vertical-gates` — Left and right full-height gates swing inward in 3D perspective to close, swap scenes, and swing open.
+- [x] `transition.perspective-book-page-turn` — The outgoing view hinges along the left viewport edge like a heavy hardcover page turning 180 degrees.
+- [x] `transition.horizontal-bars-interlace` — Twelve alternating left and right horizontal bars slide together to mask the screen, then pull apart onto scene B.
+- [x] `transition.zoom-portal-arch-cut` — An architectural arch window zooms outward from center until the incoming editorial scene fills the viewport.
+- [x] `transition.shutter-camera-blink` — Top and bottom matte shutter blades snap shut in a crisp mechanical blink and reopen onto the next view.
+- [x] `transition.diamond-grid-flip-swap` — A 6x4 matrix of rotated diamond tiles flips 180 degrees in a diagonal wave to reveal the alternate scene.
+- [x] `transition.liquid-blob-svg-wash` — An organic morphing SVG liquid wave washes downward from the top edge to transition between dark and light views.
+- [x] `transition.card-stack-deal-away` — The outgoing viewport shrinks into a tilted card and deals off-screen left while the next card rises full-bleed.
+- [x] `transition.chromatic-flash-cut` — A brief high-energy RGB chromatic split and horizontal micro-shift snaps cleanly from scene A to scene B.
+- [x] `transition.venetian-vertical-rotors` — Ten tall vertical blades rotate 90 degrees in staggered sequence to swap cleanly between two full-bleed views.
+- [x] `transition.staircase-vertical-drop` — Eight staggered vertical columns drop from the top edge like a cascade, swap the view, and exit downward.
+- [x] `transition.radial-wedge-pinwheel` — Eight pie wedges rotate and expand around center like a pinwheel to uncover the incoming scene.
+- [x] `transition.pixel-mosaic-crunch-swap` — The outgoing view pixelates into coarse blocks, crossfades palettes, and sharpens cleanly into the incoming scene.
+- [x] `transition.split-diagonal-parting` — Two 45-degree triangular viewport halves slide apart toward opposite corners to reveal the underlying view.
+- [x] `transition.louver-horizontal-wave` — Eight wide horizontal louvers flip smoothly top-to-bottom in 3D perspective to expose the next scene.
+- [x] `transition.spotlight-dot-expand-corner` — A glowing circular mask expands from the bottom-right trigger corner until the incoming view fills the screen.
+- [x] `transition.accordion-pleat-compress` — The outgoing scene compresses horizontally into four folded pleats, swaps, and unfolds flat as the incoming view.
+- [x] `transition.film-reel-vertical-whip` — A fast motion-blurred vertical film-gate whip slides scene A upward and locks scene B into place.
+- [x] `transition.hex-grid-stagger-reveal` — A honeycomb lattice of hexagonal masks flips open in a left-to-right wave to unveil the incoming scene.
+- [x] `transition.curtain-center-zip-open` — A central vertical seam unzips smoothly from top to bottom, parting the outgoing view to reveal scene B.
+- [x] `transition.cube-tilt-upward-roll` — The viewport rolls 90 degrees upward in 3D perspective like a giant cube face transitioning to the next view.
+- [x] `transition.ink-splatter-canvas-mask` — Organic radial ink-splatter circles bloom outward on canvas to transition cleanly between two editorial views.
+- [x] `transition.split-quad-slide-out` — Four viewport quadrants slide simultaneously toward the four corners to expose the incoming full-bleed view.
+- [x] `transition.chevron-double-slice` — Opposing left and right chevron arrows sweep inward to meet at center, swap views, and pull back out.
+- [x] `transition.blur-zoom-through-hero` — The outgoing view zooms forward into soft optical blur while the incoming view settles crisp from slightly smaller.
+- [x] `transition.bar-equalizer-wipe` — Sixteen narrow vertical bars rise from the bottom at staggered heights to mask the swap, then drop away.
+- [x] `transition.paper-fold-origami-swap` — The viewport folds along a diagonal crease in 3D perspective and unfolds cleanly onto the alternate scene.
+- [x] `transition.conic-radar-beam-wipe` — A glowing conic radar sweep circles 360 degrees around center, painting the incoming view in its wake.
+- [x] `transition.checkerboard-scale-out` — An 8x5 checkerboard of tiles scales to zero in staggered diagonal beats to uncover the next view.
+- [x] `transition.dossier-sheet-pull-up` — The incoming scene glides smoothly up from the bottom edge with a crisp top border shadow over the dimming old view.
+- [x] `transition.glitch-scanline-tear-swap` — Horizontal RGB scanline tears flash across the viewport as scene A snaps cleanly into scene B.
+- [x] `transition.aperture-hex-iris-close` — A hexagonal camera aperture closes smoothly to center, swaps the underlying scene, and opens wide.
+- [x] `transition.parallax-slide-left-push` — The incoming view slides in from the right while the outgoing view drifts left at half speed for parallax depth.
+- [x] `transition.ribbon-spiral-unwind` — Four nested color bands unwind from center in a staggered sweep to reveal the incoming editorial view.
+- [x] `transition.split-horizontal-curtain-part` — Upper and lower viewport halves glide smoothly apart to expose a centered incoming view.
+- [x] `transition.tile-flip-column-wave` — A 6x4 grid of rectangular tiles flips column-by-column around the Y-axis to swap between two views.
+- [x] `transition.circular-ring-ripple-wipe` — Two concentric circular masks expand outward with a brief colored ring gap between outgoing and incoming scenes.
+- [x] `transition.diagonal-blinds-close-open` — Twelve 45-degree matte slats close together to black, swap views, and rotate back open.
+- [x] `transition.zoom-card-morph-fullscreen` — A compact centered preview tile scales smoothly with spring easing to become the full-bleed incoming page.
+- [x] `transition.vertical-slit-shutter-wipe` — Ten narrow vertical slits widen smoothly left-to-right until the incoming scene fills the entire frame.
+- [x] `transition.luma-gradient-sweep-left` — A soft high-contrast luminance gradient sweeps smoothly from right to left to crossfade two views.
+- [x] `transition.perspective-door-swing-out` — The outgoing scene swings open toward the viewer like a heavy gallery door to reveal scene B behind it.
+- [x] `transition.staggered-pill-bars-wipe` — Seven rounded horizontal pill bars sweep across the viewport at staggered speeds to mask the scene swap.
+- [x] `transition.diamond-iris-rotate-out` — A centered diamond window expands while rotating 90 degrees to reveal the full incoming view.
+- [x] `transition.crt-power-off-on-swap` — The outgoing view collapses into a bright horizontal CRT line, flashes a center dot, and powers on as scene B.
+- [x] `transition.mosaic-random-tile-swap` — A 6x4 tile grid swaps individual tiles in pseudo-random staggered bursts until the new scene is complete.
+- [x] `transition.curtain-diagonal-drape` — A wide angled matte drape sweeps from top-left to bottom-right with a crisp leading accent stripe.
+- [x] `transition.split-column-counter-slide` — Six vertical strips slide alternately upward and downward off-screen to reveal the incoming view underneath.
+- [x] `transition.radial-sunburst-wipe` — Twelve radial wedges widen simultaneously from center like a sunburst to unveil the incoming scene.
+- [x] `transition.perspective-tilt-fall-away` — The outgoing scene tilts backward into Z-depth and drops away while the incoming scene rises cleanly forward.
+- [x] `transition.wave-crest-horizontal-wash` — A vertical SVG sine-wave edge sweeps smoothly from left to right across the viewport to swap scenes.
+- [x] `transition.grid-zoom-out-pan-in` — The viewport pulls back to show scene A and scene B side-by-side, pans right, and zooms back to full bleed.
+- [x] `transition.blind-slats-stagger-shift` — Eight horizontal strips slide smoothly right-to-left at staggered delays to replace the outgoing view.
+- [x] `transition.spotlight-twin-circle-merge` — Two circular masks expand from left and right thirds, merging seamlessly to reveal the incoming scene.
+- [x] `transition.origami-corner-peel-left` — The bottom-right corner peels diagonally upward and off-screen to uncover the incoming editorial spread.
+- [x] `transition.chromatic-zoom-flash-swap` — A brief radial chromatic dispersion flare accompanies a crisp zoom-in handoff between two views.
+- [x] `transition.block-cascade-top-left` — An 8x5 grid of colored blocks drops in from top-left to bottom-right, swaps scenes, and clears away.
+- [x] `transition.split-jaws-diagonal-snap` — Two diagonal matte jaws close at 45 degrees over the viewport, swap content, and part smoothly.
+- [x] `transition.cube-rotate-right-spin` — The viewport rotates 90 degrees rightward in 3D perspective like a monumental cube face swap.
+- [x] `transition.film-leader-flash-cut` — A crisp warm analog film-flash frame briefly illuminates the screen between outgoing and incoming scenes.
+- [x] `transition.vertical-ribbons-stagger-up` — Nine vertical color ribbons rise from the bottom edge in a wave, swap views, and exit upward.
+- [x] `transition.circular-iris-top-center` — A circular mask expands downward from the top-center header to reveal the incoming full-bleed view.
+- [x] `transition.venetian-horizontal-close` — Ten horizontal blinds rotate shut, swap the underlying scene, and open cleanly onto the next view.
+- [x] `transition.pixel-column-drop-wipe` — Sixteen narrow vertical columns drop out of frame at staggered offsets to uncover the incoming view.
+- [x] `transition.glass-frosted-panel-slide` — A translucent frosted-glass divider panel glides across the screen, leaving the incoming view crisp behind it.
+- [x] `transition.accordion-vertical-fold-swap` — The viewport folds along three horizontal creases like a letter, swaps views, and unfolds flat.
+- [x] `transition.diamond-checker-wave` — Alternating diamond-clipped cells scale in and out in a smooth diagonal wave to swap two scenes.
+- [x] `transition.split-door-perspective-part` — Left and right viewport halves hinge open away from the viewer in 3D perspective to reveal scene B.
+- [x] `transition.radial-ring-band-expand` — Three concentric ring bands expand sequentially from center to unveil the incoming editorial view.
+- [x] `transition.staircase-bars-diagonal` — Seven staggered angled bars sweep diagonally across the frame to mask the handoff between views.
+- [x] `transition.zoom-blur-out-in-cut` — The outgoing scene pulls slightly away into soft blur while the incoming scene glides cleanly into sharp focus.
+- [x] `transition.ink-blot-corner-bloom` — An organic ink-blot silhouette blooms from the bottom-left corner across the screen to reveal scene B.
+- [x] `transition.tile-rotate-3d-cascade` — A 5x3 grid of 3D tiles rotates 180 degrees around the X-axis in a top-to-bottom wave to swap views.
+- [x] `transition.curtain-triple-band-wipe` — Three bold editorial accent bands sweep rapidly left-to-right in tight staggered succession to swap scenes.
+- [x] `transition.split-vertical-zipper-fast` — Alternating top and bottom vertical strips interlock across the equator to assemble the incoming view.
+- [x] `transition.aperture-octagon-iris` — An eight-sided geometric iris contracts to a tight dark center, swaps scenes, and expands wide.
+- [x] `transition.slide-scale-stack-over` — The outgoing view scales slightly down and dims while the incoming view slides cleanly over it from right.
+- [x] `transition.glitch-block-mosaic-cut` — Rectangular glitch blocks flash briefly across the viewport as scene A snaps cleanly into scene B.
+- [x] `transition.louver-vertical-tilt-swap` — Six wide vertical louvers tilt 180 degrees in 3D perspective to alternate between two studio views.
+- [x] `transition.liquid-curtain-drop-wave` — A fluid curved SVG wave curtain drops from the top edge, fills the screen, and lifts off to reveal scene B.
+- [x] `transition.spotlight-bar-sweep-up` — A bright horizontal light band sweeps from bottom to top, converting scene A into scene B as it passes.
+- [x] `transition.perspective-card-flip-full` — The entire viewport shrinks slightly into a framed 3D card, flips 180 degrees, and expands back full-bleed.
+- [x] `transition.hex-iris-expand-center` — A crisp hexagonal mask expands smoothly from center while rotating 30 degrees to reveal the incoming view.
+- [x] `transition.split-quad-rotate-swap` — Four square viewport quadrants pivot 90 degrees outward to unveil the incoming full-bleed scene.
+- [x] `transition.diagonal-curtain-two-step` — Two opposing 45-degree curtains sweep past center in sequence to transition cleanly between views.
+- [x] `transition.bar-grid-stagger-reveal` — Twelve vertical bars scale horizontally from 0 to 100% width to cover the screen, then shrink away.
+- [x] `transition.circular-clock-counter-wipe` — A crisp counter-clockwise conic sweep unveils the incoming view 360 degrees around center.
+- [x] `transition.paper-page-slide-peel` — The outgoing view slides left with a subtle curved spine shadow as the incoming page settles underneath.
+- [x] `transition.zoom-portal-circle-dive` — The viewport dives through a glowing circular portal at center straight into the incoming scene.
+- [x] `transition.venetian-slat-opacity-wipe` — Ten vertical slats crossfade opacity in a crisp left-to-right wave to transition between two views.
+- [x] `transition.chevron-vertical-rise` — Three nested upward-pointing chevron wedges sweep from bottom to top to reveal the incoming view.
+- [x] `transition.mosaic-diagonal-flip-grid` — A 6x4 mosaic flips tiles along the anti-diagonal in staggered beats to swap between two palettes.
+- [x] `transition.curtain-shutter-horizontal` — Six horizontal matte shutter bands close smoothly from top and bottom, swap scenes, and open wide.
+- [x] `transition.split-screen-swap-vertical` — Left half slides upward while right half slides downward, replacing both sides with the incoming view.
+- [x] `transition.radial-burst-rays-wipe` — Sixteen thin radial wedges widen simultaneously from center to reveal the incoming scene.
+- [x] `transition.blur-crossfade-scale-drift` — Outgoing and incoming views crossfade smoothly with subtle opposing scale drift and soft optical blur.
+- [x] `transition.origami-quad-fold-in` — Four square flaps fold inward toward center in 3D perspective, swap views, and unfold outward.
+- [x] `transition.pixel-dissolve-grid-fade` — A fine 12x8 pixel grid dissolves out in staggered waves to uncover the crisp incoming view.
+- [x] `transition.dossier-tab-slide-left` — The incoming view glides in from the right like a tabbed archival folder with subtle edge shadow.
+- [x] `transition.glitch-rgb-channel-cut` — Red, green, and blue viewport channels briefly separate horizontally as scene A swaps to scene B.
+- [x] `transition.aperture-diamond-blink` — A rotated diamond aperture closes to center, swaps the underlying view, and blooms back open.
+- [x] `transition.parallax-push-vertical-up` — The incoming view pushes upward from the bottom while the outgoing view recedes upward at half speed.
+- [x] `transition.ribbon-wave-diagonal-sweep` — Five curved diagonal color ribbons sweep across the frame to mask a crisp handoff between views.
+- [x] `transition.split-horizontal-zipper-alt` — Alternating horizontal strips slide in from left and right edges to lock into the incoming scene.
+- [x] `transition.cube-tilt-downward-roll` — The viewport rolls 90 degrees downward in 3D perspective to present the incoming scene on the top face.
+- [x] `transition.spotlight-oval-expand` — A soft elliptical spotlight expands horizontally from center until the incoming view fills the viewport.
+- [x] `transition.tile-scale-wave-left` — An 8x5 grid of square tiles shrinks and regrows in a left-to-right wave to swap between two scenes.
+- [x] `transition.curtain-accent-rail-wipe` — A sleek dark curtain with a glowing 2px leading edge sweeps smoothly right-to-left to swap views.
+- [x] `transition.split-diagonal-zipper` — Alternating diagonal strips slide from opposite corners to interleave into the incoming editorial view.
+- [x] `transition.radial-iris-bounce-open` — A circular mask expands from center with subtle spring overshoot to reveal the incoming view.
+- [x] `transition.venetian-diagonal-close-open` — Ten angled slats rotate shut in a wave, swap content, and reopen onto the incoming scene.
+- [x] `transition.zoom-card-recede-swap` — The outgoing view scales back into a centered card, slides right, and the incoming card expands full-bleed.
+- [x] `transition.liquid-horizontal-wave-wipe` — A vertical sine-wave mask glides from right to left across the viewport to reveal the incoming view.
+- [x] `transition.staircase-columns-up` — Eight vertical columns rise in staircase order from bottom to top to unveil the incoming scene.
+- [x] `transition.perspective-hinge-top-drop` — The outgoing view hinges down from its top edge in 3D perspective to expose the incoming scene behind it.
+- [x] `transition.checker-flip-alternate` — Even and odd checkerboard tiles flip in two crisp staggered beats to swap between two full-bleed views.
+- [x] `transition.film-gate-horizontal-whip` — A fast motion-blurred horizontal whip snaps scene A right-out and locks scene B cleanly into center.
+- [x] `transition.hex-honeycomb-iris-open` — Hexagonal cells open outward in concentric rings from center to unveil the incoming editorial view.
+- [x] `transition.split-curtain-arch-part` — Two curved arch-shaped curtains part smoothly from center to reveal the incoming full-bleed scene.
+- [x] `transition.louver-diagonal-tilt-swap` — Six wide diagonal louvers flip 180 degrees in 3D perspective to swap cleanly between two views.
+- [x] `transition.spotlight-cross-beam-wipe` — Two diagonal light beams sweep across center in an X-pattern, leaving the incoming scene behind.
+- [x] `transition.accordion-book-close-open` — The viewport folds shut along its vertical centerline like a book, swaps views, and opens flat.
+- [x] `transition.minimal-fade-hairline-sweep` — A crisp 1px glowing vertical hairline sweeps across the viewport while scenes crossfade cleanly across it.
 
 </details>
 

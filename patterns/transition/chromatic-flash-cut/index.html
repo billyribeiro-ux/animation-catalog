@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chromatic Flash Cut</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #08090d;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 5.5vh 6vw 6.5vh;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .view.is-active {
+        z-index: 2;
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+      .view--a {
+        background: #090a0f;
+        color: #f4f1ea;
+      }
+      .view--b {
+        background: #ece8df;
+        color: #111319;
+      }
+      .view__bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: 0;
+      }
+      .view--a .view__bg {
+        opacity: 0.72;
+      }
+      .view--b .view__bg {
+        opacity: 0.62;
+        filter: saturate(1.15) contrast(1.06);
+      }
+      .view__scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+      .view--a .view__scrim {
+        background:
+          linear-gradient(105deg, rgba(9, 10, 15, 0.88) 0%, rgba(9, 10, 15, 0.42) 56%, rgba(9, 10, 15, 0.72) 100%),
+          linear-gradient(to top, rgba(9, 10, 15, 0.84) 0%, transparent 45%);
+      }
+      .view--b .view__scrim {
+        background:
+          linear-gradient(105deg, rgba(236, 232, 223, 0.92) 0%, rgba(236, 232, 223, 0.56) 54%, rgba(236, 232, 223, 0.25) 100%),
+          linear-gradient(to top, rgba(236, 232, 223, 0.86) 0%, transparent 42%);
+      }
+      .view__content {
+        position: relative;
+        z-index: 6;
+        margin-top: auto;
+        margin-bottom: auto;
+        max-width: 52rem;
+        will-change: transform;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin: 0 0 1.4rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .view--a .kicker {
+        color: #ff5b6c;
+      }
+      .view--b .kicker {
+        color: #1647d6;
+      }
+      .kicker::before {
+        content: '';
+        width: 2.2rem;
+        height: 1px;
+        background: currentColor;
+      }
+      h1 {
+        margin: 0;
+        font: 700 clamp(3.4rem, 8.6vw, 8.4rem) / 0.88 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        display: block;
+        font: italic 400 0.82em / 0.94 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+      }
+      .view--a h1 em {
+        color: #ffb899;
+      }
+      .view--b h1 em {
+        color: #1647d6;
+      }
+      .lede {
+        margin: 1.6rem 0 0;
+        max-width: 34rem;
+        font: 400 1.05rem / 1.58 var(--sans);
+      }
+      .view--a .lede {
+        color: rgba(244, 241, 234, 0.8);
+      }
+      .view--b .lede {
+        color: rgba(17, 19, 25, 0.78);
+      }
+      .meta {
+        position: relative;
+        z-index: 4;
+        display: flex;
+        gap: 3rem;
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .view--a .meta {
+        color: rgba(244, 241, 234, 0.56);
+      }
+      .view--b .meta {
+        color: rgba(17, 19, 25, 0.58);
+      }
+      .meta strong {
+        display: block;
+        margin-top: 0.3rem;
+        font-weight: 600;
+      }
+      .view--a .meta strong {
+        color: #f4f1ea;
+      }
+      .view--b .meta strong {
+        color: #111319;
+      }
+      .chroma-canvas {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .view.is-active {
+        z-index: 4;
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+      .view.is-transitioning {
+        background: transparent;
+      }
+      .topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 10;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 4.5vh 6vw 0;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #f4f1ea;
+        transition: color 0.35s ease;
+        pointer-events: none;
+      }
+      .topbar.is-light {
+        color: #111319;
+      }
+      .trigger {
+        position: fixed;
+        right: 6vw;
+        bottom: 6vh;
+        z-index: 12;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 1rem 1.6rem;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 999px;
+        background: rgba(12, 14, 20, 0.78);
+        color: #f4f1ea;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease, transform 0.2s ease;
+      }
+      .trigger:hover {
+        transform: translateY(-2px);
+      }
+      .trigger.is-light {
+        background: #111319;
+        border-color: #111319;
+        color: #f4f1ea;
+      }
+      .trigger__dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #ff3358;
+        box-shadow: -3px 0 0 #00e5ff, 3px 0 0 #ff3358;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar" data-topbar>
+      <span>Kinoform Sound Lab</span>
+      <span data-channel-readout>CH 01 / 02 — 48KHZ</span>
+    </header>
+
+    <main class="stage">
+      <section class="view view--a is-active" data-view="0">
+        <img class="view__bg" src="/assets/abstract-01.jpg" alt="" />
+        <div class="view__scrim" aria-hidden="true"></div>
+        <div class="view__content" data-copy>
+          <p class="kicker">Session 01 · Analog Overdrive</p>
+          <h1>Kinetic <em>Signal</em></h1>
+          <p class="lede">
+            High-voltage modular percussion cut straight to quarter-inch tape, split cleanly
+            across three optical prisms before the next movement locks in.
+          </p>
+        </div>
+        <div class="meta">
+          <div><span>Format</span><strong>RGB Optical Cut</strong></div>
+          <div><span>Tempo</span><strong>128 BPM · Stereo</strong></div>
+          <div><span>Stage</span><strong>Studio Hall A</strong></div>
+        </div>
+      </section>
+
+      <section class="view view--b" data-view="1">
+        <img class="view__bg" src="/assets/abstract-06.jpg" alt="" />
+        <div class="view__scrim" aria-hidden="true"></div>
+        <div class="view__content" data-copy>
+          <p class="kicker">Session 02 · Subharmonic Field</p>
+          <h1>Silent <em>Carrier</em></h1>
+          <p class="lede">
+            Crisp phase-aligned sine tones and granular tape echoes snap into focus on a bright
+            technical stage after the chromatic flash subsides.
+          </p>
+        </div>
+        <div class="meta">
+          <div><span>Format</span><strong>Phase-Locked Feed</strong></div>
+          <div><span>Tempo</span><strong>96 BPM · Spatial</strong></div>
+          <div><span>Stage</span><strong>Chamber Room B</strong></div>
+        </div>
+      </section>
+
+      <canvas class="chroma-canvas" data-canvas aria-hidden="true"></canvas>
+    </main>
+
+    <button class="trigger" type="button" data-trigger>
+      <span class="trigger__dot" aria-hidden="true"></span>
+      <span data-trigger-label>Cut to Session 02</span>
+    </button>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

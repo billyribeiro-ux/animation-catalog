@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Venetian Slat Opacity Wipe</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #100e0d;
+      }
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        padding: 11vh 6vw 10vh;
+        gap: 5vw;
+      }
+      .view--dark {
+        background: #100e0d;
+        color: #f3ede4;
+      }
+      .view--light {
+        background: #efeae0;
+        color: #191614;
+      }
+      .view.is-active {
+        z-index: 2;
+        opacity: 1;
+      }
+      .view:not(.is-active) {
+        z-index: 1;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .copy {
+        max-width: 34rem;
+      }
+      .eyebrow {
+        margin: 0 0 1.4rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        opacity: 0.62;
+      }
+      .view h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6.2vw, 6.2rem) / 0.94 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.04em;
+      }
+      .view h1 em {
+        font: italic 400 0.88em / 0.94 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .view--dark h1 em {
+        color: #e98a5b;
+      }
+      .view--light h1 em {
+        color: #b5421b;
+      }
+      .lede {
+        margin: 1.8rem 0 0;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.65 var(--sans);
+        opacity: 0.78;
+      }
+      .meta {
+        display: flex;
+        gap: 2.2rem;
+        margin-top: 2.6rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid currentColor;
+        border-top-color: rgba(128, 120, 110, 0.28);
+        font: 500 11px / 1.4 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.68;
+      }
+      .frame {
+        position: relative;
+        aspect-ratio: 16 / 10;
+        width: 100%;
+        overflow: hidden;
+        border-radius: 3px;
+      }
+      .frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .frame-tag {
+        position: absolute;
+        left: 1.1rem;
+        bottom: 1rem;
+        padding: 0.42rem 0.75rem;
+        background: rgba(16, 14, 13, 0.72);
+        color: #f3ede4;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .slat-stage {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        pointer-events: none;
+        visibility: hidden;
+      }
+      .slat {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        will-change: opacity;
+      }
+      .slat-seams {
+        position: absolute;
+        inset: 0;
+        z-index: 7;
+        display: grid;
+        grid-template-columns: repeat(10, 1fr);
+        pointer-events: none;
+        opacity: 0;
+      }
+      .slat-seams span {
+        border-right: 1px solid rgba(255, 255, 255, 0.22);
+      }
+      .slat-seams span:last-child {
+        border-right: 0;
+      }
+      .chrome {
+        position: fixed;
+        inset: 0 0 auto 0;
+        z-index: 12;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.6rem 6vw;
+        pointer-events: none;
+      }
+      .brand {
+        padding: 0.52rem 0.9rem;
+        border-radius: 999px;
+        background: rgba(16, 14, 13, 0.86);
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #f3ede4;
+      }
+      .trigger {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.82rem 1.35rem;
+        border-radius: 999px;
+        background: #e98a5b;
+        color: #120f0d;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        transition: transform 0.25s ease, background-color 0.25s ease;
+      }
+      .trigger:hover {
+        transform: translateY(-1px);
+        background: #f2a279;
+      }
+      .trigger .arrow {
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div class="brand">Atelier Solis</div>
+      <button class="trigger" type="button" data-trigger>
+        <span data-label>Next · Meridian Archive</span>
+        <span class="arrow" aria-hidden="true">&rarr;</span>
+      </button>
+    </header>
+
+    <main class="viewport">
+      <section class="view view--dark is-active" data-view="0">
+        <div class="copy">
+          <p class="eyebrow">Exhibition 01 &middot; Kyoto Pavilion</p>
+          <h1>Solstice<br /><em>Pavilion</em></h1>
+          <p class="lede">
+            Timber louver screens filter late-afternoon light across dark basalt chambers, letting
+            each gallery shift tone as visitors move from west to east.
+          </p>
+          <div class="meta">
+            <span>Gallery West</span>
+            <span>35.0116&deg; N</span>
+            <span>Autumn Monograph</span>
+          </div>
+        </div>
+        <figure class="frame">
+          <img src="/assets/abstract-01.jpg" alt="Warm amber and charcoal abstract study" />
+          <figcaption class="frame-tag">Plate 01 &middot; Dusk</figcaption>
+        </figure>
+      </section>
+
+      <section class="view view--light" data-view="1">
+        <div class="copy">
+          <p class="eyebrow">Exhibition 02 &middot; Lisbon Vault</p>
+          <h1>Meridian<br /><em>Archive</em></h1>
+          <p class="lede">
+            Limestone vaults and diffused northern clerestories hold sixty years of cartographic
+            prints, paper reliefs, and hand-bound daylight studies.
+          </p>
+          <div class="meta">
+            <span>Gallery East</span>
+            <span>38.7223&deg; N</span>
+            <span>Spring Monograph</span>
+          </div>
+        </div>
+        <figure class="frame">
+          <img src="/assets/abstract-05.jpg" alt="Soft sand dune abstract composition" />
+          <figcaption class="frame-tag">Plate 02 &middot; Noon</figcaption>
+        </figure>
+      </section>
+
+      <div class="slat-stage" data-stage aria-hidden="true"></div>
+      <div class="slat-seams" data-seams aria-hidden="true"></div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

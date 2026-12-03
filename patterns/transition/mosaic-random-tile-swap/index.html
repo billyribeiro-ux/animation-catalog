@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mosaic Random Tile Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #f3eee4;
+        color: #191612;
+        overflow: hidden;
+      }
+      .shell {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.6rem 4.5vw;
+        pointer-events: none;
+      }
+      .nav-brand {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        padding: 0.55rem 0.95rem;
+        border-radius: 999px;
+        background: rgba(18, 17, 15, 0.72);
+        color: #f6f2ea;
+        backdrop-filter: blur(8px);
+      }
+      .trigger {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.8rem 1.45rem;
+        border-radius: 999px;
+        background: #171512;
+        color: #f6f2ea;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+        transition: transform 0.2s ease, background 0.25s ease;
+      }
+      .trigger:hover {
+        transform: translateY(-1px);
+        background: #c94820;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 4.5vw;
+        padding: 12vh 6vw 8vh;
+        visibility: hidden;
+        opacity: 0;
+      }
+      .view.is-active {
+        visibility: visible;
+        opacity: 1;
+        z-index: 2;
+      }
+      .view--warm {
+        background: #f3eee4;
+        color: #191612;
+      }
+      .view--cobalt {
+        background: #0d1628;
+        color: #f2f5fb;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .view--warm .kicker {
+        color: #c94820;
+      }
+      .view--cobalt .kicker {
+        color: #f2b84b;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6vw, 5.8rem) / 0.94 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.92em / 0.96 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .view--warm h1 em {
+        color: #c94820;
+      }
+      .view--cobalt h1 em {
+        color: #f2b84b;
+      }
+      .lede {
+        margin: 1.6rem 0 0;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.68 var(--sans);
+      }
+      .view--warm .lede {
+        color: #4b453c;
+      }
+      .view--cobalt .lede {
+        color: #b5c1d6;
+      }
+      .facts {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.5rem;
+        margin-top: 2.5rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid currentColor;
+        border-top-color: rgba(128, 128, 128, 0.28);
+        font: 500 12px / 1.4 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .facts span {
+        display: block;
+        opacity: 0.65;
+        margin-bottom: 0.3rem;
+      }
+      .plate {
+        position: relative;
+        height: min(68vh, 500px);
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.24);
+      }
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .mosaic-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 20;
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        grid-template-rows: repeat(4, 1fr);
+        pointer-events: none;
+        visibility: hidden;
+      }
+      .tile {
+        position: relative;
+        overflow: hidden;
+        opacity: 0;
+        transform-origin: 50% 50%;
+        will-change: transform, opacity;
+      }
+      .tile::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        pointer-events: none;
+      }
+      .tile-viewport {
+        position: absolute;
+        width: 100vw;
+        height: 100vh;
+        left: calc(var(--col) * -100%);
+        top: calc(var(--row) * -100%);
+      }
+      .tile-viewport .view {
+        visibility: visible;
+        opacity: 1;
+        z-index: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="nav">
+        <span class="nav-brand">Tessera Monograph · 06×04</span>
+        <button class="trigger" type="button" data-trigger>Swap Edition ⊞</button>
+      </header>
+
+      <article class="view view--warm is-active" data-view="0">
+        <div>
+          <p class="kicker">Issue 09 · Ochre &amp; Clay</p>
+          <h1>Terracotta <em>Studies</em></h1>
+          <p class="lede">
+            Pigment studies milled from mineral earth and laid across wide editorial folios. Each
+            plate balances warm paper grain against dense vermilion geometry.
+          </p>
+          <div class="facts">
+            <div><span>Palette</span>Raw Sienna</div>
+            <div><span>Plates</span>24 Folios</div>
+            <div><span>Press</span>Zurich</div>
+          </div>
+        </div>
+        <figure class="plate">
+          <img src="/assets/abstract-01.jpg" alt="Warm mesh gradient artwork" />
+        </figure>
+      </article>
+
+      <article class="view view--cobalt" data-view="1" aria-hidden="true">
+        <div>
+          <p class="kicker">Issue 10 · Deep Cobalt</p>
+          <h1>Nocturne <em>Tessellation</em></h1>
+          <p class="lede">
+            Architectural glass studies photographed at dusk. Modular grids lock indigo shadows
+            into faceted brass highlights across a dark-room printing plate.
+          </p>
+          <div class="facts">
+            <div><span>Palette</span>Prussian Blue</div>
+            <div><span>Plates</span>24 Folios</div>
+            <div><span>Press</span>Kyoto</div>
+          </div>
+        </div>
+        <figure class="plate">
+          <img src="/assets/abstract-08.jpg" alt="Geometric mosaic artwork" />
+        </figure>
+      </article>
+
+      <div class="mosaic-layer" data-mosaic aria-hidden="true"></div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

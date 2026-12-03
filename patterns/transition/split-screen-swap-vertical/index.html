@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Split Screen Swap Vertical</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #0d1221;
+      }
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .spread {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      .spread--nocturne {
+        background: #0d1221;
+        color: #f0f2f8;
+      }
+      .spread--daybreak {
+        background: #f4efe6;
+        color: #141722;
+      }
+      .spread.is-active {
+        z-index: 2;
+        opacity: 1;
+      }
+      .spread:not(.is-active) {
+        z-index: 1;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .half-copy {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 10vh 5.5vw 8vh 6vw;
+      }
+      .chapter {
+        margin: 0 0 1.4rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        opacity: 0.6;
+      }
+      .spread h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 6.4vw, 6.4rem) / 0.92 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+      }
+      .spread--nocturne h1 em {
+        font: italic 400 0.86em / 0.92 var(--serif);
+        color: #84a8ff;
+      }
+      .spread--daybreak h1 em {
+        font: italic 400 0.86em / 0.92 var(--serif);
+        color: #d64526;
+      }
+      .lede {
+        margin: 1.8rem 0 0;
+        max-width: 34ch;
+        font: 400 1.04rem / 1.66 var(--sans);
+        opacity: 0.8;
+      }
+      .index-row {
+        display: flex;
+        gap: 2.4rem;
+        margin-top: 2.8rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(128, 134, 148, 0.28);
+        font: 500 11px / 1.4 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        opacity: 0.68;
+      }
+      .half-art {
+        position: relative;
+        overflow: hidden;
+      }
+      .half-art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .art-caption {
+        position: absolute;
+        left: 2rem;
+        bottom: 2rem;
+        padding: 0.55rem 0.9rem;
+        background: rgba(13, 18, 33, 0.78);
+        color: #f4efe6;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .split-stage {
+        position: absolute;
+        inset: 0;
+        z-index: 8;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        pointer-events: none;
+        visibility: hidden;
+      }
+      .pane {
+        position: relative;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .track {
+        position: relative;
+        width: 100%;
+        height: 200vh;
+        will-change: transform;
+      }
+      .slot {
+        position: relative;
+        width: 100%;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .slot-full {
+        position: absolute;
+        top: 0;
+        width: 200%;
+        height: 100%;
+      }
+      .pane--left .slot-full {
+        left: 0;
+      }
+      .pane--right .slot-full {
+        left: -100%;
+      }
+      .seam {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 2px;
+        margin-left: -1px;
+        z-index: 9;
+        background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.85), transparent);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .bar {
+        position: fixed;
+        inset: 0 0 auto 0;
+        z-index: 12;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.5rem 6vw;
+        pointer-events: none;
+      }
+      .wordmark {
+        padding: 0.52rem 0.88rem;
+        background: rgba(13, 18, 33, 0.86);
+        color: #f4efe6;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        border-radius: 2px;
+      }
+      .swap {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.84rem 1.45rem;
+        border-radius: 999px;
+        background: #d64526;
+        color: #fffaf5;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.24);
+        transition: transform 0.2s ease, background-color 0.25s ease;
+      }
+      .swap:hover {
+        transform: translateY(-1px);
+        background: #e85535;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="bar">
+      <div class="wordmark">Bifocal Editions</div>
+      <button class="swap" type="button" data-trigger>
+        <span data-label>Swap · Daybreak 02</span>
+        <span aria-hidden="true">&#8645;</span>
+      </button>
+    </header>
+
+    <main class="viewport">
+      <section class="spread spread--nocturne is-active" data-spread="0">
+        <div class="half-copy">
+          <p class="chapter">Volume 01 &middot; Nocturne Study</p>
+          <h1>Still<br /><em>Water</em></h1>
+          <p class="lede">
+            Cobalt ink plates printed on heavy dark cotton stock explore tidal reflection and
+            low-horizon light across northern harbors.
+          </p>
+          <div class="index-row">
+            <span>Left &uarr; Out</span>
+            <span>Right &darr; Out</span>
+            <span>50 / 50 Split</span>
+          </div>
+        </div>
+        <div class="half-art">
+          <img src="/assets/abstract-01.jpg" alt="Deep ambient mesh gradient artwork" />
+          <span class="art-caption">Plate I &middot; Midnight</span>
+        </div>
+      </section>
+
+      <section class="spread spread--daybreak" data-spread="1">
+        <div class="half-copy">
+          <p class="chapter">Volume 02 &middot; Daybreak Study</p>
+          <h1>First<br /><em>Light</em></h1>
+          <p class="lede">
+            Mineral paper spreads illuminated by warm ochre gradients pair typographic rhythm with
+            contrapuntal vertical movement across the center fold.
+          </p>
+          <div class="index-row">
+            <span>Left &uarr; In</span>
+            <span>Right &darr; In</span>
+            <span>50 / 50 Split</span>
+          </div>
+        </div>
+        <div class="half-art">
+          <img src="/assets/abstract-05.jpg" alt="Warm sunlit dune contour artwork" />
+          <span class="art-caption">Plate II &middot; Dawn</span>
+        </div>
+      </section>
+
+      <div class="split-stage" data-stage aria-hidden="true">
+        <div class="pane pane--left">
+          <div class="track" data-left-track></div>
+        </div>
+        <div class="pane pane--right">
+          <div class="track" data-right-track></div>
+        </div>
+      </div>
+      <div class="seam" data-seam aria-hidden="true"></div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

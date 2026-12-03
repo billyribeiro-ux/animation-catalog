@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Checkerboard Scale Out</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #141219;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 5.5vh 6vw 10vh;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .view.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+      .view-bg {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+      }
+      .view-bg img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .view--a .view-bg::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(125deg, rgba(16, 14, 24, 0.86) 0%, rgba(16, 14, 24, 0.45) 60%, rgba(16, 14, 24, 0.65) 100%);
+      }
+      .view--b .view-bg::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(125deg, rgba(242, 236, 224, 0.92) 0%, rgba(242, 236, 224, 0.52) 55%, rgba(242, 236, 224, 0.25) 100%);
+      }
+      .view--a {
+        color: #f6f3ec;
+      }
+      .view--b {
+        color: #171511;
+      }
+      .header {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        opacity: 0.78;
+      }
+      .copy {
+        position: relative;
+        z-index: 2;
+        max-width: 44rem;
+      }
+      .copy h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 7.2vw, 7rem) / 0.9 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      .copy h1 em {
+        display: block;
+        font: italic 400 0.86em / 0.95 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #f08ce0;
+      }
+      .view--b .copy h1 em {
+        color: #b84a1f;
+      }
+      .copy p {
+        margin: 1.7rem 0 0;
+        max-width: 40ch;
+        font: 400 1.06rem / 1.65 var(--sans);
+        opacity: 0.86;
+      }
+      .footer {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        gap: 2.6rem;
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.75;
+      }
+      .checker-grid {
+        position: fixed;
+        inset: 0;
+        z-index: 15;
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        grid-template-rows: repeat(5, 1fr);
+        pointer-events: none;
+        visibility: hidden;
+      }
+      .checker-grid.is-active {
+        visibility: visible;
+      }
+      .tile {
+        position: relative;
+        background-repeat: no-repeat;
+        background-size: 100vw 100vh;
+        transform-origin: 50% 50%;
+        will-change: transform, border-radius;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+      }
+      .tile--odd::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: rgba(10, 12, 18, 0.22);
+      }
+      .tile--even::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .trigger {
+        position: fixed;
+        right: 6vw;
+        bottom: 4.4vh;
+        z-index: 25;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.9rem 1.55rem;
+        border-radius: 999px;
+        border: 1px solid rgba(240, 140, 224, 0.65);
+        background: #14121b;
+        color: #f6f3ec;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+      }
+      .checker-icon {
+        display: grid;
+        grid-template-columns: repeat(2, 5px);
+        gap: 1px;
+      }
+      .checker-icon i {
+        width: 5px;
+        height: 5px;
+        display: block;
+      }
+      .checker-icon i:nth-child(1),
+      .checker-icon i:nth-child(4) {
+        background: #f08ce0;
+      }
+      .checker-icon i:nth-child(2),
+      .checker-icon i:nth-child(3) {
+        background: rgba(255, 255, 255, 0.28);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="view view--a is-active" data-view="0">
+        <div class="view-bg">
+          <img src="/assets/abstract-06.jpg" alt="Chromatic horizontal glitch bands" />
+        </div>
+        <div class="header">
+          <span>Tessera Archive · Matrix 01</span>
+          <span>8 × 5 GRID · 40 TILES</span>
+        </div>
+        <div class="copy">
+          <h1>Chromatic Tile<em>Diagonal Matrix</em></h1>
+          <p>
+            Forty checkerboard cells capture the outgoing frame and scale cleanly down to zero
+            along alternating diagonal beats, uncovering the warm studio palette below.
+          </p>
+        </div>
+        <div class="footer">
+          <span>Pattern: Alternating Parity</span>
+          <span>Order: NW → SE Diagonal</span>
+          <span>Plate 06</span>
+        </div>
+      </section>
+
+      <section class="view view--b" data-view="1">
+        <div class="view-bg">
+          <img src="/assets/abstract-01.jpg" alt="Soft warm atmospheric light field" />
+        </div>
+        <div class="header">
+          <span>Tessera Archive · Matrix 02</span>
+          <span>DAYLIGHT STUDIO · UNCOVERED</span>
+        </div>
+        <div class="copy">
+          <h1>Atelier Glow<em>Full Bleed</em></h1>
+          <p>
+            As the final lower-right checkerboard tiles vanish to a point, the incoming canvas
+            settles in full clarity with zero seam or leftover grid artifacts.
+          </p>
+        </div>
+        <div class="footer">
+          <span>Pattern: Alternating Parity</span>
+          <span>Order: NW → SE Diagonal</span>
+          <span>Plate 01</span>
+        </div>
+      </section>
+    </main>
+
+    <div class="checker-grid" data-grid aria-hidden="true"></div>
+
+    <button class="trigger" type="button" data-trigger>
+      <span class="checker-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span data-label>Uncover Atelier Glow</span>
+    </button>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Staircase Vertical Drop</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f5f0e6;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 12vh 6vw 10vh;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .view.is-active {
+        z-index: 2;
+        opacity: 1;
+        visibility: visible;
+      }
+      .view--a {
+        background: #f5f0e6;
+        color: #141311;
+      }
+      .view--b {
+        background: #0d111a;
+        color: #eff3fa;
+      }
+      .view__copy {
+        position: relative;
+        z-index: 2;
+      }
+      .edition {
+        margin: 0 0 1.4rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .view--a .edition {
+        color: #d9411e;
+      }
+      .view--b .edition {
+        color: #b8f244;
+      }
+      h1 {
+        margin: 0;
+        font: 700 clamp(3.2rem, 7vw, 7rem) / 0.9 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        display: block;
+        font: italic 400 0.85em / 0.95 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+      }
+      .lede {
+        margin: 1.6rem 0 0;
+        max-width: 30rem;
+        font: 400 1.04rem / 1.64 var(--sans);
+      }
+      .view--a .lede {
+        color: #444038;
+      }
+      .view--b .lede {
+        color: rgba(239, 243, 250, 0.74);
+      }
+      .view__frame {
+        position: relative;
+        height: 68vh;
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .view__frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        will-change: transform;
+      }
+      .view__tag {
+        position: absolute;
+        left: 1.4rem;
+        bottom: 1.4rem;
+        padding: 0.45rem 0.75rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        background: rgba(13, 17, 26, 0.76);
+        color: #f4f1ea;
+      }
+      .curtain {
+        position: fixed;
+        inset: 0;
+        z-index: 6;
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        pointer-events: none;
+      }
+      .col {
+        position: relative;
+        height: 100%;
+        margin-right: -1px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: 0 0 2.6rem 1rem;
+        border-right: 1px solid rgba(255, 255, 255, 0.08);
+        will-change: transform;
+      }
+      .col::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 4px;
+        background: var(--col-accent, #d9411e);
+      }
+      .col__num {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: rgba(244, 241, 234, 0.45);
+      }
+      .topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 10;
+        display: flex;
+        justify-content: space-between;
+        padding: 4.5vh 6vw 0;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #141311;
+        transition: color 0.35s ease;
+        pointer-events: none;
+      }
+      .topbar.is-dark {
+        color: #eff3fa;
+      }
+      .trigger {
+        position: fixed;
+        left: 6vw;
+        bottom: 6vh;
+        z-index: 12;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 1rem 1.7rem;
+        border-radius: 999px;
+        background: #141311;
+        color: #f5f0e6;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        transition: background 0.35s ease, color 0.35s ease, transform 0.2s ease;
+      }
+      .trigger:hover {
+        transform: translateY(-2px);
+      }
+      .trigger.is-dark {
+        background: #b8f244;
+        color: #0d111a;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar" data-topbar>
+      <span>Basel Graphic Biennale</span>
+      <span data-status>Program 01 / 02</span>
+    </header>
+
+    <main class="stage">
+      <section class="view view--a is-active" data-view="0">
+        <div class="view__copy" data-copy>
+          <p class="edition">Symposium 01 · Morning Track</p>
+          <h1>Cascade <em>Systems</em></h1>
+          <p class="lede">
+            Eight weighted columns fall in a measured staircase cadence from the top rail,
+            clearing the canvas and rolling cleanly downward to unveil the evening program.
+          </p>
+        </div>
+        <div class="view__frame">
+          <img src="/assets/abstract-03.jpg" alt="" data-photo />
+          <span class="view__tag">Hall 01 · 10:00 CET</span>
+        </div>
+      </section>
+
+      <section class="view view--b" data-view="1">
+        <div class="view__copy" data-copy>
+          <p class="edition">Symposium 02 · Evening Track</p>
+          <h1>Equinox <em>Nocturne</em></h1>
+          <p class="lede">
+            Spatial typography, kinetic posters and large-scale architectural projections take
+            over the main auditorium once the staggered curtain drops away.
+          </p>
+        </div>
+        <div class="view__frame">
+          <img src="/assets/abstract-07.jpg" alt="" data-photo />
+          <span class="view__tag">Hall 04 · 20:30 CET</span>
+        </div>
+      </section>
+    </main>
+
+    <div class="curtain" data-curtain aria-hidden="true"></div>
+
+    <button class="trigger" type="button" data-trigger>
+      <span data-trigger-label>Next Program</span>
+      <span aria-hidden="true">↓</span>
+    </button>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

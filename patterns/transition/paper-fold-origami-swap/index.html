@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paper Fold Origami Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #101114;
+      }
+      .desk {
+        position: fixed;
+        inset: 0;
+        background:
+          radial-gradient(circle at 50% 50%, #343b4b, #1d212b 82%);
+        background-size: 100% 100%;
+        perspective: 1450px;
+        perspective-origin: 50% 50%;
+        overflow: hidden;
+      }
+      .desk::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+        background-size: 48px 48px;
+        pointer-events: none;
+      }
+      .live-stage {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+      }
+      .fold-stage {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        transform-style: preserve-3d;
+        pointer-events: none;
+        display: none;
+      }
+      .fold-stage.is-active {
+        display: block;
+      }
+      .wing {
+        position: absolute;
+        inset: 0;
+        transform-origin: 50% 50%;
+        will-change: transform;
+      }
+      .wing--upper {
+        clip-path: polygon(0 0, 100% 0, 100% 100%);
+      }
+      .wing--lower {
+        clip-path: polygon(0 0, 0 100%, 100% 100%);
+      }
+      .wing::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: #08090c;
+        opacity: var(--shade, 0);
+      }
+      .crease-line {
+        position: absolute;
+        inset: 0;
+        z-index: 12;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(
+          to top right,
+          transparent calc(50% - 1.5px),
+          rgba(235, 179, 108, 0.85) 50%,
+          transparent calc(50% + 1.5px)
+        );
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 7vh 6vw 11vh;
+        overflow: hidden;
+      }
+      .scene--a {
+        background: #f5efe4;
+        color: #191612;
+      }
+      .scene--b {
+        background: #131924;
+        color: #f3ede3;
+      }
+      .eyebrow {
+        margin: 0 0 1.4rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #b4532a;
+      }
+      .scene--b .eyebrow {
+        color: #e5ad68;
+      }
+      .scene h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6.4vw, 6.2rem) / 0.92 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      .scene h1 em {
+        display: block;
+        font: italic 400 0.86em / 0.96 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #b4532a;
+      }
+      .scene--b h1 em {
+        color: #e5ad68;
+      }
+      .scene p {
+        margin: 1.7rem 0 0;
+        max-width: 39ch;
+        font: 400 1.04rem / 1.68 var(--sans);
+        opacity: 0.78;
+      }
+      .notes {
+        display: flex;
+        gap: 2.3rem;
+        margin-top: 2.3rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(128, 128, 128, 0.26);
+        font: 500 11px / 1.4 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .notes b {
+        display: block;
+        margin-top: 0.35rem;
+        font: 600 14px / 1 var(--wide);
+      }
+      .plate {
+        position: relative;
+        height: min(68vh, 540px);
+        border-radius: 4px;
+        overflow: hidden;
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.25);
+      }
+      .scene--b .plate {
+        order: -1;
+      }
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .plate-cap {
+        position: absolute;
+        left: 1.1rem;
+        bottom: 1.1rem;
+        padding: 0.45rem 0.75rem;
+        background: rgba(16, 17, 20, 0.78);
+        color: #f3ede3;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+      }
+      .trigger {
+        position: fixed;
+        right: 6vw;
+        bottom: 4vh;
+        z-index: 25;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.9rem 1.55rem;
+        border-radius: 999px;
+        border: 1px solid rgba(229, 173, 104, 0.72);
+        background: #14171f;
+        color: #f5efe4;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+      }
+      .trigger .diamond {
+        width: 9px;
+        height: 9px;
+        background: #e5ad68;
+        transform: rotate(45deg);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="desk" data-desk>
+      <main class="live-stage" data-live></main>
+
+      <div class="fold-stage" data-fold aria-hidden="true">
+        <div class="wing wing--upper" data-wing="upper"></div>
+        <div class="wing wing--lower" data-wing="lower"></div>
+      </div>
+      <div class="crease-line" data-crease aria-hidden="true"></div>
+    </div>
+
+    <button class="trigger" type="button" data-trigger>
+      <span class="diamond" aria-hidden="true"></span>
+      <span data-label>Fold to Indigo Sheet</span>
+    </button>
+
+    <template id="tpl-a">
+      <section class="scene scene--a">
+        <div class="copy">
+          <p class="eyebrow">Paper Craft · Sheet 01</p>
+          <h1>Washi Crease<em>Diagonal Fold</em></h1>
+          <p>
+            Two triangular wings pivot cleanly along the viewport diagonal in 3D perspective,
+            drawing inward like folded mulberry paper before opening onto the alternate sheet.
+          </p>
+          <div class="notes">
+            <div>Stock<b>Kozo 110g</b></div>
+            <div>Axis<b>Diagonal</b></div>
+            <div>Crease<b>Valley Fold</b></div>
+          </div>
+        </div>
+        <figure class="plate">
+          <img src="/assets/abstract-05.jpg" alt="Layered terracotta sand contours" />
+          <figcaption class="plate-cap">Sheet 01 — Warm Dune</figcaption>
+        </figure>
+      </section>
+    </template>
+
+    <template id="tpl-b">
+      <section class="scene scene--b">
+        <figure class="plate">
+          <img src="/assets/abstract-02.jpg" alt="Sweeping geometric monochrome arcs" />
+          <figcaption class="plate-cap">Sheet 02 — Indigo Folio</figcaption>
+        </figure>
+        <div class="copy">
+          <p class="eyebrow">Paper Craft · Sheet 02</p>
+          <h1>Indigo Folio<em>Clean Unfold</em></h1>
+          <p>
+            From the sharpest point of the 3D crease, both halves unfold flat across the drafting
+            table to reveal the deep slate edition in full clarity.
+          </p>
+          <div class="notes">
+            <div>Stock<b>Indigo Rag</b></div>
+            <div>Axis<b>Diagonal</b></div>
+            <div>Crease<b>Unfolded</b></div>
+          </div>
+        </div>
+      </section>
+    </template>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Venetian Horizontal Close</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f3ede3;
+      }
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        z-index: 1;
+        padding: 5.5vh 6vw;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+      }
+      .scene.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        z-index: 2;
+      }
+      .scene--day {
+        background: #f3ede3;
+        color: #1e1915;
+      }
+      .scene--dusk {
+        background: #101421;
+        color: #f3eee5;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 1.2rem;
+        border-bottom: 1px solid rgba(30, 25, 21, 0.15);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .scene--dusk .header {
+        border-color: rgba(243, 238, 229, 0.16);
+        color: #9ca5bc;
+      }
+      .main-grid {
+        display: grid;
+        grid-template-columns: 1fr 1.05fr;
+        gap: 5vw;
+        align-items: center;
+        min-height: 0;
+      }
+      .kicker {
+        margin: 0 0 1rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #9f5a2c;
+      }
+      .scene--dusk .kicker {
+        color: #e3b566;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(3rem, 6.2vw, 6rem) / 0.96 var(--serif);
+        letter-spacing: -0.025em;
+      }
+      h1 em {
+        display: block;
+        font-style: italic;
+      }
+      .copy {
+        margin: 1.5rem 0 0;
+        max-width: 38ch;
+        font: 400 1.03rem / 1.66 var(--sans);
+        opacity: 0.8;
+      }
+      .photo {
+        height: 62vh;
+        border-radius: 4px;
+        overflow: hidden;
+        position: relative;
+        box-shadow: 0 26px 60px rgba(0, 0, 0, 0.16);
+      }
+      .photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .spec {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        opacity: 0.65;
+      }
+      .louver-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 1rem 1.7rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        border-radius: 2px;
+      }
+      .scene--day .louver-btn {
+        background: #1e1915;
+        color: #f3ede3;
+      }
+      .scene--dusk .louver-btn {
+        background: #e3b566;
+        color: #101421;
+      }
+      .blinds {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        display: flex;
+        flex-direction: column;
+        pointer-events: none;
+        perspective: 1100px;
+      }
+      .slat {
+        flex: 1 1 0;
+        width: 100%;
+        position: relative;
+        visibility: hidden;
+        transform-style: preserve-3d;
+        backface-visibility: visible;
+        will-change: transform, opacity;
+        background: linear-gradient(180deg, #2d2925 0%, #1d1a17 55%, #12100e 100%);
+        border-top: 1px solid rgba(227, 181, 102, 0.34);
+        border-bottom: 1px solid rgba(0, 0, 0, 0.65);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.32);
+      }
+      .slat:nth-child(even) {
+        background: linear-gradient(180deg, #262320 0%, #191614 55%, #0f0d0c 100%);
+      }
+      .slat::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(227, 181, 102, 0.1) 0%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.06) 100%);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="viewport">
+      <section class="scene scene--day is-active" data-scene="0">
+        <header class="header">
+          <span>Pavilion 09 &mdash; Palm Springs</span>
+          <span>10 Horizontal Louvers</span>
+        </header>
+        <div class="main-grid">
+          <div>
+            <p class="kicker">Mid-Century Sun Study</p>
+            <h1>Louvered<br /><em>Daylight</em></h1>
+            <p class="copy">
+              Ten horizontal architectural blinds rotate shut around their center axes in a descending
+              wave, seal the frame, and open cleanly onto the evening interior.
+            </p>
+          </div>
+          <figure class="photo">
+            <img src="/assets/abstract-04.jpg" alt="Perforated architectural sunlight pattern" />
+          </figure>
+        </div>
+        <footer class="footer">
+          <span class="spec">Elevation 01 &middot; 14:30 Solar</span>
+          <button class="louver-btn" type="button" data-trigger>
+            <span>Close Blinds &rarr; Dusk</span>
+          </button>
+        </footer>
+      </section>
+
+      <section class="scene scene--dusk" data-scene="1">
+        <header class="header">
+          <span>Atrium 12 &mdash; Milan</span>
+          <span>Shadow Geometry</span>
+        </header>
+        <div class="main-grid">
+          <div>
+            <p class="kicker">Nocturnal Facade</p>
+            <h1>Twilight<br /><em>Venetian</em></h1>
+            <p class="copy">
+              Rotating each slat in 3D perspective gives the view change a crisp architectural shutter
+              cadence while avoiding flat full-screen blackouts.
+            </p>
+          </div>
+          <figure class="photo">
+            <img src="/assets/abstract-03.jpg" alt="Rhythmic shadowed architectural stripes" />
+          </figure>
+        </div>
+        <footer class="footer">
+          <span class="spec">Elevation 02 &middot; 21:15 Dusk</span>
+          <button class="louver-btn" type="button" data-trigger>
+            <span>Open Blinds &rarr; Daylight</span>
+          </button>
+        </footer>
+      </section>
+
+      <div class="blinds" data-blinds aria-hidden="true"></div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

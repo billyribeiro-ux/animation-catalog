@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dossier Sheet Pull Up</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #0d1014;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .sheet {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 8vh 6vw 11vh;
+        will-change: transform, border-radius;
+        overflow: hidden;
+      }
+      .sheet::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: #050709;
+        opacity: var(--dim, 0);
+        pointer-events: none;
+        z-index: 10;
+      }
+      .sheet--a {
+        background: #13171d;
+        color: #f3eee4;
+        border-top: 2px solid #d7a65b;
+      }
+      .sheet--b {
+        background: #f3ede2;
+        color: #181612;
+        border-top: 2px solid #1e594a;
+      }
+      .sheet.is-rising {
+        box-shadow:
+          0 -32px 76px rgba(0, 0, 0, 0.56),
+          0 -6px 18px rgba(0, 0, 0, 0.34);
+      }
+      .sheet-tab {
+        position: absolute;
+        top: 0;
+        left: 6vw;
+        padding: 0.55rem 1.1rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        border-radius: 0 0 8px 8px;
+      }
+      .sheet--a .sheet-tab {
+        background: #d7a65b;
+        color: #13171d;
+      }
+      .sheet--b .sheet-tab {
+        background: #1e594a;
+        color: #f3ede2;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #d7a65b;
+      }
+      .sheet--b .kicker {
+        color: #1e594a;
+      }
+      .sheet h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6.2vw, 6rem) / 0.92 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      .sheet h1 em {
+        display: block;
+        font: italic 400 0.86em / 0.96 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #d7a65b;
+      }
+      .sheet--b h1 em {
+        color: #1e594a;
+      }
+      .sheet p {
+        margin: 1.7rem 0 0;
+        max-width: 39ch;
+        font: 400 1.04rem / 1.68 var(--sans);
+        opacity: 0.78;
+      }
+      .ledger {
+        display: flex;
+        gap: 2.3rem;
+        margin-top: 2.4rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(128, 128, 128, 0.28);
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .ledger b {
+        display: block;
+        margin-top: 0.35rem;
+        font: 600 14px / 1 var(--sans);
+      }
+      .exhibit {
+        position: relative;
+        height: min(68vh, 530px);
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.24);
+      }
+      .exhibit img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .exhibit-note {
+        position: absolute;
+        left: 1.1rem;
+        bottom: 1.1rem;
+        padding: 0.45rem 0.75rem;
+        background: rgba(19, 23, 29, 0.82);
+        color: #f3eee4;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .trigger {
+        position: fixed;
+        right: 6vw;
+        bottom: 4.2vh;
+        z-index: 30;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.9rem 1.55rem;
+        border-radius: 999px;
+        border: 1px solid rgba(215, 166, 91, 0.72);
+        background: #13171d;
+        color: #f3eee4;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+      }
+      .trigger .up {
+        color: #d7a65b;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="sheet sheet--a" data-sheet="0">
+        <div class="sheet-tab">DOSSIER 01 · NIGHT BRIEF</div>
+        <div class="copy">
+          <p class="kicker">Archival Folio · Index 01</p>
+          <h1>Case Record<em>Obsidian Ledger</em></h1>
+          <p>
+            A grounded archival view recedes slightly into soft shadow as the next dossier sheet
+            glides smoothly upward from the bottom edge with a crisp top elevation border.
+          </p>
+          <div class="ledger">
+            <div>Folder<b>ARC-041</b></div>
+            <div>Status<b>Reviewed</b></div>
+            <div>Plates<b>14</b></div>
+          </div>
+        </div>
+        <figure class="exhibit">
+          <img src="/assets/abstract-01.jpg" alt="Atmospheric dusk gradient study" />
+          <figcaption class="exhibit-note">EXHIBIT A — NIGHT INDEX</figcaption>
+        </figure>
+      </section>
+
+      <section class="sheet sheet--b" data-sheet="1">
+        <div class="sheet-tab">DOSSIER 02 · FIELD BRIEF</div>
+        <div class="copy">
+          <p class="kicker">Archival Folio · Index 02</p>
+          <h1>Field Brief<em>Parchment File</em></h1>
+          <p>
+            Crowned with a forest-green index rail and deep top cast shadow, the incoming sheet
+            rises smoothly to cover the viewport and settles flush at the upper margin.
+          </p>
+          <div class="ledger">
+            <div>Folder<b>ARC-042</b></div>
+            <div>Status<b>Active</b></div>
+            <div>Plates<b>19</b></div>
+          </div>
+        </div>
+        <figure class="exhibit">
+          <img src="/assets/abstract-05.jpg" alt="Warm stratified sand dunes" />
+          <figcaption class="exhibit-note">EXHIBIT B — FIELD SURVEY</figcaption>
+        </figure>
+      </section>
+    </main>
+
+    <button class="trigger" type="button" data-trigger>
+      <span class="up" aria-hidden="true">↑</span>
+      <span data-label>Pull Up Field Brief</span>
+    </button>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

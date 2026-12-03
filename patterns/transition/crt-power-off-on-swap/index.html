@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CRT Power Off-On Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #060709;
+        color: #f3efe8;
+        overflow: hidden;
+      }
+      .monitor {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 1.5rem 2.25rem;
+        background: radial-gradient(circle at 50% 50%, #101318 0%, #050608 78%);
+      }
+      .chrome-bar {
+        position: relative;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #9ba3b0;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        color: #eef2f6;
+      }
+      .led {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #ff8c38;
+        box-shadow: 0 0 12px rgba(255, 140, 56, 0.85);
+        transition: background 0.35s ease, box-shadow 0.35s ease;
+      }
+      .monitor[data-active='1'] .led {
+        background: #48e5ff;
+        box-shadow: 0 0 12px rgba(72, 229, 255, 0.85);
+      }
+      .trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.72rem 1.35rem;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+        color: #f7f4ee;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        transition: background 0.25s ease, border-color 0.25s ease;
+      }
+      .trigger:hover {
+        background: rgba(255, 255, 255, 0.14);
+        border-color: rgba(255, 255, 255, 0.45);
+      }
+      .tube {
+        position: relative;
+        margin: 1.15rem 0;
+        border-radius: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: #040507;
+        overflow: hidden;
+        box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.85);
+      }
+      .scanlines {
+        position: absolute;
+        inset: 0;
+        z-index: 20;
+        pointer-events: none;
+        background:
+          repeating-linear-gradient(
+            to bottom,
+            rgba(255, 255, 255, 0.03) 0px,
+            rgba(255, 255, 255, 0.03) 1px,
+            rgba(0, 0, 0, 0.22) 2px,
+            rgba(0, 0, 0, 0.22) 4px
+          ),
+          radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.65) 100%);
+      }
+      .screen-stage {
+        position: absolute;
+        inset: 0;
+        transform-origin: 50% 50%;
+        will-change: transform, opacity;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 4vw;
+        padding: 5vh 5.5vw;
+        visibility: hidden;
+        opacity: 0;
+      }
+      .view.is-active {
+        visibility: visible;
+        opacity: 1;
+      }
+      .view--amber {
+        background: radial-gradient(circle at 75% 40%, #2a180d 0%, #120b08 62%, #0a0706 100%);
+      }
+      .view--cyan {
+        background: radial-gradient(circle at 75% 40%, #0b2430 0%, #08131a 62%, #050a0e 100%);
+      }
+      .meta {
+        margin: 0 0 1.4rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .view--amber .meta {
+        color: #ff9c54;
+      }
+      .view--cyan .meta {
+        color: #5ee6ff;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 5.4vw, 5.2rem) / 0.96 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        display: block;
+        font: italic 400 0.88em / 1.04 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+      }
+      .view--amber h1 em {
+        color: #ffb170;
+      }
+      .view--cyan h1 em {
+        color: #79ebff;
+      }
+      .copy p {
+        margin: 1.5rem 0 0;
+        max-width: 38ch;
+        font: 400 1.02rem / 1.65 var(--sans);
+        color: #c7c3bc;
+      }
+      .specs {
+        display: flex;
+        gap: 2.2rem;
+        margin-top: 2.2rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.14);
+        font: 500 12px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9ba2ac;
+      }
+      .specs strong {
+        display: block;
+        margin-top: 0.25rem;
+        color: #f4f1ea;
+        font-weight: 500;
+      }
+      .frame-art {
+        position: relative;
+        height: min(56vh, 430px);
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      .frame-art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .frame-art::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), transparent 45%, rgba(0, 0, 0, 0.35));
+      }
+      .phosphor-wash {
+        position: absolute;
+        inset: 0;
+        z-index: 12;
+        pointer-events: none;
+        opacity: 0;
+        background: #ffffff;
+      }
+      .crt-beam {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        z-index: 15;
+        height: 4px;
+        margin-top: -2px;
+        background: #ffffff;
+        box-shadow:
+          0 0 18px 6px rgba(255, 245, 224, 0.9),
+          0 0 54px 16px rgba(120, 220, 255, 0.55);
+        opacity: 0;
+        transform-origin: 50% 50%;
+        pointer-events: none;
+      }
+      .crt-halo {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        z-index: 14;
+        width: 360px;
+        height: 360px;
+        margin: -180px 0 0 -180px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(255, 255, 255, 0.95) 0%,
+          rgba(165, 235, 255, 0.55) 14%,
+          rgba(94, 185, 255, 0.18) 38%,
+          rgba(0, 0, 0, 0) 70%
+        );
+        opacity: 0;
+        transform: scale(0.2);
+        pointer-events: none;
+      }
+      .crt-dot {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        z-index: 16;
+        width: 18px;
+        height: 18px;
+        margin: -9px 0 0 -9px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow:
+          0 0 22px 10px rgba(255, 255, 255, 0.95),
+          0 0 70px 26px rgba(126, 225, 255, 0.75);
+        opacity: 0;
+        transform: scale(0.2);
+        pointer-events: none;
+      }
+      .status-row {
+        color: #7b8390;
+      }
+      .status-row strong {
+        color: #dde3ec;
+        font-weight: 500;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="monitor" data-monitor data-active="0">
+      <header class="chrome-bar">
+        <div class="brand">
+          <span class="led" aria-hidden="true"></span>
+          <span>Kinetoscope Broadcast Deck</span>
+        </div>
+        <span data-channel>CH 01 / ANALOG ARCHIVE</span>
+        <button class="trigger" type="button" data-trigger>Power Switch ↻</button>
+      </header>
+
+      <div class="tube">
+        <div class="screen-stage" data-stage>
+          <article class="view view--amber is-active" data-view="0">
+            <div class="copy">
+              <p class="meta">Broadcast 01 · 59.94 Hz NTSC</p>
+              <h1>Warm <em>Cathode</em></h1>
+              <p>
+                Evening tape transfers calibrated on a tri-phosphor reference monitor. Every frame
+                holds the amber bloom of studio tungsten before the electron beam collapses to rest.
+              </p>
+              <div class="specs">
+                <div>SIGNAL<strong>Component RGB</strong></div>
+                <div>SCAN<strong>525 Interlaced</strong></div>
+                <div>REEL<strong>Tape 04-A</strong></div>
+              </div>
+            </div>
+            <figure class="frame-art">
+              <img src="/assets/abstract-05.jpg" alt="Warm amber undulating dunes artwork" />
+            </figure>
+          </article>
+
+          <article class="view view--cyan" data-view="1" aria-hidden="true">
+            <div class="copy">
+              <p class="meta">Broadcast 02 · 60.00 Hz SDI</p>
+              <h1>Cold <em>Phosphor</em></h1>
+              <p>
+                Digital telemetry reconstructed on glass. High-voltage deflection snaps the beam
+                across the aperture, unveiling crisp cyan waveforms and calibrated dark-room tone.
+              </p>
+              <div class="specs">
+                <div>SIGNAL<strong>10-Bit Serial</strong></div>
+                <div>SCAN<strong>Progressive HD</strong></div>
+                <div>REEL<strong>Feed 09-B</strong></div>
+              </div>
+            </div>
+            <figure class="frame-art">
+              <img src="/assets/abstract-06.jpg" alt="Glitch cyan signal waveform artwork" />
+            </figure>
+          </article>
+
+          <div class="phosphor-wash" data-wash aria-hidden="true"></div>
+        </div>
+
+        <div class="crt-halo" data-halo aria-hidden="true"></div>
+        <div class="crt-beam" data-beam aria-hidden="true"></div>
+        <div class="crt-dot" data-dot aria-hidden="true"></div>
+        <div class="scanlines" aria-hidden="true"></div>
+      </div>
+
+      <footer class="chrome-bar status-row">
+        <span>CRT DEFLECTION UNIT · MODEL PVM-20M</span>
+        <span data-state>BEAM LOCKED · <strong>ACTIVE</strong></span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

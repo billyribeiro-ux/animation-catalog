@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Split Horizontal Zipper Alt</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #101214;
+        color: #f0f2ee;
+      }
+      .shell {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .base-stage {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+      .zipper-stage {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .strip-slice {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        overflow: hidden;
+        will-change: transform;
+        box-shadow: 0 0 24px rgba(0, 0, 0, 0.32);
+      }
+      .strip-inner {
+        position: absolute;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 4vw;
+        align-items: center;
+        padding: 11vh 6vw 10vh;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .view.is-active {
+        opacity: 1;
+        visibility: visible;
+      }
+      .view--carbon {
+        background: #111316;
+        color: #f1f3ef;
+      }
+      .view--chalk {
+        background: #eceae3;
+        color: #13161b;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin: 0 0 1.4rem;
+        padding: 0.45rem 0.75rem;
+        border: 1px solid rgba(203, 245, 76, 0.45);
+        color: #cbf54c;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .view--chalk .badge {
+        border-color: rgba(29, 78, 216, 0.35);
+        color: #1d4ed8;
+      }
+      h1 {
+        margin: 0 0 1.5rem;
+        font: 700 clamp(2.8rem, 6vw, 5.8rem) / 0.92 var(--wide);
+        font-stretch: 92%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      .lede {
+        margin: 0 0 2.2rem;
+        max-width: 39ch;
+        font: 400 1.04rem / 1.62 var(--sans);
+        opacity: 0.76;
+      }
+      .telemetry {
+        display: flex;
+        gap: 2.2rem;
+        padding-top: 1.3rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.14);
+        font: 500 13px / 1.35 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .view--chalk .telemetry {
+        border-top-color: rgba(19, 22, 27, 0.16);
+      }
+      .telemetry span {
+        display: block;
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        opacity: 0.55;
+        margin-bottom: 0.3rem;
+      }
+      .media {
+        position: relative;
+        aspect-ratio: 4 / 3;
+        overflow: hidden;
+        border-radius: 3px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .view--chalk .media {
+        border-color: rgba(19, 22, 27, 0.14);
+      }
+      .media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 8;
+        display: flex;
+        justify-content: space-between;
+        padding: 2rem 6vw;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #f1f3ef;
+        mix-blend-mode: difference;
+        pointer-events: none;
+      }
+      .zip-btn {
+        position: fixed;
+        left: 6vw;
+        bottom: 6vh;
+        z-index: 12;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.95rem 1.6rem;
+        border: 0;
+        background: #cbf54c;
+        color: #111316;
+        font: 700 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.25s ease, color 0.25s ease;
+      }
+      .zip-btn.is-chalk {
+        background: #1d4ed8;
+        color: #f7f8fa;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <div class="base-stage" data-base>
+        <section class="view view--carbon is-active" data-view="0">
+          <div>
+            <p class="badge">MK-04 · Modular Synth</p>
+            <h1>Linear Interlock Chassis</h1>
+            <p class="lede">
+              Milled anodized aluminum enclosures assembled from interlocking horizontal ribs for
+              thermal stability and zero panel resonance.
+            </p>
+            <div class="telemetry">
+              <div><span>Voices</span>12 Analog</div>
+              <div><span>Weight</span>2.4 kg</div>
+              <div><span>Bus</span>32-Bit DSP</div>
+            </div>
+          </div>
+          <figure class="media">
+            <img src="/assets/abstract-04.jpg" alt="Precision dot grid surface" />
+          </figure>
+        </section>
+
+        <section class="view view--chalk" data-view="1">
+          <div>
+            <p class="badge">MK-05 · Studio Monitor</p>
+            <h1>Ceramic Acoustic Matrix</h1>
+            <p class="lede">
+              Slip-cast porcelain waveguides engineered to lock stereo imaging cleanly across near
+              field rooms with ultra-low phase shift.
+            </p>
+            <div class="telemetry">
+              <div><span>Response</span>34 Hz – 28 kHz</div>
+              <div><span>Weight</span>4.8 kg</div>
+              <div><span>Driver</span>Beryllium</div>
+            </div>
+          </div>
+          <figure class="media">
+            <img src="/assets/abstract-08.jpg" alt="Geometric mosaic matrix" />
+          </figure>
+        </section>
+      </div>
+
+      <div class="zipper-stage" data-zipper aria-hidden="true"></div>
+
+      <header class="topbar" aria-hidden="true">
+        <span>Klangwerk Lab</span>
+        <span data-status>Unit 01 / 02</span>
+      </header>
+
+      <button class="zip-btn" type="button" data-transition-trigger>
+        <span data-btn-label>Interlock Next Unit ⇄</span>
+      </button>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

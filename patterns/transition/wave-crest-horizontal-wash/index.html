@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wave Crest Horizontal Wash</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #f4f0e8;
+        color: #142026;
+        overflow: hidden;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.6rem 5vw;
+        pointer-events: none;
+      }
+      .mark {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        padding: 0.55rem 1rem;
+        border-radius: 999px;
+        background: rgba(7, 33, 40, 0.84);
+        color: #edf5f5;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+      }
+      .trigger {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.82rem 1.5rem;
+        border-radius: 999px;
+        background: #0e7c86;
+        color: #f4fbfb;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        box-shadow: 0 12px 28px rgba(14, 124, 134, 0.3);
+        transition: transform 0.2s ease, background 0.2s ease;
+      }
+      .trigger:hover {
+        transform: translateY(-1px);
+        background: #0b666e;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 12vh 6vw 8vh;
+        visibility: hidden;
+        will-change: clip-path;
+      }
+      .view.is-current {
+        visibility: visible;
+        z-index: 2;
+      }
+      .view.is-incoming {
+        visibility: visible;
+        z-index: 5;
+      }
+      .view--chalk {
+        background: #f4f0e8;
+        color: #142026;
+      }
+      .view--pelagic {
+        background: radial-gradient(circle at 75% 42%, #113c47 0%, #072128 70%);
+        color: #edf5f5;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .view--chalk .kicker {
+        color: #0e7c86;
+      }
+      .view--pelagic .kicker {
+        color: #5ee6de;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6vw, 5.8rem) / 0.94 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        display: block;
+        font: italic 400 0.9em / 1 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .view--chalk h1 em {
+        color: #0e7c86;
+      }
+      .view--pelagic h1 em {
+        color: #5ee6de;
+      }
+      .lede {
+        margin: 1.6rem 0 0;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.66 var(--sans);
+      }
+      .view--chalk .lede {
+        color: #42535b;
+      }
+      .view--pelagic .lede {
+        color: #b1cbce;
+      }
+      .chart {
+        display: flex;
+        gap: 2.5rem;
+        margin-top: 2.4rem;
+        padding-top: 1.3rem;
+        border-top: 1px solid rgba(128, 128, 128, 0.28);
+        font: 500 12px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .plate {
+        position: relative;
+        height: min(68vh, 500px);
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 28px 60px rgba(0, 0, 0, 0.24);
+      }
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .wave-svg {
+        position: absolute;
+        inset: 0;
+        z-index: 15;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        visibility: hidden;
+      }
+      .wave-band {
+        fill: rgba(94, 230, 222, 0.24);
+      }
+      .wave-crest {
+        fill: none;
+        stroke: #5ee6de;
+        stroke-width: 4;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-stage>
+      <header class="topbar">
+        <span class="mark">Tidal Atlas · North Sea</span>
+        <button class="trigger" type="button" data-trigger>Wash Tide →</button>
+      </header>
+
+      <article class="view view--chalk is-current" data-view="0">
+        <div>
+          <p class="kicker">Chart 01 · Ebb Tide</p>
+          <h1>Limestone <em>Shoals</em></h1>
+          <p class="lede">
+            At slack low water the estuary exposes pale rippled sandbars and chalk shelves carved
+            by six hours of receding Atlantic swell.
+          </p>
+          <div class="chart">
+            <span>TIDE −1.4M</span>
+            <span>SWELL 6.8S</span>
+            <span>06:15 UTC</span>
+          </div>
+        </div>
+        <figure class="plate">
+          <img src="/assets/abstract-05.jpg" alt="Layered coastal sand dune ridges" />
+        </figure>
+      </article>
+
+      <article class="view view--pelagic" data-view="1" aria-hidden="true">
+        <div>
+          <p class="kicker">Chart 02 · Flood Tide</p>
+          <h1>Pelagic <em>Current</em></h1>
+          <p class="lede">
+            A rising harmonic crest sweeps eastward across the basin, submerging the flats under
+            deep mineral teal water and rolling acoustic bathymetry lines.
+          </p>
+          <div class="chart">
+            <span>TIDE +4.2M</span>
+            <span>SWELL 9.1S</span>
+            <span>12:40 UTC</span>
+          </div>
+        </div>
+        <figure class="plate">
+          <img src="/assets/abstract-01.jpg" alt="Luminous deep ocean gradient artwork" />
+        </figure>
+      </article>
+
+      <svg class="wave-svg" data-wave-svg aria-hidden="true">
+        <path class="wave-band" data-wave-band d="" />
+        <path class="wave-crest" data-wave-crest d="" />
+      </svg>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

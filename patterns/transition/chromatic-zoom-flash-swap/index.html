@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chromatic Zoom Flash Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #07080e;
+        color: #f4f5fa;
+        overflow: hidden;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: #07080e;
+      }
+      .topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.6rem 5vw;
+        pointer-events: none;
+      }
+      .brand {
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        padding: 0.55rem 1rem;
+        border-radius: 999px;
+        background: rgba(10, 12, 20, 0.84);
+        color: #eef1fa;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+      }
+      .trigger {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.82rem 1.5rem;
+        border-radius: 999px;
+        background: linear-gradient(120deg, #ff3562, #38d6ff);
+        color: #080910;
+        font: 700 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        box-shadow: 0 12px 30px rgba(255, 53, 98, 0.28);
+        transition: transform 0.2s ease, filter 0.2s ease;
+      }
+      .trigger:hover {
+        transform: translateY(-1px);
+        filter: brightness(1.08);
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 12vh 6vw 8vh;
+        visibility: hidden;
+        opacity: 0;
+        transform-origin: 50% 50%;
+        will-change: transform, opacity;
+      }
+      .view.is-active {
+        visibility: visible;
+        opacity: 1;
+        z-index: 4;
+      }
+      .view.is-entering {
+        visibility: visible;
+        z-index: 5;
+      }
+      .view--aperture {
+        background: radial-gradient(circle at 72% 45%, #231126 0%, #090a12 68%);
+        color: #f5f4fa;
+      }
+      .view--prism {
+        background: radial-gradient(circle at 72% 45%, #0e2440 0%, #070d1b 68%);
+        color: #f1f6ff;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .view--aperture .kicker {
+        color: #ff4a75;
+      }
+      .view--prism .kicker {
+        color: #3be0ff;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6vw, 5.8rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        display: block;
+        font: italic 400 0.9em / 1 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+      }
+      .view--aperture h1 em {
+        color: #ff5c84;
+      }
+      .view--prism h1 em {
+        color: #4de5ff;
+      }
+      .lede {
+        margin: 1.6rem 0 0;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.66 var(--sans);
+        color: #b7bed0;
+      }
+      .optics {
+        display: flex;
+        gap: 2.5rem;
+        margin-top: 2.4rem;
+        padding-top: 1.3rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.16);
+        font: 500 12px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #9ba5ba;
+      }
+      .plate {
+        position: relative;
+        height: min(68vh, 500px);
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 28px 64px rgba(0, 0, 0, 0.48);
+      }
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      /* Direct children of .stage so screen blend interacts cleanly with views underneath */
+      .chroma-ghost {
+        position: absolute;
+        inset: 0;
+        z-index: 12;
+        pointer-events: none;
+        visibility: hidden;
+        opacity: 0;
+        mix-blend-mode: screen;
+        transform-origin: 50% 50%;
+        will-change: transform, opacity;
+      }
+      .chroma-ghost .view {
+        visibility: visible;
+        opacity: 1;
+        background: transparent;
+      }
+      .chroma-ghost--red .view {
+        color: #ff2b5e;
+      }
+      .chroma-ghost--red .plate::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: rgba(255, 36, 92, 0.58);
+        mix-blend-mode: multiply;
+      }
+      .chroma-ghost--cyan .view {
+        color: #1be7ff;
+      }
+      .chroma-ghost--cyan .plate::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: rgba(16, 224, 255, 0.58);
+        mix-blend-mode: multiply;
+      }
+      .flare-rays {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        z-index: 16;
+        width: 150vmax;
+        height: 150vmax;
+        margin: -75vmax 0 0 -75vmax;
+        pointer-events: none;
+        visibility: hidden;
+        opacity: 0;
+        mix-blend-mode: screen;
+        background:
+          radial-gradient(
+            circle at 50% 50%,
+            rgba(255, 255, 255, 0.92) 0%,
+            rgba(122, 238, 255, 0.58) 9%,
+            rgba(255, 58, 128, 0.48) 18%,
+            rgba(255, 190, 72, 0.3) 27%,
+            rgba(68, 148, 255, 0.22) 38%,
+            rgba(0, 0, 0, 0) 56%
+          ),
+          repeating-conic-gradient(
+            from 0deg at 50% 50%,
+            rgba(86, 232, 255, 0.26) 0deg 3deg,
+            rgba(0, 0, 0, 0) 3deg 12deg,
+            rgba(255, 54, 118, 0.24) 12deg 15deg,
+            rgba(0, 0, 0, 0) 15deg 24deg
+          );
+        will-change: transform, opacity;
+      }
+      .flare-ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        z-index: 17;
+        width: 440px;
+        height: 440px;
+        margin: -220px 0 0 -220px;
+        border-radius: 50%;
+        border: 3px solid rgba(110, 236, 255, 0.72);
+        box-shadow:
+          0 0 0 7px rgba(255, 48, 114, 0.45),
+          0 0 48px 10px rgba(96, 210, 255, 0.4),
+          inset 0 0 36px rgba(255, 198, 92, 0.35);
+        pointer-events: none;
+        visibility: hidden;
+        opacity: 0;
+        mix-blend-mode: screen;
+        will-change: transform, opacity;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <header class="topbar">
+        <span class="brand">Anamorphic Lab · 50mm T1.4</span>
+        <button class="trigger" type="button" data-trigger>Focus Reel ✦</button>
+      </header>
+
+      <article class="view view--aperture is-active" data-view="0">
+        <div>
+          <p class="kicker">Reel 01 · Prime Element</p>
+          <h1>Spectral <em>Aperture</em></h1>
+          <p class="lede">
+            Uncoated flint-glass optics split oblique highlight rays into crimson and cyan fringes
+            as the barrel pushes rapidly forward into the next reel.
+          </p>
+          <div class="optics">
+            <span>T1.4 WIDE</span>
+            <span>DISPERSION +42</span>
+            <span>REEL A</span>
+          </div>
+        </div>
+        <figure class="plate">
+          <img src="/assets/abstract-07.jpg" alt="Circular orbital geometry artwork" />
+        </figure>
+      </article>
+
+      <article class="view view--prism" data-view="1" aria-hidden="true">
+        <div>
+          <p class="kicker">Reel 02 · Crown Dispersion</p>
+          <h1>Chromatic <em>Prism</em></h1>
+          <p class="lede">
+            Separated spectral channels snap cleanly back into convergence as the focal plane locks
+            onto deep cobalt telemetry waveforms and sharp high-contrast type.
+          </p>
+          <div class="optics">
+            <span>T2.8 LOCKED</span>
+            <span>DISPERSION 00</span>
+            <span>REEL B</span>
+          </div>
+        </div>
+        <figure class="plate">
+          <img src="/assets/abstract-06.jpg" alt="Horizontal cyan magenta glitch artwork" />
+        </figure>
+      </article>
+
+      <div class="chroma-ghost chroma-ghost--red" data-ghost="red" aria-hidden="true"></div>
+      <div class="chroma-ghost chroma-ghost--cyan" data-ghost="cyan" aria-hidden="true"></div>
+      <div class="flare-rays" data-flare-rays aria-hidden="true"></div>
+      <div class="flare-ring" data-flare-ring aria-hidden="true"></div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

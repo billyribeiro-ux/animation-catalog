@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mosaic Diagonal Flip Grid</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #0c1713;
+      }
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .palette {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1fr 1.05fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 11vh 6vw 9vh;
+      }
+      .palette--forest {
+        background: #0c1713;
+        color: #e6f2e2;
+      }
+      .palette--kiln {
+        background: #f5ebe0;
+        color: #26150f;
+      }
+      .palette.is-active {
+        z-index: 2;
+        opacity: 1;
+      }
+      .palette:not(.is-active) {
+        z-index: 1;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .content {
+        max-width: 33rem;
+      }
+      .tag {
+        margin: 0 0 1.4rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .palette--forest .tag {
+        color: #8fd19e;
+      }
+      .palette--kiln .tag {
+        color: #c44a27;
+      }
+      .palette h1 {
+        margin: 0;
+        font: 400 clamp(2.8rem, 5.8vw, 5.8rem) / 0.96 var(--serif);
+        letter-spacing: -0.03em;
+      }
+      .palette p.body {
+        margin: 1.7rem 0 0;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.68 var(--sans);
+        opacity: 0.8;
+      }
+      .swatches {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        margin-top: 2.3rem;
+      }
+      .swatch {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 1px solid rgba(128, 128, 128, 0.35);
+      }
+      .swatch-note {
+        margin-left: 0.6rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.65;
+      }
+      .plate {
+        position: relative;
+        aspect-ratio: 16 / 10;
+        width: 100%;
+        overflow: hidden;
+        border-radius: 3px;
+      }
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .mosaic {
+        position: absolute;
+        inset: 0;
+        z-index: 8;
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        grid-template-rows: repeat(4, 1fr);
+        perspective: 1400px;
+        pointer-events: none;
+        visibility: hidden;
+        background: #0a0a0c;
+      }
+      .tile {
+        position: relative;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .tile-face {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+      .tile-face--back {
+        transform: rotateY(180deg);
+      }
+      .tile-slice {
+        position: absolute;
+        width: 600%;
+        height: 400%;
+      }
+      .topbar {
+        position: fixed;
+        inset: 0 0 auto 0;
+        z-index: 15;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.5rem 6vw;
+        pointer-events: none;
+      }
+      .studio {
+        padding: 0.52rem 0.9rem;
+        border-radius: 999px;
+        background: rgba(12, 23, 19, 0.88);
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #f4f1ea;
+      }
+      .swap-btn {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.8rem;
+        padding: 0.8rem 1.4rem;
+        border-radius: 999px;
+        background: #8fd19e;
+        color: #0c1713;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        transition: transform 0.2s ease, background-color 0.25s ease, color 0.25s ease;
+      }
+      .swap-btn:hover {
+        transform: translateY(-1px);
+      }
+      .swap-btn.is-alt {
+        background: #c44a27;
+        color: #fdf6ef;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="studio">Verve Pigment Lab</div>
+      <button class="swap-btn" type="button" data-trigger>
+        <span data-label>Flip to Kiln Palette</span>
+        <span aria-hidden="true">&#8644;</span>
+      </button>
+    </header>
+
+    <main class="viewport">
+      <section class="palette palette--forest is-active" data-palette="0">
+        <div class="content">
+          <p class="tag">Palette 01 &middot; Botanical Press</p>
+          <h1>Chlorophyll<br />Index</h1>
+          <p class="body">
+            Mineral greens, damp moss, and copper-patina inks formulated for matte cotton stock
+            and nocturnal exhibition catalogues.
+          </p>
+          <div class="swatches" aria-hidden="true">
+            <span class="swatch" style="background: #0c1713"></span>
+            <span class="swatch" style="background: #2f5e48"></span>
+            <span class="swatch" style="background: #8fd19e"></span>
+            <span class="swatch-note">6 &times; 4 Mosaic Study</span>
+          </div>
+        </div>
+        <div class="plate">
+          <img src="/assets/abstract-04.jpg" alt="Geometric dot matrix botanical study" />
+        </div>
+      </section>
+
+      <section class="palette palette--kiln" data-palette="1">
+        <div class="content">
+          <p class="tag">Palette 02 &middot; Earthenware Press</p>
+          <h1>Kiln<br />Ledger</h1>
+          <p class="body">
+            Sun-baked clay, raw umber, and iron-oxide glazes mixed for architectural ceramics
+            monographs and warm daylight editions.
+          </p>
+          <div class="swatches" aria-hidden="true">
+            <span class="swatch" style="background: #f5ebe0"></span>
+            <span class="swatch" style="background: #c44a27"></span>
+            <span class="swatch" style="background: #3d2118"></span>
+            <span class="swatch-note">6 &times; 4 Mosaic Study</span>
+          </div>
+        </div>
+        <div class="plate">
+          <img src="/assets/abstract-08.jpg" alt="Warm mosaic ceramic abstract pattern" />
+        </div>
+      </section>
+
+      <div class="mosaic" data-mosaic aria-hidden="true"></div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

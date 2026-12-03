@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hex Grid Stagger Reveal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f2eee5;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 13vh 6vw 7vh;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .view.is-active {
+        z-index: 2;
+        opacity: 1;
+        visibility: visible;
+      }
+      .view--a {
+        background: #f2eee5;
+        color: #161614;
+      }
+      .view--b {
+        background: #0b1816;
+        color: #ebf5f1;
+      }
+      .view__bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: 0;
+      }
+      .view--a .view__bg {
+        opacity: 0.44;
+      }
+      .view--b .view__bg {
+        opacity: 0.64;
+      }
+      .view__scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+      .view--a .view__scrim {
+        background:
+          linear-gradient(108deg, rgba(242, 238, 229, 0.94) 10%, rgba(242, 238, 229, 0.56) 56%, rgba(242, 238, 229, 0.24) 100%),
+          linear-gradient(to top, rgba(242, 238, 229, 0.84) 0%, transparent 45%);
+      }
+      .view--b .view__scrim {
+        background:
+          linear-gradient(108deg, rgba(11, 24, 22, 0.92) 10%, rgba(11, 24, 22, 0.48) 58%, rgba(11, 24, 22, 0.66) 100%),
+          linear-gradient(to top, rgba(11, 24, 22, 0.88) 0%, transparent 44%);
+      }
+      .view__body {
+        position: relative;
+        z-index: 2;
+        max-width: 48rem;
+        margin-top: auto;
+        margin-bottom: auto;
+      }
+      .eyebrow {
+        margin: 0 0 1.3rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .view--a .eyebrow {
+        color: #b84b1a;
+      }
+      .view--b .eyebrow {
+        color: #4be0b0;
+      }
+      h1 {
+        margin: 0;
+        font: 700 clamp(3.3rem, 8vw, 7.8rem) / 0.9 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        display: block;
+        font: italic 400 0.84em / 0.94 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+      }
+      .view--a h1 em {
+        color: #b84b1a;
+      }
+      .view--b h1 em {
+        color: #4be0b0;
+      }
+      .lede {
+        margin: 1.5rem 0 0;
+        max-width: 31rem;
+        font: 400 1.04rem / 1.62 var(--sans);
+      }
+      .view--a .lede {
+        color: #434038;
+      }
+      .view--b .lede {
+        color: rgba(235, 245, 241, 0.78);
+      }
+      .specs {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        gap: 3rem;
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .view--a .specs {
+        color: #6b655a;
+      }
+      .view--b .specs {
+        color: rgba(235, 245, 241, 0.56);
+      }
+      .specs b {
+        display: block;
+        margin-top: 0.25rem;
+        font-weight: 600;
+      }
+      .view--a .specs b {
+        color: #161614;
+      }
+      .view--b .specs b {
+        color: #ebf5f1;
+      }
+      .hex-canvas {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 10;
+        display: flex;
+        justify-content: space-between;
+        padding: 4.5vh 6vw 0;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #161614;
+        transition: color 0.45s ease;
+        pointer-events: none;
+      }
+      .topbar.is-dark {
+        color: #ebf5f1;
+      }
+      .trigger {
+        position: fixed;
+        right: 6vw;
+        bottom: 6vh;
+        z-index: 12;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.95rem 1.7rem;
+        border-radius: 999px;
+        background: #161614;
+        color: #f2eee5;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        transition: background 0.4s ease, color 0.4s ease, transform 0.2s ease;
+      }
+      .trigger:hover {
+        transform: translateY(-2px);
+      }
+      .trigger.is-dark {
+        background: #4be0b0;
+        color: #0b1816;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar" data-topbar>
+      <span>Kestrel Acoustic Materials</span>
+      <span data-cell-label>Specimen 01 / 02 · Mineral Lattice</span>
+    </header>
+
+    <main class="stage">
+      <section class="view view--a is-active" data-view="0">
+        <img class="view__bg" src="/assets/abstract-04.jpg" alt="" />
+        <div class="view__scrim" aria-hidden="true"></div>
+        <div class="view__body" data-copy>
+          <p class="eyebrow">Specimen 01 · Ceramic Diffuser</p>
+          <h1>Lattice <em>Cell</em></h1>
+          <p class="lede">
+            A honeycomb lattice of hexagonal masks flips open in a left-to-right wave, turning
+            each geometric cell over to unveil the dark acoustic absorber behind it.
+          </p>
+        </div>
+        <div class="specs">
+          <div><span>Geometry</span><b>Flat-Top Hex Grid</b></div>
+          <div><span>Absorption</span><b>NRC 0.84 · Wideband</b></div>
+          <div><span>Finish</span><b>Sandstone Matte</b></div>
+        </div>
+      </section>
+
+      <section class="view view--b" data-view="1">
+        <img class="view__bg" src="/assets/abstract-08.jpg" alt="" />
+        <div class="view__scrim" aria-hidden="true"></div>
+        <div class="view__body" data-copy>
+          <p class="eyebrow">Specimen 02 · Basalt Baffle</p>
+          <h1>Honeycomb <em>Core</em></h1>
+          <p class="lede">
+            Deep emerald-charcoal hexagonal chambers snap shut across the right edge, completing
+            the staggered cellular sweep into full high-contrast clarity.
+          </p>
+        </div>
+        <div class="specs">
+          <div><span>Geometry</span><b>6-Axis Honeycomb</b></div>
+          <div><span>Absorption</span><b>NRC 0.96 · Studio</b></div>
+          <div><span>Finish</span><b>Emerald Basalt</b></div>
+        </div>
+      </section>
+
+      <canvas class="hex-canvas" data-canvas aria-hidden="true"></canvas>
+    </main>
+
+    <button class="trigger" type="button" data-trigger>
+      <span data-trigger-label>Flip Hex Lattice</span>
+      <span aria-hidden="true">⬡</span>
+    </button>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

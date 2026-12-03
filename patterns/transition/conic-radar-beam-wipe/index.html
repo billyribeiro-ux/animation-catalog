@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Conic Radar Beam Wipe</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #081016;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 7vh 6vw 11vh;
+        overflow: hidden;
+      }
+      .view--a {
+        background: #081118;
+        color: #ecf7f4;
+      }
+      .view--b {
+        background: #ede9de;
+        color: #101b20;
+      }
+      .eyebrow {
+        margin: 0 0 1.4rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #42f5c2;
+      }
+      .view--b .eyebrow {
+        color: #0e7c6b;
+      }
+      .view h1 {
+        margin: 0;
+        font: 400 clamp(2.8rem, 6.4vw, 6.2rem) / 0.92 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      .view h1 em {
+        display: block;
+        font: italic 400 0.85em / 0.96 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #42f5c2;
+      }
+      .view--b h1 em {
+        color: #0e7c6b;
+      }
+      .view p {
+        margin: 1.7rem 0 0;
+        max-width: 39ch;
+        font: 400 1.04rem / 1.65 var(--sans);
+        opacity: 0.78;
+      }
+      .telemetry {
+        display: flex;
+        gap: 2.3rem;
+        margin-top: 2.4rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(128, 128, 128, 0.28);
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .telemetry b {
+        display: block;
+        margin-top: 0.35rem;
+        font: 600 14px / 1 var(--sans);
+      }
+      .radar-card {
+        position: relative;
+        height: min(68vh, 530px);
+        border-radius: 50%;
+        aspect-ratio: 1 / 1;
+        justify-self: center;
+        overflow: hidden;
+        border: 1px solid rgba(66, 245, 194, 0.32);
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.32);
+      }
+      .view--b .radar-card {
+        border-color: rgba(14, 124, 107, 0.34);
+      }
+      .radar-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .radar-rings {
+        position: fixed;
+        inset: 0;
+        z-index: 14;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .radar-rings::before,
+      .radar-rings::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        border-radius: 50%;
+        border: 1px solid rgba(66, 245, 194, 0.36);
+        transform: translate(-50%, -50%);
+      }
+      .radar-rings::before {
+        width: 44vmin;
+        height: 44vmin;
+      }
+      .radar-rings::after {
+        width: 82vmin;
+        height: 82vmin;
+        border-style: dashed;
+      }
+      .radar-glow {
+        position: fixed;
+        inset: 0;
+        z-index: 15;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .radar-needle {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        width: 100vmax;
+        height: 3px;
+        margin-top: -1.5px;
+        transform-origin: 0 50%;
+        background: linear-gradient(90deg, #b8fff0 0%, #42f5c2 45%, rgba(66, 245, 194, 0.25) 100%);
+        box-shadow: 0 0 18px 3px rgba(66, 245, 194, 0.78);
+        z-index: 16;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .radar-hub {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        width: 14px;
+        height: 14px;
+        margin: -7px 0 0 -7px;
+        border-radius: 50%;
+        background: #b8fff0;
+        box-shadow: 0 0 22px 6px rgba(66, 245, 194, 0.85);
+        z-index: 17;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .trigger {
+        position: fixed;
+        left: 6vw;
+        bottom: 4.2vh;
+        z-index: 25;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.88rem 1.55rem;
+        border-radius: 999px;
+        border: 1px solid rgba(66, 245, 194, 0.65);
+        background: #0a141c;
+        color: #ecf7f4;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+      }
+      .trigger .ping {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #42f5c2;
+        box-shadow: 0 0 10px #42f5c2;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="view view--a" data-view="0">
+        <div class="copy">
+          <p class="eyebrow">Hydrographic Sweep · 01</p>
+          <h1>North Basin<em>Night Sonar</em></h1>
+          <p>
+            A luminous 360-degree conic radar beam rotates smoothly around center, painting the
+            incoming chart directly in its phosphor wake.
+          </p>
+          <div class="telemetry">
+            <div>Bearing<b>000° N</b></div>
+            <div>Range<b>24 NM</b></div>
+            <div>Sweep<b>360° CW</b></div>
+          </div>
+        </div>
+        <figure class="radar-card">
+          <img src="/assets/abstract-07.jpg" alt="Concentric emerald and navy radar rings" />
+        </figure>
+      </section>
+
+      <section class="view view--b" data-view="1">
+        <div class="copy">
+          <p class="eyebrow">Hydrographic Sweep · 02</p>
+          <h1>South Chart<em>Daylight Survey</em></h1>
+          <p>
+            Every degree of angular travel uncovers the bright cartographic survey underneath
+            while a soft emerald phosphor cone trails behind the leading needle.
+          </p>
+          <div class="telemetry">
+            <div>Bearing<b>180° S</b></div>
+            <div>Datum<b>WGS-84</b></div>
+            <div>Status<b>Locked</b></div>
+          </div>
+        </div>
+        <figure class="radar-card">
+          <img src="/assets/abstract-03.jpg" alt="Precision diagonal topographic bands" />
+        </figure>
+      </section>
+    </main>
+
+    <div class="radar-rings" data-rings aria-hidden="true"></div>
+    <div class="radar-glow" data-glow aria-hidden="true"></div>
+    <div class="radar-needle" data-needle aria-hidden="true"></div>
+    <div class="radar-hub" data-hub aria-hidden="true"></div>
+
+    <button class="trigger" type="button" data-trigger>
+      <span class="ping" aria-hidden="true"></span>
+      <span data-label>Sweep to South Chart</span>
+    </button>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

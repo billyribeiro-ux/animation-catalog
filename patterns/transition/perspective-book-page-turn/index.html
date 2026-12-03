@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Perspective Book Page Turn</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #131816;
+      }
+      .book-stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        perspective: 2200px;
+        overflow: hidden;
+        background: #0e1110;
+      }
+      .page-under {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        overflow: hidden;
+        will-change: transform;
+      }
+      .cast-shadow {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        pointer-events: none;
+        background: linear-gradient(90deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.34) 38%, transparent 78%);
+        opacity: 0;
+      }
+      .page-leaf {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        transform-origin: left center;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .leaf-face {
+        position: absolute;
+        inset: 0;
+        backface-visibility: hidden;
+        overflow: hidden;
+      }
+      .leaf-front {
+        border-right: 4px solid rgba(255, 248, 236, 0.35);
+      }
+      .leaf-back {
+        transform: rotateY(180deg);
+        background: linear-gradient(90deg, #d8d0c2 0%, #eae3d5 18%, #cfc5b3 100%);
+      }
+      .leaf-shade {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+        background: linear-gradient(90deg, rgba(0, 0, 0, 0.25) 0%, rgba(255, 255, 255, 0.08) 45%, rgba(0, 0, 0, 0.55) 100%);
+        opacity: 0;
+      }
+      .spine-crease {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: 28px;
+        z-index: 12;
+        pointer-events: none;
+        background: linear-gradient(90deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.08) 45%, transparent);
+      }
+      .spread {
+        width: 100%;
+        height: 100%;
+        display: grid;
+        grid-template-columns: 0.95fr 1.05fr;
+        align-items: stretch;
+        gap: 5vw;
+        padding: 6.5rem 6vw 3.5rem 7.5vw;
+      }
+      .spread-a {
+        background: #f6f2e9;
+        color: #1b1814;
+      }
+      .spread-b {
+        background: #131816;
+        color: #f0ece1;
+      }
+      .editorial {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 1rem 0;
+      }
+      .folio {
+        display: flex;
+        justify-content: space-between;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(128, 128, 128, 0.32);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .spread-a .folio span:first-child {
+        color: #b34022;
+      }
+      .spread-b .folio span:first-child {
+        color: #c4a962;
+      }
+      .editorial h1 {
+        margin: 0;
+        font: 400 clamp(3rem, 6vw, 6.2rem) / 0.96 var(--serif);
+        letter-spacing: -0.03em;
+      }
+      .editorial h1 em {
+        display: block;
+        font-style: italic;
+        opacity: 0.72;
+      }
+      .editorial p {
+        margin: 1.5rem 0 0;
+        max-width: 36ch;
+        font: 400 1.04rem / 1.72 var(--sans);
+        opacity: 0.82;
+      }
+      .colophon {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(128, 128, 128, 0.28);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.65;
+      }
+      .plate {
+        position: relative;
+        overflow: hidden;
+        border-radius: 2px;
+        box-shadow: 0 24px 50px rgba(0, 0, 0, 0.18);
+      }
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .plate figcaption {
+        position: absolute;
+        right: 1.2rem;
+        bottom: 1.2rem;
+        padding: 0.45rem 0.75rem;
+        background: rgba(19, 24, 22, 0.78);
+        color: #f0ece1;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .topbar {
+        position: fixed;
+        inset: 1.6rem 6vw auto 7.5vw;
+        z-index: 25;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        pointer-events: none;
+      }
+      .imprint {
+        padding: 0.5rem 0.85rem;
+        background: rgba(27, 24, 20, 0.84);
+        color: #f6f2e9;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .trigger {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.8rem 1.4rem;
+        background: #b34022;
+        color: #fbf7f0;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <span class="imprint">Editions Verve · Hardcover</span>
+      <button class="trigger" type="button" data-trigger>
+        <span data-trigger-label>Turn Folio</span>
+        <span aria-hidden="true">→</span>
+      </button>
+    </header>
+
+    <div class="spine-crease" aria-hidden="true"></div>
+
+    <main class="book-stage">
+      <div class="page-under" data-under>
+        <section class="spread spread-b" data-spread="1">
+          <div class="editorial">
+            <div class="folio">
+              <span>Folio 02 — Nocturne</span>
+              <span>Page 48</span>
+            </div>
+            <div>
+              <h1>Darkroom <em>Stillness</em></h1>
+              <p>
+                Silver-gelatin plates exposed under tungsten safelights reveal concentric
+                reflections pressed into heavy cotton rag paper.
+              </p>
+            </div>
+            <div class="colophon">
+              <span>Edition of 400</span>
+              <span>300 gsm Cotton</span>
+            </div>
+          </div>
+          <figure class="plate">
+            <img src="/assets/abstract-07.jpg" alt="Circular darkroom light study" />
+            <figcaption>Plate XIV · Silver Print</figcaption>
+          </figure>
+        </section>
+        <div class="cast-shadow" data-cast-shadow aria-hidden="true"></div>
+      </div>
+
+      <div class="page-leaf" data-leaf>
+        <div class="leaf-face leaf-front" data-leaf-front>
+          <section class="spread spread-a" data-spread="0">
+            <div class="editorial">
+              <div class="folio">
+                <span>Folio 01 — Daylight</span>
+                <span>Page 46</span>
+              </div>
+              <div>
+                <h1>The Quiet <em>Press</em></h1>
+                <p>
+                  Linen-bound monographs open flat along a sewn spine, pairing sweeping geometric
+                  studies with crisp letterpress impressions.
+                </p>
+              </div>
+              <div class="colophon">
+                <span>First Printing</span>
+                <span>Zurich · 2026</span>
+              </div>
+            </div>
+            <figure class="plate">
+              <img src="/assets/abstract-02.jpg" alt="Luminous curved arcs on matte ground" />
+              <figcaption>Plate XIII · Lithograph</figcaption>
+            </figure>
+          </section>
+          <div class="leaf-shade" data-leaf-shade aria-hidden="true"></div>
+        </div>
+        <div class="leaf-face leaf-back" aria-hidden="true"></div>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

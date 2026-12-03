@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spotlight Cross Beam Wipe</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #090a0e;
+        color: #f4f2ec;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: #090a0e;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      .view-a {
+        background: #1b120e;
+        color: #f7f1e6;
+      }
+      .view-b {
+        background: #081826;
+        color: #eef6fa;
+      }
+      .view-bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .view-a .view-bg {
+        opacity: 0.45;
+      }
+      .view-b .view-bg {
+        opacity: 0.62;
+      }
+      .view-a .scrim {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(85% 85% at 50% 45%, rgba(32, 18, 12, 0.32), rgba(18, 10, 8, 0.88));
+      }
+      .view-b .scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(125deg, rgba(9, 23, 32, 0.82), rgba(9, 23, 32, 0.35) 55%, rgba(9, 23, 32, 0.72));
+      }
+      .stage-inner {
+        position: relative;
+        z-index: 2;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 6.5vh 6vw;
+      }
+      .top-line {
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.62);
+      }
+      .hero-row {
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 4vw;
+        align-items: end;
+      }
+      .cue {
+        margin: 0 0 1.25rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #f6b668;
+      }
+      .view-b .cue {
+        color: #7ee0ff;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 7.2vw, 7.2rem) / 0.93 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.88em / 0.93 var(--serif);
+        color: #f6b668;
+      }
+      .view-b h1 em {
+        color: #7ee0ff;
+      }
+      .lede {
+        margin: 0;
+        max-width: 34ch;
+        font: 400 1.04rem / 1.65 var(--sans);
+        color: rgba(244, 241, 234, 0.78);
+      }
+      .cue-meta {
+        display: flex;
+        gap: 3rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid rgba(244, 241, 234, 0.16);
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.56);
+      }
+      .cue-meta b {
+        display: block;
+        margin-top: 0.2rem;
+        color: #f6f4ee;
+      }
+      .x-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 8;
+        pointer-events: none;
+        visibility: hidden;
+      }
+      .x-slice {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        will-change: clip-path;
+      }
+      .beam-canvas {
+        position: absolute;
+        inset: 0;
+        z-index: 12;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .trigger-btn {
+        position: fixed;
+        right: 6vw;
+        bottom: 6vh;
+        z-index: 25;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.92rem 1.5rem;
+        border: 1px solid rgba(246, 182, 104, 0.48);
+        border-radius: 999px;
+        background: rgba(13, 12, 16, 0.84);
+        color: #f6f4ee;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-stage>
+      <article class="view view-a" data-view="0">
+        <img class="view-bg" src="/assets/abstract-03.jpg" alt="" aria-hidden="true" />
+        <div class="scrim"></div>
+        <div class="stage-inner">
+          <header class="top-line">
+            <span>Kraftwerk Light Rig · Cue 01</span>
+            <span>Fixture Array A / B</span>
+          </header>
+          <div class="hero-row">
+            <div>
+              <p class="cue">Preset 01 · Tungsten Wash</p>
+              <h1>Diagonal <em>Stage</em><br />Blackout</h1>
+            </div>
+            <p class="lede">
+              Twin high-output xenon beams wait in opposite upper gantries, poised to sweep across center and cut open the next lighting cue.
+            </p>
+          </div>
+          <footer class="cue-meta">
+            <div>Angle<b>±34° Cross</b></div>
+            <div>Output<b>12,000 lm</b></div>
+            <div>Gantry<b>Main Hall</b></div>
+          </footer>
+        </div>
+      </article>
+
+      <article class="view view-b" data-view="1">
+        <img class="view-bg" src="/assets/abstract-01.jpg" alt="" aria-hidden="true" />
+        <div class="scrim"></div>
+        <div class="stage-inner">
+          <header class="top-line">
+            <span>Kraftwerk Light Rig · Cue 02</span>
+            <span>Fixture Array C / D</span>
+          </header>
+          <div class="hero-row">
+            <div>
+              <p class="cue">Preset 02 · Azure Sweep</p>
+              <h1>Luminous <em>Cross</em><br />Overture</h1>
+            </div>
+            <p class="lede">
+              As the two crossed spotlight shafts widen across the stage floor, cool atmospheric washes flood every corner of the arena.
+            </p>
+          </div>
+          <footer class="cue-meta">
+            <div>Angle<b>±34° Cross</b></div>
+            <div>Output<b>18,400 lm</b></div>
+            <div>Gantry<b>Main Hall</b></div>
+          </footer>
+        </div>
+      </article>
+
+      <div class="x-layer" data-xlayer aria-hidden="true">
+        <div class="x-slice" data-band="0"></div>
+        <div class="x-slice" data-band="1"></div>
+      </div>
+
+      <canvas class="beam-canvas" data-beams aria-hidden="true"></canvas>
+
+      <button class="trigger-btn" type="button" data-trigger>
+        <span data-trigger-label>Fire Cross Beams</span>
+        <span aria-hidden="true">✕</span>
+      </button>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
