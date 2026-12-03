@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_1,937 of 1,937 patterns pass the gate. Generated 2026-12-03 04:25 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_2,048 of 2,048 patterns pass the gate. Generated 2026-12-03 05:17 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -8,13 +8,13 @@ _1,937 of 1,937 patterns pass the gate. Generated 2026-12-03 04:25 UTC by `node 
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | done | scroll | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | gl | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
-| done | text | 164 | 0 | 0 | 0 | 0 | 164 | 100% |
+| done | text | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | image | 150 | 0 | 0 | 0 | 0 | 150 | 100% |
 | done | transition | 148 | 0 | 0 | 0 | 0 | 148 | 100% |
 | done | canvas | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | pointer | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | ui | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
-| | **All** | 1,937 | 0 | 0 | 0 | 0 | 1,937 | 100% |
+| | **All** | 2,048 | 0 | 0 | 0 | 0 | 2,048 | 100% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -586,11 +586,11 @@ _Nothing left._
 
 </details>
 
-## 3. text — 0 to do of 164
+## 3. text — 0 to do of 275
 
 _Nothing left._
 
-<details><summary>Done (164)</summary>
+<details><summary>Done (275)</summary>
 
 - [x] `text.line-mask-reveal` — Reference pattern. Text split into lines, each in a clipped mask, rising into view as its block enters.
 - [x] `text.char-stagger-scroll` — SplitText chars scrubbed by scroll: characters enter from the left with a negative stagger, hold, then exit to the right (the Codrops cinematic scroll pattern).
@@ -756,6 +756,117 @@ _Nothing left._
 - [x] `text.ticker-tape-stock-strip` — Dual opposing financial/telemetry ticker strips glide seamlessly with live delta badges and subtle highlight flashes.
 - [x] `text.masked-stripe-barber-fill` — Diagonal animated stripes travel inside a text-clipped display wordmark with shifting contrast bands.
 - [x] `text.breathing-serif-optical-size` — An editorial serif headline gently oscillates weight, tracking, and subtle vertical scale in a calm meditative rhythm.
+- [x] `text.split-char-perspective-flip` — Characters in a bold headline flip 90 degrees around their horizontal axis in a staggered left-to-right wave.
+- [x] `text.kinetic-wave-ribbon-loop` — A continuous ribbon of uppercase sans-serif copy undulates along a smooth traveling sine wave.
+- [x] `text.typewriter-terminal-cursor` — A clean monospace command prompt types out lines with a blinking block cursor and crisp syntax highlights.
+- [x] `text.chromatic-pulse-wordmark` — A centered display wordmark pulses subtle red and cyan chromatic aberration halos in a rhythmic heartbeat.
+- [x] `text.masked-vertical-slot-words` — A rotating hero phrase swaps its central verb vertically inside a tight overflow-hidden baseline window.
+- [x] `text.stroke-dash-outline-trace` — Large SVG display letters trace their outer contours with animated glowing stroke-dashoffset beams.
+- [x] `text.staggered-blur-focus-in` — Words in an editorial statement emerge sequentially from soft Gaussian blur into razor-sharp contrast.
+- [x] `text.isometric-extrude-layers` — A bold title stacks five offset isometric depth layers that breathe smoothly apart and back together.
+- [x] `text.binary-hex-decode-banner` — A technical status banner rapidly cycles hex digits before locking left-to-right into a clean phrase.
+- [x] `text.circular-badge-orbit-type` — Two concentric circular SVG text rings counter-rotate smoothly around a minimalist central crosshair.
+- [x] `text.curtain-slit-headline-reveal` — Three stacked display lines rise simultaneously out of hairline horizontal slits with crisp deceleration.
+- [x] `text.elastic-skew-marquee-strip` — A wide typographic marquee periodically accelerates with forward italic skew, then eases back upright.
+- [x] `text.neon-sign-buzz-glow` — A retro-modern outline wordmark flickers subtly like a real gas-discharge neon tube with soft wall bloom.
+- [x] `text.mirror-split-axis-expand` — A headline splits horizontally into upper and lower mirrored halves that part to reveal a crisp subtitle.
+- [x] `text.gravity-drop-char-bounce` — Individual letters drop from above into their baseline slots with staggered damped elastic bounces.
+- [x] `text.spotlight-beam-reveal-copy` — A warm diagonal spotlight sweeps steadily across dark-on-dark editorial copy, illuminating words as it passes.
+- [x] `text.variable-width-breathe-bar` — A condensed-to-extended variable display headline stretches and compresses smoothly in a continuous loop.
+- [x] `text.split-flap-clock-phrase` — Mechanical dark split-flap cards clatter through intermediate letters to spell rotating studio mottos.
+- [x] `text.redaction-bar-sweep-clean` — Crisp ink redaction bars slide off three lines of manifesto text in staggered beats, then reset cleanly.
+- [x] `text.echo-stack-vertical-fan` — Five translucent copies of a bold word fan vertically upward and downward from center like an optical echo.
+- [x] `text.halftone-gradient-text-fill` — A shifting duotone halftone dot pattern flows smoothly inside a large clipped display wordmark.
+- [x] `text.kinetic-pendulum-chars` — Each character hangs from an invisible top hinge and swings gently in a staggered phase-shifted pendulum wave.
+- [x] `text.crosshair-callout-brackets` — Animated L-shaped viewfinder brackets snap around key words inside a paragraph one after another.
+- [x] `text.perspective-billboard-tilt` — A bold three-line poster headline tilts smoothly in 3D perspective between left and right vanishing points.
+- [x] `text.glitch-block-artifact-swap` — Brief horizontal pixel-block glitches flash across a technical title as it swaps between two phrases.
+- [x] `text.odometer-currency-ticker` — A large financial readout rolls individual digit columns smoothly upward with staggered mechanical overshoot.
+- [x] `text.ink-wash-mask-unveil` — An organic radial ink-wash mask expands behind a bold serif title to reveal high-contrast cream lettering.
+- [x] `text.diagonal-ribbon-cross-type` — Two diagonal typographic tapes cross at center, scrolling in opposite directions with crisp blend contrast.
+- [x] `text.accordion-letter-expand` — A tightly tracked wordmark breathes open to wide architectural letter-spacing while framing rules track its width.
+- [x] `text.shimmer-metallic-foil-type` — A crisp diagonal specular light sheen glides continuously across brushed-gold display typography.
+- [x] `text.staggered-scale-pop-words` — Words in a centered headline pop cleanly from 0.75x to 1x with crisp spring overshoot and opacity lock.
+- [x] `text.vertical-column-rain-glyphs` — Minimalist vertical columns of pale monospace glyphs drift gently downward behind a crisp foreground title.
+- [x] `text.sliced-diagonal-shift-word` — A bold word is sliced along a 45-degree seam; the two halves slide slightly apart and snap back together.
+- [x] `text.underlined-marker-sweep` — A vivid highlighter band sweeps smoothly behind successive keywords in a clean editorial pull-quote.
+- [x] `text.rotating-prism-headline` — A 3D triangular prism of three headlines rotates smoothly 120 degrees per beat with crisp face shading.
+- [x] `text.dot-grid-matrix-word` — A large word rendered as crisp circular LED dots ripples with a traveling diagonal brightness wave.
+- [x] `text.liquid-ripple-svg-type` — An animated SVG feTurbulence displacement gently ripples a centered serif wordmark like water reflection.
+- [x] `text.staggered-char-rotate-in` — Characters pivot cleanly around their bottom-left corners from 25 degrees into a locked horizontal baseline.
+- [x] `text.scrolling-code-comment-rail` — Crisp syntax-highlighted technical commentary lines scroll smoothly upward through a subtle top/bottom fade.
+- [x] `text.outline-shadow-offset-dance` — A solid headline and its offset stroked twin orbit one another in a tight rhythmic Lissajous loop.
+- [x] `text.expanding-pill-word-swap` — A glowing pill container smoothly resizes its width to hug each incoming word in a rotating feature phrase.
+- [x] `text.type-cascade-depth-zoom` — Concentric scaled copies of a headline zoom smoothly toward the viewer, fading cleanly at the outer edge.
+- [x] `text.morse-rail-caption-sync` — Flashing optical Morse pulses along a top bar synchronize with a crisp character-by-character caption reveal.
+- [x] `text.split-vertical-curtain-word` — Left and right masked halves of a centered word slide outward from a central vertical seam into full view.
+- [x] `text.kinetic-stairstep-indent` — Five lines of copy smoothly shift their horizontal indentation in a wave to form a living typographic staircase.
+- [x] `text.phosphor-crt-scan-title` — A retro-futurist terminal headline pulses gently with subtle horizontal scanlines and emerald phosphor glow.
+- [x] `text.scrambled-cipher-lock` — Encrypted Caesar-cipher characters cascade left-to-right into readable plain text with crisp lock-in flashes.
+- [x] `text.floating-char-orbit-settle` — Scattered letters drift along gentle curved arcs and lock cleanly into a sharp centered wordmark.
+- [x] `text.zebra-stripe-clip-headline` — Alternating black-and-white horizontal bands sweep across a giant wordmark, inverting its contrast on the fly.
+- [x] `text.tactile-keycap-spell-out` — Minimalist dark keycap tiles depress sequentially to spell out a short command phrase with subtle glow.
+- [x] `text.arc-bridge-curve-type` — Display lettering curves along a gentle SVG arch whose curvature breathes smoothly up and down.
+- [x] `text.duotone-split-band-title` — A horizontal color-inversion bar glides vertically across a bold headline, splitting each glyph into two tones.
+- [x] `text.staggered-opacity-pulse-grid` — A 5x3 grid of minimalist studio keywords pulses individual cells in a calm algorithmic rhythm.
+- [x] `text.elastic-baseline-stretch` — Characters stretch vertically from the baseline on a traveling beat and snap back with crisp spring settle.
+- [x] `text.framed-editorial-dropcap` — An oversized geometric dropcap draws its hairline border frame while adjacent body lines fade cleanly in.
+- [x] `text.whisper-fade-line-cycle` — Four poetic one-line statements crossfade smoothly with subtle opposing vertical drift and optical blur.
+- [x] `text.barcode-scan-label-reveal` — A glowing red scanner line sweeps across a stylized barcode, decoding its product title and SKU below.
+- [x] `text.kinetic-slanted-blocks` — Three bold italic headline bars slide in from alternating sides with crisp parallelogram background fills.
+- [x] `text.prism-spectrum-shadow-type` — A clean white display title fans out a five-color spectral drop shadow that breathes smoothly along X and Y.
+- [x] `text.rotating-wheel-adjective` — A circular spoke wheel of five adjectives rotates smoothly so the active word locks horizontally at 3 o’clock.
+- [x] `text.micro-telemetry-readout-grid` — A dark instrumentation header ticks live coordinates, frame counters, and status codes in crisp monospace.
+- [x] `text.cutout-window-pan-type` — A vivid animated gradient landscape pans smoothly behind oversized stencil-cutout display typography.
+- [x] `text.staggered-char-wave-lift` — Characters lift and brighten sequentially along a traveling Gaussian wave sweeping continuously across the title.
+- [x] `text.folded-paper-crease-word` — A bold headline hinges along its horizontal midline like a folded card opening flat toward the viewer.
+- [x] `text.glitch-scanline-rgb-burst` — Periodic horizontal RGB scanline bursts briefly offset a sharp monospace headline before snapping clean.
+- [x] `text.radial-burst-letter-scatter` — Characters expand gently outward from center along radial vectors and spring cleanly back into word alignment.
+- [x] `text.scrolling-credits-crawl` — Clean centered film-style end credits glide smoothly upward through a calibrated top and bottom vignette.
+- [x] `text.stroked-fill-wave-sweep` — A vertical wave of solid fill sweeps left-to-right across a row of hollow outlined display letters.
+- [x] `text.magnetic-focal-scale-row` — A traveling invisible focal point magnifies each character in a horizontal word as it glides past.
+- [x] `text.split-screen-invert-type` — A bold centered title straddles a moving vertical black-and-white split, inverting cleanly across the boundary.
+- [x] `text.bracket-enclose-word-cycle` — Expanding square brackets open smoothly around a rotating central keyword and snap tight on each swap.
+- [x] `text.kinetic-skew-bounce-lines` — Three stacked headline lines slide in with crisp directional skew and settle with a subtle counter-skew snap.
+- [x] `text.dot-leader-index-reveal` — An editorial table of contents draws crisp dotted leader lines left-to-right between titles and page numbers.
+- [x] `text.embossed-light-sweep-serif` — A dark-on-dark embossed serif title catches a soft sweeping rim light that glides slowly from left to right.
+- [x] `text.cascading-number-matrix` — A 6x4 matrix of crisp tabular numerals ticks and ripples diagonally like a live quantitative board.
+- [x] `text.ribbon-fold-banner-type` — A stylized folded banner unfurls its left and right tails smoothly while the central title scales cleanly in.
+- [x] `text.chromatic-echo-marquee` — A bold horizontal marquee trails subtle cyan and amber ghost echoes that widen during rhythmic speed pulses.
+- [x] `text.type-stencil-grid-mask` — A fine geometric grid mask slides across a bold wordmark, momentarily slicing glyphs into crisp architectural bars.
+- [x] `text.staggered-underline-links` — Four large editorial navigation titles draw crisp animated underlines left-to-right in a rhythmic cascade.
+- [x] `text.pulsing-kerning-monolith` — A tall centered column of single letters breathes smoothly in vertical line-height and horizontal tracking.
+- [x] `text.neon-outline-dash-chase` — Bright cyan and magenta dashed strokes chase continuously around the perimeter of large SVG display letters.
+- [x] `text.blurred-bokeh-word-emerge` — A centered word emerges from soft glowing bokeh circles that tighten into crisp geometric letterforms.
+- [x] `text.split-flap-timecode-strip` — A cinema-style HH:MM:SS:FF split-flap timecode strip flips frames cleanly with subtle top-half shadow depth.
+- [x] `text.kinetic-counter-rotate-rings` — Three nested typographic rings rotate at golden-ratio speeds with crisp radial divider ticks.
+- [x] `text.sliced-vertical-blind-type` — Eight narrow vertical slices of a bold headline stagger upward and lock cleanly into a single crisp word.
+- [x] `text.ink-stamp-press-settle` — A bold poster headline stamps down from slight enlargement with crisp micro-shake and subtle ink grain.
+- [x] `text.gradient-sweep-italic-serif` — A warm editorial italic serif glows with a slow diagonal champagne-gold gradient sweeping across its strokes.
+- [x] `text.staggered-char-flip-y` — Characters spin 360 degrees around their vertical Y-axis in a smooth left-to-right cascade.
+- [x] `text.redacted-classified-stamp` — Black censor bars cover a dossier header, slide away to reveal the title, and lock with a crisp stamp.
+- [x] `text.wave-distortion-marquee` — A double-row typographic marquee ripples gently through a vertical sinusoidal displacement wave.
+- [x] `text.architectural-rule-frame` — Hairline top, bottom, and side rules draw cleanly around a centered Swiss headline as its copy fades in.
+- [x] `text.odometer-percentage-gauge` — A giant 000% to 100% tabular percentage counter rolls smoothly alongside a synchronized hairline progress bar.
+- [x] `text.chromatic-split-vertical` — A centered headline separates briefly along the vertical axis into red, green, and blue plates, then locks.
+- [x] `text.kinetic-word-swap-slide` — A bold statement slides its highlighted keyword cleanly left-out and right-in inside a subtle pill frame.
+- [x] `text.phosphor-matrix-headline` — A crisp green-on-black terminal headline decodes from shifting ASCII block characters into sharp text.
+- [x] `text.elastic-arch-bounce-word` — Letters in a centered word leap upward along a parabolic arch in sequence and land cleanly on the baseline.
+- [x] `text.mirror-horizon-title` — A crisp headline sits on a glowing horizon line above its softly fading, gently swaying inverted reflection.
+- [x] `text.staggered-line-mask-skew` — Four lines of bold editorial copy rise from angled masked baselines with smooth cubic-bezier deceleration.
+- [x] `text.spotlight-radial-type-wall` — A full-viewport wall of repeated muted words illuminates sharply inside a smoothly orbiting circular spotlight.
+- [x] `text.dot-matrix-clock-readout` — A crisp 7-segment / dot-matrix digital display ticks live studio telemetry with subtle amber phosphor bloom.
+- [x] `text.ribbon-twist-headline` — A centered horizontal wordmark twists subtly along a 3D perspective wave from left to right.
+- [x] `text.outline-to-solid-char-wave` — Characters transition one by one from crisp 1px hollow outlines to solid bright fill in a traveling wave.
+- [x] `text.kinetic-bracket-telemetry` — Two opposing vertical brackets expand outward from center to frame a crisp technical title and subtitle.
+- [x] `text.glitch-horizontal-tear-word` — A bold technical wordmark briefly tears along two horizontal shear lines with cyan/magenta edge tint.
+- [x] `text.staggered-drop-shadow-lift` — Characters lift sequentially off the page, casting lengthening soft shadows before settling smoothly back down.
+- [x] `text.circular-seal-pulse-type` — A minimalist circular emblem of curved uppercase lettering rotates steadily while its inner ring pulses.
+- [x] `text.scrolling-ticker-contrast` — Three stacked horizontal ticker bands scroll at alternating speeds with contrasting filled and outlined type.
+- [x] `text.masked-diagonal-wipe-title` — A crisp 45-degree clip-path wipe sweeps across a dark poster to unveil a bold high-contrast headline.
+- [x] `text.variable-slant-wave-type` — Characters oscillate smoothly between upright and italic slant angles in a continuous left-to-right wave.
+- [x] `text.echo-outline-zoom-pulse` — Three concentric outlined echoes expand rhythmically behind a solid centered display wordmark.
+- [x] `text.precision-vernier-type-scale` — A centered headline sits above a sliding millimeter vernier scale that glides smoothly in sync with tracking.
 
 </details>
 

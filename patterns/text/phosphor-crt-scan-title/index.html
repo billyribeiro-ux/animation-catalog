@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Phosphor CRT Scan Title</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #040907;
+        color: #72f7b4;
+        overflow: hidden;
+      }
+      .crt {
+        position: relative;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 5vh 6vw 5.5vh;
+        background:
+          radial-gradient(80% 70% at 50% 48%, rgba(16, 185, 129, 0.14), rgba(4, 9, 7, 0.96) 76%),
+          #040907;
+      }
+      .scanlines {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 4;
+        background: repeating-linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0) 0px,
+          rgba(0, 0, 0, 0) 2px,
+          rgba(0, 0, 0, 0.34) 3px,
+          rgba(0, 0, 0, 0.34) 4px
+        );
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 5;
+        background: radial-gradient(105% 95% at 50% 50%, transparent 56%, rgba(1, 5, 3, 0.85) 100%);
+      }
+      .scanbeam {
+        position: fixed;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 140px;
+        pointer-events: none;
+        z-index: 3;
+        background: linear-gradient(
+          to bottom,
+          rgba(52, 245, 154, 0),
+          rgba(52, 245, 154, 0.16) 46%,
+          rgba(167, 255, 209, 0.32) 52%,
+          rgba(52, 245, 154, 0.08) 62%,
+          rgba(52, 245, 154, 0)
+        );
+        will-change: transform;
+      }
+      .hud-top,
+      .hud-bottom {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(114, 247, 180, 0.68);
+      }
+      .hud-top {
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(52, 245, 154, 0.2);
+      }
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        color: #9effcc;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #34f59a;
+        box-shadow: 0 0 12px #34f59a;
+      }
+      .centerpiece {
+        position: relative;
+        z-index: 2;
+        margin: auto 0;
+        max-width: 72rem;
+      }
+      .eyebrow {
+        margin: 0 0 1.4rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: rgba(114, 247, 180, 0.72);
+      }
+      .title {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.12em;
+        font: 700 clamp(3.2rem, 8.6vw, 7.8rem) / 0.92 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.025em;
+        text-transform: uppercase;
+      }
+      .title-row {
+        display: block;
+        color: #96ffca;
+        text-shadow:
+          0 0 8px rgba(52, 245, 154, 0.65),
+          0 0 28px rgba(16, 185, 129, 0.42),
+          0 0 54px rgba(16, 185, 129, 0.22);
+        will-change: opacity, filter, transform;
+      }
+      .lede {
+        margin: 2rem 0 0;
+        max-width: 48ch;
+        font: 400 1rem / 1.65 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: rgba(167, 243, 208, 0.72);
+      }
+      .meter {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+      .meter-bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 3px;
+        height: 16px;
+      }
+      .meter-bar {
+        width: 4px;
+        height: 100%;
+        background: #34f59a;
+        box-shadow: 0 0 8px rgba(52, 245, 154, 0.65);
+        transform-origin: 50% 100%;
+      }
+      .hud-bottom {
+        padding-top: 1rem;
+        border-top: 1px solid rgba(52, 245, 154, 0.2);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="crt">
+      <div class="scanbeam" data-beam aria-hidden="true"></div>
+      <div class="scanlines" aria-hidden="true"></div>
+      <div class="vignette" aria-hidden="true"></div>
+
+      <header class="hud-top">
+        <span class="status-pill"><span class="dot" data-dot></span>P31 PHOSPHOR · 60.0 HZ</span>
+        <span data-scanpos>SCANLINE 000 / 720</span>
+      </header>
+
+      <section class="centerpiece">
+        <p class="eyebrow">// TERMINAL TELEMETRY · NODE 04-K</p>
+        <h1 class="title">
+          <span class="title-row" data-row>SIGNAL</span>
+          <span class="title-row" data-row>PHOSPHOR</span>
+          <span class="title-row" data-row>LOCKED</span>
+        </h1>
+        <p class="lede">
+          Cathode-ray persistence illuminates each raster pass in P31 emerald glow, sweeping a
+          luminous refresh band continuously across the terminal display.
+        </p>
+      </section>
+
+      <footer class="hud-bottom">
+        <span>BANDWIDTH 14.8 MHZ · SYNC OK</span>
+        <div class="meter">
+          <span>PHOSPHOR FLUX</span>
+          <div class="meter-bars" data-bars aria-hidden="true">
+            <span class="meter-bar"></span>
+            <span class="meter-bar"></span>
+            <span class="meter-bar"></span>
+            <span class="meter-bar"></span>
+            <span class="meter-bar"></span>
+            <span class="meter-bar"></span>
+            <span class="meter-bar"></span>
+            <span class="meter-bar"></span>
+          </div>
+          <span data-flux>100%</span>
+        </div>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

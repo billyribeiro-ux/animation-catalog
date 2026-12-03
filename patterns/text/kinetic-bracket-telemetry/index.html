@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kinetic Bracket Telemetry</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f2f1ec;
+        color: #111317;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 5vh 6vw 5.5vh;
+        background-image:
+          linear-gradient(to right, rgba(17, 19, 23, 0.045) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(17, 19, 23, 0.045) 1px, transparent 1px);
+        background-size: 64px 64px;
+      }
+      .hud-top,
+      .hud-bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #656a72;
+      }
+      .hud-top b,
+      .hud-bottom b {
+        color: #111317;
+        font-weight: 600;
+      }
+      .hud-top .accent {
+        color: #d94318;
+      }
+      .rig {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      .axis-line {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: min(86vw, 980px);
+        height: 1px;
+        transform: translate(-50%, -50%);
+        background: rgba(17, 19, 23, 0.12);
+      }
+      .frame-box {
+        position: relative;
+        width: min(82vw, 900px);
+        height: clamp(190px, 32vh, 270px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .bracket {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 28px;
+        height: 100%;
+        margin-top: calc(clamp(190px, 32vh, 270px) * -0.5);
+        margin-left: -14px;
+        pointer-events: none;
+        will-change: transform;
+      }
+      .bracket svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .bracket-tag {
+        position: absolute;
+        top: -24px;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #d94318;
+        white-space: nowrap;
+      }
+      .bracket.left .bracket-tag {
+        left: 0;
+      }
+      .bracket.right .bracket-tag {
+        right: 0;
+      }
+      .aperture {
+        position: relative;
+        z-index: 2;
+        text-align: center;
+        padding: 0 3.2rem;
+        will-change: clip-path;
+      }
+      .aperture .code {
+        margin: 0 0 0.85rem;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #d94318;
+      }
+      .aperture h1 {
+        margin: 0;
+        font: 700 clamp(2.8rem, 6.8vw, 6.2rem) / 0.94 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.025em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        color: #111317;
+      }
+      .aperture p {
+        margin: 1rem auto 0;
+        max-width: 44ch;
+        font: 400 clamp(0.95rem, 1.35vw, 1.12rem) / 1.45 var(--sans);
+        color: #4f545e;
+      }
+      .caliper {
+        margin-top: 2.2rem;
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #656a72;
+      }
+      .caliper-bar {
+        position: relative;
+        width: 240px;
+        height: 2px;
+        background: rgba(17, 19, 23, 0.14);
+      }
+      .caliper-fill {
+        position: absolute;
+        inset: 0;
+        background: #d94318;
+        transform-origin: 50% 50%;
+      }
+      .track {
+        position: relative;
+        height: 260vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header class="hud-top">
+        <span>AXIS TELEMETRY · UNIT 04</span>
+        <span>STATUS <b class="accent" data-state>STANDBY</b></span>
+      </header>
+
+      <section class="rig">
+        <div class="axis-line" aria-hidden="true"></div>
+        <div class="frame-box" data-box>
+          <div class="bracket left" data-bracket-left aria-hidden="true">
+            <span class="bracket-tag">L-01</span>
+            <svg viewBox="0 0 28 240" preserveAspectRatio="none">
+              <path d="M26 2 H4 V238 H26" fill="none" stroke="#111317" stroke-width="2.5" />
+              <line x1="4" y1="120" x2="-10" y2="120" stroke="#d94318" stroke-width="2" />
+            </svg>
+          </div>
+
+          <div class="aperture" data-aperture>
+            <p class="code">OPTICAL APERTURE · LOCK 09</p>
+            <h1>VECTOR CORE</h1>
+            <p>Opposing caliper brackets expand from center to frame live spatial instrumentation.</p>
+          </div>
+
+          <div class="bracket right" data-bracket-right aria-hidden="true">
+            <span class="bracket-tag">R-02</span>
+            <svg viewBox="0 0 28 240" preserveAspectRatio="none">
+              <path d="M2 2 H24 V238 H2" fill="none" stroke="#111317" stroke-width="2.5" />
+              <line x1="24" y1="120" x2="38" y2="120" stroke="#d94318" stroke-width="2" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="caliper">
+          <span>SPAN</span>
+          <div class="caliper-bar"><div class="caliper-fill" data-fill></div></div>
+          <b data-mm>096 MM</b>
+        </div>
+      </section>
+
+      <footer class="hud-bottom">
+        <span>DATUM 00.00 · SYMMETRIC EXPANSION</span>
+        <span>PROGRESS <b data-pct>000%</b></span>
+      </footer>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

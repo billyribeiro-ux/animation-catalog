@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Micro Telemetry Readout Grid</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #07090d;
+        color: #e6ecf5;
+        height: 100%;
+        overflow: hidden;
+      }
+      .shell {
+        min-height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        background:
+          radial-gradient(65% 55% at 75% 68%, rgba(56, 189, 248, 0.08), transparent 68%),
+          linear-gradient(180deg, #090c12 0%, #06080c 100%);
+      }
+      .telemetry-header {
+        border-bottom: 1px solid rgba(226, 232, 240, 0.12);
+        background: rgba(11, 15, 22, 0.92);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+      .telemetry-strip {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.72rem 2.4vw;
+        border-bottom: 1px solid rgba(226, 232, 240, 0.09);
+        font-size: 11px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7c8aa0;
+      }
+      .strip-left {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        color: #d8e1ee;
+      }
+      .pulse-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #34d399;
+        box-shadow: 0 0 10px rgba(52, 211, 153, 0.8);
+      }
+      .telemetry-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .cell {
+        padding: 1.05rem 1.8vw 1.15rem;
+        border-right: 1px solid rgba(226, 232, 240, 0.09);
+        border-bottom: 1px solid rgba(226, 232, 240, 0.09);
+      }
+      .cell:nth-child(4n) {
+        border-right: 0;
+      }
+      .cell:nth-child(n + 5) {
+        border-bottom: 0;
+      }
+      .cell-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.55rem;
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6b7990;
+      }
+      .cell-tag {
+        color: #38bdf8;
+      }
+      .cell-val {
+        font-size: clamp(0.95rem, 1.32vw, 1.24rem);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: #eef3fb;
+        white-space: nowrap;
+      }
+      .cell-sub {
+        margin-top: 0.42rem;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: #8291a8;
+        display: flex;
+        justify-content: space-between;
+        gap: 0.6rem;
+      }
+      .badge-ok {
+        color: #34d399;
+      }
+      .badge-warn {
+        color: #f59e0b;
+      }
+      .badge-info {
+        color: #38bdf8;
+      }
+      .bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 3px;
+        height: 18px;
+        margin-top: 0.4rem;
+      }
+      .bar {
+        flex: 1;
+        background: rgba(56, 189, 248, 0.25);
+        height: 100%;
+        transform-origin: 50% 100%;
+        will-change: transform, background-color;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: 1.25fr 0.95fr;
+        align-items: center;
+        gap: 4vw;
+        padding: 4vh 4.2vw;
+      }
+      .mission-kicker {
+        margin: 0 0 1.2rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #38bdf8;
+      }
+      .hero h1 {
+        margin: 0;
+        font: 500 clamp(2.6rem, 5.2vw, 4.9rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+        color: #f3f7fc;
+      }
+      .hero p {
+        margin: 1.4rem 0 0;
+        max-width: 44ch;
+        font: 400 1rem / 1.65 var(--sans);
+        color: #8d9bb0;
+      }
+      .scope-card {
+        position: relative;
+        padding: 1.4rem 1.6rem;
+        border: 1px solid rgba(226, 232, 240, 0.12);
+        background: rgba(12, 17, 26, 0.72);
+      }
+      .scope-head {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.85rem;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #7c8aa0;
+      }
+      .scope-svg {
+        width: 100%;
+        height: 170px;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.9rem 2.4vw;
+        border-top: 1px solid rgba(226, 232, 240, 0.1);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #65748b;
+      }
+      @media (max-width: 960px) {
+        .telemetry-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .hero {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="telemetry-header">
+        <div class="telemetry-strip">
+          <div class="strip-left">
+            <span class="pulse-dot" data-dot></span>
+            <span>AETHER-09 // LIVE INSTRUMENTATION BUS</span>
+          </div>
+          <span data-utc>UTC 2026-12-02 14:22:08.410</span>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="cell">
+            <div class="cell-head"><span>ORBITAL COORD</span><span class="cell-tag">WGS-84</span></div>
+            <div class="cell-val" data-coord>37.8199°N 122.4783°W</div>
+            <div class="cell-sub"><span data-alt>ALT 412.84 KM</span><span class="badge-info">LEO-B</span></div>
+          </div>
+
+          <div class="cell">
+            <div class="cell-head"><span>FRAME COUNTER</span><span class="cell-tag">60HZ SYNC</span></div>
+            <div class="cell-val" data-frame>FRM 004,812 · 00:01:20:12</div>
+            <div class="cell-sub"><span data-delta>ΔT 16.67 MS</span><span class="badge-ok">LOCKED</span></div>
+          </div>
+
+          <div class="cell">
+            <div class="cell-head"><span>STATUS CODE</span><span class="cell-tag">SYS-BUS</span></div>
+            <div class="cell-val badge-ok" data-status>NOMINAL // 0x2A04</div>
+            <div class="cell-sub"><span data-mode>RELAY ACTIVE</span><span data-crc>CRC 9F4E</span></div>
+          </div>
+
+          <div class="cell">
+            <div class="cell-head"><span>CARRIER LINK</span><span class="cell-tag">KA-BAND</span></div>
+            <div class="cell-val" data-snr>SNR +28.4 dB · 11.2 MS</div>
+            <div class="bars" data-bars aria-hidden="true"></div>
+          </div>
+
+          <div class="cell">
+            <div class="cell-head"><span>AZIMUTH / ELEV</span><span class="cell-tag">GIMBAL</span></div>
+            <div class="cell-val" data-azel>AZ 142.4° · EL +38.2°</div>
+            <div class="cell-sub"><span>TRACK RATE 0.42°/S</span><span class="badge-info">AUTO</span></div>
+          </div>
+
+          <div class="cell">
+            <div class="cell-head"><span>VELOCITY VECTOR</span><span class="cell-tag">ECI</span></div>
+            <div class="cell-val" data-vel>7.661 KM/S · +0.014</div>
+            <div class="cell-sub"><span data-mach>MACH 22.34</span><span>INC 51.64°</span></div>
+          </div>
+
+          <div class="cell">
+            <div class="cell-head"><span>THERMAL CORE</span><span class="cell-tag">CRYO-2</span></div>
+            <div class="cell-val" data-temp>284.12 K · 0.94 BAR</div>
+            <div class="cell-sub"><span>RADIATOR LOOP A</span><span class="badge-ok">STABLE</span></div>
+          </div>
+
+          <div class="cell">
+            <div class="cell-head"><span>PACKET STREAM</span><span class="cell-tag">FEC-12</span></div>
+            <div class="cell-val" data-packet>PKT 84A1-9C02-FF18</div>
+            <div class="cell-sub"><span data-rate>418.4 MB/S</span><span data-loss class="badge-ok">0 LOSS</span></div>
+          </div>
+        </div>
+      </header>
+
+      <section class="hero">
+        <div>
+          <p class="mission-kicker">Autonomous Telemetry Surface · Station 04</p>
+          <h1>Precision data in live motion</h1>
+          <p>
+            A hairline-divided monospace instrumentation header updates orbital coordinates,
+            monotonically advancing frame counters, carrier signal bars, and hexadecimal status
+            codes directly from the browser clock without layout jitter.
+          </p>
+        </div>
+
+        <aside class="scope-card" aria-hidden="true">
+          <div class="scope-head">
+            <span>ORBITAL TRACK HORIZON</span>
+            <span data-phase>PHASE 000.0°</span>
+          </div>
+          <svg class="scope-svg" viewBox="0 0 420 170">
+            <g stroke="rgba(226,232,240,0.12)" stroke-width="1">
+              <line x1="0" y1="85" x2="420" y2="85" />
+              <line x1="210" y1="8" x2="210" y2="162" />
+              <line x1="0" y1="35" x2="420" y2="35" stroke-dasharray="3 5" />
+              <line x1="0" y1="135" x2="420" y2="135" stroke-dasharray="3 5" />
+            </g>
+            <path d="M 10 120 Q 115 18 210 85 T 410 52" fill="none" stroke="rgba(56,189,248,0.45)" stroke-width="1.5" />
+            <line x1="0" y1="10" x2="0" y2="160" stroke="rgba(56,189,248,0.65)" stroke-width="1" data-scanline />
+            <circle cx="110" cy="70" r="14" fill="none" stroke="rgba(52,211,153,0.45)" stroke-width="1" data-ring />
+            <circle cx="110" cy="70" r="4" fill="#34d399" data-beacon />
+          </svg>
+        </aside>
+      </section>
+
+      <footer class="footer">
+        <span>GROUND LINK · SVALBARD STATION 02</span>
+        <span>TABULAR MONOSPACE · ZERO LAYOUT REFLOW</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

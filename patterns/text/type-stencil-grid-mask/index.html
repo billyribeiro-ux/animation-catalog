@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Type Stencil Grid Mask</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #f0ede6;
+        color: #141518;
+      }
+      .shell {
+        position: relative;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 2.6rem 4.5vw 2.8rem;
+        overflow: hidden;
+        background-image:
+          linear-gradient(to right, rgba(20, 21, 24, 0.055) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(20, 21, 24, 0.055) 1px, transparent 1px);
+        background-size: 64px 64px;
+      }
+      .topbar,
+      .footer {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 2rem;
+        font: 500 11px / 1.2 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6b685f;
+      }
+      .topbar strong {
+        color: #141518;
+        font-weight: 600;
+      }
+      .stage-wrap {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 4vh 0;
+      }
+      .eyebrow {
+        margin: 0 0 1.4rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: #c8441e;
+      }
+      .word-stage {
+        position: relative;
+        display: inline-block;
+        padding: 0.22em 0.14em;
+        user-select: none;
+      }
+      .word {
+        margin: 0;
+        font: 800 clamp(4.8rem, 14.5vw, 13.6rem) / 0.88 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.045em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .word--base {
+        color: #141518;
+      }
+      /* The sliding geometric stencil window clips a counter-shifted duplicate wordmark */
+      .mask-window {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        overflow: hidden;
+        background: #f0ede6;
+        border-left: 1.5px solid #c8441e;
+        border-right: 1.5px solid #c8441e;
+        will-change: transform;
+      }
+      .mask-window::before,
+      .mask-window::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: rgba(200, 68, 30, 0.35);
+        z-index: 4;
+      }
+      .mask-window::before {
+        top: 0.45rem;
+      }
+      .mask-window::after {
+        bottom: 0.45rem;
+      }
+      .mask-inner {
+        position: relative;
+        padding: 0.22em 0.14em;
+        will-change: transform;
+      }
+      .word--sliced {
+        color: #141518;
+        text-shadow: 2px 0 0 rgba(200, 68, 30, 0.55);
+      }
+      /* Fine architectural bar cuts overlaid on the counter-shifted glyph copy */
+      .stencil-grid {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        background-image:
+          repeating-linear-gradient(
+            to bottom,
+            transparent 0px,
+            transparent 5px,
+            #f0ede6 5px,
+            #f0ede6 10px
+          ),
+          repeating-linear-gradient(
+            to right,
+            transparent 0px,
+            transparent 16px,
+            rgba(240, 237, 230, 0.92) 16px,
+            rgba(240, 237, 230, 0.92) 19px
+          );
+      }
+      .mask-tag {
+        position: absolute;
+        top: 0.65rem;
+        left: 0.6rem;
+        z-index: 5;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #c8441e;
+      }
+      .caption-row {
+        width: 100%;
+        max-width: 1120px;
+        margin-top: 2.2rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(20, 21, 24, 0.14);
+        display: grid;
+        grid-template-columns: 1.5fr 1fr 1fr;
+        gap: 2rem;
+        align-items: start;
+      }
+      .caption-row p {
+        margin: 0;
+        font: 400 0.96rem / 1.55 var(--sans);
+        color: #3f3d37;
+      }
+      .spec {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+      }
+      .spec span {
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7c786e;
+      }
+      .spec strong {
+        font: 500 13px / 1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #141518;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <span><strong>BAUFORM</strong> · ZÜRICH ARCHIVE</span>
+        <span>MODULAR TYPE STUDY · NO. 09</span>
+        <span>SWISS GRID SERIES</span>
+      </header>
+
+      <section class="stage-wrap">
+        <p class="eyebrow">Architectural Stencil Projection</p>
+
+        <div class="word-stage" data-stage>
+          <h1 class="word word--base">BAUFORM</h1>
+
+          <div class="mask-window" data-window aria-hidden="true">
+            <span class="mask-tag" data-tag>SLICE · 000</span>
+            <div class="mask-inner" data-inner>
+              <div class="word word--sliced">BAUFORM</div>
+            </div>
+            <div class="stencil-grid"></div>
+          </div>
+        </div>
+
+        <div class="caption-row">
+          <p>
+            A counter-registered geometric aperture sweeps across the display wordmark, momentarily
+            resolving solid letterforms into crisp structural louver bars.
+          </p>
+          <div class="spec">
+            <span>Grid Pitch</span>
+            <strong>10PX H × 19PX V</strong>
+          </div>
+          <div class="spec">
+            <span>Aperture Offset</span>
+            <strong data-readout>X 0000 PX · 00%</strong>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>MONA SANS 800 · 112% WIDTH</span>
+        <span>CONTINUOUS SCAN CYCLE</span>
+      </footer>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

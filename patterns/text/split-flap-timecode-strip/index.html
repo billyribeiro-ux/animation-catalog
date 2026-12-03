@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Split-Flap Timecode Strip</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #0f1013;
+        color: #f3efe6;
+        overflow: hidden;
+      }
+      .booth {
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 2.6rem 5vw 2.8rem;
+        background: radial-gradient(75% 65% at 50% 48%, #181a20 0%, #0f1013 72%);
+      }
+      .slate-top,
+      .slate-bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #797d87;
+      }
+      .rec-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        color: #f0a342;
+      }
+      .rec-badge::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #f0a342;
+        box-shadow: 0 0 12px rgba(240, 163, 66, 0.75);
+      }
+      .strip-stage {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.8rem;
+      }
+      .housing {
+        display: flex;
+        align-items: center;
+        gap: clamp(0.45rem, 1vw, 0.85rem);
+        padding: clamp(1.1rem, 2.2vw, 1.8rem) clamp(1.3rem, 2.8vw, 2.2rem);
+        border-radius: 16px;
+        background: linear-gradient(180deg, #16181e 0%, #0d0e12 100%);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow:
+          0 28px 65px rgba(0, 0, 0, 0.65),
+          inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      }
+      .pair {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.7rem;
+      }
+      .pair-digits {
+        display: flex;
+        gap: clamp(0.32rem, 0.65vw, 0.55rem);
+      }
+      .pair-label {
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        color: #696d78;
+      }
+      .pair--frames .pair-label {
+        color: #d48e37;
+      }
+      .colon {
+        display: flex;
+        flex-direction: column;
+        gap: 1.35rem;
+        margin-bottom: 1.55rem;
+        padding: 0 0.12rem;
+      }
+      .colon i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #484c57;
+      }
+      .colon--frames i {
+        background: #f0a342;
+      }
+      .flap {
+        position: relative;
+        width: clamp(4.1rem, 8.2vw, 6.6rem);
+        height: clamp(6rem, 12.2vw, 9.8rem);
+        perspective: 620px;
+        border-radius: 9px;
+        background: #0b0c10;
+        box-shadow:
+          0 10px 24px rgba(0, 0, 0, 0.52),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+      }
+      /* Recessed mechanical hinge seam + side axle pins */
+      .flap::before,
+      .flap::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        width: 5px;
+        height: 11px;
+        transform: translateY(-50%);
+        background: linear-gradient(180deg, #3c404b, #1a1c22);
+        border-radius: 2px;
+        z-index: 8;
+      }
+      .flap::before {
+        left: -2px;
+      }
+      .flap::after {
+        right: -2px;
+      }
+      .hinge {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 2px;
+        transform: translateY(-50%);
+        background: #07080a;
+        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05);
+        z-index: 7;
+      }
+      .half {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 50%;
+        overflow: hidden;
+        backface-visibility: hidden;
+        transform-style: preserve-3d;
+      }
+      .half--top {
+        top: 0;
+        border-radius: 9px 9px 0 0;
+        /* Subtle top-half shadow depth darkening toward the center split */
+        background: linear-gradient(180deg, #242730 0%, #1c1f27 65%, #13151b 100%);
+        box-shadow: inset 0 -10px 16px rgba(0, 0, 0, 0.42);
+      }
+      .half--bottom {
+        bottom: 0;
+        border-radius: 0 0 9px 9px;
+        background: linear-gradient(180deg, #20232b 0%, #272b35 42%, #1d2027 100%);
+        box-shadow: inset 0 7px 14px rgba(0, 0, 0, 0.35);
+      }
+      .half--upper-leaf {
+        z-index: 4;
+        transform-origin: 50% 100%;
+      }
+      .half--lower-leaf {
+        z-index: 5;
+        transform-origin: 50% 0%;
+        transform: rotateX(90deg);
+      }
+      .shade {
+        position: absolute;
+        inset: 0;
+        background: #000000;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .glyph {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 200%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font: 600 clamp(3.9rem, 7.8vw, 6.4rem) / 1 var(--wide);
+        font-variant-numeric: tabular-nums;
+        color: #f4f1e8;
+        letter-spacing: -0.02em;
+      }
+      .pair--frames .glyph {
+        color: #f5b156;
+      }
+      .half--top .glyph {
+        top: 0;
+      }
+      .half--bottom .glyph {
+        top: -100%;
+      }
+      .ruler {
+        width: min(88vw, 980px);
+        display: flex;
+        flex-direction: column;
+        gap: 0.7rem;
+      }
+      .ruler-track {
+        position: relative;
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+      .ruler-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: linear-gradient(90deg, #f0a342, #f4f1e8);
+      }
+      .ruler-meta {
+        display: flex;
+        justify-content: space-between;
+        font: 400 0.92rem / 1.4 var(--sans);
+        color: #8c909c;
+      }
+      .ruler-meta code {
+        font: 500 12px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #c8ccd6;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="booth">
+      <header class="slate-top">
+        <span>KODAK 5219 · REEL 04 · DI SUITE</span>
+        <span class="rec-badge">TC LOCK · 24 FPS NON-DROP</span>
+      </header>
+
+      <section class="strip-stage" aria-label="Cinema split-flap timecode">
+        <div class="housing" data-housing></div>
+
+        <div class="ruler">
+          <div class="ruler-track"><div class="ruler-fill" data-bar></div></div>
+          <div class="ruler-meta">
+            <span>Mechanical split-flap drums step frame-by-frame with dynamic upper-half shadow depth.</span>
+            <code data-frame-counter>FRAME 0000 / 24</code>
+          </div>
+        </div>
+      </section>
+
+      <footer class="slate-bottom">
+        <span>SCENE 14B · TAKE 03 · ANAMORPHIC 2.39</span>
+        <span>SYNC GENLOCK · MASTER CLOCK</span>
+      </footer>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
