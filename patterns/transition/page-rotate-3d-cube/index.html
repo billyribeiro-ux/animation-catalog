@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>3D Cube Rotate Page Transition</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #07080b;
+      }
+      .scene {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        perspective: 1800px;
+        perspective-origin: 50% 50%;
+        background: radial-gradient(75% 75% at 50% 45%, #161923 0%, #07080b 80%);
+      }
+      .cube {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        overflow: hidden;
+      }
+      .face--front {
+        background: #0d1018;
+        color: #f4f2ec;
+        border-right: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      .face--right {
+        background: #e9e4d9;
+        color: #141513;
+        border-left: 1px solid rgba(20, 21, 19, 0.16);
+      }
+      .face-shade {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .face--front .face-shade {
+        background: linear-gradient(90deg, rgba(4, 5, 8, 0.72) 0%, rgba(4, 5, 8, 0.22) 100%);
+      }
+      .face--right .face-shade {
+        background: linear-gradient(270deg, rgba(16, 15, 13, 0.58) 0%, rgba(16, 15, 13, 0.12) 100%);
+      }
+      .layout {
+        height: 100%;
+        padding: 4.5vh 5.5vw 5vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        gap: 3vh;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 1.8vh;
+        border-bottom: 1px solid rgba(244, 242, 236, 0.14);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .face--right .header {
+        border-bottom-color: rgba(20, 21, 19, 0.15);
+      }
+      .face-code {
+        opacity: 0.58;
+      }
+      .main {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 4.5vw;
+        align-items: center;
+      }
+      .face--right .main {
+        grid-template-columns: 0.9fr 1.1fr;
+      }
+      .index {
+        margin: 0 0 1.2rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #ff5a2c;
+      }
+      .face--right .index {
+        color: #2a5c45;
+      }
+      h1 {
+        margin: 0;
+        font: 700 clamp(3.2rem, 7vw, 6.8rem) / 0.9 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.045em;
+        text-transform: uppercase;
+      }
+      .copy {
+        margin: 1.6rem 0 2.4rem;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.65 var(--sans);
+        color: #a6aec0;
+      }
+      .face--right .copy {
+        color: #4b4a44;
+      }
+      .action {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 1rem 1.7rem;
+        background: #ff5a2c;
+        color: #0d1018;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        transition: transform 0.25s ease, background 0.25s ease;
+      }
+      .action:hover {
+        transform: translateX(4px);
+        background: #f4f2ec;
+      }
+      .face--right .action {
+        background: #2a5c45;
+        color: #e9e4d9;
+      }
+      .face--right .action:hover {
+        transform: translateX(-4px);
+        background: #141513;
+      }
+      .frame {
+        position: relative;
+        height: 60vh;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      .face--right .frame {
+        border-color: rgba(20, 21, 19, 0.16);
+      }
+      .frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .footer {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        padding-top: 1.8vh;
+        border-top: 1px solid rgba(244, 242, 236, 0.14);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(244, 242, 236, 0.56);
+      }
+      .face--right .footer {
+        border-top-color: rgba(20, 21, 19, 0.15);
+        color: rgba(20, 21, 19, 0.55);
+      }
+      .footer span:nth-child(2) {
+        text-align: center;
+      }
+      .footer span:nth-child(3) {
+        text-align: right;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scene">
+      <div class="cube" data-cube>
+        <section class="face face--front" data-face="0">
+          <div class="face-shade" data-shade="0"></div>
+          <div class="layout">
+            <header class="header">
+              <span>Kunsthalle Basel</span>
+              <span class="face-code">Cube Face 01 · North</span>
+            </header>
+            <div class="main">
+              <div>
+                <p class="index">01 / Telemetry</p>
+                <h1>Signal<br />Field</h1>
+                <p class="copy">
+                  High-contrast chromatic interference patterns mapped onto anodized aluminum walls,
+                  translating live radio spectra into architectural rhythm.
+                </p>
+                <button class="action" type="button" data-trigger>Rotate Cube →</button>
+              </div>
+              <div class="frame">
+                <img src="/assets/abstract-06.jpg" alt="High contrast chromatic interference study" />
+              </div>
+            </div>
+            <footer class="footer">
+              <span>Axis · 0° Y</span>
+              <span>Room A — Spectrum</span>
+              <span>90° Pivot</span>
+            </footer>
+          </div>
+        </section>
+
+        <section class="face face--right" data-face="1">
+          <div class="face-shade" data-shade="1"></div>
+          <div class="layout">
+            <header class="header">
+              <span>Kunsthalle Basel</span>
+              <span class="face-code">Cube Face 02 · East</span>
+            </header>
+            <div class="main">
+              <div class="frame">
+                <img src="/assets/abstract-03.jpg" alt="Striped mineral architectural relief" />
+              </div>
+              <div>
+                <p class="index">02 / Tactile Mass</p>
+                <h1>Matter<br />Relief</h1>
+                <p class="copy">
+                  Fluted travertine slabs milled at varying depths catch oblique gallery daylight,
+                  turning solid limestone into a quiet striped acoustic screen.
+                </p>
+                <button class="action" type="button" data-back>← Rotate Back</button>
+              </div>
+            </div>
+            <footer class="footer">
+              <span>Axis · 90° Y</span>
+              <span>Room B — Limestone</span>
+              <span>90° Pivot</span>
+            </footer>
+          </div>
+        </section>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

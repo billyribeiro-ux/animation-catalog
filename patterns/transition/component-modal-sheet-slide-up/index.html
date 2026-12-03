@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bottom Sheet Slide Up</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101418;
+        color: #eef0e9;
+        height: 100%;
+        overflow: hidden;
+      }
+      .stage {
+        position: relative;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .bg-photo {
+        position: absolute;
+        inset: 0;
+        background: url('/assets/abstract-05.jpg') center / cover no-repeat;
+      }
+      .bg-scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to bottom, rgba(16, 20, 24, 0.55), rgba(16, 20, 24, 0.88));
+      }
+      .foreground {
+        position: relative;
+        z-index: 2;
+        height: 100%;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 34px 46px 32px;
+        display: flex;
+        flex-direction: column;
+      }
+      .trip-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 20px;
+        border-bottom: 1px solid rgba(238, 240, 233, 0.14);
+      }
+      .brand {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .trip-meta {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.06em;
+        color: #b4b8ad;
+      }
+      .hero {
+        margin: auto 0;
+        max-width: 480px;
+      }
+      .hero h1 {
+        margin: 12px 0 14px;
+        font: 300 clamp(2.6rem, 5vw, 4.2rem) / 0.96 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+      }
+      .hero h1 em {
+        font: italic 400 0.9em / 1 var(--serif);
+        color: #e8b04b;
+      }
+      .hero p {
+        margin: 0 0 26px;
+        font: 400 15px / 1.6 var(--sans);
+        color: #c6c9bf;
+        max-width: 38ch;
+      }
+      .itinerary-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 24px;
+        border-radius: 999px;
+        background: #e8b04b;
+        color: #23201a;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.05em;
+        transition: transform 0.2s ease;
+      }
+      .itinerary-btn:hover {
+        transform: translateY(-1px);
+      }
+      .waypoints {
+        display: flex;
+        gap: 14px;
+        margin-top: 30px;
+      }
+      .waypoint {
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(238, 240, 233, 0.16);
+        background: rgba(16, 20, 24, 0.45);
+        font: 500 11px / 1.4 var(--sans);
+        color: #d8dacf;
+      }
+      .waypoint b {
+        display: block;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #e8b04b;
+        margin-bottom: 4px;
+      }
+      .sheet-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .sheet-layer.is-open {
+        pointer-events: auto;
+      }
+      .sheet-dim {
+        position: absolute;
+        inset: 0;
+        background: rgba(8, 11, 14, 0.45);
+        opacity: 0;
+      }
+      .sheet {
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        width: min(680px, 96vw);
+        transform: translate(-50%, 105%);
+        background: #f7f6f1;
+        color: #191d14;
+        border-radius: 26px 26px 0 0;
+        padding: 14px 30px 34px;
+        box-shadow: 0 -24px 70px rgba(4, 6, 9, 0.55);
+        will-change: transform;
+      }
+      .sheet-grabber {
+        width: 46px;
+        height: 4px;
+        margin: 0 auto 18px;
+        border-radius: 99px;
+        background: rgba(25, 29, 20, 0.22);
+      }
+      .sheet-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 6px;
+      }
+      .sheet-kicker {
+        margin: 0 0 8px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #a67c1e;
+      }
+      .sheet-title {
+        margin: 0;
+        font: 500 27px / 1.05 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .sheet-days {
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6e7561;
+        padding-top: 8px;
+      }
+      .sheet-copy {
+        margin: 10px 0 22px;
+        font: 400 14px / 1.6 var(--sans);
+        color: #4c5344;
+      }
+      .sheet-rows {
+        display: flex;
+        flex-direction: column;
+      }
+      .stop-row {
+        display: grid;
+        grid-template-columns: 30px 1fr auto;
+        gap: 14px;
+        align-items: center;
+        padding: 13px 2px;
+        border-top: 1px solid rgba(25, 29, 20, 0.1);
+      }
+      .stop-num {
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #a67c1e;
+      }
+      .stop-place {
+        font: 500 15px / 1.2 var(--sans);
+      }
+      .stop-place small {
+        display: block;
+        margin-top: 3px;
+        font: 400 12px / 1.2 var(--sans);
+        color: #767d6b;
+      }
+      .stop-time {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #4c5344;
+      }
+      .sheet-actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 22px;
+      }
+      .btn-dark {
+        flex: 1;
+        padding: 14px;
+        border-radius: 12px;
+        background: #191d14;
+        color: #f7f6f1;
+        font: 600 13px / 1 var(--sans);
+        text-align: center;
+      }
+      .btn-ghost {
+        padding: 14px 20px;
+        border-radius: 12px;
+        border: 1px solid rgba(25, 29, 20, 0.2);
+        font: 500 13px / 1 var(--sans);
+        color: #2c3125;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="bg-photo" aria-hidden="true"></div>
+      <div class="bg-scrim" aria-hidden="true"></div>
+
+      <div class="foreground">
+        <header class="trip-bar">
+          <div class="brand">Trailhead Co.</div>
+          <div class="trip-meta">Season 2026 · Guide Dispatch</div>
+        </header>
+
+        <section class="hero">
+          <h1>Walk the <em>high</em> plateau</h1>
+          <p>
+            Four days across basalt ridges and river valleys, with night stops in hand-built stone
+            shelters. Guides carry the provisions; you carry the view.
+          </p>
+          <button type="button" class="itinerary-btn" data-open-sheet>
+            View Day Itinerary ↓
+          </button>
+          <div class="waypoints">
+            <div class="waypoint"><b>Day 1</b>Ridge Approach · 11 km</div>
+            <div class="waypoint"><b>Day 2</b>River Crossing · 14 km</div>
+            <div class="waypoint"><b>Day 3</b>Plateau Camp · 9 km</div>
+          </div>
+        </section>
+      </div>
+
+      <div class="sheet-layer" data-sheet-layer aria-hidden="true">
+        <div class="sheet-dim" data-sheet-dim></div>
+        <div class="sheet" data-sheet>
+          <div class="sheet-grabber" aria-hidden="true"></div>
+          <div class="sheet-head" data-sheet-item>
+            <div>
+              <p class="sheet-kicker">Guided Traverse · North Route</p>
+              <h2 class="sheet-title">Day-by-Day Itinerary</h2>
+            </div>
+            <span class="sheet-days">4 D / 3 N</span>
+          </div>
+          <p class="sheet-copy" data-sheet-item>
+            Departures every Friday from June through September. Group size capped at eight, one
+            guide per four walkers.
+          </p>
+          <div class="sheet-rows" data-sheet-item>
+            <div class="stop-row">
+              <span class="stop-num">01</span>
+              <div class="stop-place">Elkhorn Trailhead<small>Orientation &amp; gear check · 07:30</small></div>
+              <span class="stop-time">11 km</span>
+            </div>
+            <div class="stop-row">
+              <span class="stop-num">02</span>
+              <div class="stop-place">Ferry Basin Shelter<small>Stone bothy · river swim</small></div>
+              <span class="stop-time">14 km</span>
+            </div>
+            <div class="stop-row">
+              <span class="stop-num">03</span>
+              <div class="stop-place">Plateau Camp<small>Stargazing deck · 1,940 m</small></div>
+              <span class="stop-time">9 km</span>
+            </div>
+            <div class="stop-row">
+              <span class="stop-num">04</span>
+              <div class="stop-place">Cairn Pass Descent<small>Return shuttle to lodge</small></div>
+              <span class="stop-time">12 km</span>
+            </div>
+          </div>
+          <div class="sheet-actions" data-sheet-item>
+            <button type="button" class="btn-dark" data-close-sheet>Hold a Spot</button>
+            <button type="button" class="btn-ghost" data-close-sheet>Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

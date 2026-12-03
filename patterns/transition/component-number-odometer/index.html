@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Number Odometer</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #0a0d12;
+        color: #eff4fa;
+        overflow: hidden;
+      }
+      .shell {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2rem;
+        height: 100vh;
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 4.5vh 5vw;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+      }
+      .title-group h1 {
+        margin: 0.45rem 0 0;
+        font: 500 clamp(1.5rem, 2.3vw, 2rem) / 1.15 var(--sans);
+        letter-spacing: -0.025em;
+      }
+      .kicker {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #34d399;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+      }
+      .tabs {
+        display: flex;
+        padding: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 999px;
+        background: #121720;
+      }
+      .tab {
+        appearance: none;
+        padding: 0.55rem 0.95rem;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: #8b9bb0;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        cursor: pointer;
+        transition: background 0.25s ease, color 0.25s ease;
+      }
+      .tab[aria-current='true'] {
+        background: rgba(52, 211, 153, 0.16);
+        color: #34d399;
+      }
+      .btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.85rem 1.45rem;
+        border: 0;
+        border-radius: 999px;
+        background: #34d399;
+        color: #07130e;
+        font: 700 13px / 1 var(--sans);
+        cursor: pointer;
+        transition: background 0.2s ease;
+      }
+      .btn:hover {
+        background: #4adeaa;
+      }
+      .hero-card {
+        position: relative;
+        padding: clamp(2rem, 4vw, 3.2rem);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 22px;
+        background: linear-gradient(155deg, #131924 0%, #0d1118 100%);
+        box-shadow: 0 32px 80px rgba(0, 0, 0, 0.45);
+      }
+      .card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1.5rem;
+      }
+      .card-label {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8b9bb0;
+      }
+      .delta-badge {
+        padding: 0.4rem 0.78rem;
+        border-radius: 999px;
+        background: rgba(52, 211, 153, 0.14);
+        color: #34d399;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .odo {
+        display: inline-flex;
+        align-items: center;
+        font-family: var(--wide);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+        line-height: 1;
+      }
+      .odo-lg {
+        font-size: clamp(3.6rem, 7.6vw, 6.6rem);
+        gap: 0.04em;
+      }
+      .odo-sm {
+        font-size: clamp(2rem, 3.4vw, 3rem);
+        gap: 0.03em;
+      }
+      .odo-static {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #64748b;
+        padding: 0 0.04em;
+      }
+      .odo-cell {
+        position: relative;
+        display: inline-block;
+        height: 1.16em;
+        width: 0.76em;
+        overflow: hidden;
+        border-radius: 10px;
+        background: #080b10;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: inset 0 12px 16px -10px rgba(0, 0, 0, 0.9), inset 0 -12px 16px -10px rgba(0, 0, 0, 0.9);
+      }
+      .odo-sm .odo-cell {
+        border-radius: 7px;
+      }
+      .odo-reel {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        will-change: transform;
+      }
+      .odo-digit {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 1.16em;
+        color: #f8fafc;
+      }
+      .grid-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1.1fr;
+        gap: 1.4rem;
+      }
+      .sub-card {
+        padding: 1.5rem 1.7rem;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 18px;
+        background: #10151e;
+      }
+      .sub-card .card-label {
+        display: block;
+        margin-bottom: 1rem;
+      }
+      .bars {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        align-items: end;
+        gap: 0.45rem;
+        height: 64px;
+        margin-top: 0.4rem;
+      }
+      .bar {
+        width: 100%;
+        height: 100%;
+        border-radius: 4px;
+        background: rgba(52, 211, 153, 0.28);
+        transform-origin: bottom center;
+      }
+      .bar.hi {
+        background: #34d399;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="header">
+        <div class="title-group">
+          <span class="kicker">Northstar Clearing · Live Settlement Ledger</span>
+          <h1>Quarterly Net Volume</h1>
+        </div>
+        <div class="controls">
+          <div class="tabs" data-tabs></div>
+          <button class="btn" type="button" data-cycle>Advance quarter →</button>
+        </div>
+      </header>
+
+      <section class="hero-card">
+        <div class="card-top">
+          <span class="card-label" data-period-label>Q1 2026 · Cleared Treasury Volume (USD)</span>
+          <span class="delta-badge" data-delta>+14.2% QoQ</span>
+        </div>
+        <div class="odo odo-lg" data-odo="volume" aria-live="polite"></div>
+      </section>
+
+      <section class="grid-row">
+        <article class="sub-card">
+          <span class="card-label">Settled Batches</span>
+          <div class="odo odo-sm" data-odo="batches"></div>
+        </article>
+
+        <article class="sub-card">
+          <span class="card-label">Fill Precision</span>
+          <div class="odo odo-sm" data-odo="precision"></div>
+        </article>
+
+        <article class="sub-card">
+          <span class="card-label">Regional Throughput</span>
+          <div class="bars" data-bars>
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar hi"></div>
+            <div class="bar"></div>
+            <div class="bar hi"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+          </div>
+        </article>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

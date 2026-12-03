@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Modal Bottom Sheet Drag</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e9e6de;
+        color: #151917;
+        overflow: hidden;
+        user-select: none;
+      }
+      .backdrop-page {
+        height: 100vh;
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 26px 4vw 34px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        transform-origin: 50% 24%;
+        will-change: transform;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .brand {
+        font: 600 15px / 1 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .brand span {
+        margin-left: 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6b726e;
+      }
+      .reopen-btn {
+        padding: 10px 18px;
+        border-radius: 999px;
+        background: #151917;
+        color: #f6f4ee;
+        font: 500 13px / 1 var(--sans);
+        transition: background 0.2s ease;
+      }
+      .reopen-btn:hover {
+        background: #1d7a5f;
+      }
+      .hero-map {
+        position: relative;
+        height: 310px;
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 18px 40px rgba(21, 25, 23, 0.12);
+      }
+      .hero-map img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .hero-map::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(16, 20, 18, 0.72), transparent 55%);
+      }
+      .hero-overlay {
+        position: absolute;
+        left: 28px;
+        right: 28px;
+        bottom: 24px;
+        z-index: 2;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        color: #f6f4ee;
+      }
+      .hero-overlay h1 {
+        margin: 6px 0 0;
+        font: 400 clamp(1.9rem, 3.4vw, 2.9rem) / 1 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .hero-overlay .eyebrow {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8ee0c4;
+      }
+      .hours-badge {
+        padding: 8px 14px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.16);
+        backdrop-filter: blur(8px);
+        font: 500 12px / 1 var(--sans);
+      }
+      .rooms {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+      }
+      .room-card {
+        padding: 18px 20px;
+        border-radius: 14px;
+        background: #f7f5f0;
+        border: 1px solid rgba(21, 25, 23, 0.08);
+      }
+      .room-card span {
+        display: block;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #1d7a5f;
+      }
+      .room-card h2 {
+        margin: 8px 0 6px;
+        font: 600 1.08rem / 1.2 var(--sans);
+      }
+      .room-card p {
+        margin: 0;
+        font: 400 0.88rem / 1.5 var(--sans);
+        color: #5b635e;
+      }
+
+      /* Scrim and draggable bottom sheet */
+      .sheet-scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 15;
+        background: rgba(16, 20, 18, 0.46);
+      }
+      .bottom-sheet {
+        position: fixed;
+        left: 50%;
+        bottom: 0;
+        z-index: 25;
+        width: min(680px, 92vw);
+        height: 468px;
+        border-radius: 28px 28px 0 0;
+        background: #ffffff;
+        box-shadow: 0 -22px 64px rgba(16, 20, 18, 0.24);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        touch-action: none;
+        will-change: transform;
+      }
+      .sheet-handle {
+        padding: 16px 28px 18px;
+        cursor: grab;
+        border-bottom: 1px solid #eceee9;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+      }
+      .sheet-handle:active {
+        cursor: grabbing;
+      }
+      .grab-bar {
+        width: 56px;
+        height: 5px;
+        border-radius: 999px;
+        background: #c7ceca;
+        transition: background 0.18s ease, width 0.18s ease;
+      }
+      .sheet-handle.is-dragging .grab-bar {
+        width: 72px;
+        background: #1d7a5f;
+      }
+      .sheet-handle.past-threshold .grab-bar {
+        background: #d94826;
+      }
+      .drag-status {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 12px / 1 var(--sans);
+        color: #5c6560;
+      }
+      .drag-status b {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #1d7a5f;
+      }
+      .sheet-handle.past-threshold .drag-status b {
+        color: #d94826;
+      }
+      .threshold-track {
+        width: 100%;
+        height: 3px;
+        border-radius: 999px;
+        background: #edf0ed;
+        overflow: hidden;
+      }
+      .threshold-fill {
+        width: 100%;
+        height: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #1d7a5f;
+      }
+      .sheet-handle.past-threshold .threshold-fill {
+        background: #d94826;
+      }
+      .sheet-body {
+        padding: 24px 28px 28px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 18px;
+        flex: 1;
+      }
+      .sheet-top {
+        display: grid;
+        grid-template-columns: 156px 1fr;
+        gap: 20px;
+        align-items: center;
+      }
+      .sheet-thumb {
+        width: 156px;
+        height: 120px;
+        border-radius: 14px;
+        object-fit: cover;
+      }
+      .sheet-kicker {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #1d7a5f;
+        margin-bottom: 8px;
+      }
+      .sheet-top h2 {
+        margin: 0 0 8px;
+        font: 500 1.65rem / 1.1 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .sheet-top p {
+        margin: 0;
+        font: 400 0.92rem / 1.55 var(--sans);
+        color: #545d58;
+      }
+      .sheet-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .stat {
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: #f5f7f5;
+      }
+      .stat span {
+        display: block;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #6b746f;
+      }
+      .stat b {
+        display: block;
+        margin-top: 6px;
+        font: 600 0.98rem / 1 var(--sans);
+      }
+      .sheet-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      .primary-btn {
+        padding: 13px 22px;
+        border-radius: 999px;
+        background: #1d7a5f;
+        color: #ffffff;
+        font: 600 13px / 1 var(--sans);
+      }
+      .ghost-btn {
+        padding: 12px 18px;
+        border-radius: 999px;
+        border: 1px solid #d5dbd7;
+        font: 500 13px / 1 var(--sans);
+        color: #3a423e;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="backdrop-page" data-backdrop-page>
+      <header class="topbar">
+        <div class="brand">Kyoto Pavilion Guide <span>Floorplan · West Wing</span></div>
+        <button class="reopen-btn" type="button" data-open-sheet>Open Venue Sheet</button>
+      </header>
+
+      <section class="hero-map">
+        <img src="/assets/abstract-01.jpg" alt="West Timber Annex architectural study" />
+        <div class="hero-overlay">
+          <div>
+            <div class="eyebrow">Gallery 03 · Cedar Pavilion</div>
+            <h1>West Timber Annex</h1>
+          </div>
+          <div class="hours-badge">Open until 19:00 · Acoustic Tour</div>
+        </div>
+      </section>
+
+      <section class="rooms">
+        <article class="room-card">
+          <span>Hall A</span>
+          <h2>North Cloister</h2>
+          <p>Natural gravel courtyard tuned for low-frequency wind chimes and afternoon light.</p>
+        </article>
+        <article class="room-card">
+          <span>Hall B</span>
+          <h2>Cedar Gallery</h2>
+          <p>Twelve large-scale charcoal elevation studies hung on unbleached linen dividers.</p>
+        </article>
+        <article class="room-card">
+          <span>Hall C</span>
+          <h2>Moss Listening Room</h2>
+          <p>Intimate timber enclosure with spatial field recordings from Kyoto's eastern hills.</p>
+        </article>
+      </section>
+    </main>
+
+    <div class="sheet-scrim" data-sheet-scrim></div>
+
+    <section class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" data-bottom-sheet>
+      <div class="sheet-handle" data-sheet-handle>
+        <div class="grab-bar"></div>
+        <div class="drag-status">
+          <span data-drag-label>Drag handle down to dismiss</span>
+          <b data-drag-metric>0 / 170 px</b>
+        </div>
+        <div class="threshold-track">
+          <div class="threshold-fill" data-threshold-fill></div>
+        </div>
+      </div>
+
+      <div class="sheet-body">
+        <div class="sheet-top">
+          <img class="sheet-thumb" src="/assets/abstract-04.jpg" alt="Listening room acoustic pattern" />
+          <div>
+            <div class="sheet-kicker">Spatial Audio · Track 03</div>
+            <h2 id="sheet-title">Moss Listening Room</h2>
+            <p>
+              Sixteen concealed speakers trace rainfall across the timber roof eaves while visitors
+              rest along the cedar bench facing the west garden.
+            </p>
+          </div>
+        </div>
+
+        <div class="sheet-stats">
+          <div class="stat"><span>Duration</span><b>24 minutes</b></div>
+          <div class="stat"><span>Capacity</span><b>18 visitors</b></div>
+          <div class="stat"><span>Next Entry</span><b>14:30 · On time</b></div>
+        </div>
+
+        <div class="sheet-actions">
+          <button class="primary-btn" type="button" data-dismiss-btn>Reserve Listening Slot</button>
+          <button class="ghost-btn" type="button" data-close-btn>Dismiss Sheet</button>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

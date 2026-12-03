@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shared-Element Image Zoom</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #0b0c10;
+        color: #f2efe9;
+      }
+      .gallery-view {
+        position: relative;
+        z-index: 1;
+        height: 100vh;
+        display: grid;
+        grid-template-columns: 0.85fr 1.35fr;
+        gap: 4vw;
+        padding: 2.4rem 5vw 2.8rem;
+      }
+      .rail {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .masthead {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #9e998e;
+      }
+      .masthead::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #cfa668;
+      }
+      .rail h1 {
+        margin: 0;
+        font: 400 clamp(2.5rem, 4.5vw, 4.2rem) / 1.02 var(--serif);
+        letter-spacing: -0.025em;
+      }
+      .rail h1 em {
+        font-style: italic;
+        color: #cfa668;
+      }
+      .rail-copy {
+        margin: 1.4rem 0 0;
+        max-width: 34ch;
+        font: 400 0.96rem / 1.65 var(--sans);
+        color: #a6a198;
+      }
+      .plate-index {
+        list-style: none;
+        margin: 0;
+        padding: 1.4rem 0 0;
+        border-top: 1px solid rgba(242, 239, 233, 0.12);
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+      }
+      .plate-index li {
+        display: flex;
+        justify-content: space-between;
+        font: 400 12px / 1.3 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #7d7970;
+      }
+      .plate-index li:first-child {
+        color: #f2efe9;
+      }
+      .plates-wall {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 1.5rem 1.8rem;
+        align-content: center;
+      }
+      .plate-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        text-align: left;
+      }
+      .plate-slot {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        background: #15171e;
+        border-radius: 4px;
+      }
+      .plate-photo {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        border-radius: 4px;
+        background: #15171e;
+      }
+      .plate-photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .plate-card:hover .plate-photo img {
+        transform: scale(1.05);
+      }
+      .plate-photo.is-zoomed {
+        border-radius: 0;
+      }
+      .plate-photo.is-zoomed img {
+        transform: scale(1);
+      }
+      .plate-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font: 400 12px / 1.2 var(--sans);
+        color: #9e998e;
+      }
+      .plate-meta strong {
+        font-weight: 500;
+        color: #f2efe9;
+      }
+
+      .exhibition-view {
+        position: fixed;
+        inset: 0;
+        z-index: 12;
+        pointer-events: none;
+        visibility: hidden;
+        opacity: 0;
+      }
+      .exhibition-backdrop {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        isolation: isolate;
+        width: 100%;
+        height: 100%;
+      }
+      .exhibition-scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        background:
+          linear-gradient(
+            to bottom,
+            rgba(11, 12, 16, 0.72) 0%,
+            rgba(11, 12, 16, 0.16) 28%,
+            rgba(11, 12, 16, 0.36) 56%,
+            rgba(11, 12, 16, 0.94) 100%
+          );
+        pointer-events: none;
+      }
+      .exhibition-chrome {
+        position: relative;
+        z-index: 10;
+        height: 100%;
+        padding: 2.4rem 5vw 3rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .exhibition-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .return-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.65rem 1.2rem;
+        border: 1px solid rgba(242, 239, 233, 0.34);
+        border-radius: 999px;
+        background: rgba(11, 12, 16, 0.45);
+        backdrop-filter: blur(10px);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #f2efe9;
+        transition: background 0.25s ease;
+      }
+      .return-btn:hover {
+        background: rgba(242, 239, 233, 0.16);
+      }
+      .room-tag {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #cfa668;
+      }
+      .exhibition-foot {
+        display: grid;
+        grid-template-columns: 1.25fr 1fr;
+        gap: 4vw;
+        align-items: end;
+      }
+      .exhibition-foot h2 {
+        margin: 0.65rem 0 0;
+        font: 400 clamp(2.8rem, 5.6vw, 5rem) / 0.98 var(--serif);
+        letter-spacing: -0.025em;
+      }
+      .exhibition-kicker {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #cfa668;
+      }
+      .exhibition-note {
+        margin: 0;
+        max-width: 44ch;
+        justify-self: end;
+        font: 400 1rem / 1.65 var(--sans);
+        color: rgba(242, 239, 233, 0.86);
+      }
+      .exhibition-dims {
+        margin-top: 1rem;
+        font: 500 11px / 1.4 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(242, 239, 233, 0.62);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="gallery-view" data-gallery>
+      <aside class="rail" data-gallery-fade>
+        <div class="masthead">Nocturne Gallery · Room IV</div>
+        <div>
+          <h1>Studies in <em>Luminous</em> Form</h1>
+          <p class="rail-copy">
+            Select any archival plate to zoom the photograph directly into full-bleed exhibition
+            scale without a cut or intermediate fade.
+          </p>
+        </div>
+        <ul class="plate-index" aria-hidden="true">
+          <li><span>01 · Chromatic Orbit</span><span>160 × 100 cm</span></li>
+          <li><span>02 · Meridian Field</span><span>140 × 90 cm</span></li>
+          <li><span>03 · Spectral Fold</span><span>180 × 110 cm</span></li>
+          <li><span>04 · Basalt Mosaic</span><span>120 × 75 cm</span></li>
+        </ul>
+      </aside>
+
+      <section class="plates-wall" aria-label="Exhibition plates">
+        <button class="plate-card" type="button" data-plate="0">
+          <div class="plate-slot" data-plate-slot="0">
+            <div class="plate-photo" data-photo="0">
+              <img src="/assets/abstract-07.jpg" alt="Chromatic Orbit plate" />
+            </div>
+          </div>
+          <div class="plate-meta" data-plate-meta="0">
+            <strong>01 — Chromatic Orbit</strong>
+            <span>Inspect ↗</span>
+          </div>
+        </button>
+
+        <button class="plate-card" type="button" data-plate="1">
+          <div class="plate-slot" data-plate-slot="1">
+            <div class="plate-photo" data-photo="1">
+              <img src="/assets/abstract-04.jpg" alt="Meridian Field plate" />
+            </div>
+          </div>
+          <div class="plate-meta" data-plate-meta="1">
+            <strong>02 — Meridian Field</strong>
+            <span>Inspect ↗</span>
+          </div>
+        </button>
+
+        <button class="plate-card" type="button" data-plate="2">
+          <div class="plate-slot" data-plate-slot="2">
+            <div class="plate-photo" data-photo="2">
+              <img src="/assets/abstract-06.jpg" alt="Spectral Fold plate" />
+            </div>
+          </div>
+          <div class="plate-meta" data-plate-meta="2">
+            <strong>03 — Spectral Fold</strong>
+            <span>Inspect ↗</span>
+          </div>
+        </button>
+
+        <button class="plate-card" type="button" data-plate="3">
+          <div class="plate-slot" data-plate-slot="3">
+            <div class="plate-photo" data-photo="3">
+              <img src="/assets/abstract-08.jpg" alt="Basalt Mosaic plate" />
+            </div>
+          </div>
+          <div class="plate-meta" data-plate-meta="3">
+            <strong>04 — Basalt Mosaic</strong>
+            <span>Inspect ↗</span>
+          </div>
+        </button>
+      </section>
+    </main>
+
+    <article class="exhibition-view" data-exhibition aria-hidden="true">
+      <div class="exhibition-backdrop" data-backdrop></div>
+      <div class="exhibition-scrim" data-scrim></div>
+      <div class="exhibition-chrome">
+        <div class="exhibition-top" data-exhibition-item>
+          <button class="return-btn" type="button" data-return>← Return to Plates</button>
+          <span class="room-tag" data-room></span>
+        </div>
+        <div class="exhibition-foot">
+          <div data-exhibition-item>
+            <div class="exhibition-kicker" data-kicker></div>
+            <h2 data-title></h2>
+          </div>
+          <div data-exhibition-item>
+            <p class="exhibition-note" data-note></p>
+            <div class="exhibition-dims" data-dims></div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

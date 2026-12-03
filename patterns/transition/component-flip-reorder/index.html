@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FLIP List Reorder</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f3f0e8;
+        color: #151412;
+        min-height: 100%;
+      }
+      .shell {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 34px 48px 36px;
+      }
+      .topbar {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        padding-bottom: 20px;
+        margin-bottom: 18px;
+        border-bottom: 1px solid rgba(21, 20, 18, 0.14);
+      }
+      .kicker {
+        margin: 0 0 8px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #797265;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2rem, 3.3vw, 2.9rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.94em / 1 var(--serif);
+        color: #c84b24;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .sort-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-radius: 999px;
+        border: 1px solid rgba(21, 20, 18, 0.16);
+        background: #ebe6db;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.04em;
+        color: #2c2924;
+        transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+      }
+      .sort-btn:hover {
+        border-color: rgba(21, 20, 18, 0.4);
+      }
+      .sort-btn.is-active {
+        background: #151412;
+        border-color: #151412;
+        color: #f3f0e8;
+      }
+      .sort-btn.primary {
+        background: #c84b24;
+        border-color: #c84b24;
+        color: #fbf9f4;
+      }
+      .sort-btn.primary.is-active {
+        background: #151412;
+        border-color: #151412;
+      }
+      .columns-head {
+        display: grid;
+        grid-template-columns: 44px 82px 1.6fr 1fr 0.7fr 0.8fr 110px;
+        align-items: center;
+        gap: 18px;
+        padding: 0 18px 10px;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #847c6e;
+      }
+      .columns-head .num {
+        text-align: right;
+      }
+      .list {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 44px 82px 1.6fr 1fr 0.7fr 0.8fr 110px;
+        align-items: center;
+        gap: 18px;
+        padding: 10px 18px;
+        border-radius: 12px;
+        background: #faf8f2;
+        border: 1px solid rgba(21, 20, 18, 0.09);
+        box-shadow: 0 2px 8px rgba(21, 20, 18, 0.04);
+        will-change: transform;
+      }
+      .row.is-moving {
+        box-shadow: 0 16px 34px rgba(21, 20, 18, 0.12);
+        border-color: rgba(200, 75, 36, 0.35);
+      }
+      .rank {
+        font: 600 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8c8476;
+      }
+      .thumb {
+        width: 82px;
+        height: 50px;
+        border-radius: 7px;
+        overflow: hidden;
+        background: #ddd6c8;
+      }
+      .thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .name {
+        font: 600 15px / 1.2 var(--sans);
+        letter-spacing: -0.015em;
+        color: #151412;
+      }
+      .sub {
+        margin-top: 3px;
+        font: 400 12px / 1.2 var(--sans);
+        color: #746d60;
+      }
+      .city {
+        font: 400 13px / 1.2 var(--serif);
+        color: #36322b;
+      }
+      .metric {
+        text-align: right;
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #1e1c18;
+      }
+      .metric.highlight {
+        color: #c84b24;
+        font-weight: 600;
+      }
+      .pill {
+        justify-self: end;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: #efeae0;
+        font: 500 11px / 1 var(--sans);
+        color: #544d42;
+      }
+      .footer-note {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 16px;
+        font: 400 12px / 1 var(--sans);
+        color: #7b7467;
+      }
+      .footer-note strong {
+        font-weight: 600;
+        color: #151412;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p class="kicker">Monograph Archive · 2026</p>
+          <h1>Index of <em>Structures</em></h1>
+        </div>
+        <div class="controls" role="group" aria-label="Sort archive">
+          <button type="button" class="sort-btn primary" data-sort-btn data-sort="elevation">
+            Sort by Elevation
+          </button>
+          <button type="button" class="sort-btn" data-sort="year">Year Built</button>
+          <button type="button" class="sort-btn" data-sort="area">Floor Area</button>
+          <button type="button" class="sort-btn is-active" data-sort="curated">Curated</button>
+        </div>
+      </header>
+
+      <div class="columns-head" aria-hidden="true">
+        <span>No.</span>
+        <span>Plate</span>
+        <span>Structure</span>
+        <span>Location</span>
+        <span class="num">Year</span>
+        <span class="num">Elevation</span>
+        <span class="num">Typology</span>
+      </div>
+
+      <div class="list" data-list>
+        <article class="row" data-item data-curated="1" data-elevation="2410" data-year="1998" data-area="4200">
+          <span class="rank" data-rank>01</span>
+          <div class="thumb"><img src="/assets/abstract-01.jpg" alt="" /></div>
+          <div>
+            <div class="name">Nordkapp Horizon Pavilion</div>
+            <div class="sub">Cast basalt &amp; cedar soffit</div>
+          </div>
+          <div class="city">Troms, Norway</div>
+          <div class="metric" data-col="year">1998</div>
+          <div class="metric" data-col="elevation">2,410 m</div>
+          <span class="pill">Observatory</span>
+        </article>
+
+        <article class="row" data-item data-curated="2" data-elevation="680" data-year="2023" data-area="9800">
+          <span class="rank" data-rank>02</span>
+          <div class="thumb"><img src="/assets/abstract-02.jpg" alt="" /></div>
+          <div>
+            <div class="name">Kamo River Reading Room</div>
+            <div class="sub">Laminated hinoki &amp; lime plaster</div>
+          </div>
+          <div class="city">Kyoto, Japan</div>
+          <div class="metric" data-col="year">2023</div>
+          <div class="metric" data-col="elevation">680 m</div>
+          <span class="pill">Library</span>
+        </article>
+
+        <article class="row" data-item data-curated="3" data-elevation="1840" data-year="2014" data-area="2650">
+          <span class="rank" data-rank>03</span>
+          <div class="thumb"><img src="/assets/abstract-03.jpg" alt="" /></div>
+          <div>
+            <div class="name">Vals Thermal Courtyard</div>
+            <div class="sub">Split quartzite &amp; bronze</div>
+          </div>
+          <div class="city">Graubünden, CH</div>
+          <div class="metric" data-col="year">2014</div>
+          <div class="metric" data-col="elevation">1,840 m</div>
+          <span class="pill">Bathhouse</span>
+        </article>
+
+        <article class="row" data-item data-curated="4" data-elevation="140" data-year="2019" data-area="14300">
+          <span class="rank" data-rank>04</span>
+          <div class="thumb"><img src="/assets/abstract-04.jpg" alt="" /></div>
+          <div>
+            <div class="name">Harbor Foundry Annex</div>
+            <div class="sub">Weathering steel &amp; ribbed glass</div>
+          </div>
+          <div class="city">Aarhus, Denmark</div>
+          <div class="metric" data-col="year">2019</div>
+          <div class="metric" data-col="elevation">140 m</div>
+          <span class="pill">Gallery</span>
+        </article>
+
+        <article class="row" data-item data-curated="5" data-elevation="3190" data-year="2007" data-area="1920">
+          <span class="rank" data-rank>05</span>
+          <div class="thumb"><img src="/assets/abstract-05.jpg" alt="" /></div>
+          <div>
+            <div class="name">Atacama Solar Cloister</div>
+            <div class="sub">Rammed earth &amp; oxidized copper</div>
+          </div>
+          <div class="city">Antofagasta, Chile</div>
+          <div class="metric" data-col="year">2007</div>
+          <div class="metric" data-col="elevation">3,190 m</div>
+          <span class="pill">Research</span>
+        </article>
+
+        <article class="row" data-item data-curated="6" data-elevation="1120" data-year="2025" data-area="6400">
+          <span class="rank" data-rank>06</span>
+          <div class="thumb"><img src="/assets/abstract-06.jpg" alt="" /></div>
+          <div>
+            <div class="name">Sintra Acoustic Archive</div>
+            <div class="sub">Board-formed concrete &amp; cork</div>
+          </div>
+          <div class="city">Lisbon, Portugal</div>
+          <div class="metric" data-col="year">2025</div>
+          <div class="metric" data-col="elevation">1,120 m</div>
+          <span class="pill">Auditorium</span>
+        </article>
+      </div>
+
+      <footer class="footer-note">
+        <span>Active ordering: <strong data-order-label>Curated Sequence</strong></span>
+        <span>6 architectural plates indexed</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

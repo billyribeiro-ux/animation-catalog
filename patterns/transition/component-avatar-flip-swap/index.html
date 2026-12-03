@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Avatar Flip Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #0f1218;
+        color: #f1f4f9;
+        overflow: hidden;
+      }
+      .wrap {
+        display: grid;
+        place-items: center;
+        height: 100vh;
+        padding: 4vh 5vw;
+        background: radial-gradient(75% 75% at 30% 40%, rgba(56, 189, 248, 0.1), transparent 65%);
+      }
+      .card {
+        display: grid;
+        grid-template-columns: 340px minmax(340px, 1fr);
+        gap: clamp(2rem, 4.5vw, 4rem);
+        align-items: center;
+        width: min(1060px, 100%);
+        padding: clamp(2rem, 4vw, 3.4rem);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 24px;
+        background: rgba(20, 24, 33, 0.88);
+        box-shadow: 0 36px 90px rgba(0, 0, 0, 0.45);
+      }
+      .avatar-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.6rem;
+      }
+      .avatar-stage {
+        position: relative;
+        width: 268px;
+        height: 268px;
+        perspective: 1100px;
+      }
+      .halo {
+        position: absolute;
+        inset: -16px;
+        border-radius: 50%;
+        border: 1px dashed rgba(125, 211, 252, 0.35);
+        pointer-events: none;
+      }
+      .shadow-disc {
+        position: absolute;
+        left: 20%;
+        right: 20%;
+        bottom: -24px;
+        height: 22px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(0, 0, 0, 0.65), transparent);
+        pointer-events: none;
+      }
+      .coin {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        overflow: hidden;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        border: 3px solid rgba(255, 255, 255, 0.16);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+      }
+      .face.back {
+        transform: rotateY(180deg);
+      }
+      .face img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .face-scrim {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 50% 62%, rgba(15, 18, 24, 0.18), rgba(15, 18, 24, 0.62) 85%);
+      }
+      .monogram {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font: 600 4.2rem / 1 var(--wide);
+        font-stretch: 105%;
+        letter-spacing: -0.04em;
+        color: #ffffff;
+        text-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      }
+      .face-tag {
+        position: absolute;
+        left: 50%;
+        bottom: 18px;
+        transform: translateX(-50%);
+        padding: 0.32rem 0.72rem;
+        border-radius: 999px;
+        background: rgba(15, 18, 24, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #e2e8f0;
+      }
+      .roster {
+        display: flex;
+        gap: 0.5rem;
+      }
+      .pill {
+        appearance: none;
+        padding: 0.48rem 0.85rem;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.03);
+        color: #94a3b8;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.06em;
+        cursor: pointer;
+        transition: border-color 0.25s ease, color 0.25s ease, background 0.25s ease;
+      }
+      .pill[aria-current='true'] {
+        border-color: var(--user-accent, #7dd3fc);
+        color: #ffffff;
+        background: rgba(255, 255, 255, 0.1);
+      }
+      .info {
+        display: flex;
+        flex-direction: column;
+        gap: 1.35rem;
+      }
+      .kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8b9bb0;
+      }
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--user-accent, #7dd3fc);
+      }
+      .profile-copy h1 {
+        margin: 0;
+        font: 500 clamp(2.2rem, 3.8vw, 3.2rem) / 1.04 var(--serif);
+        letter-spacing: -0.02em;
+        color: #f8fafc;
+      }
+      .role {
+        margin: 0.55rem 0 0;
+        font: 500 0.98rem / 1.3 var(--sans);
+        color: var(--user-accent, #7dd3fc);
+      }
+      .quote {
+        margin: 1.3rem 0 0;
+        font: 400 1.05rem / 1.65 var(--sans);
+        color: #b4c0d0;
+        max-width: 40ch;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        padding: 1.15rem 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .metric span {
+        display: block;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6f7f94;
+      }
+      .metric strong {
+        display: block;
+        margin-top: 0.45rem;
+        font: 600 1.05rem / 1 var(--sans);
+        color: #e9eff7;
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+      }
+      .swap-btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.92rem 1.55rem;
+        border: 0;
+        border-radius: 999px;
+        background: #f1f5f9;
+        color: #0f1218;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.02em;
+        cursor: pointer;
+        transition: transform 0.2s ease, background 0.2s ease;
+      }
+      .swap-btn:hover {
+        background: #ffffff;
+      }
+      .back-btn {
+        appearance: none;
+        padding: 0.92rem 1.2rem;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 999px;
+        background: transparent;
+        color: #cbd5e1;
+        font: 500 13px / 1 var(--sans);
+        cursor: pointer;
+      }
+      .back-btn:hover {
+        border-color: rgba(255, 255, 255, 0.4);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <section class="card" data-card>
+        <div class="avatar-col">
+          <div class="avatar-stage" data-stage>
+            <div class="halo" data-halo aria-hidden="true"></div>
+            <div class="shadow-disc" data-shadow aria-hidden="true"></div>
+            <div class="coin" data-coin>
+              <div class="face front" data-face-front>
+                <img src="/assets/abstract-02.jpg" alt="" />
+                <div class="face-scrim"></div>
+                <span class="monogram">ML</span>
+                <span class="face-tag">BERLIN</span>
+              </div>
+              <div class="face back" data-face-back>
+                <img src="/assets/abstract-06.jpg" alt="" />
+                <div class="face-scrim"></div>
+                <span class="monogram">KT</span>
+                <span class="face-tag">TOKYO</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="roster" data-roster></div>
+        </div>
+
+        <div class="info">
+          <div class="kicker">
+            <span class="status-dot"></span>
+            <span data-team>Design Systems · Active Reviewer</span>
+          </div>
+
+          <div class="profile-copy" data-copy>
+            <h1 data-name>Maren Lindholm</h1>
+            <p class="role" data-role>Principal Motion Architect</p>
+            <p class="quote" data-quote>
+              “Every transition should answer where the element came from and where the reader’s eye should land next.”
+            </p>
+          </div>
+
+          <div class="metrics" data-metrics>
+            <div class="metric"><span>Shipped</span><strong data-m1>42 specs</strong></div>
+            <div class="metric"><span>Focus</span><strong data-m2>Spatial UI</strong></div>
+            <div class="metric"><span>Timezone</span><strong data-m3>UTC+1</strong></div>
+          </div>
+
+          <div class="actions">
+            <button class="swap-btn" type="button" data-swap>Switch lead ↻</button>
+            <button class="back-btn" type="button" data-prev>Previous</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

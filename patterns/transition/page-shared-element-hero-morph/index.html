@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shared-Element Hero Image Morph</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f3f0ea;
+        color: #161513;
+      }
+      .view {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .view--index {
+        z-index: 1;
+        background: #f3f0ea;
+        color: #161513;
+        padding: 4vh 5vw 4.5vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        gap: 3vh;
+      }
+      .view--detail {
+        z-index: 2;
+        color: #f2efe9;
+        visibility: hidden;
+        pointer-events: none;
+        display: grid;
+        grid-template-rows: 56vh 1fr;
+      }
+      .detail-bg {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        background: #101216;
+        opacity: 0;
+      }
+      .index-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 1.8vh;
+        border-bottom: 1px solid rgba(22, 21, 19, 0.14);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .index-main {
+        display: grid;
+        grid-template-columns: 0.92fr 1.08fr;
+        gap: 4.5vw;
+        align-items: center;
+      }
+      .eyebrow {
+        margin: 0 0 1.2rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #c84b24;
+      }
+      .index-title {
+        margin: 0;
+        font: 300 clamp(2.8rem, 5.4vw, 5.2rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      .index-title em {
+        font: italic 400 0.9em / 0.96 var(--serif);
+        color: #c84b24;
+      }
+      .index-copy {
+        margin: 1.5rem 0 2.2rem;
+        max-width: 38ch;
+        font: 400 1.02rem / 1.66 var(--sans);
+        color: #4f4a42;
+      }
+      .open-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.95rem 1.7rem;
+        border-radius: 999px;
+        background: #161513;
+        color: #f3f0ea;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        transition: transform 0.25s ease, background 0.25s ease;
+      }
+      .open-btn:hover {
+        transform: translateY(-2px);
+        background: #c84b24;
+      }
+      .slot-index {
+        position: relative;
+        width: 100%;
+        height: 49vh;
+      }
+      .slot-detail {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        height: 56vh;
+      }
+      .hero-shared {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 28px 60px rgba(22, 21, 19, 0.18);
+      }
+      .hero-shared.is-expanded {
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .hero-shared img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .hero-scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(10, 12, 16, 0.35) 0%, transparent 38%, rgba(10, 12, 16, 0.58) 100%);
+        pointer-events: none;
+      }
+      .hero-badge {
+        position: absolute;
+        left: 1.4rem;
+        bottom: 1.3rem;
+        padding: 0.5rem 0.9rem;
+        border-radius: 999px;
+        background: rgba(16, 18, 22, 0.72);
+        backdrop-filter: blur(8px);
+        color: #f3f0ea;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 2vw;
+        padding-top: 2vh;
+        border-top: 1px solid rgba(22, 21, 19, 0.14);
+      }
+      .strip-item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .strip-thumb {
+        width: 64px;
+        height: 42px;
+        border-radius: 6px;
+        object-fit: cover;
+        opacity: 0.75;
+      }
+      .strip-item.is-active .strip-thumb {
+        opacity: 1;
+        outline: 2px solid #c84b24;
+        outline-offset: 2px;
+      }
+      .strip-meta {
+        font: 500 11px / 1.45 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #6b655c;
+      }
+      .strip-meta b {
+        display: block;
+        color: #161513;
+        font-weight: 600;
+      }
+
+      /* Detail View */
+      .detail-top {
+        position: absolute;
+        top: 4vh;
+        left: 5vw;
+        right: 5vw;
+        z-index: 30;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .back-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1.35rem;
+        border-radius: 999px;
+        background: rgba(16, 18, 22, 0.76);
+        border: 1px solid rgba(242, 239, 233, 0.24);
+        backdrop-filter: blur(10px);
+        color: #f2efe9;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        transition: background 0.25s ease, color 0.25s ease;
+      }
+      .back-btn:hover {
+        background: #f2efe9;
+        color: #101216;
+      }
+      .detail-tag {
+        padding: 0.6rem 1rem;
+        border-radius: 999px;
+        background: rgba(16, 18, 22, 0.65);
+        color: #f2efe9;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .detail-body {
+        position: relative;
+        z-index: 3;
+        padding: 4.5vh 5vw 4.5vh;
+        display: grid;
+        grid-template-columns: 1.15fr 1fr 0.7fr;
+        gap: 4vw;
+        align-items: start;
+      }
+      .detail-heading {
+        margin: 0;
+        font: 300 clamp(2.2rem, 4.2vw, 4rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      .detail-heading em {
+        font: italic 400 0.9em / 0.98 var(--serif);
+        color: #e4845f;
+      }
+      .detail-essay {
+        margin: 0;
+        font: 400 1rem / 1.72 var(--sans);
+        color: #b4b9c2;
+      }
+      .detail-specs {
+        display: grid;
+        gap: 0.9rem;
+        padding-left: 2vw;
+        border-left: 1px solid rgba(242, 239, 233, 0.14);
+        font: 500 11px / 1.35 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7d8491;
+      }
+      .detail-specs b {
+        display: block;
+        margin-top: 3px;
+        font: 500 14px / 1 var(--sans);
+        letter-spacing: 0.01em;
+        text-transform: none;
+        color: #f2efe9;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="view view--index" data-view-index>
+      <header class="index-nav" data-index-fade>
+        <span>Atelier Vera · Spatial Archive</span>
+        <span>Index 2026</span>
+      </header>
+
+      <div class="index-main">
+        <div data-index-fade>
+          <p class="eyebrow">Featured Commission · 01</p>
+          <h1 class="index-title">Pavilion <em>Nord</em></h1>
+          <p class="index-copy">
+            Concentric laminated-ash rings enclose a circular courtyard overlooking the fjord,
+            turning wind resonance into a calm sheltered reading sanctuary.
+          </p>
+          <button class="open-btn" type="button" data-trigger>Open Case Study →</button>
+        </div>
+
+        <div class="slot-index" data-slot-index>
+          <div class="hero-shared" data-shared-hero>
+            <img src="/assets/abstract-07.jpg" alt="Concentric ring spatial study for Pavilion Nord" />
+            <div class="hero-scrim" aria-hidden="true"></div>
+            <span class="hero-badge">01 · Pavilion Nord — Oslo</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="strip" data-index-fade>
+        <div class="strip-item is-active">
+          <img class="strip-thumb" src="/assets/abstract-07.jpg" alt="" />
+          <div class="strip-meta"><b>01 · Pavilion Nord</b>Timber Acoustic Shell</div>
+        </div>
+        <div class="strip-item">
+          <img class="strip-thumb" src="/assets/abstract-03.jpg" alt="" />
+          <div class="strip-meta"><b>02 · Atelier Brava</b>Fluted Stone Facade</div>
+        </div>
+        <div class="strip-item">
+          <img class="strip-thumb" src="/assets/abstract-04.jpg" alt="" />
+          <div class="strip-meta"><b>03 · Optical Court</b>Perforated Skylight</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view view--detail" data-view-detail>
+      <div class="detail-bg" data-detail-bg aria-hidden="true"></div>
+
+      <div class="detail-top" data-detail-reveal>
+        <button class="back-btn" type="button" data-back>← Back to Index</button>
+        <span class="detail-tag">Case Study 01 · Completed 2026</span>
+      </div>
+
+      <div class="slot-detail" data-slot-detail></div>
+
+      <div class="detail-body">
+        <h2 class="detail-heading" data-detail-reveal>Pavilion <em>Nord</em><br />Timber Ring</h2>
+        <p class="detail-essay" data-detail-reveal>
+          Conceived as an open-air reading lantern beside the Oslofjord, the ring compresses coastal
+          sightlines into a calm circular horizon. Every timber rib was steam-bent on site so no
+          steel fastener interrupts the acoustic curve of the ceiling.
+        </p>
+        <div class="detail-specs" data-detail-reveal>
+          <div>Location<b>Oslo, Norway</b></div>
+          <div>Footprint<b>480 m²</b></div>
+          <div>Material<b>Steam-bent Ash</b></div>
+        </div>
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

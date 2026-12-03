@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ken Burns Crossfade</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #0b0b0d;
+        color: #f3efe6;
+        overflow: hidden;
+      }
+      .shell {
+        display: grid;
+        grid-template-columns: minmax(320px, 0.78fr) 1.22fr;
+        gap: clamp(2rem, 4vw, 4.5rem);
+        align-items: center;
+        height: 100vh;
+        max-width: 1380px;
+        margin: 0 auto;
+        padding: 4.5vh 5vw;
+      }
+      .panel {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: 100%;
+        max-height: 600px;
+      }
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 1.1rem;
+        border-bottom: 1px solid rgba(243, 239, 230, 0.14);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #9e9689;
+      }
+      .eyebrow strong {
+        font-weight: 600;
+        color: #d9a773;
+      }
+      .meta-wrap {
+        position: relative;
+        margin: auto 0;
+        padding: 2rem 0;
+      }
+      .plate-num {
+        display: inline-block;
+        margin-bottom: 1rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #d9a773;
+      }
+      .title {
+        margin: 0;
+        font: 400 clamp(2.2rem, 3.6vw, 3.5rem) / 1.04 var(--serif);
+        letter-spacing: -0.02em;
+        color: #f7f4ec;
+      }
+      .desc {
+        margin: 1.25rem 0 0;
+        max-width: 34ch;
+        font: 400 0.98rem / 1.65 var(--sans);
+        color: #a9a296;
+      }
+      .specs {
+        display: flex;
+        gap: 1.6rem;
+        margin-top: 1.6rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(243, 239, 230, 0.1);
+        font: 500 11px / 1.4 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #827b70;
+      }
+      .specs span b {
+        display: block;
+        margin-top: 0.35rem;
+        font: 500 13px / 1 var(--sans);
+        letter-spacing: 0.02em;
+        text-transform: none;
+        color: #e6dfd3;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+      }
+      .btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.9rem 1.45rem;
+        border: 1px solid rgba(217, 167, 115, 0.45);
+        border-radius: 999px;
+        background: #d9a773;
+        color: #14110e;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.04em;
+        cursor: pointer;
+        transition: background 0.2s ease, transform 0.2s ease;
+      }
+      .btn:hover {
+        background: #e5b989;
+      }
+      .btn-ghost {
+        appearance: none;
+        padding: 0.9rem 1.15rem;
+        border: 1px solid rgba(243, 239, 230, 0.18);
+        border-radius: 999px;
+        background: transparent;
+        color: #d6cfc3;
+        font: 500 13px / 1 var(--sans);
+        cursor: pointer;
+      }
+      .btn-ghost:hover {
+        border-color: rgba(243, 239, 230, 0.4);
+      }
+      .dots {
+        display: flex;
+        gap: 0.5rem;
+        margin-left: auto;
+      }
+      .dot {
+        width: 24px;
+        height: 3px;
+        border: 0;
+        padding: 0;
+        border-radius: 2px;
+        background: rgba(243, 239, 230, 0.2);
+        cursor: pointer;
+        transition: background 0.35s ease, width 0.35s ease;
+      }
+      .dot[aria-current='true'] {
+        width: 40px;
+        background: #d9a773;
+      }
+      .stage-wrap {
+        position: relative;
+        width: 100%;
+        height: min(78vh, 600px);
+        border-radius: 14px;
+        overflow: hidden;
+        background: #141418;
+        box-shadow: 0 32px 80px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+      .layer {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        opacity: 0;
+        will-change: opacity;
+      }
+      .layer img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform-origin: center center;
+        will-change: transform;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(180deg, rgba(11, 11, 13, 0.08) 0%, transparent 35%, rgba(11, 11, 13, 0.58) 100%);
+      }
+      .hud {
+        position: absolute;
+        left: 1.5rem;
+        right: 1.5rem;
+        bottom: 1.35rem;
+        z-index: 4;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(243, 239, 230, 0.86);
+      }
+      .bar {
+        flex: 1;
+        height: 2px;
+        background: rgba(243, 239, 230, 0.22);
+        overflow: hidden;
+      }
+      .bar-fill {
+        width: 100%;
+        height: 100%;
+        background: #d9a773;
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="panel">
+        <header class="eyebrow">
+          <span>Kunsthalle Archive</span>
+          <strong>Series IV</strong>
+        </header>
+
+        <div class="meta-wrap" data-meta>
+          <span class="plate-num" data-plate>PLATE 01 / 04</span>
+          <h1 class="title" data-title>Chromatic Drift in Amber</h1>
+          <p class="desc" data-desc>
+            Soft atmospheric pigments layered across warm gradients, photographed under diffused skylight and framed with continuous camera drift.
+          </p>
+          <div class="specs">
+            <span>Trajectory<b data-motion>Zoom in · Drift right</b></span>
+            <span>Medium<b data-medium>Archival Pigment</b></span>
+          </div>
+        </div>
+
+        <footer class="controls">
+          <button class="btn" type="button" data-next>Next plate →</button>
+          <button class="btn-ghost" type="button" data-prev>Prev</button>
+          <div class="dots" data-dots></div>
+        </footer>
+      </section>
+
+      <div class="stage-wrap" data-stage>
+        <div class="layer" data-layer><img src="/assets/abstract-01.jpg" alt="Chromatic Drift in Amber" /></div>
+        <div class="layer" data-layer><img src="/assets/abstract-05.jpg" alt="Dune Geometry Study" /></div>
+        <div class="layer" data-layer><img src="/assets/abstract-02.jpg" alt="Concentric Arcs No. 7" /></div>
+        <div class="layer" data-layer><img src="/assets/abstract-08.jpg" alt="Cobalt Mosaic Field" /></div>
+        <div class="scrim" aria-hidden="true"></div>
+        <div class="hud">
+          <span data-hud-label>BLEND 00%</span>
+          <div class="bar"><div class="bar-fill" data-bar></div></div>
+          <span data-hud-index>01 / 04</span>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

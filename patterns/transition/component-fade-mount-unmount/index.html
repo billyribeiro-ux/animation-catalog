@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Component Fade Mount &amp; Unmount</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #0f1116;
+        color: #f3f1eb;
+      }
+      .workspace {
+        height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr;
+        padding: 1.8rem 4.5vw 2.4rem;
+        gap: 1.8rem;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 1.1rem;
+        border-bottom: 1px solid rgba(243, 241, 235, 0.1);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8b93a3;
+      }
+      .topbar strong {
+        color: #f3f1eb;
+      }
+      .columns {
+        display: grid;
+        grid-template-columns: 0.95fr 1.05fr;
+        gap: 4vw;
+        min-height: 0;
+        align-items: stretch;
+      }
+      .brief {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 0;
+      }
+      .kicker {
+        margin: 0 0 1rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #62b4ff;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.2rem, 3.8vw, 3.5rem) / 1.02 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+      }
+      .desc {
+        margin: 1rem 0 1.4rem;
+        max-width: 44ch;
+        font: 400 0.96rem / 1.6 var(--sans);
+        color: #9ba3b4;
+      }
+      .studio-plate {
+        position: relative;
+        height: 210px;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid rgba(243, 241, 235, 0.12);
+        margin-bottom: 1.4rem;
+      }
+      .studio-plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .studio-plate span {
+        position: absolute;
+        left: 1rem;
+        bottom: 0.9rem;
+        padding: 0.38rem 0.7rem;
+        border-radius: 6px;
+        background: rgba(15, 17, 22, 0.78);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #d6dce8;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.85rem;
+      }
+      .btn-primary {
+        padding: 0.9rem 1.45rem;
+        border-radius: 999px;
+        background: #62b4ff;
+        color: #0b0e14;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .btn-secondary {
+        padding: 0.9rem 1.3rem;
+        border-radius: 999px;
+        border: 1px solid rgba(243, 241, 235, 0.22);
+        color: #d8dde8;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .stage-shell {
+        display: flex;
+        flex-direction: column;
+        border-radius: 16px;
+        border: 1px solid rgba(243, 241, 235, 0.12);
+        background: #141821;
+        overflow: hidden;
+      }
+      .telemetry {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.95rem 1.35rem;
+        border-bottom: 1px solid rgba(243, 241, 235, 0.08);
+        background: #10131b;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.06em;
+        color: #8f98aa;
+      }
+      .telemetry-state {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        color: #f3f1eb;
+      }
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #626b7c;
+      }
+      .status-dot.is-active {
+        background: #5ee68a;
+        box-shadow: 0 0 0 4px rgba(94, 230, 138, 0.16);
+      }
+      .status-dot.is-busy {
+        background: #f5a642;
+        box-shadow: 0 0 0 4px rgba(245, 166, 66, 0.18);
+      }
+      .mount-slot {
+        position: relative;
+        flex: 1;
+        padding: 1.5rem;
+        display: grid;
+        place-items: center;
+      }
+      .slot-placeholder {
+        position: absolute;
+        inset: 1.5rem;
+        border-radius: 12px;
+        border: 1px dashed rgba(243, 241, 235, 0.18);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.65rem;
+        text-align: center;
+        color: #6f7889;
+        pointer-events: none;
+      }
+      .slot-placeholder strong {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #9ba3b4;
+      }
+      .slot-placeholder span {
+        font: 400 0.88rem / 1.4 var(--sans);
+      }
+      .mount-root {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+        display: flex;
+      }
+
+      .release-card {
+        width: 100%;
+        height: 100%;
+        border-radius: 12px;
+        border: 1px solid rgba(243, 241, 235, 0.16);
+        background: #1b202c;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 24px 54px rgba(0, 0, 0, 0.42);
+      }
+      .release-media {
+        position: relative;
+        height: 46%;
+        overflow: hidden;
+      }
+      .release-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .release-pill {
+        position: absolute;
+        left: 1.1rem;
+        top: 1.1rem;
+        padding: 0.38rem 0.72rem;
+        border-radius: 999px;
+        background: rgba(15, 17, 22, 0.82);
+        color: #f5a642;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .release-body {
+        flex: 1;
+        padding: 1.35rem 1.5rem 1.4rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .release-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        gap: 1rem;
+      }
+      .release-head h2 {
+        margin: 0;
+        font: 500 1.4rem / 1.15 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .release-head p {
+        margin: 0.45rem 0 0;
+        font: 400 0.9rem / 1.55 var(--sans);
+        color: #a6aec0;
+      }
+      .unmount-chip {
+        flex-shrink: 0;
+        padding: 0.45rem 0.8rem;
+        border-radius: 999px;
+        border: 1px solid rgba(243, 241, 235, 0.2);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #f3f1eb;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.8rem;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(243, 241, 235, 0.1);
+      }
+      .metric span {
+        display: block;
+        margin-bottom: 0.3rem;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7c8598;
+      }
+      .metric strong {
+        font: 500 0.92rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f3f1eb;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="workspace">
+      <header class="topbar">
+        <strong>Aperture Studio</strong>
+        <span>DOM Mount Lifecycle · Deferred Unmount</span>
+        <span data-node-count>Nodes in #mount-root: 0</span>
+      </header>
+
+      <div class="columns">
+        <section class="brief">
+          <div>
+            <p class="kicker">Lifecycle Transition · 01</p>
+            <h1>Fade in on mount, remove after exit</h1>
+            <p class="desc">
+              Inserting a DOM subtree fades it cleanly into focus; unmounting runs the exit
+              opacity and lift curve first and detaches the element only when the tween completes.
+            </p>
+          </div>
+
+          <div>
+            <div class="studio-plate">
+              <img src="/assets/abstract-01.jpg" alt="Studio render preview" />
+              <span>active-pipeline · render-pass-04</span>
+            </div>
+
+            <div class="controls">
+              <button class="btn-primary" type="button" data-mount-toggle>Mount Release Card →</button>
+              <button class="btn-secondary" type="button" data-cycle-btn>Swap Version</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="stage-shell" aria-label="Component mount viewport">
+          <div class="telemetry">
+            <span class="telemetry-state">
+              <i class="status-dot" data-dot></i>
+              <span data-state-label>UNMOUNTED</span>
+            </span>
+            <span data-opacity-readout>opacity: 0.00</span>
+          </div>
+
+          <div class="mount-slot">
+            <div class="slot-placeholder" aria-hidden="true">
+              <strong>#mount-root · Detached</strong>
+              <span>No component node present in the live DOM tree.</span>
+            </div>
+            <div class="mount-root" data-mount-root></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <template id="release-card-template">
+      <article class="release-card">
+        <div class="release-media">
+          <img data-card-img src="/assets/abstract-05.jpg" alt="" />
+          <span class="release-pill" data-card-pill></span>
+        </div>
+        <div class="release-body">
+          <div class="release-head">
+            <div>
+              <h2 data-card-title></h2>
+              <p data-card-desc></p>
+            </div>
+            <button class="unmount-chip" type="button" data-inline-unmount>Unmount ×</button>
+          </div>
+          <div class="metrics">
+            <div class="metric"><span>Render Time</span><strong data-card-time></strong></div>
+            <div class="metric"><span>DOM State</span><strong>Attached</strong></div>
+            <div class="metric"><span>Checksum</span><strong data-card-hash></strong></div>
+          </div>
+        </div>
+      </article>
+    </template>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

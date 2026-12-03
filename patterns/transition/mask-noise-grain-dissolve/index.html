@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mask Noise Grain Dissolve</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #0d0f12;
+        color: #f0ece4;
+      }
+      .stage {
+        position: relative;
+        width: 100%;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1fr 1.05fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 8vh 7vw;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .view.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+      .view--film {
+        background: #0d0f12;
+        color: #f0ece4;
+      }
+      .view--sand {
+        background: #ede6da;
+        color: #171512;
+      }
+      .copy {
+        display: flex;
+        flex-direction: column;
+        gap: 1.4rem;
+      }
+      .kicker {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        opacity: 0.62;
+      }
+      .view h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6vw, 5.8rem) / 0.94 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.04em;
+      }
+      .view h1 em {
+        font: italic 400 0.9em / 0.94 var(--serif);
+      }
+      .view--film h1 em {
+        color: #e2a266;
+      }
+      .view--sand h1 em {
+        color: #a44926;
+      }
+      .view p {
+        margin: 0;
+        max-width: 36ch;
+        font: 400 1.04rem / 1.62 var(--sans);
+        opacity: 0.78;
+      }
+      .media {
+        height: 74vh;
+        border-radius: 18px;
+        overflow: hidden;
+      }
+      .media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .grain-canvas {
+        position: fixed;
+        inset: 0;
+        z-index: 25;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        image-rendering: pixelated;
+      }
+      .trigger {
+        position: fixed;
+        left: 7vw;
+        bottom: 7vh;
+        z-index: 35;
+        appearance: none;
+        border: 1px solid currentColor;
+        background: rgba(13, 15, 18, 0.86);
+        color: #f0ece4;
+        padding: 0.9rem 1.7rem;
+        border-radius: 999px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .trigger.is-light {
+        background: rgba(237, 230, 218, 0.9);
+        color: #171512;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <section class="view view--film is-active" data-view="0">
+        <div class="copy">
+          <span class="kicker">Archive Reel · 01</span>
+          <h1>Silver <em>Halide</em></h1>
+          <p>
+            High-speed monochrome grain fields dissolve across the frame like an analog chemical
+            fade between two darkroom prints.
+          </p>
+        </div>
+        <div class="media">
+          <img src="/assets/abstract-05.jpg" alt="Silver halide abstract study" />
+        </div>
+      </section>
+
+      <section class="view view--sand" data-view="1">
+        <div class="copy">
+          <span class="kicker">Archive Reel · 02</span>
+          <h1>Warm <em>Emulsion</em></h1>
+          <p>
+            Softly eroded noise thresholds reveal the next composition from coarse stochastic
+            clusters down to crisp daylight detail.
+          </p>
+        </div>
+        <div class="media">
+          <img src="/assets/abstract-03.jpg" alt="Warm emulsion abstract study" />
+        </div>
+      </section>
+
+      <canvas class="grain-canvas" data-canvas aria-hidden="true"></canvas>
+      <button class="trigger" type="button" data-trigger>Dissolve View</button>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

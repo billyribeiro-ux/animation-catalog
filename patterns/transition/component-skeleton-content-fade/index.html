@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Skeleton Content Fade</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f4f6fa;
+        color: #0f172a;
+      }
+      .workspace {
+        max-width: 1180px;
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 20px 4vw 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 13px;
+        border-bottom: 1px solid #e2e8f0;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .brand-mark {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: #1d4ed8;
+        color: #ffffff;
+        display: grid;
+        place-items: center;
+        font: 700 14px / 1 var(--wide);
+      }
+      .brand-name {
+        font: 600 15px / 1.1 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .brand-sub {
+        font: 400 12px / 1.1 var(--sans);
+        color: #64748b;
+        margin-top: 2px;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 12px;
+        border-radius: 999px;
+        background: #ffffff;
+        border: 1px solid #dce3ee;
+        font: 500 12px / 1 var(--sans);
+        color: #475569;
+      }
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #f59e0b;
+      }
+      .status-pill.is-live .status-dot {
+        background: #10b981;
+      }
+      .load-btn {
+        padding: 10px 18px;
+        border-radius: 9px;
+        background: #0f172a;
+        color: #ffffff;
+        font: 500 13px / 1 var(--sans);
+        letter-spacing: -0.01em;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+        transition: background 0.2s ease, transform 0.2s ease;
+      }
+      .load-btn:hover {
+        background: #1d4ed8;
+        transform: translateY(-1px);
+      }
+
+      /* Stacked grid cell guarantees zero layout shift between skeleton and real layers */
+      .slot-card {
+        display: grid;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+      }
+      .layer {
+        grid-area: 1 / 1;
+      }
+      .layer-content {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      /* Hero layout */
+      .hero-grid {
+        display: grid;
+        grid-template-columns: 1.04fr 1fr;
+        gap: 24px;
+        padding: 16px 18px;
+        align-items: center;
+      }
+      .hero-media {
+        aspect-ratio: 16 / 8.2;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #e2e8f0;
+      }
+      .hero-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .eyebrow {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #1d4ed8;
+        margin-bottom: 10px;
+      }
+      .hero-copy h1 {
+        margin: 0 0 12px;
+        font: 600 clamp(1.6rem, 2.5vw, 2.25rem) / 1.1 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .hero-copy p {
+        margin: 0 0 18px;
+        font: 400 0.94rem / 1.58 var(--sans);
+        color: #475569;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+      .metric {
+        padding: 11px 12px;
+        border-radius: 9px;
+        background: #f8fafc;
+        border: 1px solid #e7edf5;
+      }
+      .metric span {
+        display: block;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #64748b;
+      }
+      .metric b {
+        display: block;
+        margin-top: 6px;
+        font: 600 1.08rem / 1 var(--sans);
+        color: #0f172a;
+      }
+
+      /* Secondary 3-column brief cards */
+      .cards-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+      }
+      .brief-body {
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+      }
+      .brief-thumb {
+        aspect-ratio: 16 / 9;
+        border-radius: 9px;
+        overflow: hidden;
+        background: #e2e8f0;
+      }
+      .brief-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .tag {
+        display: inline-block;
+        align-self: flex-start;
+        padding: 4px 8px;
+        border-radius: 5px;
+        background: #eff6ff;
+        color: #1d4ed8;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .brief-body h2 {
+        margin: 0;
+        font: 600 1.02rem / 1.25 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .brief-body p {
+        margin: 0;
+        font: 400 0.85rem / 1.5 var(--sans);
+        color: #64748b;
+      }
+
+      /* Shimmering skeleton blocks */
+      .bone {
+        position: relative;
+        overflow: hidden;
+        border-radius: 7px;
+        background: #e5ebf3;
+      }
+      .bone::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        transform: translateX(-100%);
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(255, 255, 255, 0.72) 50%,
+          transparent 100%
+        );
+        animation: shimmer 1.6s ease-in-out infinite;
+      }
+      @keyframes shimmer {
+        to {
+          transform: translateX(100%);
+        }
+      }
+      .bone-line {
+        height: 13px;
+      }
+      .bone-title {
+        height: 24px;
+        margin-bottom: 8px;
+      }
+      .bone-pill {
+        height: 18px;
+        width: 88px;
+        border-radius: 5px;
+      }
+      .bone-metric {
+        height: 52px;
+        border-radius: 9px;
+      }
+      .stack-sm {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="workspace">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark">K</div>
+          <div>
+            <div class="brand-name">Kestrel Research</div>
+            <div class="brand-sub">Quarterly Visual Systems Dispatch · Q4</div>
+          </div>
+        </div>
+        <div class="controls">
+          <div class="status-pill" data-status-pill>
+            <span class="status-dot"></span>
+            <span data-status-text>Awaiting snapshot</span>
+          </div>
+          <button class="load-btn" type="button" data-toggle-load>Load Report</button>
+        </div>
+      </header>
+
+      <section class="slot-card" data-slot>
+        <div class="layer layer-skeleton hero-grid" data-skeleton>
+          <div class="hero-media bone"></div>
+          <div class="stack-sm">
+            <div class="bone bone-pill" style="width: 132px; margin-bottom: 4px"></div>
+            <div class="bone bone-title" style="width: 92%"></div>
+            <div class="bone bone-title" style="width: 68%; margin-bottom: 10px"></div>
+            <div class="bone bone-line" style="width: 96%"></div>
+            <div class="bone bone-line" style="width: 82%; margin-bottom: 10px"></div>
+            <div class="metrics">
+              <div class="bone bone-metric"></div>
+              <div class="bone bone-metric"></div>
+              <div class="bone bone-metric"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer layer-content hero-grid" data-content>
+          <div class="hero-media">
+            <img src="/assets/abstract-03.jpg" alt="Spectral distribution visual" />
+          </div>
+          <div class="hero-copy">
+            <div class="eyebrow">Featured Analysis · Issue 42</div>
+            <h1>Adaptive grids across high-density displays</h1>
+            <p>
+              Measuring perceptual rhythm across forty editorial layouts reveals how progressive
+              content hydration eliminates jarring layout jumps on first paint.
+            </p>
+            <div class="metrics">
+              <div class="metric"><span>CLS Score</span><b>0.000</b></div>
+              <div class="metric"><span>First Paint</span><b>142 ms</b></div>
+              <div class="metric"><span>Retention</span><b>+18.4%</b></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="cards-row">
+        <article class="slot-card" data-slot>
+          <div class="layer layer-skeleton brief-body" data-skeleton>
+            <div class="brief-thumb bone"></div>
+            <div class="bone bone-pill"></div>
+            <div class="bone bone-line" style="height: 18px; width: 84%"></div>
+            <div class="bone bone-line" style="width: 95%"></div>
+            <div class="bone bone-line" style="width: 66%"></div>
+          </div>
+          <div class="layer layer-content brief-body" data-content>
+            <div class="brief-thumb">
+              <img src="/assets/abstract-04.jpg" alt="Dot matrix typography study" />
+            </div>
+            <span class="tag">Typography</span>
+            <h2>Optical scaling at 12px</h2>
+            <p>Variable ink traps preserve contrast when dense data tables render on matte screens.</p>
+          </div>
+        </article>
+
+        <article class="slot-card" data-slot>
+          <div class="layer layer-skeleton brief-body" data-skeleton>
+            <div class="brief-thumb bone"></div>
+            <div class="bone bone-pill"></div>
+            <div class="bone bone-line" style="height: 18px; width: 78%"></div>
+            <div class="bone bone-line" style="width: 92%"></div>
+            <div class="bone bone-line" style="width: 72%"></div>
+          </div>
+          <div class="layer layer-content brief-body" data-content>
+            <div class="brief-thumb">
+              <img src="/assets/abstract-05.jpg" alt="Dune gradient elevation study" />
+            </div>
+            <span class="tag">Color Systems</span>
+            <h2>Perceptual luminance steps</h2>
+            <p>OKLCH ramp anchors keep elevation tiers distinguishable in bright ambient light.</p>
+          </div>
+        </article>
+
+        <article class="slot-card" data-slot>
+          <div class="layer layer-skeleton brief-body" data-skeleton>
+            <div class="brief-thumb bone"></div>
+            <div class="bone bone-pill"></div>
+            <div class="bone bone-line" style="height: 18px; width: 88%"></div>
+            <div class="bone bone-line" style="width: 90%"></div>
+            <div class="bone bone-line" style="width: 60%"></div>
+          </div>
+          <div class="layer layer-content brief-body" data-content>
+            <div class="brief-thumb">
+              <img src="/assets/abstract-06.jpg" alt="Signal frame cadence study" />
+            </div>
+            <span class="tag">Motion</span>
+            <h2>Cadence of staged hydration</h2>
+            <p>Staggering card reveals by 260ms guides attention from headline metrics downward.</p>
+          </div>
+        </article>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

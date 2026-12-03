@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Origami Crease Page Fold Transition</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #0e1015;
+      }
+      .worktable {
+        position: fixed;
+        inset: 0;
+        perspective: 2000px;
+        perspective-origin: 50% 50%;
+        overflow: hidden;
+        background: radial-gradient(75% 75% at 50% 45%, #1d212c 0%, #0d0f14 82%);
+      }
+      .folio {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .half {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 50%;
+        overflow: hidden;
+      }
+      .half--left-base {
+        left: 0;
+        z-index: 1;
+        transform-origin: 100% 50%;
+      }
+      .half--right-base {
+        left: 50%;
+        z-index: 1;
+        transform-origin: 0% 50%;
+      }
+      .leaf {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 50%;
+        z-index: 3;
+        transform-origin: 0% 50%;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .leaf-face {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+      }
+      .leaf-face--back {
+        transform: rotateY(180deg);
+      }
+      .viewport-slice {
+        width: 200%;
+        height: 100%;
+      }
+      .viewport-slice--right {
+        transform: translateX(-50%);
+      }
+      .shade {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .shade--left-under {
+        background: linear-gradient(270deg, rgba(8, 10, 14, 0.62) 0%, rgba(8, 10, 14, 0.16) 45%, transparent 100%);
+      }
+      .shade--right-under {
+        background: linear-gradient(90deg, rgba(8, 10, 14, 0.68) 0%, rgba(8, 10, 14, 0.18) 48%, transparent 100%);
+      }
+      .shade--leaf-front {
+        background: linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0%, rgba(12, 14, 18, 0.45) 100%);
+      }
+      .shade--leaf-back {
+        background: linear-gradient(270deg, rgba(255, 255, 255, 0.18) 0%, rgba(8, 10, 14, 0.5) 100%);
+      }
+      .crease-seam {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 2px;
+        margin-left: -1px;
+        z-index: 6;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.15) 0%,
+          rgba(255, 255, 255, 0.6) 50%,
+          rgba(255, 255, 255, 0.15) 100%
+        );
+        box-shadow: 0 0 18px rgba(0, 0, 0, 0.65);
+      }
+
+      /* Full-viewport spread styling shared inside every slice */
+      .spread {
+        width: 100%;
+        height: 100%;
+        padding: 4.5vh 5.5vw 5vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        gap: 3vh;
+      }
+      .spread--a {
+        background: #f4efe4;
+        color: #181614;
+      }
+      .spread--b {
+        background: #141926;
+        color: #f2ede2;
+      }
+      .spread-nav {
+        display: flex;
+        justify-content: space-between;
+        padding-bottom: 1.8vh;
+        border-bottom: 1px solid rgba(24, 22, 20, 0.14);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .spread--b .spread-nav {
+        border-bottom-color: rgba(242, 237, 226, 0.15);
+      }
+      .spread-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6vw;
+        align-items: center;
+      }
+      .kicker {
+        margin: 0 0 1.2rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #273c75;
+      }
+      .spread--b .kicker {
+        color: #e5964f;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 5.6vw, 5.6rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.9em / 0.96 var(--serif);
+        color: #273c75;
+      }
+      .spread--b h1 em {
+        color: #e5964f;
+      }
+      .body-copy {
+        margin: 1.6rem 0 2.3rem;
+        max-width: 36ch;
+        font: 400 1.04rem / 1.66 var(--sans);
+        color: #4d4841;
+      }
+      .spread--b .body-copy {
+        color: #a6b0c4;
+      }
+      .fold-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.95rem 1.7rem;
+        border-radius: 4px;
+        background: #273c75;
+        color: #f4efe4;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        transition: transform 0.25s ease, background 0.25s ease;
+      }
+      .fold-btn:hover {
+        transform: translateY(-2px);
+        background: #181614;
+      }
+      .spread--b .fold-btn {
+        background: #e5964f;
+        color: #141926;
+      }
+      .spread--b .fold-btn:hover {
+        background: #f2ede2;
+      }
+      .art-panel {
+        position: relative;
+        height: 60vh;
+        overflow: hidden;
+        border-radius: 6px;
+      }
+      .art-panel img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .art-caption {
+        position: absolute;
+        left: 1.2rem;
+        bottom: 1.2rem;
+        padding: 0.5rem 0.85rem;
+        background: rgba(20, 25, 38, 0.72);
+        color: #f4efe4;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .spread-foot {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 1.8vh;
+        border-top: 1px solid rgba(24, 22, 20, 0.14);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        opacity: 0.58;
+      }
+      .spread--b .spread-foot {
+        border-top-color: rgba(242, 237, 226, 0.15);
+      }
+    </style>
+  </head>
+  <body>
+    <template id="tpl-page-a">
+      <div class="spread spread--a">
+        <header class="spread-nav">
+          <span>Washi Print Atelier</span>
+          <span>Crease Fold · Folio I</span>
+        </header>
+        <div class="spread-grid">
+          <div>
+            <p class="kicker">Plate 01 · Daylight Paper</p>
+            <h1>Origami <em>Crease</em></h1>
+            <p class="body-copy">
+              Heavy cotton sheets scored along a central spine fold cleanly through space,
+              unfolding from daylight mineral linen into a nocturnal ink plate.
+            </p>
+            <button class="fold-btn" type="button" data-trigger>Fold Across Crease →</button>
+          </div>
+          <figure class="art-panel" style="margin: 0">
+            <img src="/assets/abstract-03.jpg" alt="Linear architectural print study" />
+            <figcaption class="art-caption">Scored Linen · 240 gsm</figcaption>
+          </figure>
+        </div>
+        <footer class="spread-foot">
+          <span>Center Spine · 180° Fold</span>
+          <span>Kyoto Edition · 01 / 02</span>
+        </footer>
+      </div>
+    </template>
+
+    <template id="tpl-page-b">
+      <div class="spread spread--b">
+        <header class="spread-nav">
+          <span>Washi Print Atelier</span>
+          <span>Unfolded · Folio II</span>
+        </header>
+        <div class="spread-grid">
+          <figure class="art-panel" style="margin: 0">
+            <img src="/assets/abstract-01.jpg" alt="Luminous dusk chromatic horizon" />
+            <figcaption class="art-caption">Indigo Dyed · 240 gsm</figcaption>
+          </figure>
+          <div>
+            <p class="kicker">Plate 02 · Indigo Night</p>
+            <h1>Unfolded <em>Horizon</em></h1>
+            <p class="body-copy">
+              Once the hinged sheet crosses the spine, its indigo reverse lays flat across the
+              left panel to complete a continuous full-bleed night composition.
+            </p>
+            <button class="fold-btn" type="button" data-back>← Unfold Back</button>
+          </div>
+        </div>
+        <footer class="spread-foot">
+          <span>Center Spine · Flat State</span>
+          <span>Kyoto Edition · 02 / 02</span>
+        </footer>
+      </div>
+    </template>
+
+    <div class="worktable">
+      <div class="folio" data-folio>
+        <div class="half half--left-base" data-left-base>
+          <div class="viewport-slice" data-slot="a-left"></div>
+          <div class="shade shade--left-under" data-shade="left-under"></div>
+        </div>
+
+        <div class="half half--right-base" data-right-base>
+          <div class="viewport-slice viewport-slice--right" data-slot="b-right"></div>
+          <div class="shade shade--right-under" data-shade="right-under"></div>
+        </div>
+
+        <div class="leaf" data-leaf>
+          <div class="leaf-face">
+            <div class="viewport-slice viewport-slice--right" data-slot="a-right"></div>
+            <div class="shade shade--leaf-front" data-shade="leaf-front"></div>
+          </div>
+          <div class="leaf-face leaf-face--back">
+            <div class="viewport-slice" data-slot="b-left"></div>
+            <div class="shade shade--leaf-back" data-shade="leaf-back"></div>
+          </div>
+        </div>
+
+        <div class="crease-seam" data-seam aria-hidden="true"></div>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
