@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sticky Stacking Cards Pile</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --card-top: 128px;
+        --card-h: 500px;
+        --card-gap: 56px;
+      }
+      html,
+      body {
+        background: #0f1013;
+        color: #f4f1ea;
+      }
+      .masthead {
+        height: var(--card-top);
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 4vw;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 2rem;
+      }
+      .masthead-eyebrow {
+        margin: 0 0 0.45rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8f939d;
+      }
+      .masthead h1 {
+        margin: 0;
+        font: 400 clamp(1.7rem, 3vw, 2.5rem) / 1 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+      }
+      .masthead-meta {
+        font: 400 0.9rem / 1.4 var(--sans);
+        color: #9ba0aa;
+        text-align: right;
+        max-width: 24ch;
+      }
+      .pile-hud {
+        position: fixed;
+        right: 4vw;
+        bottom: 22px;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.45rem 0.8rem;
+        border-radius: 999px;
+        background: rgba(15, 16, 19, 0.82);
+        border: 1px solid rgba(244, 241, 234, 0.14);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #d7d4cc;
+      }
+      .pile-hud b {
+        color: #ff7a45;
+      }
+      .deck {
+        position: relative;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 4vw calc(100vh - var(--card-top) - var(--card-h));
+      }
+      .card {
+        position: sticky;
+        top: var(--card-top);
+        height: var(--card-h);
+        margin-bottom: var(--card-gap);
+        border-radius: 22px;
+        overflow: hidden;
+        transform-origin: 50% 0%;
+        will-change: transform, box-shadow;
+        box-shadow: 0 18px 46px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+        display: grid;
+        grid-template-columns: 1.05fr 1fr;
+      }
+      .card:last-child {
+        margin-bottom: 0;
+      }
+      .card[data-theme='parchment'] { background: #efeae0; color: #161512; }
+      .card[data-theme='sienna']    { background: #c94c29; color: #fdf8f2; }
+      .card[data-theme='slate']     { background: #1e2631; color: #eef2f7; }
+      .card[data-theme='pine']      { background: #23382f; color: #edf3ee; }
+      .card[data-theme='obsidian']  { background: #18171c; color: #f4f1ea; }
+      .card-dim {
+        position: absolute;
+        inset: 0;
+        background: #07080a;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 4;
+      }
+      .card-body {
+        position: relative;
+        z-index: 2;
+        padding: 2.4rem 2.6rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.72;
+      }
+      .card-title {
+        margin: 0;
+        font: 400 clamp(2.1rem, 3.8vw, 3.4rem) / 0.96 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+      }
+      .card-title em {
+        font: italic 400 0.88em / 0.96 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .card-copy {
+        margin: 1.1rem 0 0;
+        max-width: 34ch;
+        font: 400 0.98rem / 1.58 var(--sans);
+        opacity: 0.84;
+      }
+      .card-foot {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 1.1rem;
+        border-top: 1px solid currentColor;
+        border-color: color-mix(in srgb, currentColor 20%, transparent);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        opacity: 0.75;
+      }
+      .card-media {
+        position: relative;
+        z-index: 1;
+        margin: 18px 18px 18px 0;
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      .card-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="masthead">
+      <div>
+        <p class="masthead-eyebrow">Studio Monograph · 2026</p>
+        <h1>Selected Architectural Commissions</h1>
+      </div>
+      <p class="masthead-meta">Five built works layered chronologically across concrete, timber and glass.</p>
+    </header>
+
+    <div class="pile-hud" aria-hidden="true">
+      <span>STACK</span>
+      <b data-counter>01 / 05</b>
+    </div>
+
+    <main class="deck" data-deck>
+      <article class="card" data-card data-theme="parchment">
+        <div class="card-body">
+          <div class="card-top"><span>01 — Zurich</span><span>Pavilion · 2022</span></div>
+          <div>
+            <h2 class="card-title">Limestone <em>Court</em></h2>
+            <p class="card-copy">A quiet daylight gallery carved from monolithic Jura stone slabs, calibrated around a central rain courtyard.</p>
+          </div>
+          <div class="card-foot"><span>4,200 m²</span><span>Completed</span></div>
+        </div>
+        <div class="card-media"><img src="/assets/abstract-05.jpg" alt="Limestone Court study" /></div>
+        <div class="card-dim" data-dim></div>
+      </article>
+
+      <article class="card" data-card data-theme="sienna">
+        <div class="card-body">
+          <div class="card-top"><span>02 — Lisbon</span><span>Cultural · 2023</span></div>
+          <div>
+            <h2 class="card-title">Terracotta <em>Archive</em></h2>
+            <p class="card-copy">Ribbed ceramic screens filter Atlantic glare across four reading terraces stepping down toward the riverfront.</p>
+          </div>
+          <div class="card-foot"><span>6,850 m²</span><span>Completed</span></div>
+        </div>
+        <div class="card-media"><img src="/assets/abstract-01.jpg" alt="Terracotta Archive study" /></div>
+        <div class="card-dim" data-dim></div>
+      </article>
+
+      <article class="card" data-card data-theme="slate">
+        <div class="card-body">
+          <div class="card-top"><span>03 — Oslo</span><span>Maritime · 2024</span></div>
+          <div>
+            <h2 class="card-title">Fjord <em>Observatory</em></h2>
+            <p class="card-copy">Cantilevered weathered steel decks project twelve meters above winter tide lines for coastal climate instrumentation.</p>
+          </div>
+          <div class="card-foot"><span>2,900 m²</span><span>Completed</span></div>
+        </div>
+        <div class="card-media"><img src="/assets/abstract-02.jpg" alt="Fjord Observatory study" /></div>
+        <div class="card-dim" data-dim></div>
+      </article>
+
+      <article class="card" data-card data-theme="pine">
+        <div class="card-body">
+          <div class="card-top"><span>04 — Kyoto</span><span>Timber · 2025</span></div>
+          <div>
+            <h2 class="card-title">Cedar <em>Conservatory</em></h2>
+            <p class="card-copy">Interlocking hinoki trusses span a botanical hall without steel fasteners, diffusing northern mountain light.</p>
+          </div>
+          <div class="card-foot"><span>3,400 m²</span><span>In Progress</span></div>
+        </div>
+        <div class="card-media"><img src="/assets/abstract-07.jpg" alt="Cedar Conservatory study" /></div>
+        <div class="card-dim" data-dim></div>
+      </article>
+
+      <article class="card" data-card data-theme="obsidian">
+        <div class="card-body">
+          <div class="card-top"><span>05 — Basel</span><span>Acoustic · 2026</span></div>
+          <div>
+            <h2 class="card-title">Basalt <em>Chamber</em></h2>
+            <p class="card-copy">Fluted volcanic masonry and suspended bronze baffles tune a 380-seat chamber hall to natural voice resonance.</p>
+          </div>
+          <div class="card-foot"><span>5,100 m²</span><span>Commission</span></div>
+        </div>
+        <div class="card-media"><img src="/assets/abstract-08.jpg" alt="Basalt Chamber study" /></div>
+        <div class="card-dim" data-dim></div>
+      </article>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

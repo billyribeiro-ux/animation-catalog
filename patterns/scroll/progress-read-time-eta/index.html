@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Progress Read Time ETA</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #faf7f0;
+        color: #191815;
+        margin: 0;
+      }
+      .eta-bar {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 0.9rem 5vw;
+        background: rgba(250, 247, 240, 0.94);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid rgba(25, 24, 21, 0.11);
+      }
+      .pub-title {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #4f4c44;
+      }
+      .eta-pill {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.55rem 1.05rem;
+        border-radius: 999px;
+        background: #173f2f;
+        color: #f6f3eb;
+        box-shadow: 0 8px 20px rgba(23, 63, 47, 0.18);
+      }
+      .eta-pill.is-complete {
+        background: #1c5d42;
+      }
+      .eta-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: #7ae5b1;
+      }
+      .eta-main {
+        font: 600 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.02em;
+        color: #ffffff;
+      }
+      .eta-meta {
+        font: 500 11px / 1 var(--sans);
+        color: rgba(246, 243, 235, 0.72);
+      }
+      .eta-meter {
+        width: 86px;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(246, 243, 235, 0.22);
+        overflow: hidden;
+      }
+      .eta-meter-fill {
+        width: 100%;
+        height: 100%;
+        background: #7ae5b1;
+        transform-origin: 0 50%;
+        transform: scaleX(1);
+      }
+      .essay {
+        max-width: 740px;
+        margin: 0 auto;
+        padding: 7vh 5vw 10vh;
+      }
+      .kicker {
+        margin: 0 0 1.2rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #1c5d42;
+      }
+      h1 {
+        margin: 0 0 1.5rem;
+        font: 400 clamp(2.6rem, 5.6vw, 4.6rem) / 1.04 var(--serif);
+        letter-spacing: -0.025em;
+      }
+      .deck {
+        margin: 0 0 2.4rem;
+        font: 400 1.25rem / 1.56 var(--serif);
+        color: #4b483f;
+      }
+      .meta-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 1rem 0;
+        margin-bottom: 3rem;
+        border-top: 1px solid rgba(25, 24, 21, 0.12);
+        border-bottom: 1px solid rgba(25, 24, 21, 0.12);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #6b675c;
+      }
+      .figure {
+        margin: 0 -3vw 3.2rem;
+      }
+      .figure img {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+        border-radius: 10px;
+        display: block;
+      }
+      .figure figcaption {
+        margin-top: 0.75rem;
+        font: 400 0.88rem / 1.5 var(--sans);
+        color: #6a665c;
+      }
+      h2 {
+        margin: 3.4rem 0 1rem;
+        font: 500 clamp(1.5rem, 2.5vw, 2rem) / 1.2 var(--wide);
+        letter-spacing: -0.02em;
+        color: #191815;
+      }
+      p {
+        margin: 0 0 1.4rem;
+        font: 400 1.1rem / 1.84 var(--serif);
+        color: #2c2a25;
+      }
+      blockquote {
+        margin: 3rem 0;
+        padding: 1.5rem 2rem;
+        border-radius: 12px;
+        background: #efeae0;
+        border-left: 4px solid #1c5d42;
+        font: italic 400 1.38rem / 1.45 var(--serif);
+        color: #173f2f;
+      }
+      .endnote {
+        margin-top: 3.6rem;
+        padding: 1.6rem 1.8rem;
+        border-radius: 12px;
+        background: #eff5f1;
+        border: 1px solid rgba(28, 93, 66, 0.22);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 0.92rem / 1.4 var(--sans);
+        color: #173f2f;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="eta-bar">
+      <span class="pub-title">Vespera Quarterly · Essay No. 14</span>
+      <div class="eta-pill" data-eta-pill>
+        <span class="eta-dot"></span>
+        <span class="eta-main" data-eta-text>6 min left</span>
+        <span class="eta-meta" data-eta-meta>0% read</span>
+        <span class="eta-meter" aria-hidden="true">
+          <span class="eta-meter-fill" data-eta-meter></span>
+        </span>
+      </div>
+    </header>
+
+    <article class="essay" data-article>
+      <p class="kicker">Craft &amp; Pacing</p>
+      <h1>The quiet reassurance of knowing how many minutes remain</h1>
+      <p class="deck">
+        Percentages tell a reader where they sit on a scroll track, yet human attention budgets in
+        minutes. Translating document depth into a live countdown aligns the interface with how we
+        actually decide whether to stay.
+      </p>
+      <div class="meta-row">
+        <span>By Henrik Solberg</span>
+        <span data-word-summary>Calculated from article text</span>
+      </div>
+
+      <figure class="figure">
+        <img src="/assets/abstract-01.jpg" alt="Atmospheric dusk color gradient" />
+        <figcaption>Plate I — Soft tonal transitions across a six-minute reading arc.</figcaption>
+      </figure>
+
+      <h2>Why time beats abstract percentages</h2>
+      <p>
+        Before starting a feature story on a morning train, a reader rarely asks whether an article
+        is three thousand pixels tall. They ask whether they can finish it before the third station.
+        A static estimate in the byline answers that question once at the top, then vanishes the
+        moment scrolling begins.
+      </p>
+      <p>
+        Keeping a dynamic countdown pinned inside a compact reading pill updates that promise
+        continuously. Halfway through the piece, seeing three minutes remaining invites the reader
+        to settle in and finish the final argument rather than bookmarking it for a tomorrow that
+        seldom arrives.
+      </p>
+
+      <h2>Measuring real words from the page</h2>
+      <p>
+        Hard-coding a static number quickly drifts out of sync whenever editors trim a section or
+        insert a footnote. Counting words directly from the article element at load time ensures
+        the estimate stays faithful to the published text. Dividing total words by a steady reading
+        pace yields the baseline duration, and multiplying by the unread scroll fraction ticks the
+        clock down smoothly without sudden jumps.
+      </p>
+
+      <blockquote>
+        “Respect for a reader's time starts by telling the truth about how much of it remains.”
+      </blockquote>
+
+      <h2>Honest endings and visual calm</h2>
+      <p>
+        Notice how the green gauge inside the pill drains from full to empty rather than filling up.
+        That visual metaphor mirrors an hourglass: as paragraphs pass beneath the header, both the
+        minute readout and the remaining bar shrink in unison until the essay reaches its endnote.
+      </p>
+      <p>
+        Once scroll progress crosses ninety-eight percent, the readout settles cleanly on a calm
+        completion state instead of flickering between zero and one minute left. The result is a
+        small piece of editorial hospitality that disappears into the reading rhythm while remaining
+        instantly legible whenever the eye glances up.
+      </p>
+
+      <div class="endnote">
+        <span>End of essay · Vespera Quarterly</span>
+        <span data-end-status>Reading complete</span>
+      </div>
+    </article>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

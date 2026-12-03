@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Progress Ring Percentage Scrub</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f3f1ec;
+        color: #13161c;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 4.5vh 5.5vw 5vh;
+        overflow: hidden;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(19, 22, 28, 0.12);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6b7079;
+      }
+      .topbar strong {
+        color: #13161c;
+        font-weight: 600;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(300px, 420px);
+        align-items: center;
+        gap: 6vw;
+      }
+      .editorial h1 {
+        margin: 0 0 1.2rem;
+        font: 400 clamp(2.5rem, 5.2vw, 4.6rem) / 0.98 var(--wide);
+        letter-spacing: -0.035em;
+        color: #13161c;
+      }
+      .editorial h1 em {
+        font: italic 400 0.94em / 0.98 var(--serif);
+        color: #0d7a6f;
+      }
+      .editorial .lede {
+        margin: 0 0 2.2rem;
+        max-width: 42ch;
+        font: 400 1.02rem / 1.6 var(--sans);
+        color: #535862;
+      }
+      .milestones {
+        display: flex;
+        flex-direction: column;
+        gap: 0.9rem;
+        border-top: 1px solid rgba(19, 22, 28, 0.12);
+        padding-top: 1.3rem;
+      }
+      .milestone {
+        display: grid;
+        grid-template-columns: 3.4rem 1fr auto;
+        align-items: baseline;
+        gap: 1rem;
+        padding: 0.45rem 0;
+        color: #8c919b;
+        transition: color 0.25s ease;
+      }
+      .milestone.is-active {
+        color: #13161c;
+      }
+      .milestone .code {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #0d7a6f;
+      }
+      .milestone strong {
+        font: 600 0.96rem / 1.2 var(--sans);
+      }
+      .milestone .range {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .ring-panel {
+        position: relative;
+        display: grid;
+        place-items: center;
+        aspect-ratio: 1;
+        width: min(390px, 42vw);
+        justify-self: center;
+      }
+      .ring-svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .ring-track {
+        fill: none;
+        stroke: rgba(19, 22, 28, 0.11);
+        stroke-width: 10;
+      }
+      .ring-arc {
+        fill: none;
+        stroke: #0d7a6f;
+        stroke-width: 10;
+        stroke-linecap: round;
+        transform: rotate(-90deg);
+        transform-origin: 180px 180px;
+      }
+      .ring-inner {
+        fill: none;
+        stroke: rgba(19, 22, 28, 0.08);
+        stroke-width: 1;
+      }
+      .ring-readout {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        pointer-events: none;
+      }
+      .ring-pct {
+        font: 700 clamp(3.4rem, 6.2vw, 5.2rem) / 0.95 var(--wide);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.045em;
+        color: #13161c;
+      }
+      .ring-pct small {
+        font-size: 0.42em;
+        font-weight: 500;
+        color: #0d7a6f;
+        margin-left: 0.08em;
+      }
+      .ring-label {
+        margin-top: 0.7rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6b7079;
+      }
+      .ring-deg {
+        margin-top: 0.45rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #0d7a6f;
+      }
+      .bottombar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(19, 22, 28, 0.12);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6b7079;
+      }
+      .scroll-track {
+        height: 440vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header class="topbar">
+        <strong>Meridian Architecture</strong>
+        <span>Annual Sustainability Audit</span>
+        <span data-status>PHASE 01 &middot; INTAKE</span>
+      </header>
+
+      <main class="split">
+        <div class="editorial">
+          <h1>Measured <em>progress</em> along the full cycle</h1>
+          <p class="lede">
+            An SVG circumference ring fills clockwise from twelve o&apos;clock while radial ticks,
+            an orbiting marker and the central percentage count up in lockstep with scroll depth.
+          </p>
+
+          <div class="milestones">
+            <div class="milestone is-active" data-phase>
+              <span class="code">01</span>
+              <strong>Material Sourcing &amp; Baseline Audit</strong>
+              <span class="range">00 &ndash; 33%</span>
+            </div>
+            <div class="milestone" data-phase>
+              <span class="code">02</span>
+              <strong>Envelope Calibration &amp; Load Balancing</strong>
+              <span class="range">34 &ndash; 66%</span>
+            </div>
+            <div class="milestone" data-phase>
+              <span class="code">03</span>
+              <strong>Zero-Carbon Commissioning &amp; Sign-Off</strong>
+              <span class="range">67 &ndash; 100%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ring-panel">
+          <svg class="ring-svg" viewBox="0 0 360 360" aria-hidden="true">
+            <g data-ticks></g>
+            <circle class="ring-inner" cx="180" cy="180" r="118" />
+            <circle class="ring-track" cx="180" cy="180" r="138" />
+            <circle class="ring-arc" data-arc cx="180" cy="180" r="138" />
+            <circle data-tip cx="180" cy="42" r="7" fill="#0d7a6f" stroke="#f3f1ec" stroke-width="3" />
+          </svg>
+
+          <div class="ring-readout">
+            <div class="ring-pct"><span data-num>0</span><small>%</small></div>
+            <span class="ring-label" data-phase-label>Baseline Intake</span>
+            <span class="ring-deg" data-deg>000&deg; / 360&deg;</span>
+          </div>
+        </div>
+      </main>
+
+      <footer class="bottombar">
+        <span>Scroll-Synchronized Circular Gauge</span>
+        <span data-footer-readout>000% Complete</span>
+      </footer>
+    </div>
+
+    <div class="scroll-track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

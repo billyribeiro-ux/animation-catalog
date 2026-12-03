@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sticky Section Titles Dock</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --head-h: 84px;
+      }
+      html,
+      body {
+        background: #f7f6f2;
+        color: #111111;
+      }
+      .chapter {
+        position: relative;
+        height: 960px;
+        background: var(--bg);
+      }
+      .chapter.final {
+        height: 720px;
+      }
+      .chapter[data-tone='chalk']   { --bg: #f7f6f2; --accent: #1d4ed8; }
+      .chapter[data-tone='stone']   { --bg: #ece9e0; --accent: #c2410c; }
+      .chapter[data-tone='celadon'] { --bg: #e3eae7; --accent: #0f766e; }
+      .chapter[data-tone='plaster'] { --bg: #f2eae3; --accent: #9f1239; }
+      /* Each section owns its own sticky header so the next section naturally pushes it out. */
+      .chapter-head {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        height: var(--head-h);
+        background: var(--bg);
+        border-top: 1px solid #111111;
+        border-bottom: 1px solid rgba(17, 17, 17, 0.16);
+        padding: 0 4.5vw;
+        display: grid;
+        grid-template-columns: 112px 1fr auto;
+        align-items: center;
+        gap: 1.5rem;
+        transition: box-shadow 0.25s ease;
+      }
+      .chapter-head.is-docked {
+        box-shadow: 0 8px 24px rgba(17, 17, 17, 0.06);
+      }
+      .chapter-num {
+        font: 600 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: var(--accent);
+      }
+      .chapter-title {
+        margin: 0;
+        font: 500 clamp(1.5rem, 2.7vw, 2.25rem) / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      .chapter-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #55524b;
+      }
+      .chapter-pill b {
+        color: #111111;
+      }
+      .chapter-rail {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -1px;
+        height: 2px;
+        background: var(--accent);
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .chapter-body {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 46px 4.5vw 40px;
+        display: grid;
+        grid-template-columns: 0.92fr 1.08fr;
+        gap: 4.5vw;
+        align-items: start;
+      }
+      .chapter-copy h3 {
+        margin: 0 0 18px;
+        font: 400 clamp(1.85rem, 3.2vw, 2.8rem) / 1.04 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .chapter-copy p {
+        margin: 0 0 18px;
+        font: 400 1rem / 1.7 var(--sans);
+        color: #3a3833;
+        max-width: 44ch;
+      }
+      .meta-grid {
+        margin-top: 28px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(17, 17, 17, 0.14);
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        font: 500 11px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: #66635b;
+      }
+      .meta-grid strong {
+        display: block;
+        margin-top: 4px;
+        color: #111111;
+        font-size: 13px;
+      }
+      .plate {
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid rgba(17, 17, 17, 0.1);
+      }
+      .plate img {
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+      }
+      .plate-note {
+        margin-top: 12px;
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1.3 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #636058;
+      }
+      .chapter-band {
+        max-width: 1240px;
+        margin: 18px auto 0;
+        padding: 24px 4.5vw 0;
+        border-top: 1px solid rgba(17, 17, 17, 0.12);
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 2.5vw;
+      }
+      .band-item span {
+        display: block;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: var(--accent);
+        margin-bottom: 8px;
+      }
+      .band-item p {
+        margin: 0;
+        font: 400 0.92rem / 1.55 var(--sans);
+        color: #3f3d37;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="chapter" data-chapter data-tone="chalk">
+      <header class="chapter-head" data-head>
+        <span class="chapter-num">01 / 04</span>
+        <h2 class="chapter-title">Form &amp; Proportion</h2>
+        <span class="chapter-pill">Gallery A · <b data-pct>00%</b></span>
+        <div class="chapter-rail" data-rail></div>
+      </header>
+      <div class="chapter-body">
+        <div class="chapter-copy">
+          <h3>Grid discipline as an instrument of calm</h3>
+          <p>
+            Swiss exhibition catalogs anchor each room with a single persistent typographic band.
+            While essays and plates scroll beneath, the docked title guarantees orientation without
+            competing against the photographs.
+          </p>
+          <p>
+            Each section forms its own containing block, so when the closing notes finish passing,
+            the incoming title meets the outgoing band flush and carries it smoothly off the frame.
+          </p>
+          <div class="meta-grid">
+            <div>Exhibition<strong>Kunsthalle Basel</strong></div>
+            <div>Catalog Plate<strong>Plates 01 — 14</strong></div>
+          </div>
+        </div>
+        <div>
+          <div class="plate"><img src="/assets/abstract-01.jpg" alt="Chromatic proportion study" /></div>
+          <div class="plate-note"><span>Plate 01 · Spectral Mesh</span><span>160 × 100 cm</span></div>
+        </div>
+      </div>
+      <div class="chapter-band">
+        <div class="band-item"><span>01.A</span><p>Asymmetric column rhythms establish clear visual pacing across broadsheets.</p></div>
+        <div class="band-item"><span>01.B</span><p>Hairline rules replace heavy chrome, letting color accents mark structure.</p></div>
+        <div class="band-item"><span>01.C</span><p>Generous negative margins keep dense technical captions effortless to scan.</p></div>
+      </div>
+    </section>
+
+    <section class="chapter" data-chapter data-tone="stone">
+      <header class="chapter-head" data-head>
+        <span class="chapter-num">02 / 04</span>
+        <h2 class="chapter-title">Rhythm &amp; Cadence</h2>
+        <span class="chapter-pill">Gallery B · <b data-pct>00%</b></span>
+        <div class="chapter-rail" data-rail></div>
+      </header>
+      <div class="chapter-body">
+        <div class="chapter-copy">
+          <h3>Repeating intervals give movement weight</h3>
+          <p>
+            Repetition turns static typography into tempo. When a reader moves from Gallery A into
+            Gallery B, the warm stone tint and docked terracotta progress line register the shift
+            the moment the new heading takes the top edge.
+          </p>
+          <p>
+            No floating overlays or modal headers are needed: native sticky boundaries handle the
+            physical handoff cleanly at every scroll speed.
+          </p>
+          <div class="meta-grid">
+            <div>Exhibition<strong>Kunsthalle Basel</strong></div>
+            <div>Catalog Plate<strong>Plates 15 — 28</strong></div>
+          </div>
+        </div>
+        <div>
+          <div class="plate"><img src="/assets/abstract-05.jpg" alt="Layered rhythmic contours" /></div>
+          <div class="plate-note"><span>Plate 16 · Dune Contours</span><span>180 × 112 cm</span></div>
+        </div>
+      </div>
+      <div class="chapter-band">
+        <div class="band-item"><span>02.A</span><p>Consistent header geometry turns section boundaries into predictable beats.</p></div>
+        <div class="band-item"><span>02.B</span><p>A two-pixel accent rule fills across the docked bar as the gallery passes.</p></div>
+        <div class="band-item"><span>02.C</span><p>Approaching titles physically displace their predecessor with zero jump.</p></div>
+      </div>
+    </section>
+
+    <section class="chapter" data-chapter data-tone="celadon">
+      <header class="chapter-head" data-head>
+        <span class="chapter-num">03 / 04</span>
+        <h2 class="chapter-title">Density &amp; Grain</h2>
+        <span class="chapter-pill">Gallery C · <b data-pct>00%</b></span>
+        <div class="chapter-rail" data-rail></div>
+      </header>
+      <div class="chapter-body">
+        <div class="chapter-copy">
+          <h3>Surface tension held between ink and paper</h3>
+          <p>
+            Gallery C shifts to cool celadon stock, contrasting crisp typographic grids against
+            concentrated graphic fields. Docking keeps the section label pinned through dense
+            plates and multi-column annotations.
+          </p>
+          <p>
+            As the lower edge of the section rises, the docked header releases cleanly and glides
+            upward in lockstep with the approaching final gallery.
+          </p>
+          <div class="meta-grid">
+            <div>Exhibition<strong>Kunsthalle Basel</strong></div>
+            <div>Catalog Plate<strong>Plates 29 — 42</strong></div>
+          </div>
+        </div>
+        <div>
+          <div class="plate"><img src="/assets/abstract-04.jpg" alt="Structured dot matrix field" /></div>
+          <div class="plate-note"><span>Plate 31 · Dot Field Study</span><span>140 × 90 cm</span></div>
+        </div>
+      </div>
+      <div class="chapter-band">
+        <div class="band-item"><span>03.A</span><p>Modular dot lattices explore optical mixing from two meters away.</p></div>
+        <div class="band-item"><span>03.B</span><p>High-contrast monospace indices lock to the left column spine.</p></div>
+        <div class="band-item"><span>03.C</span><p>Color-coded chapter rails unify multi-room museum indexes.</p></div>
+      </div>
+    </section>
+
+    <section class="chapter final" data-chapter data-tone="plaster">
+      <header class="chapter-head" data-head>
+        <span class="chapter-num">04 / 04</span>
+        <h2 class="chapter-title">Silence &amp; Resolution</h2>
+        <span class="chapter-pill">Gallery D · <b data-pct>00%</b></span>
+        <div class="chapter-rail" data-rail></div>
+      </header>
+      <div class="chapter-body">
+        <div class="chapter-copy">
+          <h3>Every sequence ends on stillness</h3>
+          <p>
+            The closing room frames a single circular composition against warm plaster. With its
+            title docked cleanly to the top edge, the catalog rests on a balanced full-viewport
+            spread with no trailing void below.
+          </p>
+          <div class="meta-grid">
+            <div>Colophon<strong>Autumn 2026</strong></div>
+            <div>Edition<strong>1,200 Copies</strong></div>
+          </div>
+        </div>
+        <div>
+          <div class="plate"><img src="/assets/abstract-07.jpg" alt="Concentric stillness composition" /></div>
+          <div class="plate-note"><span>Plate 48 · Concentric Quiet</span><span>200 × 125 cm</span></div>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

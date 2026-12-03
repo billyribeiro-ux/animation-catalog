@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Motion-Blur Streaks</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0d0e11;
+      }
+      body {
+        color: #eef0ea;
+        overflow-x: clip;
+      }
+      .hero {
+        min-height: 92vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 0 6vw;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin: 0 0 2.2rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8d939c;
+      }
+      .kicker::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        background: #d9f65a;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 8vw, 7.6rem) / 0.95 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.86em / 0.95 var(--serif);
+        letter-spacing: -0.02em;
+        color: #d9f65a;
+      }
+      .lede {
+        margin: 2rem 0 0;
+        max-width: 46ch;
+        font: 400 1.05rem / 1.65 var(--sans);
+        color: #a7adb6;
+      }
+      .entry {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 5vw;
+        align-items: center;
+        padding: 11vh 6vw;
+      }
+      .entry.flip .photo {
+        order: 2;
+      }
+      .photo {
+        position: relative;
+        aspect-ratio: 3 / 2;
+        background: linear-gradient(160deg, #191b20, #101116);
+      }
+      .photo img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .photo canvas {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        display: block;
+        pointer-events: none;
+        z-index: 2;
+      }
+      .note .idx {
+        display: block;
+        margin-bottom: 1rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #d9f65a;
+      }
+      .note h2 {
+        margin: 0 0 1.1rem;
+        font: 300 clamp(1.9rem, 3.4vw, 3.1rem) / 1.05 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .note p {
+        margin: 0;
+        max-width: 40ch;
+        font: 400 1rem / 1.7 var(--sans);
+        color: #a7adb6;
+      }
+      .meter {
+        position: fixed;
+        left: 6vw;
+        bottom: 5vh;
+        z-index: 5;
+        display: flex;
+        align-items: baseline;
+        gap: 0.6rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8d939c;
+        text-shadow: 0 1px 12px rgba(13, 14, 17, 0.9);
+      }
+      .meter b {
+        font: 600 20px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0;
+        color: #eef0ea;
+      }
+      .meter .unit {
+        letter-spacing: 0.08em;
+      }
+      .meter .arrow {
+        color: #d9f65a;
+        font-size: 14px;
+      }
+      .end {
+        padding: 14vh 6vw 16vh;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+      }
+      .end p {
+        margin: 0;
+        max-width: 34ch;
+        font: 400 0.95rem / 1.6 var(--sans);
+        color: #8d939c;
+      }
+      .end .word {
+        margin: 0;
+        font: 600 clamp(2.4rem, 6vw, 5rem) / 1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.03em;
+        color: #eef0ea;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="hero">
+      <p class="kicker">Kinetica Journal — Issue 12</p>
+      <h1>Speed,<br /><em>made visible</em></h1>
+      <p class="lede">
+        These plates were shot in motion. Scroll, and the page's own travel bleeds into them:
+        the faster you go, the longer the streak the shutter leaves behind. Come to rest and
+        every photograph sharpens again.
+      </p>
+    </header>
+
+    <section class="entry">
+      <figure class="photo" data-photo aria-hidden="true">
+        <img src="/assets/abstract-04.jpg" alt="" loading="eager" decoding="sync" />
+        <canvas></canvas>
+      </figure>
+      <div class="note">
+        <span class="idx">Plate 01 — Traction</span>
+        <h2>The shutter stays open</h2>
+        <p>
+          A camera dragged along with its subject records one long exposure. Here the subject
+          is the page itself: the streaks run exactly along the direction of travel and scale
+          with the speed of the scroll.
+        </p>
+      </div>
+    </section>
+
+    <section class="entry flip">
+      <figure class="photo" data-photo aria-hidden="true">
+        <img src="/assets/abstract-01.jpg" alt="" loading="eager" decoding="sync" />
+        <canvas></canvas>
+      </figure>
+      <div class="note">
+        <span class="idx">Plate 02 — Terminal velocity</span>
+        <h2>Fast hands, long tails</h2>
+        <p>
+          The smear is built from ghost copies of the frame, sampled back along the velocity
+          vector. Hard flicks stretch the tails to their limit; the decay afterwards lets the
+          image settle instead of snapping back.
+        </p>
+      </div>
+    </section>
+
+    <section class="entry">
+      <figure class="photo" data-photo aria-hidden="true">
+        <img src="/assets/abstract-07.jpg" alt="" loading="eager" decoding="sync" />
+        <canvas></canvas>
+      </figure>
+      <div class="note">
+        <span class="idx">Plate 03 — Landing</span>
+        <h2>Rest restores the frame</h2>
+        <p>
+          Velocity, not position, drives the effect. A slow drag barely disturbs the picture;
+          stop scrolling entirely and within a second every plate is sharp, as if the page
+          had never moved.
+        </p>
+      </div>
+    </section>
+
+    <footer class="end">
+      <p>Shot on the scroll itself. Kinetica publishes one study of movement every month.</p>
+      <p class="word">Kinetica</p>
+    </footer>
+
+    <div class="meter" aria-hidden="true">
+      <span>shutter</span>
+      <b data-speed>0</b>
+      <span class="unit">px/s</span>
+      <span class="arrow" data-arrow>↓</span>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sticky Sidebar Progress Readout</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0e1116;
+        color: #eef0f4;
+      }
+      .shell {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 40px 4.5vw 64px;
+        display: grid;
+        grid-template-columns: 340px 1fr;
+        gap: 5vw;
+        align-items: start;
+      }
+      .sidebar {
+        position: sticky;
+        top: 40px;
+        height: calc(100vh - 80px);
+        padding: 28px;
+        border-radius: 18px;
+        background: #141922;
+        border: 1px solid rgba(238, 240, 244, 0.09);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .pub-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7d8799;
+        padding-bottom: 18px;
+        border-bottom: 1px solid rgba(238, 240, 244, 0.08);
+      }
+      .pub-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #4de1a8;
+        box-shadow: 0 0 0 4px rgba(77, 225, 168, 0.16);
+      }
+      .active-block {
+        margin: 22px 0 18px;
+      }
+      .active-label {
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #4de1a8;
+        margin: 0 0 10px;
+      }
+      .active-index {
+        font: 300 3.2rem / 0.9 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: -0.04em;
+        color: #eef0f4;
+        margin: 0 0 8px;
+      }
+      .active-title {
+        margin: 0;
+        font: 500 1.35rem / 1.15 var(--wide);
+        letter-spacing: -0.02em;
+        color: #eef0f4;
+      }
+      .active-note {
+        margin: 8px 0 0;
+        font: 400 0.86rem / 1.5 var(--sans);
+        color: #8c96a8;
+      }
+      .toc {
+        list-style: none;
+        margin: 0;
+        padding: 16px 0;
+        border-top: 1px solid rgba(238, 240, 244, 0.08);
+        border-bottom: 1px solid rgba(238, 240, 244, 0.08);
+        display: grid;
+        gap: 11px;
+      }
+      .toc-item {
+        display: grid;
+        grid-template-columns: 26px 1fr;
+        align-items: center;
+        gap: 8px;
+        font: 500 0.84rem / 1.2 var(--sans);
+        color: #6f798b;
+        transition: color 0.25s ease;
+      }
+      .toc-item.is-active {
+        color: #eef0f4;
+      }
+      .toc-num {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: inherit;
+      }
+      .toc-item.is-active .toc-num {
+        color: #4de1a8;
+      }
+      .toc-bar {
+        grid-column: 2;
+        height: 2px;
+        border-radius: 2px;
+        background: rgba(238, 240, 244, 0.08);
+        overflow: hidden;
+      }
+      .toc-fill {
+        height: 100%;
+        width: 100%;
+        background: #4de1a8;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .telemetry {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding-top: 16px;
+      }
+      .pct-readout {
+        font: 600 2rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: -0.04em;
+        color: #eef0f4;
+      }
+      .pct-meta {
+        margin-top: 6px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7d8799;
+      }
+      .ring-wrap {
+        width: 58px;
+        height: 58px;
+        flex: none;
+      }
+      .ring-wrap svg {
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+      }
+      .article {
+        display: grid;
+        gap: 64px;
+      }
+      .article-header {
+        padding-bottom: 36px;
+        border-bottom: 1px solid rgba(238, 240, 244, 0.1);
+      }
+      .eyebrow {
+        margin: 0 0 14px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #4de1a8;
+      }
+      .article-header h1 {
+        margin: 0;
+        font: 300 clamp(2.5rem, 4.8vw, 4.2rem) / 0.96 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.04em;
+      }
+      .article-header p {
+        margin: 18px 0 0;
+        max-width: 52ch;
+        font: 400 1.1rem / 1.62 var(--serif);
+        color: #a9b2c2;
+      }
+      .chapter {
+        display: grid;
+        gap: 20px;
+        padding-bottom: 48px;
+        border-bottom: 1px solid rgba(238, 240, 244, 0.08);
+      }
+      .chapter:last-child {
+        padding-bottom: 0;
+        border-bottom: 0;
+      }
+      .chapter-tag {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #4de1a8;
+      }
+      .chapter h2 {
+        margin: 0;
+        font: 400 clamp(1.75rem, 3vw, 2.5rem) / 1.06 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .chapter p {
+        margin: 0;
+        max-width: 62ch;
+        font: 400 1.02rem / 1.76 var(--sans);
+        color: #b7bfce;
+      }
+      .figure {
+        margin: 8px 0 4px;
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1px solid rgba(238, 240, 244, 0.08);
+      }
+      .figure img {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+      }
+      .specs {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin-top: 6px;
+      }
+      .spec-card {
+        padding: 16px 18px;
+        border-radius: 12px;
+        background: #141922;
+        border: 1px solid rgba(238, 240, 244, 0.08);
+      }
+      .spec-card span {
+        display: block;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7d8799;
+        margin-bottom: 8px;
+      }
+      .spec-card strong {
+        font: 500 1.25rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #eef0f4;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar" aria-label="Reading progress">
+        <div class="pub-meta">
+          <span>Field Report · 09</span>
+          <span class="pub-dot" aria-hidden="true"></span>
+        </div>
+
+        <div class="active-block">
+          <p class="active-label">Current Section</p>
+          <p class="active-index" data-active-index>01</p>
+          <h2 class="active-title" data-active-title>Resonant Chambers</h2>
+          <p class="active-note" data-active-note>Standing waves, room modes and low-frequency geometry.</p>
+        </div>
+
+        <ul class="toc" data-toc>
+          <li class="toc-item is-active" data-toc-item="0">
+            <span class="toc-num">01</span><span>Resonant Chambers</span>
+            <div class="toc-bar"><div class="toc-fill" data-toc-fill="0"></div></div>
+          </li>
+          <li class="toc-item" data-toc-item="1">
+            <span class="toc-num">02</span><span>Decay Envelopes</span>
+            <div class="toc-bar"><div class="toc-fill" data-toc-fill="1"></div></div>
+          </li>
+          <li class="toc-item" data-toc-item="2">
+            <span class="toc-num">03</span><span>Diffuser Geometry</span>
+            <div class="toc-bar"><div class="toc-fill" data-toc-fill="2"></div></div>
+          </li>
+          <li class="toc-item" data-toc-item="3">
+            <span class="toc-num">04</span><span>Porous Absorbers</span>
+            <div class="toc-bar"><div class="toc-fill" data-toc-fill="3"></div></div>
+          </li>
+        </ul>
+
+        <div class="telemetry">
+          <div>
+            <div class="pct-readout" data-pct>00%</div>
+            <div class="pct-meta" data-eta>6 min remaining</div>
+          </div>
+          <div class="ring-wrap" aria-hidden="true">
+            <svg viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(238,240,244,0.12)" stroke-width="3.5" />
+              <circle cx="32" cy="32" r="26" fill="none" stroke="#4de1a8" stroke-width="3.5" stroke-linecap="round" data-ring />
+            </svg>
+          </div>
+        </div>
+      </aside>
+
+      <article class="article" data-article>
+        <header class="article-header">
+          <p class="eyebrow">Acoustic Architecture Monograph</p>
+          <h1>Shaping Silence Inside Stone &amp; Timber</h1>
+          <p>
+            How concert halls and quiet civic interiors sculpt reflections, tame standing waves,
+            and balance intimacy with spatial breadth across every frequency band.
+          </p>
+        </header>
+
+        <section class="chapter" data-chapter data-num="01" data-title="Resonant Chambers" data-note="Standing waves, room modes and low-frequency geometry.">
+          <span class="chapter-tag">Section 01 · Fundamentals</span>
+          <h2>Resonant Chambers</h2>
+          <p>
+            Every enclosed space behaves as a physical resonator. Parallel plaster walls trap
+            pressure waves at integer multiples of the room width, reinforcing specific bass notes
+            while cancelling others just a meter away.
+          </p>
+          <p>
+            Early acoustic architects learned to skew floor plans by three to six degrees,
+            replacing harsh flutter echoes with a broad, evenly distributed pressure field that
+            supports voice and strings alike.
+          </p>
+          <div class="specs">
+            <div class="spec-card"><span>Target RT60</span><strong>1.85 s</strong></div>
+            <div class="spec-card"><span>Floor Skew</span><strong>4.5 deg</strong></div>
+            <div class="spec-card"><span>Noise Floor</span><strong>16 dBA</strong></div>
+          </div>
+        </section>
+
+        <section class="chapter" data-chapter data-num="02" data-title="Decay Envelopes" data-note="Early reflections versus late reverberant tails.">
+          <span class="chapter-tag">Section 02 · Time Domain</span>
+          <h2>Decay Envelopes</h2>
+          <p>
+            Listeners judge clarity within the first eighty milliseconds after a note is struck.
+            Reflections arriving during this early window fuse perceptually with the direct sound,
+            adding warmth and apparent source width without smearing articulation.
+          </p>
+          <div class="figure"><img src="/assets/abstract-03.jpg" alt="Acoustic wave interference diagram" /></div>
+          <p>
+            Later reflections establish room scale. When late energy decays smoothly along a
+            logarithmic slope across mid and high frequencies, the hall breathes naturally even
+            during abrupt orchestral pauses.
+          </p>
+        </section>
+
+        <section class="chapter" data-chapter data-num="03" data-title="Diffuser Geometry" data-note="Quadratic residue reliefs and scattered wavefronts.">
+          <span class="chapter-tag">Section 03 · Surfaces</span>
+          <h2>Diffuser Geometry</h2>
+          <p>
+            Flat reflectors create mirror-like glare; overly damped rooms feel airless and fatiguing.
+            Carved timber quadratic-residue diffusers scatter incident energy evenly across a wide
+            hemisphere while preserving acoustic liveliness.
+          </p>
+          <div class="figure"><img src="/assets/abstract-06.jpg" alt="Surface relief dispersion study" /></div>
+          <p>
+            Well depths tuned to prime-number sequences spread phase delays cleanly between 500 Hz
+            and 4 kHz, letting musicians hear one another across the stage without harsh slapback.
+          </p>
+        </section>
+
+        <section class="chapter" data-chapter data-num="04" data-title="Porous Absorbers" data-note="Micro-perforated panels and broadband bass traps.">
+          <span class="chapter-tag">Section 04 · Materiality</span>
+          <h2>Porous Absorbers</h2>
+          <p>
+            Controlling excess energy without dulling brilliance requires selective absorption.
+            Slotted oak panels backed by tuned mineral-wool cavities act as Helmholtz resonators,
+            absorbing narrow low-mid resonances while reflecting airy upper harmonics.
+          </p>
+          <div class="figure"><img src="/assets/abstract-08.jpg" alt="Perforated architectural material grid" /></div>
+          <p>
+            When material density, air-gap depth and surface relief work together, the room
+            disappears behind the performance—leaving clarity, warmth and effortless poise from
+            the front row to the upper gallery.
+          </p>
+        </section>
+      </article>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

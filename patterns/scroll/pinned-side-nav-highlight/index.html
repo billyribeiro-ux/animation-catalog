@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pinned Side Nav Highlight</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f4f1ea;
+        color: #181714;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 310px 1fr;
+        min-height: 100vh;
+      }
+      .side-rail {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        padding: 3.2rem 2rem 3rem 3.2rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        border-right: 1px solid rgba(24, 23, 20, 0.12);
+        background: #efeae0;
+        z-index: 5;
+      }
+      .rail-head .kicker {
+        margin: 0 0 0.7rem;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7c7569;
+      }
+      .rail-head h1 {
+        margin: 0;
+        font: 400 1.45rem / 1.18 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .nav-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .nav-btn {
+        position: relative;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.9rem;
+        padding: 0.8rem 0.95rem;
+        border-radius: 10px;
+        text-align: left;
+        color: #6b655a;
+        transition: color 0.25s ease, background-color 0.25s ease, transform 0.25s ease;
+      }
+      .nav-btn .label-group {
+        display: flex;
+        align-items: baseline;
+        gap: 0.75rem;
+      }
+      .nav-btn .num {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        opacity: 0.65;
+      }
+      .nav-btn .name {
+        font: 500 0.98rem / 1.1 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .nav-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(24, 23, 20, 0.28);
+        background: #efeae0;
+        flex: none;
+        transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+      }
+      .nav-btn.is-active {
+        color: #c84b24;
+        background: rgba(200, 75, 36, 0.09);
+        transform: translateX(4px);
+      }
+      .nav-btn.is-active .num {
+        opacity: 1;
+      }
+      .nav-btn.is-active .name {
+        font-weight: 600;
+      }
+      .nav-btn.is-active .nav-dot {
+        background: #c84b24;
+        border-color: #c84b24;
+        transform: scale(1.25);
+      }
+      .rail-foot {
+        font: 500 11px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7c7569;
+      }
+      .rail-foot b {
+        color: #181714;
+      }
+
+      /* Scrolling editorial chapters on the right */
+      .chapters {
+        padding: 0 5.5vw 0 110px;
+      }
+      .chapter {
+        min-height: 100vh;
+        padding: 84px 0 64px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        border-bottom: 1px solid rgba(24, 23, 20, 0.1);
+      }
+      .chapter:last-child {
+        border-bottom: 0;
+      }
+      .chapter-head {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1.2rem;
+      }
+      .target-dot {
+        position: relative;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: 2px solid rgba(24, 23, 20, 0.24);
+        background: #f4f1ea;
+        flex: none;
+        transition: border-color 0.25s ease, background-color 0.25s ease;
+      }
+      .chapter.is-active .target-dot {
+        border-color: #c84b24;
+        background: #c84b24;
+      }
+      .chapter-eyebrow {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7c7569;
+      }
+      .chapter.is-active .chapter-eyebrow {
+        color: #c84b24;
+      }
+      .chapter h2 {
+        margin: 0 0 1.4rem;
+        font: 400 clamp(2.2rem, 4.2vw, 3.6rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+        max-width: 18ch;
+      }
+      .chapter h2 em {
+        font: italic 400 0.92em / 1 var(--serif);
+        color: #c84b24;
+      }
+      .chapter-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        gap: 2.6rem;
+        align-items: center;
+      }
+      .chapter-plate {
+        height: 330px;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #181714;
+      }
+      .chapter-plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .chapter-copy p {
+        margin: 0 0 1.2rem;
+        font: 400 1.02rem / 1.72 var(--sans);
+        color: #46423a;
+      }
+      .chapter-copy p:last-child {
+        margin-bottom: 0;
+      }
+
+      /* Full-viewport SVG connector overlay (geometry & dash attributes driven only by JS) */
+      .connector-svg {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none;
+        z-index: 25;
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="connector-svg" data-svg aria-hidden="true">
+      <path data-guide fill="none" stroke="rgba(200, 75, 36, 0.22)" stroke-width="1.25" />
+      <path data-line fill="none" stroke="#c84b24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      <circle data-start-ring fill="none" stroke="#c84b24" stroke-width="1.5" opacity="0.55" />
+      <circle data-end-ring fill="none" stroke="#c84b24" stroke-width="1.5" opacity="0.7" />
+    </svg>
+
+    <div class="layout">
+      <aside class="side-rail">
+        <div class="rail-head">
+          <p class="kicker">Monograph 12 · Index</p>
+          <h1>Principles of Spatial Proportion</h1>
+        </div>
+
+        <nav aria-label="Chapters">
+          <ul class="nav-list">
+            <li>
+              <button class="nav-btn is-active" data-nav="0">
+                <span class="label-group"><span class="num">01</span><span class="name">Foundations</span></span>
+                <span class="nav-dot" data-nav-dot></span>
+              </button>
+            </li>
+            <li>
+              <button class="nav-btn" data-nav="1">
+                <span class="label-group"><span class="num">02</span><span class="name">Tectonics</span></span>
+                <span class="nav-dot" data-nav-dot></span>
+              </button>
+            </li>
+            <li>
+              <button class="nav-btn" data-nav="2">
+                <span class="label-group"><span class="num">03</span><span class="name">Apertures</span></span>
+                <span class="nav-dot" data-nav-dot></span>
+              </button>
+            </li>
+            <li>
+              <button class="nav-btn" data-nav="3">
+                <span class="label-group"><span class="num">04</span><span class="name">Acoustics</span></span>
+                <span class="nav-dot" data-nav-dot></span>
+              </button>
+            </li>
+            <li>
+              <button class="nav-btn" data-nav="4">
+                <span class="label-group"><span class="num">05</span><span class="name">Atmosphere</span></span>
+                <span class="nav-dot" data-nav-dot></span>
+              </button>
+            </li>
+          </ul>
+        </nav>
+
+        <div class="rail-foot">
+          Active section<br /><b data-active-label>01 · Foundations</b>
+        </div>
+      </aside>
+
+      <main class="chapters">
+        <section class="chapter is-active" data-section="0">
+          <div class="chapter-head">
+            <span class="target-dot" data-target-dot></span>
+            <span class="chapter-eyebrow">Section 01 · Load &amp; Ground</span>
+          </div>
+          <h2>Quiet <em>foundations</em> set every proportion</h2>
+          <div class="chapter-grid">
+            <div class="chapter-plate"><img src="/assets/abstract-02.jpg" alt="Architectural curve study" /></div>
+            <div class="chapter-copy">
+              <p>Before walls rise or light enters, a datum plane anchors how the body reads vertical rhythm. Every elevation inherits the calm discipline of its base.</p>
+              <p>Notice how the pinned index rail draws a direct leader line across the architectural gutter right into this chapter's datum node.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="chapter" data-section="1">
+          <div class="chapter-head">
+            <span class="target-dot" data-target-dot></span>
+            <span class="chapter-eyebrow">Section 02 · Joinery &amp; Span</span>
+          </div>
+          <h2>Expressive <em>tectonics</em> in timber and cast stone</h2>
+          <div class="chapter-grid">
+            <div class="chapter-plate"><img src="/assets/abstract-04.jpg" alt="Modular grid composition" /></div>
+            <div class="chapter-copy">
+              <p>Structural clarity emerges where primary beams meet secondary ribs without concealed ornament. Each junction telegraphs the direction of weight.</p>
+              <p>As the column scrolls upward, the active label shifts cleanly in the pinned margin and redirects its drawn connector to the next anchor.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="chapter" data-section="2">
+          <div class="chapter-head">
+            <span class="target-dot" data-target-dot></span>
+            <span class="chapter-eyebrow">Section 03 · Daylight Framing</span>
+          </div>
+          <h2>Measured <em>apertures</em> sculpt afternoon shadow</h2>
+          <div class="chapter-grid">
+            <div class="chapter-plate"><img src="/assets/abstract-05.jpg" alt="Layered horizon bands" /></div>
+            <div class="chapter-copy">
+              <p>Deep window reveals soften direct glare into a gradient across mineral plaster, turning a static room into a sundial of quiet tonal shifts.</p>
+              <p>At the midpoint of the monograph, the SVG elbow continuously tracks the scrolling target node so the spatial link between index and body never breaks.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="chapter" data-section="3">
+          <div class="chapter-head">
+            <span class="target-dot" data-target-dot></span>
+            <span class="chapter-eyebrow">Section 04 · Resonance</span>
+          </div>
+          <h2>Calibrated <em>acoustics</em> hold conversation still</h2>
+          <div class="chapter-grid">
+            <div class="chapter-plate"><img src="/assets/abstract-06.jpg" alt="Rhythmic acoustic wave texture" /></div>
+            <div class="chapter-copy">
+              <p>Slatted cedar ceilings and porous lime walls diffuse high-frequency reflections, producing the warm quiet expected of a reading room or gallery.</p>
+              <p>Clicking any item along the left index navigates smoothly to its chapter while re-drawing the accent stroke to the newly active heading.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="chapter" data-section="4">
+          <div class="chapter-head">
+            <span class="target-dot" data-target-dot></span>
+            <span class="chapter-eyebrow">Section 05 · Permanence</span>
+          </div>
+          <h2>Enduring <em>atmosphere</em> aged by light and touch</h2>
+          <div class="chapter-grid">
+            <div class="chapter-plate"><img src="/assets/abstract-08.jpg" alt="Layered stone mosaic" /></div>
+            <div class="chapter-copy">
+              <p>Materials selected for patina rather than gloss gather warmth across decades. Brass darkens along handrails while stone thresholds polish underfoot.</p>
+              <p>At the final section, the pinned side rail completes its vertical sweep, routing the drawn connector directly to the closing chapter's datum mark.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

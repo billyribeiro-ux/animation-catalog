@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clock Hand Time Scrub</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #12100c;
+      }
+      .track {
+        height: 300vh;
+      }
+      .stage {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5vw;
+        padding: 0 6vw;
+        background: radial-gradient(110% 90% at 70% 30%, #1c1812 0%, #12100c 60%);
+        color: #f0e8d8;
+      }
+      .meta {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        padding: 28px 6vw 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8d8471;
+      }
+      .panel {
+        max-width: 30rem;
+      }
+      .kicker {
+        margin: 0 0 1.2rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #b8451a;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.4rem, 4.8vw, 4.4rem) / 1.04 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.85em / 1.04 var(--serif);
+        color: #d0a65a;
+      }
+      .lede {
+        margin: 1.1rem 0 0;
+        max-width: 36ch;
+        font: 400 0.98rem / 1.65 var(--sans);
+        color: #a89e8c;
+      }
+      .readout {
+        display: flex;
+        align-items: baseline;
+        gap: 1rem;
+        margin-top: 2.2rem;
+      }
+      .readout b {
+        font: 300 clamp(2.6rem, 4.4vw, 3.6rem) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f0e8d8;
+        font-variant-numeric: tabular-nums;
+      }
+      .readout span {
+        font: 500 10px / 1.5 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8d8471;
+      }
+      .rail {
+        margin-top: 1.8rem;
+        width: 200px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8d8471;
+      }
+      .rail .line {
+        position: relative;
+        height: 1px;
+        background: rgba(240, 232, 216, 0.2);
+      }
+      .rail .fill {
+        position: absolute;
+        inset: 0;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #b8451a;
+      }
+      .clockwrap {
+        flex: none;
+        width: min(44vw, 62vh);
+        filter: drop-shadow(0 50px 80px rgba(0, 0, 0, 0.55));
+      }
+      svg {
+        width: 100%;
+        height: auto;
+      }
+      .face {
+        fill: #f0e9db;
+      }
+      .rim {
+        fill: none;
+        stroke: #2a251c;
+        stroke-width: 2;
+      }
+      .tick {
+        stroke: #988d79;
+        stroke-width: 1.4;
+      }
+      .tick.major {
+        stroke: #2a251c;
+        stroke-width: 2.6;
+      }
+      .num {
+        font: 500 30px var(--wide);
+        fill: #2a251c;
+        text-anchor: middle;
+      }
+      .hand {
+        stroke: #1c1812;
+        stroke-linecap: round;
+      }
+      .hand.hour {
+        stroke-width: 12;
+      }
+      .hand.minute {
+        stroke-width: 7;
+      }
+      .pin {
+        fill: #b8451a;
+        stroke: #f0e9db;
+        stroke-width: 3;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" data-track>
+      <section class="stage">
+        <header class="meta"><span>Meridian Horology</span><span>Calibre 04 — One Working Day</span></header>
+        <div class="panel">
+          <p class="kicker">Wound by scroll</p>
+          <h1>One working day,<br /><em>nine to six</em></h1>
+          <p class="lede">The hour hand sweeps a full shift while the minute hand turns every hour over, frame by frame, as the scrollbar winds the movement forward.</p>
+          <div class="readout">
+            <b data-time>09:07</b>
+            <span>Studio session<br />Thursday</span>
+          </div>
+          <div class="rail" aria-hidden="true">
+            <div class="label"><span>Shift</span><b data-readout>000</b></div>
+            <div class="line"><div class="fill" data-fill></div></div>
+          </div>
+        </div>
+        <div class="clockwrap" aria-hidden="true">
+          <svg viewBox="0 0 560 560">
+            <circle class="face" cx="280" cy="280" r="252" />
+            <circle class="rim" cx="280" cy="280" r="252" />
+            <g data-ticks></g>
+            <text class="num" x="280" y="133">12</text>
+            <text class="num" x="448" y="292">3</text>
+            <text class="num" x="280" y="459">6</text>
+            <text class="num" x="112" y="292">9</text>
+            <line class="hand hour" data-hand="hour" x1="280" y1="280" x2="280" y2="168" />
+            <line class="hand minute" data-hand="minute" x1="280" y1="280" x2="280" y2="118" />
+            <circle class="pin" cx="280" cy="280" r="11" />
+          </svg>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

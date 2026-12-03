@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jack Smooth Section Warp</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #07080c;
+        color: #f4f2ec;
+      }
+      .scroll-proxy {
+        height: 500vh;
+      }
+      .warp-stage {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        overflow: hidden;
+        perspective: 1400px;
+      }
+      .station {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10vh 7vw;
+        background:
+          radial-gradient(85% 75% at 50% 48%, var(--glow), transparent 72%),
+          #07080c;
+        transform-style: preserve-3d;
+        will-change: transform, opacity;
+      }
+      .station-frame {
+        position: relative;
+        width: min(1040px, 84vw);
+        height: min(520px, 68vh);
+        border-radius: 22px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 36px 90px rgba(0, 0, 0, 0.58);
+      }
+      .station-frame img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scale(1.04);
+        will-change: transform;
+      }
+      .station-frame::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          105deg,
+          rgba(7, 8, 12, 0.94) 0%,
+          rgba(7, 8, 12, 0.78) 46%,
+          rgba(7, 8, 12, 0.24) 100%
+        );
+      }
+      .station-content {
+        position: relative;
+        z-index: 2;
+        height: 100%;
+        padding: 3.4rem 3.8rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .station-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--tint);
+      }
+      .station-tag::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--tint);
+        box-shadow: 0 0 14px var(--tint);
+      }
+      .station-body {
+        max-width: 34rem;
+      }
+      .station h1,
+      .station h2 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6vw, 5.4rem) / 0.92 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      .station em {
+        font: italic 400 0.88em / 0.92 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: var(--tint);
+      }
+      .station p {
+        margin: 1.35rem 0 0;
+        font: 400 1.02rem / 1.6 var(--sans);
+        color: rgba(244, 242, 236, 0.82);
+        max-width: 38ch;
+      }
+      .station-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(244, 242, 236, 0.62);
+      }
+
+      /* Global warp HUD */
+      .hud-top {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 20;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.8rem 5vw;
+        pointer-events: none;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(244, 242, 236, 0.72);
+      }
+      .hud-top strong {
+        color: #f4f2ec;
+      }
+      .warp-rail {
+        position: fixed;
+        right: 2.6vw;
+        top: 50%;
+        z-index: 25;
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+      .warp-node {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: rgba(244, 242, 236, 0.26);
+        transition: transform 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
+      }
+      .warp-node.is-active {
+        transform: scale(1.55);
+        background: var(--active-tint, #ff7440);
+        box-shadow: 0 0 0 5px color-mix(in srgb, var(--active-tint, #ff7440) 24%, transparent);
+      }
+      .hud-bottom {
+        position: fixed;
+        left: 5vw;
+        right: 5vw;
+        bottom: 1.9rem;
+        z-index: 20;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .warp-meter {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(244, 242, 236, 0.68);
+      }
+      .warp-curve-icon {
+        width: 44px;
+        height: 18px;
+        overflow: visible;
+      }
+      .warp-actions {
+        display: flex;
+        gap: 10px;
+      }
+      .warp-btn {
+        padding: 0.55rem 1.05rem;
+        border-radius: 999px;
+        border: 1px solid rgba(244, 242, 236, 0.24);
+        background: rgba(244, 242, 236, 0.05);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #f4f2ec;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-proxy" aria-hidden="true"></div>
+
+    <header class="hud-top">
+      <div><strong>Helios Observatory</strong> &nbsp;·&nbsp; Section Warp</div>
+      <div data-station-readout>STATION 01 / 05</div>
+    </header>
+
+    <main class="warp-stage">
+      <section class="station" data-station data-tint="#ff7440" style="--glow: rgba(255, 116, 64, 0.24); --tint: #ff7440;">
+        <div class="station-frame" data-frame>
+          <img data-media src="/assets/abstract-03.jpg" alt="Linear architectural energy bands" />
+          <div class="station-content">
+            <span class="station-tag">Sector 01 · Ignition</span>
+            <div class="station-body">
+              <h1>Solar <em>flare</em></h1>
+              <p>Scroll input is routed through an asymmetric CustomEase warp curve—holding briefly before surging across the viewport with axial stretch and depth pull.</p>
+            </div>
+            <div class="station-foot"><span>EASE: CUSTOM WARP</span><span>01 / 05</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="station" data-station data-tint="#3cd0be" style="--glow: rgba(60, 208, 190, 0.22); --tint: #3cd0be;">
+        <div class="station-frame" data-frame>
+          <img data-media src="/assets/abstract-05.jpg" alt="Layered atmospheric dunes" />
+          <div class="station-content">
+            <span class="station-tag">Sector 02 · Drift</span>
+            <div class="station-body">
+              <h2>Deep <em>horizon</em></h2>
+              <p>Instantaneous tween velocity drives subtle perspective tilt and vertical stretch while sections traverse the flight corridor.</p>
+            </div>
+            <div class="station-foot"><span>Z-RECESSION: ACTIVE</span><span>02 / 05</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="station" data-station data-tint="#9d7bff" style="--glow: rgba(157, 123, 255, 0.24); --tint: #9d7bff;">
+        <div class="station-frame" data-frame>
+          <img data-media src="/assets/abstract-07.jpg" alt="Concentric orbital rings" />
+          <div class="station-content">
+            <span class="station-tag">Sector 03 · Singularity</span>
+            <div class="station-body">
+              <h2>Gravity <em>well</em></h2>
+              <p>Halfway along the trajectory, velocity peaks at the inflection of the S-curve before exponential deceleration restores razor-sharp geometry.</p>
+            </div>
+            <div class="station-foot"><span>INFLECTION: 50%</span><span>03 / 05</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="station" data-station data-tint="#ec7da0" style="--glow: rgba(236, 125, 160, 0.22); --tint: #ec7da0;">
+        <div class="station-frame" data-frame>
+          <img data-media src="/assets/depth-color.jpg" alt="Layered ridge silhouette at twilight" />
+          <div class="station-content">
+            <span class="station-tag">Sector 04 · Meridian</span>
+            <div class="station-body">
+              <h2>Zero <em>point</em></h2>
+              <p>Each full-bleed chapter snaps effortlessly into equilibrium without linear stiffness, preserving momentum across wheel, keyboard, and direct jumps.</p>
+            </div>
+            <div class="station-foot"><span>SETTLE: EXPONENTIAL</span><span>04 / 05</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="station" data-station data-tint="#52b2ff" style="--glow: rgba(82, 178, 255, 0.24); --tint: #52b2ff;">
+        <div class="station-frame" data-frame>
+          <img data-media src="/assets/abstract-01.jpg" alt="Luminous spectral horizon" />
+          <div class="station-content">
+            <span class="station-tag">Sector 05 · Apogee</span>
+            <div class="station-body">
+              <h2>Event <em>edge</em></h2>
+              <p>At the terminal station the warp field relaxes back to unit proportion, framing the closing chapter cleanly from edge to edge.</p>
+            </div>
+            <div class="station-foot"><span>TRAJECTORY COMPLETE</span><span>05 / 05</span></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="warp-rail" aria-label="Stations">
+      <button class="warp-node is-active" data-node="0" aria-label="Station 1"></button>
+      <button class="warp-node" data-node="1" aria-label="Station 2"></button>
+      <button class="warp-node" data-node="2" aria-label="Station 3"></button>
+      <button class="warp-node" data-node="3" aria-label="Station 4"></button>
+      <button class="warp-node" data-node="4" aria-label="Station 5"></button>
+    </nav>
+
+    <footer class="hud-bottom">
+      <div class="warp-meter">
+        <svg class="warp-curve-icon" viewBox="0 0 44 18" aria-hidden="true">
+          <path d="M2 16 C12 16, 18 14, 22 9 C26 4, 32 2, 42 2" fill="none" stroke="rgba(244,242,236,0.35)" stroke-width="1.5" />
+          <circle data-curve-dot cx="2" cy="16" r="3" fill="#ff7440" />
+        </svg>
+        <span data-warp-status>WARP IDLE · 1.00×</span>
+      </div>
+      <div class="warp-actions">
+        <button class="warp-btn" data-prev>Prev</button>
+        <button class="warp-btn" data-next>Next</button>
+      </div>
+    </footer>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

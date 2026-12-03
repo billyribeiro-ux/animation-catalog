@@ -1,127 +1,28 @@
 # Motion Catalog: what is left
 
-_2,600 of 3,000 patterns pass the gate. Generated 2026-12-03 18:22 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_2,700 of 3,000 patterns pass the gate. Generated 2026-12-03 19:22 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
 | Order | Category | Done | Failing | Written | Assigned | Not started | Total | Finished |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **now** | scroll | 275 | 0 | 0 | 0 | 100 | 375 | 73% |
+| done | scroll | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
 | done | gl | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
-|  | text | 275 | 0 | 0 | 0 | 100 | 375 | 73% |
+| **now** | text | 275 | 0 | 0 | 0 | 100 | 375 | 73% |
 |  | image | 275 | 0 | 0 | 0 | 100 | 375 | 73% |
 |  | transition | 275 | 0 | 0 | 0 | 100 | 375 | 73% |
 | done | canvas | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
 | done | pointer | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
 | done | ui | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
-| | **All** | 2,600 | 0 | 0 | 0 | 400 | 3,000 | 87% |
+| | **All** | 2,700 | 0 | 0 | 0 | 300 | 3,000 | 90% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
-## 1. scroll — 100 to do of 375
+## 1. scroll — 0 to do of 375
 
-- [ ] `scroll.sticky-stacking-cards-pile` — Cards scroll up and stack on top of each other with scale and shadow as each new card arrives.
-- [ ] `scroll.sticky-header-shrink-logo` — A sticky header shrinks its height and logo as content scrolls beneath it.
-- [ ] `scroll.sticky-footer-reveal-drawer` — A fixed footer is revealed as the main content scrolls up and away above it.
-- [ ] `scroll.sticky-sidebar-progress-readout` — A sticky sidebar updates a section title and reading progress as the article scrolls.
-- [ ] `scroll.sticky-section-titles-dock` — Section titles dock at the top edge while their content scrolls, then are pushed out by the next.
-- [ ] `scroll.sticky-media-blend-captions` — A sticky media layer blend-multiplies with scrolling captions for an editorial effect.
-- [ ] `scroll.pin-drag-horizontal-panels` — A pinned section is dragged horizontally through panels, driven by vertical scroll.
-- [ ] `scroll.pin-zoom-photo-to-fullscreen` — A photo scales from a small frame to full viewport while pinned.
-- [ ] `scroll.pin-text-mask-image-reveal` — Scrolling scrubs a mask to reveal an image inside large headline letterforms.
-- [ ] `scroll.pin-rotate-image-quarter-turn` — A portrait image rotates 90 degrees into landscape as the user scrolls.
-- [ ] `scroll.pin-slice-image-layers-separate` — An image cut into horizontal slices separates with gaps and shadows on scroll.
-- [ ] `scroll.pin-blur-to-sharp-focus` — A pinned image racks from heavy blur to sharp focus with scroll progress.
-- [ ] `scroll.pin-color-theme-shift` — Page background and text colors crossfade between section palettes while pinned.
-- [ ] `scroll.pin-clock-hand-time-scrub` — A pinned clock spins its hands forward through hours with scroll progress.
-- [ ] `scroll.pin-timeline-year-ticks` — A timeline scrubber snaps through years as ticks pass a fixed needle.
-- [ ] `scroll.pin-chart-draw-animated-stats` — A pinned panel draws a bar chart and counts stats up in sequence with scroll.
-- [ ] `scroll.pin-map-route-draw` — A pinned map draws a route between cities with pins popping as scroll advances.
-- [ ] `scroll.pin-map-zoom-region-push-in` — A pinned map zooms into a region, then releases into the next section.
-- [ ] `scroll.pin-product-explode-view` — A product's layers explode outward into a labeled stack on scroll.
-- [ ] `scroll.pin-step-highlights-tour` — A pinned screenshot tour highlights and labels features step by step with scroll.
-- [ ] `scroll.scrub-text-fill-gradient` — Headline text fills with a gradient left to right as scroll advances.
-- [ ] `scroll.scrub-text-outline-dash-write` — Outlined text writes itself using stroke-dashoffset driven by scroll.
-- [ ] `scroll.scrub-letters-scatter-gather` — Headline letters scatter randomly as you scroll away and regather when returning.
-- [ ] `scroll.scrub-title-font-weight` — A variable-font title ramps from thin to black with scroll progress.
-- [ ] `scroll.scrub-title-italic-slant` — A headline slants between roman and italic with scroll-coupled angle.
-- [ ] `scroll.scrub-word-rotate-slot` — A keyword rolls through a vertical slot to the next phrase at each scroll checkpoint.
-- [ ] `scroll.scrub-number-rolling-miles` — A large distance readout rolls with scroll as a route progresses.
-- [ ] `scroll.scrub-progress-ring-percentage` — An SVG ring fills and a percentage counts up in sync with scroll.
-- [ ] `scroll.scrub-svg-path-hand-drawn` — A hand-drawn SVG path draws itself along its length with scroll.
-- [ ] `scroll.scrub-image-inset-clip-close` — An image clip-path inset opens from a slit to full frame on scroll.
-- [ ] `scroll.scrub-image-inner-parallax` — An image pans vertically inside its frame as the frame moves through the viewport.
-- [ ] `scroll.scrub-image-thumb-to-hero` — An image grows from thumbnail to hero scale while pinned.
-- [ ] `scroll.scrub-image-desaturate` — An image fades from full color to grayscale with scroll progress.
-- [ ] `scroll.scrub-image-exposure-brightness` — An image brightens from underexposed to correctly exposed with scroll.
-- [ ] `scroll.scrub-image-blob-mask` — An organic blob mask expands to reveal an image, morphing as it grows.
-- [ ] `scroll.scrub-hue-rotate-sections` — A vivid illustration hue-rotates through the spectrum across a long scroll.
-- [ ] `scroll.scrub-grid-lines-draw` — Architectural grid lines draw outward from center as the section enters.
-- [ ] `scroll.scrub-marquee-speed-direction` — A marquee reverses direction and speed with the sign and rate of scroll.
-- [ ] `scroll.scrub-cards-overlap-restack` — Cards overlap and restack in depth with scale and y offsets scrubbed by scroll.
-- [ ] `scroll.scrub-3d-flip-card-panels` — Pinned cards flip in 3D to their backs at staggered scroll positions.
-- [ ] `scroll.velocity-skew-section-tilt` — Sections skew in proportion to scroll velocity and settle upright when scrolling stops.
-- [ ] `scroll.velocity-marquee-direction` — A marquee speeds up with scroll and flips direction when scrolling up.
-- [ ] `scroll.velocity-title-scale-bounce` — Titles scale up slightly with scroll velocity and bounce back on stop.
-- [ ] `scroll.velocity-motion-blur-streaks` — Images gain directional motion-blur streaks proportional to scroll velocity.
-- [ ] `scroll.velocity-dust-kick-particles` — Scrolling kicks up dust particles from the bottom edge in proportion to velocity.
-- [ ] `scroll.direction-aware-left-right` — Content reveals from the left when scrolling down and from the right when scrolling up.
-- [ ] `scroll.direction-aware-nav-hide-show` — The nav hides on scroll down and reveals on scroll up with a smooth slide.
-- [ ] `scroll.direction-aware-underline-reverse` — Link underlines draw in the direction of scroll and reverse on the way back.
-- [ ] `scroll.direction-aware-image-parallax` — Images parallax up or down depending on scroll direction with easing.
-- [ ] `scroll.infinite-logo-marquee-loop` — A seamless row of logos loops infinitely with a duplicated track and hover pause.
-- [ ] `scroll.infinite-content-recycle-loop` — A vertical column of items recycles seamlessly from bottom to top on scroll.
-- [ ] `scroll.infinite-gallery-append-loader` — A gallery appends new rows as the sentinel nears, with a spinner and fade-in.
-- [ ] `scroll.infinite-zoom-recursive-frames` — Nested framed scenes zoom endlessly inward as the user scrolls.
-- [ ] `scroll.parallax-fixed-background-fallback` — A background pans at a fraction of scroll speed to mimic a fixed attachment.
-- [ ] `scroll.parallax-silhouette-birds` — Foreground silhouette birds drift across at faster speed than the distant hills.
-- [ ] `scroll.parallax-clouds-multi-speed` — Several cloud layers drift at different speeds and directions while scrolling.
-- [ ] `scroll.parallax-translatez-layers` — Layers at different translateZ depths shift naturally with a perspective scroll.
-- [ ] `scroll.parallax-depth-displacement` — An image with a depth map shifts its layers with parallax as it scrolls.
-- [ ] `scroll.parallax-oversized-tall-image` — An oversized tall image scrolls inside a shorter masked window.
-- [ ] `scroll.parallax-video-speed` — A background video's playback rate changes as it crosses the viewport.
-- [ ] `scroll.trigger-list-stagger-fade-slide` — List items fade and slide up in a stagger as the list enters the viewport.
-- [ ] `scroll.trigger-flip-grid-to-list` — A grid animates into a list layout using FLIP when scrolled into view.
-- [ ] `scroll.trigger-letter-drop-bounce` — Headline letters drop in with a bounce, staggered on enter.
-- [ ] `scroll.trigger-line-mask-paragraph` — Paragraph lines reveal upward through masks as they enter.
-- [ ] `scroll.trigger-scale-clamp-image` — Images scale down from 1.2 to 1 as they enter the viewport.
-- [ ] `scroll.trigger-icons-rotate-settle` — A row of icons rotates into place with overshoot on enter.
-- [ ] `scroll.trigger-batch-cards-flip` — Cards flip in batch by batch with ScrollTrigger batch as they enter.
-- [ ] `scroll.trigger-border-corners-draw` — Box corners draw in from each corner to form a complete border on enter.
-- [ ] `scroll.trigger-counter-start-once` — Stats count up once when scrolled into view, then stay.
-- [ ] `scroll.trigger-sticky-note-peel` — Sticky notes peel up at a corner and drop into place on enter.
-- [ ] `scroll.trigger-timeline-node-pulse` — Timeline nodes pop and pulse in sequence as the line draws down.
-- [ ] `scroll.trigger-table-rows-cascade` — Table rows slide in from the left with a cascade delay on enter.
-- [ ] `scroll.trigger-video-frames-scrub` — An image sequence of video frames is scrubbed by scroll position.
-- [ ] `scroll.trigger-accordion-auto-open` — FAQ items open and close automatically as they pass the viewport center.
-- [ ] `scroll.horizontal-wheel-capture-section` — Wheel input inside a tall section is translated into horizontal travel.
-- [ ] `scroll.horizontal-progress-thumb` — A horizontal gallery shows a progress thumb on a rail as it moves.
-- [ ] `scroll.horizontal-drag-inertia-gallery` — A horizontal gallery is dragged with momentum and snaps to slides.
-- [ ] `scroll.horizontal-era-drag-timeline` — A timeline of eras is dragged horizontally with inertia and date labels.
-- [ ] `scroll.horizontal-snap-panels` — Full-width panels snap into place with CSS scroll-snap on horizontal scroll.
-- [ ] `scroll.vertical-snap-fullscreen-paging` — Full-screen sections snap page by page on vertical scroll.
-- [ ] `scroll.nested-panel-scroll-lock` — A scrollable panel locks page scroll until its own content reaches the end.
-- [ ] `scroll.progress-top-bar-thin` — A thin progress bar at the top fills with page scroll.
-- [ ] `scroll.progress-circular-fab` — A floating button's circular ring fills with reading progress and opens on click.
-- [ ] `scroll.progress-section-dots` — Side dots highlight the active section and jump to it on click.
-- [ ] `scroll.progress-read-time-eta` — A read-time estimate counts down minutes left as the article scrolls.
-- [ ] `scroll.progress-gradient-background` — The page background gradient shifts hue with scroll progress.
-- [ ] `scroll.camera-dolly-z-depth` — A 3D scene camera dollies forward in z as the user scrolls.
-- [ ] `scroll.kinetic-marquee-text-scale` — Marquee text scales up and accelerates as it reaches the viewport center.
-- [ ] `scroll.backdrop-blur-intensity` — A header's backdrop blur and tint fade in once content scrolls under it.
-- [ ] `scroll.jack-stepwise-slide-deck` — Scroll is hijacked to advance a deck one full slide per wheel gesture.
-- [ ] `scroll.jack-smooth-section-warp` — Scroll is hijacked to tween between full sections with a warp ease.
-- [ ] `scroll.pinned-side-nav-highlight` — A pinned side nav draws a line to the active section and highlights its label.
-- [ ] `scroll.pinned-ghost-chapter-number` — A huge ghost chapter numeral changes and slides as chapters pass.
-- [ ] `scroll.pinned-wipe-compare-plates` — A pinned pair of images is compared by a vertical wipe scrubbed with scroll.
-- [ ] `scroll.pinned-svg-map-pin-pop` — A pinned SVG map zooms slightly as pins pop in one by one.
-- [ ] `scroll.pinned-cylinder-text-rotate` — A pinned cylinder of text rotates around its axis with scroll.
-- [ ] `scroll.pinned-eclipse-mask-wipe` — A circular mask slides across a pinned image like an eclipse.
-- [ ] `scroll.pinned-curtain-raise-hero-exit` — The hero rises like a stage curtain to reveal the content below.
-- [ ] `scroll.horizontal-wheel-diagonal-section` — Vertical wheel input drives diagonal travel through a tilted gallery section.
-- [ ] `scroll.parallax-mask-window-frame` — A frame-shaped mask reveals a fast-moving background image as it crosses the viewport.
+_Nothing left._
 
-<details><summary>Done (275)</summary>
+<details><summary>Done (375)</summary>
 
 - [x] `scroll.camera-spline` — Reference pattern. Scroll-scrubbed camera on a Catmull-Rom spline with look-at spline and keyed FOV.
 - [x] `scroll.pinned-section` — Pin a full-height section for the length of a track while an inner sequence (image, headline, counters) plays through, then release into the next section.
@@ -398,6 +299,106 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `scroll.waveform-oscilloscope-scroll` — A glowing vector sine wave shifts frequency and harmonic complexity continuously as the user scrolls.
 - [x] `scroll.accordion-drawer-stack` — Four full-width dark drawers slide open one by one on scroll to reveal concise technical specifications.
 - [x] `scroll.horizon-curtain-lift` — A minimalist dark horizon band lifts smoothly from bottom to top on scroll, uncovering a lit editorial grid.
+- [x] `scroll.sticky-stacking-cards-pile` — Cards scroll up and stack on top of each other with scale and shadow as each new card arrives.
+- [x] `scroll.sticky-header-shrink-logo` — A sticky header shrinks its height and logo as content scrolls beneath it.
+- [x] `scroll.sticky-footer-reveal-drawer` — A fixed footer is revealed as the main content scrolls up and away above it.
+- [x] `scroll.sticky-sidebar-progress-readout` — A sticky sidebar updates a section title and reading progress as the article scrolls.
+- [x] `scroll.sticky-section-titles-dock` — Section titles dock at the top edge while their content scrolls, then are pushed out by the next.
+- [x] `scroll.sticky-media-blend-captions` — A sticky media layer blend-multiplies with scrolling captions for an editorial effect.
+- [x] `scroll.pin-drag-horizontal-panels` — A pinned section is dragged horizontally through panels, driven by vertical scroll.
+- [x] `scroll.pin-zoom-photo-to-fullscreen` — A photo scales from a small frame to full viewport while pinned.
+- [x] `scroll.pin-text-mask-image-reveal` — Scrolling scrubs a mask to reveal an image inside large headline letterforms.
+- [x] `scroll.pin-rotate-image-quarter-turn` — A portrait image rotates 90 degrees into landscape as the user scrolls.
+- [x] `scroll.pin-slice-image-layers-separate` — An image cut into horizontal slices separates with gaps and shadows on scroll.
+- [x] `scroll.pin-blur-to-sharp-focus` — A pinned image racks from heavy blur to sharp focus with scroll progress.
+- [x] `scroll.pin-color-theme-shift` — Page background and text colors crossfade between section palettes while pinned.
+- [x] `scroll.pin-clock-hand-time-scrub` — A pinned clock spins its hands forward through hours with scroll progress.
+- [x] `scroll.pin-timeline-year-ticks` — A timeline scrubber snaps through years as ticks pass a fixed needle.
+- [x] `scroll.pin-chart-draw-animated-stats` — A pinned panel draws a bar chart and counts stats up in sequence with scroll.
+- [x] `scroll.pin-map-route-draw` — A pinned map draws a route between cities with pins popping as scroll advances.
+- [x] `scroll.pin-map-zoom-region-push-in` — A pinned map zooms into a region, then releases into the next section.
+- [x] `scroll.pin-product-explode-view` — A product's layers explode outward into a labeled stack on scroll.
+- [x] `scroll.pin-step-highlights-tour` — A pinned screenshot tour highlights and labels features step by step with scroll.
+- [x] `scroll.scrub-text-fill-gradient` — Headline text fills with a gradient left to right as scroll advances.
+- [x] `scroll.scrub-text-outline-dash-write` — Outlined text writes itself using stroke-dashoffset driven by scroll.
+- [x] `scroll.scrub-letters-scatter-gather` — Headline letters scatter randomly as you scroll away and regather when returning.
+- [x] `scroll.scrub-title-font-weight` — A variable-font title ramps from thin to black with scroll progress.
+- [x] `scroll.scrub-title-italic-slant` — A headline slants between roman and italic with scroll-coupled angle.
+- [x] `scroll.scrub-word-rotate-slot` — A keyword rolls through a vertical slot to the next phrase at each scroll checkpoint.
+- [x] `scroll.scrub-number-rolling-miles` — A large distance readout rolls with scroll as a route progresses.
+- [x] `scroll.scrub-progress-ring-percentage` — An SVG ring fills and a percentage counts up in sync with scroll.
+- [x] `scroll.scrub-svg-path-hand-drawn` — A hand-drawn SVG path draws itself along its length with scroll.
+- [x] `scroll.scrub-image-inset-clip-close` — An image clip-path inset opens from a slit to full frame on scroll.
+- [x] `scroll.scrub-image-inner-parallax` — An image pans vertically inside its frame as the frame moves through the viewport.
+- [x] `scroll.scrub-image-thumb-to-hero` — An image grows from thumbnail to hero scale while pinned.
+- [x] `scroll.scrub-image-desaturate` — An image fades from full color to grayscale with scroll progress.
+- [x] `scroll.scrub-image-exposure-brightness` — An image brightens from underexposed to correctly exposed with scroll.
+- [x] `scroll.scrub-image-blob-mask` — An organic blob mask expands to reveal an image, morphing as it grows.
+- [x] `scroll.scrub-hue-rotate-sections` — A vivid illustration hue-rotates through the spectrum across a long scroll.
+- [x] `scroll.scrub-grid-lines-draw` — Architectural grid lines draw outward from center as the section enters.
+- [x] `scroll.scrub-marquee-speed-direction` — A marquee reverses direction and speed with the sign and rate of scroll.
+- [x] `scroll.scrub-cards-overlap-restack` — Cards overlap and restack in depth with scale and y offsets scrubbed by scroll.
+- [x] `scroll.scrub-3d-flip-card-panels` — Pinned cards flip in 3D to their backs at staggered scroll positions.
+- [x] `scroll.velocity-skew-section-tilt` — Sections skew in proportion to scroll velocity and settle upright when scrolling stops.
+- [x] `scroll.velocity-marquee-direction` — A marquee speeds up with scroll and flips direction when scrolling up.
+- [x] `scroll.velocity-title-scale-bounce` — Titles scale up slightly with scroll velocity and bounce back on stop.
+- [x] `scroll.velocity-motion-blur-streaks` — Images gain directional motion-blur streaks proportional to scroll velocity.
+- [x] `scroll.velocity-dust-kick-particles` — Scrolling kicks up dust particles from the bottom edge in proportion to velocity.
+- [x] `scroll.direction-aware-left-right` — Content reveals from the left when scrolling down and from the right when scrolling up.
+- [x] `scroll.direction-aware-nav-hide-show` — The nav hides on scroll down and reveals on scroll up with a smooth slide.
+- [x] `scroll.direction-aware-underline-reverse` — Link underlines draw in the direction of scroll and reverse on the way back.
+- [x] `scroll.direction-aware-image-parallax` — Images parallax up or down depending on scroll direction with easing.
+- [x] `scroll.infinite-logo-marquee-loop` — A seamless row of logos loops infinitely with a duplicated track and hover pause.
+- [x] `scroll.infinite-content-recycle-loop` — A vertical column of items recycles seamlessly from bottom to top on scroll.
+- [x] `scroll.infinite-gallery-append-loader` — A gallery appends new rows as the sentinel nears, with a spinner and fade-in.
+- [x] `scroll.infinite-zoom-recursive-frames` — Nested framed scenes zoom endlessly inward as the user scrolls.
+- [x] `scroll.parallax-fixed-background-fallback` — A background pans at a fraction of scroll speed to mimic a fixed attachment.
+- [x] `scroll.parallax-silhouette-birds` — Foreground silhouette birds drift across at faster speed than the distant hills.
+- [x] `scroll.parallax-clouds-multi-speed` — Several cloud layers drift at different speeds and directions while scrolling.
+- [x] `scroll.parallax-translatez-layers` — Layers at different translateZ depths shift naturally with a perspective scroll.
+- [x] `scroll.parallax-depth-displacement` — An image with a depth map shifts its layers with parallax as it scrolls.
+- [x] `scroll.parallax-oversized-tall-image` — An oversized tall image scrolls inside a shorter masked window.
+- [x] `scroll.parallax-video-speed` — A background video's playback rate changes as it crosses the viewport.
+- [x] `scroll.trigger-list-stagger-fade-slide` — List items fade and slide up in a stagger as the list enters the viewport.
+- [x] `scroll.trigger-flip-grid-to-list` — A grid animates into a list layout using FLIP when scrolled into view.
+- [x] `scroll.trigger-letter-drop-bounce` — Headline letters drop in with a bounce, staggered on enter.
+- [x] `scroll.trigger-line-mask-paragraph` — Paragraph lines reveal upward through masks as they enter.
+- [x] `scroll.trigger-scale-clamp-image` — Images scale down from 1.2 to 1 as they enter the viewport.
+- [x] `scroll.trigger-icons-rotate-settle` — A row of icons rotates into place with overshoot on enter.
+- [x] `scroll.trigger-batch-cards-flip` — Cards flip in batch by batch with ScrollTrigger batch as they enter.
+- [x] `scroll.trigger-border-corners-draw` — Box corners draw in from each corner to form a complete border on enter.
+- [x] `scroll.trigger-counter-start-once` — Stats count up once when scrolled into view, then stay.
+- [x] `scroll.trigger-sticky-note-peel` — Sticky notes peel up at a corner and drop into place on enter.
+- [x] `scroll.trigger-timeline-node-pulse` — Timeline nodes pop and pulse in sequence as the line draws down.
+- [x] `scroll.trigger-table-rows-cascade` — Table rows slide in from the left with a cascade delay on enter.
+- [x] `scroll.trigger-video-frames-scrub` — An image sequence of video frames is scrubbed by scroll position.
+- [x] `scroll.trigger-accordion-auto-open` — FAQ items open and close automatically as they pass the viewport center.
+- [x] `scroll.horizontal-wheel-capture-section` — Wheel input inside a tall section is translated into horizontal travel.
+- [x] `scroll.horizontal-progress-thumb` — A horizontal gallery shows a progress thumb on a rail as it moves.
+- [x] `scroll.horizontal-drag-inertia-gallery` — A horizontal gallery is dragged with momentum and snaps to slides.
+- [x] `scroll.horizontal-era-drag-timeline` — A timeline of eras is dragged horizontally with inertia and date labels.
+- [x] `scroll.horizontal-snap-panels` — Full-width panels snap into place with CSS scroll-snap on horizontal scroll.
+- [x] `scroll.vertical-snap-fullscreen-paging` — Full-screen sections snap page by page on vertical scroll.
+- [x] `scroll.nested-panel-scroll-lock` — A scrollable panel locks page scroll until its own content reaches the end.
+- [x] `scroll.progress-top-bar-thin` — A thin progress bar at the top fills with page scroll.
+- [x] `scroll.progress-circular-fab` — A floating button's circular ring fills with reading progress and opens on click.
+- [x] `scroll.progress-section-dots` — Side dots highlight the active section and jump to it on click.
+- [x] `scroll.progress-read-time-eta` — A read-time estimate counts down minutes left as the article scrolls.
+- [x] `scroll.progress-gradient-background` — The page background gradient shifts hue with scroll progress.
+- [x] `scroll.camera-dolly-z-depth` — A 3D scene camera dollies forward in z as the user scrolls.
+- [x] `scroll.kinetic-marquee-text-scale` — Marquee text scales up and accelerates as it reaches the viewport center.
+- [x] `scroll.backdrop-blur-intensity` — A header's backdrop blur and tint fade in once content scrolls under it.
+- [x] `scroll.jack-stepwise-slide-deck` — Scroll is hijacked to advance a deck one full slide per wheel gesture.
+- [x] `scroll.jack-smooth-section-warp` — Scroll is hijacked to tween between full sections with a warp ease.
+- [x] `scroll.pinned-side-nav-highlight` — A pinned side nav draws a line to the active section and highlights its label.
+- [x] `scroll.pinned-ghost-chapter-number` — A huge ghost chapter numeral changes and slides as chapters pass.
+- [x] `scroll.pinned-wipe-compare-plates` — A pinned pair of images is compared by a vertical wipe scrubbed with scroll.
+- [x] `scroll.pinned-svg-map-pin-pop` — A pinned SVG map zooms slightly as pins pop in one by one.
+- [x] `scroll.pinned-cylinder-text-rotate` — A pinned cylinder of text rotates around its axis with scroll.
+- [x] `scroll.pinned-eclipse-mask-wipe` — A circular mask slides across a pinned image like an eclipse.
+- [x] `scroll.pinned-curtain-raise-hero-exit` — The hero rises like a stage curtain to reveal the content below.
+- [x] `scroll.horizontal-wheel-diagonal-section` — Vertical wheel input drives diagonal travel through a tilted gallery section.
+- [x] `scroll.parallax-mask-window-frame` — A frame-shaped mask reveals a fast-moving background image as it crosses the viewport.
 
 </details>
 

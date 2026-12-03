@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Recursive Collection</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #1b2420;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
+        background: radial-gradient(120% 100% at 50% 42%, #26332c 0%, #1b2420 58%, #121915 100%);
+      }
+      .frames {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+      .frame {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 94vmin;
+        aspect-ratio: 16 / 10.6;
+        margin: 0;
+        transform: translate(-50%, -50%);
+        will-change: transform, opacity;
+      }
+      .gilt {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(135deg, #8a6a2f 0%, #e8cf8f 22%, #a37c33 46%, #f3e2ae 72%, #8a6a2f 100%);
+        box-shadow: 0 40px 90px rgba(8, 10, 9, 0.55), inset 0 2px 0 rgba(255, 244, 214, 0.35);
+      }
+      .mat {
+        position: absolute;
+        inset: 14px;
+        background: #ece4d2;
+        box-shadow: inset 0 0 24px rgba(76, 62, 34, 0.28);
+      }
+      .frame img {
+        position: absolute;
+        inset: 12.5%;
+        width: 75%;
+        height: 72%;
+        object-fit: cover;
+      }
+      .plaque {
+        position: absolute;
+        left: 50%;
+        bottom: 3.8%;
+        transform: translateX(-50%);
+        padding: 6px 12px 5px;
+        border-radius: 2px;
+        background: linear-gradient(#d9c07c, #a98a3f);
+        color: #2a1e08;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        box-shadow: 0 1px 3px rgba(20, 14, 4, 0.4);
+      }
+      .copy {
+        position: absolute;
+        z-index: 3;
+        left: 6vw;
+        top: 6.5vh;
+        max-width: 30rem;
+        will-change: opacity;
+      }
+      .kicker {
+        margin: 0 0 1.2rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #9fae9f;
+      }
+      h1 {
+        margin: 0;
+        font: 320 clamp(2.4rem, 5.6vw, 4.8rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+        color: #eef0e6;
+      }
+      .lede {
+        margin: 1.2rem 0 0;
+        max-width: 30ch;
+        font: italic 400 1.02rem / 1.6 var(--serif);
+        color: #b7c2b3;
+      }
+      .hud {
+        position: absolute;
+        z-index: 3;
+        right: 6vw;
+        bottom: 6vh;
+        display: flex;
+        align-items: baseline;
+        gap: 0.9rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #9fae9f;
+      }
+      .hud b {
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #eef0e6;
+      }
+      .vignette {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        background: radial-gradient(130% 110% at 50% 45%, transparent 60%, rgba(10, 14, 11, 0.55));
+      }
+      .grain {
+        position: fixed;
+        inset: -50%;
+        z-index: 4;
+        pointer-events: none;
+        opacity: 0.13;
+        background: url('/assets/noise.png') repeat;
+        background-size: 340px;
+        mix-blend-mode: overlay;
+        animation: grain 0.9s steps(4) infinite;
+      }
+      @keyframes grain {
+        to {
+          transform: translate(5%, -4%);
+        }
+      }
+      .track {
+        position: relative;
+        z-index: 5;
+        height: 520vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="frames" data-frames aria-hidden="true"></div>
+      <div class="vignette" aria-hidden="true"></div>
+
+      <header class="copy">
+        <p class="kicker">Casa Lumière · winter hang</p>
+        <h1>The recursive collection</h1>
+        <p class="lede">Seven framed plates hang inside one another, and the innermost room is only a little smaller than the last. Scroll to walk in; the wall never arrives.</p>
+      </header>
+
+      <p class="hud">depth <b data-depth>×1.0</b></p>
+    </div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

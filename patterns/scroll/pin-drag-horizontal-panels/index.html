@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pin Drag Horizontal Panels</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0c0f;
+        color: #f3f0e8;
+      }
+      .pin-stage {
+        position: relative;
+        height: 100vh;
+        width: 100%;
+        overflow: hidden;
+        display: grid;
+        grid-template-rows: 74px 1fr 74px;
+        user-select: none;
+        cursor: grab;
+      }
+      .pin-stage.is-dragging {
+        cursor: grabbing;
+      }
+      .stage-top,
+      .stage-bottom {
+        padding: 0 5vw;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 2rem;
+      }
+      .stage-top {
+        border-bottom: 1px solid rgba(243, 240, 232, 0.1);
+      }
+      .stage-bottom {
+        border-top: 1px solid rgba(243, 240, 232, 0.1);
+      }
+      .brand {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #f3f0e8;
+      }
+      .top-hint {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8c919c;
+      }
+      .top-count {
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #ff6b35;
+      }
+      .rail-viewport {
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+      }
+      .panel-track {
+        display: flex;
+        align-items: stretch;
+        gap: 3.5vw;
+        padding: 0 5vw;
+        width: max-content;
+        will-change: transform;
+      }
+      .panel {
+        width: 68vw;
+        max-width: 900px;
+        height: min(65vh, 476px);
+        flex: none;
+        border-radius: 18px;
+        background: #13151b;
+        border: 1px solid rgba(243, 240, 232, 0.1);
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 0.92fr 1.08fr;
+      }
+      .panel-info {
+        padding: 2.2rem 2.4rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .panel-num {
+        font: 300 clamp(2.6rem, 4.4vw, 4rem) / 0.85 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: -0.05em;
+        color: #ff6b35;
+      }
+      .panel-kicker {
+        margin: 0 0 0.7rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8c919c;
+      }
+      .panel-title {
+        margin: 0;
+        font: 400 clamp(1.8rem, 3vw, 2.7rem) / 0.98 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+      }
+      .panel-title em {
+        font: italic 400 0.9em / 0.98 var(--serif);
+      }
+      .panel-desc {
+        margin: 1rem 0 0;
+        font: 400 0.95rem / 1.58 var(--sans);
+        color: #a9aeb8;
+        max-width: 30ch;
+      }
+      .panel-meta {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(243, 240, 232, 0.1);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #7d828e;
+      }
+      .panel-media {
+        position: relative;
+        overflow: hidden;
+        margin: 14px 14px 14px 0;
+        border-radius: 12px;
+      }
+      .panel-media img {
+        position: absolute;
+        top: 0;
+        left: -9%;
+        width: 118%;
+        height: 100%;
+        max-width: none;
+        object-fit: cover;
+        will-change: transform;
+      }
+      .ticks {
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #636875;
+      }
+      .ticks span.is-active {
+        color: #f3f0e8;
+      }
+      .scrub-rail {
+        flex: 1;
+        max-width: 420px;
+        height: 2px;
+        background: rgba(243, 240, 232, 0.14);
+        position: relative;
+        overflow: hidden;
+      }
+      .scrub-fill {
+        position: absolute;
+        inset: 0;
+        background: #ff6b35;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .offset-readout {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #9ca1ac;
+        min-width: 82px;
+        text-align: right;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="pin-stage" data-stage>
+      <header class="stage-top">
+        <span class="brand">Atelier Nord · Exhibition 2026</span>
+        <span class="top-hint">Vertical scroll or horizontal drag ↔</span>
+        <span class="top-count" data-count>01 / 05</span>
+      </header>
+
+      <div class="rail-viewport">
+        <div class="panel-track" data-track>
+          <article class="panel" data-panel>
+            <div class="panel-info">
+              <div class="panel-num">01</div>
+              <div>
+                <p class="panel-kicker">Stockholm · Light Pavilion</p>
+                <h2 class="panel-title">Solar <em>Meridian</em></h2>
+                <p class="panel-desc">Anodized aluminum louvers rotate across a narrow waterfront gallery, turning low winter sun into horizontal bands.</p>
+              </div>
+              <div class="panel-meta"><span>Plate 01</span><span>2024</span></div>
+            </div>
+            <div class="panel-media"><img data-parallax src="/assets/abstract-01.jpg" alt="Solar Meridian exhibition plate" /></div>
+          </article>
+
+          <article class="panel" data-panel>
+            <div class="panel-info">
+              <div class="panel-num">02</div>
+              <div>
+                <p class="panel-kicker">Copenhagen · Harbor Wing</p>
+                <h2 class="panel-title">Radial <em>Arcade</em></h2>
+                <p class="panel-desc">Precast concrete arches frame the maritime channel while curved acoustic ceilings soften harbor wind noise.</p>
+              </div>
+              <div class="panel-meta"><span>Plate 02</span><span>2024</span></div>
+            </div>
+            <div class="panel-media"><img data-parallax src="/assets/abstract-02.jpg" alt="Radial Arcade exhibition plate" /></div>
+          </article>
+
+          <article class="panel" data-panel>
+            <div class="panel-info">
+              <div class="panel-num">03</div>
+              <div>
+                <p class="panel-kicker">Reykjavik · Geothermal Hall</p>
+                <h2 class="panel-title">Ochre <em>Terraces</em></h2>
+                <p class="panel-desc">Stepped mineral basins step across volcanic bedrock, channeling steam and warm ochre reflections across stone.</p>
+              </div>
+              <div class="panel-meta"><span>Plate 03</span><span>2025</span></div>
+            </div>
+            <div class="panel-media"><img data-parallax src="/assets/abstract-05.jpg" alt="Ochre Terraces exhibition plate" /></div>
+          </article>
+
+          <article class="panel" data-panel>
+            <div class="panel-info">
+              <div class="panel-num">04</div>
+              <div>
+                <p class="panel-kicker">Helsinki · Signal House</p>
+                <h2 class="panel-title">Kinetic <em>Facade</em></h2>
+                <p class="panel-desc">Segmented glass fins register subtle barometric shifts, refracting northern twilight across a civic plaza.</p>
+              </div>
+              <div class="panel-meta"><span>Plate 04</span><span>2025</span></div>
+            </div>
+            <div class="panel-media"><img data-parallax src="/assets/abstract-06.jpg" alt="Kinetic Facade exhibition plate" /></div>
+          </article>
+
+          <article class="panel" data-panel>
+            <div class="panel-info">
+              <div class="panel-num">05</div>
+              <div>
+                <p class="panel-kicker">Oslo · Archive Vault</p>
+                <h2 class="panel-title">Chromatic <em>Grid</em></h2>
+                <p class="panel-desc">A modular tiled reading chamber organizes forty thousand architectural drawings beneath diffused northern skylights.</p>
+              </div>
+              <div class="panel-meta"><span>Plate 05</span><span>2026</span></div>
+            </div>
+            <div class="panel-media"><img data-parallax src="/assets/abstract-08.jpg" alt="Chromatic Grid exhibition plate" /></div>
+          </article>
+        </div>
+      </div>
+
+      <footer class="stage-bottom">
+        <div class="ticks" data-ticks>
+          <span class="is-active">01</span>
+          <span>02</span>
+          <span>03</span>
+          <span>04</span>
+          <span>05</span>
+        </div>
+        <div class="scrub-rail"><div class="scrub-fill" data-fill></div></div>
+        <div class="offset-readout" data-offset>0000 px</div>
+      </footer>
+    </section>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

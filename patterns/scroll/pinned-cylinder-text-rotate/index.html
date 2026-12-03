@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pinned Cylinder Text Rotate</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #090a0d;
+        color: #f4f1ea;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(62% 58% at 50% 50%, rgba(255, 77, 36, 0.09) 0%, transparent 66%),
+          #090a0d;
+      }
+      .chrome-top {
+        position: absolute;
+        top: 4.2vh;
+        left: 5vw;
+        right: 5vw;
+        z-index: 4;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #888b94;
+      }
+      .chrome-top b {
+        color: #f4f1ea;
+        font-weight: 600;
+      }
+      .axis-band {
+        position: absolute;
+        left: 5vw;
+        right: 5vw;
+        top: 50%;
+        height: 1px;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 77, 36, 0.55) 0%,
+          rgba(255, 77, 36, 0.14) 16%,
+          transparent 34%,
+          transparent 66%,
+          rgba(255, 77, 36, 0.14) 84%,
+          rgba(255, 77, 36, 0.55) 100%
+        );
+        z-index: 1;
+        pointer-events: none;
+      }
+      .dial {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 4;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #5b5f68;
+      }
+      .dial--left {
+        left: 5vw;
+      }
+      .dial--right {
+        right: 5vw;
+        text-align: right;
+      }
+      .dial .zero {
+        color: #ff4d24;
+        font-weight: 600;
+      }
+      .viewport-3d {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        perspective: 1150px;
+        perspective-origin: 50% 50%;
+        z-index: 2;
+      }
+      .drum-rig {
+        position: relative;
+        width: min(74vw, 940px);
+        height: 120px;
+        transform-style: preserve-3d;
+        transform: rotateY(-5deg);
+      }
+      .cylinder {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1.2rem;
+        backface-visibility: hidden;
+        will-change: transform, opacity;
+      }
+      .face-index {
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #777b85;
+        transform: translateY(-0.55em);
+      }
+      .face-title {
+        font: 700 clamp(2.6rem, 6.2vw, 5.4rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+        color: #f4f1ea;
+        white-space: nowrap;
+        transition: color 0.18s ease;
+      }
+      .face.is-active .face-title {
+        color: #ff4d24;
+      }
+      .face.is-active .face-index {
+        color: #f4f1ea;
+      }
+      .vignette {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        background: linear-gradient(
+          to bottom,
+          #090a0d 0%,
+          rgba(9, 10, 13, 0.72) 16%,
+          transparent 36%,
+          transparent 64%,
+          rgba(9, 10, 13, 0.72) 84%,
+          #090a0d 100%
+        );
+      }
+      .chrome-bottom {
+        position: absolute;
+        left: 5vw;
+        right: 5vw;
+        bottom: 4.5vh;
+        z-index: 4;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: end;
+        gap: 2rem;
+      }
+      .desc {
+        margin: 0;
+        font: 400 0.95rem / 1.5 var(--sans);
+        color: #b4b7bf;
+        max-width: 38ch;
+      }
+      .angle-box {
+        display: flex;
+        align-items: baseline;
+        gap: 0.75rem;
+        padding: 0.55rem 1.05rem;
+        border: 1px solid rgba(244, 241, 234, 0.16);
+        border-radius: 999px;
+        background: rgba(16, 18, 23, 0.85);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #888b94;
+      }
+      .angle-box b {
+        font-size: 13px;
+        color: #f4f1ea;
+      }
+      .active-meta {
+        text-align: right;
+        font: 500 11px / 1.45 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #888b94;
+      }
+      .active-meta strong {
+        display: block;
+        color: #f4f1ea;
+        font-weight: 600;
+      }
+      .track {
+        position: relative;
+        height: 520vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="chrome-top">
+        <span><b>Monolith Studio</b> · Practice Index</span>
+        <span>Axial Cylinder · 12 Practices</span>
+      </div>
+
+      <div class="axis-band" aria-hidden="true"></div>
+
+      <div class="dial dial--left" aria-hidden="true">
+        <span>+60°</span>
+        <span>+30°</span>
+        <span class="zero">00°</span>
+        <span>−30°</span>
+        <span>−60°</span>
+      </div>
+
+      <div class="dial dial--right" aria-hidden="true">
+        <span>TOP</span>
+        <span>ARC</span>
+        <span class="zero">AXIS</span>
+        <span>ARC</span>
+        <span>BTM</span>
+      </div>
+
+      <div class="viewport-3d">
+        <div class="drum-rig">
+          <div class="cylinder" data-cylinder>
+            <div class="face" data-face data-note="Civic structures, pavilions, and daylight studies across northern Europe." data-year="EST. 2016">
+              <span class="face-index">01</span><span class="face-title">Architecture</span>
+            </div>
+            <div class="face" data-face data-note="Kinetic movement systems for stage performances and responsive spaces." data-year="42 WORKS">
+              <span class="face-index">02</span><span class="face-title">Choreography</span>
+            </div>
+            <div class="face" data-face data-note="Custom variable display faces engineered for motion and high-density print." data-year="18 FAMILIES">
+              <span class="face-index">03</span><span class="face-title">Type Foundry</span>
+            </div>
+            <div class="face" data-face data-note="Architectural lighting instruments calibrated for galleries and night facades." data-year="29 SITES">
+              <span class="face-index">04</span><span class="face-title">Light Sculpt</span>
+            </div>
+            <div class="face" data-face data-note="Multi-channel acoustic environments sculpted for resonant concrete rooms." data-year="14 SCORES">
+              <span class="face-index">05</span><span class="face-title">Sound Design</span>
+            </div>
+            <div class="face" data-face data-note="Tactile software interfaces driven by physical springs and scroll mechanics." data-year="64 SYSTEMS">
+              <span class="face-index">06</span><span class="face-title">Interaction</span>
+            </div>
+            <div class="face" data-face data-note="Monographs, museum catalogues, and Swiss-grid periodicals in heavy uncoated stock." data-year="31 ISSUES">
+              <span class="face-index">07</span><span class="face-title">Editorial</span>
+            </div>
+            <div class="face" data-face data-note="Large-format projections and optical essays filmed on anamorphic lenses." data-year="11 FILMS">
+              <span class="face-index">08</span><span class="face-title">Spatial Film</span>
+            </div>
+            <div class="face" data-face data-note="Temporary museum rooms, plinth geometry, and visitor circulation choreography." data-year="23 SHOWS">
+              <span class="face-index">09</span><span class="face-title">Exhibition</span>
+            </div>
+            <div class="face" data-face data-note="Site-specific kinetic mirrors and suspended steel structures in public atria." data-year="09 ATRIA">
+              <span class="face-index">10</span><span class="face-title">Installation</span>
+            </div>
+            <div class="face" data-face data-note="Theatrical stage environments built around counterweight curtains and shadow." data-year="17 STAGES">
+              <span class="face-index">11</span><span class="face-title">Scenography</span>
+            </div>
+            <div class="face" data-face data-note="Indexed drawings, models, and prototypes from a decade of studio research." data-year="2016–2026">
+              <span class="face-index">12</span><span class="face-title">Archive</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="vignette" aria-hidden="true"></div>
+
+      <div class="chrome-bottom">
+        <p class="desc" data-desc>Civic structures, pavilions, and daylight studies across northern Europe.</p>
+        <div class="angle-box">
+          <span>ROTATION</span>
+          <b data-angle>000°</b>
+        </div>
+        <div class="active-meta">
+          <strong data-current>01 · Architecture</strong>
+          <span data-year-readout>EST. 2016</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="track" data-track aria-hidden="true"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

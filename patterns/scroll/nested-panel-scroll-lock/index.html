@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nested Panel Scroll Lock</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101114;
+        color: #f3efe7;
+        margin: 0;
+      }
+      .intro {
+        height: 36vh;
+        min-height: 240px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: 2.5rem 5vw 2.2rem;
+        border-bottom: 1px solid rgba(243, 239, 231, 0.12);
+      }
+      .eyebrow {
+        margin: 0 0 0.85rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #d9824b;
+      }
+      .intro h1 {
+        margin: 0;
+        max-width: 24ch;
+        font: 300 clamp(2.2rem, 4.4vw, 4rem) / 1.02 var(--wide);
+        letter-spacing: -0.035em;
+      }
+      .lock-stage {
+        height: 100vh;
+        display: grid;
+        grid-template-columns: 0.92fr 1.08fr;
+        background: #101114;
+      }
+      .lock-aside {
+        position: relative;
+        padding: 3rem 4vw 3rem 5vw;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        border-right: 1px solid rgba(243, 239, 231, 0.12);
+      }
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        align-self: flex-start;
+        padding: 0.5rem 0.95rem;
+        border-radius: 999px;
+        border: 1px solid rgba(243, 239, 231, 0.2);
+        background: rgba(243, 239, 231, 0.05);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: #c8c3b8;
+        transition: border-color 0.25s, color 0.25s, background 0.25s;
+      }
+      .status-pill .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #7c808b;
+      }
+      .status-pill.is-locked {
+        border-color: #d9824b;
+        background: rgba(217, 130, 75, 0.16);
+        color: #ffbd91;
+      }
+      .status-pill.is-locked .dot {
+        background: #ff8e4d;
+        box-shadow: 0 0 0 4px rgba(255, 142, 77, 0.22);
+      }
+      .status-pill.is-done {
+        border-color: #4dc889;
+        background: rgba(77, 200, 137, 0.14);
+        color: #9bf0c2;
+      }
+      .status-pill.is-done .dot {
+        background: #4dc889;
+      }
+      .aside-body h2 {
+        margin: 0 0 0.9rem;
+        font: 300 clamp(1.9rem, 3.2vw, 3rem) / 1.04 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .aside-body p {
+        margin: 0;
+        max-width: 36ch;
+        font: 400 0.98rem / 1.62 var(--sans);
+        color: #a9a59c;
+      }
+      .aside-photo {
+        margin-top: 1.8rem;
+        border-radius: 12px;
+        overflow: hidden;
+        aspect-ratio: 16 / 9;
+        border: 1px solid rgba(243, 239, 231, 0.12);
+      }
+      .aside-photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .meter-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+      }
+      .meter-label {
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #9b9890;
+      }
+      .meter-label b {
+        color: #f3efe7;
+      }
+      .meter-track {
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(243, 239, 231, 0.12);
+        overflow: hidden;
+      }
+      .meter-fill {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, #d9824b, #f5b971);
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .panel-shell {
+        position: relative;
+        height: 100vh;
+        padding: 2.2rem 4vw 2.2rem 3vw;
+        display: flex;
+        align-items: stretch;
+      }
+      .panel-card {
+        position: relative;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        border-radius: 16px;
+        background: #f3efe7;
+        color: #161513;
+        overflow: hidden;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      }
+      .panel-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.15rem 1.8rem;
+        border-bottom: 1px solid rgba(22, 21, 19, 0.12);
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6b665c;
+      }
+      .panel-head b {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #161513;
+      }
+      .panel-scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1.5rem 2.2rem 2rem 1.8rem;
+        scrollbar-width: none;
+      }
+      .panel-scroll::-webkit-scrollbar {
+        display: none;
+      }
+      .panel-rail {
+        position: absolute;
+        right: 12px;
+        top: 62px;
+        bottom: 18px;
+        width: 4px;
+        border-radius: 999px;
+        background: rgba(22, 21, 19, 0.1);
+      }
+      .panel-thumb {
+        width: 100%;
+        height: 24%;
+        border-radius: 999px;
+        background: #d9824b;
+      }
+      .spec {
+        padding: 1.35rem 0;
+        border-bottom: 1px solid rgba(22, 21, 19, 0.1);
+      }
+      .spec:last-child {
+        border-bottom: 0;
+      }
+      .spec-num {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #b55a24;
+      }
+      .spec h3 {
+        margin: 0.45rem 0 0.5rem;
+        font: 500 1.28rem / 1.2 var(--serif);
+        color: #161513;
+      }
+      .spec p {
+        margin: 0;
+        font: 400 0.95rem / 1.62 var(--sans);
+        color: #4d4942;
+      }
+      .outro {
+        height: 46vh;
+        min-height: 300px;
+        padding: 3.5rem 5vw;
+        border-top: 1px solid rgba(243, 239, 231, 0.14);
+        background: #17191f;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4vw;
+      }
+      .outro h2 {
+        margin: 0;
+        font: 300 clamp(2rem, 4vw, 3.6rem) / 1.04 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .outro p {
+        margin: 0;
+        max-width: 42ch;
+        font: 400 1rem / 1.65 var(--sans);
+        color: #b4b1a9;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="intro">
+      <p class="eyebrow">Atelier Monograph · Assembly Dossier</p>
+      <h1>Page scroll locks while the specification ledger runs to its end</h1>
+    </header>
+
+    <section class="lock-stage" data-lock-stage>
+      <aside class="lock-aside">
+        <div class="status-pill" data-status>
+          <span class="dot"></span>
+          <span data-status-text>Scroll to engage lock</span>
+        </div>
+
+        <div class="aside-body">
+          <h2>Acoustic Timber Pavilion</h2>
+          <p>
+            While this section is pinned to the viewport, vertical scroll drives only the inner
+            dossier. Once the final clause reaches view, the lock releases and the document resumes.
+          </p>
+          <div class="aside-photo">
+            <img src="/assets/abstract-05.jpg" alt="Architectural dune contour study" />
+          </div>
+        </div>
+
+        <div class="meter-wrap">
+          <div class="meter-label">
+            <span>Inner panel travel</span>
+            <b data-percent>0%</b>
+          </div>
+          <div class="meter-track"><div class="meter-fill" data-fill></div></div>
+        </div>
+      </aside>
+
+      <div class="panel-shell">
+        <div class="panel-card">
+          <div class="panel-head">
+            <span>Clause Ledger · 08 Entries</span>
+            <b data-clause>01 / 08</b>
+          </div>
+          <div class="panel-scroll" data-panel>
+            <article class="spec">
+              <span class="spec-num">CLAUSE 01 · FOUNDATION</span>
+              <h3>Basalt plinth &amp; seismic isolation</h3>
+              <p>Sixteen cast-in-place basalt piers elevate the perimeter sill beam 420 mm above grade, keeping capillary moisture off the cedar frame.</p>
+            </article>
+            <article class="spec">
+              <span class="spec-num">CLAUSE 02 · PRIMARY FRAME</span>
+              <h3>Kiln-dried hinoki portal bents</h3>
+              <p>Laminated ribs span 14.4 meters on a 2.4-meter bay rhythm, joined exclusively with recessed oak wedges and concealed tension rods.</p>
+            </article>
+            <article class="spec">
+              <span class="spec-num">CLAUSE 03 · ACOUSTIC BAFFLES</span>
+              <h3>Perforated slat ceiling clouds</h3>
+              <p>Varied slot spacing absorbs mid-frequency reflections between 500 Hz and 2 kHz, targeting a dry 0.85-second reverberation tail.</p>
+            </article>
+            <article class="spec">
+              <span class="spec-num">CLAUSE 04 · DAYLIGHTING</span>
+              <h3>North-facing clerestory monitor</h3>
+              <p>Triple-glazed low-iron panels bounce diffuse sky illumination along the lime-plaster wall without casting direct glare onto worktables.</p>
+            </article>
+            <article class="spec">
+              <span class="spec-num">CLAUSE 05 · THERMAL ENVELOPE</span>
+              <h3>Wood-fiber continuous insulation</h3>
+              <p>Two staggered layers of 140 mm dense wood-fiber board wrap the exterior sheathing to hold thermal lag across twelve-hour diurnal swings.</p>
+            </article>
+            <article class="spec">
+              <span class="spec-num">CLAUSE 06 · RADIANT FLOOR</span>
+              <h3>Hydronic screed &amp; oiled larch</h3>
+              <p>Low-temperature loops circulate at 31°C beneath quarter-sawn larch planks, maintaining quiet, draft-free winter conditioning.</p>
+            </article>
+            <article class="spec">
+              <span class="spec-num">CLAUSE 07 · RAINWATER</span>
+              <h3>Copper scuppers &amp; gravel swale</h3>
+              <p>Standing-seam zinc roof planes shed into overhanging copper chutes that feed a planted retention basin along the western boundary.</p>
+            </article>
+            <article class="spec">
+              <span class="spec-num">CLAUSE 08 · COMMISSIONING</span>
+              <h3>End of ledger · Page lock released</h3>
+              <p>All eight structural and environmental clauses have cleared inspection. Continuing downward resumes normal document scroll below.</p>
+            </article>
+          </div>
+          <div class="panel-rail" aria-hidden="true">
+            <div class="panel-thumb" data-thumb></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="outro">
+      <div>
+        <p class="eyebrow">Lock Released · Document Resumed</p>
+        <h2>Continue to site drawings</h2>
+      </div>
+      <p>
+        Once the nested panel reaches its terminal scroll offset, ScrollTrigger releases the pin
+        seamlessly so the closing section enters without a sudden jump.
+      </p>
+    </footer>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

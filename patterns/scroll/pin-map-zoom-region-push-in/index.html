@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Valle Verde — Field Guide</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #ece5d6;
+      }
+      body {
+        color: #262016;
+      }
+      .zoom-track {
+        height: 380vh;
+      }
+      .map-stage {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: hidden;
+        background: #ece5d6;
+      }
+      .map-stage svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .hud {
+        position: absolute;
+        left: 4vw;
+        top: 6.5vh;
+        z-index: 2;
+      }
+      .hud .kicker {
+        margin: 0 0 0.9rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #8d8371;
+      }
+      .hud h1 {
+        margin: 0;
+        font: 300 clamp(2rem, 3.6vw, 3.6rem) / 1 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+        color: #262016;
+      }
+      .hud h1 em {
+        font: italic 400 0.9em / 1 var(--serif);
+        color: #b8451a;
+      }
+      .hint {
+        position: absolute;
+        left: 4vw;
+        bottom: 6vh;
+        z-index: 2;
+        font: 400 12px / 1.5 var(--sans);
+        color: #8d8371;
+        max-width: 26ch;
+      }
+      .scale-readout {
+        position: absolute;
+        right: 4vw;
+        bottom: 6vh;
+        z-index: 2;
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #262016;
+        padding: 0.5rem 0.7rem;
+        border: 1px solid rgba(38, 32, 22, 0.25);
+        border-radius: 6px;
+        background: rgba(236, 229, 214, 0.7);
+      }
+      .contour {
+        fill: none;
+        stroke: rgba(38, 32, 22, 0.13);
+        stroke-width: 1.2;
+      }
+      .river {
+        fill: none;
+        stroke: #8fb0cf;
+        stroke-width: 3;
+        opacity: 0.75;
+        stroke-linecap: round;
+      }
+      .road {
+        fill: none;
+        stroke: rgba(38, 32, 22, 0.35);
+        stroke-width: 1.5;
+        stroke-linecap: round;
+      }
+      .town circle {
+        fill: #262016;
+      }
+      .town text,
+      .trail-label {
+        font: 500 13px / 1 var(--sans);
+        fill: #3d3628;
+        paint-order: stroke;
+        stroke: rgba(236, 229, 214, 0.85);
+        stroke-width: 3px;
+      }
+      .trail-label {
+        font-size: 11px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        fill: #b8451a;
+      }
+      .region-name {
+        font: 700 30px / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: 0.12em;
+        fill: #b8451a;
+        text-anchor: middle;
+      }
+      .region-sub {
+        font: 400 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        fill: #6d6452;
+        text-anchor: middle;
+      }
+      /* Released guide section that scrolls over the pinned map */
+      .story {
+        position: relative;
+        z-index: 3;
+        min-height: 100vh;
+        background: #ece5d6;
+        border-top: 1px solid rgba(38, 32, 22, 0.18);
+        padding: 12vh clamp(1.5rem, 6vw, 6rem);
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: clamp(2rem, 4vw, 4.5rem);
+        align-content: center;
+        max-width: 1280px;
+        margin: 0 auto;
+      }
+      .story .kicker {
+        margin: 0 0 1.2rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8d8371;
+      }
+      .story h2 {
+        margin: 0 0 1.4rem;
+        font: 300 clamp(2.2rem, 4vw, 4rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      .story h2 em {
+        font: italic 400 0.9em / 1 var(--serif);
+        color: #b8451a;
+      }
+      .story .body {
+        margin: 0;
+        max-width: 46ch;
+        font: 400 1.02rem / 1.7 var(--sans);
+        color: #4a4436;
+      }
+      .story figure {
+        margin: 0;
+      }
+      .story img {
+        display: block;
+        width: 100%;
+        height: 44vh;
+        object-fit: cover;
+        border-radius: 14px;
+        border: 1px solid rgba(38, 32, 22, 0.15);
+      }
+      .story figcaption {
+        margin-top: 0.7rem;
+        font: 400 12px / 1.5 var(--sans);
+        color: #8d8371;
+      }
+      .facts {
+        display: flex;
+        gap: 2.4rem;
+        margin-top: 2rem;
+      }
+      .facts b {
+        display: block;
+        font: 700 1.6rem / 1 var(--wide);
+        font-stretch: 92%;
+        color: #262016;
+      }
+      .facts span {
+        font: 500 11px / 1.4 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8d8371;
+      }
+      @media (max-width: 900px) {
+        .story {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="zoom-track">
+      <section class="map-stage">
+        <svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g data-world>
+            <rect width="1280" height="720" fill="#e9e1cf" />
+            <g class="contours" fill="none" stroke="rgba(38,32,22,0.13)" stroke-width="1.2">
+              <path d="M-60,120 C120,90 260,150 430,120 C600,90 760,150 940,120 C1080,98 1220,130 1340,110" />
+              <path d="M-60,220 C140,190 300,250 470,220 C640,190 800,250 980,220 C1120,196 1240,230 1340,215" />
+              <path d="M-60,330 C160,300 320,360 500,330 C680,300 840,360 1020,330 C1160,306 1260,340 1340,325" />
+              <path d="M-60,450 C160,420 340,480 520,450 C700,420 860,480 1040,450 C1180,426 1280,460 1340,445" />
+              <path d="M-60,570 C180,540 360,600 540,570 C720,540 880,600 1060,570 C1200,546 1290,580 1340,565" />
+            </g>
+            <path class="river" d="M300,-30 C360,140 300,260 420,380 C540,500 720,470 800,360 C860,280 980,240 1120,260" />
+            <g data-forest fill="rgba(74,110,66,0.4)"></g>
+            <g class="roads" fill="none" stroke="rgba(38,32,22,0.35)" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="1.5 7">
+              <path d="M660,410 C700,360 760,330 790,330" />
+              <path d="M790,330 C820,300 850,300 880,240" />
+              <path d="M790,330 C810,370 820,390 830,400" />
+            </g>
+            <g class="towns">
+              <g class="town"><circle r="4" cx="660" cy="410" /><text x="672" y="414">Portello</text></g>
+              <g class="town"><circle r="4" cx="880" cy="240" /><text x="892" y="244">Sant’Elia</text></g>
+              <g class="town"><circle r="4" cx="380" cy="480" /><text x="392" y="484">Cascina</text></g>
+            </g>
+            <circle data-ring cx="790" cy="330" r="150" fill="none" stroke="#b8451a" stroke-width="2.5" />
+            <circle data-ring-soft cx="790" cy="330" r="164" fill="none" stroke="rgba(184,69,26,0.4)" stroke-width="1" />
+            <g data-trails>
+              <g class="trail" data-trail-pin transform="translate(735,395)">
+                <path d="M0,0 C-7,-13 -9,-19 0,-22 C9,-19 7,-13 0,0 Z" fill="#b8451a" />
+                <circle cy="-13" r="2.6" fill="#ece5d6" />
+                <text class="trail-label" x="14" y="-6">Ponte Alto</text>
+              </g>
+              <g class="trail" data-trail-pin transform="translate(850,300)">
+                <path d="M0,0 C-7,-13 -9,-19 0,-22 C9,-19 7,-13 0,0 Z" fill="#b8451a" />
+                <circle cy="-13" r="2.6" fill="#ece5d6" />
+                <text class="trail-label" x="14" y="-6">Rifugio Falco</text>
+              </g>
+              <g class="trail" data-trail-pin transform="translate(860,415)">
+                <path d="M0,0 C-7,-13 -9,-19 0,-22 C9,-19 7,-13 0,0 Z" fill="#b8451a" />
+                <circle cy="-13" r="2.6" fill="#ece5d6" />
+                <text class="trail-label" x="14" y="-6">Gole di Ferro</text>
+              </g>
+            </g>
+            <text class="region-name" data-region-label x="790" y="386">VALLE VERDE</text>
+          </g>
+        </svg>
+
+        <header class="hud">
+          <p class="kicker">Field Guide — Valle Verde</p>
+          <h1>The valley,<br /><em>up close.</em></h1>
+        </header>
+        <p class="hint">Keep scrolling — the map pushes into the reserve, then hands over to the guide.</p>
+        <div class="scale-readout" data-scale>1.0×</div>
+      </section>
+    </div>
+
+    <section class="story">
+      <div>
+        <p class="kicker">Field Guide — №4</p>
+        <h2>Three slow days<br /><em>in the valley.</em></h2>
+        <p class="body">
+          The reserve keeps its distances deliberately: one stone road, two villages, and
+          fourteen marked paths between them. This guide walks the three best — a gorge, a
+          ridge refuge and a spring — at the pace the valley asks for.
+        </p>
+        <div class="facts">
+          <div><b>14</b><span>Marked trails</span></div>
+          <div><b>2</b><span>Stone villages</span></div>
+          <div><b>1</b><span>Hot spring</span></div>
+        </div>
+      </div>
+      <figure>
+        <img src="/assets/abstract-05.jpg" alt="Abstract artwork of layered dunes" />
+        <figcaption>The gorge at first light — plate 05, field survey.</figcaption>
+      </figure>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
