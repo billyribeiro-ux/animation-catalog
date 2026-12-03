@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Loupe Blueprint Inspect</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a203e;
+        color: #e6f2ff;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 3.4vh 4.2vw 3.8vh;
+        background:
+          linear-gradient(to right, rgba(138, 196, 255, 0.08) 1px, transparent 1px) 0 0 / 40px 40px,
+          linear-gradient(to bottom, rgba(138, 196, 255, 0.08) 1px, transparent 1px) 0 0 / 40px 40px,
+          radial-gradient(80% 80% at 42% 52%, #113462 0%, #0a203e 68%, #07172d 100%);
+        overflow: hidden;
+      }
+      .topbar,
+      .footbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(186, 219, 255, 0.72);
+        z-index: 4;
+      }
+      .topbar strong {
+        color: #ffffff;
+      }
+      .workspace {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1fr 290px;
+        align-items: center;
+        gap: 2.8vw;
+        min-height: 0;
+      }
+      .blueprint-frame {
+        position: relative;
+        width: 100%;
+        max-width: 860px;
+        aspect-ratio: 860 / 490;
+        margin: 0 auto;
+        border: 1px solid rgba(154, 206, 255, 0.34);
+        background: rgba(8, 26, 52, 0.52);
+        box-shadow:
+          inset 0 0 0 6px rgba(10, 32, 62, 0.75),
+          inset 0 0 0 7px rgba(154, 206, 255, 0.18);
+      }
+      .blueprint-base {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0.78;
+      }
+      .loupe {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 196px;
+        height: 196px;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 4px solid #d5e6fa;
+        box-shadow:
+          0 0 0 2px #091d38,
+          0 0 0 5px rgba(102, 184, 255, 0.36),
+          0 24px 48px rgba(3, 10, 22, 0.68);
+        background: #0d2b54;
+        z-index: 6;
+        pointer-events: none;
+        will-change: transform;
+      }
+      .loupe-zoom {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+        pointer-events: none;
+      }
+      .loupe-reticle {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 2;
+      }
+      .loupe-glare {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background:
+          radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.24), transparent 44%),
+          radial-gradient(circle at 50% 50%, transparent 66%, rgba(4, 15, 32, 0.45) 100%);
+        pointer-events: none;
+        z-index: 3;
+      }
+      .loupe-tag {
+        position: absolute;
+        left: 50%;
+        bottom: 12px;
+        transform: translateX(-50%);
+        padding: 3px 8px;
+        border-radius: 99px;
+        background: rgba(7, 21, 41, 0.88);
+        border: 1px solid rgba(255, 184, 77, 0.55);
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ffb84d;
+        letter-spacing: 0.12em;
+        z-index: 4;
+      }
+      .inspector {
+        display: flex;
+        flex-direction: column;
+        gap: 1.2rem;
+        padding: 1.45rem;
+        border: 1px solid rgba(154, 206, 255, 0.26);
+        background: rgba(7, 23, 45, 0.78);
+      }
+      .inspector .kicker {
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        color: #ffb84d;
+      }
+      .inspector h1 {
+        margin: 0;
+        font: 400 1.65rem / 1.08 var(--wide);
+        letter-spacing: -0.03em;
+        color: #ffffff;
+      }
+      .inspector p {
+        margin: 0;
+        font: 400 0.86rem / 1.56 var(--sans);
+        color: #a9c7e6;
+      }
+      .callout-box {
+        padding: 0.95rem 1rem;
+        border: 1px solid rgba(255, 184, 77, 0.35);
+        background: rgba(255, 184, 77, 0.08);
+      }
+      .callout-box span {
+        display: block;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #ffb84d;
+        margin-bottom: 0.4rem;
+      }
+      .callout-box h2 {
+        margin: 0 0 0.35rem;
+        font: 600 1rem / 1.2 var(--sans);
+        color: #ffffff;
+      }
+      .callout-box p {
+        font-size: 0.82rem;
+        color: #c9def5;
+      }
+      .coords {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+        padding-top: 0.85rem;
+        border-top: 1px solid rgba(154, 206, 255, 0.2);
+        font: 600 11px / 1.35 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .coords span {
+        display: block;
+        font-size: 9px;
+        color: #7eaad6;
+        letter-spacing: 0.14em;
+      }
+      .coords b {
+        color: #eef6ff;
+      }
+      .track {
+        position: relative;
+        height: 440vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header class="topbar">
+        <span><strong>DWG-409-B</strong> · Axial Escapement Assembly</span>
+        <span>SCALE 1:2 · OPTICAL LOUPE 2.2×</span>
+      </header>
+
+      <div class="workspace">
+        <div class="blueprint-frame" data-frame>
+          <svg class="blueprint-base" data-base-svg viewBox="0 0 860 490" fill="none">
+            <!-- Perimeter registration ticks & title block -->
+            <rect x="18" y="18" width="824" height="454" stroke="#6eb5ff" stroke-opacity="0.35" stroke-width="1" />
+            <line x1="18" y1="245" x2="842" y2="245" stroke="#6eb5ff" stroke-opacity="0.2" stroke-dasharray="6 6" />
+            <line x1="430" y1="18" x2="430" y2="472" stroke="#6eb5ff" stroke-opacity="0.2" stroke-dasharray="6 6" />
+
+            <!-- Station A: Lower-left stator turbine housing -->
+            <g transform="translate(178 334)">
+              <circle r="92" stroke="#cfe7ff" stroke-width="1.8" />
+              <circle r="76" stroke="#6eb5ff" stroke-width="1.1" stroke-dasharray="4 4" />
+              <circle r="48" stroke="#cfe7ff" stroke-width="1.4" />
+              <circle r="18" stroke="#ffb84d" stroke-width="1.6" />
+              <line x1="-108" y1="0" x2="108" y2="0" stroke="#6eb5ff" stroke-opacity="0.45" />
+              <line x1="0" y1="-108" x2="0" y2="108" stroke="#6eb5ff" stroke-opacity="0.45" />
+              <path d="M-64 -64 L64 64 M64 -64 L-64 64" stroke="#8ec6ff" stroke-width="1" stroke-opacity="0.55" />
+              <text x="-84" y="-98" fill="#8ec6ff" font-family="ui-monospace, monospace" font-size="10">STATOR Ø184.0 ±0.02</text>
+              <text x="26" y="-22" fill="#ffb84d" font-family="ui-monospace, monospace" font-size="9">A-01</text>
+            </g>
+
+            <!-- Connecting drive shaft & dimension callouts -->
+            <path d="M242 276 L362 204 M262 308 L382 236" stroke="#cfe7ff" stroke-width="1.6" />
+            <line x1="252" y1="292" x2="430" y2="215" stroke="#6eb5ff" stroke-width="1" stroke-dasharray="3 4" />
+
+            <!-- Station B: Central planetary gear assembly -->
+            <g transform="translate(438 228)">
+              <circle r="118" stroke="#6eb5ff" stroke-width="1" stroke-dasharray="8 4" />
+              <circle r="96" stroke="#e4f2ff" stroke-width="2" />
+              <circle r="66" stroke="#8ec6ff" stroke-width="1.3" />
+              <circle r="28" stroke="#ffb84d" stroke-width="1.8" />
+              <circle cx="0" cy="-66" r="22" stroke="#cfe7ff" stroke-width="1.4" />
+              <circle cx="57" cy="33" r="22" stroke="#cfe7ff" stroke-width="1.4" />
+              <circle cx="-57" cy="33" r="22" stroke="#cfe7ff" stroke-width="1.4" />
+              <circle cx="0" cy="-66" r="6" fill="#ffb84d" />
+              <circle cx="57" cy="33" r="6" fill="#6eb5ff" />
+              <circle cx="-57" cy="33" r="6" fill="#6eb5ff" />
+              <text x="-96" y="-128" fill="#cfe7ff" font-family="ui-monospace, monospace" font-size="10">PLANETARY RATIO 3.45:1</text>
+              <text x="34" y="-82" fill="#ffb84d" font-family="ui-monospace, monospace" font-size="9">B-02 · PITCH 4.2mm</text>
+            </g>
+
+            <!-- Coupling manifold bridge -->
+            <path d="M534 214 L636 168 M534 246 L636 204" stroke="#cfe7ff" stroke-width="1.5" />
+            <rect x="562" y="182" width="44" height="50" transform="rotate(-22 584 207)" stroke="#8ec6ff" stroke-width="1.2" />
+
+            <!-- Station C: Upper-right escapement valve block -->
+            <g transform="translate(702 158)">
+              <rect x="-86" y="-76" width="172" height="152" rx="8" stroke="#cfe7ff" stroke-width="1.8" />
+              <rect x="-66" y="-56" width="132" height="112" stroke="#6eb5ff" stroke-width="1.1" stroke-dasharray="4 3" />
+              <circle cx="0" cy="0" r="38" stroke="#e4f2ff" stroke-width="1.6" />
+              <circle cx="0" cy="0" r="14" stroke="#ffb84d" stroke-width="1.8" />
+              <path d="M-52 0 L-18 0 M18 0 L52 0 M0 -46 L0 -18 M0 18 L0 46" stroke="#8ec6ff" stroke-width="1.2" />
+              <circle cx="-56" cy="-46" r="5" stroke="#cfe7ff" />
+              <circle cx="56" cy="-46" r="5" stroke="#cfe7ff" />
+              <circle cx="-56" cy="46" r="5" stroke="#cfe7ff" />
+              <circle cx="56" cy="46" r="5" stroke="#cfe7ff" />
+              <text x="-84" y="-86" fill="#8ec6ff" font-family="ui-monospace, monospace" font-size="10">VALVE MANIFOLD · TOL 0.008</text>
+              <text x="20" y="28" fill="#ffb84d" font-family="ui-monospace, monospace" font-size="9">C-03</text>
+            </g>
+
+            <!-- Curved SVG inspection track & live traveled trace -->
+            <path
+              id="inspect-path"
+              data-path
+              d="M 178 334 C 258 148, 344 338, 438 228 C 532 118, 608 268, 702 158"
+              stroke="#ffb84d"
+              stroke-opacity="0.28"
+              stroke-width="2"
+              stroke-dasharray="6 6"
+            />
+            <path
+              data-trace
+              d="M 178 334 C 258 148, 344 338, 438 228 C 532 118, 608 268, 702 158"
+              stroke="#ffb84d"
+              stroke-width="2.5"
+              stroke-linecap="round"
+            />
+
+            <!-- Anchor waypoint markers -->
+            <circle cx="178" cy="334" r="5" fill="#ffb84d" />
+            <circle cx="438" cy="228" r="5" fill="#ffb84d" />
+            <circle cx="702" cy="158" r="5" fill="#ffb84d" />
+          </svg>
+
+          <div class="loupe" data-loupe>
+            <div class="loupe-zoom" data-zoom></div>
+            <svg class="loupe-reticle" viewBox="0 0 196 196" fill="none">
+              <circle cx="98" cy="98" r="78" stroke="rgba(186, 224, 255, 0.28)" stroke-dasharray="3 5" />
+              <line x1="98" y1="14" x2="98" y2="76" stroke="rgba(255, 184, 77, 0.55)" stroke-width="1" />
+              <line x1="98" y1="120" x2="98" y2="182" stroke="rgba(255, 184, 77, 0.55)" stroke-width="1" />
+              <line x1="14" y1="98" x2="76" y2="98" stroke="rgba(255, 184, 77, 0.55)" stroke-width="1" />
+              <line x1="120" y1="98" x2="182" y2="98" stroke="rgba(255, 184, 77, 0.55)" stroke-width="1" />
+              <circle cx="98" cy="98" r="4" stroke="#ffb84d" stroke-width="1.2" />
+            </svg>
+            <div class="loupe-glare"></div>
+            <div class="loupe-tag">2.2× OPTIC</div>
+          </div>
+        </div>
+
+        <aside class="inspector">
+          <div>
+            <div class="kicker">OPTICAL PATH SCAN</div>
+            <h1>Blueprint Loupe</h1>
+          </div>
+          <p>
+            Scroll scrubs a 2.2× magnifier along the calibrated Bézier inspection curve, aligning
+            the magnified clone directly over the technical schematic.
+          </p>
+          <div class="callout-box">
+            <span data-node-id>WAYPOINT A-01 · 00%</span>
+            <h2 data-node-title>Stator Bearing Ring</h2>
+            <p data-node-desc>
+              Concentric 184 mm outer stator housing machined to ±0.02 mm radial runout.
+            </p>
+          </div>
+          <div class="coords">
+            <div><span>COORD X</span><b data-cx>178.0</b></div>
+            <div><span>COORD Y</span><b data-cy>334.0</b></div>
+          </div>
+        </aside>
+      </div>
+
+      <footer class="footbar">
+        <span>Scroll to track optical magnifier along inspection path</span>
+        <span>REV 04 · TOLERANCE CLASS ISO-H7</span>
+      </footer>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

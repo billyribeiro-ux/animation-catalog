@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Magnifying Ruler Scale</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f4f1ea;
+        color: #16181c;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 2rem 3.5vw 2.4rem;
+        overflow: hidden;
+      }
+      .topbar,
+      .bottombar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6b6a64;
+      }
+      .topbar strong,
+      .bottombar strong {
+        color: #d9381e;
+      }
+      .readout-head {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 0.45rem;
+        margin-top: 1rem;
+      }
+      .milestone {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #d9381e;
+      }
+      .measure {
+        display: flex;
+        align-items: baseline;
+        gap: 0.55rem;
+        font: 300 clamp(3.8rem, 8.2vw, 7.2rem) / 0.92 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.04em;
+        font-variant-numeric: tabular-nums;
+        color: #16181c;
+      }
+      .measure small {
+        font: 500 0.26em / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #6b6a64;
+        text-transform: lowercase;
+      }
+      .sub-units {
+        display: flex;
+        gap: 1.8rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #5b5c58;
+      }
+      .ruler-band {
+        position: relative;
+        height: 230px;
+        width: 100vw;
+        margin-left: -3.5vw;
+        background: #ebe6db;
+        border-top: 1px solid rgba(22, 24, 28, 0.18);
+        border-bottom: 1px solid rgba(22, 24, 28, 0.18);
+        overflow: hidden;
+      }
+      .loupe-zone {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        bottom: 0;
+        width: 220px;
+        transform: translateX(-50%);
+        background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.12) 72%, transparent 100%);
+        border-left: 1px dashed rgba(217, 56, 30, 0.24);
+        border-right: 1px dashed rgba(217, 56, 30, 0.24);
+        pointer-events: none;
+        z-index: 1;
+      }
+      .hairline {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        transform: translateX(-50%);
+        background: #d9381e;
+        z-index: 3;
+        pointer-events: none;
+      }
+      .hairline::before,
+      .hairline::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 0;
+        height: 0;
+        border-left: 7px solid transparent;
+        border-right: 7px solid transparent;
+      }
+      .hairline::before {
+        top: 0;
+        border-top: 10px solid #d9381e;
+      }
+      .hairline::after {
+        bottom: 0;
+        border-bottom: 10px solid #d9381e;
+      }
+      .ruler-rail {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        z-index: 2;
+        will-change: transform;
+      }
+      .tick {
+        position: absolute;
+        bottom: 0;
+        width: 2px;
+        margin-left: -1px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+      }
+      .tick-line {
+        width: 1.5px;
+        background: #16181c;
+        transform-origin: bottom center;
+        will-change: transform, background-color;
+      }
+      .tick-label {
+        position: absolute;
+        bottom: 112px;
+        font: 600 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.04em;
+        color: #4b4d52;
+        transform-origin: center bottom;
+        white-space: nowrap;
+        will-change: transform, color;
+      }
+      .track {
+        position: relative;
+        height: 450vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header class="topbar">
+        <span>Helvetia Metrology · Series IV</span>
+        <span>Vernier Optical Scale · <strong>0 — 120 mm</strong></span>
+      </header>
+
+      <section class="readout-head">
+        <span class="milestone" data-milestone>00 mm · Zero Datum</span>
+        <div class="measure">
+          <span data-mm>00.0</span><small>mm</small>
+        </div>
+        <div class="sub-units">
+          <span data-cm>0.00 cm</span>
+          <span data-inch>0.000 in</span>
+          <span>TOL ±0.02 mm</span>
+        </div>
+      </section>
+
+      <div class="ruler-band" aria-hidden="true">
+        <div class="loupe-zone"></div>
+        <div class="ruler-rail" data-rail></div>
+        <div class="hairline"></div>
+      </div>
+
+      <footer class="bottombar">
+        <span>Scroll to scrub scale under center hairline</span>
+        <span>Travel <strong data-pct>000%</strong></span>
+      </footer>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

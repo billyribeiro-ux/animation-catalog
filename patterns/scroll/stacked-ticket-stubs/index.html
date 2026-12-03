@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stacked Ticket Stubs</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #171513;
+        color: #f4efe4;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(280px, 0.78fr) minmax(460px, 1.35fr);
+        align-items: center;
+        padding: 4.5vh 5.5vw;
+        gap: 4vw;
+        z-index: 1;
+        background: radial-gradient(60% 70% at 70% 50%, rgba(214, 148, 86, 0.08), transparent 70%);
+      }
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 1.4rem;
+      }
+      .kicker {
+        margin: 0;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #d99b52;
+      }
+      .sidebar h1 {
+        margin: 0;
+        font: 300 clamp(2.2rem, 4vw, 3.8rem) / 0.96 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+      }
+      .sidebar h1 em {
+        font: italic 400 0.94em / 1 var(--serif);
+        color: #e6a961;
+      }
+      .sidebar p {
+        margin: 0;
+        font: 400 0.96rem / 1.6 var(--sans);
+        color: #a9a093;
+        max-width: 30ch;
+      }
+      .roster {
+        display: grid;
+        gap: 0.6rem;
+        margin-top: 0.4rem;
+        padding-top: 1.1rem;
+        border-top: 1px solid rgba(244, 239, 228, 0.12);
+      }
+      .roster-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #6f685e;
+        transition: color 0.25s ease;
+      }
+      .roster-row.stacked {
+        color: #f4efe4;
+      }
+      .roster-row.stacked b {
+        color: #e6a961;
+      }
+      .rail {
+        height: 2px;
+        background: rgba(244, 239, 228, 0.12);
+      }
+      .rail-fill {
+        width: 100%;
+        height: 100%;
+        background: #e6a961;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .deck {
+        position: relative;
+        height: 100%;
+        display: grid;
+        place-items: center;
+      }
+      .ticket {
+        position: absolute;
+        width: min(100%, 580px);
+        height: 244px;
+        display: grid;
+        grid-template-columns: 1fr 148px;
+        background: #f5efe2;
+        color: #191714;
+        border-radius: 10px;
+        box-shadow: 0 24px 54px rgba(0, 0, 0, 0.48), 0 2px 6px rgba(0, 0, 0, 0.25);
+        will-change: transform;
+        overflow: hidden;
+      }
+      /* Semicircular punch notches aligned along the perforation seam */
+      .ticket::before,
+      .ticket::after {
+        content: '';
+        position: absolute;
+        right: 136px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #171513;
+        z-index: 4;
+      }
+      .ticket::before {
+        top: -12px;
+      }
+      .ticket::after {
+        bottom: -12px;
+      }
+      .ticket-main {
+        position: relative;
+        display: grid;
+        grid-template-columns: 92px 1fr;
+        gap: 1.15rem;
+        padding: 1.25rem 1.4rem;
+        border-right: 2px dashed rgba(25, 23, 20, 0.28);
+      }
+      .ticket-art {
+        position: relative;
+        border-radius: 6px;
+        overflow: hidden;
+        height: 100%;
+      }
+      .ticket-art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .ticket-body {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .ticket-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--band);
+      }
+      .ticket-tag::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: var(--band);
+      }
+      .ticket-body h2 {
+        margin: 0.45rem 0 0.25rem;
+        font: 500 1.65rem / 1.02 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      .ticket-venue {
+        margin: 0;
+        font: 400 italic 0.94rem / 1.3 var(--serif);
+        color: #544e46;
+      }
+      .ticket-specs {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 0.75rem;
+        border-top: 1px solid rgba(25, 23, 20, 0.14);
+        font: 600 10px / 1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #544e46;
+      }
+      .ticket-specs b {
+        color: #191714;
+      }
+      .ticket-stub {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.2rem 1rem;
+        background: var(--band);
+        color: #faf6ee;
+        text-align: center;
+      }
+      .stub-admit {
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        opacity: 0.85;
+      }
+      .stub-seat {
+        font: 400 2rem / 0.95 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.03em;
+      }
+      .stub-seat small {
+        display: block;
+        margin-top: 0.25rem;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        opacity: 0.85;
+      }
+      .barcode {
+        width: 100%;
+        height: 28px;
+        background: repeating-linear-gradient(
+          90deg,
+          rgba(250, 246, 238, 0.92) 0 2px,
+          transparent 2px 4px,
+          rgba(250, 246, 238, 0.92) 4px 7px,
+          transparent 7px 9px,
+          rgba(250, 246, 238, 0.92) 9px 10px,
+          transparent 10px 13px
+        );
+      }
+      .stub-serial {
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        opacity: 0.9;
+      }
+      .track {
+        height: 400vh;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <aside class="sidebar">
+        <p class="kicker">Autumn Program · 04 Passes</p>
+        <h1>Collected <em>Stubs</em></h1>
+        <p>
+          Four perforated cultural passes glide up into a hand-stacked folio on scroll, resting
+          at subtle alternating angles so every tear strip stays legible.
+        </p>
+
+        <div class="roster">
+          <div class="roster-row stacked" data-roster="0"><span>01 · Zürich Design</span><b>14 OCT</b></div>
+          <div class="roster-row" data-roster="1"><span>02 · Kyoto Sound Lab</span><b>28 OCT</b></div>
+          <div class="roster-row" data-roster="2"><span>03 · Oslo Triennial</span><b>11 NOV</b></div>
+          <div class="roster-row" data-roster="3"><span>04 · Venice Cinema</span><b>24 NOV</b></div>
+        </div>
+        <div class="rail"><div class="rail-fill" data-fill></div></div>
+      </aside>
+
+      <div class="deck">
+        <article class="ticket" data-ticket style="--band: #b84a2d; z-index: 1">
+          <div class="ticket-main">
+            <div class="ticket-art"><img src="/assets/abstract-01.jpg" alt="Zürich exhibition artwork" /></div>
+            <div class="ticket-body">
+              <div>
+                <span class="ticket-tag">Pass 01 · Exhibition</span>
+                <h2>Zürich Design Biennale</h2>
+                <p class="ticket-venue">Kunsthalle Pavilion · Hall A</p>
+              </div>
+              <div class="ticket-specs"><span>Date <b>14 Oct</b></span><span>Doors <b>19:00</b></span></div>
+            </div>
+          </div>
+          <div class="ticket-stub">
+            <span class="stub-admit">Admit One</span>
+            <div class="stub-seat">A-14<small>Row 03</small></div>
+            <div class="barcode" aria-hidden="true"></div>
+            <span class="stub-serial">#ZDB-0419</span>
+          </div>
+        </article>
+
+        <article class="ticket" data-ticket style="--band: #285378; z-index: 2">
+          <div class="ticket-main">
+            <div class="ticket-art"><img src="/assets/abstract-02.jpg" alt="Kyoto acoustic recital artwork" /></div>
+            <div class="ticket-body">
+              <div>
+                <span class="ticket-tag">Pass 02 · Listening</span>
+                <h2>Kyoto Sound Archive</h2>
+                <p class="ticket-venue">Higashiyama Cedar Chamber</p>
+              </div>
+              <div class="ticket-specs"><span>Date <b>28 Oct</b></span><span>Doors <b>20:30</b></span></div>
+            </div>
+          </div>
+          <div class="ticket-stub">
+            <span class="stub-admit">Admit One</span>
+            <div class="stub-seat">B-08<small>Balcony</small></div>
+            <div class="barcode" aria-hidden="true"></div>
+            <span class="stub-serial">#KSA-0882</span>
+          </div>
+        </article>
+
+        <article class="ticket" data-ticket style="--band: #466644; z-index: 3">
+          <div class="ticket-main">
+            <div class="ticket-art"><img src="/assets/abstract-05.jpg" alt="Oslo architectural study" /></div>
+            <div class="ticket-body">
+              <div>
+                <span class="ticket-tag">Pass 03 · Symposium</span>
+                <h2>Oslo Timber Triennial</h2>
+                <p class="ticket-venue">Fjord Waterfront Forum</p>
+              </div>
+              <div class="ticket-specs"><span>Date <b>11 Nov</b></span><span>Doors <b>17:45</b></span></div>
+            </div>
+          </div>
+          <div class="ticket-stub">
+            <span class="stub-admit">Admit One</span>
+            <div class="stub-seat">C-21<small>Main Floor</small></div>
+            <div class="barcode" aria-hidden="true"></div>
+            <span class="stub-serial">#OTT-1130</span>
+          </div>
+        </article>
+
+        <article class="ticket" data-ticket style="--band: #9e6b1e; z-index: 4">
+          <div class="ticket-main">
+            <div class="ticket-art"><img src="/assets/abstract-07.jpg" alt="Venice film screening artwork" /></div>
+            <div class="ticket-body">
+              <div>
+                <span class="ticket-tag">Pass 04 · Screening</span>
+                <h2>Venice Film Monograph</h2>
+                <p class="ticket-venue">Arsenale Corderie · Screen 2</p>
+              </div>
+              <div class="ticket-specs"><span>Date <b>24 Nov</b></span><span>Doors <b>21:15</b></span></div>
+            </div>
+          </div>
+          <div class="ticket-stub">
+            <span class="stub-admit">Admit One</span>
+            <div class="stub-seat">D-05<small>Center</small></div>
+            <div class="barcode" aria-hidden="true"></div>
+            <span class="stub-serial">#VFM-2407</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <div class="track" data-track aria-hidden="true"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

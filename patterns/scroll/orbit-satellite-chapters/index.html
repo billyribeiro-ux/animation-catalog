@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Orbit Satellite Chapters</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #060912;
+        color: #eef3fa;
+      }
+      .orbital-deck {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 4vh 5vw 4.5vh;
+        background:
+          radial-gradient(56% 52% at 50% 50%, rgba(34, 68, 118, 0.28), transparent 72%),
+          radial-gradient(120% 90% at 50% 100%, #09101f 0%, #050811 72%);
+        overflow: hidden;
+      }
+      .header-bar,
+      .footer-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7d90ad;
+        z-index: 5;
+      }
+      .header-bar strong,
+      .footer-bar strong {
+        color: #eef3fa;
+        font-weight: 600;
+      }
+      .ephemeris {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #63d8ff;
+        letter-spacing: 0.16em;
+      }
+      .space-stage {
+        position: relative;
+        flex: 1;
+        width: 100%;
+        max-width: 1220px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .orbit-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 2;
+      }
+      .chapter-card {
+        position: absolute;
+        width: 262px;
+        z-index: 4;
+        padding: 15px 17px;
+        border-radius: 12px;
+        background: rgba(11, 18, 32, 0.78);
+        border: 1px solid rgba(115, 166, 224, 0.18);
+        box-shadow: 0 18px 36px rgba(0, 0, 0, 0.35);
+        backdrop-filter: blur(8px);
+        opacity: 0.38;
+        transform: translateY(6px);
+        transition: opacity 0.3s ease, transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+      }
+      .chapter-card.is-active {
+        opacity: 1;
+        transform: translateY(0);
+        border-color: rgba(99, 216, 255, 0.72);
+        box-shadow: 0 0 0 1px rgba(99, 216, 255, 0.22), 0 20px 44px rgba(10, 32, 64, 0.65);
+      }
+      .chapter-card.is-passed {
+        opacity: 0.72;
+        transform: translateY(0);
+        border-color: rgba(255, 178, 72, 0.35);
+      }
+      .chapter-card.tl { top: 4%; left: 1%; }
+      .chapter-card.tr { top: 4%; right: 1%; }
+      .chapter-card.br { bottom: 4%; right: 1%; }
+      .chapter-card.bl { bottom: 4%; left: 1%; }
+      .card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #63d8ff;
+      }
+      .card-badge {
+        padding: 3px 6px;
+        border-radius: 4px;
+        background: rgba(99, 216, 255, 0.12);
+        color: #96e6ff;
+      }
+      .chapter-card.is-active .card-badge {
+        background: rgba(255, 178, 72, 0.22);
+        color: #ffc56b;
+      }
+      .chapter-card h2 {
+        margin: 0 0 6px;
+        font: 500 1.02rem / 1.2 var(--wide);
+        color: #f3f7fc;
+      }
+      .chapter-card p {
+        margin: 0;
+        font: 400 0.82rem / 1.5 var(--sans);
+        color: #97a9c2;
+      }
+      .track {
+        position: relative;
+        height: 440vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="orbital-deck">
+      <header class="header-bar">
+        <span><strong>Helios-IV Relay</strong> · Orbital Chapter Sequence</span>
+        <span class="ephemeris" data-readout>AZ 215° · NODE 01 / 04</span>
+      </header>
+
+      <div class="space-stage">
+        <svg class="orbit-svg" viewBox="0 0 1160 560" data-orbit-svg aria-hidden="true">
+          <defs>
+            <radialGradient id="globeSphere" cx="38%" cy="34%" r="68%">
+              <stop offset="0%" stop-color="#3c7ec9" />
+              <stop offset="44%" stop-color="#173866" />
+              <stop offset="78%" stop-color="#0b1a33" />
+              <stop offset="100%" stop-color="#050b18" />
+            </radialGradient>
+            <radialGradient id="limbGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="72%" stop-color="#48b8ff" stop-opacity="0" />
+              <stop offset="88%" stop-color="#48b8ff" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="#48b8ff" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="satGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fff4d6" stop-opacity="1" />
+              <stop offset="30%" stop-color="#ffba52" stop-opacity="0.72" />
+              <stop offset="100%" stop-color="#63d8ff" stop-opacity="0" />
+            </radialGradient>
+            <clipPath id="globeClip">
+              <circle cx="580" cy="280" r="108" />
+            </clipPath>
+          </defs>
+
+          <!-- Background starfield -->
+          <g data-stars></g>
+
+          <!-- Back orbital path & back trail (rendered behind the central globe) -->
+          <path data-orbit-back fill="none" stroke="rgba(120, 178, 240, 0.24)" stroke-width="1.5" />
+          <path data-trail-back fill="none" stroke="#63d8ff" stroke-width="2.6" stroke-linecap="round" opacity="0.65" />
+
+          <!-- Satellite slot when behind the globe -->
+          <g data-sat-back></g>
+
+          <!-- Central globe & atmospheric limb -->
+          <circle cx="580" cy="280" r="138" fill="url(#limbGlow)" />
+          <circle cx="580" cy="280" r="108" fill="url(#globeSphere)" stroke="rgba(128, 206, 255, 0.42)" stroke-width="1.4" />
+          <g clip-path="url(#globeClip)" opacity="0.34" data-graticule>
+            <ellipse cx="580" cy="280" rx="108" ry="34" fill="none" stroke="#8ad4ff" stroke-width="1" />
+            <ellipse cx="580" cy="240" rx="94" ry="22" fill="none" stroke="#8ad4ff" stroke-width="0.9" />
+            <ellipse cx="580" cy="320" rx="94" ry="22" fill="none" stroke="#8ad4ff" stroke-width="0.9" />
+            <ellipse data-meridian-a cx="580" cy="280" rx="38" ry="108" fill="none" stroke="#8ad4ff" stroke-width="1" />
+            <ellipse data-meridian-b cx="580" cy="280" rx="76" ry="108" fill="none" stroke="#8ad4ff" stroke-width="0.9" />
+          </g>
+
+          <!-- Front orbital path & front active trail -->
+          <path data-orbit-front fill="none" stroke="rgba(120, 178, 240, 0.42)" stroke-width="1.6" />
+          <path data-trail-front fill="none" stroke="#ffba52" stroke-width="3" stroke-linecap="round" />
+
+          <!-- 4 orbital chapter node markers -->
+          <g data-nodes></g>
+
+          <!-- Satellite slot when in front of the globe -->
+          <g data-sat-front></g>
+        </svg>
+
+        <!-- 4 orbital chapter cards triggered sequentially along the ellipse -->
+        <article class="chapter-card tl is-active" data-card>
+          <div class="card-top"><span>CHAPTER 01</span><span class="card-badge" data-badge>ACTIVE</span></div>
+          <h2>West Injection Burn</h2>
+          <p>The relay enters elliptical transfer at 215° azimuth, stabilizing telemetry locks along the sunlit western limb.</p>
+        </article>
+
+        <article class="chapter-card tr" data-card>
+          <div class="card-top"><span>CHAPTER 02</span><span class="card-badge" data-badge>STANDBY</span></div>
+          <h2>Apogee Horizon Pass</h2>
+          <p>Emerging past the far northern arc, high-gain antennas re-acquire optical downlink across the eastern hemisphere.</p>
+        </article>
+
+        <article class="chapter-card br" data-card>
+          <div class="card-top"><span>CHAPTER 03</span><span class="card-badge" data-badge>STANDBY</span></div>
+          <h2>Equatorial Daylight Sweep</h2>
+          <p>Sweeping into the foreground plane, solar arrays reach peak illumination as cross-link latency drops below 18 ms.</p>
+        </article>
+
+        <article class="chapter-card bl" data-card>
+          <div class="card-top"><span>CHAPTER 04</span><span class="card-badge" data-badge>STANDBY</span></div>
+          <h2>Perigee Handover</h2>
+          <p>Closing the full orbital circuit at 135°, the satellite transfers payload routing cleanly to the trailing constellation.</p>
+        </article>
+      </div>
+
+      <footer class="footer-bar">
+        <span>Scroll to advance satellite along elliptical orbit</span>
+        <span><strong>Inclination -12°</strong> · 4 Telemetry Chapters</span>
+      </footer>
+    </section>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

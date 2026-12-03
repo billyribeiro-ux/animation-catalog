@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sliding Shutter Grid</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #efeae1;
+        color: #181614;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 3.4vh 5vw 3.8vh;
+        gap: 2.6vh;
+        z-index: 1;
+      }
+      .topbar {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        border-bottom: 1px solid rgba(24, 22, 20, 0.14);
+        padding-bottom: 1.4vh;
+      }
+      .brand {
+        display: flex;
+        align-items: baseline;
+        gap: 1.25rem;
+      }
+      .brand h1 {
+        margin: 0;
+        font: 400 clamp(1.4rem, 2.6vw, 2.3rem) / 1 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      .brand span {
+        font: 400 italic 0.95rem / 1 var(--serif);
+        color: #6b6359;
+      }
+      .meta {
+        display: flex;
+        align-items: center;
+        gap: 2rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6b6359;
+      }
+      .meta b {
+        color: #181614;
+        font-weight: 600;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        gap: clamp(14px, 1.8vw, 24px);
+        min-height: 0;
+      }
+      .plate {
+        display: grid;
+        grid-template-rows: 1fr auto;
+        gap: 0.55rem;
+        min-height: 0;
+      }
+      .frame {
+        position: relative;
+        overflow: hidden;
+        background: #171615;
+        border: 1px solid rgba(24, 22, 20, 0.18);
+        padding: 6px;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+      }
+      .viewport {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #101012;
+      }
+      .viewport img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        will-change: transform;
+      }
+      .shutter {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(180deg, #1d1c1b 0%, #141312 88%, #282624 100%);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 14px 16px 12px;
+        border-bottom: 3px solid #c85a32;
+        will-change: transform;
+        z-index: 2;
+      }
+      .shutter::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        bottom: 6px;
+        width: 34px;
+        height: 3px;
+        transform: translateX(-50%);
+        border-radius: 2px;
+        background: rgba(239, 234, 225, 0.3);
+      }
+      .shutter-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(239, 234, 225, 0.48);
+      }
+      .shutter-num {
+        font: 300 clamp(1.8rem, 3.2vw, 3rem) / 0.9 var(--wide);
+        font-stretch: 115%;
+        letter-spacing: -0.04em;
+        color: rgba(239, 234, 225, 0.86);
+      }
+      .shutter-spec {
+        font: 400 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #c85a32;
+      }
+      .caption {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font: 500 11px / 1.2 var(--sans);
+        color: #7c7469;
+        transition: color 0.25s ease;
+      }
+      .caption strong {
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #181614;
+      }
+      .caption span {
+        font: 400 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+      }
+      .foot {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 2rem;
+      }
+      .rail {
+        position: relative;
+        height: 2px;
+        background: rgba(24, 22, 20, 0.14);
+      }
+      .rail-fill {
+        position: absolute;
+        inset: 0;
+        background: #c85a32;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .foot-note {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6b6359;
+      }
+      .track {
+        position: relative;
+        height: 380vh;
+        z-index: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <header class="topbar">
+        <div class="brand">
+          <h1>Monolith Plates</h1>
+          <span>Series IV — Contact Study</span>
+        </div>
+        <div class="meta">
+          <span>Wave <b>Diagonal 3×2</b></span>
+          <span>Exposed <b data-count>0 / 6</b></span>
+          <span>Shutter <b data-pct>000%</b></span>
+        </div>
+      </header>
+
+      <div class="grid">
+        <figure class="plate" data-plate data-diag="0">
+          <div class="frame">
+            <div class="viewport">
+              <img src="/assets/abstract-01.jpg" alt="Chromatic gradient study" />
+              <div class="shutter" data-shutter>
+                <div class="shutter-top"><span>Plate 01</span><span>Diag · 01</span></div>
+                <div class="shutter-num">01</div>
+                <div class="shutter-spec">f/8 · 1/125s · ISO 100</div>
+              </div>
+            </div>
+          </div>
+          <figcaption class="caption"><strong>01 · Thermal Field</strong><span>1600×1000</span></figcaption>
+        </figure>
+
+        <figure class="plate" data-plate data-diag="1">
+          <div class="frame">
+            <div class="viewport">
+              <img src="/assets/abstract-02.jpg" alt="Geometric arc study" />
+              <div class="shutter" data-shutter>
+                <div class="shutter-top"><span>Plate 02</span><span>Diag · 02</span></div>
+                <div class="shutter-num">02</div>
+                <div class="shutter-spec">f/5.6 · 1/250s · ISO 100</div>
+              </div>
+            </div>
+          </div>
+          <figcaption class="caption"><strong>02 · Concentric Arcs</strong><span>1600×1000</span></figcaption>
+        </figure>
+
+        <figure class="plate" data-plate data-diag="2">
+          <div class="frame">
+            <div class="viewport">
+              <img src="/assets/abstract-03.jpg" alt="Linear stripe composition" />
+              <div class="shutter" data-shutter>
+                <div class="shutter-top"><span>Plate 03</span><span>Diag · 03</span></div>
+                <div class="shutter-num">03</div>
+                <div class="shutter-spec">f/11 · 1/60s · ISO 200</div>
+              </div>
+            </div>
+          </div>
+          <figcaption class="caption"><strong>03 · Meridian Bands</strong><span>1600×1000</span></figcaption>
+        </figure>
+
+        <figure class="plate" data-plate data-diag="1">
+          <div class="frame">
+            <div class="viewport">
+              <img src="/assets/abstract-05.jpg" alt="Dune wave terrain" />
+              <div class="shutter" data-shutter>
+                <div class="shutter-top"><span>Plate 04</span><span>Diag · 02</span></div>
+                <div class="shutter-num">04</div>
+                <div class="shutter-spec">f/8 · 1/500s · ISO 100</div>
+              </div>
+            </div>
+          </div>
+          <figcaption class="caption"><strong>04 · Silt Ridges</strong><span>1600×1000</span></figcaption>
+        </figure>
+
+        <figure class="plate" data-plate data-diag="2">
+          <div class="frame">
+            <div class="viewport">
+              <img src="/assets/abstract-07.jpg" alt="Orbital rings study" />
+              <div class="shutter" data-shutter>
+                <div class="shutter-top"><span>Plate 05</span><span>Diag · 03</span></div>
+                <div class="shutter-num">05</div>
+                <div class="shutter-spec">f/4 · 1/1000s · ISO 100</div>
+              </div>
+            </div>
+          </div>
+          <figcaption class="caption"><strong>05 · Orbital Discs</strong><span>1600×1000</span></figcaption>
+        </figure>
+
+        <figure class="plate" data-plate data-diag="3">
+          <div class="frame">
+            <div class="viewport">
+              <img src="/assets/abstract-08.jpg" alt="Tessellated mosaic plate" />
+              <div class="shutter" data-shutter>
+                <div class="shutter-top"><span>Plate 06</span><span>Diag · 04</span></div>
+                <div class="shutter-num">06</div>
+                <div class="shutter-spec">f/8 · 1/125s · ISO 400</div>
+              </div>
+            </div>
+          </div>
+          <figcaption class="caption"><strong>06 · Stone Mosaic</strong><span>1600×1000</span></figcaption>
+        </figure>
+      </div>
+
+      <footer class="foot">
+        <div class="rail"><div class="rail-fill" data-fill></div></div>
+        <div class="foot-note">Scroll to draw shutters diagonally</div>
+      </footer>
+    </section>
+
+    <div class="track" data-track aria-hidden="true"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

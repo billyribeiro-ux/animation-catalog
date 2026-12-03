@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Staggered Card Fan Out</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #111116;
+        color: #f3eee4;
+      }
+      .track {
+        height: 620vh;
+      }
+      .stage {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .head {
+        position: absolute;
+        z-index: 3;
+        left: 6vw;
+        top: 9vh;
+        max-width: 34rem;
+      }
+      .kicker {
+        display: flex;
+        gap: 1.4rem;
+        margin: 0 0 1.2rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8e8a7f;
+      }
+      .kicker b {
+        color: #e8b44f;
+        font-weight: 500;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 5vw, 4.8rem) / 0.98 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.85em / 0.98 var(--serif);
+        letter-spacing: -0.02em;
+        color: #e8b44f;
+      }
+      .lede {
+        margin: 1.1rem 0 0;
+        max-width: 30ch;
+        font: 400 1rem / 1.6 var(--sans);
+        color: #a9a49a;
+      }
+      .fan {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+      }
+      .card {
+        position: absolute;
+        left: 56%;
+        top: 60%;
+        width: clamp(150px, 13.2vw, 196px);
+        height: clamp(206px, 18.2vw, 268px);
+        padding: 18px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        border-radius: 14px;
+        background: var(--c);
+        color: var(--fg);
+        box-shadow:
+          0 18px 44px rgba(4, 4, 8, 0.6),
+          inset 0 2px 0 rgba(255, 255, 255, 0.16);
+      }
+      .card .no {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        opacity: 0.7;
+      }
+      .card .name {
+        margin: auto 0 0;
+        font: 600 clamp(1.15rem, 1.6vw, 1.5rem) / 1.05 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .card .meta {
+        margin: 10px 0 0;
+        font: 400 11px / 1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+        opacity: 0.72;
+      }
+      .rail {
+        position: absolute;
+        z-index: 3;
+        left: 6vw;
+        bottom: 6vh;
+        width: 220px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8e8a7f;
+      }
+      .rail .label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f3eee4;
+      }
+      .rail .line {
+        position: relative;
+        height: 1px;
+        background: rgba(243, 238, 228, 0.2);
+      }
+      .rail .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #e8b44f;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" data-track>
+      <section class="stage">
+        <header class="head">
+          <p class="kicker"><span>Chroma Press</span><b>Swatch library — series A</b></p>
+          <h1>Six inks, <em>one fan</em></h1>
+          <p class="lede">
+            The deck rests on a single pivot below its centre. Scroll thumbs it open until the
+            whole spread holds.
+          </p>
+        </header>
+
+        <div class="fan" data-fan>
+          <article class="card" data-card style="--c: #2f4a4e; --fg: #edf2ee;">
+            <span class="no">01</span>
+            <h2 class="name">Spruce Deep</h2>
+            <p class="meta">CP-101 · #2F4A4E<br />matte 0.86</p>
+          </article>
+          <article class="card" data-card style="--c: #4e598c; --fg: #eef0f7;">
+            <span class="no">02</span>
+            <h2 class="name">Indigo Night</h2>
+            <p class="meta">CP-102 · #4E598C<br />matte 0.74</p>
+          </article>
+          <article class="card" data-card style="--c: #a63d57; --fg: #f9eef1;">
+            <span class="no">03</span>
+            <h2 class="name">Madder Wine</h2>
+            <p class="meta">CP-103 · #A63D57<br />matte 0.62</p>
+          </article>
+          <article class="card" data-card style="--c: #d96c3f; --fg: #241310;">
+            <span class="no">04</span>
+            <h2 class="name">Kiln Coral</h2>
+            <p class="meta">CP-104 · #D96C3F<br />matte 0.48</p>
+          </article>
+          <article class="card" data-card style="--c: #e8b44f; --fg: #241c0c;">
+            <span class="no">05</span>
+            <h2 class="name">Field Amber</h2>
+            <p class="meta">CP-105 · #E8B44F<br />matte 0.36</p>
+          </article>
+          <article class="card" data-card style="--c: #f2e7d5; --fg: #201a10;">
+            <span class="no">06</span>
+            <h2 class="name">Chalk Paper</h2>
+            <p class="meta">CP-106 · #F2E7D5<br />matte 0.22</p>
+          </article>
+        </div>
+
+        <div class="rail" aria-hidden="true">
+          <div class="label"><span>Spread</span><b data-readout>000</b></div>
+          <div class="line"><div class="fill" data-fill></div></div>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

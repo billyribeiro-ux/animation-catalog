@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dual Marquee Cross-Scroll</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f2eee5;
+        color: #131316;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 4.2vh 0 4.5vh;
+        overflow: hidden;
+      }
+      .chrome {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 5vw;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6b665c;
+      }
+      .chrome b {
+        font-weight: 600;
+        color: #131316;
+      }
+      .bands {
+        display: flex;
+        flex-direction: column;
+        gap: 2.2vh;
+        margin: auto 0;
+        width: 100%;
+      }
+      .band-viewport {
+        width: 100%;
+        overflow: hidden;
+        padding: 0.6vh 0;
+      }
+      .band-track {
+        display: flex;
+        align-items: baseline;
+        gap: 3.2vw;
+        width: max-content;
+        white-space: nowrap;
+        will-change: transform;
+      }
+      .band-top .item {
+        font: 800 clamp(4.2rem, 9.6vw, 8.8rem) / 0.92 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+        color: #131316;
+      }
+      .band-top .sep {
+        display: inline-block;
+        width: 0.42em;
+        height: 0.42em;
+        border-radius: 50%;
+        background: #df3c1e;
+        transform: translateY(-0.14em);
+      }
+      .band-bottom .item {
+        font: 800 clamp(4.2rem, 9.6vw, 8.8rem) / 0.92 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+        color: transparent;
+        -webkit-text-stroke: 2px #131316;
+      }
+      .band-bottom .item.accent {
+        color: #df3c1e;
+        -webkit-text-stroke: 0;
+      }
+      .band-bottom .slash {
+        font: 300 clamp(3.6rem, 8.2vw, 7.6rem) / 0.9 var(--wide);
+        color: #9e9688;
+      }
+      .divider {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 2vw;
+        margin: 0.8vh 5vw;
+        padding: 1rem 0;
+        border-top: 1px solid rgba(19, 19, 22, 0.16);
+        border-bottom: 1px solid rgba(19, 19, 22, 0.16);
+      }
+      .dir-tag {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #131316;
+      }
+      .dir-tag.right {
+        justify-content: flex-end;
+        color: #df3c1e;
+      }
+      .meter {
+        position: relative;
+        width: 110px;
+        height: 4px;
+        background: rgba(19, 19, 22, 0.12);
+        overflow: hidden;
+      }
+      .meter-fill {
+        position: absolute;
+        inset: 0;
+        background: #131316;
+        transform-origin: 100% 50%;
+        transform: scaleX(0.15);
+      }
+      .dir-tag.right .meter-fill {
+        background: #df3c1e;
+        transform-origin: 0 50%;
+      }
+      .center-caption {
+        font: italic 400 clamp(1rem, 1.45vw, 1.3rem) / 1 var(--serif);
+        color: #3d3a34;
+        text-align: center;
+      }
+      .track {
+        position: relative;
+        height: 440vh;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <header class="chrome">
+        <span>Monolith Type Foundry · Kinetic Issue 08</span>
+        <b data-delta>DISPLACEMENT ±000 PX</b>
+      </header>
+
+      <div class="bands">
+        <div class="band-viewport">
+          <div class="band-track band-top" data-band-top>
+            <span class="item">Kinetic Form</span>
+            <span class="sep" aria-hidden="true"></span>
+            <span class="item">Swiss Grid</span>
+            <span class="sep" aria-hidden="true"></span>
+            <span class="item">Opposing Force</span>
+            <span class="sep" aria-hidden="true"></span>
+            <span class="item">Editorial Rhythm</span>
+            <span class="sep" aria-hidden="true"></span>
+            <span class="item">Kinetic Form</span>
+            <span class="sep" aria-hidden="true"></span>
+            <span class="item">Swiss Grid</span>
+          </div>
+        </div>
+
+        <div class="divider">
+          <div class="dir-tag">
+            <span>← BAND A · WEST</span>
+            <div class="meter"><div class="meter-fill" data-meter-a></div></div>
+          </div>
+          <div class="center-caption">Counter-scrolling typographic momentum</div>
+          <div class="dir-tag right">
+            <div class="meter"><div class="meter-fill" data-meter-b></div></div>
+            <span>BAND B · EAST →</span>
+          </div>
+        </div>
+
+        <div class="band-viewport">
+          <div class="band-track band-bottom" data-band-bottom>
+            <span class="item">Counter Drift</span>
+            <span class="slash">/</span>
+            <span class="item accent">Dual Axis</span>
+            <span class="slash">/</span>
+            <span class="item">Vector Pace</span>
+            <span class="slash">/</span>
+            <span class="item accent">Cross Scroll</span>
+            <span class="slash">/</span>
+            <span class="item">Counter Drift</span>
+            <span class="slash">/</span>
+            <span class="item accent">Dual Axis</span>
+          </div>
+        </div>
+      </div>
+
+      <footer class="chrome">
+        <span>MONA SANS WIDE · 800 WT · 118% WD</span>
+        <b data-rate>VELOCITY MULTIPLIER 1.00×</b>
+      </footer>
+    </section>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Film Reel Frame Advance</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0a0c;
+        color: #f0ece2;
+        margin: 0;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 0.85fr 1.15fr;
+        align-items: center;
+        padding: 0 7vw;
+        gap: 5vw;
+        box-sizing: border-box;
+      }
+      .kicker {
+        margin: 0 0 1rem;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #e8a848;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.4rem, 4.6vw, 4.4rem) / 0.98 var(--wide);
+        letter-spacing: -0.035em;
+      }
+      .lede {
+        margin: 1.2rem 0 2rem;
+        max-width: 34ch;
+        font: 400 1rem / 1.6 var(--sans);
+        color: #9b978d;
+      }
+      .telemetry {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(240, 236, 226, 0.14);
+        font: 500 12px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .telemetry span {
+        display: block;
+        color: #77736a;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        font-size: 10px;
+      }
+      .telemetry strong {
+        font-size: 1.15rem;
+        color: #f0ece2;
+      }
+      .gate-shell {
+        position: relative;
+        width: 100%;
+        max-width: 620px;
+        height: 76vh;
+        justify-self: center;
+        background: #121215;
+        border: 1px solid rgba(240, 236, 226, 0.16);
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+      }
+      .gate-mask {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, #0a0a0c 0%, rgba(10, 10, 12, 0.85) 14%, transparent 24%, transparent 76%, rgba(10, 10, 12, 0.85) 86%, #0a0a0c 100%);
+      }
+      .gate-aperture {
+        position: absolute;
+        left: 52px;
+        right: 52px;
+        top: 50%;
+        height: 44vh;
+        transform: translateY(-50%);
+        z-index: 5;
+        border: 2px solid rgba(232, 168, 72, 0.72);
+        border-radius: 4px;
+        pointer-events: none;
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.8);
+      }
+      .reel-strip {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        will-change: transform;
+      }
+      .film-frame {
+        position: relative;
+        height: 44vh;
+        margin-bottom: 3vh;
+        display: grid;
+        grid-template-columns: 52px 1fr 52px;
+        align-items: center;
+      }
+      .sprockets {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-evenly;
+        align-items: center;
+        height: 100%;
+      }
+      .sprocket {
+        width: 18px;
+        height: 13px;
+        border-radius: 3px;
+        background: #070709;
+        border: 1px solid rgba(240, 236, 226, 0.16);
+      }
+      .frame-window {
+        position: relative;
+        height: 100%;
+        border-radius: 4px;
+        overflow: hidden;
+        background: #000;
+      }
+      .frame-window img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .frame-tag {
+        position: absolute;
+        left: 12px;
+        bottom: 10px;
+        padding: 4px 8px;
+        border-radius: 3px;
+        background: rgba(10, 10, 12, 0.78);
+        color: #e8a848;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+      }
+      .track {
+        height: 520vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="info">
+        <p class="kicker">16mm Projection Gate</p>
+        <h1>Sprocket-by-sprocket advance</h1>
+        <p class="lede">Scroll drives the pinned celluloid strip through the projection aperture with subtle gate weave and live frame indexing.</p>
+        <div class="telemetry">
+          <div><span>Frame</span><strong data-frame-num>FR 001 / 006</strong></div>
+          <div><span>Stock</span><strong>KODAK 500T · 16MM</strong></div>
+          <div><span>Caption</span><strong data-frame-title>Reel 01 — Dawn Haze</strong></div>
+          <div><span>Gate Weave</span><strong data-weave>+0.0px</strong></div>
+        </div>
+      </div>
+
+      <div class="gate-shell">
+        <div class="reel-strip" data-strip></div>
+        <div class="gate-mask" aria-hidden="true"></div>
+        <div class="gate-aperture" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

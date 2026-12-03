@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Circular Dial Timer</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0e13;
+        color: #eef1f6;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(280px, 0.92fr) minmax(320px, 1.08fr);
+        align-items: center;
+        gap: 4vw;
+        padding: 5vh 6.5vw;
+        background:
+          radial-gradient(50% 60% at 70% 50%, rgba(255, 77, 46, 0.08), transparent 65%),
+          radial-gradient(60% 60% at 24% 28%, rgba(124, 152, 204, 0.07), transparent 70%),
+          #0b0e13;
+      }
+      .info {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+      }
+      .kicker {
+        margin: 0;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #ff5d42;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.2rem, 4.2vw, 3.9rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      .copy {
+        margin: 0;
+        max-width: 34ch;
+        font: 400 0.98rem / 1.6 var(--sans);
+        color: #98a2b3;
+      }
+      .timecode {
+        font: 300 clamp(2.6rem, 4.8vw, 4.4rem) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.03em;
+        color: #ffffff;
+        padding: 1.15rem 0;
+        border-top: 1px solid rgba(238, 241, 246, 0.12);
+        border-bottom: 1px solid rgba(238, 241, 246, 0.12);
+      }
+      .splits {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+      }
+      .split {
+        padding: 0.85rem 0.95rem;
+        border-radius: 10px;
+        border: 1px solid rgba(238, 241, 246, 0.1);
+        background: rgba(255, 255, 255, 0.025);
+      }
+      .split.reached {
+        border-color: rgba(255, 93, 66, 0.55);
+        background: rgba(255, 93, 66, 0.09);
+      }
+      .split span {
+        display: block;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #808b9d;
+        margin-bottom: 0.45rem;
+      }
+      .split.reached span {
+        color: #ff8068;
+      }
+      .split strong {
+        font: 500 1.05rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #eef1f6;
+      }
+      .dial-wrap {
+        display: grid;
+        place-items: center;
+      }
+      .dial {
+        width: min(76vh, 520px);
+        height: min(76vh, 520px);
+        overflow: visible;
+      }
+      .dial-num {
+        font: 600 16px / 1 var(--sans);
+        fill: #c6cedb;
+        text-anchor: middle;
+        dominant-baseline: central;
+      }
+      .sub-label {
+        font: 600 8.5px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        fill: #7f8a9c;
+        text-anchor: middle;
+      }
+      .sub-num {
+        font: 600 9.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        fill: #b4bece;
+        text-anchor: middle;
+        dominant-baseline: central;
+      }
+      .track {
+        position: relative;
+        height: 500vh;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <div class="info">
+        <p class="kicker">Calibre 360 · Split Chronometer</p>
+        <h1>Precision<br />Sweep Dial</h1>
+        <p class="copy">Scroll advances the central sweep hand through a full sixty-second revolution while synchronized sub-dials count elapsed sectors and tenths.</p>
+        <div class="timecode" data-timecode>00:00.00</div>
+        <div class="splits">
+          <div class="split" data-split="0.0"><span>START</span><strong>00.00 s</strong></div>
+          <div class="split" data-split="0.5"><span>MIDPOINT</span><strong>30.00 s</strong></div>
+          <div class="split" data-split="0.98"><span>FULL LAP</span><strong>60.00 s</strong></div>
+        </div>
+      </div>
+
+      <div class="dial-wrap">
+        <svg class="dial" viewBox="0 0 460 460" aria-hidden="true">
+          <defs>
+            <radialGradient id="faceGrad" cx="50%" cy="42%" r="58%">
+              <stop offset="0%" stop-color="#191f2a" />
+              <stop offset="100%" stop-color="#0d1118" />
+            </radialGradient>
+            <linearGradient id="bezelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#3c4658" />
+              <stop offset="50%" stop-color="#1b212d" />
+              <stop offset="100%" stop-color="#2e3747" />
+            </linearGradient>
+          </defs>
+
+          <!-- Outer bezel and face -->
+          <circle cx="230" cy="230" r="218" fill="url(#bezelGrad)" />
+          <circle cx="230" cy="230" r="204" fill="url(#faceGrad)" stroke="#2c3545" stroke-width="1.5" />
+
+          <!-- Progress sweep arc -->
+          <circle cx="230" cy="230" r="190" fill="none" stroke="rgba(238,241,246,0.08)" stroke-width="4" />
+          <circle data-arc cx="230" cy="230" r="190" fill="none" stroke="#ff5d42" stroke-width="4" stroke-linecap="round" transform="rotate(-90 230 230)" />
+
+          <!-- Generated ticks and numerals -->
+          <g data-ticks></g>
+
+          <!-- Left sub-dial: 1/10th second counter -->
+          <g transform="translate(154, 246)">
+            <circle r="44" fill="#10151e" stroke="#2c3545" stroke-width="1.2" />
+            <g data-sub-left-ticks></g>
+            <text y="22" class="sub-label">1/10 SEC</text>
+            <g data-hand-tenth>
+              <line x1="0" y1="9" x2="0" y2="-33" stroke="#eef1f6" stroke-width="2" stroke-linecap="round" />
+              <circle r="3.5" fill="#ff5d42" />
+            </g>
+          </g>
+
+          <!-- Right sub-dial: 12-sector progress counter -->
+          <g transform="translate(306, 246)">
+            <circle r="44" fill="#10151e" stroke="#2c3545" stroke-width="1.2" />
+            <g data-sub-right-ticks></g>
+            <text y="22" class="sub-label">SECTORS</text>
+            <g data-hand-sector>
+              <line x1="0" y1="9" x2="0" y2="-33" stroke="#8cb6ff" stroke-width="2" stroke-linecap="round" />
+              <circle r="3.5" fill="#8cb6ff" />
+            </g>
+          </g>
+
+          <!-- Brand mark -->
+          <text x="230" y="156" class="sub-label" style="font-size:10px;letter-spacing:0.26em;fill:#9ba6b8;">HOROLOGY LAB</text>
+          <text x="230" y="324" class="sub-label" style="font-size:9px;letter-spacing:0.2em;fill:#677285;">SWISS QUARTZ · 36000 VPH</text>
+
+          <!-- Main sweep hand -->
+          <g data-hand-main>
+            <line x1="230" y1="268" x2="230" y2="54" stroke="#ff5d42" stroke-width="3" stroke-linecap="round" />
+            <polygon points="230,44 225,62 235,62" fill="#ff5d42" />
+            <circle cx="230" cy="260" r="6" fill="none" stroke="#ff5d42" stroke-width="2.4" />
+            <circle cx="230" cy="230" r="9" fill="#eef1f6" />
+            <circle cx="230" cy="230" r="4" fill="#0b0e13" />
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

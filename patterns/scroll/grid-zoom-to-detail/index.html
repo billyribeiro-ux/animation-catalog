@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Grid Zoom to Detail</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101114;
+        color: #f4efe6;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: #101114;
+      }
+      .overview-bar {
+        position: absolute;
+        left: 24px;
+        right: 24px;
+        top: 18px;
+        z-index: 6;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 16px;
+        border-radius: 8px;
+        background: rgba(16, 17, 20, 0.78);
+        border: 1px solid rgba(244, 239, 230, 0.14);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #d7d0c4;
+        pointer-events: none;
+      }
+      .overview-bar span:last-child {
+        color: #e6975c;
+      }
+      .grid-canvas {
+        position: absolute;
+        inset: 0;
+        padding: 18px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(3, 1fr);
+        gap: 16px;
+        transform-origin: 50% 50%;
+        will-change: transform;
+      }
+      .tile {
+        position: relative;
+        overflow: hidden;
+        border-radius: 6px;
+        background: #1a1c22;
+        border: 1px solid rgba(244, 239, 230, 0.1);
+      }
+      .tile.center {
+        border-color: rgba(230, 151, 92, 0.85);
+        box-shadow: 0 0 0 1px rgba(230, 151, 92, 0.35);
+      }
+      .tile img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .tile-tag {
+        position: absolute;
+        left: 12px;
+        bottom: 10px;
+        padding: 4px 8px;
+        border-radius: 4px;
+        background: rgba(12, 13, 16, 0.74);
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #f4efe6;
+      }
+      .tile.center .tile-tag {
+        background: #e6975c;
+        color: #141210;
+        font-weight: 600;
+      }
+      .detail-scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        background:
+          linear-gradient(to top, rgba(12, 13, 16, 0.88) 0%, rgba(12, 13, 16, 0.34) 48%, rgba(12, 13, 16, 0.22) 100%),
+          linear-gradient(to right, rgba(12, 13, 16, 0.76) 0%, transparent 62%);
+      }
+      .detail-overlay {
+        position: absolute;
+        left: 6vw;
+        right: 6vw;
+        bottom: 8vh;
+        z-index: 5;
+        display: grid;
+        grid-template-columns: 1.25fr 0.75fr;
+        align-items: end;
+        gap: 4vw;
+        pointer-events: none;
+      }
+      .detail-copy .eyebrow {
+        margin: 0 0 0.9rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #e6975c;
+      }
+      .detail-copy h1 {
+        margin: 0 0 1rem;
+        font: 400 clamp(2.8rem, 5.8vw, 5.4rem) / 0.96 var(--serif);
+        letter-spacing: -0.025em;
+      }
+      .detail-copy h1 em {
+        font-style: italic;
+        color: #f2be90;
+      }
+      .detail-copy p {
+        margin: 0;
+        max-width: 46ch;
+        font: 400 1.02rem / 1.62 var(--sans);
+        color: #e2dcd2;
+      }
+      .detail-specs {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.1rem 1.8rem;
+        padding: 1.4rem 1.6rem;
+        border-radius: 10px;
+        border: 1px solid rgba(244, 239, 230, 0.18);
+        background: rgba(16, 17, 20, 0.72);
+      }
+      .detail-specs dt {
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #9e978b;
+      }
+      .detail-specs dd {
+        margin: 0.45rem 0 0;
+        font: 500 14px / 1.2 var(--sans);
+        color: #f4efe6;
+      }
+      .zoom-pill {
+        position: absolute;
+        right: 24px;
+        top: 18px;
+        z-index: 7;
+        padding: 9px 14px;
+        border-radius: 999px;
+        background: rgba(16, 17, 20, 0.82);
+        border: 1px solid rgba(230, 151, 92, 0.45);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #e6975c;
+        pointer-events: none;
+      }
+      .track {
+        position: relative;
+        height: 440vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="overview-bar" data-overview-bar>
+        <span>Kunsthalle Index · 09 Archival Plates</span>
+        <span>Plate 05 Selected</span>
+      </div>
+
+      <div class="zoom-pill" data-zoom-readout>1.00× OVERVIEW</div>
+
+      <div class="grid-canvas" data-grid>
+        <div class="tile" data-outer><img src="/assets/abstract-01.jpg" alt="Plate 01" /><span class="tile-tag">01 · Gradient I</span></div>
+        <div class="tile" data-outer><img src="/assets/abstract-02.jpg" alt="Plate 02" /><span class="tile-tag">02 · Concentric</span></div>
+        <div class="tile" data-outer><img src="/assets/abstract-03.jpg" alt="Plate 03" /><span class="tile-tag">03 · Stripe Study</span></div>
+        <div class="tile" data-outer><img src="/assets/abstract-04.jpg" alt="Plate 04" /><span class="tile-tag">04 · Dot Matrix</span></div>
+        <div class="tile center" data-center>
+          <img src="/assets/depth-color.jpg" alt="Plate 05 Ridge and Stratum" />
+          <span class="tile-tag" data-center-tag>05 · Featured Plate</span>
+        </div>
+        <div class="tile" data-outer><img src="/assets/abstract-05.jpg" alt="Plate 06" /><span class="tile-tag">06 · Dune Strata</span></div>
+        <div class="tile" data-outer><img src="/assets/abstract-06.jpg" alt="Plate 07" /><span class="tile-tag">07 · Signal Shift</span></div>
+        <div class="tile" data-outer><img src="/assets/abstract-07.jpg" alt="Plate 08" /><span class="tile-tag">08 · Orbit Rings</span></div>
+        <div class="tile" data-outer><img src="/assets/abstract-08.jpg" alt="Plate 09" /><span class="tile-tag">09 · Tile Mosaic</span></div>
+      </div>
+
+      <div class="detail-scrim" data-scrim aria-hidden="true"></div>
+
+      <section class="detail-overlay" data-detail>
+        <div class="detail-copy">
+          <p class="eyebrow">Plate 05 · Permanent Collection</p>
+          <h1>Ridge &amp; <em>Stratum</em></h1>
+          <p>
+            Layered mineral ridges recede across seven tonal horizons, captured from the northern
+            plateau at first light before mist settles into the glacial floor.
+          </p>
+        </div>
+        <dl class="detail-specs">
+          <div><dt>Medium</dt><dd>Pigment Print</dd></div>
+          <div><dt>Dimensions</dt><dd>160 × 100 cm</dd></div>
+          <div><dt>Archive No.</dt><dd>KH-2026-05</dd></div>
+          <div><dt>Gallery</dt><dd>North Wing IV</dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

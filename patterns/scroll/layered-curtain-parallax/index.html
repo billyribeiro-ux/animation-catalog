@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Layered Curtain Parallax</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #faf6ee;
+        color: #191714;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(65% 65% at 50% 44%, #ffffff 0%, #f7f0e2 62%, #ede2cd 100%);
+      }
+      .centerpiece {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 4vw;
+        padding: 7vh 7vw;
+        will-change: transform;
+      }
+      .art-frame {
+        position: relative;
+        aspect-ratio: 4 / 3;
+        border-radius: 22px;
+        overflow: hidden;
+        box-shadow: 0 32px 80px rgba(32, 24, 14, 0.16);
+        border: 1px solid rgba(25, 23, 20, 0.08);
+      }
+      .art-frame img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .art-badge {
+        position: absolute;
+        left: 1.2rem;
+        bottom: 1.2rem;
+        padding: 0.5rem 0.85rem;
+        border-radius: 999px;
+        background: rgba(250, 246, 238, 0.92);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #191714;
+      }
+      .editorial .kicker {
+        margin: 0 0 1.1rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #c2552d;
+      }
+      .editorial h1 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 5.2vw, 4.9rem) / 0.96 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.04em;
+        color: #181613;
+      }
+      .editorial h1 em {
+        font: italic 400 0.9em / 0.96 var(--serif);
+        color: #c2552d;
+      }
+      .editorial p {
+        margin: 1.5rem 0 0;
+        max-width: 38ch;
+        font: 400 1.04rem / 1.65 var(--sans);
+        color: #4f4a40;
+      }
+      .editorial-stats {
+        display: flex;
+        gap: 2.4rem;
+        margin-top: 2.2rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(25, 23, 20, 0.14);
+      }
+      .editorial-stats div span {
+        display: block;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #847c6d;
+        margin-bottom: 0.4rem;
+      }
+      .editorial-stats div strong {
+        font: 500 1.15rem / 1 var(--wide);
+        color: #191714;
+      }
+      .veil {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding: 1.6rem 5vw;
+        border-bottom: 1.5px solid rgba(255, 255, 255, 0.34);
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+        will-change: transform;
+        pointer-events: none;
+      }
+      .veil-1 {
+        z-index: 2;
+        background: linear-gradient(180deg, rgba(22, 24, 58, 0.86) 0%, rgba(34, 30, 78, 0.72) 100%);
+      }
+      .veil-2 {
+        z-index: 3;
+        background: linear-gradient(180deg, rgba(19, 86, 108, 0.74) 0%, rgba(28, 124, 136, 0.56) 100%);
+      }
+      .veil-3 {
+        z-index: 4;
+        background: linear-gradient(180deg, rgba(188, 76, 48, 0.64) 0%, rgba(224, 122, 68, 0.44) 100%);
+      }
+      .veil-label {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.92);
+      }
+      .veil-speed {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: rgba(255, 255, 255, 0.78);
+      }
+      .veil-hero-title {
+        position: absolute;
+        left: 5vw;
+        top: 50%;
+        transform: translateY(-50%);
+        font: 300 clamp(2.8rem, 6.2vw, 6rem) / 0.92 var(--wide);
+        letter-spacing: -0.04em;
+        color: rgba(255, 255, 255, 0.92);
+        text-shadow: 0 8px 32px rgba(10, 12, 24, 0.28);
+      }
+      .veil-hero-title span {
+        display: block;
+        margin-top: 1rem;
+        font: 400 0.96rem / 1.5 var(--sans);
+        letter-spacing: 0;
+        color: rgba(255, 255, 255, 0.82);
+        max-width: 34ch;
+      }
+      .hud {
+        position: fixed;
+        right: 5vw;
+        top: 4.5vh;
+        z-index: 6;
+        padding: 0.55rem 0.9rem;
+        border-radius: 999px;
+        background: rgba(25, 23, 20, 0.78);
+        color: #faf6ee;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .track {
+        position: relative;
+        height: 460vh;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <div class="centerpiece" data-centerpiece>
+        <div class="art-frame">
+          <img src="/assets/abstract-01.jpg" alt="Sunlit geometric color study" />
+          <span class="art-badge">Solstice Study · Plate 01</span>
+        </div>
+        <div class="editorial">
+          <p class="kicker">Atelier Lumière · Exhibition</p>
+          <h1>Daylight<br /><em>unveiled</em></h1>
+          <p>
+            Three semi-transparent chromatic curtains lift at independent scroll velocities,
+            peeling back atmospheric density until the gallery centerpiece stands in full light.
+          </p>
+          <div class="editorial-stats">
+            <div><span>LAYERS</span><strong>3 Veils</strong></div>
+            <div><span>PARALLAX</span><strong>1.0× – 1.7×</strong></div>
+            <div><span>EXPOSURE</span><strong>Full Key</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="veil veil-1" data-veil="0">
+        <span class="veil-label">01 / Indigo Veil</span>
+        <span class="veil-speed">VELOCITY 1.00×</span>
+      </div>
+      <div class="veil veil-2" data-veil="1">
+        <span class="veil-label">02 / Marine Veil</span>
+        <span class="veil-speed">VELOCITY 1.32×</span>
+      </div>
+      <div class="veil veil-3" data-veil="2">
+        <div class="veil-hero-title">
+          Part the<br />Atmosphere
+          <span>Scroll upward to lift three tinted glass curtains at staggered parallax rates.</span>
+        </div>
+        <span class="veil-label">03 / Terracotta Veil</span>
+        <span class="veil-speed">VELOCITY 1.68×</span>
+      </div>
+
+      <div class="hud" data-hud>REVEAL 00%</div>
+    </section>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

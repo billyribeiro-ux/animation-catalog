@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Concentric Ring Progress</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0c10;
+        color: #f2f4f8;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(340px, 1.05fr) 1fr;
+        align-items: center;
+        gap: 4vw;
+        padding: 5vh 6vw;
+        background:
+          radial-gradient(55% 65% at 28% 50%, rgba(44, 62, 92, 0.24), transparent 72%),
+          linear-gradient(160deg, #0a0c10 0%, #0d1017 100%);
+      }
+      .dial-wrap {
+        position: relative;
+        display: grid;
+        place-items: center;
+      }
+      .dial {
+        width: min(76vh, 42vw, 520px);
+        height: auto;
+        overflow: visible;
+      }
+      .ring-track {
+        fill: none;
+        stroke: rgba(255, 255, 255, 0.08);
+        stroke-width: 15;
+      }
+      .ring-arc {
+        fill: none;
+        stroke-width: 15;
+        stroke-linecap: round;
+      }
+      .ring-guide {
+        fill: none;
+        stroke: rgba(255, 255, 255, 0.06);
+        stroke-width: 1;
+      }
+      .tick {
+        stroke: rgba(255, 255, 255, 0.16);
+        stroke-width: 1.2;
+      }
+      .tick.major {
+        stroke: rgba(255, 255, 255, 0.4);
+        stroke-width: 1.6;
+      }
+      .dial-center {
+        position: absolute;
+        text-align: center;
+        pointer-events: none;
+      }
+      .dial-center .label {
+        display: block;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7c8799;
+        margin-bottom: 0.45rem;
+      }
+      .dial-center .total {
+        display: block;
+        font: 300 clamp(2.2rem, 3.6vw, 3.2rem) / 1 var(--wide);
+        letter-spacing: -0.04em;
+        font-variant-numeric: tabular-nums;
+      }
+      .dial-center .phase {
+        display: block;
+        margin-top: 0.4rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ff6b35;
+      }
+      .panel {
+        display: flex;
+        flex-direction: column;
+        gap: 2rem;
+        max-width: 34rem;
+      }
+      .kicker {
+        margin: 0 0 0.7rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7e899b;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2rem, 3.4vw, 3.2rem) / 1.02 var(--wide);
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.92em / 1 var(--serif);
+        color: #f5b841;
+      }
+      .stages {
+        display: grid;
+        gap: 0.95rem;
+      }
+      .step {
+        position: relative;
+        padding: 0.95rem 1.15rem 0.95rem 1.35rem;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.02);
+        transition: border-color 0.25s ease, background 0.25s ease;
+      }
+      .step::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 12%;
+        bottom: 12%;
+        width: 3px;
+        border-radius: 2px;
+        background: var(--ring-color);
+        opacity: 0.3;
+      }
+      .step.is-active {
+        border-color: rgba(255, 255, 255, 0.24);
+        background: rgba(255, 255, 255, 0.055);
+      }
+      .step.is-active::before,
+      .step.is-done::before {
+        opacity: 1;
+      }
+      .step-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 0.35rem;
+      }
+      .step-title {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        font: 600 0.94rem / 1.2 var(--sans);
+        color: #eef1f7;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--ring-color);
+      }
+      .step-pct {
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--ring-color);
+        font-variant-numeric: tabular-nums;
+      }
+      .step p {
+        margin: 0;
+        font: 400 0.84rem / 1.48 var(--sans);
+        color: #8f9aac;
+      }
+      .step.is-active p,
+      .step.is-done p {
+        color: #c2cad6;
+      }
+      .track {
+        position: relative;
+        height: 460vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="dial-wrap">
+        <svg class="dial" viewBox="0 0 520 520" aria-label="Concentric calibration progress rings">
+          <g data-ticks></g>
+          <circle class="ring-guide" cx="260" cy="260" r="242" />
+
+          <g transform="rotate(-90 260 260)">
+            <circle class="ring-track" cx="260" cy="260" r="214" />
+            <circle class="ring-arc" data-ring="0" cx="260" cy="260" r="214" stroke="#ff6b35" />
+
+            <circle class="ring-track" cx="260" cy="260" r="174" />
+            <circle class="ring-arc" data-ring="1" cx="260" cy="260" r="174" stroke="#f5b841" />
+
+            <circle class="ring-track" cx="260" cy="260" r="134" />
+            <circle class="ring-arc" data-ring="2" cx="260" cy="260" r="134" stroke="#3fd1c4" />
+
+            <circle class="ring-track" cx="260" cy="260" r="94" />
+            <circle class="ring-arc" data-ring="3" cx="260" cy="260" r="94" stroke="#8ea6ff" />
+          </g>
+
+          <g data-tips>
+            <circle data-tip="0" cx="260" cy="46" r="5" fill="#fff4ee" />
+            <circle data-tip="1" cx="260" cy="86" r="5" fill="#fff8e8" />
+            <circle data-tip="2" cx="260" cy="126" r="5" fill="#ebfffd" />
+            <circle data-tip="3" cx="260" cy="166" r="5" fill="#f0f4ff" />
+          </g>
+        </svg>
+
+        <div class="dial-center">
+          <span class="label">Calibration</span>
+          <span class="total" data-total>00%</span>
+          <span class="phase" data-phase>01 · ACOUSTIC</span>
+        </div>
+      </div>
+
+      <section class="panel">
+        <div>
+          <p class="kicker">Aura Spatial Engine · Diagnostic Sequence</p>
+          <h1>Four nested rings, drawn in <em>sequence</em></h1>
+        </div>
+
+        <div class="stages">
+          <article class="step is-active" data-step="0" style="--ring-color: #ff6b35">
+            <div class="step-head">
+              <span class="step-title"><span class="dot"></span>01 · Room Geometry</span>
+              <span class="step-pct" data-pct="0">00%</span>
+            </div>
+            <p>Measures early reflections across boundaries to map wall distance and absorption.</p>
+          </article>
+
+          <article class="step" data-step="1" style="--ring-color: #f5b841">
+            <div class="step-head">
+              <span class="step-title"><span class="dot"></span>02 · Phase Alignment</span>
+              <span class="step-pct" data-pct="1">00%</span>
+            </div>
+            <p>Synchronizes tweeter and sub-bass arrival timing within 0.04 milliseconds.</p>
+          </article>
+
+          <article class="step" data-step="2" style="--ring-color: #3fd1c4">
+            <div class="step-head">
+              <span class="step-title"><span class="dot"></span>03 · Harmonic Balance</span>
+              <span class="step-pct" data-pct="2">00%</span>
+            </div>
+            <p>Contours mid-band resonance across twelve parametric filters without phase smear.</p>
+          </article>
+
+          <article class="step" data-step="3" style="--ring-color: #8ea6ff">
+            <div class="step-head">
+              <span class="step-title"><span class="dot"></span>04 · Field Synthesis</span>
+              <span class="step-pct" data-pct="3">00%</span>
+            </div>
+            <p>Locks the binaural soundstage so center vocals hold steady across the room.</p>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

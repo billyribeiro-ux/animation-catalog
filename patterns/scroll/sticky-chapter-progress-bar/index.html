@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sticky Chapter Progress Bar</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f8f7f4;
+        color: #151618;
+        margin: 0;
+      }
+      .rail-header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 20;
+        padding: 1.1rem 6vw 1rem;
+        background: rgba(248, 247, 244, 0.92);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid rgba(21, 22, 24, 0.08);
+      }
+      .rail-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.2rem;
+      }
+      .rail-seg {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .rail-label {
+        display: flex;
+        justify-content: space-between;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #7c7f87;
+        transition: color 0.2s ease;
+      }
+      .rail-seg.is-active .rail-label,
+      .rail-seg.is-done .rail-label {
+        color: #151618;
+      }
+      .rail-track {
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(21, 22, 24, 0.12);
+        overflow: hidden;
+      }
+      .rail-fill {
+        width: 100%;
+        height: 100%;
+        background: #1f5eff;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .chapter {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 14vh 6vw 8vh;
+        box-sizing: border-box;
+        border-bottom: 1px solid rgba(21, 22, 24, 0.08);
+      }
+      .chapter:last-child {
+        border-bottom: none;
+      }
+      .chapter-num {
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #1f5eff;
+        margin: 0 0 1.1rem;
+      }
+      .chapter h2 {
+        margin: 0;
+        font: 400 clamp(2.6rem, 5.2vw, 5rem) / 0.98 var(--serif);
+        letter-spacing: -0.025em;
+      }
+      .chapter p {
+        margin: 1.4rem 0 0;
+        max-width: 44ch;
+        font: 400 1.05rem / 1.7 var(--sans);
+        color: #494c54;
+      }
+      .chapter-art {
+        aspect-ratio: 16 / 10;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 20px 48px rgba(21, 22, 24, 0.1);
+      }
+      .chapter-art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="rail-header">
+      <div class="rail-grid">
+        <div class="rail-seg is-active" data-seg>
+          <div class="rail-label"><span>01 Prelude</span><span data-pct>0%</span></div>
+          <div class="rail-track"><div class="rail-fill" data-fill></div></div>
+        </div>
+        <div class="rail-seg" data-seg>
+          <div class="rail-label"><span>02 Structure</span><span data-pct>0%</span></div>
+          <div class="rail-track"><div class="rail-fill" data-fill></div></div>
+        </div>
+        <div class="rail-seg" data-seg>
+          <div class="rail-label"><span>03 Rhythm</span><span data-pct>0%</span></div>
+          <div class="rail-track"><div class="rail-fill" data-fill></div></div>
+        </div>
+        <div class="rail-seg" data-seg>
+          <div class="rail-label"><span>04 Resolution</span><span data-pct>0%</span></div>
+          <div class="rail-track"><div class="rail-fill" data-fill></div></div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="chapter" data-chapter>
+        <div>
+          <p class="chapter-num">Chapter 01 · Prelude</p>
+          <h2>Setting the visual cadence</h2>
+          <p>A segmented reading rail breaks a long document into four clear milestones. Readers immediately see where they are and how much remains in the current chapter.</p>
+        </div>
+        <div class="chapter-art"><img src="/assets/abstract-01.jpg" alt="" /></div>
+      </section>
+
+      <section class="chapter" data-chapter>
+        <div>
+          <p class="chapter-num">Chapter 02 · Structure</p>
+          <h2>Proportional chapter tracks</h2>
+          <p>Each segment maps directly to its corresponding section in the document flow, filling smoothly from left to right as the reader scrolls through the chapter.</p>
+        </div>
+        <div class="chapter-art"><img src="/assets/abstract-04.jpg" alt="" /></div>
+      </section>
+
+      <section class="chapter" data-chapter>
+        <div>
+          <p class="chapter-num">Chapter 03 · Rhythm</p>
+          <h2>Quiet hierarchy at the top</h2>
+          <p>Completed chapters stay inked at full width, the active chapter advances in real time, and upcoming segments wait quietly in muted neutral tone.</p>
+        </div>
+        <div class="chapter-art"><img src="/assets/abstract-07.jpg" alt="" /></div>
+      </section>
+
+      <section class="chapter" data-chapter>
+        <div>
+          <p class="chapter-num">Chapter 04 · Resolution</p>
+          <h2>Closing the full arc</h2>
+          <p>By the time the final section settles into view, all four segments sit at 100%, giving long-form essays and case studies a crisp sense of completion.</p>
+        </div>
+        <div class="chapter-art"><img src="/assets/abstract-05.jpg" alt="" /></div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

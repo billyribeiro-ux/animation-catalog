@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stepped Bar Histogram</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0c0f15;
+        color: #edf1f7;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 4.5vh 5.5vw 5vh;
+        background:
+          radial-gradient(62% 52% at 50% 82%, rgba(60, 224, 165, 0.07), transparent 68%),
+          #0c0f15;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2rem;
+      }
+      .eyebrow {
+        margin: 0 0 0.6rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7c8799;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(1.9rem, 3.4vw, 3.1rem) / 0.98 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+      }
+      .tabs {
+        display: flex;
+        gap: 0.65rem;
+      }
+      .tab {
+        padding: 0.6rem 0.95rem;
+        border-radius: 999px;
+        border: 1px solid rgba(237, 241, 247, 0.14);
+        background: rgba(255, 255, 255, 0.03);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7f8a9e;
+      }
+      .tab.active {
+        border-color: var(--bar-accent, #3ce0a5);
+        background: rgba(255, 255, 255, 0.08);
+        color: #ffffff;
+      }
+      .chart-panel {
+        position: relative;
+        flex: 1;
+        margin: 3vh 0 2.6vh;
+        padding: 2.2rem 2.2rem 2.8rem 3.8rem;
+        border-radius: 18px;
+        border: 1px solid rgba(237, 241, 247, 0.1);
+        background: rgba(18, 22, 31, 0.72);
+        display: flex;
+        flex-direction: column;
+      }
+      .plot {
+        position: relative;
+        flex: 1;
+        display: grid;
+        grid-template-columns: repeat(16, 1fr);
+        align-items: end;
+        gap: 1.05vw;
+      }
+      .gridlines {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      .gridline {
+        position: relative;
+        width: 100%;
+        border-top: 1px dashed rgba(237, 241, 247, 0.11);
+      }
+      .gridline span {
+        position: absolute;
+        left: -2.8rem;
+        top: -0.55em;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #697487;
+      }
+      .col {
+        position: relative;
+        z-index: 2;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+      }
+      .bar {
+        width: 100%;
+        height: 100%;
+        border-radius: 7px 7px 2px 2px;
+        transform-origin: 50% 100%;
+        background: linear-gradient(180deg, var(--bar-accent, #3ce0a5) 0%, rgba(60, 224, 165, 0.16) 100%);
+        box-shadow: 0 0 24px rgba(60, 224, 165, 0.14);
+        will-change: transform;
+      }
+      .bar-val {
+        position: absolute;
+        bottom: calc(100% + 6px);
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #c8d2e2;
+        opacity: 0.75;
+      }
+      .bin-label {
+        position: absolute;
+        top: calc(100% + 12px);
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6f7a8e;
+      }
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.4vw;
+      }
+      .kpi {
+        padding: 1rem 1.2rem;
+        border-radius: 12px;
+        border: 1px solid rgba(237, 241, 247, 0.09);
+        background: rgba(18, 22, 31, 0.65);
+      }
+      .kpi span {
+        display: block;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #778397;
+        margin-bottom: 0.5rem;
+      }
+      .kpi strong {
+        font: 400 1.45rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        color: #ffffff;
+      }
+      .track {
+        position: relative;
+        height: 460vh;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage" data-stage>
+      <header class="header">
+        <div>
+          <p class="eyebrow">Telemetry Cluster · 16-Bin Response Histogram</p>
+          <h1>Load Distribution Shift</h1>
+        </div>
+        <div class="tabs">
+          <div class="tab active" data-tab="0">01 · Baseline</div>
+          <div class="tab" data-tab="1">02 · Bimodal</div>
+          <div class="tab" data-tab="2">03 · Peak Surge</div>
+        </div>
+      </header>
+
+      <div class="chart-panel">
+        <div class="plot" data-plot>
+          <div class="gridlines" aria-hidden="true">
+            <div class="gridline"><span>100</span></div>
+            <div class="gridline"><span>75</span></div>
+            <div class="gridline"><span>50</span></div>
+            <div class="gridline"><span>25</span></div>
+            <div class="gridline"><span>0</span></div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="kpis">
+        <div class="kpi"><span>DISTRIBUTION</span><strong data-kpi-name>Morning Baseline</strong></div>
+        <div class="kpi"><span>MEAN LOAD</span><strong data-kpi-mean>40.4 ms</strong></div>
+        <div class="kpi"><span>PEAK BIN</span><strong data-kpi-peak>B05 · 94%</strong></div>
+        <div class="kpi"><span>P95 HEADROOM</span><strong data-kpi-p95>92.1%</strong></div>
+      </footer>
+    </section>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

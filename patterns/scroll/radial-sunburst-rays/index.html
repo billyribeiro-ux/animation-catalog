@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Radial Sunburst Rays</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f5efe4;
+        color: #191512;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+      }
+      .sunburst {
+        position: absolute;
+        width: max(125vw, 125vh);
+        height: max(125vw, 125vh);
+        overflow: visible;
+        pointer-events: none;
+      }
+      .badge {
+        position: relative;
+        z-index: 2;
+        width: clamp(210px, 24vw, 290px);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: #191512;
+        color: #f5efe4;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 1.5rem;
+        box-shadow:
+          0 0 0 8px #f5efe4,
+          0 0 0 10px rgba(25, 21, 18, 0.22),
+          0 24px 60px rgba(25, 21, 18, 0.28);
+      }
+      .badge::before {
+        content: '';
+        position: absolute;
+        inset: 12px;
+        border-radius: 50%;
+        border: 1px dashed rgba(245, 239, 228, 0.28);
+      }
+      .badge-kicker {
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #e89c31;
+        margin-bottom: 0.65rem;
+      }
+      .badge h1 {
+        margin: 0;
+        font: 400 clamp(2.1rem, 3.6vw, 3.2rem) / 0.94 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .badge-meta {
+        margin-top: 0.75rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: rgba(245, 239, 228, 0.72);
+      }
+      .chrome {
+        position: fixed;
+        z-index: 3;
+        pointer-events: none;
+        inset: 0;
+        padding: 2.2rem 3rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 2rem;
+      }
+      .eyebrow {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #5b4d42;
+      }
+      .note {
+        max-width: 24ch;
+        font: 400 0.92rem / 1.48 var(--sans);
+        color: #3f352d;
+        background: rgba(245, 239, 228, 0.86);
+        padding: 0.6rem 0.9rem;
+        border-left: 2px solid #d44d1a;
+      }
+      .meter {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.5rem;
+        background: rgba(245, 239, 228, 0.86);
+        padding: 0.6rem 0.9rem;
+      }
+      .meter-row {
+        display: flex;
+        gap: 1.2rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #191512;
+      }
+      .meter-track {
+        width: 170px;
+        height: 2px;
+        background: rgba(25, 21, 18, 0.16);
+      }
+      .meter-fill {
+        height: 100%;
+        width: 100%;
+        background: #d44d1a;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .track {
+        position: relative;
+        height: 460vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true">
+      <svg class="sunburst" viewBox="-600 -600 1200 1200">
+        <circle cx="0" cy="0" r="245" fill="none" stroke="rgba(25,21,18,0.12)" stroke-width="1" />
+        <circle cx="0" cy="0" r="395" fill="none" stroke="rgba(25,21,18,0.09)" stroke-width="1" stroke-dasharray="4 8" />
+        <g data-wheel></g>
+      </svg>
+
+      <div class="badge">
+        <span class="badge-kicker">Solstice · 24 Rays</span>
+        <h1>Helios</h1>
+        <span class="badge-meta" data-angle>ARC 072° · 000°</span>
+      </div>
+    </div>
+
+    <div class="chrome">
+      <div class="bar">
+        <span class="eyebrow">Meridian Observatory</span>
+        <span class="eyebrow">Solar Almanac — Vol. IX</span>
+      </div>
+      <div class="bar">
+        <p class="note">
+          Twenty-four tapered light rays unfold from a folded solstice cluster into a full radial corona.
+        </p>
+        <div class="meter">
+          <div class="meter-row">
+            <span>Spread</span>
+            <span data-readout>000%</span>
+          </div>
+          <div class="meter-track"><div class="meter-fill" data-fill></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

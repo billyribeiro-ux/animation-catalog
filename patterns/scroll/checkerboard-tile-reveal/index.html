@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Checkerboard Tile Reveal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #14151a;
+        color: #f4efe6;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .hero-plate {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+      .hero-plate img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform-origin: center center;
+        will-change: transform;
+      }
+      .hero-scrim {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(64% 64% at 50% 50%, rgba(16, 12, 14, 0.28), rgba(12, 10, 14, 0.72) 86%),
+          linear-gradient(to top, rgba(12, 10, 14, 0.76), transparent 46%);
+      }
+      .hero-copy {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 2;
+        text-align: center;
+        max-width: 44rem;
+        padding: 0 2rem;
+      }
+      .hero-eyebrow {
+        margin: 0 0 1rem;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #ffbe88;
+      }
+      .hero-copy h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6.2vw, 5.8rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        color: #fff9f0;
+        text-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+      }
+      .hero-copy h1 em {
+        font: italic 400 0.92em / 1 var(--serif);
+        color: #ffc596;
+      }
+      .hero-copy p {
+        margin: 1.25rem auto 0;
+        max-width: 36ch;
+        font: 400 1.04rem / 1.58 var(--sans);
+        color: #ebe2d8;
+      }
+      .board {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        grid-template-rows: repeat(5, 1fr);
+        perspective: 1100px;
+        pointer-events: none;
+      }
+      .tile {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+        backface-visibility: hidden;
+        will-change: transform, opacity;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 12px 14px;
+      }
+      .tile-dark {
+        background: #14161b;
+        color: #9e8a64;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+      }
+      .tile-light {
+        background: #ebe6db;
+        color: #5b554b;
+        box-shadow: inset 0 0 0 1px rgba(20, 22, 27, 0.08);
+      }
+      .tile-code {
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        opacity: 0.72;
+      }
+      .tile-mark {
+        align-self: flex-end;
+        width: 10px;
+        height: 10px;
+        border-right: 1.5px solid currentColor;
+        border-bottom: 1.5px solid currentColor;
+        opacity: 0.42;
+      }
+      .hud-bar {
+        position: fixed;
+        left: 3.5vw;
+        right: 3.5vw;
+        z-index: 5;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        pointer-events: none;
+      }
+      .hud-top {
+        top: 3.2vh;
+      }
+      .hud-bot {
+        bottom: 3.2vh;
+      }
+      .pill {
+        padding: 0.52rem 0.9rem;
+        border-radius: 3px;
+        background: rgba(16, 18, 23, 0.84);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #f4efe6;
+      }
+      .pill b {
+        color: #ffbe88;
+      }
+      .track {
+        position: relative;
+        height: 460vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <section class="hero-plate">
+        <img data-hero-img src="/assets/abstract-05.jpg" alt="Terracotta dune landscape plate" />
+        <div class="hero-scrim"></div>
+        <div class="hero-copy" data-hero-copy>
+          <p class="hero-eyebrow">Galerie Nord · Exhibition Plate 07</p>
+          <h1>Surface &amp; <em>Structure</em></h1>
+          <p>Alternating obsidian and limestone squares pivot open across two staggered scroll beats to reveal the full-bleed hero plate beneath.</p>
+        </div>
+      </section>
+
+      <div class="board" data-board aria-hidden="true"></div>
+
+      <div class="hud-bar hud-top">
+        <span class="pill">Galerie Nord · Monograph 2026</span>
+        <span class="pill" data-beat>BEAT 00 · CLOSED GRID</span>
+      </div>
+
+      <div class="hud-bar hud-bot">
+        <span class="pill">Scroll to flip alternating tiles</span>
+        <span class="pill">OPEN <b data-open>00 / 40</b></span>
+      </div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

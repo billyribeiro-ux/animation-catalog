@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Camera Aperture Iris</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0b0e;
+        color: #f3f0e8;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .photo-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      .photo {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        transform-origin: center;
+      }
+      .photo-scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to top,
+          rgba(10, 11, 14, 0.72) 0%,
+          rgba(10, 11, 14, 0.14) 45%,
+          rgba(10, 11, 14, 0.42) 100%
+        );
+      }
+      .reveal-copy {
+        position: absolute;
+        left: 6vw;
+        bottom: 10vh;
+        z-index: 1;
+        max-width: 34rem;
+      }
+      .reveal-copy .tag {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #e2a452;
+      }
+      .reveal-copy h1 {
+        margin: 0.7rem 0 0;
+        font: 300 clamp(2.6rem, 5.4vw, 5.2rem) / 0.96 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+        text-shadow: 0 6px 28px rgba(0, 0, 0, 0.45);
+      }
+      .reveal-copy p {
+        margin: 1rem 0 0;
+        font: 400 1rem / 1.55 var(--sans);
+        color: rgba(243, 240, 232, 0.85);
+        max-width: 38ch;
+      }
+      .iris-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 2;
+        pointer-events: none;
+      }
+      .hud {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        padding: 2rem 3rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .hud-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .lens-spec {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(243, 240, 232, 0.78);
+      }
+      .fstop-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.55rem 0.95rem;
+        border: 1px solid rgba(226, 164, 82, 0.42);
+        background: rgba(10, 11, 14, 0.72);
+        border-radius: 999px;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #f3f0e8;
+      }
+      .fstop-pill strong {
+        color: #e2a452;
+      }
+      .pinhole-hint {
+        position: fixed;
+        z-index: 3;
+        left: 50%;
+        top: calc(50% + 128px);
+        transform: translateX(-50%);
+        text-align: center;
+        pointer-events: none;
+      }
+      .pinhole-hint span {
+        display: block;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #e2a452;
+      }
+      .pinhole-hint p {
+        margin: 0.5rem 0 0;
+        font: 400 0.95rem / 1.4 var(--serif);
+        color: rgba(243, 240, 232, 0.78);
+      }
+      .track {
+        position: relative;
+        height: 450vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="photo-wrap">
+        <img class="photo" src="/assets/depth-color.jpg" alt="Alpine ridge landscape" data-photo />
+        <div class="photo-scrim"></div>
+      </div>
+
+      <section class="reveal-copy" data-copy>
+        <span class="tag">Frame 01 · Full Aperture</span>
+        <h1>Highland Horizon</h1>
+        <p>Six anodized blades retract past the frame corners, opening the optical path from pinhole to wide open.</p>
+      </section>
+
+      <svg class="iris-svg" viewBox="-640 -360 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="bladeMetal" x1="0%" y1="0%" x2="100%" y2="85%">
+            <stop offset="0%" stop-color="#1e222a" />
+            <stop offset="45%" stop-color="#13161b" />
+            <stop offset="100%" stop-color="#0b0d10" />
+          </linearGradient>
+        </defs>
+        <g data-blades></g>
+        <g data-seams></g>
+        <circle cx="0" cy="0" r="318" fill="none" stroke="rgba(226,164,82,0.16)" stroke-width="1" stroke-dasharray="3 10" data-ring />
+      </svg>
+    </div>
+
+    <div class="pinhole-hint" data-hint>
+      <span>Aperture Closed · f/22</span>
+      <p>Scroll to open the six-blade optical iris</p>
+    </div>
+
+    <div class="hud">
+      <div class="hud-row">
+        <span class="lens-spec">Kestrel 50mm · Aspherical Prime</span>
+        <div class="fstop-pill">
+          <span>STOP</span>
+          <strong data-fstop>f/22.0</strong>
+          <span data-diam>04 mm</span>
+        </div>
+      </div>
+      <div class="hud-row">
+        <span class="lens-spec">Optical Axis · 1:1.4</span>
+        <span class="lens-spec" data-pct>000% OPEN</span>
+      </div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

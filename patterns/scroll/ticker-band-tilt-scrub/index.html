@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ticker Band Tilt Scrub</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f3efe6;
+        color: #121210;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 3.8vh 4.8vw 4.2vh;
+        background:
+          linear-gradient(to right, rgba(18, 18, 16, 0.04) 1px, transparent 1px) 0 0 / 80px 80px,
+          #f3efe6;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 2rem;
+        z-index: 2;
+      }
+      .kicker {
+        font: 600 11px / 1.4 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #5c574d;
+      }
+      .kicker strong {
+        display: block;
+        color: #121210;
+        font-size: 13px;
+        margin-bottom: 0.25rem;
+      }
+      .poster-note {
+        max-width: 24rem;
+        text-align: right;
+        font: 400 0.92rem / 1.5 var(--sans);
+        color: #464239;
+      }
+      .art-plate {
+        position: absolute;
+        right: 7vw;
+        top: 21vh;
+        width: clamp(220px, 23vw, 310px);
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+        border: 1px solid #121210;
+        box-shadow: 12px 12px 0 rgba(18, 18, 16, 0.12);
+        z-index: 1;
+      }
+      .art-plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .bands {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        z-index: 4;
+        pointer-events: none;
+      }
+      .band-shell {
+        position: absolute;
+        left: -12vw;
+        width: 124vw;
+        overflow: hidden;
+        border-top: 2px solid #121210;
+        border-bottom: 2px solid #121210;
+        padding: 1.05rem 0;
+      }
+      .band-a {
+        background: #d9ff3f;
+        color: #121210;
+        transform: translateY(-2.4vh) rotate(-6.8deg);
+        box-shadow: 0 18px 34px -22px rgba(18, 18, 16, 0.35);
+      }
+      .band-b {
+        background: #121210;
+        color: #f4f0e7;
+        transform: translateY(3.4vh) rotate(6.4deg);
+        box-shadow: 0 24px 44px -18px rgba(18, 18, 16, 0.55);
+      }
+      .ticker-row {
+        display: flex;
+        width: max-content;
+        white-space: nowrap;
+        will-change: transform;
+      }
+      .phrase {
+        display: inline-flex;
+        align-items: center;
+        gap: 1.5rem;
+        padding-right: 1.5rem;
+        font: 700 clamp(2.2rem, 5.2vw, 4.7rem) / 0.92 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      .phrase em {
+        font: italic 500 0.92em / 0.92 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+      }
+      .sep {
+        font: 600 0.52em / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ff4a1c;
+      }
+      .band-a .sep {
+        color: #121210;
+      }
+      .footbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        z-index: 6;
+      }
+      .edition h1 {
+        margin: 0;
+        font: 400 clamp(1.5rem, 2.6vw, 2.4rem) / 1.05 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .edition p {
+        margin: 0.45rem 0 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6b6559;
+      }
+      .telemetry {
+        display: flex;
+        gap: 1.8rem;
+        padding: 0.75rem 1.05rem;
+        border: 1px solid rgba(18, 18, 16, 0.22);
+        background: rgba(243, 239, 230, 0.88);
+        font: 600 11px / 1.35 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .telemetry span {
+        display: block;
+        font-size: 9px;
+        color: #706a5e;
+        letter-spacing: 0.14em;
+      }
+      .telemetry b {
+        color: #121210;
+      }
+      .telemetry .hot {
+        color: #d93b14;
+      }
+      .track {
+        position: relative;
+        height: 440vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header class="topbar">
+        <div class="kicker">
+          <strong>Typographie Mondiale · 2026</strong>
+          Kunsthalle Zürich · Hall 02
+        </div>
+        <p class="poster-note">
+          Two opposing typographic ribbons cross the poster plane, countering each other in speed
+          and shear as the reader scrolls.
+        </p>
+      </header>
+
+      <figure class="art-plate" data-plate>
+        <img src="/assets/abstract-03.jpg" alt="Linear geometric exhibition print" />
+      </figure>
+
+      <div class="bands" aria-hidden="true">
+        <div class="band-shell band-a">
+          <div class="ticker-row" data-row="a">
+            <span class="phrase">Kinetic Grid <span class="sep">✦</span> <em>Swiss Poster</em> <span class="sep">01</span></span>
+            <span class="phrase">Counter Drift <span class="sep">✦</span> <em>Type In Motion</em> <span class="sep">02</span></span>
+            <span class="phrase">Kinetic Grid <span class="sep">✦</span> <em>Swiss Poster</em> <span class="sep">03</span></span>
+            <span class="phrase">Counter Drift <span class="sep">✦</span> <em>Type In Motion</em> <span class="sep">04</span></span>
+          </div>
+        </div>
+
+        <div class="band-shell band-b">
+          <div class="ticker-row" data-row="b">
+            <span class="phrase">Zürich Biennale <span class="sep">●</span> <em>Autumn Issue</em> <span class="sep">26</span></span>
+            <span class="phrase">Diagonal Velocity <span class="sep">●</span> <em>Editorial Press</em> <span class="sep">26</span></span>
+            <span class="phrase">Zürich Biennale <span class="sep">●</span> <em>Autumn Issue</em> <span class="sep">26</span></span>
+            <span class="phrase">Diagonal Velocity <span class="sep">●</span> <em>Editorial Press</em> <span class="sep">26</span></span>
+          </div>
+        </div>
+      </div>
+
+      <footer class="footbar">
+        <div class="edition">
+          <h1>Intersecting Diagonal Tickers</h1>
+          <p>Scroll-coupled counter translation &amp; shear</p>
+        </div>
+        <div class="telemetry">
+          <div><span>BAND A</span><b data-pos-a>0%</b></div>
+          <div><span>BAND B</span><b data-pos-b>-36%</b></div>
+          <div><span>SHEAR</span><b class="hot" data-shear>0.0°</b></div>
+        </div>
+      </footer>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

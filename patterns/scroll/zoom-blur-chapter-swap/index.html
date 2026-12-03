@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zoom Blur Chapter Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #07080c;
+        color: #f4f2ec;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: #07080c;
+      }
+      .backdrop {
+        position: absolute;
+        inset: -8%;
+        background: url('/assets/abstract-07.jpg') center / cover no-repeat;
+        opacity: 0.24;
+        filter: saturate(0.75) contrast(1.1);
+        will-change: transform;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(62% 58% at 50% 50%, rgba(7, 8, 12, 0.28) 0%, rgba(7, 8, 12, 0.88) 76%),
+          linear-gradient(180deg, rgba(7, 8, 12, 0.72), transparent 24%, transparent 74%, rgba(7, 8, 12, 0.82));
+      }
+      .hud-top {
+        position: absolute;
+        z-index: 4;
+        top: 4.5vh;
+        left: 5.5vw;
+        right: 5.5vw;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8c92a0;
+      }
+      .hud-top b {
+        font-weight: 600;
+        color: #f2c68c;
+      }
+      .chapters {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+      }
+      .chapter {
+        position: absolute;
+        width: min(860px, 84vw);
+        text-align: center;
+        will-change: transform, opacity, filter;
+      }
+      .chapter .num {
+        display: inline-block;
+        margin-bottom: 1.25rem;
+        padding: 0.42rem 0.9rem;
+        border-radius: 999px;
+        border: 1px solid rgba(242, 198, 140, 0.35);
+        background: rgba(242, 198, 140, 0.08);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #f2c68c;
+      }
+      .chapter h2 {
+        margin: 0;
+        font: 300 clamp(3rem, 7.6vw, 7.2rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        color: #ffffff;
+      }
+      .chapter h2 em {
+        font: italic 400 0.88em / 0.94 var(--serif);
+        color: #f2c68c;
+      }
+      .chapter p {
+        margin: 1.5rem auto 0;
+        max-width: 42ch;
+        font: 400 clamp(0.98rem, 1.3vw, 1.15rem) / 1.62 var(--sans);
+        color: #b7bdc9;
+      }
+      .hud-bottom {
+        position: absolute;
+        z-index: 4;
+        left: 5.5vw;
+        right: 5.5vw;
+        bottom: 4.8vh;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(244, 242, 236, 0.12);
+      }
+      .markers {
+        display: flex;
+        gap: 1.4rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6b7280;
+      }
+      .markers span.active {
+        color: #f4f2ec;
+      }
+      .markers span.active::before {
+        content: '● ';
+        color: #f2c68c;
+      }
+      .aperture {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #9ba2b0;
+      }
+      .track {
+        position: relative;
+        height: 480vh;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <div class="backdrop" data-backdrop aria-hidden="true"></div>
+      <div class="scrim" aria-hidden="true"></div>
+
+      <header class="hud-top">
+        <span>Optic Monograph · Chapter Sequence</span>
+        <b data-focal>FOCAL PLANE 1.2m · f/1.4</b>
+      </header>
+
+      <div class="chapters">
+        <article class="chapter" data-chapter>
+          <span class="num">Chapter 01 · Threshold</span>
+          <h2>Into the <em>Quiet</em></h2>
+          <p>Peripheral clutter dissolves behind a shallow focal plane, pulling attention onto one clear opening statement.</p>
+        </article>
+
+        <article class="chapter" data-chapter>
+          <span class="num">Chapter 02 · Resonance</span>
+          <h2>Depth of <em>Field</em></h2>
+          <p>As the reader scrolls, the outgoing title drifts forward past the lens and softens while the next chapter snaps sharp.</p>
+        </article>
+
+        <article class="chapter" data-chapter>
+          <span class="num">Chapter 03 · Horizon</span>
+          <h2>Clear <em>Arrival</em></h2>
+          <p>The rack-focus glide settles cleanly at optical infinity, anchoring the closing headline in crisp studio contrast.</p>
+        </article>
+      </div>
+
+      <footer class="hud-bottom">
+        <div class="markers">
+          <span class="active" data-marker="0">01 Threshold</span>
+          <span data-marker="1">02 Resonance</span>
+          <span data-marker="2">03 Horizon</span>
+        </div>
+        <div class="aperture" data-progress>RACK FOCUS · 00%</div>
+      </footer>
+    </section>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

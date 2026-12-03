@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Orbital Ring Tilt</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #060912;
+        color: #edf2ff;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(250px, 29vw) 1fr;
+        align-items: center;
+        padding: 5vh 5vw;
+        overflow: hidden;
+        background:
+          radial-gradient(52% 52% at 64% 50%, rgba(56, 189, 248, 0.14), transparent 72%),
+          radial-gradient(36% 36% at 64% 50%, rgba(245, 185, 92, 0.08), transparent 65%),
+          #060912;
+      }
+      .copy {
+        position: relative;
+        z-index: 4;
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+      }
+      .kicker {
+        margin: 0;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #5eead4;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.4rem, 4.3vw, 4.2rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.88em / 0.96 var(--serif);
+        color: #f6c46d;
+      }
+      .lede {
+        margin: 0;
+        max-width: 30ch;
+        font: 400 0.98rem / 1.6 var(--sans);
+        color: #9ba8c4;
+      }
+      .readout-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+        margin-top: 0.6rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(237, 242, 255, 0.12);
+      }
+      .readout-label {
+        display: block;
+        margin-bottom: 0.45rem;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7482a1;
+      }
+      .readout-val {
+        font: 600 1.35rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #edf2ff;
+      }
+      .readout-val.amber {
+        color: #f6c46d;
+      }
+      .orbital-space {
+        position: relative;
+        width: 100%;
+        height: min(82vh, 620px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        perspective: 1150px;
+      }
+      .reticle-axis {
+        position: absolute;
+        width: min(56vw, 560px);
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(148, 163, 184, 0.25), transparent);
+        pointer-events: none;
+      }
+      .reticle-axis.v {
+        width: 1px;
+        height: min(68vh, 520px);
+        background: linear-gradient(180deg, transparent, rgba(148, 163, 184, 0.22), transparent);
+      }
+      .core-orb {
+        position: absolute;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 32%, #fff8e7, #f5b95c 48%, #a15218 100%);
+        box-shadow: 0 0 38px rgba(246, 196, 109, 0.55), 0 0 80px rgba(56, 189, 248, 0.25);
+        z-index: 3;
+      }
+      .ring-stack {
+        position: relative;
+        width: min(52vw, 540px);
+        height: min(52vw, 540px);
+        transform-style: preserve-3d;
+      }
+      .ring-plane {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .ring-plane svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .legend {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+        font: 500 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8b99b8;
+      }
+      .legend span {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+      }
+      .legend i {
+        display: inline-block;
+        width: 14px;
+        height: 2px;
+      }
+      .track {
+        position: relative;
+        height: 360vh;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <div class="copy">
+        <p class="kicker">Ephemeris Plane · 3-Ring Array</p>
+        <h1>Orbital<br /><em>Inclination</em></h1>
+        <p class="lede">
+          Three concentric orbital planes pivot out of edge-on foreshortening into a clear face-on
+          diagram as scroll drives inclination and nodal precession.
+        </p>
+        <div class="readout-grid">
+          <div>
+            <span class="readout-label">Inclination</span>
+            <span class="readout-val amber" data-inc>80.0°</span>
+          </div>
+          <div>
+            <span class="readout-label">Plane Aspect</span>
+            <span class="readout-val" data-aspect>EDGE-ON</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="orbital-space">
+        <div class="reticle-axis" aria-hidden="true"></div>
+        <div class="reticle-axis v" aria-hidden="true"></div>
+        <div class="core-orb" data-core aria-hidden="true"></div>
+
+        <div class="ring-stack">
+          <!-- Outer Ring -->
+          <div class="ring-plane" data-ring="0">
+            <svg viewBox="0 0 540 540">
+              <circle cx="270" cy="270" r="244" fill="none" stroke="rgba(125, 211, 252, 0.22)" stroke-width="1.2" stroke-dasharray="4 6" />
+              <circle cx="270" cy="270" r="232" fill="none" stroke="#38bdf8" stroke-width="2.2" />
+              <path d="M 270 38 A 232 232 0 0 1 502 270" fill="none" stroke="#e0f2fe" stroke-width="4" stroke-linecap="round" />
+              <circle cx="502" cy="270" r="7" fill="#38bdf8" />
+              <circle cx="502" cy="270" r="14" fill="none" stroke="rgba(56, 189, 248, 0.45)" stroke-width="1.2" />
+              <circle cx="38" cy="270" r="4.5" fill="#e0f2fe" />
+              <text x="270" y="24" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="11" letter-spacing="2">HELIOCENTRIC · 3.4 AU</text>
+            </svg>
+          </div>
+
+          <!-- Middle Ring -->
+          <div class="ring-plane" data-ring="1">
+            <svg viewBox="0 0 540 540">
+              <circle cx="270" cy="270" r="172" fill="none" stroke="#5eead4" stroke-width="2.4" />
+              <circle cx="270" cy="270" r="160" fill="none" stroke="rgba(94, 234, 212, 0.26)" stroke-width="1" stroke-dasharray="2 8" />
+              <path d="M 98 270 A 172 172 0 0 1 270 98" fill="none" stroke="#ccfbf1" stroke-width="4.2" stroke-linecap="round" />
+              <circle cx="270" cy="98" r="6.5" fill="#5eead4" />
+              <circle cx="270" cy="98" r="13" fill="none" stroke="rgba(94, 234, 212, 0.45)" stroke-width="1.2" />
+              <text x="270" y="458" text-anchor="middle" fill="#5eead4" font-family="ui-monospace, monospace" font-size="10.5" letter-spacing="2">SOLAR SYNC · 1.8 AU</text>
+            </svg>
+          </div>
+
+          <!-- Inner Ring -->
+          <div class="ring-plane" data-ring="2">
+            <svg viewBox="0 0 540 540">
+              <circle cx="270" cy="270" r="108" fill="none" stroke="#f6c46d" stroke-width="2.6" />
+              <path d="M 378 270 A 108 108 0 0 1 270 378" fill="none" stroke="#fef3c7" stroke-width="4.2" stroke-linecap="round" />
+              <circle cx="270" cy="378" r="6" fill="#f6c46d" />
+              <circle cx="270" cy="378" r="12" fill="none" stroke="rgba(246, 196, 109, 0.5)" stroke-width="1.2" />
+              <text x="270" y="152" text-anchor="middle" fill="#f6c46d" font-family="ui-monospace, monospace" font-size="10" letter-spacing="2">PERIAPSIS · 0.9 AU</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="legend" aria-hidden="true">
+          <span><i style="background: #38bdf8"></i> Outer · 3.4 AU</span>
+          <span><i style="background: #5eead4"></i> Mid · 1.8 AU</span>
+          <span><i style="background: #f6c46d"></i> Inner · 0.9 AU</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

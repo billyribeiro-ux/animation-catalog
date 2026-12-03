@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fold-Out Brochure Panels</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #efeae0;
+        color: #1a1815;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 3.5vh 4.5vw 4vh;
+        background:
+          radial-gradient(80% 70% at 50% 48%, #f8f5ee 0%, #eae3d5 70%, #dfd6c4 100%);
+        overflow: hidden;
+      }
+      .topbar,
+      .footbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6b6355;
+        z-index: 5;
+      }
+      .topbar strong {
+        color: #1a1815;
+        font-weight: 600;
+      }
+      .meter {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .meter b {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #b84824;
+      }
+      .meter-bar {
+        width: 110px;
+        height: 2px;
+        background: rgba(26, 24, 21, 0.14);
+        overflow: hidden;
+      }
+      .meter-fill {
+        width: 100%;
+        height: 100%;
+        background: #b84824;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .viewport-3d {
+        flex: 1;
+        display: grid;
+        place-items: center;
+        perspective: 1850px;
+        perspective-origin: 50% 48%;
+      }
+      .brochure {
+        position: relative;
+        width: clamp(240px, 24vw, 310px);
+        height: clamp(390px, 68vh, 500px);
+        transform-style: preserve-3d;
+      }
+      .brochure-shadow {
+        position: absolute;
+        left: 50%;
+        bottom: -26px;
+        width: 260%;
+        height: 44px;
+        transform: translateX(-50%) rotateX(90deg);
+        background: radial-gradient(ellipse at center, rgba(34, 26, 16, 0.26), transparent 68%);
+        filter: blur(10px);
+        pointer-events: none;
+      }
+      .panel {
+        position: absolute;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+      }
+      .panel.center {
+        left: 0;
+        z-index: 1;
+      }
+      .panel.left {
+        left: -100%;
+        transform-origin: right center;
+        z-index: 3;
+      }
+      .panel.right {
+        left: 100%;
+        transform-origin: left center;
+        z-index: 2;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        backface-visibility: hidden;
+        background: #fbf9f4;
+        border: 1px solid #d9d0bf;
+        padding: 1.55rem 1.45rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+        box-shadow: 0 18px 36px -22px rgba(28, 22, 14, 0.35);
+      }
+      .face.cover {
+        transform: rotateY(180deg);
+        background: #1a1815;
+        color: #f4efe6;
+        border-color: #2f2b25;
+      }
+      .face.cover.back-flap {
+        background: #e9e1d2;
+        color: #2b261f;
+      }
+      .fold-shade {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .panel.left .face.inner .fold-shade {
+        background: linear-gradient(to left, rgba(22, 18, 12, 0.28), transparent 46%);
+      }
+      .panel.right .face.inner .fold-shade {
+        background: linear-gradient(to right, rgba(22, 18, 12, 0.28), transparent 46%);
+      }
+      .panel.center .fold-shade {
+        background:
+          linear-gradient(to right, rgba(22, 18, 12, 0.16), transparent 16%),
+          linear-gradient(to left, rgba(22, 18, 12, 0.16), transparent 16%);
+      }
+      .eyebrow {
+        display: flex;
+        justify-content: space-between;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8b7f6e;
+      }
+      .face.cover .eyebrow {
+        color: #a89f91;
+      }
+      .cover-art {
+        width: 100%;
+        height: 46%;
+        object-fit: cover;
+        border-radius: 2px;
+        margin: 0.8rem 0;
+      }
+      .cover-title {
+        margin: 0;
+        font: 300 clamp(1.9rem, 2.8vw, 2.6rem) / 0.94 var(--wide);
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      .cover-title em {
+        display: block;
+        font: italic 400 0.9em / 1.05 var(--serif);
+        text-transform: none;
+        color: #e0764f;
+      }
+      .cover-meta {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 0.85rem;
+        border-top: 1px solid rgba(244, 239, 230, 0.18);
+        font: 400 11px / 1.3 var(--sans);
+        color: #bdb4a5;
+      }
+      .plate {
+        width: 100%;
+        height: 42%;
+        object-fit: cover;
+        margin: 0.9rem 0;
+        border: 1px solid rgba(26, 24, 21, 0.08);
+      }
+      .panel-title {
+        margin: 0 0 0.65rem;
+        font: 400 clamp(1.45rem, 2.05vw, 1.95rem) / 1.04 var(--serif);
+        letter-spacing: -0.02em;
+        color: #191714;
+      }
+      .panel-title span {
+        color: #b84824;
+      }
+      .panel-body {
+        margin: 0;
+        font: 400 0.84rem / 1.62 var(--sans);
+        color: #4b453b;
+      }
+      .spec-list {
+        margin: 0.9rem 0 0;
+        padding: 0.8rem 0 0;
+        list-style: none;
+        border-top: 1px solid #dfd7c9;
+        display: grid;
+        gap: 0.45rem;
+        font: 500 11px / 1.25 var(--sans);
+        color: #3e382e;
+      }
+      .spec-list li {
+        display: flex;
+        justify-content: space-between;
+      }
+      .spec-list b {
+        font-weight: 600;
+        color: #b84824;
+      }
+      .center-quote {
+        margin: 0.6rem 0;
+        padding: 0.9rem 0;
+        border-top: 1px solid #1a1815;
+        border-bottom: 1px solid #dfd7c9;
+        font: italic 400 1.08rem / 1.42 var(--serif);
+        color: #1a1815;
+      }
+      .folio {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 0.7rem;
+        border-top: 1px solid #e4dccd;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #847a6a;
+      }
+      .track {
+        position: relative;
+        height: 440vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header class="topbar">
+        <span><strong>Koma Pavilion</strong> · Autumn Exhibition</span>
+        <div class="meter">
+          <span data-state>Folded Cover</span>
+          <b data-angle>164°</b>
+          <div class="meter-bar"><div class="meter-fill" data-fill></div></div>
+        </div>
+      </header>
+
+      <div class="viewport-3d">
+        <div class="brochure" data-brochure>
+          <div class="brochure-shadow" data-shadow></div>
+
+          <article class="panel center" data-panel="center">
+            <div class="face inner">
+              <div class="eyebrow"><span>02 · Centerpiece</span><span>Gallery B</span></div>
+              <div>
+                <h2 class="panel-title">Timber, Light &amp; <span>Acoustic</span> Silence</h2>
+                <blockquote class="center-quote">
+                  &ldquo;Every fold divides the room into a threshold, holding shadow until the eye crosses.&rdquo;
+                </blockquote>
+                <img class="plate" src="/assets/abstract-05.jpg" alt="Layered warm architectural light study" />
+                <p class="panel-body">
+                  Conceived as three linked chambers of cedar and lime plaster, the pavilion opens toward
+                  the southern courtyard across a twelve-meter span.
+                </p>
+              </div>
+              <div class="folio"><span>Kyoto · 2026</span><span>Plate II</span></div>
+              <div class="fold-shade" data-shade="center"></div>
+            </div>
+          </article>
+
+          <article class="panel left" data-panel="left">
+            <div class="face cover">
+              <div class="eyebrow"><span>Monograph 09</span><span>Tri-Fold</span></div>
+              <div>
+                <img class="cover-art" src="/assets/abstract-01.jpg" alt="Exhibition monograph cover plate" />
+                <h1 class="cover-title">Solstice <em>Pavilion</em></h1>
+              </div>
+              <div class="cover-meta">
+                <span>Architectural Series</span>
+                <span>Oct 14 — Dec 20</span>
+              </div>
+            </div>
+            <div class="face inner">
+              <div class="eyebrow"><span>01 · Materiality</span><span>North Wing</span></div>
+              <div>
+                <img class="plate" src="/assets/abstract-01.jpg" alt="Warm gradient mineral study" />
+                <h2 class="panel-title">Mineral Plaster &amp; Raw Cedar</h2>
+                <p class="panel-body">
+                  Hand-troweled clay panels absorb mid-frequency echo while brushed hinoki louvers trace the
+                  afternoon sun across the travertine floor.
+                </p>
+              </div>
+              <div class="folio"><span>Elevation 1:50</span><span>Plate I</span></div>
+              <div class="fold-shade" data-shade="left"></div>
+            </div>
+          </article>
+
+          <article class="panel right" data-panel="right">
+            <div class="face cover back-flap">
+              <div class="eyebrow"><span>Visitor Guide</span><span>Fold Flap</span></div>
+              <div>
+                <h2 class="panel-title">Guided Hours &amp; Entry</h2>
+                <p class="panel-body">
+                  Open Tuesday through Sunday from ten until dusk. Timed acoustic sessions begin on the hour.
+                </p>
+              </div>
+              <div class="folio"><span>Gate 04</span><span>Info</span></div>
+            </div>
+            <div class="face inner">
+              <div class="eyebrow"><span>03 · Program</span><span>South Courtyard</span></div>
+              <div>
+                <img class="plate" src="/assets/abstract-08.jpg" alt="Geometric courtyard mosaic pattern" />
+                <h2 class="panel-title">Spatial Schedule</h2>
+                <p class="panel-body">
+                  Three seasonal installations unfold along the perimeter colonnade with evening chamber recitals.
+                </p>
+                <ul class="spec-list">
+                  <li><span>Span Width</span><b>12.4 m</b></li>
+                  <li><span>Timber Louvers</span><b>96 Units</b></li>
+                  <li><span>Reverb Decay</span><b>0.64 s</b></li>
+                </ul>
+              </div>
+              <div class="folio"><span>Courtyard Plan</span><span>Plate III</span></div>
+              <div class="fold-shade" data-shade="right"></div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <footer class="footbar">
+        <span>Scroll to hinge panels open</span>
+        <span>Tri-Fold Editorial Spread · 3 Panels</span>
+      </footer>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

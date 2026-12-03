@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hex Grid Wave Reveal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0c100e;
+        color: #ebe8df;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(290px, 0.85fr) minmax(420px, 1.35fr);
+        align-items: center;
+        padding: 4vh 5.5vw;
+        gap: 3vw;
+        z-index: 1;
+        background: radial-gradient(62% 72% at 68% 50%, rgba(79, 178, 134, 0.12), transparent 72%);
+      }
+      .copy {
+        display: flex;
+        flex-direction: column;
+        gap: 1.4rem;
+        max-width: 28rem;
+      }
+      .eyebrow {
+        margin: 0;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7ee0b3;
+      }
+      .copy h1 {
+        margin: 0;
+        font: 300 clamp(2.3rem, 4.4vw, 4.2rem) / 0.96 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+      }
+      .copy h1 em {
+        font: italic 400 0.92em / 1 var(--serif);
+        color: #7ee0b3;
+      }
+      .copy p {
+        margin: 0;
+        font: 400 0.98rem / 1.65 var(--sans);
+        color: #9ba7a0;
+      }
+      .rings {
+        display: grid;
+        gap: 0.65rem;
+        margin-top: 0.5rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(235, 232, 223, 0.12);
+      }
+      .ring-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: #6b7871;
+      }
+      .ring-row.active {
+        color: #ebe8df;
+      }
+      .ring-row.active b {
+        color: #7ee0b3;
+      }
+      .rail {
+        height: 2px;
+        background: rgba(235, 232, 223, 0.12);
+        margin-top: 0.4rem;
+      }
+      .rail-fill {
+        height: 100%;
+        width: 100%;
+        background: #7ee0b3;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .hive-wrap {
+        display: grid;
+        place-items: center;
+        height: 100%;
+      }
+      .hive {
+        position: relative;
+        width: min(54vw, 82vh, 640px);
+        aspect-ratio: 1 / 1;
+      }
+      .hex-slot,
+      .hex-tile {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: var(--w);
+        height: var(--h);
+        margin-left: calc(var(--w) * -0.5);
+        margin-top: calc(var(--h) * -0.5);
+        clip-path: polygon(50% 0%, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%);
+      }
+      .hex-slot {
+        background: rgba(126, 224, 179, 0.05);
+      }
+      .hex-slot::after {
+        content: '';
+        position: absolute;
+        inset: 1px;
+        background: #0c100e;
+        clip-path: polygon(50% 0%, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%);
+      }
+      .hex-tile {
+        overflow: hidden;
+        background: #17201c;
+        will-change: transform, opacity;
+      }
+      .hex-tile img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        filter: saturate(0.92) contrast(1.04);
+      }
+      .hex-tile::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(12, 16, 14, 0.08), rgba(12, 16, 14, 0.45));
+      }
+      .hex-tile.core::after {
+        background: linear-gradient(180deg, rgba(12, 16, 14, 0.15), rgba(12, 16, 14, 0.58));
+      }
+      .hex-label {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        font: 600 11px / 1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #f3f1ea;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+      }
+      .hex-tile.core .hex-label {
+        font-size: 13px;
+        color: #7ee0b3;
+      }
+      .track {
+        height: 360vh;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <div class="copy">
+        <p class="eyebrow">Specimen Lattice · 19 Cells</p>
+        <h1>Radial <em>Honeycomb</em> Bloom</h1>
+        <p>
+          Nineteen axial tiles propagate outward from the central nucleus in three concentric
+          rings as scroll drives each cell cleanly from dormant wireframe to full tessellation.
+        </p>
+
+        <div class="rings">
+          <div class="ring-row active" data-ring-row="0"><span>Ring 00 · Nucleus</span><b>1 Cell</b></div>
+          <div class="ring-row" data-ring-row="1"><span>Ring 01 · Inner Shell</span><b>6 Cells</b></div>
+          <div class="ring-row" data-ring-row="2"><span>Ring 02 · Outer Perimeter</span><b>12 Cells</b></div>
+          <div class="rail"><div class="rail-fill" data-fill></div></div>
+        </div>
+      </div>
+
+      <div class="hive-wrap">
+        <div class="hive" data-hive></div>
+      </div>
+    </section>
+
+    <div class="track" data-track aria-hidden="true"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

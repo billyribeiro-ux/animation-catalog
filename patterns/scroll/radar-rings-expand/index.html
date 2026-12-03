@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Radar Rings Expand</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #060b10;
+        color: #e3f0f4;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(250px, 0.72fr) minmax(420px, 1.45fr) minmax(220px, 0.62fr);
+        align-items: center;
+        padding: 4vh 4.5vw;
+        gap: 2vw;
+        z-index: 1;
+        background:
+          radial-gradient(50% 62% at 52% 50%, rgba(44, 214, 168, 0.09), transparent 70%);
+      }
+      .panel {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+      }
+      .eyebrow {
+        margin: 0;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #3be3b0;
+      }
+      .panel h1 {
+        margin: 0;
+        font: 300 clamp(2rem, 3.5vw, 3.2rem) / 0.96 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.03em;
+      }
+      .panel h1 em {
+        font: italic 400 0.94em / 1 var(--serif);
+        color: #3be3b0;
+      }
+      .panel p {
+        margin: 0;
+        font: 400 0.94rem / 1.6 var(--sans);
+        color: #8ea5b0;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        padding-top: 1.1rem;
+        border-top: 1px solid rgba(227, 240, 244, 0.12);
+      }
+      .stat span {
+        display: block;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6d8591;
+      }
+      .stat b {
+        display: block;
+        margin-top: 0.45rem;
+        font: 600 1.35rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #e3f0f4;
+      }
+      .rail {
+        height: 2px;
+        background: rgba(227, 240, 244, 0.12);
+      }
+      .rail-fill {
+        width: 100%;
+        height: 100%;
+        background: #3be3b0;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .radar-wrap {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        height: 100%;
+      }
+      .radar-svg {
+        width: min(82vh, 52vw, 620px);
+        height: auto;
+        overflow: visible;
+      }
+      .log {
+        display: grid;
+        gap: 0.85rem;
+      }
+      .log-item {
+        padding: 0.85rem 1rem;
+        border: 1px solid rgba(227, 240, 244, 0.1);
+        background: rgba(11, 19, 27, 0.72);
+        transition: border-color 0.25s ease, opacity 0.25s ease;
+        opacity: 0.34;
+      }
+      .log-item.locked {
+        opacity: 1;
+        border-color: rgba(59, 227, 176, 0.48);
+      }
+      .log-head {
+        display: flex;
+        justify-content: space-between;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #3be3b0;
+      }
+      .log-item strong {
+        display: block;
+        margin-top: 0.45rem;
+        font: 600 0.92rem / 1.2 var(--sans);
+        color: #e3f0f4;
+      }
+      .log-item small {
+        display: block;
+        margin-top: 0.2rem;
+        font: 400 11px / 1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7d96a2;
+      }
+      .track {
+        height: 360vh;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <div class="panel">
+        <p class="eyebrow">Horizon Array · Sector 04</p>
+        <h1>Concentric <em>Range</em> Sweep</h1>
+        <p>
+          Scroll expands four dashed range rings outward from the transceiver core, locking onto
+          each plotted telemetry beacon as the perimeter crosses its radius.
+        </p>
+        <div class="stats">
+          <div class="stat">
+            <span>Sweep Radius</span>
+            <b data-range>048 KM</b>
+          </div>
+          <div class="stat">
+            <span>Beacons Locked</span>
+            <b data-locked>0 / 4</b>
+          </div>
+        </div>
+        <div class="rail"><div class="rail-fill" data-fill></div></div>
+      </div>
+
+      <div class="radar-wrap">
+        <svg class="radar-svg" viewBox="0 0 640 640" aria-label="Expanding concentric radar rings">
+          <defs>
+            <radialGradient id="radarGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#3be3b0" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="#3be3b0" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <!-- Static outer compass bezel & crosshairs -->
+          <circle cx="320" cy="320" r="296" fill="url(#radarGlow)" stroke="rgba(227,240,244,0.14)" stroke-width="1" />
+          <line x1="24" y1="320" x2="616" y2="320" stroke="rgba(227,240,244,0.1)" stroke-width="1" />
+          <line x1="320" y1="24" x2="320" y2="616" stroke="rgba(227,240,244,0.1)" stroke-width="1" />
+          <line x1="110" y1="110" x2="530" y2="530" stroke="rgba(227,240,244,0.06)" stroke-width="1" />
+          <line x1="530" y1="110" x2="110" y2="530" stroke="rgba(227,240,244,0.06)" stroke-width="1" />
+
+          <g fill="#6d8591" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" letter-spacing="2">
+            <text x="320" y="15" text-anchor="middle">000° N</text>
+            <text x="626" y="324" text-anchor="start">090°</text>
+            <text x="320" y="635" text-anchor="middle">180° S</text>
+            <text x="14" y="324" text-anchor="end">270°</text>
+          </g>
+
+          <!-- Rotating sweep arm -->
+          <g data-sweep>
+            <path d="M 320 320 L 320 26 A 294 294 0 0 1 424 45 Z" fill="rgba(59, 227, 176, 0.08)" />
+            <line x1="320" y1="320" x2="320" y2="26" stroke="#3be3b0" stroke-width="1.5" stroke-opacity="0.7" />
+          </g>
+
+          <!-- Four expanding concentric dashed rings -->
+          <circle data-ring="0" cx="320" cy="320" r="24" fill="none" stroke="#3be3b0" stroke-width="1.5" stroke-dasharray="5 6" />
+          <circle data-ring="1" cx="320" cy="320" r="32" fill="none" stroke="#3be3b0" stroke-width="1.4" stroke-dasharray="6 7" />
+          <circle data-ring="2" cx="320" cy="320" r="40" fill="none" stroke="#3be3b0" stroke-width="1.3" stroke-dasharray="7 8" />
+          <circle data-ring="3" cx="320" cy="320" r="48" fill="none" stroke="#3be3b0" stroke-width="1.2" stroke-dasharray="8 9" />
+
+          <!-- Four plotted range markers -->
+          <g data-markers></g>
+
+          <!-- Center emitter core -->
+          <circle cx="320" cy="320" r="10" fill="rgba(59,227,176,0.22)" stroke="#3be3b0" stroke-width="1.5" />
+          <circle cx="320" cy="320" r="3.5" fill="#3be3b0" />
+        </svg>
+      </div>
+
+      <aside class="log" data-log>
+        <div class="log-item" data-log-item="0">
+          <div class="log-head"><span>MK-01</span><span>092 KM</span></div>
+          <strong>North Buoy Relay</strong>
+          <small>BRG 042° · INNER BAND</small>
+        </div>
+        <div class="log-item" data-log-item="1">
+          <div class="log-head"><span>MK-02</span><span>164 KM</span></div>
+          <strong>East Shelf Station</strong>
+          <small>BRG 134° · MID BAND</small>
+        </div>
+        <div class="log-item" data-log-item="2">
+          <div class="log-head"><span>MK-03</span><span>228 KM</span></div>
+          <strong>South Drift Array</strong>
+          <small>BRG 226° · OUTER BAND</small>
+        </div>
+        <div class="log-item" data-log-item="3">
+          <div class="log-head"><span>MK-04</span><span>282 KM</span></div>
+          <strong>West Ridge Beacon</strong>
+          <small>BRG 314° · PERIMETER</small>
+        </div>
+      </aside>
+    </section>
+
+    <div class="track" data-track aria-hidden="true"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Horizontal Timeline Track</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f3efe6;
+        color: #191815;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 4.5vh 0 4vh;
+        overflow: hidden;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding: 0 5.5vw 2.4vh;
+        border-bottom: 1px solid rgba(25, 24, 21, 0.14);
+      }
+      .kicker {
+        margin: 0 0 0.55rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7c7467;
+      }
+      .header h1 {
+        margin: 0;
+        font: 400 clamp(1.8rem, 3.2vw, 3rem) / 1 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .header h1 em {
+        font: italic 400 0.94em / 1 var(--serif);
+        color: #c4491e;
+      }
+      .counter {
+        text-align: right;
+        font: 500 12px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7c7467;
+      }
+      .counter strong {
+        display: block;
+        font: 600 1.45rem / 1.1 var(--wide);
+        color: #191815;
+        letter-spacing: -0.02em;
+      }
+      .viewport {
+        position: relative;
+        display: flex;
+        align-items: center;
+        overflow: hidden;
+      }
+      .rail-track {
+        position: relative;
+        display: flex;
+        align-items: stretch;
+        gap: 64px;
+        padding: 0 8vw;
+        will-change: transform;
+      }
+      .rail-line {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 66px;
+        height: 2px;
+        background: rgba(25, 24, 21, 0.14);
+        pointer-events: none;
+      }
+      .rail-fill {
+        position: absolute;
+        inset: 0;
+        background: #c4491e;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .milestone {
+        position: relative;
+        flex: 0 0 356px;
+        padding-top: 94px;
+        transition: opacity 0.25s ease;
+      }
+      .year {
+        position: absolute;
+        top: 0;
+        left: 0;
+        font: 700 42px / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+        color: rgba(25, 24, 21, 0.26);
+        transition: color 0.25s ease;
+      }
+      .milestone.is-active .year {
+        color: #c4491e;
+      }
+      .node {
+        position: absolute;
+        top: 58px;
+        left: 0;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #f3efe6;
+        border: 2px solid rgba(25, 24, 21, 0.34);
+        transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+      }
+      .milestone.is-passed .node {
+        border-color: #c4491e;
+        background: #c4491e;
+      }
+      .milestone.is-active .node {
+        border-color: #c4491e;
+        background: #c4491e;
+        box-shadow: 0 0 0 7px rgba(196, 73, 30, 0.16);
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        padding: 1.25rem;
+        background: #fbf9f4;
+        border: 1px solid rgba(25, 24, 21, 0.12);
+        border-radius: 4px;
+        box-shadow: 0 10px 28px rgba(25, 24, 21, 0.05);
+        transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+      }
+      .milestone.is-active .card {
+        border-color: #c4491e;
+        box-shadow: 0 18px 42px rgba(25, 24, 21, 0.11);
+      }
+      .thumb {
+        width: 100%;
+        height: 152px;
+        object-fit: cover;
+        border-radius: 2px;
+        margin-bottom: 1rem;
+      }
+      .era {
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #c4491e;
+      }
+      .card h2 {
+        margin: 0.45rem 0 0.55rem;
+        font: 500 1.32rem / 1.18 var(--serif);
+        color: #191815;
+      }
+      .card p {
+        margin: 0;
+        font: 400 0.92rem / 1.56 var(--sans);
+        color: #524d44;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.8vh 5.5vw 0;
+        border-top: 1px solid rgba(25, 24, 21, 0.12);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7c7467;
+      }
+      .scrub-bar {
+        width: 200px;
+        height: 2px;
+        background: rgba(25, 24, 21, 0.14);
+      }
+      .scrub-fill {
+        height: 100%;
+        background: #191815;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .track {
+        position: relative;
+        height: 500vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header class="header">
+        <div>
+          <p class="kicker">Archive Monograph · 1974 — 2026</p>
+          <h1>Chronicle of <em>Industrial Form</em></h1>
+        </div>
+        <div class="counter">
+          <span>Active Milestone</span>
+          <strong data-year-readout>1974 · 01 / 05</strong>
+        </div>
+      </header>
+
+      <div class="viewport" data-viewport>
+        <div class="rail-track" data-rail>
+          <div class="rail-line" data-rail-line><div class="rail-fill" data-rail-fill></div></div>
+
+          <article class="milestone" data-item data-year="1974">
+            <div class="year">1974</div>
+            <div class="node"></div>
+            <div class="card">
+              <img class="thumb" src="/assets/abstract-01.jpg" alt="Modular chassis study" />
+              <span class="era">Foundations</span>
+              <h2>Die-Cast Modularity</h2>
+              <p>Precision aluminum extrusions replace welded enclosures, uniting optical instruments around a single datum rail.</p>
+            </div>
+          </article>
+
+          <article class="milestone" data-item data-year="1986">
+            <div class="year">1986</div>
+            <div class="node"></div>
+            <div class="card">
+              <img class="thumb" src="/assets/abstract-02.jpg" alt="Acoustic housing arcs" />
+              <span class="era">Ergonomics</span>
+              <h2>Tactile Control Surfaces</h2>
+              <p>Weighted knurled dials and recessed membrane indicators align visual hierarchy directly to hand memory.</p>
+            </div>
+          </article>
+
+          <article class="milestone" data-item data-year="1999">
+            <div class="year">1999</div>
+            <div class="node"></div>
+            <div class="card">
+              <img class="thumb" src="/assets/abstract-03.jpg" alt="Linear polymer striations" />
+              <span class="era">Materials</span>
+              <h2>Anodized Monocoque</h2>
+              <p>Bead-blasted shells machined from solid billet remove visible fasteners and halve total assembly parts.</p>
+            </div>
+          </article>
+
+          <article class="milestone" data-item data-year="2013">
+            <div class="year">2013</div>
+            <div class="node"></div>
+            <div class="card">
+              <img class="thumb" src="/assets/abstract-04.jpg" alt="Micro-perforated lattice" />
+              <span class="era">Miniaturization</span>
+              <h2>Micro-Perforated Acoustics</h2>
+              <p>Laser-drilled speaker arrays disappear into brushed surfaces, letting matte planes stay unbroken until lit.</p>
+            </div>
+          </article>
+
+          <article class="milestone" data-item data-year="2026">
+            <div class="year">2026</div>
+            <div class="node"></div>
+            <div class="card">
+              <img class="thumb" src="/assets/abstract-05.jpg" alt="Adaptive ceramic contour" />
+              <span class="era">Circular Systems</span>
+              <h2>Serviceable Ceramic Shells</h2>
+              <p>Snap-fit recycled zirconia housings pair tool-free repair with scratch-proof architectural finishes.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <span data-status>Milestone 1 of 5 · Scroll vertically to traverse</span>
+        <div class="scrub-bar"><div class="scrub-fill" data-scrub-fill></div></div>
+      </footer>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

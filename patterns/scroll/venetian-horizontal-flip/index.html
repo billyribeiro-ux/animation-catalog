@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Venetian Horizontal Flip</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0d1117;
+        margin: 0;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        perspective: 1600px;
+        overflow: hidden;
+      }
+      .band {
+        position: relative;
+        flex: 1;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+      }
+      .face-back {
+        transform: rotateX(180deg);
+      }
+      .canvas-scene {
+        position: absolute;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        align-items: center;
+        padding: 0 7vw;
+        gap: 5vw;
+        box-sizing: border-box;
+      }
+      .theme-day {
+        background: #f3ede2;
+        color: #181612;
+      }
+      .theme-night {
+        background: #0d1117;
+        color: #f0ede6;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+      .theme-day .kicker {
+        color: #b84a27;
+      }
+      .theme-night .kicker {
+        color: #56d4dd;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 7.6vw, 7.6rem) / 0.92 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.86em / 0.92 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+      }
+      .theme-day h1 em {
+        color: #b84a27;
+      }
+      .theme-night h1 em {
+        color: #56d4dd;
+      }
+      .copy p {
+        margin: 1.5rem 0 0;
+        max-width: 34ch;
+        font: 400 1.05rem / 1.6 var(--sans);
+        opacity: 0.78;
+      }
+      .artwork {
+        position: relative;
+        aspect-ratio: 4 / 3;
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .artwork img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .theme-day .artwork {
+        box-shadow: 0 24px 60px rgba(24, 22, 18, 0.16);
+      }
+      .theme-night .artwork {
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      }
+      .hud {
+        position: fixed;
+        z-index: 10;
+        left: 7vw;
+        bottom: 5vh;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.55rem 0.9rem;
+        border-radius: 999px;
+        background: rgba(13, 17, 23, 0.72);
+        backdrop-filter: blur(8px);
+        color: #f0ede6;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .hud-bar {
+        width: 84px;
+        height: 2px;
+        background: rgba(240, 237, 230, 0.22);
+        overflow: hidden;
+      }
+      .hud-fill {
+        width: 100%;
+        height: 100%;
+        background: #56d4dd;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .track {
+        height: 450vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" data-stage></div>
+    <div class="hud" aria-hidden="true">
+      <span>Flip wave</span>
+      <div class="hud-bar"><div class="hud-fill" data-fill></div></div>
+      <span data-readout>000%</span>
+    </div>
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

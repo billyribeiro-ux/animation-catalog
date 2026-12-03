@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Accordion Folder Tabs</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bar-h: 52px;
+        --tab-h: 56px;
+      }
+      html,
+      body {
+        background: #dfd8ca;
+        color: #181714;
+      }
+      .top-bar {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        height: var(--bar-h);
+        padding: 0 5vw;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #171614;
+        color: #f4efe4;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .top-bar .status {
+        display: flex;
+        align-items: center;
+        gap: 1.4rem;
+      }
+      .top-bar .meter {
+        width: 110px;
+        height: 2px;
+        background: rgba(244, 239, 228, 0.2);
+      }
+      .top-bar .meter-fill {
+        height: 100%;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #e3b15b;
+      }
+      .dossier-stack {
+        position: relative;
+      }
+      .folder {
+        position: sticky;
+        top: var(--pin-top);
+        height: calc(100vh - var(--pin-top));
+        display: flex;
+        flex-direction: column;
+        background: var(--paper-bg);
+        color: var(--ink-fg);
+        border-top: 1px solid var(--edge);
+        box-shadow: 0 -14px 36px rgba(15, 14, 12, 0.16);
+      }
+      .folder + .folder {
+        margin-top: 12vh;
+      }
+      .folder-head {
+        height: var(--tab-h);
+        flex-shrink: 0;
+        padding: 0 5vw;
+        display: grid;
+        grid-template-columns: 16rem 1fr auto;
+        align-items: center;
+        gap: 1.5rem;
+        border-bottom: 1px solid var(--edge);
+        background: var(--paper-bg);
+      }
+      .tab-ear {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        width: fit-content;
+        padding: 0.45rem 0.9rem;
+        border-radius: 6px 6px 0 0;
+        border: 1px solid var(--edge);
+        border-bottom: none;
+        background: var(--tab-accent);
+        color: var(--tab-ink);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .folder-title {
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .folder-code {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        opacity: 0.65;
+      }
+      .folder-body {
+        flex: 1;
+        padding: 5vh 5vw;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 4.5vw;
+        align-items: center;
+        overflow: hidden;
+      }
+      .folder-body h2 {
+        margin: 0 0 1.2rem;
+        font: 400 clamp(2.1rem, 3.8vw, 3.6rem) / 1.02 var(--serif);
+        letter-spacing: -0.025em;
+      }
+      .folder-body p {
+        margin: 0 0 1.8rem;
+        max-width: 44ch;
+        font: 400 1.02rem / 1.65 var(--sans);
+        opacity: 0.84;
+      }
+      .spec-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.2rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid var(--edge);
+      }
+      .spec-grid dt {
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.62;
+      }
+      .spec-grid dd {
+        margin: 0.45rem 0 0;
+        font: 600 1.25rem / 1.1 var(--wide);
+      }
+      .folder-body figure {
+        margin: 0;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid var(--edge);
+      }
+      .folder-body img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+      }
+      .f1 {
+        --pin-top: 52px;
+        --paper-bg: #f5efe2;
+        --ink-fg: #191714;
+        --edge: #d3cab9;
+        --tab-accent: #c94a29;
+        --tab-ink: #fffaf3;
+        z-index: 10;
+      }
+      .f2 {
+        --pin-top: 108px;
+        --paper-bg: #e5ece3;
+        --ink-fg: #151e18;
+        --edge: #c0cec0;
+        --tab-accent: #2c6b4d;
+        --tab-ink: #f4faf5;
+        z-index: 11;
+      }
+      .f3 {
+        --pin-top: 164px;
+        --paper-bg: #e3e8f0;
+        --ink-fg: #141a24;
+        --edge: #bec8d8;
+        --tab-accent: #2a599e;
+        --tab-ink: #f4f8ff;
+        z-index: 12;
+      }
+      .f4 {
+        --pin-top: 220px;
+        --paper-bg: #1d1f24;
+        --ink-fg: #f3eee4;
+        --edge: #353942;
+        --tab-accent: #e3b15b;
+        --tab-ink: #171614;
+        z-index: 13;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top-bar">
+      <span>Archival Registry · Meridian File Series</span>
+      <div class="status">
+        <span data-active-file>FILE 01 / 04 · SITE SURVEY</span>
+        <div class="meter"><div class="meter-fill" data-meter></div></div>
+      </div>
+    </header>
+
+    <main class="dossier-stack" data-stack>
+      <section class="folder f1" data-folder="0" data-name="SITE SURVEY">
+        <div class="folder-head">
+          <span class="tab-ear">Dossier 01</span>
+          <span class="folder-title">Topographic Site Survey</span>
+          <span class="folder-code">REF · MR-104</span>
+        </div>
+        <div class="folder-body">
+          <div>
+            <h2>Basalt ridge &amp; wind exposure</h2>
+            <p>
+              Core samples confirm fractured volcanic bedrock three meters below heather turf,
+              permitting shallow anchor piers without blasting the coastal escarpment.
+            </p>
+            <dl class="spec-grid">
+              <div><dt>Elevation</dt><dd>+214 m</dd></div>
+              <div><dt>Bearing</dt><dd>312° NW</dd></div>
+              <div><dt>Status</dt><dd>Verified</dd></div>
+            </dl>
+          </div>
+          <figure><img src="/assets/abstract-05.jpg" alt="Topographic contour plate" /></figure>
+        </div>
+      </section>
+
+      <section class="folder f2" data-folder="1" data-name="MATERIAL SPEC">
+        <div class="folder-head">
+          <span class="tab-ear">Dossier 02</span>
+          <span class="folder-title">Timber &amp; Lime Specification</span>
+          <span class="folder-code">REF · MR-208</span>
+        </div>
+        <div class="folder-body">
+          <div>
+            <h2>Charred larch rainscreen assembly</h2>
+            <p>
+              Kiln-charred Nordic larch boards resist salt spray without synthetic sealants,
+              weathering evenly into silver-graphite across exposed elevations.
+            </p>
+            <dl class="spec-grid">
+              <div><dt>Species</dt><dd>Larch</dd></div>
+              <div><dt>Section</dt><dd>28 × 140</dd></div>
+              <div><dt>Lifespan</dt><dd>65 yrs</dd></div>
+            </dl>
+          </div>
+          <figure><img src="/assets/abstract-03.jpg" alt="Timber grain alignment plate" /></figure>
+        </div>
+      </section>
+
+      <section class="folder f3" data-folder="2" data-name="ACOUSTIC LOG">
+        <div class="folder-head">
+          <span class="tab-ear">Dossier 03</span>
+          <span class="folder-title">Chamber Acoustic Calibration</span>
+          <span class="folder-code">REF · MR-319</span>
+        </div>
+        <div class="folder-body">
+          <div>
+            <h2>Baffled plaster ceiling geometry</h2>
+            <p>
+              Stepped lime-plaster coffers diffuse low-frequency gale resonance while keeping
+              spoken reverberation time tuned to 0.72 seconds inside the reading room.
+            </p>
+            <dl class="spec-grid">
+              <div><dt>RT60</dt><dd>0.72 s</dd></div>
+              <div><dt>Noise Floor</dt><dd>22 dBA</dd></div>
+              <div><dt>Baffles</dt><dd>36 Units</dd></div>
+            </dl>
+          </div>
+          <figure><img src="/assets/abstract-02.jpg" alt="Acoustic dispersion arcs" /></figure>
+        </div>
+      </section>
+
+      <section class="folder f4" data-folder="3" data-name="FINAL SIGN-OFF">
+        <div class="folder-head">
+          <span class="tab-ear">Dossier 04</span>
+          <span class="folder-title">Commissioning &amp; Handover</span>
+          <span class="folder-code">REF · MR-440</span>
+        </div>
+        <div class="folder-body">
+          <div>
+            <h2>Final structural certification</h2>
+            <p>
+              All four archival binders lock cleanly beneath the master header upon commissioning,
+              keeping prior specification tabs visible for immediate cross-reference.
+            </p>
+            <dl class="spec-grid">
+              <div><dt>Binder Set</dt><dd>04 / 04</dd></div>
+              <div><dt>Inspection</dt><dd>Passed</dd></div>
+              <div><dt>Archive</dt><dd>2026</dd></div>
+            </dl>
+          </div>
+          <figure><img src="/assets/abstract-07.jpg" alt="Final commissioning seal artwork" /></figure>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

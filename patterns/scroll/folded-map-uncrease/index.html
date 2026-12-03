@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Folded Map Uncrease</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e9e3d5;
+        color: #1a1d1a;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(260px, 31vw) 1fr;
+        align-items: center;
+        gap: 3vw;
+        padding: 5vh 5vw;
+        overflow: hidden;
+        background:
+          radial-gradient(90% 80% at 68% 48%, rgba(255, 253, 247, 0.72), transparent 72%),
+          linear-gradient(160deg, #ede7da 0%, #ddd5c3 100%);
+      }
+      .copy {
+        position: relative;
+        z-index: 4;
+        display: flex;
+        flex-direction: column;
+        gap: 1.35rem;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin: 0;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #5b6359;
+      }
+      .kicker::before {
+        content: '';
+        width: 24px;
+        height: 1px;
+        background: #c84b2a;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.5rem, 4.4vw, 4.4rem) / 0.96 var(--wide);
+        font-stretch: 105%;
+        letter-spacing: -0.035em;
+        color: #161a17;
+      }
+      h1 em {
+        font: italic 400 0.88em / 0.96 var(--serif);
+        color: #b84426;
+      }
+      .lede {
+        margin: 0;
+        max-width: 30ch;
+        font: 400 0.98rem / 1.6 var(--sans);
+        color: #464d45;
+      }
+      .telemetry {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(26, 29, 26, 0.14);
+      }
+      .metric-label {
+        display: block;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6a7167;
+        margin-bottom: 0.45rem;
+      }
+      .metric-val {
+        font: 600 1.25rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #171b18;
+      }
+      .metric-val.accent {
+        color: #b84426;
+      }
+      .bar {
+        height: 2px;
+        background: rgba(26, 29, 26, 0.14);
+        margin-top: 0.35rem;
+        overflow: hidden;
+      }
+      .bar-fill {
+        width: 100%;
+        height: 100%;
+        background: #275847;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .map-viewport {
+        position: relative;
+        width: 100%;
+        height: min(76vh, 560px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        perspective: 1450px;
+      }
+      .map-shadow {
+        position: absolute;
+        width: min(56vw, 760px);
+        aspect-ratio: 800 / 520;
+        border-radius: 6px;
+        background: rgba(24, 28, 22, 0.24);
+        filter: blur(26px);
+        pointer-events: none;
+      }
+      .map-rig {
+        position: relative;
+        width: min(56vw, 760px);
+        aspect-ratio: 800 / 520;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .half {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        height: 50%;
+        display: flex;
+        transform-style: preserve-3d;
+      }
+      .half-top {
+        top: 0;
+        transform-origin: 50% 100%;
+      }
+      .half-bottom {
+        bottom: 0;
+        transform-origin: 50% 0%;
+      }
+      .quad {
+        position: relative;
+        width: 50%;
+        height: 100%;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .quad-left {
+        transform-origin: 100% 50%;
+      }
+      .quad-right {
+        transform-origin: 0% 50%;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        backface-visibility: hidden;
+        box-shadow: inset 0 0 0 0.5px rgba(28, 36, 31, 0.14);
+      }
+      .face-front {
+        background: #f6f2e8;
+      }
+      .face-back {
+        transform: rotateY(180deg);
+        background: #224438;
+        color: #f3ede0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 1.4rem 1.6rem;
+        border: 1px solid rgba(243, 237, 224, 0.16);
+      }
+      .cover-top {
+        background:
+          radial-gradient(90% 90% at 85% 20%, rgba(200, 75, 42, 0.25), transparent 65%),
+          #203f34;
+        border-bottom: 1px solid rgba(243, 237, 224, 0.18);
+      }
+      .cover-bottom {
+        background:
+          linear-gradient(180deg, #1b362d 0%, #152b23 100%);
+      }
+      .cover-kicker {
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #a6c9bc;
+      }
+      .cover-title {
+        margin: 0;
+        font: 300 clamp(1.5rem, 2.3vw, 2.2rem) / 0.96 var(--wide);
+        letter-spacing: -0.025em;
+        color: #f6f2e8;
+      }
+      .cover-title em {
+        font: italic 400 0.9em / 0.96 var(--serif);
+        color: #eb8a6c;
+      }
+      .cover-grid {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 0.85rem;
+        border-top: 1px solid rgba(243, 237, 224, 0.16);
+        font: 500 9.5px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #b7cfc5;
+      }
+      .cover-stripe {
+        height: 4px;
+        width: 56px;
+        background: #c84b2a;
+      }
+      .quad svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .shade {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .quad-tl .shade {
+        background: linear-gradient(120deg, rgba(22, 26, 20, 0.05) 15%, rgba(18, 22, 17, 0.32) 100%);
+      }
+      .quad-tr .shade {
+        background: linear-gradient(240deg, rgba(255, 252, 244, 0.22) 0%, rgba(18, 22, 17, 0.24) 100%);
+      }
+      .quad-bl .shade {
+        background: linear-gradient(60deg, rgba(18, 22, 17, 0.08) 15%, rgba(18, 22, 17, 0.34) 100%);
+      }
+      .quad-br .shade {
+        background: linear-gradient(300deg, rgba(255, 252, 244, 0.18) 0%, rgba(18, 22, 17, 0.26) 100%);
+      }
+      .crease-line {
+        position: absolute;
+        pointer-events: none;
+        z-index: 2;
+      }
+      .quad-left .crease-v {
+        top: 0;
+        right: 0;
+        width: 2px;
+        height: 100%;
+        background: linear-gradient(to left, rgba(20, 24, 19, 0.26), transparent);
+      }
+      .quad-right .crease-v {
+        top: 0;
+        left: 0;
+        width: 2px;
+        height: 100%;
+        background: linear-gradient(to right, rgba(255, 252, 245, 0.72), rgba(20, 24, 19, 0.12));
+      }
+      .half-top .crease-h {
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        height: 2px;
+        background: linear-gradient(to top, rgba(20, 24, 19, 0.24), transparent);
+      }
+      .half-bottom .crease-h {
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 2px;
+        background: linear-gradient(to bottom, rgba(255, 252, 245, 0.72), rgba(20, 24, 19, 0.12));
+      }
+      .track {
+        position: relative;
+        height: 360vh;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <div class="copy">
+        <p class="kicker">Survey Sheet 04 · 1:25,000</p>
+        <h1>High Pass<br /><em>Traverse</em></h1>
+        <p class="lede">
+          Four hinged folio quadrants unfold sequentially across the scroll track—first opening the
+          horizontal pocket fold, then flattening the vertical crease to reveal the full vector
+          route diagram.
+        </p>
+        <div class="telemetry">
+          <div>
+            <span class="metric-label">Fold State</span>
+            <span class="metric-val accent" data-angle>180°</span>
+          </div>
+          <div>
+            <span class="metric-label">Route Distance</span>
+            <span class="metric-val" data-dist>04.2 km</span>
+          </div>
+        </div>
+        <div class="bar"><div class="bar-fill" data-bar></div></div>
+      </div>
+
+      <div class="map-viewport">
+        <div class="map-shadow" data-shadow aria-hidden="true"></div>
+        <div class="map-rig" data-rig>
+          <div class="half half-top" data-half-top>
+            <div class="quad quad-left quad-tl" data-quad="tl">
+              <div class="face face-front">
+                <svg viewBox="0 0 400 260" preserveAspectRatio="none" data-map-slice></svg>
+                <div class="shade" data-shade></div>
+                <div class="crease-line crease-v" data-crease></div>
+                <div class="crease-line crease-h" data-crease></div>
+              </div>
+              <div class="face face-back cover-top">
+                <span class="cover-kicker">Alpine Cartographic Survey</span>
+                <p class="cover-title">Vale Nord<br /><em>Sheet IV</em></p>
+              </div>
+            </div>
+            <div class="quad quad-right quad-tr" data-quad="tr">
+              <div class="face face-front">
+                <svg viewBox="400 0 400 260" preserveAspectRatio="none" data-map-slice></svg>
+                <div class="shade" data-shade></div>
+                <div class="crease-line crease-v" data-crease></div>
+                <div class="crease-line crease-h" data-crease></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="half half-bottom" data-half-bottom>
+            <div class="quad quad-left quad-bl" data-quad="bl">
+              <div class="face face-front">
+                <svg viewBox="0 260 400 260" preserveAspectRatio="none" data-map-slice></svg>
+                <div class="shade" data-shade></div>
+                <div class="crease-line crease-v" data-crease></div>
+                <div class="crease-line crease-h" data-crease></div>
+              </div>
+              <div class="face face-back cover-bottom">
+                <div class="cover-stripe"></div>
+                <div class="cover-grid">
+                  <span>Scale 1:25,000<br />Contour 20m</span>
+                  <span>46°32'N · 07°58'E<br />18.6 km Route</span>
+                </div>
+              </div>
+            </div>
+            <div class="quad quad-right quad-br" data-quad="br">
+              <div class="face face-front">
+                <svg viewBox="400 260 400 260" preserveAspectRatio="none" data-map-slice></svg>
+                <div class="shade" data-shade></div>
+                <div class="crease-line crease-v" data-crease></div>
+                <div class="crease-line crease-h" data-crease></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

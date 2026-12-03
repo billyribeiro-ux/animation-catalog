@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aperture Diamond Expand</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #efeae0;
+        color: #171512;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: #efeae0;
+      }
+      /* Outer editorial canvas visible around the diamond mask */
+      .surround {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 4.2vh 5vw 4.6vh;
+        background:
+          radial-gradient(65% 65% at 50% 50%, #f6f2ea 0%, #ebe5d8 100%);
+      }
+      .surround-head,
+      .surround-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #70685c;
+      }
+      .surround-head strong,
+      .surround-foot strong {
+        color: #171512;
+        font-weight: 600;
+      }
+      .split-words {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 6vw;
+        pointer-events: none;
+      }
+      .split-words span {
+        font: 300 clamp(2.8rem, 6.2vw, 5.8rem) / 0.92 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+        color: #1a1814;
+        will-change: transform, opacity;
+      }
+      .split-words span em {
+        display: block;
+        margin-top: 0.5rem;
+        font: italic 400 0.24em / 1.2 var(--serif);
+        letter-spacing: 0.02em;
+        text-transform: none;
+        color: #9e5427;
+      }
+      .split-words .word-right {
+        text-align: right;
+      }
+      /* Clipped widescreen composition layer */
+      .aperture-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        will-change: clip-path;
+      }
+      .aperture-media {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        will-change: transform;
+      }
+      .aperture-scrim {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(to top, rgba(11, 13, 18, 0.78) 0%, rgba(11, 13, 18, 0.12) 45%, rgba(11, 13, 18, 0.25) 100%);
+        pointer-events: none;
+      }
+      .widescreen-copy {
+        position: absolute;
+        inset: auto 5vw 5.5vh 5vw;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        color: #f6f3ec;
+        will-change: transform, opacity;
+      }
+      .widescreen-copy h1 {
+        margin: 0;
+        font: 300 clamp(2.4rem, 5.4vw, 5.1rem) / 0.95 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      .widescreen-copy h1 em {
+        font: italic 400 0.88em / 0.95 var(--serif);
+        text-transform: none;
+        color: #f0b37e;
+      }
+      .widescreen-copy p {
+        margin: 0;
+        max-width: 32ch;
+        text-align: right;
+        font: 400 0.96rem / 1.55 var(--sans);
+        color: rgba(246, 243, 236, 0.84);
+      }
+      /* Crisp geometric diamond reticle outline following the expanding mask edge */
+      .diamond-ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        z-index: 3;
+        pointer-events: none;
+        border: 1.5px solid rgba(176, 98, 48, 0.85);
+        box-shadow: 0 0 0 10px rgba(239, 234, 224, 0.16);
+        transform: translate(-50%, -50%) rotate(45deg);
+        will-change: width, height, opacity;
+      }
+      .hud-bar {
+        position: absolute;
+        top: 4.2vh;
+        right: 5vw;
+        z-index: 4;
+        padding: 6px 11px;
+        border-radius: 999px;
+        background: rgba(23, 21, 18, 0.82);
+        color: #f6f2ea;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+      }
+      .track {
+        position: relative;
+        height: 400vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <div class="surround">
+        <div class="surround-head">
+          <span><strong>Alta Field Atlas</strong> · Plate 09</span>
+          <span aria-hidden="true"></span>
+        </div>
+
+        <div class="split-words">
+          <span class="word-left" data-word-left>Field<em>45° Aperture</em></span>
+          <span class="word-right" data-word-right>Study<em>16:9 Horizon</em></span>
+        </div>
+
+        <div class="surround-foot">
+          <span>Scroll to open diamond aperture</span>
+          <span><strong>38°14'N 119°02'W</strong> · Elevation 3,240m</span>
+        </div>
+      </div>
+
+      <div class="aperture-layer" data-aperture>
+        <img class="aperture-media" data-media src="/assets/depth-color.jpg" alt="Layered atmospheric mountain horizon" />
+        <div class="aperture-scrim" aria-hidden="true"></div>
+        <div class="widescreen-copy" data-widescreen>
+          <h1>Horizon <em>unbound</em></h1>
+          <p>A narrow geometric aperture opens seamlessly into the full widescreen frame as scroll sweeps across the lens.</p>
+        </div>
+      </div>
+
+      <div class="diamond-ring" data-ring aria-hidden="true"></div>
+      <div class="hud-bar" data-readout>f/11 · 000%</div>
+    </section>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

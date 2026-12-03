@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Isometric Card Carousel</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e9ecf1;
+        color: #131722;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 4vh 5vw 4.5vh;
+        background:
+          repeating-linear-gradient(30deg, rgba(19, 23, 34, 0.035) 0 1px, transparent 1px 44px),
+          repeating-linear-gradient(-30deg, rgba(19, 23, 34, 0.035) 0 1px, transparent 1px 44px),
+          radial-gradient(65% 75% at 55% 48%, #f6f8fb 0%, #e4e8f0 78%);
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        border-bottom: 1px solid rgba(19, 23, 34, 0.12);
+        padding-bottom: 1.5vh;
+        z-index: 5;
+      }
+      .topbar h1 {
+        margin: 0;
+        font: 400 clamp(1.35rem, 2.5vw, 2.2rem) / 1 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      .topbar h1 em {
+        font: italic 400 0.92em / 1 var(--serif);
+        text-transform: none;
+        color: #3652d9;
+      }
+      .topbar-meta {
+        display: flex;
+        gap: 2rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #636c7e;
+      }
+      .topbar-meta b {
+        color: #131722;
+      }
+      .arena {
+        position: relative;
+        display: grid;
+        place-items: center;
+        perspective: 1400px;
+      }
+      .rail-guide {
+        position: absolute;
+        width: 1180px;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, rgba(54, 82, 217, 0.45) 18%, rgba(54, 82, 217, 0.45) 82%, transparent);
+        transform: rotate(23deg);
+        pointer-events: none;
+      }
+      .rail-guide::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 2px solid #3652d9;
+        background: #f6f8fb;
+        transform: translate(-50%, -50%);
+      }
+      .iso-card {
+        position: absolute;
+        width: 310px;
+        height: 224px;
+        border-radius: 12px;
+        background: #ffffff;
+        border: 1px solid rgba(19, 23, 34, 0.12);
+        overflow: hidden;
+        display: grid;
+        grid-template-rows: 122px 1fr;
+        transform-style: preserve-3d;
+        will-change: transform, opacity;
+      }
+      .iso-card.focused {
+        border-color: #3652d9;
+      }
+      .card-art {
+        position: relative;
+        overflow: hidden;
+      }
+      .card-art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .card-num {
+        position: absolute;
+        top: 10px;
+        left: 12px;
+        padding: 4px 8px;
+        border-radius: 4px;
+        background: rgba(19, 23, 34, 0.82);
+        color: #ffffff;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+      }
+      .card-info {
+        padding: 13px 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .card-info small {
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #3652d9;
+      }
+      .card-info h2 {
+        margin: 0.25rem 0 0;
+        font: 600 1.08rem / 1.15 var(--sans);
+        letter-spacing: -0.02em;
+        color: #131722;
+      }
+      .card-info span {
+        font: 400 0.8rem / 1.3 var(--sans);
+        color: #636c7e;
+      }
+      .footer {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: end;
+        gap: 2rem;
+        z-index: 5;
+      }
+      .focus-readout {
+        display: flex;
+        align-items: baseline;
+        gap: 1.4rem;
+      }
+      .focus-index {
+        font: 300 clamp(2rem, 3.6vw, 3.1rem) / 0.9 var(--wide);
+        font-stretch: 112%;
+        color: #3652d9;
+      }
+      .focus-copy strong {
+        display: block;
+        font: 600 1.05rem / 1.2 var(--sans);
+      }
+      .focus-copy p {
+        margin: 0.25rem 0 0;
+        font: 400 0.9rem / 1.4 var(--sans);
+        color: #5b6476;
+      }
+      .dots {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+      .dot {
+        width: 26px;
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(19, 23, 34, 0.16);
+        transition: background-color 0.25s ease, width 0.25s ease;
+      }
+      .dot.active {
+        width: 44px;
+        background: #3652d9;
+      }
+      .track {
+        height: 400vh;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <header class="topbar">
+        <h1>Isometric <em>Rail</em> Catalogue</h1>
+        <div class="topbar-meta">
+          <span>Elevation <b>30° Iso</b></span>
+          <span>Active <b data-active-num>01 / 05</b></span>
+        </div>
+      </header>
+
+      <div class="arena">
+        <div class="rail-guide" aria-hidden="true"></div>
+
+        <article class="iso-card" data-card data-title="Chromatic Mesh" data-desc="Layered thermal gradient surfaces calibrated for luminous UI backdrops.">
+          <div class="card-art">
+            <img src="/assets/abstract-01.jpg" alt="Chromatic Mesh" />
+            <span class="card-num">01</span>
+          </div>
+          <div class="card-info">
+            <small>Surface · 01</small>
+            <h2>Chromatic Mesh</h2>
+            <span>Ambient diffusion plate</span>
+          </div>
+        </article>
+
+        <article class="iso-card" data-card data-title="Concentric Arcs" data-desc="Radial geometric linework tuned for Swiss editorial grids and posters.">
+          <div class="card-art">
+            <img src="/assets/abstract-02.jpg" alt="Concentric Arcs" />
+            <span class="card-num">02</span>
+          </div>
+          <div class="card-info">
+            <small>Geometry · 02</small>
+            <h2>Concentric Arcs</h2>
+            <span>Precision drafted curves</span>
+          </div>
+        </article>
+
+        <article class="iso-card" data-card data-title="Meridian Bands" data-desc="Diagonal optical rhythm designed for kinetic scroll dividers and covers.">
+          <div class="card-art">
+            <img src="/assets/abstract-03.jpg" alt="Meridian Bands" />
+            <span class="card-num">03</span>
+          </div>
+          <div class="card-info">
+            <small>Pattern · 03</small>
+            <h2>Meridian Bands</h2>
+            <span>Parallel stripe study</span>
+          </div>
+        </article>
+
+        <article class="iso-card" data-card data-title="Silt Topography" data-desc="Warm layered strata evoking sculptural terrain and horizon depth.">
+          <div class="card-art">
+            <img src="/assets/abstract-05.jpg" alt="Silt Topography" />
+            <span class="card-num">04</span>
+          </div>
+          <div class="card-info">
+            <small>Terrain · 04</small>
+            <h2>Silt Topography</h2>
+            <span>Layered contour study</span>
+          </div>
+        </article>
+
+        <article class="iso-card" data-card data-title="Orbital Lenses" data-desc="Translucent chromatic discs intersecting across overlapping focal planes.">
+          <div class="card-art">
+            <img src="/assets/abstract-07.jpg" alt="Orbital Lenses" />
+            <span class="card-num">05</span>
+          </div>
+          <div class="card-info">
+            <small>Optics · 05</small>
+            <h2>Orbital Lenses</h2>
+            <span>Overlapping glass spheres</span>
+          </div>
+        </article>
+      </div>
+
+      <footer class="footer">
+        <div class="focus-readout">
+          <div class="focus-index" data-focus-index>01</div>
+          <div class="focus-copy">
+            <strong data-focus-title>Chromatic Mesh</strong>
+            <p data-focus-desc>Layered thermal gradient surfaces calibrated for luminous UI backdrops.</p>
+          </div>
+        </div>
+        <div class="dots" data-dots>
+          <span class="dot active"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+        </div>
+      </footer>
+    </section>
+
+    <div class="track" data-track aria-hidden="true"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

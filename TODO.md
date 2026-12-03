@@ -1,12 +1,12 @@
 # Motion Catalog: what is left
 
-_1,835 of 1,835 patterns pass the gate. Generated 2026-12-03 03:33 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_1,937 of 1,937 patterns pass the gate. Generated 2026-12-03 04:25 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
 | Order | Category | Done | Failing | Written | Assigned | Not started | Total | Finished |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| done | scroll | 173 | 0 | 0 | 0 | 0 | 173 | 100% |
+| done | scroll | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | gl | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | text | 164 | 0 | 0 | 0 | 0 | 164 | 100% |
 | done | image | 150 | 0 | 0 | 0 | 0 | 150 | 100% |
@@ -14,15 +14,15 @@ _1,835 of 1,835 patterns pass the gate. Generated 2026-12-03 03:33 UTC by `node 
 | done | canvas | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | pointer | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | ui | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
-| | **All** | 1,835 | 0 | 0 | 0 | 0 | 1,835 | 100% |
+| | **All** | 1,937 | 0 | 0 | 0 | 0 | 1,937 | 100% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
-## 1. scroll — 0 to do of 173
+## 1. scroll — 0 to do of 275
 
 _Nothing left._
 
-<details><summary>Done (173)</summary>
+<details><summary>Done (275)</summary>
 
 - [x] `scroll.camera-spline` — Reference pattern. Scroll-scrubbed camera on a Catmull-Rom spline with look-at spline and keyed FOV.
 - [x] `scroll.pinned-section` — Pin a full-height section for the length of a track while an inner sequence (image, headline, counters) plays through, then release into the next section.
@@ -197,6 +197,108 @@ _Nothing left._
 - [x] `scroll.helix-dna-ladder` — A vertical double-helix of paired data nodes twists around its central axis in sync with scroll progress.
 - [x] `scroll.flipbook-frame-strip` — Scroll steps through 12 crisp vector animation frames of a mechanical motion study with frame-counter telemetry.
 - [x] `scroll.thermal-palette-shift` — Scroll continuously interpolates a dark editorial composition through four calibrated color-temperature bands (arctic to ember).
+- [x] `scroll.blueprint-layer-explode` — A pinned architectural schematic separates vertically into four exploded isometric layers as scroll progresses.
+- [x] `scroll.venetian-blind-chapters` — Horizontal slats rotate open on scroll to transition cleanly between three full-bleed editorial chapters.
+- [x] `scroll.odometer-milestone-rail` — A sticky side rail steps through five numeric milestones with rolling vertical digit reels scrubbed by scroll.
+- [x] `scroll.orbital-planet-orrery` — Concentric planetary rings and moons advance along exact Keplerian angles scrubbed directly by scroll progress.
+- [x] `scroll.curtain-split-hero-exit` — As the user scrolls, the hero splits horizontally along its equator and slides apart to reveal the feature brief.
+- [x] `scroll.perspective-tunnel-cards` — Five framed case-study cards zoom forward out of a deep 3D vanishing point one after another on scroll.
+- [x] `scroll.ink-wipe-editorial-plates` — An organic diagonal brush mask sweeps across a pinned stage on scroll to uncover successive studio plates.
+- [x] `scroll.accordion-folder-tabs` — Stacked dossier tabs slide upward and lock beneath a sticky top bar as each chapter’s content scrolls through.
+- [x] `scroll.pendulum-arc-chapters` — A pinned geometric pendulum swings across a 120-degree arc on scroll, illuminating three chapter callouts.
+- [x] `scroll.grid-zoom-to-detail` — A 3x3 overview grid smoothly zooms into the center tile on scroll until it fills the viewport with detail copy.
+- [x] `scroll.radial-sunburst-rays` — Twenty-four geometric light rays fan open and rotate around a central badge in sync with scroll progress.
+- [x] `scroll.split-screen-counter-scroll` — Left and right viewport columns scroll in opposite vertical directions, pairing headlines with matching plates.
+- [x] `scroll.camera-aperture-iris` — Six mechanical aperture blades open on scroll from a tight pinhole to reveal a full-bleed landscape frame.
+- [x] `scroll.staircase-step-reveal` — Six horizontal editorial bands slide in from alternating left and right edges like a rising staircase on scroll.
+- [x] `scroll.type-kerning-expand` — A pinned display headline widens its letter-spacing and scales subtly across the viewport as scroll advances.
+- [x] `scroll.card-deck-deal-fan` — A neat center stack of five project cards deals outward into a wide horizontal fan scrubbed by scroll.
+- [x] `scroll.waveform-audio-scrub` — A pinned multi-bar audio waveform highlights played bars left-to-right on scroll with live timecode captions.
+- [x] `scroll.isometric-block-stack` — Color-coded isometric building blocks drop cleanly into place layer-by-layer as the user scrolls down.
+- [x] `scroll.spotlight-cone-pan` — A warm theatrical spotlight pans across three dark gallery sculptures on scroll, lighting each caption in turn.
+- [x] `scroll.magnifying-ruler-scale` — A horizontal precision ruler scrubs past a fixed center hairline, enlarging active tick marks and unit readouts.
+- [x] `scroll.fold-out-brochure-panels` — Three vertical panels hinge open in 3D perspective like a tri-fold editorial brochure driven by scroll.
+- [x] `scroll.concentric-ring-progress` — Four nested SVG progress rings draw their stroke-dasharray arcs sequentially as scroll moves through sections.
+- [x] `scroll.parallax-mountain-ridges` — Five layered vector mountain silhouettes drift at calibrated depth ratios while a moon rises with scroll.
+- [x] `scroll.rotating-cube-showcase` — A large centered 3D CSS cube rotates 90 degrees per chapter on scroll to present four distinct product specs.
+- [x] `scroll.ticker-band-tilt-scrub` — Two intersecting diagonal typographic ticker bands counter-scroll at scroll-coupled speed with subtle skew.
+- [x] `scroll.split-flap-year-counter` — A pinned historical timeline flips mechanical split-flap year digits and swaps archival captions on scroll.
+- [x] `scroll.loupe-blueprint-inspect` — A circular optical magnifier tracks along a curved SVG path over a technical diagram scrubbed by scroll.
+- [x] `scroll.mosaic-grid-assemble` — Sixteen scattered image tiles converge smoothly into a tight 4x4 mosaic at mid-scroll, then lock crisp.
+- [x] `scroll.curtain-drape-reveal` — Soft vertical pleated bands compress toward the edges on scroll like theater curtains parting for an act.
+- [x] `scroll.depth-stack-zoom-cards` — Four overlapping cards recede in scale and opacity as each successive card rises into the foreground on scroll.
+- [x] `scroll.compass-needle-waypoints` — A pinned nautical compass rotates toward four cardinal waypoints on scroll while bearing cards crossfade.
+- [x] `scroll.horizontal-timeline-track` — Vertical scroll drives a pinned horizontal milestone track with year markers, connecting rails, and active cards.
+- [x] `scroll.prism-refraction-bands` — A pinned glass prism splits a single white beam into seven fanning spectral color bands as scroll progresses.
+- [x] `scroll.diagonal-wipe-diptych` — A crisp 45-degree divider sweeps across a pinned frame on scroll, swapping wireframe and finished artwork.
+- [x] `scroll.kinetic-bar-graph-grow` — Six vertical benchmark bars rise smoothly from baseline on scroll with synchronized percentage callouts.
+- [x] `scroll.circular-carousel-wheel` — Six editorial cards arranged around a large vertical Ferris wheel rotate into the active left-hand reading slot.
+- [x] `scroll.stencil-mask-zoom-through` — Huge bold display letters scale up on scroll until the viewport passes straight through a letter’s counter.
+- [x] `scroll.layered-paper-cutout` — Five concentric paper-cutout depth frames expand outward in parallax on scroll, revealing a glowing inner scene.
+- [x] `scroll.seismograph-needle-draw` — A pinned seismograph stylus draws a live scrolling waveform trace across a ruled grid as the user scrolls.
+- [x] `scroll.checkerboard-tile-reveal` — Alternating dark and light squares flip open in staggered scroll beats to reveal an underlying hero plate.
+- [x] `scroll.ribbon-banner-unroll` — A coiled geometric ribbon unrolls horizontally across the stage on scroll, exposing sequential headline phrases.
+- [x] `scroll.split-column-sticky-media` — A sticky right-hand media plate crossfades cleanly between four frames as narrative paragraphs scroll on the left.
+- [x] `scroll.polar-gauge-telemetry` — Three circular aviation-style telemetry dials sweep their needles smoothly across calibrated arcs on scroll.
+- [x] `scroll.perspective-book-spread` — A centered open editorial book turns its right-hand page 180 degrees in 3D perspective scrubbed by scroll.
+- [x] `scroll.floating-spec-callouts` — A centered hardware silhouette rotates subtly on scroll while four leader-line callouts draw outward in turn.
+- [x] `scroll.grid-column-stagger-shift` — Five vertical columns of minimal poster cards shift at staggered vertical offsets, creating a rhythmic wave.
+- [x] `scroll.aperture-diamond-expand` — A small rotated diamond viewport mask expands smoothly on scroll into a full-bleed widescreen composition.
+- [x] `scroll.kinetic-counter-grid` — A 2x2 grid of large studio metrics counts up smoothly in sync with scroll while subtle progress bars fill.
+- [x] `scroll.slit-scan-curtain-wipe` — Twelve vertical image strips slide into vertical alignment at staggered scroll rates to assemble a crisp plate.
+- [x] `scroll.orbit-satellite-chapters` — A glowing satellite traces an elliptical orbit around a central globe on scroll, triggering four chapter cards.
+- [x] `scroll.venetian-horizontal-flip` — Ten horizontal bands flip 180 degrees in a top-to-bottom wave on scroll to transition between two themes.
+- [x] `scroll.typographic-outline-fill` — Large hollow outlined headline lines fill left-to-right with solid ink as scroll advances through the section.
+- [x] `scroll.isometric-stair-climb` — A glowing marker steps up an isometric staircase of five milestones on scroll while each step lights up.
+- [x] `scroll.split-gate-doors` — Heavy architectural left and right doors slide apart on scroll with subtle inner shadow depth.
+- [x] `scroll.radial-pie-breakdown` — A pinned SVG donut chart draws four color-coded allocation segments sequentially on scroll with legend callouts.
+- [x] `scroll.parallax-floating-badges` — Eight typographic skill/topic pills float upward at distinct parallax speeds with gentle opposing rotation.
+- [x] `scroll.film-reel-frame-advance` — A pinned 16mm cinema frame advances sprocket-by-sprocket on scroll with crisp frame numbers and subtle gate weave.
+- [x] `scroll.accordion-pleat-gallery` — Four tall gallery plates fold and unfold like an accordion pleat as vertical scroll scrubs their hinge angles.
+- [x] `scroll.horizon-grid-perspective` — A dark retro-futurist perspective floor grid tilts flatter and accelerates forward under scroll progress.
+- [x] `scroll.sticky-chapter-progress-bar` — A minimal top progress rail segments into four chapter bars that fill sequentially as each section scrolls past.
+- [x] `scroll.card-flip-catalog-row` — Four side-by-side cards flip cleanly from front spec icon to back detail summary in a staggered scroll wave.
+- [x] `scroll.spotlight-text-highlighter` — A multi-line manifesto starts dimly muted and illuminates phrase-by-phrase to crisp white as the user scrolls.
+- [x] `scroll.circular-dial-timer` — A pinned precision stopwatch dial advances its sweep hand and sub-dial counters smoothly with scroll progress.
+- [x] `scroll.layered-curtain-parallax` — Three translucent colored veil layers slide upward at different speeds on scroll to reveal a bright centerpiece.
+- [x] `scroll.perspective-shelf-tilt` — A row of angled 3D album covers pivots straight toward the viewer one-by-one as scroll scrubs across them.
+- [x] `scroll.blueprint-grid-draw` — Orthogonal architectural grid lines and dimension ticks draw cleanly across a dark stage as scroll progresses.
+- [x] `scroll.dual-marquee-cross-scroll` — Two opposing horizontal bands of bold sans-serif typography accelerate in opposite directions on vertical scroll.
+- [x] `scroll.morphing-blob-backdrop` — A soft organic SVG blob behind a pinned editorial card morphs smoothly through three sculpted shapes on scroll.
+- [x] `scroll.stepped-bar-histogram` — Sixteen vertical histogram bars morph smoothly between three dataset distributions as scroll advances.
+- [x] `scroll.zoom-blur-chapter-swap` — Chapter headlines zoom gently forward and crossfade cleanly on scroll with subtle depth-of-field blur.
+- [x] `scroll.sliding-shutter-grid` — A 3x2 grid of framed plates slides its dark shutter masks away in diagonal sequence driven by scroll.
+- [x] `scroll.pendulum-scale-balance` — A minimalist geometric balance beam tips smoothly from left to right on scroll, weighing two contrasting metrics.
+- [x] `scroll.hex-grid-wave-reveal` — A honeycomb cluster of hexagonal tiles scales up cleanly from center outward as the user scrolls.
+- [x] `scroll.vertical-blinds-parallax` — Eight vertical glass-like strips shift their inner background offset at staggered rates during scroll.
+- [x] `scroll.kinetic-quote-split` — A centered pull-quote splits horizontally along its baseline on scroll to open space for an author attribution plate.
+- [x] `scroll.radar-rings-expand` — Concentric dashed radar rings expand outward from center on scroll, revealing four plotted range markers.
+- [x] `scroll.stacked-ticket-stubs` — Four perforated event ticket cards slide up and stack neatly with slight alternating angles on scroll.
+- [x] `scroll.chromatic-split-headline` — A pinned display title separates slightly into cyan and magenta ghost layers at mid-scroll and locks crisp at end.
+- [x] `scroll.isometric-card-carousel` — Five tilted isometric cards glide smoothly along a diagonal rail on scroll, lifting the center card into focus.
+- [x] `scroll.sun-moon-eclipse-scrub` — Scroll scrubs a dark lunar disc across a glowing solar corona, shifting ambient sky lighting and phase labels.
+- [x] `scroll.folded-map-uncrease` — A 2x2 folded map grid uncreases flat in 3D perspective on scroll to display a crisp vector route diagram.
+- [x] `scroll.type-weight-scrub-axis` — A pinned variable-font headline smoothly ramps from hairline thin to heavy display weight across the scroll track.
+- [x] `scroll.stepped-funnel-metrics` — A 4-stage conversion funnel draws its tapered trapezoids downward on scroll with live drop-off percentages.
+- [x] `scroll.curtain-wipe-color-grade` — A vertical divider sweeps across a pinned plate on scroll, transitioning smoothly from monochrome to vivid grade.
+- [x] `scroll.orbital-ring-tilt` — Three concentric 3D elliptical rings tilt from edge-on to face-on as scroll progresses through the pinned stage.
+- [x] `scroll.sticky-index-pill-nav` — A floating left-hand pill navigation smoothly glides its active indicator between four scrolling editorial sections.
+- [x] `scroll.domino-tile-wave` — Twelve narrow vertical tiles tilt in a traveling 3D wave across the viewport scrubbed directly by scroll.
+- [x] `scroll.micro-bar-equalizer-scroll` — Twenty-four vertical bars ripple in a traveling sine crest coupled directly to scroll position.
+- [x] `scroll.portal-arch-expand` — A tall architectural arch mask scales smoothly outward on scroll until the inner studio photograph fills the frame.
+- [x] `scroll.split-panel-swap` — Left text and right visual panels slide vertically in opposite directions on scroll to swap three case studies.
+- [x] `scroll.compass-horizon-pitch` — An aviation artificial-horizon instrument pitches and rolls smoothly with scroll while altitude tape ticks advance.
+- [x] `scroll.staggered-card-fan-out` — Six compact spec cards fan outward from a single bottom pivot point like a swatch book scrubbed by scroll.
+- [x] `scroll.line-graph-draw-path` — A crisp multi-point SVG revenue curve draws itself smoothly left-to-right on scroll with glowing milestone dots.
+- [x] `scroll.layered-frame-recede` — Five nested rectangular frames scale outward past the viewport edges on scroll, creating a continuous zoom illusion.
+- [x] `scroll.kinetic-number-cascade` — Large oversized chapter numerals (01, 02, 03) glide smoothly through a masked window in sync with scroll.
+- [x] `scroll.diagonal-ribbon-reveal` — Three bold diagonal color ribbons sweep across a pinned stage on scroll to introduce a centered headline.
+- [x] `scroll.tactile-dial-detents` — A pinned circular rotary selector clicks cleanly through five detented positions on scroll with glowing tick marks.
+- [x] `scroll.parallax-grid-poster` — A Swiss typographic poster separates its headline, grid rules, and graphic blocks into three parallax scroll planes.
+- [x] `scroll.venetian-slat-zoom` — Nine vertical photo slats scale and align cleanly into a seamless wide panorama as scroll reaches 100%.
+- [x] `scroll.waveform-oscilloscope-scroll` — A glowing vector sine wave shifts frequency and harmonic complexity continuously as the user scrolls.
+- [x] `scroll.accordion-drawer-stack` — Four full-width dark drawers slide open one by one on scroll to reveal concise technical specifications.
+- [x] `scroll.horizon-curtain-lift` — A minimalist dark horizon band lifts smoothly from bottom to top on scroll, uncovering a lit editorial grid.
 
 </details>
 

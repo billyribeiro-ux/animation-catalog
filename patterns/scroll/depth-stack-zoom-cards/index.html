@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Depth Stack Zoom Cards</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0c0d11;
+        color: #f3efe7;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 3.6vh 5vw 4vh;
+        background:
+          radial-gradient(62% 58% at 50% 54%, rgba(62, 68, 92, 0.2), transparent 74%),
+          #0c0d11;
+        overflow: hidden;
+      }
+      .topbar,
+      .footbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #828794;
+        z-index: 10;
+      }
+      .topbar strong {
+        color: #f3efe7;
+      }
+      .deck-area {
+        position: relative;
+        flex: 1;
+        display: grid;
+        place-items: center;
+        padding-top: 5.5vh;
+        margin-bottom: 1.5vh;
+        overflow: hidden;
+      }
+      .deck {
+        position: relative;
+        width: min(880px, 78vw);
+        height: min(440px, 61vh);
+      }
+      .card {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 1fr;
+        border-radius: 18px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 34px 70px -24px rgba(0, 0, 0, 0.85);
+        transform-origin: center top;
+        will-change: transform, opacity;
+      }
+      .card[data-card='0'] {
+        z-index: 1;
+        background: #171920;
+      }
+      .card[data-card='1'] {
+        z-index: 2;
+        background: #1d1816;
+      }
+      .card[data-card='2'] {
+        z-index: 3;
+        background: #131c1e;
+      }
+      .card[data-card='3'] {
+        z-index: 4;
+        background: #1b1724;
+      }
+      .card-copy {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 2.1rem 2.2rem;
+      }
+      .card-kicker {
+        display: flex;
+        justify-content: space-between;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--accent-tone);
+      }
+      .card-copy h2 {
+        margin: 1rem 0 0.8rem;
+        font: 300 clamp(1.85rem, 3vw, 2.7rem) / 1 var(--wide);
+        letter-spacing: -0.035em;
+        color: #f6f2ea;
+      }
+      .card-copy h2 em {
+        font: italic 400 0.9em / 1 var(--serif);
+        color: var(--accent-tone);
+      }
+      .card-copy p {
+        margin: 0;
+        font: 400 0.93rem / 1.62 var(--sans);
+        color: #b4b8c3;
+      }
+      .card-meta {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9da2af;
+      }
+      .card-media {
+        position: relative;
+        overflow: hidden;
+      }
+      .card-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .card-badge {
+        position: absolute;
+        right: 16px;
+        bottom: 16px;
+        padding: 6px 10px;
+        border-radius: 99px;
+        background: rgba(12, 13, 17, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #f3efe7;
+      }
+      .card-veil {
+        position: absolute;
+        inset: 0;
+        background: #0c0d11;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 3;
+      }
+      .rail {
+        position: fixed;
+        right: 3vw;
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+        gap: 0.9rem;
+        z-index: 12;
+      }
+      .rail-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.22);
+        transition: transform 0.25s ease, background 0.25s ease;
+      }
+      .rail-dot.is-active {
+        transform: scale(1.45);
+        background: #f59e56;
+      }
+      .footbar b {
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f3efe7;
+      }
+      .track {
+        position: relative;
+        height: 480vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header class="topbar">
+        <span><strong>Meridian Monographs</strong> · Architecture Series</span>
+        <span>Depth Stack · 04 Volumes</span>
+      </header>
+
+      <div class="deck-area">
+        <div class="deck">
+          <article class="card" data-card="0" style="--accent-tone: #f59e56">
+            <div class="card-copy">
+              <div class="card-kicker"><span>VOLUME 01</span><span>CAST CONCRETE</span></div>
+              <div>
+                <h2>Monolithic <em>Cantilevers</em></h2>
+                <p>
+                  Post-war civic structures carved from board-formed concrete, balancing structural
+                  mass with deep shaded courtyards and recessed clerestory bands.
+                </p>
+              </div>
+              <div class="card-meta"><span>BASEL · 1964</span><span>224 PAGES</span></div>
+            </div>
+            <div class="card-media">
+              <img src="/assets/abstract-02.jpg" alt="Architectural curve study" />
+              <span class="card-badge">PLATE 01</span>
+            </div>
+            <div class="card-veil" data-veil></div>
+          </article>
+
+          <article class="card" data-card="1" style="--accent-tone: #f06a4b">
+            <div class="card-copy">
+              <div class="card-kicker"><span>VOLUME 02</span><span>TERRACOTTA GRID</span></div>
+              <div>
+                <h2>Thermal <em>Masonry</em></h2>
+                <p>
+                  Perforated kiln-fired brick envelopes moderate desert glare while casting rhythmic
+                  lattices across limestone interior halls from dawn to dusk.
+                </p>
+              </div>
+              <div class="card-meta"><span>OAXACA · 1978</span><span>196 PAGES</span></div>
+            </div>
+            <div class="card-media">
+              <img src="/assets/abstract-05.jpg" alt="Warm layered terracotta study" />
+              <span class="card-badge">PLATE 02</span>
+            </div>
+            <div class="card-veil" data-veil></div>
+          </article>
+
+          <article class="card" data-card="2" style="--accent-tone: #54d6c4">
+            <div class="card-copy">
+              <div class="card-kicker"><span>VOLUME 03</span><span>PAVILION ACOUSTICS</span></div>
+              <div>
+                <h2>Resonant <em>Timber</em></h2>
+                <p>
+                  Interlocking cedar joinery spans twelve-meter recital rooms without steel plates,
+                  tuning reverberation solely through timber rib spacing.
+                </p>
+              </div>
+              <div class="card-meta"><span>KYOTO · 1996</span><span>240 PAGES</span></div>
+            </div>
+            <div class="card-media">
+              <img src="/assets/abstract-04.jpg" alt="Dot matrix acoustic field study" />
+              <span class="card-badge">PLATE 03</span>
+            </div>
+            <div class="card-veil" data-veil></div>
+          </article>
+
+          <article class="card" data-card="3" style="--accent-tone: #a792ff">
+            <div class="card-copy">
+              <div class="card-kicker"><span>VOLUME 04</span><span>DIFFUSED ENVELOPE</span></div>
+              <div>
+                <h2>Luminous <em>Atriums</em></h2>
+                <p>
+                  Double-skinned channel glass facades harvest overcast northern daylight, wrapping
+                  archive reading rooms in an even, shadowless glow.
+                </p>
+              </div>
+              <div class="card-meta"><span>OSLO · 2026</span><span>268 PAGES</span></div>
+            </div>
+            <div class="card-media">
+              <img src="/assets/abstract-07.jpg" alt="Concentric atmospheric light rings" />
+              <span class="card-badge">PLATE 04</span>
+            </div>
+            <div class="card-veil" data-veil></div>
+          </article>
+        </div>
+      </div>
+
+      <nav class="rail" aria-label="Volume progress">
+        <span class="rail-dot is-active" data-dot="0"></span>
+        <span class="rail-dot" data-dot="1"></span>
+        <span class="rail-dot" data-dot="2"></span>
+        <span class="rail-dot" data-dot="3"></span>
+      </nav>
+
+      <footer class="footbar">
+        <span>Scroll to stack volumes into depth</span>
+        <b data-counter>VOL 01 / 04</b>
+      </footer>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

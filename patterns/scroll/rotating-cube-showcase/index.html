@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rotating Cube Showcase</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #eaedf2;
+        color: #12141a;
+      }
+      .stage {
+        --size: clamp(250px, 42vh, 330px);
+        --half: calc(var(--size) * 0.5);
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 3.8vh 5vw 4.2vh;
+        background:
+          radial-gradient(60% 62% at 50% 49%, #f8f9fc 0%, #e7ebf1 62%, #d8dee8 100%);
+        overflow: hidden;
+      }
+      .topbar,
+      .footbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #626b7c;
+      }
+      .brand {
+        color: #12141a;
+        font-weight: 700;
+      }
+      .pips {
+        display: flex;
+        gap: 1.4rem;
+      }
+      .pip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        opacity: 0.42;
+        transition: opacity 0.25s ease, color 0.25s ease;
+      }
+      .pip.is-active {
+        opacity: 1;
+        color: #12141a;
+      }
+      .pip i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #7c8496;
+      }
+      .pip.is-active i {
+        background: #e8471c;
+      }
+      .middle {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 3.5vw;
+      }
+      .rail-left {
+        max-width: 22rem;
+      }
+      .rail-left .kicker {
+        margin: 0 0 0.75rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #e8471c;
+      }
+      .rail-left h1 {
+        margin: 0;
+        font: 300 clamp(2rem, 3.2vw, 3rem) / 0.98 var(--wide);
+        letter-spacing: -0.04em;
+      }
+      .rail-left p {
+        margin: 1rem 0 0;
+        font: 400 0.94rem / 1.6 var(--sans);
+        color: #4b5263;
+      }
+      .cube-scene {
+        position: relative;
+        width: var(--size);
+        height: var(--size);
+        perspective: 1350px;
+        perspective-origin: 50% 45%;
+      }
+      .cube-shadow {
+        position: absolute;
+        left: 50%;
+        bottom: -56px;
+        width: 112%;
+        height: 52px;
+        transform: translateX(-50%);
+        border-radius: 50%;
+        background: radial-gradient(ellipse at center, rgba(16, 22, 34, 0.28), transparent 68%);
+        filter: blur(8px);
+        pointer-events: none;
+      }
+      .cube-pitch {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+      }
+      .cube {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        padding: 1.6rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        backface-visibility: hidden;
+        border: 1px solid rgba(18, 20, 26, 0.12);
+      }
+      .face-0 {
+        transform: rotateY(0deg) translateZ(var(--half));
+        background: linear-gradient(145deg, #1b1e26, #101218);
+        color: #f4f5f8;
+      }
+      .face-1 {
+        transform: rotateY(90deg) translateZ(var(--half));
+        background: linear-gradient(145deg, #e2e6ee, #c9d0dc);
+        color: #14171f;
+      }
+      .face-2 {
+        transform: rotateY(180deg) translateZ(var(--half));
+        background: linear-gradient(145deg, #ef5327, #c93711);
+        color: #fff6f2;
+      }
+      .face-3 {
+        transform: rotateY(-90deg) translateZ(var(--half));
+        background: linear-gradient(145deg, #1c283d, #111927);
+        color: #edf2fa;
+      }
+      .face-top {
+        transform: rotateX(90deg) translateZ(var(--half));
+        background: linear-gradient(135deg, #d7dce6, #bcc4d3);
+        border-color: rgba(18, 20, 26, 0.16);
+      }
+      .face-bottom {
+        transform: rotateX(-90deg) translateZ(var(--half));
+        background: #9ea6b5;
+      }
+      .face-head {
+        display: flex;
+        justify-content: space-between;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        opacity: 0.72;
+      }
+      .face-metric {
+        font: 400 clamp(2.6rem, 4.4vw, 3.8rem) / 0.92 var(--wide);
+        letter-spacing: -0.045em;
+      }
+      .face-metric small {
+        display: block;
+        margin-top: 0.45rem;
+        font: 500 12px / 1.2 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        opacity: 0.78;
+      }
+      .face-graphic {
+        width: 100%;
+        height: 46px;
+      }
+      .face-foot {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 0.75rem;
+        border-top: 1px solid currentColor;
+        border-top-color: rgba(128, 136, 152, 0.3);
+        font: 500 11px / 1 var(--sans);
+        opacity: 0.8;
+      }
+      .rail-right {
+        justify-self: end;
+        width: min(21rem, 100%);
+        padding: 1.45rem 1.55rem;
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid rgba(18, 20, 26, 0.1);
+        border-radius: 12px;
+      }
+      .spec-index {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #e8471c;
+        margin-bottom: 0.65rem;
+      }
+      .rail-right h2 {
+        margin: 0 0 0.6rem;
+        font: 500 1.35rem / 1.15 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .rail-right p {
+        margin: 0 0 1.15rem;
+        font: 400 0.88rem / 1.55 var(--sans);
+        color: #4f5768;
+      }
+      .spec-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(18, 20, 26, 0.1);
+      }
+      .spec-cell span {
+        display: block;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #778091;
+        margin-bottom: 0.35rem;
+      }
+      .spec-cell b {
+        font: 600 0.92rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #12141a;
+      }
+      .deg-readout {
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #12141a;
+      }
+      .deg-readout span {
+        color: #e8471c;
+      }
+      .track {
+        position: relative;
+        height: 480vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header class="topbar">
+        <span class="brand">Kronos M-01 · Field Synth</span>
+        <nav class="pips" aria-label="Product chapters">
+          <span class="pip is-active" data-pip="0"><i></i>01 DSP</span>
+          <span class="pip" data-pip="1"><i></i>02 Chassis</span>
+          <span class="pip" data-pip="2"><i></i>03 Power</span>
+          <span class="pip" data-pip="3"><i></i>04 I/O</span>
+        </nav>
+      </header>
+
+      <div class="middle">
+        <section class="rail-left">
+          <p class="kicker">360° Hardware Inspection</p>
+          <h1>Four faces of modular precision</h1>
+          <p>
+            Scroll to turn the machined chassis ninety degrees per chapter and inspect each
+            subsystem face in sequence.
+          </p>
+        </section>
+
+        <div class="cube-scene">
+          <div class="cube-shadow" data-shadow></div>
+          <div class="cube-pitch" data-pitch>
+            <div class="cube" data-cube>
+            <div class="face face-0">
+              <div class="face-head"><span>01 / DSP Core</span><span>32-Bit Float</span></div>
+              <div class="face-metric">96 kHz<small>Dual-Engine Synthesis</small></div>
+              <svg class="face-graphic" viewBox="0 0 260 46" fill="none">
+                <path
+                  d="M2 23 Q20 4 38 23 T74 23 T110 23 T146 23 T182 23 T218 23 T258 23"
+                  stroke="#e8471c"
+                  stroke-width="2.4"
+                />
+                <path
+                  d="M2 23 Q28 38 54 23 T106 23 T158 23 T210 23 T258 23"
+                  stroke="rgba(255,255,255,0.28)"
+                  stroke-width="1.4"
+                />
+              </svg>
+              <div class="face-foot"><span>16-Voice Polyphony</span><span>0.8 ms Latency</span></div>
+            </div>
+
+            <div class="face face-1">
+              <div class="face-head"><span>02 / Enclosure</span><span>Anodized Alloy</span></div>
+              <div class="face-metric">6061<small>CNC Milled Unibody</small></div>
+              <svg class="face-graphic" viewBox="0 0 260 46" fill="none">
+                <rect x="4" y="6" width="252" height="34" rx="4" stroke="#14171f" stroke-width="1.6" />
+                <line x1="68" y1="6" x2="68" y2="40" stroke="rgba(20,23,31,0.3)" />
+                <line x1="192" y1="6" x2="192" y2="40" stroke="rgba(20,23,31,0.3)" />
+                <circle cx="36" cy="23" r="8" stroke="#e8471c" stroke-width="2" />
+                <circle cx="224" cy="23" r="8" stroke="#14171f" stroke-width="1.6" />
+              </svg>
+              <div class="face-foot"><span>620 Grams</span><span>Bead-Blasted Matte</span></div>
+            </div>
+
+            <div class="face face-2">
+              <div class="face-head"><span>03 / Power Cell</span><span>Solid State</span></div>
+              <div class="face-metric">18 HRS<small>Continuous Studio Run</small></div>
+              <svg class="face-graphic" viewBox="0 0 260 46" fill="none">
+                <rect x="4" y="10" width="24" height="26" rx="2" fill="#fff6f2" />
+                <rect x="34" y="10" width="24" height="26" rx="2" fill="#fff6f2" />
+                <rect x="64" y="10" width="24" height="26" rx="2" fill="#fff6f2" />
+                <rect x="94" y="10" width="24" height="26" rx="2" fill="#fff6f2" />
+                <rect x="124" y="10" width="24" height="26" rx="2" fill="#fff6f2" />
+                <rect x="154" y="10" width="24" height="26" rx="2" fill="#fff6f2" />
+                <rect x="184" y="10" width="24" height="26" rx="2" fill="rgba(255,246,242,0.55)" />
+                <rect x="214" y="10" width="24" height="26" rx="2" fill="rgba(255,246,242,0.28)" />
+              </svg>
+              <div class="face-foot"><span>4,800 mAh</span><span>45 min Fast Charge</span></div>
+            </div>
+
+            <div class="face face-3">
+              <div class="face-head"><span>04 / Interface</span><span>Balanced Matrix</span></div>
+              <div class="face-metric">USB-C<small>MIDI · CV · Optical</small></div>
+              <svg class="face-graphic" viewBox="0 0 260 46" fill="none">
+                <rect x="8" y="14" width="54" height="18" rx="9" stroke="#7fb3ff" stroke-width="2" />
+                <circle cx="102" cy="23" r="10" stroke="#edf2fa" stroke-width="1.8" />
+                <circle cx="144" cy="23" r="10" stroke="#edf2fa" stroke-width="1.8" />
+                <circle cx="186" cy="23" r="10" stroke="#edf2fa" stroke-width="1.8" />
+                <circle cx="228" cy="23" r="10" stroke="#e8471c" stroke-width="2" />
+              </svg>
+              <div class="face-foot"><span>24-Bit / 118 dB</span><span>4× TRS CV Out</span></div>
+            </div>
+
+            <div class="face face-top"></div>
+            <div class="face face-bottom"></div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="rail-right" data-spec-card>
+          <div class="spec-index" data-spec-idx>CHAPTER 01 / 04</div>
+          <h2 data-spec-title>Dual-Core DSP Engine</h2>
+          <p data-spec-desc>
+            Runs zero-delay analog ladder filters alongside granular tape modeling at full 96 kHz
+            internal sample rate.
+          </p>
+          <div class="spec-grid">
+            <div class="spec-cell">
+              <span data-k1>Dynamic Range</span>
+              <b data-v1>118 dB SNR</b>
+            </div>
+            <div class="spec-cell">
+              <span data-k2>Architecture</span>
+              <b data-v2>ARM Cortex-M7</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <footer class="footbar">
+        <span>Scroll to rotate cube · 90° per chapter</span>
+        <div class="deg-readout">Y-ROTATION <span data-deg>000°</span></div>
+      </footer>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

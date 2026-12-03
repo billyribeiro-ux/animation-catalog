@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pendulum Scale Balance</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f5f2eb;
+        color: #16171a;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 4vh 5.5vw 4.5vh;
+        gap: 2vh;
+        z-index: 1;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-bottom: 1px solid rgba(22, 23, 26, 0.14);
+        padding-bottom: 1.8vh;
+      }
+      .title-wrap p {
+        margin: 0 0 0.45rem;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7c786e;
+      }
+      .title-wrap h1 {
+        margin: 0;
+        font: 300 clamp(1.9rem, 3.6vw, 3.3rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      .title-wrap h1 em {
+        font: italic 400 0.95em / 1 var(--serif);
+        color: #c44d2b;
+      }
+      .telemetry {
+        display: flex;
+        align-items: center;
+        gap: 1.8rem;
+      }
+      .badge {
+        padding: 0.45rem 0.85rem;
+        border: 1px solid rgba(22, 23, 26, 0.2);
+        border-radius: 999px;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        background: #ffffff;
+        color: #16171a;
+      }
+      .angle-readout {
+        font: 600 clamp(1.3rem, 2.2vw, 1.9rem) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: -0.02em;
+        min-width: 6.2ch;
+        text-align: right;
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: 1fr minmax(460px, 2.1fr) 1fr;
+        align-items: center;
+        gap: 2.5vw;
+        min-height: 0;
+      }
+      .metric {
+        padding: 1.6rem 1.4rem;
+        border-top: 2px solid rgba(22, 23, 26, 0.16);
+        background: rgba(255, 255, 255, 0.55);
+      }
+      .metric.left {
+        border-top-color: #c44d2b;
+      }
+      .metric.right {
+        border-top-color: #24527a;
+        text-align: right;
+      }
+      .metric-tag {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7c786e;
+      }
+      .metric-val {
+        margin: 0.7rem 0 0.35rem;
+        font: 400 clamp(2.6rem, 4.8vw, 4.4rem) / 0.95 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+      }
+      .metric.left .metric-val {
+        color: #c44d2b;
+      }
+      .metric.right .metric-val {
+        color: #24527a;
+      }
+      .metric h2 {
+        margin: 0 0 0.5rem;
+        font: 600 1.05rem / 1.2 var(--sans);
+      }
+      .metric p {
+        margin: 0;
+        font: 400 0.9rem / 1.55 var(--sans);
+        color: #5c5850;
+      }
+      .bar {
+        margin-top: 1.1rem;
+        height: 4px;
+        background: rgba(22, 23, 26, 0.1);
+        overflow: hidden;
+      }
+      .bar-fill {
+        height: 100%;
+        width: 100%;
+        transform-origin: 0 50%;
+      }
+      .metric.left .bar-fill {
+        background: #c44d2b;
+      }
+      .metric.right .bar-fill {
+        background: #24527a;
+        transform-origin: 100% 50%;
+      }
+      .scale-wrap {
+        width: 100%;
+        height: 100%;
+        display: grid;
+        place-items: center;
+      }
+      .scale-svg {
+        width: 100%;
+        max-width: 680px;
+        height: auto;
+        overflow: visible;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7c786e;
+      }
+      .scrub-bar {
+        width: 240px;
+        height: 2px;
+        background: rgba(22, 23, 26, 0.14);
+        position: relative;
+      }
+      .scrub-knob {
+        position: absolute;
+        top: 50%;
+        left: 0%;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #16171a;
+        transform: translate(-50%, -50%);
+      }
+      .track {
+        height: 360vh;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <header class="header">
+        <div class="title-wrap">
+          <p>Trade-off Calibration · Series 02</p>
+          <h1>Weighing <em>Depth</em> against Velocity</h1>
+        </div>
+        <div class="telemetry">
+          <span class="badge" data-state>Depth Heavy</span>
+          <span class="angle-readout" data-angle>-15.0°</span>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <article class="metric left">
+          <div class="metric-tag">Metric A · Craft</div>
+          <div class="metric-val" data-left-val>86%</div>
+          <h2>Editorial Depth</h2>
+          <p>Bespoke typography, hand-tuned easing curves, and deliberate art direction.</p>
+          <div class="bar"><div class="bar-fill" data-left-bar></div></div>
+        </article>
+
+        <div class="scale-wrap">
+          <svg class="scale-svg" viewBox="0 0 640 400" aria-label="Geometric balance beam">
+            <!-- Protractor calibration arc -->
+            <path d="M 190 155 A 130 130 0 0 1 450 155" fill="none" stroke="rgba(22,23,26,0.14)" stroke-width="1.5" stroke-dasharray="4 6" />
+            <line x1="320" y1="25" x2="320" y2="54" stroke="#16171a" stroke-width="1.5" />
+            <line x1="255" y1="42" x2="264" y2="58" stroke="rgba(22,23,26,0.35)" stroke-width="1.2" />
+            <line x1="385" y1="42" x2="376" y2="58" stroke="rgba(22,23,26,0.35)" stroke-width="1.2" />
+            <text x="320" y="16" text-anchor="middle" fill="#7c786e" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" letter-spacing="2">0° EQUILIBRIUM</text>
+
+            <!-- Base pedestal and fulcrum -->
+            <line x1="210" y1="364" x2="430" y2="364" stroke="#16171a" stroke-width="2.5" />
+            <rect x="278" y="352" width="84" height="12" fill="#16171a" />
+            <polygon points="320,152 292,352 348,352" fill="#eae5da" stroke="#16171a" stroke-width="2" />
+            <line x1="320" y1="152" x2="320" y2="352" stroke="rgba(22,23,26,0.22)" stroke-width="1" stroke-dasharray="3 4" />
+
+            <!-- Pointer needle attached to beam -->
+            <line data-needle x1="320" y1="152" x2="320" y2="56" stroke="#c44d2b" stroke-width="2" stroke-linecap="round" />
+
+            <!-- Main balance beam -->
+            <g data-beam>
+              <line data-beam-bar x1="115" y1="152" x2="525" y2="152" stroke="#16171a" stroke-width="6" stroke-linecap="round" />
+              <circle data-pin-left cx="115" cy="152" r="6" fill="#c44d2b" stroke="#f5f2eb" stroke-width="2" />
+              <circle data-pin-right cx="525" cy="152" r="6" fill="#24527a" stroke="#f5f2eb" stroke-width="2" />
+            </g>
+
+            <!-- Left hanging tray (stays vertical) -->
+            <g data-tray-left>
+              <line x1="0" y1="0" x2="0" y2="96" stroke="#16171a" stroke-width="1.6" />
+              <line x1="0" y1="32" x2="-46" y2="96" stroke="rgba(22,23,26,0.45)" stroke-width="1.2" />
+              <line x1="0" y1="32" x2="46" y2="96" stroke="rgba(22,23,26,0.45)" stroke-width="1.2" />
+              <rect data-weight-left x="-34" y="42" width="68" height="54" rx="3" fill="#c44d2b" />
+              <path d="M -56 96 L 56 96 L 44 108 L -44 108 Z" fill="#16171a" />
+            </g>
+
+            <!-- Right hanging tray (stays vertical) -->
+            <g data-tray-right>
+              <line x1="0" y1="0" x2="0" y2="96" stroke="#16171a" stroke-width="1.6" />
+              <line x1="0" y1="32" x2="-46" y2="96" stroke="rgba(22,23,26,0.45)" stroke-width="1.2" />
+              <line x1="0" y1="32" x2="46" y2="96" stroke="rgba(22,23,26,0.45)" stroke-width="1.2" />
+              <rect data-weight-right x="-34" y="72" width="68" height="24" rx="3" fill="#24527a" />
+              <path d="M -56 96 L 56 96 L 44 108 L -44 108 Z" fill="#16171a" />
+            </g>
+
+            <!-- Pivot cap -->
+            <circle cx="320" cy="152" r="11" fill="#16171a" />
+            <circle cx="320" cy="152" r="4" fill="#f5f2eb" />
+          </svg>
+        </div>
+
+        <article class="metric right">
+          <div class="metric-tag">Metric B · Output</div>
+          <div class="metric-val" data-right-val>14%</div>
+          <h2>Release Velocity</h2>
+          <p>Modular tokens, automated visual gates, and repeatable system templates.</p>
+          <div class="bar"><div class="bar-fill" data-right-bar></div></div>
+        </article>
+      </div>
+
+      <footer class="footer">
+        <span>Left Heavy (-15°)</span>
+        <div class="scrub-bar"><div class="scrub-knob" data-knob></div></div>
+        <span>Right Heavy (+15°)</span>
+      </footer>
+    </section>
+
+    <div class="track" data-track aria-hidden="true"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Micro Bar Equalizer Scroll</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #edeee9;
+        color: #141618;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 4.5vh 5vw 5vh;
+        background:
+          radial-gradient(60% 50% at 50% 60%, rgba(255, 79, 31, 0.06), transparent 72%),
+          #edeee9;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding-bottom: 1.4rem;
+        border-bottom: 1px solid rgba(20, 22, 24, 0.14);
+      }
+      .top-title p {
+        margin: 0 0 0.55rem;
+        font: 600 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #ff4f1f;
+      }
+      .top-title h1 {
+        margin: 0;
+        font: 600 clamp(1.9rem, 3.3vw, 3rem) / 1 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.035em;
+      }
+      .meters {
+        display: flex;
+        gap: 2.4rem;
+      }
+      .meter-cell span {
+        display: block;
+        margin-bottom: 0.35rem;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6b7178;
+      }
+      .meter-cell b {
+        font: 600 1.25rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #141618;
+      }
+      .meter-cell b.hot {
+        color: #e63e12;
+      }
+      .console {
+        position: relative;
+        margin: 2.2rem 0;
+        padding: 2.2rem 2.4rem 1.8rem;
+        border-radius: 14px;
+        background: #f8f8f5;
+        border: 1px solid rgba(20, 22, 24, 0.12);
+        box-shadow: 0 22px 50px rgba(20, 22, 24, 0.07);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .grid-lines {
+        position: absolute;
+        inset: 2.2rem 2.4rem 3.4rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      .grid-line {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        font: 500 9.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8b9199;
+      }
+      .grid-line::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: rgba(20, 22, 24, 0.08);
+      }
+      .bars-wrap {
+        position: relative;
+        z-index: 2;
+        flex: 1;
+        display: grid;
+        grid-template-columns: repeat(24, minmax(0, 1fr));
+        gap: clamp(6px, 0.8vw, 12px);
+        align-items: end;
+        padding-left: 3.1rem;
+        padding-bottom: 1.6rem;
+      }
+      .bar-col {
+        position: relative;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+      }
+      .bar-track {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 999px;
+        background: rgba(20, 22, 24, 0.06);
+        overflow: hidden;
+      }
+      .bar-fill {
+        position: absolute;
+        inset: 0;
+        border-radius: 999px;
+        background: #1f2429;
+        transform-origin: 50% 100%;
+        transform: scaleY(0.15);
+        will-change: transform, background-color;
+      }
+      .bar-cap {
+        position: absolute;
+        left: 12%;
+        right: 12%;
+        bottom: 0;
+        height: 4px;
+        border-radius: 99px;
+        background: #ff4f1f;
+        will-change: transform;
+      }
+      .bar-idx {
+        position: absolute;
+        bottom: -1.45rem;
+        font: 500 9px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7c828a;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #6b7178;
+      }
+      .sweep-rail {
+        width: 260px;
+        height: 3px;
+        border-radius: 99px;
+        background: rgba(20, 22, 24, 0.12);
+        overflow: hidden;
+      }
+      .sweep-fill {
+        width: 100%;
+        height: 100%;
+        background: #ff4f1f;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .track {
+        position: relative;
+        height: 340vh;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <header class="top">
+        <div class="top-title">
+          <p>Acoustic Analyzer · Model E-24</p>
+          <h1>Micro Bar Equalizer</h1>
+        </div>
+        <div class="meters">
+          <div class="meter-cell">
+            <span>Crest Band</span>
+            <b class="hot" data-freq>160 Hz</b>
+          </div>
+          <div class="meter-cell">
+            <span>Peak Level</span>
+            <b data-db>-1.4 dB</b>
+          </div>
+          <div class="meter-cell">
+            <span>Phase</span>
+            <b data-phase>000°</b>
+          </div>
+        </div>
+      </header>
+
+      <div class="console">
+        <div class="grid-lines" aria-hidden="true">
+          <div class="grid-line">0 dB</div>
+          <div class="grid-line">-6 dB</div>
+          <div class="grid-line">-12 dB</div>
+          <div class="grid-line">-24 dB</div>
+          <div class="grid-line">-48 dB</div>
+        </div>
+        <div class="bars-wrap" data-bars></div>
+      </div>
+
+      <footer class="foot">
+        <span>24-band traveling sine crest coupled directly to scroll position</span>
+        <div class="sweep-rail"><div class="sweep-fill" data-sweep></div></div>
+      </footer>
+    </section>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

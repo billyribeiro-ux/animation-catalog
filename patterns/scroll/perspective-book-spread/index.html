@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Perspective Book Spread</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #171412;
+        color: #f3ede2;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        padding: 4vh 5vw 4.5vh;
+        background:
+          radial-gradient(62% 58% at 50% 50%, #2d2620 0%, #191613 58%, #110f0d 100%);
+        overflow: hidden;
+      }
+      .top-meta,
+      .bottom-meta {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #9b8e80;
+        z-index: 4;
+      }
+      .top-meta strong,
+      .bottom-meta strong {
+        color: #f3ede2;
+        font-weight: 600;
+      }
+      .angle-pill {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #e6a868;
+        letter-spacing: 0.16em;
+      }
+      .book-scene {
+        perspective: 1850px;
+        perspective-origin: 50% 44%;
+        width: min(860px, 84vw);
+        height: min(510px, 68vh);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .book {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+        transform: rotateX(9deg);
+      }
+      .book-cover {
+        position: absolute;
+        inset: -12px -14px -14px -14px;
+        border-radius: 6px;
+        background: linear-gradient(90deg, #2d241e, #47392f 47%, #221a15 50%, #47392f 53%, #2b221c);
+        box-shadow:
+          0 38px 72px rgba(0, 0, 0, 0.72),
+          0 12px 24px rgba(0, 0, 0, 0.45),
+          inset 0 1px 0 rgba(255, 240, 220, 0.12);
+        transform: translateZ(-6px);
+      }
+      .page-stack-left,
+      .page-stack-right {
+        position: absolute;
+        top: 2px;
+        bottom: 2px;
+        width: 50%;
+        background: #dfd6c4;
+        transform: translateZ(-2px);
+      }
+      .page-stack-left {
+        left: -4px;
+        border-radius: 2px 0 0 2px;
+        box-shadow: -3px 0 0 #cfc4ae, -5px 0 0 #bfb29b;
+      }
+      .page-stack-right {
+        right: -4px;
+        border-radius: 0 2px 2px 0;
+        box-shadow: 3px 0 0 #cfc4ae, 5px 0 0 #bfb29b;
+      }
+      .page {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 50%;
+        background: #f5f0e5;
+        color: #1c1916;
+        padding: 34px 36px 28px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+      }
+      .page-left-base {
+        left: 0;
+        border-radius: 2px 0 0 2px;
+        background: linear-gradient(90deg, #f3ede0 0%, #f6f1e6 84%, #ddd4c3 100%);
+      }
+      .page-right-base {
+        right: 0;
+        border-radius: 0 2px 2px 0;
+        background: linear-gradient(270deg, #f3ede0 0%, #f6f1e6 84%, #dcd2c0 100%);
+      }
+      .spine-crease {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        bottom: 0;
+        width: 24px;
+        transform: translateX(-50%) translateZ(2px);
+        background: linear-gradient(90deg, transparent, rgba(24, 18, 12, 0.24) 50%, transparent);
+        pointer-events: none;
+        z-index: 6;
+      }
+      .cast-shadow-left,
+      .cast-shadow-right {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .cast-shadow-right {
+        background: linear-gradient(90deg, rgba(18, 14, 10, 0.45), rgba(18, 14, 10, 0.1) 52%, transparent);
+      }
+      .cast-shadow-left {
+        background: linear-gradient(270deg, rgba(18, 14, 10, 0.45), rgba(18, 14, 10, 0.1) 52%, transparent);
+      }
+      .leaf {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 50%;
+        height: 100%;
+        transform-origin: left center;
+        transform-style: preserve-3d;
+        z-index: 8;
+        will-change: transform;
+      }
+      .leaf-face {
+        position: absolute;
+        inset: 0;
+        padding: 34px 36px 28px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        backface-visibility: hidden;
+        overflow: hidden;
+        color: #1c1916;
+      }
+      .leaf-front {
+        border-radius: 0 2px 2px 0;
+        background: linear-gradient(270deg, #f4eee2 0%, #f8f3e9 84%, #ddd3c2 100%);
+        border-right: 1px solid rgba(28, 25, 22, 0.12);
+      }
+      .leaf-back {
+        border-radius: 2px 0 0 2px;
+        background: linear-gradient(90deg, #f4eee2 0%, #f8f3e9 84%, #dcd2c1 100%);
+        border-left: 1px solid rgba(28, 25, 22, 0.12);
+        transform: rotateY(180deg);
+      }
+      .leaf-shade {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(90deg, rgba(15, 11, 8, 0.28), rgba(15, 11, 8, 0.08) 55%, rgba(255, 255, 255, 0.08));
+      }
+      .folio-head {
+        display: flex;
+        justify-content: space-between;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #827666;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(28, 25, 22, 0.12);
+      }
+      .page h2 {
+        margin: 18px 0 12px;
+        font: 400 clamp(1.45rem, 2.3vw, 2.05rem) / 1.1 var(--serif);
+        letter-spacing: -0.02em;
+        color: #171411;
+      }
+      .leaf-face h2 {
+        margin: 14px 0 10px;
+        font: 400 clamp(1.35rem, 2.1vw, 1.9rem) / 1.12 var(--serif);
+        letter-spacing: -0.02em;
+        color: #171411;
+      }
+      .page p,
+      .leaf-face p {
+        margin: 0;
+        font: 400 0.86rem / 1.66 var(--sans);
+        color: #463f36;
+      }
+      .pull-quote {
+        margin: 16px 0;
+        padding-left: 14px;
+        border-left: 2px solid #b5532a;
+        font: italic 400 0.98rem / 1.48 var(--serif);
+        color: #2c241d;
+      }
+      .plate-box {
+        width: 100%;
+        flex: 1;
+        margin: 14px 0;
+        border-radius: 3px;
+        overflow: hidden;
+        background: #221d19;
+        border: 1px solid rgba(28, 25, 22, 0.12);
+      }
+      .plate-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .plate-caption {
+        display: flex;
+        justify-content: space-between;
+        font: 500 10px / 1.4 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #776c5d;
+      }
+      .folio-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 10px;
+        border-top: 1px solid rgba(28, 25, 22, 0.1);
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6d6153;
+      }
+      .track {
+        position: relative;
+        height: 400vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header class="top-meta">
+        <span><strong>Monograph XIV</strong> · Studies in Spatial Print</span>
+        <span class="angle-pill" data-readout>SPREAD 042–043 · 000°</span>
+      </header>
+
+      <div class="book-scene">
+        <div class="book" data-book>
+          <div class="book-cover" aria-hidden="true"></div>
+          <div class="page-stack-left" aria-hidden="true"></div>
+          <div class="page-stack-right" aria-hidden="true"></div>
+
+          <!-- Left static spread (Page 042) -->
+          <section class="page page-left-base">
+            <div class="folio-head"><span>Chapter IV</span><span>Stillness</span></div>
+            <div>
+              <h2>The Quiet Geometry of Open Folios</h2>
+              <p>
+                A printed spread divides attention cleanly across a physical hinge. Before any
+                motion begins, typographic rhythm anchors the verso while the recto holds the
+                primary visual plate.
+              </p>
+              <blockquote class="pull-quote">
+                “Turning a leaf is never an instant cut; the eye reads paper thickness, light fall
+                and revealed depth simultaneously.”
+              </blockquote>
+              <p>
+                Scrubbing the rotation directly with vertical scroll converts the viewport into a
+                tactile reading table.
+              </p>
+            </div>
+            <div class="folio-foot"><span>042</span><span>ESSAY · VERSO</span></div>
+            <div class="cast-shadow-left" data-shadow-left></div>
+          </section>
+
+          <!-- Right base page revealed underneath (Page 045) -->
+          <section class="page page-right-base">
+            <div class="folio-head"><span>Plate VIII</span><span>Mosaic Study</span></div>
+            <div class="plate-box">
+              <img src="/assets/abstract-08.jpg" alt="Geometric mosaic plate" />
+            </div>
+            <div class="plate-caption">
+              <span>Fig. 08 — Chromatic Grid</span>
+              <span>Archival Offset</span>
+            </div>
+            <div class="folio-foot"><span>PLATE · RECTO</span><span>045</span></div>
+            <div class="cast-shadow-right" data-shadow-right></div>
+          </section>
+
+          <!-- Turning 3D leaf (Front = Page 043, Back = Page 044) -->
+          <div class="leaf" data-leaf>
+            <div class="leaf-face leaf-front">
+              <div class="folio-head"><span>Plate VII</span><span>Linear Fields</span></div>
+              <div class="plate-box">
+                <img src="/assets/abstract-03.jpg" alt="Parallel linear rhythm plate" />
+              </div>
+              <div class="plate-caption">
+                <span>Fig. 07 — Striped Harmonic</span>
+                <span>Edition 14/250</span>
+              </div>
+              <div class="folio-foot"><span>PLATE · RECTO</span><span>043</span></div>
+              <div class="leaf-shade" data-shade-front></div>
+            </div>
+
+            <div class="leaf-face leaf-back">
+              <div class="folio-head"><span>Chapter V</span><span>After the Turn</span></div>
+              <div>
+                <h2>Light Across the Opposite Margin</h2>
+                <p>
+                  Once the leaf rotates past ninety degrees, its verso emerges as the new left-hand
+                  companion to Plate VIII, completing the transition into the next editorial spread.
+                </p>
+              </div>
+              <div class="plate-box" style="max-height: 170px">
+                <img src="/assets/abstract-05.jpg" alt="Sculptural dune detail" />
+              </div>
+              <div class="folio-foot"><span>044</span><span>NOTES · VERSO</span></div>
+              <div class="leaf-shade" data-shade-back></div>
+            </div>
+          </div>
+
+          <div class="spine-crease" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <footer class="bottom-meta">
+        <span>Scroll to turn folio 043 → 044</span>
+        <span><strong>3D Perspective Hinge</strong> · 180° Scrub</span>
+      </footer>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
