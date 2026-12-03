@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ken Burns Horizon Pan</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f4f1ea;
+        color: #161513;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 3.4vh 4.8vw 3.6vh;
+        gap: 2vh;
+        z-index: 1;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-bottom: 1px solid rgba(22, 21, 19, 0.14);
+        padding-bottom: 1.4vh;
+      }
+      .top h1 {
+        margin: 0;
+        font: 300 clamp(1.9rem, 3.6vw, 3.2rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      .top h1 em {
+        font: italic 400 0.88em / 0.94 var(--serif);
+        text-transform: none;
+        color: #9e4b25;
+      }
+      .coords {
+        display: flex;
+        gap: 1.8rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #746f65;
+      }
+      .coords b {
+        color: #161513;
+      }
+      .viewport-shell {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        display: grid;
+        place-items: center;
+      }
+      .pan-frame {
+        position: relative;
+        width: min(100%, 1080px);
+        height: 100%;
+        max-height: 510px;
+        overflow: hidden;
+        background: #141518;
+        box-shadow: 0 24px 60px rgba(22, 21, 19, 0.15);
+      }
+      .pan-photo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform-origin: center center;
+        will-change: transform;
+      }
+      /* Architectural viewfinder crop guides that track pan movement */
+      .crop-guides {
+        position: absolute;
+        inset: 20px;
+        pointer-events: none;
+        z-index: 2;
+      }
+      .corner {
+        position: absolute;
+        width: 24px;
+        height: 24px;
+        border-color: rgba(244, 241, 234, 0.82);
+        border-style: solid;
+        border-width: 0;
+      }
+      .corner.tl { left: 0; top: 0; border-top-width: 1.5px; border-left-width: 1.5px; }
+      .corner.tr { right: 0; top: 0; border-top-width: 1.5px; border-right-width: 1.5px; }
+      .corner.bl { left: 0; bottom: 0; border-bottom-width: 1.5px; border-left-width: 1.5px; }
+      .corner.br { right: 0; bottom: 0; border-bottom-width: 1.5px; border-right-width: 1.5px; }
+      .horizon-line {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 1px;
+        background: rgba(244, 241, 234, 0.24);
+      }
+      .reticle {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 34px;
+        height: 34px;
+        margin: -17px 0 0 -17px;
+        border: 1px solid rgba(244, 241, 234, 0.72);
+        border-radius: 50%;
+        will-change: transform;
+      }
+      .reticle::before,
+      .reticle::after {
+        content: '';
+        position: absolute;
+        background: rgba(244, 241, 234, 0.72);
+      }
+      .reticle::before {
+        left: 50%;
+        top: -8px;
+        bottom: -8px;
+        width: 1px;
+      }
+      .reticle::after {
+        top: 50%;
+        left: -8px;
+        right: -8px;
+        height: 1px;
+      }
+      .edge-ruler {
+        position: absolute;
+        left: 48px;
+        right: 48px;
+        bottom: 14px;
+        height: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        pointer-events: none;
+        z-index: 2;
+      }
+      .edge-ruler i {
+        width: 1px;
+        height: 5px;
+        background: rgba(244, 241, 234, 0.45);
+        display: block;
+      }
+      .edge-ruler i.major {
+        height: 10px;
+        background: rgba(244, 241, 234, 0.85);
+      }
+      .ruler-needle {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 2px;
+        height: 16px;
+        background: #f28a52;
+        will-change: transform;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 2rem;
+      }
+      .foot p {
+        margin: 0;
+        font: 400 0.92rem / 1.45 var(--sans);
+        color: #5b574e;
+      }
+      .minimap {
+        position: relative;
+        width: 170px;
+        height: 40px;
+        border: 1px solid rgba(22, 21, 19, 0.22);
+        background: #1c1d20;
+        overflow: hidden;
+        flex: 0 0 auto;
+      }
+      .minimap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.48;
+        display: block;
+      }
+      .minimap-box {
+        position: absolute;
+        top: 4px;
+        bottom: 4px;
+        left: 0;
+        width: 56%;
+        border: 1.5px solid #f28a52;
+        background: rgba(242, 138, 82, 0.14);
+        will-change: transform;
+      }
+      .track {
+        position: relative;
+        height: 360vh;
+        z-index: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <header class="top">
+        <h1>Horizon <em>Ken Burns</em> Pan</h1>
+        <div class="coords">
+          <span>Pan <b data-pan>-14.0%</b></span>
+          <span>Zoom <b data-zoom>1.28×</b></span>
+          <span>Lens <b>50mm Anamorphic</b></span>
+        </div>
+      </header>
+
+      <div class="viewport-shell">
+        <div class="pan-frame" data-frame>
+          <img
+            class="pan-photo"
+            src="/assets/depth-color.jpg"
+            alt="Wide architectural horizon landscape"
+            data-photo
+          />
+          <div class="crop-guides" data-guides aria-hidden="true">
+            <span class="corner tl"></span>
+            <span class="corner tr"></span>
+            <span class="corner bl"></span>
+            <span class="corner br"></span>
+            <div class="horizon-line" data-horizon></div>
+            <div class="reticle" data-reticle></div>
+          </div>
+          <div class="edge-ruler" data-ruler aria-hidden="true">
+            <div class="ruler-needle" data-needle></div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="foot">
+        <p>A slow, eased cinematic pan glides across a wide frame while floating crop brackets, reticle, and minimap track the horizon edges.</p>
+        <div class="minimap" aria-hidden="true">
+          <img src="/assets/depth-color.jpg" alt="" />
+          <div class="minimap-box" data-minibox></div>
+        </div>
+      </footer>
+    </section>
+
+    <div class="track" data-track aria-hidden="true"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

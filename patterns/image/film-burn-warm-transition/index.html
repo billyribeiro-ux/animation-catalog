@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Film Burn Warm Transition</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0908;
+        color: #f4ece1;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 1.9rem 4.2vw 2.1rem;
+        gap: 1.4rem;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(244, 236, 225, 0.14);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #9e8d7c;
+      }
+      .topbar b {
+        color: #ff9c42;
+      }
+      .cinema-wrap {
+        position: relative;
+        display: grid;
+        place-items: center;
+      }
+      .cinema-frame {
+        position: relative;
+        width: min(86vw, 1080px);
+        height: min(65vh, 520px);
+        overflow: hidden;
+        border-radius: 6px;
+        background: #050404;
+        isolation: isolate;
+        box-shadow:
+          0 32px 84px rgba(0, 0, 0, 0.8),
+          0 0 0 1px rgba(244, 236, 225, 0.14);
+      }
+      .plate {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        will-change: opacity, transform, filter;
+      }
+      .plate-b {
+        opacity: 0;
+      }
+      .burn-primary {
+        position: absolute;
+        inset: -18%;
+        pointer-events: none;
+        opacity: 0;
+        mix-blend-mode: screen;
+        background:
+          radial-gradient(ellipse 52% 72% at 32% 48%, rgba(255, 244, 206, 0.95) 0%, rgba(255, 166, 56, 0.82) 28%, rgba(228, 72, 24, 0.58) 54%, transparent 78%),
+          radial-gradient(ellipse 64% 58% at 72% 58%, rgba(255, 198, 92, 0.85) 0%, rgba(214, 58, 18, 0.62) 40%, rgba(112, 16, 8, 0.34) 68%, transparent 86%);
+        will-change: opacity, transform;
+      }
+      .burn-edge {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        mix-blend-mode: screen;
+        background:
+          linear-gradient(95deg, rgba(255, 128, 32, 0.78) 0%, rgba(255, 218, 130, 0.45) 18%, transparent 46%),
+          radial-gradient(circle at 86% 24%, rgba(255, 232, 164, 0.84), rgba(235, 92, 26, 0.45) 36%, transparent 66%);
+        will-change: opacity, transform;
+      }
+      .burn-grain {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.16;
+        background: url('/assets/noise.png') repeat;
+        background-size: 280px;
+        mix-blend-mode: overlay;
+      }
+      .gate-mark {
+        position: absolute;
+        left: 18px;
+        top: 14px;
+        z-index: 4;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        color: rgba(255, 232, 198, 0.78);
+        text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
+        pointer-events: none;
+      }
+      .foot {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        align-items: end;
+        gap: 2rem;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(244, 236, 225, 0.14);
+      }
+      .foot h1 {
+        margin: 0;
+        font: 300 clamp(2rem, 3.8vw, 3.6rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      .foot h1 em {
+        font: italic 400 0.92em / 0.96 var(--serif);
+        color: #ff9c42;
+      }
+      .foot p {
+        margin: 0;
+        justify-self: end;
+        max-width: 40ch;
+        font: 400 0.95rem / 1.55 var(--sans);
+        color: #a89989;
+      }
+      .track {
+        position: relative;
+        height: 290vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <header class="topbar">
+        <span>Reel 5219 · 500T Tungsten</span>
+        <span>Exposure <b data-status>PLATE I · 000%</b></span>
+        <span>Analog Light-Leak Crossfade</span>
+      </header>
+
+      <section class="cinema-wrap" aria-label="Film burn warm light-leak transition between two plates">
+        <div class="cinema-frame">
+          <img class="plate plate-a" data-plate-a src="/assets/abstract-04.jpg" alt="First plate — dot matrix architectural study" />
+          <img class="plate plate-b" data-plate-b src="/assets/abstract-08.jpg" alt="Second plate — geometric mosaic study" />
+          <div class="burn-primary" data-burn-a aria-hidden="true"></div>
+          <div class="burn-edge" data-burn-b aria-hidden="true"></div>
+          <div class="burn-grain" data-grain aria-hidden="true"></div>
+          <span class="gate-mark" data-gate>KODAK 5219 · FRAME 24A</span>
+        </div>
+      </section>
+
+      <footer class="foot">
+        <h1>Film <em>burn</em> transition</h1>
+        <p>
+          A warm amber and vermilion light-leak blooms softly across the 35mm gate at mid-scroll,
+          washing the exposure as Plate I crossfades cleanly into Plate II.
+        </p>
+      </footer>
+    </main>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

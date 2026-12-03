@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_2,048 of 2,048 patterns pass the gate. Generated 2026-12-03 05:17 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_2,173 of 2,173 patterns pass the gate. Generated 2026-12-03 06:17 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -9,12 +9,12 @@ _2,048 of 2,048 patterns pass the gate. Generated 2026-12-03 05:17 UTC by `node 
 | done | scroll | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | gl | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | text | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
-| done | image | 150 | 0 | 0 | 0 | 0 | 150 | 100% |
+| done | image | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | transition | 148 | 0 | 0 | 0 | 0 | 148 | 100% |
 | done | canvas | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | pointer | 275 | 0 | 0 | 0 | 0 | 275 | 100% |
 | done | ui | 375 | 0 | 0 | 0 | 0 | 375 | 100% |
-| | **All** | 2,048 | 0 | 0 | 0 | 0 | 2,048 | 100% |
+| | **All** | 2,173 | 0 | 0 | 0 | 0 | 2,173 | 100% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -870,11 +870,11 @@ _Nothing left._
 
 </details>
 
-## 4. image — 0 to do of 150
+## 4. image — 0 to do of 275
 
 _Nothing left._
 
-<details><summary>Done (150)</summary>
+<details><summary>Done (275)</summary>
 
 - [x] `image.liquid-transition` — Reference pattern. A WebGL plane pours one image into the next with a noise-bent seam and RGB split.
 - [x] `image.reveal-clip-scale` — An image reveals through a clip-path inset while scaling from 1.25 down to 1, scrubbed as it enters.
@@ -1026,6 +1026,131 @@ _Nothing left._
 - [x] `image.voronoi-shard-reassemble` — Polygonal Voronoi image shards float slightly apart in 2D space and magnetically lock back into the intact photo.
 - [x] `image.scan-bar-high-contrast` — A glowing vertical calibration bar sweeps across an image, toggling between low-key matte and crisp high-contrast grade.
 - [x] `image.framed-gallery-mat-zoom` — A museum-framed print breathes slowly inside a crisp beveled mat while a subtle gallery spotlight shifts across the wall.
+- [x] `image.diagonal-slat-unveil` — Ten 45-degree diagonal slats rotate open in staggered sequence to reveal a crisp architectural photograph.
+- [x] `image.radial-ripple-refract` — Concentric water-like refractive ripples expand outward from center across a canvas-rendered photograph.
+- [x] `image.split-quad-zoom-lock` — Four cropped quadrants zoom in from slightly oversized scale and snap seamlessly into a single plate.
+- [x] `image.film-sprocket-frame-advance` — A 35mm cinema strip advances frame-by-frame with crisp sprocket holes, frame counters, and subtle gate settle.
+- [x] `image.duotone-thermal-sweep` — A horizontal calibration beam glides across a dark portrait, shifting it between indigo duotone and vivid color.
+- [x] `image.origami-corner-fold-reveal` — A triangular corner flap unfolds diagonally across a framed print to uncover the full photograph beneath.
+- [x] `image.glass-prism-band-pan` — Three vertical refractive glass bars glide smoothly across a studio plate, subtly shifting and magnifying stripes.
+- [x] `image.pixel-block-deblur` — A canvas image starts as coarse 32px mosaic blocks and steps smoothly down to razor-sharp full resolution.
+- [x] `image.curtain-part-editorial-plate` — Left and right matte velvet curtains part smoothly from center to expose a lit gallery photograph.
+- [x] `image.polaroid-develop-fade` — A framed instant print gradually develops from milky low-contrast wash into crisp rich tones with subtle tilt.
+- [x] `image.circular-iris-blade-open` — Six geometric aperture blades rotate open from a dark center to reveal a centered landscape photograph.
+- [x] `image.chromatic-edge-breathe` — Subtle red and cyan RGB channel fringes pulse rhythmically along high-contrast edges and re-align cleanly.
+- [x] `image.tiled-diamond-flip-swap` — A grid of diamond-clipped photo tiles flips in a diagonal wave to swap cleanly between two plates.
+- [x] `image.scanline-phosphor-resolve` — An image materializes through glowing horizontal CRT scanlines that tighten into a crisp studio photograph.
+- [x] `image.layered-parallax-triptych` — Three side-by-side vertical crops of a wide landscape drift at staggered parallax speeds in a gentle loop.
+- [x] `image.halftone-cmyk-plate-align` — Separated cyan, magenta, and yellow halftone plates glide smoothly into tight full-color registration.
+- [x] `image.spotlight-oval-darkroom` — A warm circular beam pans steadily across a dark-toned architectural photograph, lifting shadows inside its cone.
+- [x] `image.accordion-vertical-pleats` — Six vertical photographic strips fold and unfold in 3D perspective like a concertina art brochure.
+- [x] `image.luma-ink-bleed-reveal` — An organic ink-wash luma mask blooms outward from center on canvas to unveil a high-contrast portrait.
+- [x] `image.micro-grid-zoom-inspect` — A crisp viewfinder reticle hops smoothly between four focal details on a contact plate with subtle zoom.
+- [x] `image.venetian-horizontal-slats` — Twelve horizontal blind slats flip open top-to-bottom to swap cleanly between two curated photographs.
+- [x] `image.mirror-kaleidoscope-pan` — A 4-quadrant mirrored kaleidoscope slowly pans its underlying source photograph for seamless symmetry.
+- [x] `image.vintage-projector-carousel` — Framed 35mm slides advance with a brief dark shutter blink, soft focus rack, and crisp registration snap.
+- [x] `image.vertical-strip-stagger-rise` — Nine tall vertical slices of a photograph rise from below at staggered beats to lock into a seamless frame.
+- [x] `image.duotone-invert-wipe-bar` — A narrow high-contrast inversion bar sweeps continuously left-to-right across a monochrome editorial plate.
+- [x] `image.perspective-tilt-card-loop` — A gallery-framed photograph gently orbits a 3D figure-eight tilt while a subtle specular sheen crosses its glass.
+- [x] `image.pixel-column-drop-settle` — Vertical pixel columns slide downward from offset heights on canvas and lock cleanly into the intact image.
+- [x] `image.radial-clock-mask-reveal` — A crisp conic-gradient sweep unveils a full-bleed photograph 360 degrees around center.
+- [x] `image.frosted-glass-blur-wipe` — A vertical frosted-glass blur pane glides smoothly across a sharp photograph, leaving crisp clarity behind it.
+- [x] `image.mosaic-shuffle-reassemble` — A 4x3 grid of photo tiles smoothly swaps neighboring pairs before locking back into the complete composition.
+- [x] `image.film-burn-warm-transition` — A warm amber analog light-leak blooms softly across the frame to crossfade cleanly between two plates.
+- [x] `image.checker-opacity-resolve` — Alternating checkerboard photo squares fade and scale in two crisp beats to assemble a full-bleed plate.
+- [x] `image.slit-scan-horizontal-wave` — A canvas slit-scan effect ripples horizontal scan rows in a traveling sine wave before settling flat.
+- [x] `image.framed-mat-border-expand` — A tight museum gallery mat opens smoothly outward to reveal the full bleed of a centered photograph.
+- [x] `image.rgb-split-glitch-pulse` — Brief horizontal RGB slice offsets pulse rhythmically across a dark editorial plate and snap back crisp.
+- [x] `image.arch-portal-mask-zoom` — A tall architectural arch clip-path expands smoothly from center while the inner photograph settles in scale.
+- [x] `image.water-surface-shimmer-lower` — The lower half of a framed composition shimmers on canvas like a calm dark lake reflecting light.
+- [x] `image.stacked-print-deck-cycle` — Four slightly angled studio prints cycle cleanly from front to back with smooth lateral deal-out motion.
+- [x] `image.contour-edge-to-photo` — A canvas Sobel-style glowing edge outline smoothly crossfades into the full-color studio photograph.
+- [x] `image.diagonal-curtain-part` — Two 45-degree matte panels slide apart toward opposite corners to expose a crisp central photograph.
+- [x] `image.zoom-blur-focus-rack` — A photograph pulls cleanly out of radial zoom-blur into razor-sharp focus with a subtle scale settle.
+- [x] `image.hex-tile-honeycomb-reveal` — Hexagonal image tiles scale up from center outward in a crisp geometric wave to form the full plate.
+- [x] `image.split-diptych-counter-pan` — Left and right halves of a diptych pan subtly in opposite vertical directions inside twin gallery frames.
+- [x] `image.cyanotype-wash-to-color` — A monochrome Prussian-blue cyanotype smoothly warms and saturates into its full-color studio grade.
+- [x] `image.loupe-lens-circle-glide` — A circular optical magnifier with a hairline brass ring glides across a detailed photograph, enlarging details.
+- [x] `image.staircase-bar-mask-wipe` — Seven staggered horizontal clip bars sweep left-to-right like a staircase to unveil a full-bleed photo.
+- [x] `image.paper-curl-peel-swap` — The top-right corner of a photograph curls gently back with a soft cast shadow to reveal the next plate.
+- [x] `image.dot-halftone-breathe-grid` — A canvas halftone dot rendering pulses dot size rhythmically before tightening into a crisp continuous image.
+- [x] `image.perspective-corridor-frames` — Three recessed gallery frames glide smoothly forward in Z-depth, bringing each photograph into sharp focus.
+- [x] `image.solarize-tone-curve-shift` — A studio portrait smoothly cycles through a subtle metallic solarized tone curve and back to natural grade.
+- [x] `image.sliding-shutter-quadrants` — Four dark shutter panels slide outward in clockwise sequence to uncover a centered square photograph.
+- [x] `image.kinetic-strip-parallax-shift` — Ten horizontal photo strips oscillate subtly left and right in opposing sine phases before aligning crisp.
+- [x] `image.vignette-spotlight-breathe` — A soft dark studio vignette gently opens and closes around a centered portrait with warm rim contrast.
+- [x] `image.flip-card-front-back-plate` — A framed editorial plate flips 180 degrees in 3D perspective to alternate between two contrasting compositions.
+- [x] `image.ascii-char-density-fade` — A high-contrast monospace character-density map dissolves cleanly into the underlying studio photograph.
+- [x] `image.diamond-aperture-open` — A rotated square diamond mask expands smoothly from center to reveal a widescreen architectural frame.
+- [x] `image.chromatic-prism-refract-bar` — A narrow glass prism bar sweeps diagonally across an image, casting crisp spectral RGB refraction streaks.
+- [x] `image.grid-tile-scale-ripple` — A 5x3 grid of image tiles ripples softly in scale from left to right with dark hairline gutters.
+- [x] `image.analog-film-frame-jitter` — A darkroom-bordered photograph breathes with subtle organic film grain, gentle gate weave, and warm dust motes.
+- [x] `image.split-door-vertical-open` — Top and bottom dark matte doors part smoothly to unveil a wide cinematic landscape photograph.
+- [x] `image.luma-wipe-cloud-dissolve` — Two curated photographs crossfade smoothly through a soft procedural cloud-noise luma matte on canvas.
+- [x] `image.orbiting-duotone-halos` — Subtle cyan and amber ghost plates orbit tightly around a crisp monochrome centerpiece before locking.
+- [x] `image.venetian-diagonal-flip-swap` — Eight angled diagonal slats flip cleanly in sequence to alternate between two contrasting studio plates.
+- [x] `image.pixel-scatter-assemble` — Hundreds of crisp square micro-tiles drift inward from slight scatter offsets and snap into a clean photo.
+- [x] `image.ken-burns-horizon-pan` — A slow, eased cinematic pan glides across a wide architectural frame while subtle crop guides track edges.
+- [x] `image.radial-slice-pinwheel-open` — Eight triangular pie wedges scale open like a pinwheel from center to unveil a circular gallery plate.
+- [x] `image.fluted-glass-pan-vertical` — A translucent vertically ribbed glass sheet slides smoothly across a photograph, refracting light in bands.
+- [x] `image.infrared-false-color-sweep` — A glowing vertical scanline converts a monochrome landscape into vivid infrared false color and back.
+- [x] `image.accordion-book-spread-turn` — A centered diptych hinges along its vertical spine in 3D perspective to turn cleanly to the next spread.
+- [x] `image.voronoi-cell-mosaic-resolve` — Polygonal Voronoi mosaic cells shrink their dark seams smoothly until the intact photograph emerges sharp.
+- [x] `image.spotlight-dual-cone-cross` — Two warm gallery spotlights cross paths across a dark architectural plate, highlighting intersecting zones.
+- [x] `image.staggered-column-curtain` — Six tall vertical columns drop dark matte masks in staggered beats to reveal a crisp full-bleed photo.
+- [x] `image.glitch-horizontal-band-sync` — Periodic horizontal band-sync jitters briefly offset a high-contrast photograph before locking razor sharp.
+- [x] `image.circular-ripple-zoom-plate` — A centered circular crop expands outward with a trailing concentric hairline ring into full-bleed framing.
+- [x] `image.duotone-split-diagonal-grade` — A crisp 45-degree diagonal divider sweeps across a plate, toggling between warm sepia and cool slate grades.
+- [x] `image.tiled-cube-rotate-grid` — A 4x3 grid of 3D photo cubes rotates 90 degrees in a diagonal wave to swap between two studio images.
+- [x] `image.film-contact-loupe-step` — A crisp rectangular magnifier steps cleanly across a 2x3 contact sheet, enlarging each frame in sequence.
+- [x] `image.ink-drop-radial-unmask` — Three overlapping circular ink drops bloom outward on canvas to unveil a high-contrast editorial plate.
+- [x] `image.perspective-tilt-shelf-row` — Three angled framed prints pivot straight toward the viewer one-by-one in a calm gallery showcase.
+- [x] `image.pixel-dither-bayer-resolve` — A canvas ordered Bayer-dithered duotone image smoothly resolves into rich continuous-tone photography.
+- [x] `image.curtain-pleat-slide-reveal` — Soft vertical shadow pleats glide outward from center like stage drapes opening onto a lit artwork.
+- [x] `image.chromatic-lens-zoom-pulse` — Subtle radial chromatic dispersion flares at the frame edges during a gentle lens-breath zoom pulse.
+- [x] `image.split-horizontal-zipper-swap` — Alternating left and right horizontal photo strips slide together like a zipper to assemble the incoming plate.
+- [x] `image.vignette-iris-pinhole-focus` — A tight pinhole iris expands with smooth easing into a wide gallery frame while inner blur clears.
+- [x] `image.layered-cutout-depth-drift` — Three concentric masked depth planes of a photograph drift in gentle opposing parallax.
+- [x] `image.scan-bar-wireframe-to-photo` — A glowing cyan calibration bar sweeps left-to-right, converting a dark blueprint grid into the full photo.
+- [x] `image.polaroid-fan-deal-spread` — Five framed instant prints fan smoothly outward from a neat center stack into an overlapping arc.
+- [x] `image.wave-distort-canvas-settle` — A gentle horizontal liquid sine distortion ripples across a canvas photograph and damps smoothly to flat.
+- [x] `image.checkerboard-scale-swap` — A 6x4 checkerboard scales down its tiles to reveal an underlying contrast plate, then scales back up.
+- [x] `image.spotlight-sweep-diagonal-bar` — A wide diagonal beam of light glides smoothly across a low-key photograph, lifting micro-contrast.
+- [x] `image.vertical-blinds-parallax-pan` — Eight vertical glass-like photo strips shift their inner focal crops at staggered speeds.
+- [x] `image.halftone-dot-wave-ripple` — A diagonal wave of halftone dot scaling ripples across a canvas photograph and settles back crisp.
+- [x] `image.framed-gallery-wall-pan` — A virtual gallery camera pans smoothly from one museum-framed photograph to its neighbor along a dark wall.
+- [x] `image.rgb-channel-slide-register` — Red, green, and blue photo plates slide in from slightly offset angles and lock into razor-sharp registration.
+- [x] `image.origami-diamond-unfold-plate` — Four triangular corner flaps unfold outward in 3D perspective to reveal a crisp centered photograph.
+- [x] `image.crt-turn-on-horizontal-line` — A photograph powers on from a bright horizontal CRT line that expands vertically into full frame.
+- [x] `image.mosaic-tile-opacity-wave` — A 6x4 grid of square photo tiles shimmers in a smooth diagonal luminance wave from corner to corner.
+- [x] `image.louver-tilt-horizontal-swap` — Six wide horizontal louvers tilt 180 degrees in 3D perspective to alternate between two studio plates.
+- [x] `image.duotone-palette-crossfade` — A bold architectural photograph smoothly interpolates through three calibrated studio duotone palettes.
+- [x] `image.circular-iris-offset-pan` — A soft circular spotlight mask glides smoothly across four quadrants of a rich darkroom photograph.
+- [x] `image.slit-scan-vertical-collapse` — Stretched horizontal pixel bands contract smoothly inward on canvas to resolve into the full photograph.
+- [x] `image.depth-card-shadow-lift` — A centered studio print lifts smoothly off the dark backdrop, expanding its soft shadow and subtle tilt.
+- [x] `image.venetian-slat-stagger-zoom` — Ten vertical photo slats zoom from slightly enlarged scale into tight seamless alignment.
+- [x] `image.kaleidoscope-hex-mirror` — A 6-fold hexagonal canvas kaleidoscope rotates and mirrors a slow-drifting studio photograph.
+- [x] `image.film-strip-vertical-scroll` — A vertical 16mm contact filmstrip glides smoothly upward through a centered backlit viewing gate.
+- [x] `image.glitch-block-scramble-lock` — A few rectangular image blocks briefly swap positions with subtle RGB edge tint before locking intact.
+- [x] `image.radial-burst-rays-reveal` — Twelve radial wedge masks expand in width simultaneously to unveil a crisp full-bleed photograph.
+- [x] `image.frosted-lens-circle-follow` — A clear circular window glides smoothly across a softly frosted-glass photograph, sharpening details inside.
+- [x] `image.split-quad-rotate-assemble` — Four square quadrants rotate 90 degrees into alignment simultaneously to lock into a single crisp plate.
+- [x] `image.sepia-to-vivid-wipe-bar` — A crisp vertical hairline divider sweeps across a landscape, grading it from archival sepia to vivid color.
+- [x] `image.stacked-glass-plates-shift` — Three translucent offset layers of a photograph glide smoothly into tight center registration.
+- [x] `image.pixel-sort-horizontal-settle` — Horizontal luminance-sorted pixel streaks pull smoothly back into a crisp studio photograph on canvas.
+- [x] `image.aperture-octagon-expand` — An octagonal geometric mask scales smoothly outward from center while rotating 45 degrees into alignment.
+- [x] `image.duotone-halftone-crossfade` — Two contrasting photographs transition cleanly through a brief coarse halftone-dot midpoint on canvas.
+- [x] `image.curtain-vertical-bars-lift` — Eight staggered vertical matte bars lift upward in a wave to uncover a lit architectural plate.
+- [x] `image.magnify-reticle-corner-hop` — A precision square viewfinder reticle glides between three detail zones on a photograph with live zoom.
+- [x] `image.tilt-diptych-book-breathe` — Twin framed plates angle gently toward each other like an open exhibition catalog in calm 3D motion.
+- [x] `image.luma-radial-burn-swap` — A glowing circular luma-matte ring expands outward from center to swap cleanly between two plates.
+- [x] `image.striped-blind-interleave` — Even and odd horizontal photo strips slide in from opposite edges to interleave into a seamless image.
+- [x] `image.analog-vignette-light-leak` — Warm subtle crimson and amber edge light-leaks drift organically across a fine-grain monochrome plate.
+- [x] `image.voronoi-shard-tilt-lock` — Polygonal photographic shards tilt slightly in 3D perspective and flatten cleanly into an intact frame.
+- [x] `image.scanline-calibration-grade` — A bright horizontal calibration rule sweeps top-to-bottom, lifting a flat matte plate into rich contrast.
+- [x] `image.polar-ring-unwrap-photo` — A circular ring-mapped canvas distortion unwraps smoothly into a crisp rectilinear studio photograph.
+- [x] `image.gallery-mat-aspect-morph` — A museum-framed photograph smoothly transitions its matte aperture between square, 4:3, and widescreen crops.
+- [x] `image.chromatic-echo-focus-lock` — Faint cyan and magenta echo plates converge smoothly onto a crisp monochrome portrait centerpiece.
 
 </details>
 

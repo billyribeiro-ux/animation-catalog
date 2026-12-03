@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Glitch Horizontal Band Sync</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0b0d;
+        color: #f0eee9;
+      }
+      .shell {
+        min-height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 26px 4.5vw 26px;
+        gap: 20px;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid rgba(240, 238, 233, 0.12);
+        padding-bottom: 14px;
+      }
+      .station {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8f96a3;
+      }
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 6px 12px;
+        border: 1px solid rgba(240, 238, 233, 0.16);
+        background: #12141a;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #f0eee9;
+      }
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #ff5733;
+      }
+      .status-pill[data-locked='true'] .status-dot {
+        background: #52e58c;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(240px, 0.32fr) 1fr;
+        gap: 3.4vw;
+        align-items: center;
+      }
+      .info h1 {
+        margin: 0 0 16px;
+        font: 500 clamp(2.1rem, 3.8vw, 3.6rem) / 0.96 var(--wide);
+        font-stretch: 105%;
+        letter-spacing: -0.035em;
+      }
+      .info h1 em {
+        font-style: normal;
+        color: #ff5c38;
+      }
+      .info p {
+        margin: 0 0 24px;
+        font: 400 0.96rem / 1.6 var(--sans);
+        color: #989fa9;
+        max-width: 30ch;
+      }
+      .specs {
+        display: grid;
+        gap: 10px;
+        padding-top: 16px;
+        border-top: 1px solid rgba(240, 238, 233, 0.12);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        color: #848b97;
+      }
+      .specs div {
+        display: flex;
+        justify-content: space-between;
+      }
+      .specs b {
+        color: #f0eee9;
+        font-weight: 500;
+      }
+      .monitor {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        max-height: 70vh;
+        background: #060708;
+        border: 1px solid rgba(240, 238, 233, 0.2);
+        overflow: hidden;
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+      }
+      .monitor canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #6b727e;
+      }
+      .cycle-track {
+        width: 180px;
+        height: 2px;
+        background: rgba(240, 238, 233, 0.16);
+      }
+      .cycle-fill {
+        height: 100%;
+        width: 0%;
+        background: #ff5c38;
+      }
+      @media (max-width: 860px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <span class="station">Broadcast Signal Monitor · CH 03</span>
+        <div class="status-pill" data-pill data-locked="false">
+          <span class="status-dot"></span>
+          <span data-status>H-SYNC JITTER</span>
+        </div>
+      </header>
+
+      <section class="grid">
+        <div class="info">
+          <h1>Horizontal <em>band-sync</em> lock</h1>
+          <p>
+            Periodic line-sync pulses shear a high-contrast photograph into offset horizontal
+            bands before snapping cleanly into razor-sharp registration.
+          </p>
+          <div class="specs">
+            <div><span>LINE FREQ</span><b>15.734 kHz</b></div>
+            <div><span>PEAK OFFSET</span><b data-offset>±42 px</b></div>
+            <div><span>ACTIVE BANDS</span><b data-bands>14 / 16</b></div>
+          </div>
+        </div>
+
+        <div class="monitor" data-stage>
+          <canvas data-canvas aria-label="High-contrast photograph with periodic horizontal band-sync jitter"></canvas>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>PAL/NTSC Raster Sync Study · High-Contrast Plate</span>
+        <div class="cycle-track"><div class="cycle-fill" data-fill></div></div>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

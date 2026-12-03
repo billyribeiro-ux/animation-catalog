@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Depth Card Shadow Lift</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #171920;
+        color: #f2eee6;
+      }
+      .studio {
+        min-height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 4vh 5.5vw;
+        background:
+          radial-gradient(66% 58% at 50% 48%, #282c36 0%, #191c23 54%, #101217 100%);
+        overflow: hidden;
+      }
+      .bar-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .bar-top h1 {
+        margin: 0;
+        font: 300 clamp(1.7rem, 3vw, 2.7rem) / 1 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+      }
+      .bar-top h1 em {
+        font: italic 400 0.92em / 1 var(--serif);
+        color: #e6b482;
+      }
+      .bar-top span {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7d838e;
+      }
+      .deck {
+        position: relative;
+        display: grid;
+        place-items: center;
+        perspective: 1150px;
+      }
+      .backdrop-glow {
+        position: absolute;
+        width: 680px;
+        height: 440px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(235, 165, 108, 0.24), transparent 68%);
+        opacity: 0.22;
+        pointer-events: none;
+        will-change: transform, opacity;
+      }
+      .card-shadow {
+        position: absolute;
+        width: min(620px, 72vw);
+        aspect-ratio: 16 / 10;
+        border-radius: 10px;
+        background: rgba(0, 0, 0, 0.88);
+        filter: blur(18px);
+        opacity: 0.55;
+        transform: translate3d(0, 10px, 0) scale(0.96);
+        pointer-events: none;
+        will-change: transform, filter, opacity;
+      }
+      .print-card {
+        position: relative;
+        width: min(620px, 72vw);
+        aspect-ratio: 16 / 10;
+        padding: 18px 18px 46px;
+        border-radius: 6px;
+        background: linear-gradient(165deg, #f5f1e8 0%, #e5dfd2 100%);
+        box-shadow:
+          0 2px 4px rgba(0, 0, 0, 0.5),
+          inset 0 1px 0 rgba(255, 255, 255, 0.85);
+        transform-style: preserve-3d;
+        cursor: pointer;
+        will-change: transform;
+      }
+      .photo-well {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #141311;
+        box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.35);
+      }
+      .photo-well img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        transform: scale(1.08);
+        will-change: transform;
+      }
+      .sheen {
+        position: absolute;
+        inset: 0;
+        border-radius: 6px;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(
+          circle 340px at var(--sx, 50%) var(--sy, 50%),
+          rgba(255, 252, 245, 0.34),
+          rgba(255, 252, 245, 0.08) 44%,
+          transparent 72%
+        );
+        will-change: opacity;
+      }
+      .print-meta {
+        position: absolute;
+        left: 18px;
+        right: 18px;
+        bottom: 13px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #5b554b;
+      }
+      .print-meta b {
+        color: #1c1915;
+        font-weight: 600;
+      }
+      .bar-bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7d838e;
+      }
+      .bar-bottom b {
+        color: #e6b482;
+        font-weight: 500;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="studio">
+      <header class="bar-top">
+        <h1>Elevated <em>Studio</em> Print</h1>
+        <span>Hover · Spatial Depth Lift</span>
+      </header>
+
+      <div class="deck">
+        <div class="backdrop-glow" data-glow aria-hidden="true"></div>
+        <div class="card-shadow" data-shadow aria-hidden="true"></div>
+
+        <figure class="print-card" data-card>
+          <div class="photo-well">
+            <img src="/assets/abstract-05.jpg" alt="Studio mounted landscape print" data-img />
+          </div>
+          <div class="sheen" data-sheen aria-hidden="true"></div>
+          <figcaption class="print-meta">
+            <b>NO. 14 · RED DUNES</b>
+            <span>ARCHIVAL COTTON RAG</span>
+          </figcaption>
+        </figure>
+      </div>
+
+      <footer class="bar-bottom">
+        <span data-elevation>RESTING · ELEVATION 00 mm</span>
+        <b data-tilt>TILT 0.0° / 0.0°</b>
+      </footer>
+    </section>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

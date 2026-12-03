@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scanline Calibration Grade</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0c0f;
+        color: #edf1f7;
+      }
+      .suite {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 3.6vh 4.8vw;
+        gap: 2vh;
+      }
+      .bar-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .bar-top h1 {
+        margin: 0;
+        font: 400 clamp(1.5rem, 2.5vw, 2.3rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.025em;
+      }
+      .bar-top h1 span {
+        color: #6fe3ff;
+      }
+      .lut-code {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7c8798;
+      }
+      .monitor-shell {
+        display: grid;
+        grid-template-columns: 38px 1fr;
+        gap: 14px;
+        align-items: stretch;
+        min-height: 0;
+      }
+      .ruler {
+        position: relative;
+        border-right: 1px solid rgba(237, 241, 247, 0.16);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 6px 8px 6px 0;
+        font: 500 9px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6b7688;
+        text-align: right;
+      }
+      .monitor {
+        position: relative;
+        overflow: hidden;
+        background: #12151a;
+        border: 1px solid rgba(237, 241, 247, 0.16);
+        box-shadow: 0 32px 72px rgba(0, 0, 0, 0.65);
+      }
+      .plate {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .plate-raw {
+        filter: contrast(0.46) saturate(0.18) brightness(1.18) sepia(0.08);
+      }
+      .plate-graded {
+        filter: contrast(1.38) saturate(1.48) brightness(0.95);
+        clip-path: inset(0% 0% 90% 0%);
+        will-change: clip-path;
+      }
+      .badge {
+        position: absolute;
+        left: 16px;
+        padding: 6px 10px;
+        background: rgba(10, 12, 15, 0.72);
+        border: 1px solid rgba(237, 241, 247, 0.16);
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        pointer-events: none;
+      }
+      .badge-top {
+        top: 14px;
+        color: #6fe3ff;
+        border-color: rgba(111, 227, 255, 0.4);
+      }
+      .badge-bot {
+        bottom: 14px;
+        color: #b4bcc8;
+      }
+      .scanline {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 2px;
+        background: #d8f8ff;
+        box-shadow:
+          0 0 12px 2px rgba(111, 227, 255, 0.95),
+          0 0 34px 8px rgba(111, 227, 255, 0.42);
+        pointer-events: none;
+        will-change: transform;
+      }
+      .scanline::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -28px;
+        height: 58px;
+        background: linear-gradient(
+          to bottom,
+          rgba(111, 227, 255, 0) 0%,
+          rgba(111, 227, 255, 0.18) 48%,
+          rgba(111, 227, 255, 0) 100%
+        );
+      }
+      .scan-pill {
+        position: absolute;
+        right: 16px;
+        top: -12px;
+        padding: 5px 9px;
+        background: #0a0c0f;
+        border: 1px solid #6fe3ff;
+        color: #d8f8ff;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+      }
+      .bar-bot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid rgba(237, 241, 247, 0.12);
+        padding-top: 1.5vh;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7c8798;
+      }
+      .scopes {
+        display: flex;
+        gap: 1.6rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #edf1f7;
+      }
+      .scopes b {
+        color: #6fe3ff;
+        font-weight: 600;
+      }
+      .scroll-track {
+        height: 320vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="suite">
+      <header class="bar-top">
+        <h1>Calibration <span>Grade</span> Sweep</h1>
+        <span class="lut-code">LOG-C MATTE → REC.709 PRINT LUT · 16-BIT</span>
+      </header>
+
+      <section class="monitor-shell">
+        <div class="ruler" aria-hidden="true">
+          <span>000</span>
+          <span>025</span>
+          <span>050</span>
+          <span>075</span>
+          <span>100</span>
+        </div>
+
+        <div class="monitor" data-monitor>
+          <img class="plate plate-raw" src="/assets/abstract-05.jpg" alt="Flat matte log landscape plate" />
+          <img class="plate plate-graded" src="/assets/abstract-05.jpg" alt="Contrast-graded landscape plate" data-graded />
+
+          <div class="badge badge-top">GRADED · CONTRAST 1.38 · SAT 1.48</div>
+          <div class="badge badge-bot" data-raw-badge>FLAT MATTE · LOG-C UNGRADED</div>
+
+          <div class="scanline" data-scanline>
+            <span class="scan-pill" data-pill>LINE 010%</span>
+          </div>
+        </div>
+      </section>
+
+      <footer class="bar-bot">
+        <span>Scroll to sweep horizontal calibration rule downward</span>
+        <div class="scopes">
+          <span>CONTRAST <b data-contrast>0.55</b></span>
+          <span>SATURATION <b data-sat>0.31</b></span>
+          <span>PROGRESS <b data-pct>010%</b></span>
+        </div>
+      </footer>
+    </div>
+
+    <div class="scroll-track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

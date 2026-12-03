@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Film Contact Loupe Step</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0d0d10;
+        color: #f2ede4;
+      }
+      .darkroom {
+        min-height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 24px 4.5vw 24px;
+        gap: 18px;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        border-bottom: 1px solid rgba(242, 237, 228, 0.12);
+        padding-bottom: 12px;
+      }
+      .topbar h1 {
+        margin: 0;
+        font: 400 clamp(1.2rem, 2vw, 1.7rem) / 1 var(--wide);
+        letter-spacing: -0.025em;
+      }
+      .topbar h1 em {
+        font: italic 400 0.92em / 1 var(--serif);
+        color: #f09c4d;
+      }
+      .roll-meta {
+        display: flex;
+        gap: 24px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #9e988f;
+      }
+      .roll-meta b {
+        color: #f09c4d;
+        font-weight: 500;
+      }
+      .table-wrap {
+        display: grid;
+        place-items: center;
+      }
+      .contact-sheet {
+        position: relative;
+        width: min(86vw, 980px);
+        padding: 26px 28px 28px;
+        background: #171615;
+        border: 1px solid rgba(242, 237, 228, 0.14);
+        box-shadow:
+          0 32px 90px rgba(0, 0, 0, 0.65),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+      }
+      .sheet-head {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 16px;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #d98e46;
+      }
+      .sheet-grid {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 22px 20px;
+      }
+      .frame-card {
+        position: relative;
+        background: #0c0c0e;
+        padding: 14px 10px 12px;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .sprockets {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .sprockets span {
+        width: 12px;
+        height: 6px;
+        border-radius: 1.5px;
+        background: #232220;
+      }
+      .thumb {
+        position: relative;
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+        background: #111;
+      }
+      .thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.72;
+        filter: saturate(0.82);
+        transition: opacity 0.25s ease;
+      }
+      .frame-card[data-active='true'] .thumb img {
+        opacity: 0.96;
+        filter: saturate(1);
+      }
+      .frame-foot {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 8px;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #d98e46;
+      }
+      .frame-foot span:last-child {
+        color: #7d7870;
+      }
+      .loupe {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 10;
+        pointer-events: none;
+        border: 2px solid #f2ede4;
+        background: #09090b;
+        box-shadow:
+          0 0 0 6px rgba(13, 13, 16, 0.78),
+          0 26px 64px rgba(0, 0, 0, 0.85),
+          inset 0 0 0 1px rgba(240, 156, 77, 0.45);
+        overflow: hidden;
+        will-change: transform, width, height;
+      }
+      .loupe-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scale(1.24);
+        display: block;
+      }
+      .loupe-glass {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          135deg,
+          rgba(255, 255, 255, 0.16) 0%,
+          rgba(255, 255, 255, 0.02) 34%,
+          transparent 55%,
+          rgba(0, 0, 0, 0.24) 100%
+        );
+        pointer-events: none;
+      }
+      .loupe-reticle {
+        position: absolute;
+        inset: 8px;
+        border: 1px solid rgba(240, 156, 77, 0.45);
+        pointer-events: none;
+      }
+      .loupe-badge {
+        position: absolute;
+        left: 10px;
+        bottom: 10px;
+        padding: 4px 8px;
+        background: rgba(9, 9, 11, 0.84);
+        border: 1px solid rgba(240, 156, 77, 0.55);
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #f6b36f;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid rgba(242, 237, 228, 0.12);
+        padding-top: 12px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #8f8980;
+      }
+      .footer b {
+        color: #f2ede4;
+        font-weight: 500;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="darkroom">
+      <header class="topbar">
+        <h1>Contact sheet <em>loupe</em> inspection</h1>
+        <div class="roll-meta">
+          <span>STOCK <b>PORTRA 400 · 35MM</b></span>
+          <span>LOUPE <b data-loupe-id>01A · 1.38×</b></span>
+        </div>
+      </header>
+
+      <div class="table-wrap">
+        <div class="contact-sheet" data-sheet>
+          <div class="sheet-head">
+            <span>SHEET NO. 014 — STUDIO ARCHIVE</span>
+            <span>6 FRAMES · 2×3 SEQUENCE</span>
+          </div>
+
+          <div class="sheet-grid" data-grid>
+            <article class="frame-card" data-frame data-code="01A" data-title="Chromatic Mesh" data-src="/assets/abstract-01.jpg">
+              <div class="sprockets"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+              <div class="thumb" data-thumb><img src="/assets/abstract-01.jpg" alt="Frame 01A Chromatic Mesh" /></div>
+              <div class="frame-foot"><span>01A</span><span>1/250 · f/2.8</span></div>
+            </article>
+
+            <article class="frame-card" data-frame data-code="02A" data-title="Vaulted Arcs" data-src="/assets/abstract-02.jpg">
+              <div class="sprockets"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+              <div class="thumb" data-thumb><img src="/assets/abstract-02.jpg" alt="Frame 02A Vaulted Arcs" /></div>
+              <div class="frame-foot"><span>02A</span><span>1/500 · f/4.0</span></div>
+            </article>
+
+            <article class="frame-card" data-frame data-code="03A" data-title="Sculpted Dunes" data-src="/assets/abstract-05.jpg">
+              <div class="sprockets"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+              <div class="thumb" data-thumb><img src="/assets/abstract-05.jpg" alt="Frame 03A Sculpted Dunes" /></div>
+              <div class="frame-foot"><span>03A</span><span>1/125 · f/5.6</span></div>
+            </article>
+
+            <article class="frame-card" data-frame data-code="04A" data-title="Concentric Relief" data-src="/assets/abstract-07.jpg">
+              <div class="sprockets"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+              <div class="thumb" data-thumb><img src="/assets/abstract-07.jpg" alt="Frame 04A Concentric Relief" /></div>
+              <div class="frame-foot"><span>04A</span><span>1/250 · f/2.0</span></div>
+            </article>
+
+            <article class="frame-card" data-frame data-code="05A" data-title="Horizon Basin" data-src="/assets/depth-color.jpg">
+              <div class="sprockets"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+              <div class="thumb" data-thumb><img src="/assets/depth-color.jpg" alt="Frame 05A Horizon Basin" /></div>
+              <div class="frame-foot"><span>05A</span><span>1/1000 · f/8.0</span></div>
+            </article>
+
+            <article class="frame-card" data-frame data-code="06A" data-title="Chrome Study" data-src="/assets/sequence/frame-024.jpg">
+              <div class="sprockets"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+              <div class="thumb" data-thumb><img src="/assets/sequence/frame-024.jpg" alt="Frame 06A Chrome Study" /></div>
+              <div class="frame-foot"><span>06A</span><span>1/500 · f/2.8</span></div>
+            </article>
+          </div>
+
+          <div class="loupe" data-loupe aria-hidden="true">
+            <img class="loupe-img" data-loupe-img src="/assets/abstract-01.jpg" alt="" />
+            <div class="loupe-glass"></div>
+            <div class="loupe-reticle"></div>
+            <div class="loupe-badge" data-loupe-badge>01A · 1.38×</div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <span>INSPECTING <b data-active-title>01A — Chromatic Mesh</b></span>
+        <span>MAGNIFIER STEP · 0.85s INTERVAL</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

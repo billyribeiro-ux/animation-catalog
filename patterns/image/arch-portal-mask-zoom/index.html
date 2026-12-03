@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Arch Portal Mask Zoom</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e9e2d6;
+        color: #1c1915;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: #e9e2d6;
+      }
+      .portal {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        will-change: clip-path;
+      }
+      .portal img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform-origin: 50% 45%;
+        will-change: transform;
+      }
+      .portal-scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to top,
+          rgba(20, 16, 12, 0.68) 0%,
+          rgba(20, 16, 12, 0.08) 42%,
+          rgba(20, 16, 12, 0.24) 100%
+        );
+        opacity: 0;
+        pointer-events: none;
+      }
+      .arch-outline {
+        position: absolute;
+        pointer-events: none;
+        border: 1px solid rgba(112, 86, 58, 0.42);
+        box-shadow: 0 0 0 10px rgba(233, 226, 214, 0.45);
+      }
+      .flank {
+        position: absolute;
+        top: 50%;
+        z-index: 3;
+        width: 24vw;
+        transform: translateY(-50%);
+      }
+      .flank-left {
+        left: 5vw;
+      }
+      .flank-right {
+        right: 5vw;
+        text-align: right;
+      }
+      .kicker {
+        margin: 0 0 1rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #82674a;
+      }
+      .flank h1 {
+        margin: 0;
+        font: 300 clamp(2rem, 3.8vw, 3.8rem) / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+      }
+      .flank h1 em {
+        font: italic 400 0.9em / 1 var(--serif);
+        color: #82674a;
+      }
+      .flank p {
+        margin: 1rem 0 0;
+        font: 400 0.96rem / 1.6 var(--sans);
+        color: #4f483e;
+      }
+      .flank-right .coord {
+        display: block;
+        font: 500 11px / 1.8 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #6b6154;
+      }
+      .flank-right strong {
+        display: block;
+        margin-bottom: 0.8rem;
+        font: 400 clamp(1.4rem, 2.4vw, 2.2rem) / 1.15 var(--serif);
+        color: #1c1915;
+      }
+      .arrival {
+        position: absolute;
+        left: 5vw;
+        right: 5vw;
+        bottom: 6vh;
+        z-index: 4;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        color: #f5efe6;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .arrival h2 {
+        margin: 0;
+        font: 300 clamp(2.4rem, 5.2vw, 5rem) / 0.95 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+      }
+      .arrival h2 em {
+        font: italic 400 0.88em / 0.95 var(--serif);
+        color: #e6c69e;
+      }
+      .arrival p {
+        margin: 0;
+        max-width: 24ch;
+        text-align: right;
+        font: 400 0.95rem / 1.55 var(--sans);
+        color: rgba(245, 239, 230, 0.82);
+      }
+      .track {
+        position: relative;
+        height: 360vh;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <div class="portal" data-portal>
+        <img src="/assets/abstract-05.jpg" alt="Sunlit desert dunes in warm ochre" data-photo />
+        <div class="portal-scrim" data-scrim></div>
+      </div>
+
+      <div class="arch-outline" data-outline aria-hidden="true"></div>
+
+      <div class="flank flank-left" data-left>
+        <p class="kicker">Pavilion V &middot; Threshold</p>
+        <h1>Through the <em>arch</em></h1>
+        <p>Scroll forward to step from the shaded stone loggia into the open horizon.</p>
+      </div>
+
+      <div class="flank flank-right" data-right>
+        <strong>Casa Meridiana</strong>
+        <span class="coord">31.6295&deg; N / 7.9811&deg; W</span>
+        <span class="coord" data-zoom-readout>Scale 1.28&times;</span>
+      </div>
+
+      <div class="arrival" data-arrival>
+        <h2>Open <em>courtyard</em></h2>
+        <p>The architectural mask releases to full bleed as the lens settles at natural scale.</p>
+      </div>
+    </section>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

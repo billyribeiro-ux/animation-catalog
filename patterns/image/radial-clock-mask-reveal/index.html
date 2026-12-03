@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Radial Clock Mask Reveal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0c0e11;
+        color: #f4efe6;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        --angle: 42deg;
+      }
+      .under-plate {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 50% 50%, #171c22 0%, #0b0d10 72%);
+      }
+      .ghost-photo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.14;
+        filter: grayscale(1) contrast(1.1);
+      }
+      .dial {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .dial::before,
+      .dial::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        border: 1px solid rgba(217, 165, 91, 0.22);
+      }
+      .dial::before {
+        width: min(72vh, 560px);
+        height: min(72vh, 560px);
+      }
+      .dial::after {
+        width: min(44vh, 340px);
+        height: min(44vh, 340px);
+        border-style: dashed;
+      }
+      .cardinals {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: rgba(244, 239, 230, 0.56);
+      }
+      .cardinals span {
+        position: absolute;
+      }
+      .cardinals .n { top: 2.2rem; left: 50%; transform: translateX(-50%); }
+      .cardinals .e { right: 2.4rem; top: 50%; transform: translateY(-50%); }
+      .cardinals .s { bottom: 2.2rem; left: 50%; transform: translateX(-50%); }
+      .cardinals .w { left: 2.4rem; top: 50%; transform: translateY(-50%); }
+      .revealed-photo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        -webkit-mask-image: conic-gradient(from 0deg at 50% 50%, #000 0deg, #000 var(--angle), transparent var(--angle));
+        mask-image: conic-gradient(from 0deg at 50% 50%, #000 0deg, #000 var(--angle), transparent var(--angle));
+      }
+      .sweep-hand {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1.5px;
+        height: 85vmax;
+        transform-origin: 50% 100%;
+        transform: translate(-50%, -100%) rotate(var(--angle));
+        background: linear-gradient(to top, #e2b068 0%, rgba(226, 176, 104, 0.85) 55%, rgba(226, 176, 104, 0.1) 100%);
+        box-shadow: 0 0 18px rgba(226, 176, 104, 0.55);
+        pointer-events: none;
+      }
+      .hub {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 14px;
+        height: 14px;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        border: 2px solid #e2b068;
+        background: #0c0e11;
+        box-shadow: 0 0 20px rgba(226, 176, 104, 0.5);
+        pointer-events: none;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          linear-gradient(to top, rgba(10, 12, 16, 0.84) 0%, rgba(10, 12, 16, 0.22) 34%, transparent 60%),
+          linear-gradient(to bottom, rgba(10, 12, 16, 0.55) 0%, transparent 22%);
+      }
+      .hud-top {
+        position: absolute;
+        top: 2rem;
+        left: 3.6vw;
+        right: 3.6vw;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(244, 239, 230, 0.78);
+        pointer-events: none;
+      }
+      .hud-top b {
+        color: #e2b068;
+      }
+      .editorial {
+        position: absolute;
+        left: 3.6vw;
+        bottom: 2.6rem;
+        max-width: 34rem;
+        pointer-events: none;
+      }
+      .editorial h1 {
+        margin: 0 0 0.7rem;
+        font: 300 clamp(2.2rem, 4.4vw, 4.2rem) / 0.96 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+        text-shadow: 0 4px 28px rgba(0, 0, 0, 0.5);
+      }
+      .editorial h1 em {
+        font: italic 400 0.92em / 0.96 var(--serif);
+        color: #e2b068;
+      }
+      .editorial p {
+        margin: 0;
+        max-width: 38ch;
+        font: 400 0.96rem / 1.55 var(--sans);
+        color: rgba(244, 239, 230, 0.82);
+      }
+      .track {
+        position: relative;
+        height: 290vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-stage>
+      <div class="under-plate" aria-hidden="true">
+        <img class="ghost-photo" src="/assets/depth-color.jpg" alt="" />
+        <div class="dial"></div>
+      </div>
+
+      <img class="revealed-photo" src="/assets/depth-color.jpg" alt="Layered atmospheric landscape revealed by radial sweep" />
+
+      <div class="sweep-hand" data-hand aria-hidden="true"></div>
+      <div class="hub" data-hub aria-hidden="true"></div>
+      <div class="scrim" aria-hidden="true"></div>
+
+      <div class="cardinals" aria-hidden="true">
+        <span class="n">000°</span>
+        <span class="e">090°</span>
+        <span class="s">180°</span>
+        <span class="w">270°</span>
+      </div>
+
+      <header class="hud-top">
+        <span>Aperture Sweep · Conic Mask</span>
+        <span>Azimuth <b data-angle>042°</b></span>
+      </header>
+
+      <section class="editorial">
+        <h1>Radial <em>clock</em> reveal</h1>
+        <p>
+          A razor-sharp conic-gradient mask sweeps 360 degrees clockwise around viewport center,
+          unveiling the full-bleed landscape plate from the dark compass dial beneath.
+        </p>
+      </section>
+    </main>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

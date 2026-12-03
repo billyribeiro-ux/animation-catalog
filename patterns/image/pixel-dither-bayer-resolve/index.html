@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pixel Dither Bayer Resolve</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f2ede3;
+        color: #181613;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(260px, 0.85fr) 1.55fr;
+        align-items: center;
+        gap: clamp(2rem, 4.5vw, 5rem);
+        padding: clamp(2rem, 5vh, 4rem) clamp(2rem, 5vw, 5rem);
+      }
+      .copy {
+        display: flex;
+        flex-direction: column;
+        gap: 1.4rem;
+      }
+      .kicker {
+        margin: 0;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7c7262;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.4rem, 4.4vw, 4.4rem) / 0.96 var(--serif);
+        letter-spacing: -0.025em;
+        color: #181613;
+      }
+      h1 em {
+        font-style: italic;
+        color: #a8481c;
+      }
+      .lede {
+        margin: 0;
+        max-width: 32ch;
+        font: 400 0.98rem / 1.65 var(--sans);
+        color: #4f493f;
+      }
+      .telemetry {
+        margin-top: 0.8rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid rgba(24, 22, 19, 0.14);
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+      }
+      .stat-label {
+        display: block;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #847a6a;
+        margin-bottom: 0.45rem;
+      }
+      .stat-val {
+        font: 500 14px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #181613;
+      }
+      .bar-track {
+        grid-column: 1 / -1;
+        height: 2px;
+        background: rgba(24, 22, 19, 0.12);
+        overflow: hidden;
+      }
+      .bar-fill {
+        height: 100%;
+        width: 100%;
+        background: #a8481c;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .plate-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        padding: clamp(10px, 1.4vw, 18px);
+        background: #fbf8f2;
+        border: 1px solid rgba(24, 22, 19, 0.12);
+        box-shadow: 0 28px 60px rgba(24, 22, 19, 0.12);
+      }
+      .plate-inner {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #1a1815;
+      }
+      .plate-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        image-rendering: pixelated;
+      }
+      .plate-caption {
+        position: absolute;
+        left: clamp(10px, 1.4vw, 18px);
+        right: clamp(10px, 1.4vw, 18px);
+        bottom: -2.1rem;
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #7c7262;
+      }
+      .track {
+        position: relative;
+        height: 320vh;
+        pointer-events: none;
+      }
+      @media (max-width: 900px) {
+        .stage {
+          grid-template-columns: 1fr;
+          align-content: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <div class="copy">
+        <p class="kicker">Archival Print · Plate 04</p>
+        <h1>Halftone to <em>continuous</em> tone</h1>
+        <p class="lede">
+          An 8×8 ordered Bayer threshold matrix renders the frame in stark two-ink print before
+          resolving pixel by pixel into full chromatic photography.
+        </p>
+        <div class="telemetry">
+          <div>
+            <span class="stat-label">Screen</span>
+            <span class="stat-val" data-mode>BAYER 8×8</span>
+          </div>
+          <div>
+            <span class="stat-label">Resolve</span>
+            <span class="stat-val" data-readout>000%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" data-fill></div></div>
+        </div>
+      </div>
+
+      <div class="plate-wrap">
+        <div class="plate-inner">
+          <canvas class="plate-canvas" data-canvas></canvas>
+        </div>
+        <div class="plate-caption">
+          <span>Dither matrix · Ordered threshold</span>
+          <span data-tone>Duotone 2-bit</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

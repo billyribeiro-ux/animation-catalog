@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Perspective Tilt Card Loop</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101114;
+        color: #f3efe7;
+      }
+      .gallery {
+        position: relative;
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: minmax(270px, 34%) 1fr;
+        align-items: center;
+        gap: clamp(2rem, 4.5vw, 5rem);
+        padding: clamp(2rem, 5vh, 4rem) clamp(2rem, 5.5vw, 5.5rem);
+        overflow: hidden;
+      }
+      .wall-light {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(ellipse 48% 58% at 68% 46%, rgba(255, 244, 224, 0.1), transparent 72%),
+          radial-gradient(ellipse 60% 45% at 22% 88%, rgba(208, 152, 92, 0.06), transparent 70%);
+      }
+      .placard {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        gap: 1.8rem;
+      }
+      .room-tag {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #938e85;
+      }
+      .placard h1 {
+        margin: 0;
+        font: 300 clamp(2.4rem, 4.5vw, 4.5rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      .placard h1 em {
+        font: italic 400 0.92em / 0.96 var(--serif);
+        color: #dfb07a;
+      }
+      .placard p {
+        margin: 0;
+        max-width: 31ch;
+        font: 400 0.98rem / 1.62 var(--sans);
+        color: #a6a198;
+      }
+      .axes {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(243, 239, 231, 0.12);
+      }
+      .axis-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+      }
+      .axis-cell span {
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7c776e;
+      }
+      .axis-cell b {
+        font: 500 16px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f3efe7;
+      }
+      .stage {
+        position: relative;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        perspective: 1150px;
+        height: min(76vh, 600px);
+      }
+      .shadow-cast {
+        position: absolute;
+        width: min(46vw, 560px);
+        aspect-ratio: 16 / 11;
+        border-radius: 12px;
+        background: rgba(0, 0, 0, 0.68);
+        filter: blur(34px);
+        will-change: transform;
+        pointer-events: none;
+      }
+      .frame-card {
+        position: relative;
+        width: min(48vw, 590px);
+        aspect-ratio: 16 / 11;
+        padding: clamp(14px, 1.8vw, 22px);
+        border-radius: 4px;
+        background: linear-gradient(145deg, #2e2924 0%, #1a1714 54%, #110f0d 100%);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 245, 228, 0.26),
+          inset 0 -1px 0 rgba(0, 0, 0, 0.8),
+          0 0 0 1px rgba(255, 245, 228, 0.08);
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .mat {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        padding: clamp(18px, 2.6vw, 34px);
+        background: linear-gradient(160deg, #f5f1e9 0%, #e7e0d3 100%);
+        box-shadow:
+          inset 0 2px 6px rgba(0, 0, 0, 0.28),
+          0 1px 0 rgba(255, 255, 255, 0.14);
+        transform: translateZ(10px);
+        transform-style: preserve-3d;
+      }
+      .window {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #0d0d0e;
+        box-shadow:
+          inset 0 0 0 1px rgba(34, 28, 22, 0.35),
+          inset 0 4px 12px rgba(0, 0, 0, 0.35);
+      }
+      .window img {
+        position: absolute;
+        inset: -5%;
+        width: 110%;
+        height: 110%;
+        max-width: none;
+        object-fit: cover;
+        will-change: transform;
+      }
+      .glass-sheen {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        transform: translateZ(20px);
+        overflow: hidden;
+        border-radius: 2px;
+      }
+      .sheen-band {
+        position: absolute;
+        inset: -60%;
+        background: linear-gradient(
+          118deg,
+          transparent 34%,
+          rgba(255, 252, 245, 0.08) 43%,
+          rgba(255, 252, 245, 0.34) 49.5%,
+          rgba(255, 244, 222, 0.12) 55%,
+          transparent 64%
+        );
+        will-change: transform;
+      }
+      .glass-edge {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="gallery">
+      <div class="wall-light" aria-hidden="true"></div>
+
+      <aside class="placard">
+        <div class="room-tag">Gallery IV · Glazed Print</div>
+        <h1>Figure-eight<br /><em>orbital</em> tilt</h1>
+        <p>
+          A museum-matted photograph rides a continuous 3D Lissajous tilt orbit while a diagonal
+          specular sheen glides across its protective glass in sync with the surface normal.
+        </p>
+        <div class="axes">
+          <div class="axis-cell">
+            <span>Yaw (Y)</span>
+            <b data-yaw>+00.0°</b>
+          </div>
+          <div class="axis-cell">
+            <span>Pitch (X)</span>
+            <b data-pitch>+00.0°</b>
+          </div>
+        </div>
+      </aside>
+
+      <section class="stage" data-stage aria-label="3D tilting gallery photograph">
+        <div class="shadow-cast" data-shadow aria-hidden="true"></div>
+        <div class="frame-card" data-card>
+          <div class="mat">
+            <div class="window">
+              <img src="/assets/abstract-01.jpg" data-photo alt="Warm luminous abstract gallery print" />
+            </div>
+          </div>
+          <div class="glass-sheen" aria-hidden="true">
+            <div class="sheen-band" data-sheen></div>
+            <div class="glass-edge"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

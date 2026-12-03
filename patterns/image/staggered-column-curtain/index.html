@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Staggered Column Curtain</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101114;
+        color: #f4f1ea;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .photo-layer {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      .photo-layer img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform-origin: center center;
+        will-change: transform;
+      }
+      .photo-scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to top,
+          rgba(16, 17, 20, 0.72) 0%,
+          rgba(16, 17, 20, 0.08) 40%,
+          rgba(16, 17, 20, 0.42) 100%
+        );
+        pointer-events: none;
+      }
+      .curtain-grid {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        pointer-events: none;
+        z-index: 2;
+      }
+      .col-track {
+        position: relative;
+        height: 100%;
+        overflow: hidden;
+      }
+      .col-mask {
+        position: absolute;
+        inset: 0;
+        background: #141519;
+        border-right: 1px solid rgba(244, 241, 234, 0.09);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 88px 18px 28px;
+        will-change: transform;
+      }
+      .col-track:last-child .col-mask {
+        border-right: 0;
+      }
+      .col-mask::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 3px;
+        background: #e86b3a;
+      }
+      .col-index {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: rgba(244, 241, 234, 0.46);
+      }
+      .col-note {
+        font: 400 11px / 1.4 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.34);
+      }
+      .overlay-ui {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 28px 4.5vw 32px;
+        pointer-events: none;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.8);
+      }
+      .cover-title {
+        max-width: 44rem;
+      }
+      .cover-title h1 {
+        margin: 0 0 14px;
+        font: 300 clamp(2.8rem, 6.4vw, 6.2rem) / 0.92 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-shadow: 0 10px 36px rgba(10, 11, 14, 0.55);
+      }
+      .cover-title h1 em {
+        font: italic 400 0.88em / 0.92 var(--serif);
+        color: #ff9a6c;
+      }
+      .cover-title p {
+        margin: 0;
+        max-width: 38ch;
+        font: 400 1rem / 1.55 var(--sans);
+        color: rgba(244, 241, 234, 0.82);
+      }
+      .bottom-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 24px;
+      }
+      .plate-caption {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      .plate-caption .label {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #ff9a6c;
+        margin-bottom: 6px;
+      }
+      .plate-caption .name {
+        font: 400 1.45rem / 1.2 var(--serif);
+      }
+      .readout {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: rgba(244, 241, 234, 0.82);
+      }
+      .readout-bar {
+        width: 120px;
+        height: 2px;
+        background: rgba(244, 241, 234, 0.22);
+      }
+      .readout-fill {
+        height: 100%;
+        width: 100%;
+        background: #ff9a6c;
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+      .scroll-track {
+        position: relative;
+        height: 360vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="photo-layer">
+        <img src="/assets/abstract-07.jpg" alt="Circular architectural relief plate" data-photo />
+        <div class="photo-scrim"></div>
+      </div>
+
+      <div class="curtain-grid" aria-hidden="true">
+        <div class="col-track">
+          <div class="col-mask" data-col>
+            <span class="col-index">01 / 06</span>
+            <span class="col-note">Bay I</span>
+          </div>
+        </div>
+        <div class="col-track">
+          <div class="col-mask" data-col>
+            <span class="col-index">02 / 06</span>
+            <span class="col-note">Bay II</span>
+          </div>
+        </div>
+        <div class="col-track">
+          <div class="col-mask" data-col>
+            <span class="col-index">03 / 06</span>
+            <span class="col-note">Bay III</span>
+          </div>
+        </div>
+        <div class="col-track">
+          <div class="col-mask" data-col>
+            <span class="col-index">04 / 06</span>
+            <span class="col-note">Bay IV</span>
+          </div>
+        </div>
+        <div class="col-track">
+          <div class="col-mask" data-col>
+            <span class="col-index">05 / 06</span>
+            <span class="col-note">Bay V</span>
+          </div>
+        </div>
+        <div class="col-track">
+          <div class="col-mask" data-col>
+            <span class="col-index">06 / 06</span>
+            <span class="col-note">Bay VI</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay-ui">
+        <div class="topbar">
+          <span>Atelier North · Edition 07</span>
+          <span data-status>CURTAIN CLOSED · 06 BAYS</span>
+        </div>
+
+        <div class="cover-title" data-cover-title>
+          <h1>Six beats to <em>daylight</em></h1>
+          <p>
+            Six tall vertical matte masks drop away on staggered intervals to unveil a crisp
+            full-bleed studio plate.
+          </p>
+        </div>
+
+        <div class="bottom-row">
+          <div class="plate-caption" data-caption>
+            <div class="label">Full-Bleed Plate · 07</div>
+            <div class="name">Concentric Relief in Warm Ochre &amp; Cobalt</div>
+          </div>
+          <div class="readout">
+            <span data-pct>000%</span>
+            <div class="readout-bar"><div class="readout-fill" data-fill></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="scroll-track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

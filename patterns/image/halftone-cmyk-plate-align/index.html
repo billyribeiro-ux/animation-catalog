@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Halftone CMYK Plate Align</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f4efe4;
+        color: #161513;
+        margin: 0;
+      }
+      .press {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(270px, 32%) 1fr;
+        gap: 3.5vw;
+        align-items: center;
+        padding: 5vh 5vw;
+        box-sizing: border-box;
+        z-index: 1;
+      }
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: 100%;
+        padding: 1.2vh 0;
+        box-sizing: border-box;
+      }
+      .kicker {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #777064;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.3rem, 4.2vw, 4.2rem) / 0.94 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.88em / 0.94 var(--serif);
+        color: #c82268;
+      }
+      .lede {
+        margin: 1.3rem 0 0;
+        max-width: 28ch;
+        font: 400 0.96rem / 1.6 var(--sans);
+        color: #4a453d;
+      }
+      .swatches {
+        display: flex;
+        gap: 0.65rem;
+        margin-top: 1.8rem;
+      }
+      .swatch {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.35rem 0.6rem;
+        border: 1px solid rgba(22, 21, 19, 0.14);
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        color: #2b2926;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+      .reg-block {
+        display: grid;
+        gap: 0.85rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid rgba(22, 21, 19, 0.16);
+      }
+      .reg-row {
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #777064;
+      }
+      .reg-row b {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #161513;
+      }
+      .sheet {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        background: #faf6ed;
+        border: 1px solid rgba(22, 21, 19, 0.18);
+        padding: 1.4rem;
+        box-sizing: border-box;
+      }
+      .plate-box {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        border: 1px solid rgba(22, 21, 19, 0.14);
+      }
+      .stage {
+        position: absolute;
+        inset: 0;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .reg-mark {
+        position: absolute;
+        top: 0.35rem;
+        right: 0.35rem;
+        width: 26px;
+        height: 26px;
+        pointer-events: none;
+      }
+      .reg-mark span {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 1.5px solid currentColor;
+        mix-blend-mode: multiply;
+      }
+      .reg-mark span::before,
+      .reg-mark span::after {
+        content: '';
+        position: absolute;
+        background: currentColor;
+      }
+      .reg-mark span::before {
+        left: 50%;
+        top: -4px;
+        bottom: -4px;
+        width: 1px;
+        transform: translateX(-0.5px);
+      }
+      .reg-mark span::after {
+        top: 50%;
+        left: -4px;
+        right: -4px;
+        height: 1px;
+        transform: translateY(-0.5px);
+      }
+      .reg-c { color: #00a8d6; }
+      .reg-m { color: #dc1e72; }
+      .reg-y { color: #e6be00; }
+      .track {
+        position: relative;
+        height: 360vh;
+        z-index: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="press">
+      <aside class="sidebar">
+        <div class="kicker">Offset Lithograph · Edition 08</div>
+        <div>
+          <h1>CMYK plate<br /><em>registration</em></h1>
+          <p class="lede">
+            Separated cyan, magenta, yellow, and key halftone screens glide smoothly into tight
+            full-color press alignment as you scroll.
+          </p>
+          <div class="swatches">
+            <span class="swatch"><i class="dot" style="background:#00a8d6"></i>C 15°</span>
+            <span class="swatch"><i class="dot" style="background:#dc1e72"></i>M 75°</span>
+            <span class="swatch"><i class="dot" style="background:#e6be00"></i>Y 0°</span>
+            <span class="swatch"><i class="dot" style="background:#1c1b1a"></i>K 45°</span>
+          </div>
+        </div>
+        <div class="reg-block">
+          <div class="reg-row"><span>Plate Drift</span><b data-drift>12.4 mm</b></div>
+          <div class="reg-row"><span>Screen Pitch</span><b data-pitch>72 LPI</b></div>
+          <div class="reg-row"><span>Press Status</span><b data-status>SEPARATED</b></div>
+        </div>
+      </aside>
+
+      <div class="sheet">
+        <div class="plate-box">
+          <div class="stage" data-stage></div>
+        </div>
+        <div class="reg-mark" aria-hidden="true">
+          <span class="reg-c" data-mark-c></span>
+          <span class="reg-m" data-mark-m></span>
+          <span class="reg-y" data-mark-y></span>
+        </div>
+      </div>
+    </section>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
