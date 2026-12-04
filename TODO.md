@@ -1,38 +1,28 @@
 # Motion Catalog: what is left
 
-_3,986 of 4,000 patterns pass the gate. Generated 2026-12-04 17:20 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_4,000 of 4,000 patterns pass the gate. Generated 2026-12-04 17:37 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
 | Order | Category | Done | Failing | Written | Assigned | Not started | Total | Finished |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **now** | scroll | 489 | 1 | 5 | 0 | 5 | 500 | 98% |
+| done | scroll | 500 | 0 | 0 | 0 | 0 | 500 | 100% |
 | done | gl | 500 | 0 | 0 | 0 | 0 | 500 | 100% |
 | done | text | 500 | 0 | 0 | 0 | 0 | 500 | 100% |
-|  | image | 497 | 0 | 3 | 0 | 0 | 500 | 99% |
+| done | image | 500 | 0 | 0 | 0 | 0 | 500 | 100% |
 | done | transition | 500 | 0 | 0 | 0 | 0 | 500 | 100% |
 | done | canvas | 500 | 0 | 0 | 0 | 0 | 500 | 100% |
 | done | pointer | 500 | 0 | 0 | 0 | 0 | 500 | 100% |
 | done | ui | 500 | 0 | 0 | 0 | 0 | 500 | 100% |
-| | **All** | 3,986 | 1 | 8 | 0 | 5 | 4,000 | 100% |
+| | **All** | 4,000 | 0 | 0 | 0 | 0 | 4,000 | 100% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
-## 1. scroll — 11 to do of 500
+## 1. scroll — 0 to do of 500
 
-- [~] `scroll.canvas-particle-morph-scrub` — Canvas particle cloud morphing smoothly between three geometric shapes on scroll.
-- [ ] `scroll.canvas-grid-warp-scrub` — Architectural canvas grid pinching and expanding like a lens with scroll progress.
-- [~] `scroll.layout-curtain-footer-reveal` — Main content sliding upward to unveil a fixed architectural footer tucked underneath.
-- [~] `scroll.layout-sticky-overlapping-headers` — Chapter headers sticking cleanly at the top while pushing previous headers away.
-- [~] `scroll.layout-drawer-cards-peel` — Overlapping index cards peeling upward one by one to expose the card beneath.
-- [ ] `scroll.layout-split-screen-counter` — Left and right viewport halves scrolling in opposite vertical directions in lockstep.
-- [ ] `scroll.layout-zoom-mosaic-grid` — Tight 3x3 mosaic zooming smoothly into its center tile until it becomes full-bleed.
-- [ ] `scroll.layout-filmstrip-perforations` — Cinema filmstrip with sprocket holes advancing frame by frame with scroll.
-- [ ] `scroll.layout-timeline-horizontal-dots` — Vertical scroll advancing a horizontal historical timeline with pop-up year cards.
-- [~] `scroll.counter-metric-bars-compare` — Side-by-side comparison bars extending proportionally as the chart enters view.
-- [!] `scroll.counter-live-elevation-readout` — HUD-style elevation and depth readout ticking dynamically as you descend the page. _(folder exists but pattern.json is missing or unreadable)_
+_Nothing left._
 
-<details><summary>Done (489)</summary>
+<details><summary>Done (500)</summary>
 
 - [x] `scroll.camera-spline` — Reference pattern. Scroll-scrubbed camera on a Catmull-Rom spline with look-at spline and keyed FOV.
 - [x] `scroll.pinned-section` — Pin a full-height section for the length of a track while an inner sequence (image, headline, counters) plays through, then release into the next section.
@@ -504,8 +494,10 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `scroll.3d-book-open-spread` — Closed 3D book cover swinging open 160 degrees to reveal its inner spread on scroll.
 - [x] `scroll.3d-accordion-fold-strip` — Segmented poster folding and unfolding like a paper accordion with scroll.
 - [x] `scroll.3d-orbit-satellites-ring` — 3D tilted orbital ring of project badges rotating around a central hero emblem.
+- [x] `scroll.canvas-particle-morph-scrub` — Canvas particle cloud morphing smoothly between three geometric shapes on scroll.
 - [x] `scroll.canvas-waveform-scrub` — Full-bleed canvas waveform evolving frequency and amplitude directly with scroll.
 - [x] `scroll.canvas-starfield-depth-scrub` — Starfield zooming forward when scrolling down and reversing cleanly when scrolling up.
+- [x] `scroll.canvas-grid-warp-scrub` — Architectural canvas grid pinching and expanding like a lens with scroll progress.
 - [x] `scroll.canvas-frame-sequence-dial` — Procedural 60-frame canvas animation scrubbed precisely by scroll position.
 - [x] `scroll.canvas-ribbon-ribbon-weave` — Layered sine ribbons weaving and untangling across the viewport with scroll.
 - [x] `scroll.canvas-contour-terrain-scrub` — Topographic contour lines rising and morphing elevation as scroll advances.
@@ -520,9 +512,18 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `scroll.layout-bento-expand-scrub` — Bento grid tiles smoothly expanding from compact cards into full editorial modules.
 - [x] `scroll.layout-hero-to-grid-morph` — Full-bleed hero frame scaling down smoothly to slot into the first cell of a 3-column grid.
 - [x] `scroll.layout-marquees-cross-x` — Two tilted diagonal typography bands crossing in an X and scrubbing oppositely.
+- [x] `scroll.layout-curtain-footer-reveal` — Main content sliding upward to unveil a fixed architectural footer tucked underneath.
+- [x] `scroll.layout-sticky-overlapping-headers` — Chapter headers sticking cleanly at the top while pushing previous headers away.
+- [x] `scroll.layout-drawer-cards-peel` — Overlapping index cards peeling upward one by one to expose the card beneath.
+- [x] `scroll.layout-split-screen-counter` — Left and right viewport halves scrolling in opposite vertical directions in lockstep.
+- [x] `scroll.layout-zoom-mosaic-grid` — Tight 3x3 mosaic zooming smoothly into its center tile until it becomes full-bleed.
+- [x] `scroll.layout-filmstrip-perforations` — Cinema filmstrip with sprocket holes advancing frame by frame with scroll.
+- [x] `scroll.layout-timeline-horizontal-dots` — Vertical scroll advancing a horizontal historical timeline with pop-up year cards.
 - [x] `scroll.counter-odometer-scrub` — Oversized KPI numerals rolling smoothly from 0 to target values tied to scroll.
 - [x] `scroll.counter-percentage-dial` — Radial gauge arc and tabular percentage readout scrubbing from 0% to 100%.
 - [x] `scroll.counter-year-ticker` — Giant background year numeral flipping smoothly through decades as chapters scroll.
+- [x] `scroll.counter-metric-bars-compare` — Side-by-side comparison bars extending proportionally as the chart enters view.
+- [x] `scroll.counter-live-elevation-readout` — HUD-style elevation and depth readout ticking dynamically as you descend the page.
 
 </details>
 
@@ -1544,13 +1545,11 @@ _Nothing left._
 
 </details>
 
-## 4. image — 3 to do of 500
+## 4. image — 0 to do of 500
 
-- [~] `image.canvas-pointillism-dot-paint` — Seurat-style colored dots accumulating rapidly to paint a crisp photograph.
-- [~] `image.frame-viewfinder-focus-lock` — Camera viewfinder corner brackets snapping inward and pulsing green on focus.
-- [~] `image.frame-editorial-crop-marks` — Printer's registration crop marks drawing around a photograph on entry.
+_Nothing left._
 
-<details><summary>Done (497)</summary>
+<details><summary>Done (500)</summary>
 
 - [x] `image.liquid-transition` — Reference pattern. A WebGL plane pours one image into the next with a noise-bent seam and RGB split.
 - [x] `image.reveal-clip-scale` — An image reveals through a clip-path inset while scaling from 1.25 down to 1, scrubbed as it enters.
@@ -2006,6 +2005,7 @@ _Nothing left._
 - [x] `image.canvas-vertical-slit-scan` — Slit-scan time-displacement effect stretching moving bands across a photograph.
 - [x] `image.canvas-mosaic-hex-tiles` — Photograph sampled into glowing hexagonal mosaic tiles that ripple in scale.
 - [x] `image.canvas-voronoi-stained-photo` — Image re-rendered as animated Voronoi polygon cells shifting subtly.
+- [x] `image.canvas-pointillism-dot-paint` — Seurat-style colored dots accumulating rapidly to paint a crisp photograph.
 - [x] `image.canvas-crosshatch-ink-sketch` — Image luminance translated into animated diagonal crosshatch pen strokes.
 - [x] `image.canvas-stipple-dot-density` — Weighted stipple dots clustering into dark regions to form a monochrome print.
 - [x] `image.canvas-scanline-bloom-crt` — Photograph displayed through curved CRT phosphor scanlines with subtle hum.
@@ -2046,6 +2046,8 @@ _Nothing left._
 - [x] `image.frame-rounded-squircle-breathe` — Container border-radius smoothly morphing between crisp rectangle and pill arch.
 - [x] `image.frame-duotone-border-glow` — Subtle animated gradient aura glowing softly behind a dark-mode hero photograph.
 - [x] `image.frame-stamp-perforated-edge` — Postage-stamp perforated frame lifting with crisp shadow on hover.
+- [x] `image.frame-viewfinder-focus-lock` — Camera viewfinder corner brackets snapping inward and pulsing green on focus.
+- [x] `image.frame-editorial-crop-marks` — Printer's registration crop marks drawing around a photograph on entry.
 - [x] `image.frame-glass-overlay-badge` — Frosted glass EXIF metadata pill sliding smoothly over the bottom corner.
 - [x] `image.frame-matte-gallery-zoom` — Museum matte frame expanding slightly while the inner photograph stays anchored.
 - [x] `image.frame-ambient-color-halo` — Blurred duplicate of the photograph glowing softly behind it as an ambient halo.

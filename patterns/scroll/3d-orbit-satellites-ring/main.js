@@ -12,8 +12,8 @@ gsap.registerPlugin(ScrollTrigger);
 
 // --- Tunables ---------------------------------------------------------------------------------
 const STEP = 45; // degrees between neighbouring badges (360 / badge count)
-const RADIUS = 330; // orbit radius in px
-const TILT0 = 66; // ring tilt at the top of the page
+const RADIUS = 300; // orbit radius in px
+const TILT0 = 63; // ring tilt at the top of the page
 const TILT_SWING = 10; // extra degrees the ring untips across the scroll
 const SWEEP = 400; // total degrees of orbit across the scroll range
 const ORBIT0 = -24; // orbit yaw at the top of the page

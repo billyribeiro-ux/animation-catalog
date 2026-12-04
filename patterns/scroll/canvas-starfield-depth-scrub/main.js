@@ -1,9 +1,9 @@
 /**
- * Starfield depth scrub. A thousand stars keep fixed (x, y, z0) coordinates; scroll maps
- * to travel T, and each star's live depth is (z0 - T) wrapped into [0, DEPTH), then
- * perspective-projected. Because positions are a pure function of T, scrolling down flies
- * the field forward and scrolling up rewinds it exactly. Streaks are drawn from each
- * star's projection back toward a more distant depth, so speed reads as motion blur.
+ * Starfield depth scrub. Stars keep fixed world coordinates scattered through a wide disc;
+ * scroll maps to travel T, each star's live depth is (z0 - T) wrapped into [0, DEPTH), and
+ * the world point is perspective-projected, so scrolling down flies the field forward and
+ * scrolling up rewinds it exactly. Streaks are drawn from each star's projection back
+ * toward a more distant depth, so speed reads as motion blur radiating from the centre.
  */
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -11,10 +11,12 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 
 // --- Tunables ---------------------------------------------------------------------------------
-const STARS = 1000; // star count
+const STARS = 1400; // star count
 const DEPTH = 1400; // world depth the field wraps within
 const LOOPS = 2.2; // depth loops travelled across the full scroll range
-const SCRUB = 0.8; // seconds the travel lags behind the scroll
+const WORLD = 1600; // radius of the disc the stars are scattered across
+const TRAIL = 14; // streak length in world units at the top of the page
+const TRAIL_GAIN = 30; // extra streak length at the bottom of the page
 // ---------------------------------------------------------------------------------------------
 
 const COLORS = ['#f4f8ff', '#ffffff', '#ffe7c2', '#b9d4ff'];
@@ -42,15 +44,17 @@ function mulberry32(seed) {
 }
 const rnd = mulberry32(7);
 
-const sx = new Float32Array(STARS);
-const sy = new Float32Array(STARS);
-const sz = new Float32Array(STARS);
+const wx = new Float32Array(STARS);
+const wy = new Float32Array(STARS);
+const wz = new Float32Array(STARS);
+const wr = new Float32Array(STARS);
 const sci = new Uint8Array(STARS);
 const groups = COLORS.map(() => []);
 for (let i = 0; i < STARS; i++) {
-  sx[i] = rnd() * 2.5 - 1.25;
-  sy[i] = rnd() * 2.5 - 1.25;
-  sz[i] = rnd() * DEPTH;
+  wx[i] = (rnd() * 2 - 1) * WORLD;
+  wy[i] = (rnd() * 2 - 1) * WORLD;
+  wz[i] = rnd() * DEPTH;
+  wr[i] = 0.6 + rnd() * 1.6;
   sci[i] = Math.floor(rnd() * COLORS.length);
   groups[sci[i]].push(i);
 }
@@ -71,7 +75,7 @@ window.addEventListener('resize', layout);
 function draw() {
   const p = state.p;
   const T = p * LOOPS * DEPTH;
-  const trail = 14 + 30 * p;
+  const trail = TRAIL + TRAIL_GAIN * p;
 
   ctx.fillStyle = '#05070f';
   ctx.fillRect(0, 0, W, H);
@@ -87,19 +91,19 @@ function draw() {
     const list = groups[g];
     for (let k = 0; k < list.length; k++) {
       const i = list[k];
-      let z = sz[i] - T;
+      let z = wz[i] - T;
       z = ((z % DEPTH) + DEPTH) % DEPTH;
       if (z < 12) continue;
       const s = F / z;
-      const x = CX + sx[i] * s;
-      const y = CY + sy[i] * s;
-      if (x < -40 || x > W + 40 || y < -40 || y > H + 40) continue;
+      const x = CX + wx[i] * s;
+      const y = CY + wy[i] * s;
+      if (x < -60 || x > W + 60 || y < -60 || y > H + 60) continue;
       const z2 = Math.min(DEPTH - 1, z + trail);
       const s2 = F / z2;
-      ctx.globalAlpha = Math.max(0.1, Math.min(0.95, 1.5 - (z / DEPTH) * 1.7));
-      ctx.lineWidth = Math.max(0.6, Math.min(2.6, 110 / z));
+      ctx.globalAlpha = Math.max(0.1, Math.min(0.95, 1.6 - (z / DEPTH) * 1.9));
+      ctx.lineWidth = Math.max(0.5, Math.min(3.4, wr[i] * s));
       ctx.beginPath();
-      ctx.moveTo(CX + sx[i] * s2, CY + sy[i] * s2);
+      ctx.moveTo(CX + wx[i] * s2, CY + wy[i] * s2);
       ctx.lineTo(x, y);
       ctx.stroke();
     }
@@ -122,19 +126,15 @@ function draw() {
   gsap.set(fill, { scaleX: p });
 }
 
-gsap
-  .timeline({
-    scrollTrigger: {
-      trigger: '[data-track]',
-      start: 'top top',
-      end: 'bottom bottom',
-      scrub: SCRUB,
-      onUpdate(self) {
-        state.p = self.progress;
-        draw();
-      },
-    },
-  })
-  .to(state, { p: 1, ease: 'none', duration: 1 }, 0);
+// Direct mapping: travel is a pure function of scroll progress, no scrub smoothing.
+ScrollTrigger.create({
+  trigger: '[data-track]',
+  start: 'top top',
+  end: 'bottom bottom',
+  onUpdate(self) {
+    state.p = self.progress;
+    draw();
+  },
+});
 
 layout();

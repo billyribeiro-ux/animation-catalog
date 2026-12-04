@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Live Elevation Readout</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #142c3e;
+      }
+      body {
+        color: #d7e4ea;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+      }
+      .hud {
+        position: absolute;
+        left: 6vw;
+        top: 9vh;
+        z-index: 3;
+      }
+      .hk {
+        display: flex;
+        gap: 1.4rem;
+        margin: 0;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7d929e;
+      }
+      .alt {
+        margin-top: 1.3rem;
+      }
+      .alt .al {
+        display: block;
+        margin-bottom: 0.5rem;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #7d929e;
+      }
+      .alt b {
+        font: 600 clamp(2.4rem, 5.6vw, 4.6rem) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+        color: #ffb454;
+      }
+      .alt i {
+        font: 400 1rem / 1 var(--sans);
+        font-style: normal;
+        color: #7d929e;
+        margin-left: 8px;
+      }
+      .rows {
+        margin-top: 1.2rem;
+        display: grid;
+        gap: 0.45rem;
+      }
+      .r {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+      }
+      .r span {
+        width: 5.5rem;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7d929e;
+      }
+      .r b {
+        font: 500 1rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        color: #d7e4ea;
+      }
+      .r i {
+        font: 400 10px / 1 var(--sans);
+        font-style: normal;
+        color: #7d929e;
+      }
+      .zone {
+        display: inline-block;
+        margin-top: 1.3rem;
+        padding: 0.4rem 0.6rem;
+        border: 1px solid rgba(255, 180, 84, 0.5);
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #ffb454;
+      }
+      .caption {
+        position: absolute;
+        z-index: 2;
+        max-width: 24rem;
+      }
+      .caption h2 {
+        margin: 0 0 0.7rem;
+        font: 400 clamp(1.9rem, 3.4vw, 3rem) / 1.05 var(--serif);
+        letter-spacing: -0.01em;
+        color: #e8f1f5;
+      }
+      .caption p {
+        margin: 0;
+        font: 400 0.95rem / 1.62 var(--sans);
+        color: #9fb2bd;
+      }
+      .c1 {
+        left: 36vw;
+        top: 26vh;
+      }
+      .c2 {
+        left: 36vw;
+        top: 52vh;
+      }
+      .c3 {
+        left: 36vw;
+        top: 24vh;
+      }
+      .c4 {
+        left: 36vw;
+        bottom: 18vh;
+      }
+      .c5 {
+        left: 36vw;
+        top: 30vh;
+        max-width: 26rem;
+      }
+      .tape-wrap {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        right: 5vw;
+        width: 150px;
+        z-index: 2;
+        overflow: hidden;
+        -webkit-mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
+        mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
+      }
+      .tape {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        will-change: transform;
+      }
+      .tape .tick {
+        position: absolute;
+        right: 0;
+        width: 14px;
+        height: 1px;
+        background: rgba(215, 228, 234, 0.4);
+      }
+      .tape .tick.major {
+        width: 26px;
+        background: rgba(215, 228, 234, 0.75);
+      }
+      .tlabel {
+        position: absolute;
+        right: 34px;
+        transform: translateY(-50%);
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7d929e;
+        white-space: nowrap;
+      }
+      .seatick {
+        position: absolute;
+        right: 0;
+        width: 150px;
+        height: 0;
+        border-top: 1px dashed rgba(255, 180, 84, 0.55);
+      }
+      .lm {
+        position: absolute;
+        right: 96px;
+        transform: translateY(-50%);
+        font: 500 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.06em;
+        color: #a9bcc6;
+        white-space: nowrap;
+      }
+      .lm.strong {
+        color: #ffd9a0;
+      }
+      .lm::before {
+        content: '';
+        position: absolute;
+        right: -14px;
+        top: 50%;
+        width: 5px;
+        height: 5px;
+        margin-top: -2.5px;
+        border-radius: 50%;
+        background: #ffb454;
+      }
+      .marker {
+        position: fixed;
+        top: 50%;
+        right: calc(5vw - 26px);
+        width: 202px;
+        height: 1px;
+        background: #ffb454;
+        z-index: 3;
+        pointer-events: none;
+      }
+      .marker::before,
+      .marker::after {
+        content: '';
+        position: absolute;
+        top: -2px;
+        width: 5px;
+        height: 5px;
+        background: #ffb454;
+      }
+      .marker::before {
+        left: 0;
+      }
+      .marker::after {
+        right: 0;
+      }
+      .track {
+        height: 620vh; /* TRACK_VH */
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" data-stage>
+      <div class="hud">
+        <p class="hk"><span>Vertical profile</span><span>Descent 07</span></p>
+        <div class="alt">
+          <span class="al">Altitude</span>
+          <b data-alt>+8,848</b><i>m</i>
+        </div>
+        <div class="rows">
+          <div class="r"><span>Depth</span><b data-depth>0</b><i>m</i></div>
+          <div class="r"><span>Pressure</span><b data-press>0.35</b><i>atm</i></div>
+          <div class="r"><span>Descent</span><b data-desc>000</b><i>%</i></div>
+        </div>
+        <span class="zone" data-zone>Alpine</span>
+      </div>
+
+      <section class="caption c1" data-cap>
+        <h2>The summit</h2>
+        <p>Every descent begins with the last step up. The air holds barely a third of sea-level pressure here, and the tape below has nowhere to go but down.</p>
+      </section>
+      <section class="caption c2" data-cap>
+        <h2>Through the surface</h2>
+        <p>Sea level passes unnoticed — a dashed line and a change of sign. The numbers turn negative, the metres become depth, and the light begins to fail.</p>
+      </section>
+      <section class="caption c3" data-cap>
+        <h2>The twilight zone</h2>
+        <p>Daylight gives out by a thousand metres. Pressure doubles every ten, and the creatures here have never needed a sun to know which way is up.</p>
+      </section>
+      <section class="caption c4" data-cap>
+        <h2>The midnight zone</h2>
+        <p>No light has ever reached this water. The mass of the ocean above presses in, hundreds of atmospheres of it, and the cold holds near four degrees.</p>
+      </section>
+      <section class="caption c5" data-cap>
+        <h2>Challenger Deep</h2>
+        <p>Ten thousand nine hundred and thirty-five metres below the summit where the tape began — the deepest surveyed point in the ocean, and the end of this page.</p>
+      </section>
+
+      <div class="marker" aria-hidden="true"></div>
+      <div class="tape-wrap" aria-hidden="true"><div class="tape" data-tape></div></div>
+    </div>
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

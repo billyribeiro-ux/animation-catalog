@@ -11,8 +11,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 // --- Tunables ---------------------------------------------------------------------------------
 const COUNT = 2600; // particles
-const RATE = 7; // easing rate toward the blended home (per second)
-const SCRUB = 1; // seconds the morph lags behind the scroll
+const RATE = 9; // easing rate toward the blended home (per second)
 const PAPER = '#f4efe4';
 const INK = '#26211a';
 const ACCENT = '#cf4a1d';
@@ -191,25 +190,22 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-gsap
-  .timeline({
-    scrollTrigger: {
-      trigger: '[data-track]',
-      start: 'top top',
-      end: 'bottom bottom',
-      scrub: SCRUB,
-      onUpdate(self) {
-        state.p = self.progress;
-        const pct = Math.round((self.progress < 0.5 ? self.progress * 2 : (self.progress - 0.5) * 2) * 100);
-        const from = self.progress < 0.5 ? '01 Annulus' : '02 Delta';
-        const to = self.progress < 0.5 ? '02 Delta' : '03 Lattice';
-        readout.textContent = `${from} → ${to} · ${pct}%`;
-        gsap.set(fill, { scaleX: self.progress });
-        needs = true;
-      },
-    },
-  })
-  .to(state, { p: 1, ease: 'none', duration: 1 }, 0);
+// Direct mapping: scroll progress drives the blend with no scrub smoothing - the particles
+// supply their own easing, so every stop settles into a crisp shape.
+ScrollTrigger.create({
+  trigger: '[data-track]',
+  start: 'top top',
+  end: 'bottom bottom',
+  onUpdate(self) {
+    state.p = self.progress;
+    const pct = Math.round((self.progress < 0.5 ? self.progress * 2 : (self.progress - 0.5) * 2) * 100);
+    const from = self.progress < 0.5 ? '01 Annulus' : '02 Delta';
+    const to = self.progress < 0.5 ? '02 Delta' : '03 Lattice';
+    readout.textContent = `${from} → ${to} · ${pct}%`;
+    gsap.set(fill, { scaleX: self.progress });
+    needs = true;
+  },
+});
 
 window.addEventListener('resize', layout);
 layout();

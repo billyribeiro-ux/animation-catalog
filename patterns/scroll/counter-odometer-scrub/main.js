@@ -50,10 +50,16 @@ const stats = [...document.querySelectorAll('[data-stat]')].map((el, index) => {
 });
 
 const render = (stat, value) => {
-  const count = stat.reels.length;
+  // A mechanical odometer chain: the units wheel rides the value and each higher wheel sits
+  // on its digit, rolling only while the wheel beside it travels 9 -> 0. Positions chain
+  // through each other, so every resting value reads exactly.
+  const pos = [value % 10];
+  for (let p = 1; p < stat.reels.length; p++) {
+    const digit = Math.floor(value / 10 ** p) % 10;
+    pos.push(digit + Math.min(1, Math.max(0, pos[p - 1] - 9)));
+  }
   stat.reels.forEach((reel, j) => {
-    const power = count - 1 - j;
-    const k = (value / 10 ** power) % 10;
+    const k = pos[stat.reels.length - 1 - j];
     reel.style.transform = `translateY(${(-k).toFixed(4)}em)`;
   });
 };

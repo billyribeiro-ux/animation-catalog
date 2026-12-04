@@ -62,7 +62,7 @@ function render() {
   const beta = phase * Math.PI * 3.5 + open * 1.4; // the blade carrier rotates as it opens
   const hole = R * (0.055 + 0.66 * open);
   const bladeRadius = R * 1.42;
-  const ring = bladeRadius - hole; // blade centres sit this far out
+  const ring = bladeRadius + hole; // blade centres sit past their radius, leaving the hole open
 
   ctx.clearRect(0, 0, w, h);
 

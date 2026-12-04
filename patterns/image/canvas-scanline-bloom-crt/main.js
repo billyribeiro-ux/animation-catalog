@@ -13,13 +13,13 @@ const OVERSCAN = 1.05; // zoom so the curved edges stay inside the tube
 const TRIAD_ALPHA = 0.8; // strength of the RGB phosphor stripes
 const SCAN_ALPHA = 0.42; // darkness of the scanline gaps
 const SCAN_PERIOD = 3; // px between scanlines
-const HUM_AMP = 0.6; // px the scanline mask drifts vertically
-const HUM_HZ = 0.45; // hum frequency
+const HUM_AMP = 1.5; // px the scanline mask drifts vertically
+const HUM_HZ = 0.6; // hum frequency
 const BLOOM_BLUR = 7; // px blur of the bloom layer
 const BLOOM_BASE = 0.3; // average bloom strength
-const RETRACE_ALPHA = 0.1; // brightness of the rolling retrace band
-const RETRACE_SPEED = 85; // px/s the retrace band travels
-const SYNC_EVERY = [1.6, 3.4]; // min/max seconds between sync slips
+const RETRACE_ALPHA = 0.2; // brightness of the rolling retrace band
+const RETRACE_SPEED = 150; // px/s the retrace band travels
+const SYNC_EVERY = [1.0, 2.2]; // min/max seconds between sync slips
 // ---------------------------------------------------------------------------------------------
 
 const canvas = document.querySelector('[data-canvas]');
@@ -120,12 +120,12 @@ function build() {
 function render(now) {
   const t = now / 1000;
   if (t >= nextSync) {
-    syncUntil = t + 0.11;
+    syncUntil = t + 0.16;
     tearY = Math.random() * height;
     nextSync = t + SYNC_EVERY[0] + Math.random() * (SYNC_EVERY[1] - SYNC_EVERY[0]);
   }
   const slipping = t < syncUntil;
-  const xoff = slipping ? (Math.random() - 0.5) * 5 : 0;
+  const xoff = slipping ? (Math.random() - 0.5) * 12 : 0;
 
   ctx.fillStyle = '#050605';
   ctx.fillRect(0, 0, width, height);
@@ -133,8 +133,8 @@ function render(now) {
   // The picture, slipped sideways while the sync is out.
   ctx.drawImage(warped, xoff, 0, width, height);
   if (slipping) {
-    const bandH = 10 + Math.random() * 16;
-    ctx.drawImage(warped, 0, tearY, canvas.width, bandH * DPR, 6 + Math.random() * 8, tearY, width, bandH);
+    const bandH = 16 + Math.random() * 18;
+    ctx.drawImage(warped, 0, tearY, canvas.width, bandH * DPR, 8 + Math.random() * 10, tearY, width, bandH);
   }
 
   // Phosphor triads.
@@ -153,19 +153,19 @@ function render(now) {
 
   // Bloom flickering on top.
   ctx.globalCompositeOperation = 'lighter';
-  const flicker = BLOOM_BASE + 0.05 * Math.sin(t * 43) + 0.03 * Math.sin(t * 17.3);
-  ctx.globalAlpha = Math.max(0.12, flicker);
+  const flicker = BLOOM_BASE + 0.09 * Math.sin(t * 43) + 0.05 * Math.sin(t * 17.3);
+  ctx.globalAlpha = Math.max(0.1, flicker);
   ctx.drawImage(bloom, xoff * 0.5, 0, width, height);
 
   // Retrace band rolling down the tube.
-  const bandY = ((t * RETRACE_SPEED) % (height + 170)) - 85;
-  const band = ctx.createLinearGradient(0, bandY, 0, bandY + 72);
+  const bandY = ((t * RETRACE_SPEED) % (height + 240)) - 120;
+  const band = ctx.createLinearGradient(0, bandY, 0, bandY + 110);
   band.addColorStop(0, 'rgba(255, 224, 180, 0)');
   band.addColorStop(0.5, `rgba(255, 224, 180, ${RETRACE_ALPHA})`);
   band.addColorStop(1, 'rgba(255, 224, 180, 0)');
   ctx.globalAlpha = 1;
   ctx.fillStyle = band;
-  ctx.fillRect(0, bandY, width, 72);
+  ctx.fillRect(0, bandY, width, 110);
 
   // Corner falloff and back to normal compositing.
   ctx.globalCompositeOperation = 'source-over';

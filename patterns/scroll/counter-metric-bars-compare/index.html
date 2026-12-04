@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Metric Bars Compare</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f6f6f3;
+      }
+      body {
+        color: #111417;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        padding: 6vh 6vw 5vh;
+      }
+      .kicker {
+        display: flex;
+        justify-content: space-between;
+        padding-bottom: 1.1rem;
+        border-bottom: 1px solid rgba(17, 20, 23, 0.22);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #767c85;
+      }
+      .head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 3rem;
+        margin-top: 3.5vh;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.2rem, 4.8vw, 4.4rem) / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+      }
+      h1 em {
+        font: italic 400 0.9em / 1 var(--serif);
+        color: #b3423a;
+      }
+      .total {
+        text-align: right;
+      }
+      .total span {
+        display: block;
+        margin-bottom: 0.5rem;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #83888e;
+      }
+      .total b {
+        font: 600 clamp(1.6rem, 3vw, 2.4rem) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+      .chart {
+        flex: 1;
+        margin-top: 4vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .legend {
+        display: flex;
+        justify-content: flex-end;
+        gap: 1.4rem;
+        margin-bottom: 0.7rem;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #767c85;
+      }
+      .legend i {
+        display: inline-block;
+        width: 14px;
+        height: 4px;
+        margin-right: 6px;
+        vertical-align: middle;
+      }
+      .legend .k-ty i {
+        background: #1d3a5f;
+      }
+      .legend .k-ly i {
+        background: #b9bfc7;
+      }
+      .axis {
+        position: relative;
+        display: grid;
+        grid-template-columns: 12rem 1fr;
+        height: 16px;
+        margin-bottom: 0.3rem;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9aa0a8;
+      }
+      .axis span {
+        position: absolute;
+        top: 0;
+        transform: translateX(-50%);
+      }
+      .axis span:first-child {
+        transform: none;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 12rem 1fr;
+        align-items: center;
+        padding: clamp(0.7rem, 1.6vh, 1.2rem) 0;
+        border-top: 1px solid rgba(17, 20, 23, 0.14);
+      }
+      .cat {
+        font: 600 13px / 1.5 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .delta {
+        display: inline-block;
+        margin-top: 0.35rem;
+        padding: 0.22rem 0.45rem;
+        font: 600 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .delta.up {
+        color: #1e6e46;
+        background: rgba(30, 110, 70, 0.12);
+      }
+      .delta.down {
+        color: #b3423a;
+        background: rgba(179, 66, 58, 0.12);
+      }
+      .bars {
+        display: grid;
+        gap: 5px;
+        padding: 2px 0;
+        background-image: linear-gradient(90deg, rgba(17, 20, 23, 0.12) 1px, transparent 1px);
+        background-size: calc(100% / 7) 100%;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .fill {
+        height: 15px;
+        width: 0%;
+      }
+      .ly .fill {
+        background: #b9bfc7;
+      }
+      .ty .fill {
+        background: #1d3a5f;
+      }
+      .val {
+        min-width: 5ch;
+        font: 500 11.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        color: #767c85;
+      }
+      .ty .val {
+        color: #111417;
+        font-weight: 700;
+      }
+      .track {
+        height: 340vh; /* TRACK_VH */
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="kicker"><span>Meridian Press</span><span>Audience revenue — FY25</span></div>
+      <div class="head">
+        <h1>Channels, <em>this year against last</em></h1>
+        <div class="total"><span>Combined this year</span><b data-total>$0k</b></div>
+      </div>
+      <div class="chart">
+        <div class="legend"><span class="k-ty"><i></i>This year</span><span class="k-ly"><i></i>Last year</span></div>
+        <div class="axis">
+          <span>CHANNEL</span>
+          <span style="left: 28.571%">$50k</span>
+          <span style="left: 57.143%">$100k</span>
+          <span style="left: 85.714%">$150k</span>
+        </div>
+        <div class="row" data-row data-ly="118" data-ty="156">
+          <div class="cat">Search<span class="delta up" data-delta>+32%</span></div>
+          <div class="bars">
+            <div class="bar ty"><i class="fill"></i><b class="val">$0k</b></div>
+            <div class="bar ly"><i class="fill"></i><b class="val">$0k</b></div>
+          </div>
+        </div>
+        <div class="row" data-row data-ly="94" data-ty="87">
+          <div class="cat">Email<span class="delta down" data-delta>−7%</span></div>
+          <div class="bars">
+            <div class="bar ty"><i class="fill"></i><b class="val">$0k</b></div>
+            <div class="bar ly"><i class="fill"></i><b class="val">$0k</b></div>
+          </div>
+        </div>
+        <div class="row" data-row data-ly="66" data-ty="138">
+          <div class="cat">Retail media<span class="delta up" data-delta>+109%</span></div>
+          <div class="bars">
+            <div class="bar ty"><i class="fill"></i><b class="val">$0k</b></div>
+            <div class="bar ly"><i class="fill"></i><b class="val">$0k</b></div>
+          </div>
+        </div>
+        <div class="row" data-row data-ly="52" data-ty="64">
+          <div class="cat">Affiliate<span class="delta up" data-delta>+23%</span></div>
+          <div class="bars">
+            <div class="bar ty"><i class="fill"></i><b class="val">$0k</b></div>
+            <div class="bar ly"><i class="fill"></i><b class="val">$0k</b></div>
+          </div>
+        </div>
+        <div class="row" data-row data-ly="41" data-ty="99">
+          <div class="cat">Social<span class="delta up" data-delta>+142%</span></div>
+          <div class="bars">
+            <div class="bar ty"><i class="fill"></i><b class="val">$0k</b></div>
+            <div class="bar ly"><i class="fill"></i><b class="val">$0k</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

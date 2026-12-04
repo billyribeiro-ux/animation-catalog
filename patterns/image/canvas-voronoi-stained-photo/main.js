@@ -163,7 +163,16 @@ function build() {
     sites.push({ x: gx, y: gy, guard: true, phase: 0, freq: 0, ax: 0, ay: 0, col: '#000' });
   }
 
-  tris = triangulate(sites);
+  tris = triangulate(sites).filter((t) => {
+    // Drop near-degenerate triangles: their far circumcenters draw needle slivers.
+    const [a, b, c] = t.v.map((v) => sites[v]);
+    const eMin = Math.min(
+      Math.hypot(a.x - b.x, a.y - b.y),
+      Math.hypot(b.x - c.x, b.y - c.y),
+      Math.hypot(c.x - a.x, c.y - a.y)
+    );
+    return Math.sqrt(t.r2) < eMin * 5.5;
+  });
   incident = sites.map(() => []);
   for (const t of tris) for (const v of t.v) if (!sites[v].guard) incident[v].push(t);
 

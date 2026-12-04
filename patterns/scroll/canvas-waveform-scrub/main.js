@@ -14,7 +14,6 @@ const CY0 = 1.6; // cycles across the screen at the top of the page
 const CY1 = 9.4; // extra cycles added by the bottom of the page
 const A0 = 46; // amplitude in px at the top of the page
 const A1 = 170; // extra amplitude in px at the bottom of the page
-const SCRUB = 1; // seconds the trace lags behind the scroll
 // ---------------------------------------------------------------------------------------------
 
 const TAU = Math.PI * 2;
@@ -129,19 +128,15 @@ function draw() {
   gsap.set(fill, { scaleX: p });
 }
 
-gsap
-  .timeline({
-    scrollTrigger: {
-      trigger: '[data-track]',
-      start: 'top top',
-      end: 'bottom bottom',
-      scrub: SCRUB,
-      onUpdate(self) {
-        state.p = self.progress;
-        draw();
-      },
-    },
-  })
-  .to(state, { p: 1, ease: 'none', duration: 1 }, 0);
+// Direct mapping: the trace is a pure function of scroll progress, no scrub smoothing.
+ScrollTrigger.create({
+  trigger: '[data-track]',
+  start: 'top top',
+  end: 'bottom bottom',
+  onUpdate(self) {
+    state.p = self.progress;
+    draw();
+  },
+});
 
 layout();

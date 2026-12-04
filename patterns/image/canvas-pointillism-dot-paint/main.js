@@ -12,7 +12,7 @@ const BUILD_DELAY = 0.15; // seconds before the first dot lands
 const DOTS_PER_KPX = 74; // dots per thousand canvas pixels (density)
 const R_MIN = 1.6; // smallest dot radius, px
 const R_VAR = 1.7; // extra random radius on top
-const BANDS = 12; // horizontal bands the painting sweeps through
+const BANDS = 12; // diagonal bands the painting sweeps through
 const HUE_JITTER = 14; // per-dot brightness jitter, 0-255 units
 const SHIMMER_DOTS = 130; // sunlight dots drawn per frame after the build
 const SHIMMER_ALPHA = 0.1;
@@ -85,7 +85,7 @@ function build() {
       y,
       r: R_MIN + rand() * R_VAR,
       col: `rgb(${Math.max(0, Math.min(255, r + j))}, ${Math.max(0, Math.min(255, g + j))}, ${Math.max(0, Math.min(255, b + j))})`,
-      band: Math.floor((y / height) * BANDS) + (rand() - 0.5) * 0.8,
+      band: Math.floor((y / height + (x / width) * 0.45) * BANDS) + (rand() - 0.5) * 0.8,
       lum,
     });
   }

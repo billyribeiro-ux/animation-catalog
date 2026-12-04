@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Filmstrip Perforations</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --gate-h: 78vh;
+        --hole-step: 40px;
+      }
+      html,
+      body {
+        background: #0a0908;
+      }
+      .track {
+        height: 560vh;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        background: radial-gradient(120% 100% at 50% 40%, #12100d 0%, #0a0908 62%);
+      }
+      .gate {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        translate: -50% -50%;
+        height: var(--gate-h);
+        width: min(560px, 62vmin);
+        overflow: hidden;
+        background: #14100c;
+        border: 1px solid #262019;
+        box-shadow: 0 40px 120px rgba(0, 0, 0, 0.7);
+      }
+      .gate::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.55);
+        z-index: 2;
+        pointer-events: none;
+      }
+      .strip {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        will-change: transform;
+      }
+      .cell {
+        flex: none;
+        height: var(--gate-h);
+        display: grid;
+        grid-template-columns: 34px 1fr 34px;
+      }
+      .perf {
+        background-image: radial-gradient(circle 5.5px at 50% 50%, #e8d9a8 96%, transparent 100%);
+        background-size: 100% var(--hole-step);
+      }
+      .frame {
+        position: relative;
+        margin: 13px 10px;
+        overflow: hidden;
+        background: #1a150f;
+        border: 1px solid rgba(232, 217, 168, 0.12);
+      }
+      .frame img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .edge-l,
+      .edge-r {
+        position: absolute;
+        bottom: 7px;
+        z-index: 1;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #c9973f;
+        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+      }
+      .edge-l {
+        left: 10px;
+      }
+      .edge-r {
+        right: 10px;
+      }
+      .console {
+        position: fixed;
+        left: 6vw;
+        top: 50%;
+        translate: 0 -50%;
+        z-index: 3;
+      }
+      .console .reel {
+        margin: 0 0 18px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(232, 217, 168, 0.55);
+      }
+      .console .fr {
+        margin: 0;
+        font: 500 3.2rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f4f1ea;
+      }
+      .console .fr span {
+        font-size: 1.1rem;
+        color: rgba(201, 151, 63, 0.8);
+      }
+      .console .title {
+        margin: 12px 0 22px;
+        font: italic 400 1.35rem / 1.3 var(--serif);
+        color: #e8e2d4;
+      }
+      .ticks {
+        display: flex;
+        gap: 6px;
+      }
+      .ticks i {
+        width: 20px;
+        height: 3px;
+        background: #332b20;
+      }
+      .ticks i.on {
+        background: #c9973f;
+      }
+      .console .note {
+        margin: 22px 0 0;
+        font: 500 10.5px / 1.7 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: rgba(232, 217, 168, 0.4);
+      }
+      .reel-data {
+        position: fixed;
+        right: 6vw;
+        top: 50%;
+        translate: 0 -50%;
+        writing-mode: vertical-rl;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: rgba(232, 217, 168, 0.4);
+        z-index: 3;
+      }
+      .hint {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 4.5vh;
+        text-align: center;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(236, 231, 219, 0.45);
+        z-index: 3;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track"></div>
+
+    <div class="stage">
+      <div class="gate">
+        <div class="strip">
+          <div class="cell">
+            <div class="perf"></div>
+            <div class="frame">
+              <img src="/assets/abstract-01.jpg" alt="" />
+              <span class="edge-l">KX·5219 ▸ 01A</span><span class="edge-r">SAFETY ▸ 1974</span>
+            </div>
+            <div class="perf"></div>
+          </div>
+          <div class="cell">
+            <div class="perf"></div>
+            <div class="frame">
+              <img src="/assets/abstract-02.jpg" alt="" />
+              <span class="edge-l">KX·5219 ▸ 02A</span><span class="edge-r">SAFETY ▸ 1974</span>
+            </div>
+            <div class="perf"></div>
+          </div>
+          <div class="cell">
+            <div class="perf"></div>
+            <div class="frame">
+              <img src="/assets/abstract-03.jpg" alt="" />
+              <span class="edge-l">KX·5219 ▸ 03A</span><span class="edge-r">SAFETY ▸ 1974</span>
+            </div>
+            <div class="perf"></div>
+          </div>
+          <div class="cell">
+            <div class="perf"></div>
+            <div class="frame">
+              <img src="/assets/abstract-04.jpg" alt="" />
+              <span class="edge-l">KX·5219 ▸ 04A</span><span class="edge-r">SAFETY ▸ 1974</span>
+            </div>
+            <div class="perf"></div>
+          </div>
+          <div class="cell">
+            <div class="perf"></div>
+            <div class="frame">
+              <img src="/assets/abstract-05.jpg" alt="" />
+              <span class="edge-l">KX·5219 ▸ 05A</span><span class="edge-r">SAFETY ▸ 1974</span>
+            </div>
+            <div class="perf"></div>
+          </div>
+          <div class="cell">
+            <div class="perf"></div>
+            <div class="frame">
+              <img src="/assets/abstract-06.jpg" alt="" />
+              <span class="edge-l">KX·5219 ▸ 06A</span><span class="edge-r">SAFETY ▸ 1974</span>
+            </div>
+            <div class="perf"></div>
+          </div>
+          <div class="cell">
+            <div class="perf"></div>
+            <div class="frame">
+              <img src="/assets/abstract-07.jpg" alt="" />
+              <span class="edge-l">KX·5219 ▸ 07A</span><span class="edge-r">SAFETY ▸ 1974</span>
+            </div>
+            <div class="perf"></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="console">
+        <p class="reel">Reel 04 — outtakes</p>
+        <p class="fr"><b data-frame>01</b><span> / 07</span></p>
+        <p class="title" data-title>Dust devil</p>
+        <div class="ticks"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <p class="note">KX negative · Ridgecrest, 1974</p>
+      </aside>
+
+      <p class="reel-data">Kodak Eastman 5219 · 35mm · safety film ▸ 04</p>
+      <p class="hint">Scroll — the strip advances frame by frame</p>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
