@@ -8,12 +8,18 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const STEPS = 6; // how many escalator steps the page is sliced into
-const STAGGER = 0.105; // seconds between successive steps
-const EXIT_SECONDS = 0.85; // seconds a step takes to ride out
-const FOLD_SECONDS = 0.34; // seconds a step takes to fold flat at the landing
-const ENTER_AT = 0.6; // timeline moment the incoming page starts descending
-const ENTER_SECONDS = 0.9; // seconds an incoming step takes to settle flat
+const STAGGER = 0.09; // seconds between successive steps
+const EXIT_SECONDS = 0.72; // seconds a step takes to ride out
+const FOLD_SECONDS = 0.3; // seconds a step takes to fold flat at the landing
+const ENTER_AT = 0.55; // timeline moment the incoming page starts descending
+const ENTER_SECONDS = 0.8; // seconds an incoming step takes to settle flat
 // ---------------------------------------------------------------------------------------------
+
+// The slice clones re-use the view's image URLs; decode them up front so the arriving page
+// rasterises instantly instead of tearing mid-ride under software rendering.
+[...document.images].forEach((img) => {
+  if (img.decode) img.decode().catch(() => {});
+});
 
 const views = {
   a: document.querySelector('[data-view="a"]'),

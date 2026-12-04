@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pulse — Ops Console</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0d1015;
+        color: #e8ecf2;
+      }
+      .console {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 48px 28px 64px;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 26px;
+      }
+      .brand {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        font: 650 18px / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.01em;
+      }
+      .brand .mark {
+        color: #6ea8ff;
+      }
+      .brand .env {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #77818f;
+      }
+      .clock {
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9aa4b0;
+        font-variant-numeric: tabular-nums;
+      }
+      .frame {
+        background: #131820;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 40px 90px -50px rgba(0, 0, 0, 0.9);
+      }
+      .tabs-nav {
+        position: relative;
+        display: flex;
+        gap: 4px;
+        padding: 8px 12px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        user-select: none;
+      }
+      .tab {
+        padding: 13px 18px 15px;
+        border-radius: 9px 9px 0 0;
+        font: 550 13.5px / 1 var(--sans);
+        color: #8d97a3;
+        transition: color 0.25s ease;
+      }
+      .tab:hover {
+        color: #c8d1db;
+      }
+      .tab.is-active {
+        color: #f2f5f9;
+      }
+      .indicator {
+        position: absolute;
+        bottom: -1px;
+        left: 0;
+        height: 2px;
+        width: 60px;
+        border-radius: 2px;
+        background: #6ea8ff;
+      }
+      .stage {
+        position: relative;
+        height: 430px;
+        overflow: hidden;
+      }
+      .panel {
+        position: absolute;
+        inset: 0;
+        padding: 30px 34px;
+        visibility: hidden;
+      }
+      .panel h3 {
+        margin: 0 0 8px;
+        font: 300 clamp(1.7rem, 2.6vw, 2.3rem) / 1.05 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      .panel .lede {
+        margin: 0;
+        max-width: 52ch;
+        font: 400 14px / 1.65 var(--sans);
+        color: #96a0ac;
+      }
+      .statrow {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin-top: 26px;
+      }
+      .stat {
+        padding: 16px 18px;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.025);
+      }
+      .stat dt {
+        margin: 0;
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #77818f;
+      }
+      .stat dd {
+        margin: 10px 0 0;
+        font: 550 24px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+      .stat dd small {
+        font: 500 12px / 1 var(--sans);
+        color: #6f7a86;
+        margin-left: 6px;
+      }
+      .media {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        gap: 22px;
+        margin-top: 26px;
+        align-items: start;
+      }
+      .media img {
+        width: 100%;
+        height: 190px;
+        object-fit: cover;
+        border-radius: 12px;
+      }
+      .media figcaption {
+        margin: 8px 0 0;
+        font: 400 12px / 1.5 var(--sans);
+        color: #77818f;
+      }
+      .spark {
+        margin-top: 26px;
+      }
+      .spark svg {
+        width: 100%;
+        height: 120px;
+      }
+      .alerts {
+        margin: 24px 0 0;
+        display: grid;
+        gap: 10px;
+      }
+      .alert {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 16px;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 11px;
+        background: rgba(255, 255, 255, 0.025);
+        font: 450 13.5px / 1.4 var(--sans);
+      }
+      .alert i {
+        flex: none;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+      }
+      .alert .sev {
+        flex: none;
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        padding: 5px 9px;
+        border-radius: 6px;
+      }
+      .alert .when {
+        margin-left: auto;
+        font: 400 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #77818f;
+      }
+      .sev-high { background: rgba(255, 93, 93, 0.14); color: #ff8a8a; }
+      .sev-med { background: rgba(255, 176, 46, 0.14); color: #ffc76e; }
+      .sev-low { background: rgba(110, 168, 255, 0.14); color: #9cc3ff; }
+      .rows {
+        margin-top: 24px;
+        display: grid;
+        gap: 10px;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 13px 16px;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 11px;
+        background: rgba(255, 255, 255, 0.025);
+        font: 450 13.5px / 1 var(--sans);
+      }
+      .row .side {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: #96a0ac;
+        font-size: 12.5px;
+      }
+      .switch {
+        position: relative;
+        width: 36px;
+        height: 20px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+      }
+      .switch::after {
+        content: '';
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #e8ecf2;
+      }
+      .switch.on {
+        background: #2f6bdb;
+      }
+      .switch.on::after {
+        left: auto;
+        right: 3px;
+      }
+      .bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        height: 150px;
+        margin-top: 28px;
+        padding: 0 4px;
+      }
+      .bars i {
+        flex: 1;
+        border-radius: 6px 6px 2px 2px;
+        background: linear-gradient(to top, #1d3a6b, #4f8dff);
+      }
+      .bars i.hot {
+        background: linear-gradient(to top, #7a2c14, #ff5a1f);
+      }
+      .foot-note {
+        margin-top: 18px;
+        font: 400 12px / 1.5 var(--sans);
+        color: #6f7a86;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="console">
+      <header class="top">
+        <div class="brand"><span class="mark">▸</span>Pulse <span class="env">ops console</span></div>
+        <div class="clock" data-clock>00:00:00</div>
+      </header>
+
+      <div class="frame">
+        <nav class="tabs-nav" data-tabs>
+          <button class="tab is-active" type="button">Overview</button>
+          <button class="tab" type="button">Traffic</button>
+          <button class="tab" type="button">Revenue</button>
+          <button class="tab" type="button">Alerts</button>
+          <button class="tab" type="button">Settings</button>
+          <span class="indicator" data-indicator aria-hidden="true"></span>
+        </nav>
+
+        <section class="stage">
+          <article class="panel" data-panel>
+            <h3>Fleet overview</h3>
+            <p class="lede">Every region reporting nominal. Latency held under budget through the Tuesday deploy window with zero rollbacks.</p>
+            <dl class="statrow">
+              <div class="stat"><dt>Uptime</dt><dd>99.98<small>%</small></dd></div>
+              <div class="stat"><dt>p95 latency</dt><dd>212<small>ms</small></dd></div>
+              <div class="stat"><dt>Incidents</dt><dd>2<small>30d</small></dd></div>
+            </dl>
+            <div class="spark" aria-hidden="true">
+              <svg viewBox="0 0 600 120" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="sparkfill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#6ea8ff" stop-opacity="0.35" />
+                    <stop offset="1" stop-color="#6ea8ff" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <path d="M0 78 L50 70 L100 74 L150 58 L200 62 L250 46 L300 52 L350 40 L400 48 L450 34 L500 42 L550 30 L600 36 L600 120 L0 120 Z" fill="url(#sparkfill)" />
+                <path d="M0 78 L50 70 L100 74 L150 58 L200 62 L250 46 L300 52 L350 40 L400 48 L450 34 L500 42 L550 30 L600 36" fill="none" stroke="#6ea8ff" stroke-width="2" />
+              </svg>
+            </div>
+          </article>
+
+          <article class="panel" data-panel>
+            <h3>Traffic by region</h3>
+            <p class="lede">Requests climbed 12% after the EU launch. Frankfurt and Dublin carry the majority of the new load.</p>
+            <figure class="media">
+              <div>
+                <img src="/assets/abstract-06.jpg" alt="Regional traffic artwork" />
+                <figcaption>Edge traffic mesh — live regions highlighted</figcaption>
+              </div>
+              <dl class="statrow" style="grid-template-columns: 1fr; margin-top: 0;">
+                <div class="stat"><dt>Requests</dt><dd>48.2k<small>/min</small></dd></div>
+                <div class="stat"><dt>Active regions</dt><dd>14</dd></div>
+                <div class="stat"><dt>Cache hit</dt><dd>96.4<small>%</small></dd></div>
+              </dl>
+            </figure>
+          </article>
+
+          <article class="panel" data-panel>
+            <h3>Revenue</h3>
+            <p class="lede">Monthly recurring revenue is tracking 9% ahead of plan. Expansion revenue now outpaces new-logo revenue two to one.</p>
+            <dl class="statrow">
+              <div class="stat"><dt>MRR</dt><dd>$86.4k</dd></div>
+              <div class="stat"><dt>Net churn</dt><dd>1.1<small>%</small></dd></div>
+              <div class="stat"><dt>ARPU</dt><dd>$64</dd></div>
+            </dl>
+            <div class="bars" aria-hidden="true">
+              <i style="height: 34%"></i><i style="height: 42%"></i><i style="height: 38%"></i><i style="height: 52%"></i>
+              <i style="height: 58%"></i><i style="height: 51%"></i><i style="height: 66%"></i><i style="height: 72%"></i>
+              <i class="hot" style="height: 88%"></i><i style="height: 64%"></i><i style="height: 70%"></i><i style="height: 76%"></i>
+            </div>
+          </article>
+
+          <article class="panel" data-panel>
+            <h3>Alerts</h3>
+            <p class="lede">Two alerts remain open from last night's deploy. The certificate rotation warning can wait for the morning window.</p>
+            <div class="alerts">
+              <div class="alert"><i style="background:#ff5d5d"></i><span class="sev sev-high">High</span>eu-west-2 p99 above 900ms for 4m<span class="when">02:41</span></div>
+              <div class="alert"><i style="background:#ffb02e"></i><span class="sev sev-med">Med</span>Queue depth on ingest-pipeline exceeded 5k<span class="when">03:07</span></div>
+              <div class="alert"><i style="background:#6ea8ff"></i><span class="sev sev-low">Low</span>api.gw cert rotates in 6 days<span class="when">today</span></div>
+            </div>
+          </article>
+
+          <article class="panel" data-panel>
+            <h3>Workspace settings</h3>
+            <p class="lede">Defaults apply to every project in this workspace unless a project overrides them.</p>
+            <div class="rows">
+              <div class="row"><span>Auto-scale edge workers</span><span class="side">on<i class="switch on"></i></span></div>
+              <div class="row"><span>Deploy window lock — 00:00–06:00 UTC</span><span class="side">on<i class="switch on"></i></span></div>
+              <div class="row"><span>Verbose request tracing</span><span class="side">off<i class="switch"></i></span></div>
+              <div class="row"><span>Data retention — 90 days</span><span class="side">managed<i class="switch on"></i></span></div>
+            </div>
+          </article>
+        </section>
+      </div>
+
+      <p class="foot-note">Panels slide in from the direction you traveled — going back reverses the move with the same ease.</p>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

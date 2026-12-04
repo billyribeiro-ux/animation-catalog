@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Meridian Vault — Transfer Authorisation</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e7ebf1;
+      }
+      .page {
+        position: relative;
+        height: 100vh;
+        overflow: hidden;
+        background: #e7ebf1;
+        color: #1b2430;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .head {
+        position: absolute;
+        left: 6vw;
+        top: 9vh;
+        max-width: 34rem;
+      }
+      .kicker {
+        margin: 0 0 1rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6c7a8c;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.2rem, 4.6vw, 4rem) / 1.06 var(--serif);
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+      h1 em {
+        color: #2f5cff;
+      }
+      .card {
+        position: absolute;
+        left: 50%;
+        top: 56%;
+        transform: translate(-50%, -50%);
+        width: min(620px, 92vw);
+        height: 320px;
+        background: #fbfcfe;
+        border: 1px solid rgba(27, 36, 48, 0.1);
+        border-radius: 16px;
+        box-shadow: 0 24px 60px rgba(27, 36, 48, 0.14);
+        touch-action: none;
+        cursor: crosshair;
+      }
+      .card-title {
+        position: absolute;
+        left: 26px;
+        top: 20px;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        font: 600 15px / 1 var(--sans);
+        pointer-events: none;
+      }
+      .card-title svg {
+        width: 18px;
+        height: 18px;
+      }
+      .card-sub {
+        position: absolute;
+        left: 26px;
+        top: 46px;
+        font: 400 12px / 1.4 var(--sans);
+        color: #5b6675;
+        pointer-events: none;
+      }
+      .status {
+        position: absolute;
+        left: 26px;
+        bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #6c7a8c;
+        pointer-events: none;
+      }
+      .status::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #2f5cff;
+        box-shadow: 0 0 0 3px rgba(47, 92, 255, 0.15);
+      }
+      .card.valid .status::before {
+        background: #1f9e66;
+        box-shadow: 0 0 0 3px rgba(31, 158, 102, 0.18);
+      }
+      .trace {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+        pointer-events: none;
+      }
+      .trace-glow {
+        stroke: rgba(47, 92, 255, 0.25);
+        stroke-width: 15;
+        stroke-linecap: round;
+      }
+      .trace-core {
+        stroke: #2f5cff;
+        stroke-width: 5;
+        stroke-linecap: round;
+      }
+      .trace-glow.ok {
+        stroke: rgba(31, 158, 102, 0.25);
+      }
+      .trace-core.ok {
+        stroke: #1f9e66;
+      }
+      .grid {
+        position: absolute;
+        width: 0;
+        height: 0;
+        z-index: 2;
+      }
+      .node {
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #a9b6c2;
+      }
+      .node::before {
+        content: '';
+        position: absolute;
+        inset: -6px;
+        border-radius: 50%;
+        border: 1px solid rgba(27, 36, 48, 0.22);
+        animation: breathe 2.6s ease-in-out infinite;
+        animation-delay: var(--d, 0s);
+      }
+      .node::after {
+        content: '';
+        position: absolute;
+        inset: -12px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(47, 92, 255, 0);
+      }
+      .node.lit {
+        background: #2f5cff;
+        box-shadow: 0 0 10px rgba(47, 92, 255, 0.55);
+      }
+      .node.lit::after {
+        border-color: rgba(47, 92, 255, 0.4);
+      }
+      .card.valid .node.lit {
+        background: #1f9e66;
+        box-shadow: 0 0 12px rgba(31, 158, 102, 0.6);
+      }
+      .card.valid .node.lit::after {
+        border-color: rgba(31, 158, 102, 0.45);
+      }
+      .node.pulse::after {
+        animation: ring-out 0.55s ease-out;
+      }
+      @keyframes breathe {
+        0%,
+        100% {
+          transform: scale(1);
+          opacity: 0.5;
+        }
+        50% {
+          transform: scale(1.5);
+          opacity: 0.15;
+        }
+      }
+      @keyframes ring-out {
+        from {
+          transform: scale(0.6);
+          opacity: 0.9;
+        }
+        to {
+          transform: scale(2.3);
+          opacity: 0;
+        }
+      }
+      .card.shake {
+        animation: shake-x 0.4s ease;
+      }
+      @keyframes shake-x {
+        0%,
+        100% {
+          transform: translate(-50%, -50%);
+        }
+        20% {
+          transform: translate(calc(-50% - 9px), -50%);
+        }
+        40% {
+          transform: translate(calc(-50% + 8px), -50%);
+        }
+        60% {
+          transform: translate(calc(-50% - 5px), -50%);
+        }
+        80% {
+          transform: translate(calc(-50% + 3px), -50%);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="page">
+      <div class="head">
+        <p class="kicker">Meridian Vault · Transfer #8412 · EUR 24,000</p>
+        <h1>Release the funds with your <em>pattern</em></h1>
+      </div>
+      <div class="card" data-card>
+        <svg class="trace" data-trace aria-hidden="true"></svg>
+        <div class="grid" data-grid aria-hidden="true"></div>
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="#2f5cff" stroke-width="2" />
+            <rect x="4" y="10" width="16" height="11" rx="2" fill="#2f5cff" />
+          </svg>
+          <span>Authorise the transfer</span>
+        </div>
+        <p class="card-sub">Trace your unlock pattern across the nodes, then lift to sign.</p>
+        <p class="status" data-status>Awaiting pattern</p>
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

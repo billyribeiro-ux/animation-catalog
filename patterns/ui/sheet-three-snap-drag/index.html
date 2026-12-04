@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wayfind — Terra Kaffe</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e8e3d7;
+        color: #1c1a14;
+        overflow: hidden;
+      }
+      .map {
+        position: fixed;
+        inset: 0;
+        background:
+          radial-gradient(38% 44% at 74% 22%, #cfd8c0 0%, rgba(207, 216, 192, 0) 100%),
+          radial-gradient(30% 36% at 16% 78%, #c6d4da 0%, rgba(198, 212, 218, 0) 100%),
+          repeating-linear-gradient(0deg, transparent 0 78px, rgba(28, 26, 20, 0.07) 78px 79px),
+          repeating-linear-gradient(90deg, transparent 0 78px, rgba(28, 26, 20, 0.07) 78px 79px),
+          #e8e3d7;
+      }
+      .road {
+        position: absolute;
+        background: rgba(255, 255, 255, 0.85);
+        box-shadow: 0 0 0 1px rgba(28, 26, 20, 0.06);
+      }
+      .road.a {
+        left: -10%;
+        top: 34%;
+        width: 120%;
+        height: 14px;
+        transform: rotate(-6deg);
+      }
+      .road.b {
+        left: 38%;
+        top: -10%;
+        width: 12px;
+        height: 130%;
+        transform: rotate(9deg);
+      }
+      .pin {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        border-radius: 50% 50% 50% 0;
+        transform: rotate(-45deg);
+        background: #1c1a14;
+      }
+      .pin::after {
+        content: '';
+        position: absolute;
+        inset: 4px;
+        border-radius: 50%;
+        background: #e8e3d7;
+      }
+      .pin.hero {
+        background: #b8451a;
+        box-shadow: 0 0 0 8px rgba(184, 69, 26, 0.18);
+      }
+      .mlabel {
+        position: absolute;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8d8778;
+      }
+      .topbar {
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        right: 20px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        z-index: 4;
+      }
+      .pill {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 18px;
+        border-radius: 999px;
+        background: #fffdf8;
+        box-shadow: 0 8px 26px rgba(28, 26, 20, 0.14);
+        font: 500 13px / 1 var(--sans);
+      }
+      .pill .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #b8451a;
+      }
+      .avatar {
+        margin-left: auto;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #1c1a14;
+        color: #f4f1ea;
+        display: grid;
+        place-items: center;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.06em;
+      }
+      .dim {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+        background: #1c1a14;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .sheet {
+        position: fixed;
+        z-index: 5;
+        left: 50%;
+        bottom: 0;
+        transform: translateX(-50%);
+        width: min(480px, calc(100vw - 40px));
+        height: 200px;
+        background: #fffdf8;
+        border-radius: 18px 18px 0 0;
+        box-shadow: 0 -12px 44px rgba(28, 26, 20, 0.22);
+        overflow: hidden;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: grab;
+      }
+      .sheet.is-dragging {
+        cursor: grabbing;
+        box-shadow: 0 -18px 60px rgba(28, 26, 20, 0.3);
+      }
+      .handle {
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 44px;
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(28, 26, 20, 0.22);
+      }
+      .snapchip {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: #efe9dc;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #6f695b;
+      }
+      .head {
+        padding: 34px 22px 12px;
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+      }
+      .head h1 {
+        margin: 0;
+        font: 600 19px / 1 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .head .stars {
+        margin-left: auto;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #b8451a;
+        white-space: nowrap;
+      }
+      .sub {
+        padding: 0 22px;
+        font: 400 12.5px / 1.4 var(--sans);
+        color: #6f695b;
+      }
+      .hero {
+        position: relative;
+        margin: 14px 22px 0;
+        height: 150px;
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .hero img {
+        width: calc(100% + 40px);
+        height: calc(100% + 60px);
+        max-width: none;
+        object-fit: cover;
+        margin: -20px 0 0 -20px;
+        will-change: transform;
+      }
+      .actions {
+        display: flex;
+        gap: 10px;
+        padding: 16px 22px 0;
+      }
+      .actions button {
+        flex: 1;
+        padding: 11px 0;
+        border-radius: 10px;
+        font: 500 13px / 1 var(--sans);
+        background: #efe9dc;
+        color: #1c1a14;
+      }
+      .actions button.solid {
+        background: #1c1a14;
+        color: #f4f1ea;
+      }
+      .info {
+        padding: 6px 22px 30px;
+      }
+      .info .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 13px 0;
+        border-bottom: 1px solid rgba(28, 26, 20, 0.08);
+        font: 400 13.5px / 1.45 var(--sans);
+      }
+      .info .row b {
+        font-weight: 600;
+      }
+      .info .row span {
+        color: #6f695b;
+        text-align: right;
+      }
+      .note {
+        padding-top: 12px;
+        font: 500 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #9a9382;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="map" aria-hidden="true">
+      <div class="road a"></div>
+      <div class="road b"></div>
+      <span class="pin" style="left: 22%; top: 30%"></span>
+      <span class="pin" style="left: 64%; top: 52%"></span>
+      <span class="pin hero" style="left: 47%; top: 40%"></span>
+      <span class="mlabel" style="left: 20%; top: 26%">11th Street</span>
+      <span class="mlabel" style="left: 70%; top: 18%">Madison Park</span>
+      <span class="mlabel" style="left: 12%; top: 74%">East River</span>
+    </div>
+
+    <div class="topbar">
+      <div class="pill"><span class="dot"></span>Terra Kaffe — Flatiron</div>
+      <div class="avatar">EK</div>
+    </div>
+
+    <div class="dim" data-dim></div>
+
+    <section class="sheet" data-sheet aria-label="Place details">
+      <span class="handle" aria-hidden="true"></span>
+      <span class="snapchip" data-chip>PEEK</span>
+      <div class="head">
+        <h1>Terra Kaffe — Flatiron</h1>
+        <span class="stars">★ 4.8 · 412</span>
+      </div>
+      <p class="sub">Coffee shop · 142 W 19th St · Open until 18:00</p>
+      <div class="hero" data-hero><img src="/assets/abstract-04.jpg" alt="Terra Kaffe interior" /></div>
+      <div class="actions">
+        <button type="button" class="solid">Directions</button>
+        <button type="button" data-save>Save</button>
+        <button type="button">Share</button>
+      </div>
+      <div class="info" data-info>
+        <div class="row"><b>Popular</b><span>Oat latte, cortado, filter flight</span></div>
+        <div class="row"><b>Hours</b><span>Mon–Fri 7:30–18:00 · Sat 8:00–17:00</span></div>
+        <div class="row"><b>Neighbourhood</b><span>Flatiron — 4 min from the 14 St stop</span></div>
+        <p class="note">Updated 2 h ago · synced with the shop</p>
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

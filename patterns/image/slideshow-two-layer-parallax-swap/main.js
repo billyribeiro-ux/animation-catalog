@@ -73,9 +73,10 @@ const swap = () => {
     .fromTo(inG.querySelector('.plate img'), { xPercent: PLATE_TRAVEL }, { xPercent: 0, duration: DURATION, ease: EASE }, 0)
     .fromTo(inG.querySelector('.cutout'), { xPercent: -CUTOUT_TRAVEL }, { xPercent: 0, duration: DURATION, ease: EASE }, 0)
     .fromTo(inG.querySelector('.cutout img'), { xPercent: -CUTOUT_COUNTER }, { xPercent: 0, duration: DURATION, ease: EASE }, 0)
-    // The old spread fades last, so the shear is readable against the incoming layer.
-    .fromTo(outG, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.7, ease: 'power1.in' }, DURATION * 0.55)
-    .fromTo(inG, { autoAlpha: 0.4 }, { autoAlpha: 1, duration: 0.8, ease: 'power1.out' }, DURATION * 0.5);
+    // The outgoing spread fades early and the incoming one fades in late, so the mid
+    // frames show one arch shearing at a time instead of a double exposure.
+    .fromTo(outG, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.6, ease: 'power1.in' }, DURATION * 0.42)
+    .fromTo(inG, { autoAlpha: 0.25 }, { autoAlpha: 1, duration: 0.75, ease: 'power1.out' }, DURATION * 0.5);
 };
 
 stage.addEventListener('click', swap);

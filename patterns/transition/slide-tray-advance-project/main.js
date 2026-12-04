@@ -99,7 +99,6 @@ remote.addEventListener('click', () => {
     .to(flasho, { opacity: 0.5, duration: 0.09, yoyo: true, repeat: 1, ease: 'power1.in' }, 0.94)
     .to(nextProj, { autoAlpha: 1, duration: 0.12, ease: 'none' }, 0.98)
     .fromTo(nextProj, { scale: 0.05 }, { scale: 1, duration: GROW_TIME, ease: 'power2.inOut' }, 0.98)
-    .fromTo(nextProj, { filter: 'brightness(2.2)' }, { filter: 'brightness(1)', duration: 0.8, ease: 'power1.out' }, 0.98)
     .to(curProj, { autoAlpha: 0, duration: 0.45, ease: 'none' }, 1.25)
     .to(chosen, { y: '+=30', scale: 0.6, autoAlpha: 0, duration: 0.3, ease: 'power1.in' }, 1.35);
 });

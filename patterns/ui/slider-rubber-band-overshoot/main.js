@@ -8,17 +8,19 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const START = 6; // value when the page opens, percent
-const GIVE = 90; // px of rubber stretch approached at infinite pull
-const FIRMNESS = 0.6; // how quickly extra pull stops adding stretch
-const THIN = 0.5; // how much the rail thins at full stretch
-const JITTER = 2.2; // px of tension vibration while held past the end
+const START = 20; // value when the page opens, percent
+const GIVE = 150; // px of rubber stretch approached at infinite pull
+const FIRMNESS = 0.72; // how quickly extra pull stops adding stretch
+const THIN = 2.4; // how strongly the rail thins as it stretches
+const TENSION = 115; // px of stretch at which the tension tint saturates
+const JITTER = 3.5; // px of tension vibration while held past the end
 const SNAP = { duration: 1.05, ease: 'elastic.out(1.05, 0.45)' }; // release spring
 // ---------------------------------------------------------------------------------------------
 
 const slider = document.querySelector('[data-slider]');
 const railWrap = document.querySelector('[data-railwrap]');
 const fill = document.querySelector('[data-fill]');
+const tension = document.querySelector('[data-tension]');
 const thumb = document.querySelector('[data-thumb]');
 const big = document.querySelector('[data-big]');
 const limit = document.querySelector('[data-limit]');
@@ -46,17 +48,18 @@ const render = (jitterPx = 0) => {
   if (stretch > 0.01) {
     const origin = state.raw < 0 ? '100% 50%' : '0% 50%';
     const sx = 1 + stretch / w;
-    const sy = Math.max(0.55, 1 - (stretch / w) * THIN * 2);
+    const sy = Math.max(0.5, 1 - (stretch / w) * THIN);
     gsap.set(railWrap, { scaleX: sx, scaleY: sy, transformOrigin: origin });
     gsap.set(thumb, {
       x: (v / 100) * w + (state.raw < 0 ? -stretch : stretch),
-      scaleX: 1 + Math.min(0.22, stretch / 200),
-      scaleY: 1 - Math.min(0.16, stretch / 320),
+      scaleX: 1 + Math.min(0.28, stretch / 260),
+      scaleY: 1 - Math.min(0.2, stretch / 370),
     });
   } else {
     gsap.set(railWrap, { scaleX: 1, scaleY: 1 });
     gsap.set(thumb, { x: (v / 100) * w, scaleX: 1, scaleY: 1 });
   }
+  gsap.set(tension, { opacity: Math.min(0.65, stretch / TENSION) });
   gsap.set(fill, { scaleX: v / 100, transformOrigin: '0 50%' });
 
   const shown = Math.round(v);
@@ -108,7 +111,7 @@ const frame = (nowMs) => {
   if (dragging && overshoot() > 0) {
     const w = railWrap.clientWidth || 1;
     const stretch = rubber((overshoot() / 100) * w);
-    const amp = Math.min(JITTER, stretch * 0.08);
+    const amp = Math.min(JITTER, stretch * 0.1);
     render(Math.sin((nowMs / 1000) * 42) * amp);
   }
   requestAnimationFrame(frame);

@@ -222,11 +222,10 @@ void main() {
     vec3 shaded;
 
     if (idSeg < 0.5) {
-      // sand
+      // sand (interior: no occlusion taps, the glass shell would darken every grain)
       float grain = hash13(floor(pos * 26.0));
       vec3 alb = vec3(0.8, 0.55, 0.18) * (0.78 + 0.42 * grain);
-      float occ = clamp(sceneMap(pos + n * 0.25, idSeg) / 0.25, 0.0, 1.0);
-      shaded = alb * (KEYC * dif * 1.0 + vec3(0.4, 0.36, 0.42) * 0.62) * (0.45 + 0.55 * occ);
+      shaded = alb * (KEYC * dif * 1.15 + vec3(0.5, 0.46, 0.52) * 0.85);
       // glinting grains, strongest in the stream
       vec3 q = pos;
       q.xy = rot2(flipAngle(uProgress)) * pos.xy;
@@ -338,7 +337,6 @@ captions.forEach((caption, index) => {
   const hidden = last ? 1 : stop + 0.14;
   if (first) {
     gsap.set(caption, { autoAlpha: 1 });
-    captionTl.to(caption, { autoAlpha: 1, duration: 1 }, 0);
     captionTl.to(caption, { autoAlpha: 0, yPercent: -10, duration: 0.06, ease: 'power2.in' }, hidden);
   } else {
     const shown = stop - 0.08;

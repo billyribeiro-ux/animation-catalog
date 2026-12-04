@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Relay — Search</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0f14;
+      }
+      .shell {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 5vh 4vw 8vh;
+        display: grid;
+        grid-template-columns: 200px 1fr;
+        gap: 4vw;
+      }
+      .side .brand {
+        font: 700 16px / 1 var(--wide);
+        font-stretch: 120%;
+        letter-spacing: 0.18em;
+        color: #f2f5f8;
+      }
+      .side .brand span {
+        color: #59d2ff;
+      }
+      .side nav {
+        margin-top: 3.2rem;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .side nav a {
+        font: 400 13px / 1 var(--sans);
+        color: #8f99a6;
+        text-decoration: none;
+      }
+      .side nav a.on {
+        color: #eaf1f7;
+      }
+      .side .ver {
+        margin-top: 3rem;
+        font: 500 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #55606d;
+      }
+      .search {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 15px 18px;
+        border: 1px solid rgba(89, 210, 255, 0.4);
+        border-radius: 12px;
+        background: #101720;
+        box-shadow: 0 0 0 1px rgba(89, 210, 255, 0.08), 0 10px 34px rgba(4, 8, 12, 0.5);
+      }
+      .search svg {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        stroke: #59d2ff;
+      }
+      .search input {
+        flex: 1;
+        min-width: 0;
+        background: none;
+        border: 0;
+        outline: 0;
+        font: 400 16px / 1 var(--sans);
+        color: #eaf1f7;
+        caret-color: #59d2ff;
+      }
+      .search input::placeholder {
+        color: #55606d;
+      }
+      .search kbd {
+        padding: 5px 8px;
+        border: 1px solid rgba(234, 241, 247, 0.18);
+        border-radius: 6px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8f99a6;
+      }
+      .meta {
+        margin: 18px 2px 10px;
+        font: 400 13px / 1 var(--sans);
+        color: #8f99a6;
+      }
+      .meta b {
+        color: #59d2ff;
+        font-weight: 600;
+      }
+      .meta i {
+        font-style: normal;
+        color: #eaf1f7;
+      }
+      .results {
+        position: relative;
+        overflow: hidden;
+        border-radius: 12px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 13px 16px;
+        border-bottom: 1px solid rgba(234, 241, 247, 0.06);
+        background: transparent;
+        transition: opacity 0.28s ease, background 0.28s ease, box-shadow 0.28s ease;
+      }
+      .row .glyph {
+        flex: none;
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        border-radius: 8px;
+        background: rgba(234, 241, 247, 0.06);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        color: #8f99a6;
+      }
+      .row .what {
+        min-width: 0;
+        flex: 1;
+      }
+      .row h2 {
+        margin: 0;
+        font: 500 14.5px / 1.2 var(--sans);
+        color: #dfe7ee;
+      }
+      .row h2 mark {
+        background: rgba(89, 210, 255, 0.22);
+        color: #bde9ff;
+        border-radius: 3px;
+        padding: 0 2px;
+      }
+      .row .path {
+        margin: 3px 0 0;
+        font: 400 11.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #55606d;
+      }
+      .row .tag {
+        flex: none;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(234, 241, 247, 0.14);
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #8f99a6;
+      }
+      .row.is-lit {
+        background: rgba(89, 210, 255, 0.07);
+        box-shadow: inset 2px 0 0 #59d2ff;
+      }
+      .row.is-lit .glyph {
+        background: rgba(89, 210, 255, 0.14);
+        color: #bde9ff;
+      }
+      .row.is-dim {
+        opacity: 0.32;
+      }
+      .beam {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 118px;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(
+          to bottom,
+          rgba(89, 210, 255, 0) 0%,
+          rgba(89, 210, 255, 0.09) 42%,
+          rgba(89, 210, 255, 0.15) 55%,
+          rgba(89, 210, 255, 0) 100%
+        );
+        border-top: 1px solid rgba(89, 210, 255, 0.5);
+        border-bottom: 1px solid rgba(89, 210, 255, 0.5);
+        box-shadow: 0 0 26px rgba(89, 210, 255, 0.14);
+        will-change: transform;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <aside class="side">
+        <div class="brand">RELAY<span>.</span></div>
+        <nav>
+          <a href="#" class="on">Documentation</a>
+          <a href="#">Guides</a>
+          <a href="#">CLI reference</a>
+          <a href="#">Changelog</a>
+          <a href="#">Status</a>
+        </nav>
+        <p class="ver">v3.2 · build 481</p>
+      </aside>
+
+      <section>
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          <input data-input type="text" placeholder="Search commands, guides, CLI…" autocomplete="off" spellcheck="false" />
+          <kbd>⌘K</kbd>
+        </label>
+
+        <p class="meta"><b data-count>—</b> results for <i data-q>“…”</i> — scanning as the beam passes</p>
+
+        <div class="results">
+          <ul class="list" data-list style="list-style: none; margin: 0; padding: 0">
+            <li class="row" data-row data-title="Deploy pipelines" data-keys="deploy pipelines guides continuous delivery">
+              <span class="glyph">GD</span>
+              <div class="what"><h2 data-h>Deploy pipelines</h2><p class="path">guides / continuous-delivery / pipelines</p></div>
+              <span class="tag">Guide</span>
+            </li>
+            <li class="row" data-row data-title="Deploy previews" data-keys="deploy previews shareable urls pull requests">
+              <span class="glyph">GD</span>
+              <div class="what"><h2 data-h>Deploy previews</h2><p class="path">guides / previews / shareable-urls</p></div>
+              <span class="tag">Guide</span>
+            </li>
+            <li class="row" data-row data-title="Production deploys" data-keys="production deploys release promotion environments">
+              <span class="glyph">GD</span>
+              <div class="what"><h2 data-h>Production deploys</h2><p class="path">guides / production / releases</p></div>
+              <span class="tag">Guide</span>
+            </li>
+            <li class="row" data-row data-title="Deploy hooks" data-keys="deploy hooks webhooks trigger post-deploy">
+              <span class="glyph">RF</span>
+              <div class="what"><h2 data-h>Deploy hooks</h2><p class="path">reference / hooks / webhooks</p></div>
+              <span class="tag">Reference</span>
+            </li>
+            <li class="row" data-row data-title="Rollback a deploy" data-keys="rollback a deploy revert previous release">
+              <span class="glyph">CL</span>
+              <div class="what"><h2 data-h>Rollback a deploy</h2><p class="path">cli / relay-rollback</p></div>
+              <span class="tag">CLI</span>
+            </li>
+            <li class="row" data-row data-title="Environment variables" data-keys="environment variables secrets configuration">
+              <span class="glyph">RF</span>
+              <div class="what"><h2 data-h>Environment variables</h2><p class="path">reference / config / env</p></div>
+              <span class="tag">Reference</span>
+            </li>
+            <li class="row" data-row data-title="Build caches" data-keys="build caches speed ci dependencies">
+              <span class="glyph">GD</span>
+              <div class="what"><h2 data-h>Build caches</h2><p class="path">guides / performance / caches</p></div>
+              <span class="tag">Guide</span>
+            </li>
+            <li class="row" data-row data-title="Log drains" data-keys="log drains streaming observability sinks">
+              <span class="glyph">RF</span>
+              <div class="what"><h2 data-h>Log drains</h2><p class="path">reference / logs / drains</p></div>
+              <span class="tag">Reference</span>
+            </li>
+            <li class="row" data-row data-title="Custom domains" data-keys="custom domains dns routing tls">
+              <span class="glyph">GD</span>
+              <div class="what"><h2 data-h>Custom domains</h2><p class="path">guides / domains / dns</p></div>
+              <span class="tag">Guide</span>
+            </li>
+            <li class="row" data-row data-title="Zero-downtime swaps" data-keys="zero downtime swaps atomic cutover traffic">
+              <span class="glyph">CN</span>
+              <div class="what"><h2 data-h>Zero-downtime swaps</h2><p class="path">concepts / deploys / atomic-cutover</p></div>
+              <span class="tag">Concept</span>
+            </li>
+            <li class="row" data-row data-title="Edge network" data-keys="edge network regions latency routing">
+              <span class="glyph">CN</span>
+              <div class="what"><h2 data-h>Edge network</h2><p class="path">concepts / network / edge</p></div>
+              <span class="tag">Concept</span>
+            </li>
+            <li class="row" data-row data-title="Secrets &amp; vaults" data-keys="secrets vaults encrypted storage keys">
+              <span class="glyph">RF</span>
+              <div class="what"><h2 data-h>Secrets &amp; vaults</h2><p class="path">reference / secrets / vaults</p></div>
+              <span class="tag">Reference</span>
+            </li>
+          </ul>
+          <div class="beam" data-beam></div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

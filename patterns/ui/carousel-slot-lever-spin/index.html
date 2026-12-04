@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Slot Pour — Pick of the Day</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f2e9d8;
+        color: #26201a;
+        overflow-x: hidden;
+      }
+      .page {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 36px 24px;
+      }
+      .board {
+        width: min(700px, 94vw);
+      }
+      .mast {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 16px;
+        padding: 0 4px;
+      }
+      .mast h1 {
+        margin: 0;
+        font: 300 clamp(2rem, 4vw, 3.2rem) / 1 var(--wide);
+        font-stretch: 115%;
+        letter-spacing: -0.03em;
+      }
+      .mast h1 em {
+        font: italic 400 0.72em / 1 var(--serif);
+        color: #a8502a;
+      }
+      .mast p {
+        margin: 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #9a8f7a;
+      }
+      .machine {
+        background: #faf5e8;
+        border: 2px solid #26201a;
+        border-radius: 16px;
+        box-shadow: 8px 8px 0 rgba(38, 32, 26, 0.16);
+        overflow: hidden;
+      }
+      .marquee {
+        display: flex;
+        justify-content: center;
+        gap: 18px;
+        padding: 10px 0;
+        background: #d24a2e;
+        color: #faf5e8;
+        font: 650 12px / 1 var(--wide);
+        font-stretch: 120%;
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+      }
+      .machine-body {
+        display: grid;
+        grid-template-columns: 1fr 150px;
+        align-items: stretch;
+        padding: 20px 0 20px 22px;
+        gap: 4px;
+      }
+      .reel-window {
+        position: relative;
+        height: 420px;
+        overflow: hidden;
+        border: 1.5px solid rgba(38, 32, 26, 0.35);
+        border-radius: 12px;
+        background: #f7f0df;
+      }
+      .reel {
+        position: absolute;
+        inset: 0 auto auto 0;
+        width: 100%;
+        will-change: transform;
+      }
+      .slide {
+        height: 140px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 0 20px;
+        border-bottom: 1px dashed rgba(38, 32, 26, 0.18);
+      }
+      .slide:nth-child(even) {
+        background: rgba(210, 74, 46, 0.045);
+      }
+      .swatch {
+        flex: none;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        border: 2px solid rgba(38, 32, 26, 0.5);
+        box-shadow: inset -4px -6px 0 rgba(38, 32, 26, 0.14);
+      }
+      .meta {
+        flex: 1;
+        min-width: 0;
+      }
+      .meta .no {
+        margin: 0 0 5px;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #9a8f7a;
+      }
+      .meta h3 {
+        margin: 0 0 5px;
+        font: 650 17px / 1.1 var(--wide);
+        letter-spacing: -0.01em;
+      }
+      .meta .notes {
+        margin: 0;
+        font: 400 12px / 1.35 var(--sans);
+        color: #6d6353;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .price {
+        flex: none;
+        font: 650 15px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #a8502a;
+      }
+      .reel-window::before,
+      .reel-window::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 140px;
+        z-index: 2;
+        pointer-events: none;
+      }
+      .reel-window::before {
+        top: 0;
+        background: linear-gradient(to bottom, #f7f0df 12%, rgba(247, 240, 223, 0));
+      }
+      .reel-window::after {
+        bottom: 0;
+        background: linear-gradient(to top, #f7f0df 12%, rgba(247, 240, 223, 0));
+      }
+      .window-frame {
+        position: absolute;
+        z-index: 3;
+        top: 140px;
+        bottom: 140px;
+        left: 8px;
+        right: 8px;
+        border: 2px solid #d24a2e;
+        border-radius: 10px;
+        background: rgba(210, 74, 46, 0.05);
+        pointer-events: none;
+      }
+      .lever-col {
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: 14px;
+      }
+      .lever {
+        position: relative;
+        width: 60px;
+        height: 230px;
+      }
+      .lever-arm {
+        position: absolute;
+        left: 50%;
+        bottom: 14px;
+        width: 8px;
+        height: 138px;
+        margin-left: -4px;
+        border-radius: 4px;
+        background: linear-gradient(to bottom, #caa64c, #b98a2f);
+        transform-origin: 50% 100%;
+      }
+      .knob {
+        position: absolute;
+        top: -18px;
+        left: 50%;
+        width: 36px;
+        height: 36px;
+        transform: translateX(-50%);
+        border-radius: 50%;
+        background: radial-gradient(circle at 32% 28%, #ff9a7e, #d24a2e 58%, #8e2a18);
+        border: 1.5px solid #8e2a18;
+        cursor: pointer;
+        box-shadow: 0 6px 14px -6px rgba(142, 42, 24, 0.7);
+      }
+      .lever-base {
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 44px;
+        height: 16px;
+        border-radius: 8px;
+        background: #26201a;
+      }
+      .lever-base::before {
+        content: '';
+        position: absolute;
+        top: 5px;
+        left: 50%;
+        width: 12px;
+        height: 6px;
+        margin-left: -6px;
+        border-radius: 3px;
+        background: #b98a2f;
+      }
+      .lever-label {
+        margin: 0;
+        font: 650 11px / 1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #d24a2e;
+      }
+      .machine-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+        padding: 13px 22px;
+        border-top: 1.5px solid rgba(38, 32, 26, 0.35);
+        background: #f4ecd9;
+      }
+      .machine-foot p {
+        margin: 0;
+        font: 400 12.5px / 1.3 var(--sans);
+      }
+      .stamp {
+        font-weight: 550;
+      }
+      .tokens {
+        flex: none;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9a8f7a;
+        font-variant-numeric: tabular-nums;
+      }
+      .tokens b {
+        color: #a8502a;
+      }
+      .note {
+        margin: 16px 4px 0;
+        font: 400 13px / 1.5 var(--sans);
+        color: #9a8f7a;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <div class="board">
+        <div class="mast">
+          <h1>Slot <em>Pour</em></h1>
+          <p>Corner café · pick of the day</p>
+        </div>
+
+        <section class="machine">
+          <div class="marquee" aria-hidden="true"><span>★</span><span>Daily pours</span><span>★</span><span>Daily pours</span><span>★</span></div>
+
+          <div class="machine-body">
+            <div class="reel-window">
+              <div class="reel" data-reel></div>
+              <div class="window-frame" aria-hidden="true"></div>
+            </div>
+
+            <div class="lever-col">
+              <div class="lever" data-lever>
+                <div class="lever-arm" data-arm>
+                  <button class="knob" type="button" aria-label="Pull the lever"></button>
+                </div>
+                <div class="lever-base" aria-hidden="true"></div>
+              </div>
+              <p class="lever-label">Pull</p>
+            </div>
+          </div>
+
+          <footer class="machine-foot">
+            <p class="stamp" data-stamp>Poured — № 001 · Cardamom Latte</p>
+            <p class="tokens">Token <b data-token>12</b> / 12</p>
+          </footer>
+        </section>
+
+        <p class="note">Pull the lever — the reel runs through the pours like a slot machine and eases into the chosen one.</p>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

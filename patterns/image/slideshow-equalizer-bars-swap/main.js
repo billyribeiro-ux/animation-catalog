@@ -1,11 +1,12 @@
 /**
  * Equalizer-bars slideshow swap.
  *
- * The photograph is cut into vertical bands. A click rolls every band's inner column up
- * by one picture height with an elastic ease, so each bar dips past the new image and
- * springs back like an equalizer; a centre-out stagger turns the whole swap into a
- * travelling wave. A third buffer cell absorbs the elastic overshoot so no band ever
- * shows blank space.
+ * The photograph is cut into vertical bands, each backed by CSS background slices of the
+ * picture (so the software compositor only paints the visible sliver, never a full-size
+ * image layer). A click rolls every band's inner column up by one picture height with an
+ * elastic ease, so each bar dips past the new image and springs back like an equalizer;
+ * a centre-out stagger turns the swap into a travelling wave. A third buffer cell absorbs
+ * the elastic overshoot so no band ever shows blank space.
  */
 import gsap from 'gsap';
 
@@ -15,16 +16,15 @@ const PHOTOS = [
   { src: '/assets/abstract-02.jpg', title: 'Side B — Ribbon field' },
   { src: '/assets/abstract-05.jpg', title: 'Side C — Slow dunes' },
 ];
-const BANDS = 36; // vertical slices
-const DURATION = 1.5; // seconds for one band's spring
-const CENTER_SPREAD = 0.5; // seconds of stagger from centre to edges
+const BANDS = 18; // vertical slices
+const DURATION = 1.15; // seconds for one band's spring
+const CENTER_SPREAD = 0.55; // seconds of stagger from centre to edges
 const ELASTIC = 0.55; // elastic ease; lower = springier
 // ---------------------------------------------------------------------------------------------
 
 const stage = document.querySelector('[data-stage]');
 const holder = document.querySelector('[data-strips]');
 const trackLabel = document.querySelector('[data-track]');
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
 // Each band holds three stacked cells: [current, next, next-buffer].
 const strips = [];
@@ -33,38 +33,34 @@ for (let i = 0; i < BANDS; i++) {
   strip.className = 'strip';
   const inner = document.createElement('div');
   inner.className = 'inner';
+  const cells = [];
   for (let c = 0; c < 3; c++) {
     const cell = document.createElement('div');
     cell.className = 'cell';
     cell.style.top = `${(c * 100) / 3}%`;
-    const img = document.createElement('img');
-    img.alt = '';
-    img.draggable = false;
-    cell.appendChild(img);
     inner.appendChild(cell);
+    cells.push(cell);
   }
   strip.appendChild(inner);
   holder.appendChild(strip);
-  strips.push({ strip, inner, imgs: [...inner.querySelectorAll('img')] });
+  strips.push({ inner, cells });
 }
 
-const placeImages = () => {
+// Background slices: each cell paints only its band's sliver of the full picture.
+const paintCell = (cell, index, photoIndex) => {
   const W = stage.clientWidth;
+  const H = stage.clientHeight;
   const bandW = W / BANDS;
-  strips.forEach((s, i) => {
-    s.imgs.forEach((img) => {
-      img.style.width = `${W}px`;
-      img.style.left = `${-i * bandW}px`;
-    });
-  });
+  cell.style.backgroundImage = `url(${PHOTOS[photoIndex].src})`;
+  cell.style.backgroundSize = `${W}px ${H}px`;
+  cell.style.backgroundPosition = `${(-index * bandW).toFixed(2)}px 0`;
 };
 
-// Cells 0 shows the current photo; cells 1 and 2 show the one being swapped in.
 const paintCells = (current, next) => {
-  strips.forEach((s) => {
-    s.imgs[0].src = PHOTOS[current].src;
-    s.imgs[1].src = PHOTOS[next].src;
-    s.imgs[2].src = PHOTOS[next].src;
+  strips.forEach((s, i) => {
+    paintCell(s.cells[0], i, current);
+    paintCell(s.cells[1], i, next);
+    paintCell(s.cells[2], i, next);
   });
 };
 
@@ -73,7 +69,7 @@ let busy = false;
 let activeTl = null;
 
 paintCells(0, 1);
-placeImages();
+
 window.addEventListener('resize', () => {
   // Commit an in-flight swap and reset to the settled row before re-measuring.
   if (activeTl) activeTl.kill();
@@ -84,11 +80,11 @@ window.addEventListener('resize', () => {
     trackLabel.textContent = PHOTOS[current].title;
   }
   gsap.set('.inner', { y: 0 });
-  placeImages();
+  paintCells(current, (current + 1) % PHOTOS.length);
 });
 
 const waveDelay = (i) =>
-  (Math.abs(i - (BANDS - 1) / 2) / ((BANDS - 1) / 2)) * CENTER_SPREAD + (i % 2) * 0.04;
+  (Math.abs(i - (BANDS - 1) / 2) / ((BANDS - 1) / 2)) * CENTER_SPREAD + (i % 2) * 0.03;
 
 stage.addEventListener('click', () => {
   if (busy) return;

@@ -7,10 +7,10 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const TRAIN = { from: -110, to: 110, dur: 1.7, ease: 'power1.in' }; // the pass-through
-const PILLARS = { from: '22vw', to: '-175vw', at: 0, dur: 1.45, ease: 'power2.inOut' }; // foreground pan
-const FLASH = { at: 0.52, peak: 0.95, decay: 0.3 }; // hides the station swap
-const SWAP_AT = 0.56; // where the next station locks in
+const TRAIN = { from: -110, to: 110, dur: 2.6, ease: 'power1.in' }; // the pass-through
+const PILLARS = { from: '31vw', to: '-175vw', at: 0, dur: 2.0, ease: 'power2.inOut' }; // foreground pan
+const FLASH = { at: 1.38, peak: 0.95, decay: 0.3 }; // hides the station swap
+const SWAP_AT = 1.44; // where the next station locks in
 const SHAKE = { y: 5, step: 0.07, times: 7 }; // dispatch rumble
 const STROBE = { px: -1680, dur: 0.9 }; // window flicker loop
 // ---------------------------------------------------------------------------------------------

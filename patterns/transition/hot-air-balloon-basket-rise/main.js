@@ -10,7 +10,7 @@ import gsap from 'gsap';
 // --- Tunables ---------------------------------------------------------------------------------
 const RISE_VH = 1.2;      // viewports the balloon climbs before it is gone
 const SWAY = 26;          // px of lateral drift while climbing
-const TUCK_SCALE = 0.21;  // card scale once tucked behind the basket front
+const TUCK_SCALE = 0.19;  // card scale once tucked behind the basket front
 // ---------------------------------------------------------------------------------------------
 
 const balloon = document.querySelector('[data-balloon]');
@@ -30,8 +30,8 @@ const CARD_H = Math.round(CARD_W * 1.16);
 const cardTop = vh() * 0.52 - GROUP_Y - CARD_H / 2;
 gsap.set(card, { width: CARD_W, left: 130 - CARD_W / 2, top: cardTop, rotation: -1 });
 
-// Tuck target: card centre lands just inside the basket mouth (group x 130, y 376).
-const TUCK_Y = 376 - (cardTop + CARD_H / 2);
+// Tuck target: card centre lands just inside the basket mouth (group x 130, y 372).
+const TUCK_Y = 372 - (cardTop + CARD_H / 2);
 gsap.set(viewb, { yPercent: 105 });
 
 let playing = false;

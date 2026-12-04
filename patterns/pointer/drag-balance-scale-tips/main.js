@@ -40,6 +40,7 @@ let pivot = { x: 0, y: 0 };
 let half = BEAM_HALF;
 let hang = HANG;
 let shelf = { x0: 0, x1: 0, y: 0 };
+let pedestal = { x0: 0, x1: 0, top: 0 };
 let th = 0;
 let thv = 0;
 
@@ -68,6 +69,8 @@ function buildStatic() {
     <line x1="${x - 150}" y1="${floorY}" x2="${W * 0.94}" y2="${floorY}" stroke="rgba(230,220,190,0.10)" stroke-width="2" />
     <rect x="${x - 10}" y="${y}" width="20" height="${floorY - y}" fill="#20362d" />
     <rect x="${x - 64}" y="${floorY - 18}" width="128" height="18" rx="5" fill="#2a4237" />
+    <rect x="${pedestal.x0}" y="${pedestal.top}" width="${pedestal.x1 - pedestal.x0}" height="${floorY - pedestal.top}" fill="#20362d" />
+    <rect x="${pedestal.x0}" y="${pedestal.top}" width="${pedestal.x1 - pedestal.x0}" height="4" rx="2" fill="rgba(255,236,200,0.25)" />
     <rect x="${shelf.x0}" y="${shelf.y}" width="${shelf.x1 - shelf.x0}" height="12" rx="3" fill="#2a4237" />
     <rect x="${shelf.x0}" y="${shelf.y}" width="${shelf.x1 - shelf.x0}" height="3" rx="1.5" fill="rgba(255,236,200,0.22)" />
     <rect x="${shelf.x0 + 26}" y="${shelf.y + 12}" width="10" height="${floorY - shelf.y - 12}" fill="#20362d" />
@@ -82,8 +85,10 @@ function layout() {
   pivot = { x: W * 0.46, y: H * 0.42 };
   half = Math.min(BEAM_HALF, W * 0.15);
   hang = Math.min(HANG, H * 0.24);
-  shelf = { x0: pivot.x + 90, x1: W - 70, y: pivot.y + 78 };
-  heavy.rest = { x: pivot.x - half + 260, y: shelf.y - heavy.hh - 4 };
+  const restX = pivot.x - half + 260;
+  pedestal = { x0: restX - 46, x1: restX + 46, top: pivot.y + 118 };
+  shelf = { x0: pedestal.x1 + 56, x1: W - 70, y: pedestal.top };
+  heavy.rest = { x: restX, y: pedestal.top - heavy.hh - 4 };
   light.rest = { x: Math.min(shelf.x1 - 70, pivot.x + 330), y: shelf.y - light.hh - 4 };
   for (const w of weights) {
     w.hw = w.el.offsetWidth / 2;

@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Drift Browser — Tab Strip</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e8eaee;
+        color: #1d2129;
+      }
+      .page {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 40px 28px;
+      }
+      .board {
+        width: min(1020px, 94vw);
+      }
+      .mast {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 20px;
+        padding: 0 4px;
+      }
+      .mast h1 {
+        margin: 0;
+        font: 300 clamp(1.8rem, 3.4vw, 2.8rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      .mast p {
+        margin: 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8b8f98;
+      }
+      .window {
+        border-radius: 14px;
+        background: #f7f8fa;
+        border: 1px solid rgba(29, 33, 41, 0.1);
+        box-shadow: 0 34px 70px -40px rgba(29, 33, 41, 0.5);
+        overflow: hidden;
+      }
+      .chrome {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 12px 14px 8px;
+      }
+      .lights {
+        display: flex;
+        gap: 7px;
+      }
+      .lights i {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+      }
+      .lights i:nth-child(1) { background: #ff5f57; }
+      .lights i:nth-child(2) { background: #febc2e; }
+      .lights i:nth-child(3) { background: #28c840; }
+      .address {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 30px;
+        padding: 0 14px;
+        border-radius: 8px;
+        background: rgba(29, 33, 41, 0.06);
+        border: 1px solid rgba(29, 33, 41, 0.06);
+        font: 400 12.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #5b626e;
+      }
+      .address::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        border: 1.6px solid #28c840;
+      }
+      .tabstrip {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        padding: 4px 12px 0;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+      }
+      .tab {
+        position: relative;
+        flex: none;
+        width: 148px;
+        height: 42px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 9px 0 10px;
+        border-radius: 9px 9px 0 0;
+        background: transparent;
+        font: 500 12px / 1 var(--sans);
+        color: #5b626e;
+        cursor: grab;
+        touch-action: none;
+      }
+      .tab.is-active {
+        background: #ffffff;
+        color: #1d2129;
+        box-shadow: 0 -1px 0 rgba(29, 33, 41, 0.08);
+      }
+      .tab.is-dragging {
+        z-index: 5;
+        cursor: grabbing;
+        background: #ffffff;
+        box-shadow: 0 10px 24px -10px rgba(29, 33, 41, 0.45);
+      }
+      .tab .fav {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        border-radius: 6px;
+        display: grid;
+        place-items: center;
+        font: 700 10px / 1 var(--wide);
+        color: #fff;
+      }
+      .tab .t-title {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        text-align: left;
+      }
+      .tab .x {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        border-radius: 5px;
+        display: grid;
+        place-items: center;
+        font: 400 13px / 1 var(--sans);
+        color: #9aa0aa;
+        opacity: 0;
+        transition: opacity 0.15s ease, background 0.15s ease;
+      }
+      .tab:hover .x {
+        opacity: 1;
+      }
+      .tab .x:hover {
+        background: rgba(29, 33, 41, 0.08);
+        color: #1d2129;
+      }
+      .viewport {
+        background: #ffffff;
+        border-top: 1px solid rgba(29, 33, 41, 0.08);
+        padding: 30px 32px 34px;
+        min-height: 300px;
+      }
+      .pagehead h2 {
+        margin: 0 0 12px;
+        font: 600 24px / 1.15 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .pagehead p {
+        margin: 0;
+        max-width: 60ch;
+        font: 400 14px / 1.7 var(--sans);
+        color: #5b626e;
+      }
+      .pagehead img {
+        margin-top: 20px;
+        width: 100%;
+        height: 190px;
+        object-fit: cover;
+        border-radius: 10px;
+        pointer-events: none;
+        -webkit-user-drag: none;
+      }
+      .note {
+        margin: 18px 4px 0;
+        font: 400 13px / 1.5 var(--sans);
+        color: #8b8f98;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <div class="board">
+        <div class="mast">
+          <h1>Drift Browser</h1>
+          <p>4 windows · 6 tabs</p>
+        </div>
+
+        <section class="window">
+          <div class="chrome">
+            <div class="lights"><i></i><i></i><i></i></div>
+            <div class="address" data-address>atlas.dev/spec</div>
+          </div>
+
+          <div class="tabstrip" data-strip>
+            <button class="tab is-active" data-page="atlas" type="button">
+              <span class="fav" style="background: #149a63">A</span><span class="t-title">Atlas — Spec</span><span class="x">×</span>
+            </button>
+            <button class="tab" data-page="mail" type="button">
+              <span class="fav" style="background: #d5396f">M</span><span class="t-title">Inbox — Mail</span><span class="x">×</span>
+            </button>
+            <button class="tab" data-page="board" type="button">
+              <span class="fav" style="background: #6d3fd1">B</span><span class="t-title">Cover — Board</span><span class="x">×</span>
+            </button>
+            <button class="tab" data-page="cal" type="button">
+              <span class="fav" style="background: #2b6bdb">C</span><span class="t-title">Week — Calendar</span><span class="x">×</span>
+            </button>
+            <button class="tab" data-page="notes" type="button">
+              <span class="fav" style="background: #e07c12">N</span><span class="t-title">Standup — Notes</span><span class="x">×</span>
+            </button>
+            <button class="tab" data-page="radio" type="button">
+              <span class="fav" style="background: #0f9488">R</span><span class="t-title">Radio — Tempo</span><span class="x">×</span>
+            </button>
+          </div>
+
+          <div class="viewport">
+            <div class="pagehead" data-content>
+              <h2 data-c-title>Atlas — Specification</h2>
+              <p data-c-body></p>
+              <img data-c-img src="/assets/abstract-03.jpg" alt="" />
+            </div>
+          </div>
+        </section>
+
+        <p class="note">Drag a tab along the strip — the others step out of its way live, the ends rubber-band, and it settles into its new slot on release.</p>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

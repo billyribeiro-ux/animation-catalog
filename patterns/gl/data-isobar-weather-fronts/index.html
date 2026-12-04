@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Isobars and Fronts</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f2eee4;
+        color: #1d2b3a;
+      }
+      .map {
+        position: relative;
+        height: 100svh;
+        overflow: hidden;
+      }
+      .stage {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .marker {
+        position: absolute;
+        z-index: 2;
+        font: 700 26px / 1 var(--serif);
+        transform: translate(-50%, -58%);
+        text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+        pointer-events: none;
+      }
+      .marker.low { color: #3e6fa8; }
+      .marker.high { color: #c65b3f; }
+      .marker small {
+        display: block;
+        margin-top: 2px;
+        font: 500 9px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-align: center;
+        color: #6d7684;
+      }
+      .copy {
+        position: absolute;
+        z-index: 3;
+        left: 6vw;
+        top: 10vh;
+        max-width: 26rem;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin: 0 0 1.1rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #8a6d4f;
+      }
+      .kicker::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border: 1.5px solid #8a6d4f;
+        border-radius: 50%;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.6rem, 5.4vw, 5.2rem) / 1.02 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      h1 em {
+        font-style: italic;
+        color: #3e6fa8;
+      }
+      .copy p {
+        margin: 1rem 0 0;
+        max-width: 24rem;
+        font: 400 0.98rem / 1.6 var(--sans);
+        color: #4d5a68;
+      }
+      .panel {
+        position: absolute;
+        z-index: 3;
+        right: 5vw;
+        top: 10vh;
+        text-align: right;
+        font: 500 12px / 2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.06em;
+        color: #55606d;
+      }
+      .panel b {
+        color: #1d2b3a;
+        font-weight: 600;
+      }
+      .panel .stamp {
+        margin-top: 0.5rem;
+        padding: 0.45rem 0.7rem;
+        border: 1px solid rgba(29, 43, 58, 0.28);
+        border-radius: 4px;
+        display: inline-block;
+        color: #8a6d4f;
+        background: rgba(255, 255, 255, 0.35);
+      }
+      .legend {
+        position: absolute;
+        z-index: 3;
+        left: 6vw;
+        bottom: 9vh;
+        display: flex;
+        gap: 1.6rem;
+        font: 400 12px / 1 var(--sans);
+        letter-spacing: 0.05em;
+        color: #4d5a68;
+      }
+      .legend .row {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="map">
+      <div class="stage" data-stage aria-hidden="true"></div>
+
+      <span class="marker low" data-marker="0">L<small>996</small></span>
+      <span class="marker high" data-marker="1">H<small>1032</small></span>
+      <span class="marker high" data-marker="2">H<small>1024</small></span>
+      <span class="marker low" data-marker="3">L<small>1002</small></span>
+
+      <header class="copy">
+        <p class="kicker">Synoptic chart — North Atlantic</p>
+        <h1>Isobars <em>&amp;</em> fronts</h1>
+        <p>
+          Pressure cells breathe and drift while the contour shader draws their hairline
+          isobars. Warm and cold fronts march counterclockwise around the deepening low.
+        </p>
+      </header>
+
+      <div class="panel" aria-hidden="true">
+        <div>station <b>KQX</b> · 54°N 09°W</div>
+        <div><b data-pressure>1013.2</b> hPa · <b data-winddir>NW</b> <b data-windspd>18</b> kt</div>
+        <div class="stamp">valid <b data-clock>11:42</b> UTC</div>
+      </div>
+
+      <div class="legend" aria-hidden="true">
+        <div class="row">
+          <svg width="34" height="12" viewBox="0 0 34 12"><line x1="0" y1="9" x2="34" y2="9" stroke="#3a3f46" stroke-width="1.4"/></svg>
+          isobar — 4 hPa
+        </div>
+        <div class="row">
+          <svg width="34" height="12" viewBox="0 0 34 12"><line x1="0" y1="9" x2="34" y2="9" stroke="#c24a36" stroke-width="1.4"/><path d="M6 9 a4 4 0 0 1 8 0 Z" fill="#c24a36"/><path d="M20 9 a4 4 0 0 1 8 0 Z" fill="#c24a36"/></svg>
+          warm front
+        </div>
+        <div class="row">
+          <svg width="34" height="12" viewBox="0 0 34 12"><line x1="0" y1="9" x2="34" y2="9" stroke="#2e5fa3" stroke-width="1.4"/><path d="M6 9 L10 2.5 L14 9 Z" fill="#2e5fa3"/><path d="M20 9 L24 2.5 L28 9 Z" fill="#2e5fa3"/></svg>
+          cold front
+        </div>
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

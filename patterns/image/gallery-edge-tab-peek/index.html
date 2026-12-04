@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Edge Tab Peek</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #141519;
+        color: #ece9e2;
+        overflow: hidden;
+      }
+      .gallery {
+        position: relative;
+        height: 100vh;
+      }
+      .feature {
+        position: absolute;
+        inset: 0 150px 0 0;
+        background: #101115;
+      }
+      .feature img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(10, 11, 14, 0.78), transparent 42%);
+      }
+      .caption {
+        position: absolute;
+        z-index: 2;
+        left: 4vw;
+        bottom: 6vh;
+        max-width: 34rem;
+      }
+      .caption .kicker {
+        margin: 0 0 0.7rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #a7a49a;
+      }
+      .caption h2 {
+        margin: 0;
+        font: italic 400 clamp(2.2rem, 4.4vw, 4.2rem) / 1.02 var(--serif);
+        color: #f4f1e8;
+      }
+      .caption .meta {
+        margin: 0.8rem 0 0;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #a7a49a;
+      }
+      .topbar {
+        position: absolute;
+        z-index: 6;
+        left: 4vw;
+        right: 4vw;
+        top: 4.5vh;
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8f8d86;
+        text-shadow: 0 1px 8px rgba(10, 11, 14, 0.8);
+      }
+      .tab-rail {
+        position: absolute;
+        z-index: 5;
+        right: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 64px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .tab {
+        position: relative;
+        height: 96px;
+        cursor: pointer;
+      }
+      .tab-face {
+        position: absolute;
+        right: 0;
+        top: 0;
+        width: 264px;
+        height: 100%;
+        display: flex;
+        overflow: hidden;
+        border-radius: 10px 0 0 10px;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-right: 0;
+        background: #1c1e24;
+        box-shadow: -20px 12px 44px rgba(0, 0, 0, 0.55);
+        will-change: transform;
+      }
+      .sliver {
+        position: relative;
+        flex: none;
+        width: 64px;
+        border-right: 1px solid rgba(255, 255, 255, 0.09);
+      }
+      .sliver img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+        -webkit-user-drag: none;
+      }
+      .sliver .no {
+        position: absolute;
+        left: 6px;
+        bottom: 7px;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        font-style: normal;
+        color: #f4f1e8;
+        text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+      }
+      .tab.is-current .sliver::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: #ff6a3d;
+      }
+      .peek-body {
+        position: relative;
+        flex: 1;
+      }
+      .peek-body img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.92;
+        pointer-events: none;
+        -webkit-user-drag: none;
+      }
+      .peek-body::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(10, 11, 14, 0.72), transparent 55%);
+      }
+      .peek-body .label {
+        position: absolute;
+        z-index: 1;
+        left: 12px;
+        bottom: 10px;
+        right: 12px;
+      }
+      .peek-body .label b {
+        display: block;
+        font: 600 13px / 1.2 var(--sans);
+        letter-spacing: 0.01em;
+        color: #f4f1e8;
+      }
+      .peek-body .label i {
+        display: block;
+        margin-top: 3px;
+        font: 500 9px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        font-style: normal;
+        text-transform: uppercase;
+        color: #b4b0a6;
+      }
+      .preview-line {
+        position: absolute;
+        z-index: 6;
+        right: 3vw;
+        bottom: 3vh;
+        margin: 0;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8f8d86;
+      }
+      .ghost {
+        position: fixed;
+        z-index: 60;
+        overflow: hidden;
+        border-radius: 10px;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+      }
+      .ghost img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+        -webkit-user-drag: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="gallery">
+      <div class="feature">
+        <img src="/assets/depth-color.jpg" alt="" />
+        <img src="/assets/depth-color.jpg" alt="" />
+        <div class="scrim"></div>
+        <div class="caption">
+          <p class="kicker" data-kicker>№ 00 — permanent hang</p>
+          <h2 data-title>North Dune Section</h2>
+          <p class="meta" data-meta>gelatin silver · Fjällbacka shore, 2021</p>
+        </div>
+      </div>
+
+      <div class="topbar"><span>The Annex</span><span>wall B · six plates</span></div>
+
+      <nav class="tab-rail" aria-label="Photographs">
+        <button class="tab" type="button" data-index="01" data-title="Comb Relief" data-meta="plaster cast · 2019" data-src="/assets/abstract-01.jpg">
+          <span class="tab-face"><span class="sliver"><img src="/assets/abstract-01.jpg" alt="" /><i class="no">01</i></span><span class="peek-body"><img src="/assets/abstract-01.jpg" alt="" /><span class="label"><b>Comb Relief</b><i>plaster cast · 2019</i></span></span></span>
+        </button>
+        <button class="tab" type="button" data-index="02" data-title="Vermilion Fold" data-meta="oil on panel · 2022" data-src="/assets/abstract-03.jpg">
+          <span class="tab-face"><span class="sliver"><img src="/assets/abstract-03.jpg" alt="" /><i class="no">02</i></span><span class="peek-body"><img src="/assets/abstract-03.jpg" alt="" /><span class="label"><b>Vermilion Fold</b><i>oil on panel · 2022</i></span></span></span>
+        </button>
+        <button class="tab" type="button" data-index="03" data-title="Quarry Garden" data-meta="chromogenic print · 2020" data-src="/assets/abstract-05.jpg">
+          <span class="tab-face"><span class="sliver"><img src="/assets/abstract-05.jpg" alt="" /><i class="no">03</i></span><span class="peek-body"><img src="/assets/abstract-05.jpg" alt="" /><span class="label"><b>Quarry Garden</b><i>chromogenic print · 2020</i></span></span></span>
+        </button>
+        <button class="tab" type="button" data-index="04" data-title="Salt Meridian" data-meta="silver gelatin · 2018" data-src="/assets/abstract-07.jpg">
+          <span class="tab-face"><span class="sliver"><img src="/assets/abstract-07.jpg" alt="" /><i class="no">04</i></span><span class="peek-body"><img src="/assets/abstract-07.jpg" alt="" /><span class="label"><b>Salt Meridian</b><i>silver gelatin · 2018</i></span></span></span>
+        </button>
+        <button class="tab" type="button" data-index="05" data-title="Tidal Study" data-meta="graphite and wash · 2021" data-src="/assets/abstract-02.jpg">
+          <span class="tab-face"><span class="sliver"><img src="/assets/abstract-02.jpg" alt="" /><i class="no">05</i></span><span class="peek-body"><img src="/assets/abstract-02.jpg" alt="" /><span class="label"><b>Tidal Study</b><i>graphite and wash · 2021</i></span></span></span>
+        </button>
+        <button class="tab" type="button" data-index="06" data-title="Nielsen Deep" data-meta="oil on linen · 2023" data-src="/assets/abstract-04.jpg">
+          <span class="tab-face"><span class="sliver"><img src="/assets/abstract-04.jpg" alt="" /><i class="no">06</i></span><span class="peek-body"><img src="/assets/abstract-04.jpg" alt="" /><span class="label"><b>Nielsen Deep</b><i>oil on linen · 2023</i></span></span></span>
+        </button>
+      </nav>
+
+      <p class="preview-line" data-preview>hover the rail — a tab slides out</p>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

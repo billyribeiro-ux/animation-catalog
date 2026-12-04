@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>White Balance Ramp</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #efe9dd;
+        color: #1b1811;
+      }
+      .stage {
+        position: fixed;
+        z-index: 1;
+        inset: 0 0 0 max(34vw, 380px);
+        background: #10151d;
+        overflow: hidden;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .veil {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(120% 100% at 50% 45%, transparent 58%, rgba(9, 12, 16, 0.42));
+      }
+      .grain {
+        position: absolute;
+        inset: -30%;
+        pointer-events: none;
+        opacity: 0.13;
+        background: url('/assets/noise.png') repeat;
+        background-size: 280px;
+        mix-blend-mode: overlay;
+      }
+      .stamp {
+        position: absolute;
+        right: 24px;
+        bottom: 20px;
+        margin: 0;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.72);
+      }
+      .panel {
+        position: fixed;
+        z-index: 2;
+        inset: 0 auto 0 0;
+        width: max(34vw, 380px);
+        padding: 7vh 2.6vw 6vh 3.2vw;
+        display: flex;
+        flex-direction: column;
+      }
+      .kicker {
+        display: flex;
+        justify-content: space-between;
+        margin: 0 0 4.5vh;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8a8272;
+      }
+      h1 {
+        margin: 0;
+        font: 340 clamp(2.3rem, 4.4vw, 4.4rem) / 1.03 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.9em / 1.03 var(--serif);
+        letter-spacing: -0.02em;
+        color: #b4491d;
+      }
+      .lede {
+        margin: 2.6vh 0 0;
+        max-width: 30ch;
+        font: 400 1rem / 1.62 var(--sans);
+        color: #55503f;
+      }
+      .readouts {
+        margin: auto 0 0;
+        padding-top: 3vh;
+        border-top: 1px solid rgba(27, 24, 17, 0.16);
+        display: grid;
+        gap: 2vh;
+      }
+      .readout {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+      .readout dt {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8a8272;
+      }
+      .readout dd {
+        margin: 0;
+        font: 600 clamp(1.5rem, 2.4vw, 2.4rem) / 1 var(--wide);
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+      .readout dd i {
+        font: 500 12px / 1 var(--sans);
+        font-style: normal;
+        letter-spacing: 0.14em;
+        color: #8a8272;
+        margin-left: 0.4rem;
+      }
+      .scale {
+        position: relative;
+        margin-top: 3.4vh;
+        padding-bottom: 2.8vh;
+      }
+      .scale-bar {
+        height: 10px;
+        border-radius: 6px;
+        background: linear-gradient(90deg, #ff9d45, #ffc98a, #fff4e2, #dfe7ff, #9dbaff);
+      }
+      .scale-marker {
+        position: absolute;
+        top: -5px;
+        bottom: 13px;
+        left: 100%;
+        width: 3px;
+        border-radius: 2px;
+        background: #1b1811;
+        translate: -50% 0;
+      }
+      .scale-labels {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        justify-content: space-between;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        color: #8a8272;
+      }
+      .track {
+        height: 520vh;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage" aria-hidden="true">
+      <canvas data-canvas></canvas>
+      <div class="veil"></div>
+      <div class="grain"></div>
+      <p class="stamp">Depth field — plate I</p>
+    </section>
+
+    <aside class="panel">
+      <p class="kicker"><span>Grade</span><span>01 — Sunrise ramp</span></p>
+      <h1>From pre-dawn <em>blue</em> to noon warmth</h1>
+      <p class="lede">
+        One landscape holds the frame while exposure and white balance climb together. The
+        scroll is the timeline of a single morning.
+      </p>
+      <dl class="readouts">
+        <div class="readout"><dt>White balance</dt><dd><span data-kelvin>7800</span><i>K</i></dd></div>
+        <div class="readout"><dt>Exposure</dt><dd><span data-ev>−1.50</span><i>EV</i></dd></div>
+        <div class="readout"><dt>Saturation</dt><dd><span data-sat>70</span><i>%</i></dd></div>
+      </dl>
+      <div class="scale" aria-hidden="true">
+        <div class="scale-bar"></div>
+        <div class="scale-marker" data-marker></div>
+        <div class="scale-labels"><span>3600 K — tungsten</span><span>7800 K — shade</span></div>
+      </div>
+    </aside>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

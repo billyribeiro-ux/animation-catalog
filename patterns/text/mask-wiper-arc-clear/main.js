@@ -21,7 +21,7 @@ const SUBSTEP = 0.005; // seconds per integration sub-step — fine enough that 
 const FOG_RGB = '60, 74, 86';
 const FOG_MAX = 0.9; // peak opacity of the rain veil — the type ghosts through faintly
 const REFOG_FROM = 8.6; // cycle second the squall starts rolling back in
-const WARM_START = 2.4; // cycle seconds already elapsed on load, so the page opens mid-wipe
+const WARM_START = 0.95; // cycle seconds already elapsed on load, so the page opens mid-wipe
 // ---------------------------------------------------------------------------------------------
 
 const HALF = SWEEP_PERIOD / 2; // one pass
@@ -107,22 +107,22 @@ function drawBlade(px, py, angle, len) {
   ctx.translate(px, py);
   ctx.rotate(angle);
   ctx.fillStyle = '#1d232a';
-  ctx.fillRect(6, -2, 24, 4); // arm
+  ctx.fillRect(8, -3, 30, 6); // arm
   ctx.fillStyle = '#161b20';
   ctx.beginPath();
-  ctx.roundRect(28, -7, len - 28, 14, 7); // blade body
+  ctx.roundRect(36, -10, len - 36, 20, 10); // blade body
   ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.16)';
-  ctx.fillRect(30, -7, len - 34, 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.fillRect(40, -10, len - 44, 3);
   ctx.fillStyle = '#0a0d10';
-  ctx.fillRect(30, 0, len - 34, 2); // rubber
+  ctx.fillRect(40, 3, len - 44, 4); // rubber
   ctx.fillStyle = '#22292f';
   ctx.beginPath();
-  ctx.arc(0, 0, 11, 0, Math.PI * 2); // hub
+  ctx.arc(0, 0, 13, 0, Math.PI * 2); // hub
   ctx.fill();
-  ctx.fillStyle = '#39424c';
+  ctx.fillStyle = '#4a545e';
   ctx.beginPath();
-  ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+  ctx.arc(0, 0, 4, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
@@ -194,11 +194,11 @@ integrate(WARM_START); // replay the cycle's pre-load seconds so the pane opens 
 function integrate(dt) {
   const steps = Math.max(1, Math.ceil(dt / SUBSTEP));
   const h = dt / steps;
-  const len = H * 1.06;
+  const len = H * 0.98;
   const rRef = len * 0.6; // radius at which one full crossing removes exactly PASS_ALPHA
   const pivots = [
-    { x: W * 0.085, y: H * 1.05 },
-    { x: W * 0.915, y: H * 1.05 },
+    { x: W * 0.06, y: H * 1.02 },
+    { x: W * 0.94, y: H * 1.02 },
   ];
   for (let i = 0; i < steps; i++) {
     const t0 = (simT + i * h) % CYCLE;
@@ -239,10 +239,10 @@ function render(nowMs) {
   drawStreaks(simT);
   if (t > PASSES_TO + 0.45 && t < REFOG_FROM) drawSheen(t);
 
-  const len = H * 1.06;
+  const len = H * 0.98;
   const left = bladeAngle(t);
-  drawBlade(W * 0.085, H * 1.05, -left, len);
-  drawBlade(W * 0.915, H * 1.05, Math.PI + left, len);
+  drawBlade(W * 0.06, H * 1.02, -left, len);
+  drawBlade(W * 0.94, H * 1.02, Math.PI + left, len);
   updateMeter(t);
   requestAnimationFrame(render);
 }

@@ -13,8 +13,8 @@ const LOOP = 5.2; // seconds for the whole splash to play before it restarts
 const IMPACT = 0.78; // seconds after loop start when the droplet strikes the milk
 const RES_SCALE = 0.6; // internal render scale (software WebGL budget)
 const MAX_STEPS = 64; // raymarch step budget
-const SPIKES = 9.0; // spikes in the crown
-const CROWN_H = 0.95; // peak spike height above the milk
+const SPIKES = 12.0; // spikes in the crown
+const CROWN_H = 1.15; // peak spike height above the milk
 const DROP_R = 0.17; // falling droplet radius
 // ---------------------------------------------------------------------------------------------
 
@@ -40,9 +40,9 @@ const fragment = /* glsl */ `
 
   float rippleField(vec2 xz, float ti) {
     float r = length(xz);
-    float a = sin(23.0 * r - ti * 9.5) * exp(-3.0 * abs(r - ti * 0.85)) * exp(-0.5 * ti);
-    a += sin(34.0 * r - ti * 14.0) * exp(-4.2 * abs(r - ti * 0.62)) * exp(-0.85 * ti);
-    return a * 0.014;
+    float a = sin(19.0 * r - ti * 9.5) * exp(-2.6 * abs(r - ti * 0.85)) * exp(-0.5 * ti);
+    a += sin(27.0 * r - ti * 14.0) * exp(-3.6 * abs(r - ti * 0.62)) * exp(-0.85 * ti);
+    return a * 0.02;
   }
 
   float cap2(vec2 p, vec2 a, vec2 b, float r) {
@@ -59,11 +59,11 @@ const fragment = /* glsl */ `
     float d = p.y - rippleField(p.xz, ti);
     float id = 1.0;
 
-    if (ti > 0.0 && ti < 3.6) {
+    if (ti > 0.0 && ti < 4.1) {
       // Crown wall: a sinking torus at the rim of the splash.
-      float wallShrink = 1.0 - smoothstep(1.9, 3.1, ti);
-      float rr = 0.36 + 0.05 * smoothstep(0.0, 1.0, ti);
-      float wall = length(vec2(length(p.xz) - rr, p.y - 0.06 * smoothstep(1.6, 3.0, ti))) - 0.08 * wallShrink;
+      float wallShrink = 1.0 - smoothstep(2.5, 3.9, ti);
+      float rr = 0.55 + 0.06 * smoothstep(0.0, 1.0, ti);
+      float wall = length(vec2(length(p.xz) - rr, p.y - 0.07 * smoothstep(2.1, 3.6, ti))) - 0.09 * wallShrink;
 
       // Spikes: capsules from the rim to a tip that rises, leans out, then droops under.
       float seg = 6.2831853 / ${SPIKES.toFixed(3)};
@@ -71,14 +71,14 @@ const fragment = /* glsl */ `
       float kn = ang / seg;
       float fi = floor(kn + 0.5);
       float h01 = spikeHash(fi + 3.7);
-      float droopD = 0.7 + 0.55 * h01;
-      float droop = smoothstep(droopD, droopD + 1.3, ti);
+      float droopD = 0.85 + 0.5 * h01;
+      float droop = smoothstep(droopD, droopD + 1.5, ti);
       float rise = smoothstep(0.02, 0.5, ti);
-      float lean = 0.3 * smoothstep(0.18, 1.1, ti);
-      float tipY = (0.72 + 0.24 * h01) * rise - (0.96 + 0.22 * h01 + 0.28) * droop * droop;
-      vec2 tip = vec2(0.34 + lean + 0.3 * droop * droop, tipY);
-      float rad = (0.05 + 0.02 * h01) * (1.0 - smoothstep(2.6, 3.4, ti));
-      float spike = cap2(vec2(length(p.xz), p.y), vec2(0.34, 0.0), tip * (${CROWN_H.toFixed(3)} / 0.95), rad);
+      float lean = 0.42 * smoothstep(0.18, 1.1, ti);
+      float tipY = (0.8 + 0.26 * h01) * rise - (1.15 + 0.26 * h01 + 0.3) * droop * droop;
+      vec2 tip = vec2(0.5 + lean + 0.35 * droop * droop, tipY);
+      float rad = (0.055 + 0.02 * h01) * (1.0 - smoothstep(3.1, 3.9, ti));
+      float spike = cap2(vec2(length(p.xz), p.y), vec2(0.5, 0.0), tip, rad);
       float crown = min(wall, spike);
       if (crown < d) { d = crown; id = 2.0; }
 
@@ -88,8 +88,8 @@ const fragment = /* glsl */ `
         if (tt > 0.0) {
           float hsh = spikeHash(float(i) + 11.3);
           float a2 = 1.2566 * float(i) + 0.5 + 0.6 * hsh;
-          float y2 = (1.3 + 0.3 * hsh) * tt - 5.0 * tt * tt;
-          float r2 = 0.4 + (0.5 + 0.25 * hsh) * tt;
+          float y2 = (1.5 + 0.3 * hsh) * tt - 5.0 * tt * tt;
+          float r2 = 0.55 + (0.6 + 0.25 * hsh) * tt;
           float ds = length(p - vec3(cos(a2) * r2, y2, sin(a2) * r2)) - (0.03 + 0.012 * hsh);
           if (y2 > -0.04 && ds < d) { d = ds; id = 2.0; }
         }
@@ -139,12 +139,12 @@ const fragment = /* glsl */ `
     vec2 sc = gl_FragCoord.xy / uRes * 2.0 - 1.0;
     sc.x *= uRes.x / uRes.y;
 
-    vec3 ro = vec3(0.0, 1.02, 3.1);
-    vec3 ta = vec3(0.0, 0.3, 0.0);
+    vec3 ro = vec3(0.0, 1.35, 2.75);
+    vec3 ta = vec3(0.0, 0.42, 0.0);
     vec3 fw = normalize(ta - ro);
     vec3 rt = normalize(cross(fw, vec3(0.0, 1.0, 0.0)));
     vec3 upv = cross(rt, fw);
-    vec3 rd = normalize(fw * 1.35 + rt * sc.x + upv * sc.y);
+    vec3 rd = normalize(fw * 1.15 + rt * sc.x + upv * sc.y);
 
     vec2 hit = trace(ro, rd);
     vec3 col;
@@ -168,10 +168,10 @@ const fragment = /* glsl */ `
       float dif = max(dot(n, l1), 0.0);
       float fil = max(dot(n, l2), 0.0);
       float fres = 0.05 + 0.95 * pow(1.0 - max(dot(n, -rd), 0.0), 5.0);
-      float spec = pow(max(dot(n, normalize(l1 - rd)), 0.0), 90.0);
-      col = base * (0.36 + 0.58 * dif + 0.16 * fil) * ao;
-      col += vec3(1.0, 0.95, 0.85) * spec * (1.3 + fres);
-      col += vec3(0.9, 0.92, 1.0) * fres * 0.15;
+      float spec = pow(max(dot(n, normalize(l1 - rd)), 0.0), 140.0);
+      col = base * (0.3 + 0.62 * dif + 0.16 * fil) * ao;
+      col += vec3(1.0, 0.95, 0.85) * spec * (1.8 + fres * 1.5);
+      col += vec3(0.9, 0.92, 1.0) * fres * 0.18;
     }
 
     col *= 1.0 - 0.16 * dot(sc, sc);

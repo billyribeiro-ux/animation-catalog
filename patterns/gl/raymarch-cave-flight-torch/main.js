@@ -244,7 +244,6 @@ captions.forEach((caption, index) => {
   const hidden = last ? 1 : stop + 0.16;
   if (first) {
     gsap.set(caption, { autoAlpha: 1 });
-    captionTl.to(caption, { autoAlpha: 1, duration: 1 }, 0);
     captionTl.to(caption, { autoAlpha: 0, yPercent: -10, duration: 0.06, ease: 'power2.in' }, hidden);
   } else {
     const shown = stop - 0.08;

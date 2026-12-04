@@ -9,7 +9,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const MORPH = { duration: 2.2, ease: 'power2.out' }; // dash-to-check point morph
+const MORPH = { duration: 2.6, ease: 'power1.inOut' }; // dash-to-check point morph
 const BOX_TIME = 0.45; // seconds the box fill and border take
 const DRAW_TIME = 0.5; // seconds the dash or check takes to draw in or out
 const PING = { duration: 0.9, ease: 'power2.out' }; // ring pulse on a morph

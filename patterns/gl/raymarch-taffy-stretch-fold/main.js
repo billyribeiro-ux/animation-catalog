@@ -49,6 +49,18 @@ const vec3 KEY = vec3(-0.48, 0.82, 0.55);
 const vec3 KEYC = vec3(1.0, 0.95, 0.9);
 const vec3 FILLD = vec3(0.72, 0.4, 0.55);
 
+vec4 spinePt(float s, float len, float theta, float twist, float sagW, float arcR) {
+  float psi = -theta * 0.5 + theta * s;
+  float x = arcR * sin(psi);
+  float y = BASE_Y + arcR * (1.0 - cos(psi));
+  y += SAG * sin(PI * s) * sagW * min(1.0, REST_LEN / len);
+  float taper = 0.62 + 0.38 * sin(PI * s);
+  float cosT = cos(twist);
+  float sinT = sin(twist);
+  float off = y - BASE_Y;
+  return vec4(x, BASE_Y + off * cosT, off * sinT, REST_R * sqrt(REST_LEN / len) * taper);
+}
+
 vec4 gSpine[6];
 float gShadowW = 1.2;
 
@@ -86,17 +98,12 @@ void buildSpine() {
   float sagW = 1.0 - smoothstep(0.2, 0.7, theta);
   float cosT = cos(twist);
   float sinT = sin(twist);
-  for (int i = 0; i < 6; i++) {
-    float s = float(i) / 5.0;
-    float psi = -theta * 0.5 + theta * s;
-    float x = arcR * sin(psi);
-    float y = BASE_Y + arcR * (1.0 - cos(psi));
-    y += SAG * sin(PI * s) * sagW * min(1.0, REST_LEN / len);
-    float taper = 0.62 + 0.38 * sin(PI * s);
-    // fold-over flip pivots at the crease height, not at the origin
-    float off = y - BASE_Y;
-    gSpine[i] = vec4(x, BASE_Y + off * cosT, off * sinT, REST_R * sqrt(REST_LEN / len) * taper);
-  }
+  gSpine[0] = spinePt(0.0, len, theta, twist, sagW, arcR);
+  gSpine[1] = spinePt(0.2, len, theta, twist, sagW, arcR);
+  gSpine[2] = spinePt(0.4, len, theta, twist, sagW, arcR);
+  gSpine[3] = spinePt(0.6, len, theta, twist, sagW, arcR);
+  gSpine[4] = spinePt(0.8, len, theta, twist, sagW, arcR);
+  gSpine[5] = spinePt(1.0, len, theta, twist, sagW, arcR);
   gShadowW = 0.9 + 0.4 + 1.5 * (gSpine[5].x - gSpine[0].x) / PULL_LEN;
 }
 
@@ -113,17 +120,16 @@ float sminPoly(float a, float b, float k) {
 }
 
 float taffyDist(vec3 p, out vec3 nearest) {
-  float d = 1e9;
-  for (int i = 0; i < 5; i++) {
-    vec4 na = gSpine[i];
-    vec4 nb = gSpine[i + 1];
-    float di = sdCapsule(p, na.xyz, nb.xyz, 0.5 * (na.w + nb.w));
-    di = sminPoly(di, d, 0.24);
-    if (di < d) {
-      d = di;
-      nearest = mix(na.xyz, nb.xyz, 0.5);
-    }
-  }
+  float d0 = sdCapsule(p, gSpine[0].xyz, gSpine[1].xyz, 0.5 * (gSpine[0].w + gSpine[1].w));
+  float d1 = sdCapsule(p, gSpine[1].xyz, gSpine[2].xyz, 0.5 * (gSpine[1].w + gSpine[2].w));
+  float d2 = sdCapsule(p, gSpine[2].xyz, gSpine[3].xyz, 0.5 * (gSpine[2].w + gSpine[3].w));
+  float d3 = sdCapsule(p, gSpine[3].xyz, gSpine[4].xyz, 0.5 * (gSpine[3].w + gSpine[4].w));
+  float d4 = sdCapsule(p, gSpine[4].xyz, gSpine[5].xyz, 0.5 * (gSpine[4].w + gSpine[5].w));
+  float d = sminPoly(d0, d1, 0.24);
+  d = sminPoly(d, d2, 0.24);
+  d = sminPoly(d, d3, 0.24);
+  d = sminPoly(d, d4, 0.24);
+  nearest = gSpine[2].xyz;
   return d;
 }
 

@@ -118,7 +118,7 @@ gsap.ticker.add(() => {
     if (now - hold.t0 >= INITIAL_DELAY) {
       hold.phase = 'ramp';
       hold.t0 = now;
-      hold.lastTick = now - 999; // fire the first repeat tick right away
+      hold.lastTick = now - START_INTERVAL; // fire the first repeat tick right away
     }
   } else if (hold.phase === 'ramp') {
     const interval = rampInterval(now - hold.t0);

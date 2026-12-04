@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pull-Chain Snap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #17120c;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        color: #f1e8d8;
+        background: #120d08;
+        font-family: var(--sans);
+        user-select: none;
+        -webkit-user-select: none;
+        transition: background-color 0.55s;
+      }
+      body.lit {
+        background: #3a2512;
+      }
+      .wash {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.6s cubic-bezier(0.34, 1.4, 0.64, 1);
+        background:
+          radial-gradient(62% 56% at 63% 36%, rgba(255, 182, 100, 0.5), rgba(255, 150, 66, 0.22) 48%, rgba(255, 140, 60, 0.07) 66%, transparent 78%),
+          linear-gradient(to bottom, rgba(255, 170, 90, 0.09), transparent 42%);
+      }
+      body.lit .wash {
+        opacity: 1;
+      }
+      .room {
+        position: relative;
+        height: 100vh;
+        display: grid;
+        grid-template-columns: minmax(340px, 5fr) 6.4fr;
+        align-items: center;
+        gap: 1vw;
+        padding: 0 5vw 0 7vw;
+      }
+      .copy {
+        position: relative;
+        z-index: 2;
+        max-width: 30rem;
+      }
+      .kicker {
+        display: flex;
+        gap: 0.7rem;
+        align-items: center;
+        margin: 0 0 1.4rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #a08d6c;
+      }
+      .kicker::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #c9b58e;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 5.6vw, 5.4rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      h1 em {
+        font: italic 400 0.92em / 0.98 var(--serif);
+        color: #ffb45e;
+      }
+      .lede {
+        margin: 1.3rem 0 0;
+        max-width: 36ch;
+        font: 400 1.02rem / 1.65 var(--sans);
+        color: #b3a68d;
+      }
+      .buy {
+        display: flex;
+        align-items: center;
+        gap: 1.6rem;
+        margin-top: 2.2rem;
+      }
+      .price {
+        margin: 0;
+        font: 600 1.7rem / 1 var(--wide);
+      }
+      .price span {
+        display: block;
+        margin-top: 0.35rem;
+        font: 400 12px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        color: #8f8168;
+      }
+      .cart {
+        border: 0;
+        border-radius: 999px;
+        padding: 0.95rem 1.9rem;
+        background: #ffb45e;
+        color: #2a1a06;
+        font: 650 15px / 1 var(--sans);
+        letter-spacing: 0.02em;
+        cursor: pointer;
+      }
+      .cart:hover {
+        background: #ffc37e;
+      }
+      .finish {
+        display: flex;
+        gap: 0.55rem;
+        align-items: center;
+        margin: 2.6rem 0 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        color: #8f8168;
+      }
+      .finish i {
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+      }
+      .finish i.brass { background: #b98a4e; }
+      .finish i.ebony { background: #2c2c30; }
+      .finish i.chrome { background: #d8d8dc; }
+      .finish span { margin-left: 0.5rem; }
+      .stage {
+        position: relative;
+        z-index: 2;
+        align-self: end;
+      }
+      .lamp-svg {
+        display: block;
+        width: min(44vw, 540px);
+        margin: 0 auto;
+      }
+      .cord {
+        stroke: #6b5f4c;
+        stroke-width: 3;
+      }
+      .rose {
+        fill: #7a6c54;
+      }
+      .shade {
+        fill: #23372c;
+        stroke: #31493a;
+        stroke-width: 1.5;
+      }
+      .shade-lip {
+        fill: #31493a;
+      }
+      .shade-glow {
+        fill: #ff9e4a;
+        opacity: 0;
+        transition: opacity 0.6s;
+      }
+      body.lit .shade-glow {
+        opacity: 0.65;
+      }
+      .bulb {
+        fill: #3f3a30;
+        transition: fill 0.45s;
+      }
+      body.lit .bulb {
+        fill: #ffe2a8;
+      }
+      .glow {
+        opacity: 0;
+        transition: opacity 0.6s cubic-bezier(0.34, 1.5, 0.64, 1);
+      }
+      body.lit .glow-a {
+        opacity: 0.9;
+      }
+      body.lit .glow-b {
+        opacity: 0.55;
+      }
+      .hook {
+        fill: #8a7c62;
+      }
+      .chain {
+        stroke: #b7a988;
+        stroke-width: 2;
+        stroke-linecap: round;
+      }
+      .bead {
+        fill: #cbbd9e;
+      }
+      .bead.small {
+        fill: #a5987c;
+      }
+      .handle-knob {
+        fill: #e8dcc0;
+        stroke: #8a7c62;
+        stroke-width: 1.5;
+        transform-box: fill-box;
+        transform-origin: center;
+        transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      .pull.grabbing .handle-knob {
+        transform: scale(1.3);
+      }
+      .handle-hit {
+        fill: #000000;
+        opacity: 0;
+      }
+      .chain-hit {
+        fill: none;
+        stroke: #000000;
+        stroke-width: 30;
+        opacity: 0;
+      }
+      .pull {
+        cursor: grab;
+      }
+      .tug {
+        position: absolute;
+        left: 50%;
+        bottom: 5.5vh;
+        transform: translateX(-50%);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8f8168;
+        animation: tug 2.6s ease-in-out infinite;
+      }
+      @keyframes tug {
+        0%, 100% { transform: translate(-50%, 0); opacity: 0.5; }
+        50% { transform: translate(-50%, 8px); opacity: 1; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wash" aria-hidden="true"></div>
+    <main class="room">
+      <section class="copy">
+        <p class="kicker">Nocturne Lighting · Nº 04</p>
+        <h1>Cord &amp; <em>Bubble</em></h1>
+        <p class="lede">
+          A hand-blown glass pendant with an honest cord pull. One tug below the shade and the
+          contact snaps home with a spring — the whole room answers.
+        </p>
+        <div class="buy">
+          <p class="price">£129<span>free shipping · lifetime cord</span></p>
+          <button class="cart">Add to cart</button>
+        </div>
+        <p class="finish"><i class="brass"></i><i class="ebony"></i><i class="chrome"></i><span>Brass · Ebony · Chrome</span></p>
+      </section>
+      <section class="stage">
+        <svg class="lamp-svg" viewBox="0 0 560 700" data-lamp aria-hidden="true">
+          <defs>
+            <radialGradient id="glow-a">
+              <stop offset="0" stop-color="#ffcf8e" stop-opacity="0.85" />
+              <stop offset="1" stop-color="#ffcf8e" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="glow-b">
+              <stop offset="0" stop-color="#ff9e4a" stop-opacity="0.5" />
+              <stop offset="1" stop-color="#ff9e4a" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <circle class="rose" cx="300" cy="16" r="10" />
+          <line class="cord" x1="300" y1="16" x2="300" y2="150" />
+          <ellipse class="glow glow-b" cx="300" cy="256" rx="330" ry="300" fill="url(#glow-b)" />
+          <ellipse class="glow glow-a" cx="300" cy="256" rx="190" ry="175" fill="url(#glow-a)" />
+          <path class="shade" d="M246 150 L354 150 L394 238 L206 238 Z" />
+          <rect class="shade-lip" x="206" y="234" width="188" height="7" rx="3.5" />
+          <ellipse class="shade-glow" cx="300" cy="246" rx="70" ry="14" />
+          <circle class="bulb" cx="300" cy="258" r="25" />
+          <circle class="hook" cx="300" cy="240" r="4.5" />
+          <g class="pull" data-pull>
+            <line class="chain" data-chain x1="300" y1="242" x2="300" y2="410" />
+            <line class="chain-hit" data-chain-hit x1="300" y1="242" x2="300" y2="410" />
+            <g class="beads" data-beads></g>
+            <circle class="handle-knob" data-knob cx="300" cy="410" r="11" />
+            <circle class="handle-hit" data-hit cx="300" cy="410" r="30" />
+          </g>
+        </svg>
+        <p class="tug">give it a tug</p>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
