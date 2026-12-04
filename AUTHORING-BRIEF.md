@@ -66,6 +66,9 @@ loop: `sheet.mjs --wait` does the waiting. Work in batches of six.
   particles, raymarch steps ≤ 80, at most two post passes.
 - Use the exact import map from SPEC. Canonical GSAP imports are extensionless
   (`gsap/ScrollTrigger`, `gsap/Flip`, `gsap/Draggable` …); Lenis is `import Lenis from 'lenis'`.
+  In `pattern.json`, `libs` may name only `css`, `gsap`, a plugin by its import name
+  (`ScrollTrigger`, `SplitText`, `Flip` …), `lenis`, `three` or `ogl`: SVG and Canvas 2D count
+  as `css`, and `"svg"` is rejected by the gate.
 
 ## Lessons from the reference patterns
 
@@ -165,6 +168,17 @@ loop: `sheet.mjs --wait` does the waiting. Work in batches of six.
 - `:first-of-type` and `:nth-of-type()` count by tag, not by class: `.card:first-of-type`
   matches nothing when an element of the same tag without the class comes first. Give the
   first item a class of its own.
+- `shared/base.css` gives every inline SVG `display: block; max-width: 100%`. An SVG sized in
+  `vh` or pixels inside a zero-width parent (an absolutely positioned anchor, a flex item
+  without a width) collapses to width 0 with no error anywhere: size the parent, or set
+  `max-width: none` on that SVG.
+- A hundred or more stacked full-size `<img>` layers (a band or slice effect built from
+  copies of the photo) exceed the compositor's layer budget under software rendering: only
+  some of them paint, with no error. Give each strip one small element with a CSS background
+  slice, or draw the strips on a canvas.
+- State changed inside a `pointermove` or `scroll` handler redraws nothing on its own for a
+  canvas or WebGL page: render from a `requestAnimationFrame` loop (or call the render
+  function in the handler), or the frames read 0.000% changed like a frozen page.
 - Call `SplitText.create` once per element and reuse the `.chars` it returns; splitting the
   same element again leaves the earlier chars detached.
 - OGL is not three.js. It adds nothing to a shader, so declare what a shader uses yourself

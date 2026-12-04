@@ -92,6 +92,10 @@ Read the section for your category after `AUTHORING-BRIEF.md`. Keep every patter
   0–1 and cuts negative and larger values: a GPGPU state texture that carries signed or
   unclamped values needs a float texture (`type: THREE.HalfFloatType`), or the simulation
   freezes or snaps.
+- `GPUComputationRenderer` injects `resolution` into every shader as a `#define`
+  (`vec2( sizeX, sizeY )`): a line of your own reading `uniform vec2 resolution;` expands to
+  `uniform vec2 vec2(256.0, 256.0)` and fails with `'vec2' : syntax error`. Use `resolution`
+  without declaring it.
 - A DOM layer placed after the canvas (or with a higher `z-index`) sits on top of a
   transparent WebGL canvas and tints or washes out the scene: put glows and scrims before
   the stage in the markup, or give the canvas the higher `z-index`.
