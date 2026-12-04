@@ -35,9 +35,10 @@ loop: `sheet.mjs --wait` does the waiting. Work in batches of six.
    `cd /Users/billyribeiro/clones/animation-catalog && node tools/sheet.mjs --wait --big <id> <id> <id> <id> <id> <id>`
    It checks that each script parses, waits for the gate, prints each pattern's result (`✓`,
    `✗` with the reasons) and how the gate drove the page (for example `scroll 0%/50%/100%`
-   or `hover .card`, with the time of each captured frame), and writes a single contact-sheet
-   image with a row per pattern, its three captured frames left to right at 640×360. Drop
-   `--big` only to save tokens on pages with no small text.
+   or `hover .card`, with the time of each captured frame), and writes contact sheets with a
+   row per pattern, its three captured frames left to right at 640×360. With `--big` a sheet
+   holds three rows, so six patterns give two images and seven give three. Drop `--big` only
+   to save tokens on pages with no small text.
 3. **Read that one image** and judge each row like a design director: is the effect
    unmistakable, is the composition strong in all three frames, is text legible, does
    anything look broken, cramped or accidental? Open a full-size `preview-1.jpg` only when a
@@ -129,8 +130,9 @@ loop: `sheet.mjs --wait` does the waiting. Work in batches of six.
 - Split text after `document.fonts.ready`; with SplitText use `autoSplit: true` and return
   the animation from `onSplit` so re-splits on resize stay clean. `autoSplit` re-splits on
   resize only for line-based splits; a chars-only split needs its own resize handling.
-- `gsap.ticker` and `requestAnimationFrame` callbacks hand you milliseconds: divide by 1000
-  before treating them as seconds.
+- A `requestAnimationFrame` callback hands you milliseconds: divide by 1000 before treating
+  them as seconds. A `gsap.ticker` callback already hands you seconds: do not divide again
+  (a second `/ 1000` freezes the loop between captured frames).
 - For hover, click and time patterns the gate captures two frames about 0.65 s and 1.3 s after
   the interaction starts (or `stepMs` and twice that), measured on the wall clock. On the
   shared gate the first of those can land 0.2–0.8 s later than asked, so give a click
@@ -188,11 +190,17 @@ loop: `sheet.mjs --wait` does the waiting. Work in batches of six.
   around the point that centre will land on (the viewport centre for a full-screen target).
   For `hover` it then moves the pointer on to a second point inside the target (30% across,
   70% down) before the second frame, so an effect that follows the pointer shows two positions
-  without any idle drift of its own.
+  without any idle drift of its own. The centre of a row or grid of items can fall in the gap
+  between two of them, where nothing is listening: when the target is such a container, handle
+  the click on the container itself and resolve it to the nearest item.
 - In a timeline that carries a `scrollTrigger`, a tween without a duration gets GSAP's default
   half second, so it finishes halfway down the scroll range while later tweens are still
   waiting. Give the timeline `defaults: { duration: 1 }` and position everything in seconds
   on a 0–1 scale.
+- A scrubbed block at the very end of the page never finishes if its trigger ends above the
+  viewport bottom (`end: 'bottom 58%'`): the page stops scrolling while the block's bottom is
+  still at the viewport bottom, so the end frame shows the effect incomplete. Leave a spacer
+  after the block, or end the trigger at `bottom bottom`.
 - A light page needs its background on both roots: `html, body { background: … }`. Setting it
   on `html` alone leaves the dark `--paper` from `shared/base.css` on `body`.
 - The gate needs about 0.15% of the frame to change between captures. Effects that live in a
@@ -200,6 +208,16 @@ loop: `sheet.mjs --wait` does the waiting. Work in batches of six.
   the effect clearly in the frames and set `"minChange": 0.0005` in `pattern.json`. A
   deliberately sparse screen (a preloader with one small mark) may set `"minPainted": 0.002`
   to lower the "frames look blank" bar; never use it to pass a page that renders nothing.
+- A mask or clip is drawn in the user space of the element that references it. Panning a masked
+  SVG `<image>` with a `transform` carries the mask along with the picture: move the picture
+  by tweening its `x` and `y` attributes, or reference the mask from a parent `<g>` and
+  transform the child.
+- A press on an `<img>` starts the browser's own image drag, which cancels the pointer stream:
+  a `drag` pattern then gets no `pointermove` after the first few. Give artwork
+  `pointer-events: none; -webkit-user-drag: none` and drive the drag from the wrapper.
+- Media events can fire before a deferred module listens for them. A local video can have its
+  metadata loaded before the script attaches `loadedmetadata`, leaving `duration` at 0 for
+  good. Check `readyState` first and only then wait for the event.
 
 ## Choosing the interaction
 
