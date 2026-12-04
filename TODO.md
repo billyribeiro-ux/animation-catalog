@@ -1,20 +1,20 @@
 # Motion Catalog: what is left
 
-_3,166 of 4,000 patterns pass the gate. Generated 2026-12-03 23:35 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_3,168 of 4,000 patterns pass the gate. Generated 2026-12-04 03:57 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
 | Order | Category | Done | Failing | Written | Assigned | Not started | Total | Finished |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | **now** | scroll | 375 | 0 | 0 | 0 | 125 | 500 | 75% |
-|  | gl | 498 | 1 | 1 | 0 | 0 | 500 | 100% |
-|  | text | 375 | 0 | 0 | 0 | 125 | 500 | 75% |
+| done | gl | 500 | 0 | 0 | 0 | 0 | 500 | 100% |
+|  | text | 375 | 0 | 0 | 50 | 75 | 500 | 75% |
 |  | image | 375 | 0 | 0 | 0 | 125 | 500 | 75% |
 |  | transition | 375 | 0 | 0 | 0 | 125 | 500 | 75% |
-|  | canvas | 418 | 0 | 0 | 7 | 75 | 500 | 84% |
-|  | pointer | 375 | 0 | 0 | 0 | 125 | 500 | 75% |
+|  | canvas | 418 | 0 | 0 | 75 | 7 | 500 | 84% |
+|  | pointer | 375 | 0 | 0 | 50 | 75 | 500 | 75% |
 |  | ui | 375 | 0 | 0 | 0 | 125 | 500 | 75% |
-| | **All** | 3,166 | 1 | 1 | 7 | 825 | 4,000 | 79% |
+| | **All** | 3,168 | 0 | 0 | 175 | 657 | 4,000 | 79% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -526,12 +526,11 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 
 </details>
 
-## 2. gl — 2 to do of 500
+## 2. gl — 0 to do of 500
 
-- [!] `gl.three-post-pixel-art-dither` — 3D rotating castle rendered through a low-res pixelated outline post-pass. _(interaction did not visibly change the frame (0.000% changed))_
-- [~] `gl.three-camera-orbit-dolly-zoom` — Vertigo dolly-zoom camera effect keeping a central monolith constant in frame.
+_Nothing left._
 
-<details><summary>Done (498)</summary>
+<details><summary>Done (500)</summary>
 
 - [x] `gl.scroll-orbit` — The camera orbits a sculptural 3D object driven by scroll, with eased stops and a caption per stop.
 - [x] `gl.model-rotation` — An object pivots through a full turn as the user scrolls, pinned, with a degree readout.
@@ -1013,6 +1012,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `gl.three-post-ssao-architectural` — Minimalist white architectural blocks accented by screen-space ambient occlusion.
 - [x] `gl.three-post-afterimage-trails` — Orbiting luminous spheres leaving painterly feedback afterimage trails.
 - [x] `gl.three-post-glitch-scan-burst` — 3D monolith subject to periodic digital scanline and block-displacement glitches.
+- [x] `gl.three-post-pixel-art-dither` — 3D rotating castle rendered through a low-res pixelated outline post-pass.
 - [x] `gl.three-post-film-grain-vignette` — Cinematic 3D sculpture graded with animated film grain and soft vignette.
 - [x] `gl.three-post-outline-cel-toon` — Cel-shaded 3D mech geometry with crisp inverted-hull ink outlines.
 - [x] `gl.three-post-godrays-sun-eclipse` — Radial light-scattering crepuscular rays bursting around an eclipsing sphere.
@@ -1022,6 +1022,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `gl.three-env-clearcoat-car-paint` — Flake-metallic clearcoat sphere rotating under sweeping studio strip lights.
 - [x] `gl.three-env-velvet-sheen-drape` — Dark draped mesh with grazing-angle velvet sheen and soft rim light.
 - [x] `gl.three-env-ceramic-glaze-vase` — Lathe-turned ceramic vessel with speckled glaze and specular highlights.
+- [x] `gl.three-camera-orbit-dolly-zoom` — Vertigo dolly-zoom camera effect keeping a central monolith constant in frame.
 - [x] `gl.three-camera-spline-rollercoaster` — First-person camera banking smoothly along a closed 3D Catmull-Rom spline.
 - [x] `gl.three-camera-isometric-turntable` — Orthographic isometric diorama rotating smoothly on a studio turntable.
 - [x] `gl.three-light-caustic-projector` — Animated caustic gobo light projecting water patterns onto a submerged floor.
@@ -1036,56 +1037,56 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 
 ## 3. text — 125 to do of 500
 
-- [ ] `text.reveal-line-mask-stagger` — Display headline lines rising cleanly out of overflow-hidden baseline masks with stagger.
-- [ ] `text.reveal-word-mask-slide` — Editorial words sliding up individually from clipped tracks on entry.
-- [ ] `text.reveal-char-drop-bounce` — Characters dropping in from above with a crisp elastic settle.
-- [ ] `text.reveal-char-blur-sharpen` — Letters resolving from heavy blur and wide tracking into sharp display type.
-- [ ] `text.reveal-char-scale-pop` — Characters scaling up from zero with a subtle overshoot wave across the line.
-- [ ] `text.reveal-char-rotate-3d-x` — Letters flipping forward from -90deg rotateX like mechanical split-flap tiles.
-- [ ] `text.reveal-char-rotate-3d-y` — Characters pivoting around their vertical axis into view one by one.
-- [ ] `text.reveal-clip-wipe-left` — Solid headline revealed cleanly from left to right via an animated clip-path.
-- [ ] `text.reveal-clip-center-split` — Typography expanding outward from its vertical centerline through a clip mask.
-- [ ] `text.reveal-curtain-block-pass` — Colored accent block sweeping over each line and sliding off to expose text.
-- [ ] `text.reveal-ink-bleed-threshold` — Typography emerging through an organic SVG turbulence/contrast ink-bleed threshold.
-- [ ] `text.reveal-typewriter-caret-blink` — Monospace terminal headline typing out with a crisp blinking block caret.
-- [ ] `text.reveal-scramble-decode-matrix` — Characters cycling through random monospace glyphs before locking left-to-right.
-- [ ] `text.reveal-binary-to-word` — Strings of 0s and 1s resolving smoothly into clean editorial typography.
-- [ ] `text.reveal-redacted-bar-peel` — Black censorship bars peeling away horizontally to uncover classified lines.
-- [ ] `text.kinetic-marquee-infinite-dual` — Two opposing full-bleed display typography bands gliding endlessly.
-- [ ] `text.kinetic-marquee-hover-pause` — Smooth infinite ticker that decelerates gently to a stop on hover.
-- [ ] `text.kinetic-marquee-diagonal-ribbon` — Tilted ribbon of bold uppercase typography scrolling across a contrasting band.
-- [ ] `text.kinetic-circular-badge-spin` — SVG textPath stamp rotating smoothly around a circular emblem.
-- [ ] `text.kinetic-elliptical-orbit-type` — Characters orbiting in 3D perspective around a central focal sphere.
-- [ ] `text.kinetic-wave-sine-baseline` — Display letters undulating continuously along a traveling sine-wave baseline.
-- [ ] `text.kinetic-cylinder-drum-roll` — Stacked phrases rotating smoothly around a horizontal 3D typographic drum.
-- [ ] `text.kinetic-vertical-slot-reel` — Headline verb cycling through curated words via a crisp vertical slot-machine roll.
-- [ ] `text.kinetic-flip-board-departure` — Airport split-flap display clacking through letters to announce destinations.
-- [ ] `text.kinetic-pendulum-swing-line` — Display headline hanging from a top pivot and swinging with damped inertia.
-- [ ] `text.kinetic-rubber-stretch-bounce` — Characters stretching vertically and squashing elastically in a traveling wave.
-- [ ] `text.kinetic-accordion-kerning-breathe` — Letter-spacing expanding and compressing rhythmically like a breathing bellows.
-- [ ] `text.kinetic-stagger-skew-glide` — Lines shearing forward and gliding horizontally in staggered editorial beats.
-- [ ] `text.kinetic-echo-stack-cascade` — Duplicate outline copies of a headline cascading downward with phase delay.
-- [ ] `text.kinetic-spiral-vortex-chars` — Characters spiraling smoothly inward along an Archimedean coil.
-- [ ] `text.hover-split-swap-vertical` — Hovering a link slides its text up and brings a duplicate italic copy up from below.
-- [ ] `text.hover-char-stagger-roll` — Each character rolls upward individually with tight stagger on link hover.
-- [ ] `text.hover-underline-draw-left` — Crisp hairline underline drawing from left to right on enter and exiting right.
-- [ ] `text.hover-underline-center-expand` — Link underline expanding symmetrically outward from the center on hover.
-- [ ] `text.hover-highlight-marker-sweep` — Warm highlighter swatch sweeping behind inline text from left to right.
-- [ ] `text.hover-stroke-to-fill-wipe` — Outlined display headline filling cleanly with solid ink from bottom to top.
-- [ ] `text.hover-italic-slant-morph` — Display word smoothly skewing and shifting weight on pointer hover.
-- [ ] `text.hover-scramble-glitch-burst` — Hovering briefly scrambles letters through symbols before snapping back.
-- [ ] `text.hover-magnetic-letter-nudge` — Individual characters nudging softly toward the pointer and springing home.
-- [ ] `text.hover-focus-dim-siblings` — Hovering one nav headline keeps it crisp while sibling lines softly dim and blur.
-- [ ] `text.hover-pill-background-slide` — Rounded capsule background sliding smoothly behind the hovered word.
-- [ ] `text.hover-bracket-frame-snap` — Architectural square brackets snapping open around the hovered menu item.
-- [ ] `text.hover-color-split-duotone` — Top half and bottom half of each letter shifting horizontally in contrasting hues.
-- [ ] `text.hover-shadow-extrude-pop` — Display type lifting diagonally while casting a crisp layered retro block shadow.
-- [ ] `text.hover-wave-weight-ripple` — Variable-font weight rippling outward from the hovered character to neighbors.
-- [ ] `text.variable-weight-breathe-wave` — Variable font weight oscillating smoothly across characters in a sine wave.
-- [ ] `text.variable-width-stretch-pulse` — Condensed-to-extended variable width pulsing rhythmically across a headline.
-- [ ] `text.variable-slant-pendulum` — Variable font slant axis swinging smoothly between upright and deep italic.
-- [ ] `text.variable-pointer-proximity` — Characters swelling in weight and optical size as the pointer approaches.
-- [ ] `text.variable-scroll-grade-shift` — Typography thickening its variable weight axis as it scrolls through center.
+- [>] `text.reveal-line-mask-stagger` — Display headline lines rising cleanly out of overflow-hidden baseline masks with stagger.
+- [>] `text.reveal-word-mask-slide` — Editorial words sliding up individually from clipped tracks on entry.
+- [>] `text.reveal-char-drop-bounce` — Characters dropping in from above with a crisp elastic settle.
+- [>] `text.reveal-char-blur-sharpen` — Letters resolving from heavy blur and wide tracking into sharp display type.
+- [>] `text.reveal-char-scale-pop` — Characters scaling up from zero with a subtle overshoot wave across the line.
+- [>] `text.reveal-char-rotate-3d-x` — Letters flipping forward from -90deg rotateX like mechanical split-flap tiles.
+- [>] `text.reveal-char-rotate-3d-y` — Characters pivoting around their vertical axis into view one by one.
+- [>] `text.reveal-clip-wipe-left` — Solid headline revealed cleanly from left to right via an animated clip-path.
+- [>] `text.reveal-clip-center-split` — Typography expanding outward from its vertical centerline through a clip mask.
+- [>] `text.reveal-curtain-block-pass` — Colored accent block sweeping over each line and sliding off to expose text.
+- [>] `text.reveal-ink-bleed-threshold` — Typography emerging through an organic SVG turbulence/contrast ink-bleed threshold.
+- [>] `text.reveal-typewriter-caret-blink` — Monospace terminal headline typing out with a crisp blinking block caret.
+- [>] `text.reveal-scramble-decode-matrix` — Characters cycling through random monospace glyphs before locking left-to-right.
+- [>] `text.reveal-binary-to-word` — Strings of 0s and 1s resolving smoothly into clean editorial typography.
+- [>] `text.reveal-redacted-bar-peel` — Black censorship bars peeling away horizontally to uncover classified lines.
+- [>] `text.kinetic-marquee-infinite-dual` — Two opposing full-bleed display typography bands gliding endlessly.
+- [>] `text.kinetic-marquee-hover-pause` — Smooth infinite ticker that decelerates gently to a stop on hover.
+- [>] `text.kinetic-marquee-diagonal-ribbon` — Tilted ribbon of bold uppercase typography scrolling across a contrasting band.
+- [>] `text.kinetic-circular-badge-spin` — SVG textPath stamp rotating smoothly around a circular emblem.
+- [>] `text.kinetic-elliptical-orbit-type` — Characters orbiting in 3D perspective around a central focal sphere.
+- [>] `text.kinetic-wave-sine-baseline` — Display letters undulating continuously along a traveling sine-wave baseline.
+- [>] `text.kinetic-cylinder-drum-roll` — Stacked phrases rotating smoothly around a horizontal 3D typographic drum.
+- [>] `text.kinetic-vertical-slot-reel` — Headline verb cycling through curated words via a crisp vertical slot-machine roll.
+- [>] `text.kinetic-flip-board-departure` — Airport split-flap display clacking through letters to announce destinations.
+- [>] `text.kinetic-pendulum-swing-line` — Display headline hanging from a top pivot and swinging with damped inertia.
+- [>] `text.kinetic-rubber-stretch-bounce` — Characters stretching vertically and squashing elastically in a traveling wave.
+- [>] `text.kinetic-accordion-kerning-breathe` — Letter-spacing expanding and compressing rhythmically like a breathing bellows.
+- [>] `text.kinetic-stagger-skew-glide` — Lines shearing forward and gliding horizontally in staggered editorial beats.
+- [>] `text.kinetic-echo-stack-cascade` — Duplicate outline copies of a headline cascading downward with phase delay.
+- [>] `text.kinetic-spiral-vortex-chars` — Characters spiraling smoothly inward along an Archimedean coil.
+- [>] `text.hover-split-swap-vertical` — Hovering a link slides its text up and brings a duplicate italic copy up from below.
+- [>] `text.hover-char-stagger-roll` — Each character rolls upward individually with tight stagger on link hover.
+- [>] `text.hover-underline-draw-left` — Crisp hairline underline drawing from left to right on enter and exiting right.
+- [>] `text.hover-underline-center-expand` — Link underline expanding symmetrically outward from the center on hover.
+- [>] `text.hover-highlight-marker-sweep` — Warm highlighter swatch sweeping behind inline text from left to right.
+- [>] `text.hover-stroke-to-fill-wipe` — Outlined display headline filling cleanly with solid ink from bottom to top.
+- [>] `text.hover-italic-slant-morph` — Display word smoothly skewing and shifting weight on pointer hover.
+- [>] `text.hover-scramble-glitch-burst` — Hovering briefly scrambles letters through symbols before snapping back.
+- [>] `text.hover-magnetic-letter-nudge` — Individual characters nudging softly toward the pointer and springing home.
+- [>] `text.hover-focus-dim-siblings` — Hovering one nav headline keeps it crisp while sibling lines softly dim and blur.
+- [>] `text.hover-pill-background-slide` — Rounded capsule background sliding smoothly behind the hovered word.
+- [>] `text.hover-bracket-frame-snap` — Architectural square brackets snapping open around the hovered menu item.
+- [>] `text.hover-color-split-duotone` — Top half and bottom half of each letter shifting horizontally in contrasting hues.
+- [>] `text.hover-shadow-extrude-pop` — Display type lifting diagonally while casting a crisp layered retro block shadow.
+- [>] `text.hover-wave-weight-ripple` — Variable-font weight rippling outward from the hovered character to neighbors.
+- [>] `text.variable-weight-breathe-wave` — Variable font weight oscillating smoothly across characters in a sine wave.
+- [>] `text.variable-width-stretch-pulse` — Condensed-to-extended variable width pulsing rhythmically across a headline.
+- [>] `text.variable-slant-pendulum` — Variable font slant axis swinging smoothly between upright and deep italic.
+- [>] `text.variable-pointer-proximity` — Characters swelling in weight and optical size as the pointer approaches.
+- [>] `text.variable-scroll-grade-shift` — Typography thickening its variable weight axis as it scrolls through center.
 - [ ] `text.svg-stroke-draw-calligraphy` — SVG vector lettering drawing its crisp outline strokes sequentially.
 - [ ] `text.svg-stroke-dash-marching` — Dashed outline typography with luminous ants marching along every glyph path.
 - [ ] `text.svg-liquid-turbulence-melt` — SVG feTurbulence filter gently rippling a bold display word like water.
@@ -2567,74 +2568,74 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [>] `canvas.attractor-thomas-cyclical` — Thomas cyclically symmetric attractor weaving an endless 3D basket.
 - [>] `canvas.attractor-henon-arcs` — Henon map iterative arcs shimmering with parameter sweeps.
 - [>] `canvas.attractor-ikeda-swirl` — Ikeda optical-cavity map spiraling into nested glowing galaxies.
-- [ ] `canvas.math-phyllotaxis-sunflower` — Golden-angle phyllotaxis spiral blooming outward with size and hue gradients.
-- [ ] `canvas.math-ulam-prime-spiral` — Ulam prime number spiral highlighting diagonal prime constellations.
-- [ ] `canvas.math-recaman-arc-ribbon` — Recaman sequence leaping back and forth in alternating semicircular arcs.
-- [ ] `canvas.math-collatz-coral-tree` — Collatz conjecture paths branching like delicate coral fronds.
-- [ ] `canvas.math-modular-times-table` — Cardioid and nephroid envelopes emerging from animated modular multiplication chords.
-- [ ] `canvas.math-voronoi-lloyd-relax` — Voronoi cells relaxing smoothly via Lloyd's algorithm into organic foam.
-- [ ] `canvas.math-delaunay-mesh-breathe` — Delaunay triangulation of drifting points with gradient-shaded facets.
-- [ ] `canvas.math-quadtree-subdivide` — Dynamic quadtree recursively subdividing around moving focal attractors.
-- [ ] `canvas.math-convex-hull-wrap` — Gift-wrapping convex hull snapping tightly around orbiting particle clusters.
-- [ ] `canvas.math-bezier-decasteljau` — Animated de Casteljau construction lines tracing a cubic Bezier curve.
-- [ ] `canvas.wave-interference-two-slit` — Two-source circular wave interference showing bright constructive fringes.
-- [ ] `canvas.wave-chladni-sand-plate` — Chladni vibrating plate morphing between harmonic nodal sand patterns.
-- [ ] `canvas.wave-standing-harmonics` — Stacked musical string harmonics oscillating in synchronized phase.
-- [ ] `canvas.wave-joy-division-ridges` — Stacked spectral ridge lines undulating with hidden-line occlusion.
-- [ ] `canvas.wave-ribbon-spectrum` — Multi-band translucent sine ribbons gliding in parallax depth.
-- [ ] `canvas.wave-oscilloscope-xy` — Phosphor-green XY oscilloscope tracing modulated stereo Lissajous waveforms.
-- [ ] `canvas.wave-seismograph-drum` — Scrolling seismograph needle inscribing live tremor spikes on ruled paper.
-- [ ] `canvas.wave-doppler-emitter` — Moving wave emitter compressing wavefronts ahead and stretching them behind.
-- [ ] `canvas.wave-radar-sweep-blips` — Rotating green radar sweep illuminating fading target blips and range rings.
-- [ ] `canvas.wave-sonar-ping-rings` — Expanding deep-sea sonar rings echoing off submerged topographic contours.
-- [ ] `canvas.grid-truchet-tile-flip` — Grid of curved Truchet tiles smoothly rotating 90 degrees in waves.
-- [ ] `canvas.grid-isometric-cubes-pulse` — Isometric Escher cube lattice pulsing in alternating elevation waves.
-- [ ] `canvas.grid-hex-life-automaton` — Hexagonal cellular automaton propagating crystalline glider waves.
-- [ ] `canvas.grid-langton-ant-highway` — Langton's ant carving symmetrical patterns and an emergent diagonal highway.
-- [ ] `canvas.grid-brians-brain-sparks` — Brian's Brain 3-state cellular automaton firing electric-blue spark fronts.
-- [ ] `canvas.grid-wireworld-circuit` — Wireworld cellular automaton pulsing electrons through logic-gate loops.
-- [ ] `canvas.grid-maze-backtracker` — Recursive-backtracker maze carving itself live with a glowing frontier.
-- [ ] `canvas.grid-astar-pathfinder` — A* pathfinding wave expanding across obstacles and tracing the optimal route.
-- [ ] `canvas.grid-wave-function-tiles` — Wave-function-collapse tile grid resolving pipes cell by cell.
-- [ ] `canvas.grid-kinetic-arrows-field` — Matrix of crisp arrows rotating smoothly toward orbiting focal points.
-- [ ] `canvas.generative-mondrian-subdivide` — Animated Mondrian composition subdividing rectangles in primary pigments.
-- [ ] `canvas.generative-bauhaus-geometrics` — Bauhaus arcs, circles, and bars sliding into balanced modernist posters.
-- [ ] `canvas.generative-opart-vasarely` — Vasarely-style optical illusion grid bulging with spherical perspective.
-- [ ] `canvas.generative-opart-riley-waves` — Bridget Riley-inspired undulating monochrome stripes rippling across the frame.
-- [ ] `canvas.generative-sashiko-stitch` — Japanese sashiko geometric running-stitch pattern sewing itself across indigo.
-- [ ] `canvas.generative-islamic-star-tile` — Eight-fold Islamic girih star tessellation rotating and interlacing.
-- [ ] `canvas.generative-celtic-knot-weave` — Continuous over-under Celtic knotwork weaving itself along a grid.
-- [ ] `canvas.generative-circuit-pcb-grow` — PCB copper traces growing orthogonally with glowing solder-pad vias.
-- [ ] `canvas.generative-city-road-growth` — Procedural road network branching from a central hub with traffic dots.
-- [ ] `canvas.generative-river-meander` — Braided river channels meandering and shifting across an alluvial plain.
-- [ ] `canvas.nature-lightning-fork-bolt` — Branching dielectric-breakdown lightning bolts flashing across a storm sky.
-- [ ] `canvas.nature-snowfall-parallax` — Three-layer parallax snowfall drifting softly with gentle wind gusts.
-- [ ] `canvas.nature-cherry-blossom-drift` — Sakura petals tumbling and swirling across a pale spring sky.
-- [ ] `canvas.nature-autumn-leaves-swirl` — Warm autumn leaves caught in a ground-level vortex eddy.
-- [ ] `canvas.nature-dandelion-seeds-float` — Delicate dandelion pappus seeds detaching and floating on updrafts.
-- [ ] `canvas.nature-aurora-curtain-2d` — Layered 2D canvas aurora borealis curtains shimmering above pine silhouettes.
-- [ ] `canvas.nature-starfield-warp-speed` — Classic 3D starfield accelerating smoothly into hyperspace light streaks.
-- [ ] `canvas.nature-constellation-network` — Drifting stars connecting with distance-faded constellation lines.
-- [ ] `canvas.nature-fireworks-shell-burst` — Multi-stage fireworks shells launching, bursting, and trailing golden crackle.
-- [ ] `canvas.nature-campfire-ember-sparks` — Glowing orange embers rising and spiraling upward from a warm hearth.
-- [ ] `canvas.nature-rain-puddle-ripples` — Top-down raindrop ripples expanding and intersecting on a dark puddle.
-- [ ] `canvas.nature-water-lily-koi` — Graceful procedural koi fish swimming with sine-wave bodies beneath lily pads.
-- [ ] `canvas.nature-jellyfish-bell-pulse` — Bioluminescent jellyfish pulsing its bell with trailing Verlet tentacles.
-- [ ] `canvas.nature-coral-dla-growth` — Diffusion-limited aggregation crystal growing delicate branching coral arms.
-- [ ] `canvas.nature-tree-rings-growth` — Organic concentric tree growth rings expanding with seasonal noise.
-- [ ] `canvas.optical-moiré-fan-blades` — Counter-rotating radial line fans producing hypnotic moire interference.
-- [ ] `canvas.optical-zoetrope-wheel` — Spinning circular zoetrope disc animating a galloping silhouette frame-by-frame.
-- [ ] `canvas.optical-kaleidoscope-shards` — Tumbling stained-glass shards mirrored across a 12-wedge kaleidoscope.
-- [ ] `canvas.optical-prism-ray-refract` — Interactive 2D ray-traced light beams refracting through glass prisms.
-- [ ] `canvas.optical-caustic-cardioid` — Parallel light rays reflecting inside a circular cup to form a bright cardioid.
-- [ ] `canvas.optical-shadow-raycast-2d` — 2D visibility polygon casting crisp dynamic shadows from a moving lamp.
-- [ ] `canvas.optical-metaball-lava-lamp` — Retro lava-lamp wax blobs rising, stretching, and coalescing in warm gradients.
-- [ ] `canvas.optical-neon-tube-snake` — Glowing neon ribbon slithering smoothly along a curved spline.
-- [ ] `canvas.optical-laser-show-beams` — Sweeping concert laser fans slicing through subtle atmospheric haze.
-- [ ] `canvas.optical-bokeh-city-lights` — Soft out-of-focus hexagonal bokeh discs drifting across a twilight gradient.
-- [ ] `canvas.data-radial-clock-rings` — Concentric precision chronometer rings sweeping seconds, minutes, and hours.
-- [ ] `canvas.data-matrix-digital-rain` — Cascading katakana and numeral rain columns with bright leading glyphs.
-- [ ] `canvas.data-heartbeat-ecg-trace` — Medical ECG oscilloscope tracing a crisp PQRST heartbeat pulse.
+- [>] `canvas.math-phyllotaxis-sunflower` — Golden-angle phyllotaxis spiral blooming outward with size and hue gradients.
+- [>] `canvas.math-ulam-prime-spiral` — Ulam prime number spiral highlighting diagonal prime constellations.
+- [>] `canvas.math-recaman-arc-ribbon` — Recaman sequence leaping back and forth in alternating semicircular arcs.
+- [>] `canvas.math-collatz-coral-tree` — Collatz conjecture paths branching like delicate coral fronds.
+- [>] `canvas.math-modular-times-table` — Cardioid and nephroid envelopes emerging from animated modular multiplication chords.
+- [>] `canvas.math-voronoi-lloyd-relax` — Voronoi cells relaxing smoothly via Lloyd's algorithm into organic foam.
+- [>] `canvas.math-delaunay-mesh-breathe` — Delaunay triangulation of drifting points with gradient-shaded facets.
+- [>] `canvas.math-quadtree-subdivide` — Dynamic quadtree recursively subdividing around moving focal attractors.
+- [>] `canvas.math-convex-hull-wrap` — Gift-wrapping convex hull snapping tightly around orbiting particle clusters.
+- [>] `canvas.math-bezier-decasteljau` — Animated de Casteljau construction lines tracing a cubic Bezier curve.
+- [>] `canvas.wave-interference-two-slit` — Two-source circular wave interference showing bright constructive fringes.
+- [>] `canvas.wave-chladni-sand-plate` — Chladni vibrating plate morphing between harmonic nodal sand patterns.
+- [>] `canvas.wave-standing-harmonics` — Stacked musical string harmonics oscillating in synchronized phase.
+- [>] `canvas.wave-joy-division-ridges` — Stacked spectral ridge lines undulating with hidden-line occlusion.
+- [>] `canvas.wave-ribbon-spectrum` — Multi-band translucent sine ribbons gliding in parallax depth.
+- [>] `canvas.wave-oscilloscope-xy` — Phosphor-green XY oscilloscope tracing modulated stereo Lissajous waveforms.
+- [>] `canvas.wave-seismograph-drum` — Scrolling seismograph needle inscribing live tremor spikes on ruled paper.
+- [>] `canvas.wave-doppler-emitter` — Moving wave emitter compressing wavefronts ahead and stretching them behind.
+- [>] `canvas.wave-radar-sweep-blips` — Rotating green radar sweep illuminating fading target blips and range rings.
+- [>] `canvas.wave-sonar-ping-rings` — Expanding deep-sea sonar rings echoing off submerged topographic contours.
+- [>] `canvas.grid-truchet-tile-flip` — Grid of curved Truchet tiles smoothly rotating 90 degrees in waves.
+- [>] `canvas.grid-isometric-cubes-pulse` — Isometric Escher cube lattice pulsing in alternating elevation waves.
+- [>] `canvas.grid-hex-life-automaton` — Hexagonal cellular automaton propagating crystalline glider waves.
+- [>] `canvas.grid-langton-ant-highway` — Langton's ant carving symmetrical patterns and an emergent diagonal highway.
+- [>] `canvas.grid-brians-brain-sparks` — Brian's Brain 3-state cellular automaton firing electric-blue spark fronts.
+- [>] `canvas.grid-wireworld-circuit` — Wireworld cellular automaton pulsing electrons through logic-gate loops.
+- [>] `canvas.grid-maze-backtracker` — Recursive-backtracker maze carving itself live with a glowing frontier.
+- [>] `canvas.grid-astar-pathfinder` — A* pathfinding wave expanding across obstacles and tracing the optimal route.
+- [>] `canvas.grid-wave-function-tiles` — Wave-function-collapse tile grid resolving pipes cell by cell.
+- [>] `canvas.grid-kinetic-arrows-field` — Matrix of crisp arrows rotating smoothly toward orbiting focal points.
+- [>] `canvas.generative-mondrian-subdivide` — Animated Mondrian composition subdividing rectangles in primary pigments.
+- [>] `canvas.generative-bauhaus-geometrics` — Bauhaus arcs, circles, and bars sliding into balanced modernist posters.
+- [>] `canvas.generative-opart-vasarely` — Vasarely-style optical illusion grid bulging with spherical perspective.
+- [>] `canvas.generative-opart-riley-waves` — Bridget Riley-inspired undulating monochrome stripes rippling across the frame.
+- [>] `canvas.generative-sashiko-stitch` — Japanese sashiko geometric running-stitch pattern sewing itself across indigo.
+- [>] `canvas.generative-islamic-star-tile` — Eight-fold Islamic girih star tessellation rotating and interlacing.
+- [>] `canvas.generative-celtic-knot-weave` — Continuous over-under Celtic knotwork weaving itself along a grid.
+- [>] `canvas.generative-circuit-pcb-grow` — PCB copper traces growing orthogonally with glowing solder-pad vias.
+- [>] `canvas.generative-city-road-growth` — Procedural road network branching from a central hub with traffic dots.
+- [>] `canvas.generative-river-meander` — Braided river channels meandering and shifting across an alluvial plain.
+- [>] `canvas.nature-lightning-fork-bolt` — Branching dielectric-breakdown lightning bolts flashing across a storm sky.
+- [>] `canvas.nature-snowfall-parallax` — Three-layer parallax snowfall drifting softly with gentle wind gusts.
+- [>] `canvas.nature-cherry-blossom-drift` — Sakura petals tumbling and swirling across a pale spring sky.
+- [>] `canvas.nature-autumn-leaves-swirl` — Warm autumn leaves caught in a ground-level vortex eddy.
+- [>] `canvas.nature-dandelion-seeds-float` — Delicate dandelion pappus seeds detaching and floating on updrafts.
+- [>] `canvas.nature-aurora-curtain-2d` — Layered 2D canvas aurora borealis curtains shimmering above pine silhouettes.
+- [>] `canvas.nature-starfield-warp-speed` — Classic 3D starfield accelerating smoothly into hyperspace light streaks.
+- [>] `canvas.nature-constellation-network` — Drifting stars connecting with distance-faded constellation lines.
+- [>] `canvas.nature-fireworks-shell-burst` — Multi-stage fireworks shells launching, bursting, and trailing golden crackle.
+- [>] `canvas.nature-campfire-ember-sparks` — Glowing orange embers rising and spiraling upward from a warm hearth.
+- [>] `canvas.nature-rain-puddle-ripples` — Top-down raindrop ripples expanding and intersecting on a dark puddle.
+- [>] `canvas.nature-water-lily-koi` — Graceful procedural koi fish swimming with sine-wave bodies beneath lily pads.
+- [>] `canvas.nature-jellyfish-bell-pulse` — Bioluminescent jellyfish pulsing its bell with trailing Verlet tentacles.
+- [>] `canvas.nature-coral-dla-growth` — Diffusion-limited aggregation crystal growing delicate branching coral arms.
+- [>] `canvas.nature-tree-rings-growth` — Organic concentric tree growth rings expanding with seasonal noise.
+- [>] `canvas.optical-moiré-fan-blades` — Counter-rotating radial line fans producing hypnotic moire interference.
+- [>] `canvas.optical-zoetrope-wheel` — Spinning circular zoetrope disc animating a galloping silhouette frame-by-frame.
+- [>] `canvas.optical-kaleidoscope-shards` — Tumbling stained-glass shards mirrored across a 12-wedge kaleidoscope.
+- [>] `canvas.optical-prism-ray-refract` — Interactive 2D ray-traced light beams refracting through glass prisms.
+- [>] `canvas.optical-caustic-cardioid` — Parallel light rays reflecting inside a circular cup to form a bright cardioid.
+- [>] `canvas.optical-shadow-raycast-2d` — 2D visibility polygon casting crisp dynamic shadows from a moving lamp.
+- [>] `canvas.optical-metaball-lava-lamp` — Retro lava-lamp wax blobs rising, stretching, and coalescing in warm gradients.
+- [>] `canvas.optical-neon-tube-snake` — Glowing neon ribbon slithering smoothly along a curved spline.
+- [>] `canvas.optical-laser-show-beams` — Sweeping concert laser fans slicing through subtle atmospheric haze.
+- [>] `canvas.optical-bokeh-city-lights` — Soft out-of-focus hexagonal bokeh discs drifting across a twilight gradient.
+- [>] `canvas.data-radial-clock-rings` — Concentric precision chronometer rings sweeping seconds, minutes, and hours.
+- [>] `canvas.data-matrix-digital-rain` — Cascading katakana and numeral rain columns with bright leading glyphs.
+- [>] `canvas.data-heartbeat-ecg-trace` — Medical ECG oscilloscope tracing a crisp PQRST heartbeat pulse.
 - [ ] `canvas.data-audio-circular-bars` — Circular radial spectrum bars bouncing around a pulsing vinyl center.
 - [ ] `canvas.data-force-directed-graph` — Force-directed network graph settling with spring edges and glowing hubs.
 - [ ] `canvas.data-sankey-flow-particles` — Luminous particles streaming along curved Sankey flow ribbons.
@@ -3068,56 +3069,56 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 
 ## 7. pointer — 125 to do of 500
 
-- [ ] `pointer.cursor-magnetic-pill-snap` — Custom cursor snaps and morphs into the pill bounds of hovered buttons.
-- [ ] `pointer.cursor-elastic-jelly-dot` — Circular cursor stretches along its velocity vector and rebounds elastically.
-- [ ] `pointer.cursor-dual-ring-lag` — Crisp inner dot paired with a spring-lagging outer ring that scales on hover.
-- [ ] `pointer.cursor-crosshair-coordinates` — Full-viewport architectural hairline crosshair displaying live XY coordinates.
-- [ ] `pointer.cursor-spotlight-mask-reveal` — Radial spotlight following the pointer to illuminate hidden editorial copy.
-- [ ] `pointer.cursor-invert-difference-disc` — Large mix-blend-mode difference disc inverting typography and photography beneath it.
-- [ ] `pointer.cursor-text-badge-context` — Floating pill badge beside the pointer changing label per hovered zone.
-- [ ] `pointer.cursor-rotating-stamp-ring` — Circular SVG text ring orbiting the pointer and spinning faster on click.
-- [ ] `pointer.cursor-magnifier-loupe-zoom` — Circular optical loupe magnifying a detailed architectural drawing beneath it.
-- [ ] `pointer.cursor-flashlight-dark-room` — Warm flashlight cone illuminating a dark gallery wall with soft penumbra.
-- [ ] `pointer.cursor-sonar-click-ripple` — Clicking emits concentric sonar ripples with decaying opacity from the pointer.
-- [ ] `pointer.cursor-spark-burst-click` — Sharp geometric sparks burst radially outward on every pointer down.
-- [ ] `pointer.cursor-confetti-cannon-click` — Mini paper confetti ribbons pop upward from the click point with gravity.
-- [ ] `pointer.cursor-ink-blot-stamp` — Each click stamps an organic ink-drop silhouette that slowly dries and fades.
-- [ ] `pointer.cursor-shockwave-ring-distort` — Click sends an expanding refractive ring across a grid of dots.
-- [ ] `pointer.trail-ribbon-calligraphy` — Tapered calligraphic ink ribbon trailing smoothly behind pointer velocity.
-- [ ] `pointer.trail-neon-laser-tail` — Glowing neon stroke fading behind fast pointer sweeps across a dark stage.
-- [ ] `pointer.trail-ghost-echo-circles` — Decaying chain of concentric ghost circles following the pointer path.
-- [ ] `pointer.trail-stardust-sparkle-dust` — Tiny twinkling star particles shedding from the pointer with gentle drift.
-- [ ] `pointer.trail-smoke-wisp-plume` — Soft translucent smoke puffs curling upward from the moving pointer.
-- [ ] `pointer.trail-rainbow-spectrum-band` — Multi-layered chromatic ribbon fanning out on sharp pointer turns.
-- [ ] `pointer.trail-ascii-glyph-wake` — Stream of monospace ASCII characters spawning and cycling in the pointer wake.
-- [ ] `pointer.trail-polaroid-photo-stack` — Framed mini-photographs spawning along pointer distance thresholds and tilting.
-- [ ] `pointer.trail-floating-word-poetry` — Sequential poetic words dropping into place along the pointer trajectory.
-- [ ] `pointer.trail-bubble-soap-float` — Iridescent soap bubbles detaching from the pointer and drifting upward.
-- [ ] `pointer.trail-ember-ash-sparks` — Glowing orange embers flickering and rising behind the pointer.
-- [ ] `pointer.trail-pixel-mosaic-blocks` — Crisp 8-bit square blocks lighting up along a coarse grid under the pointer.
-- [ ] `pointer.trail-geometric-wire-nodes` — Pointer spawns fading wireframe polygons connected by fine hairline edges.
-- [ ] `pointer.trail-watercolor-bleed-wash` — Soft watercolor pigment blooms bleeding into paper grain along pointer strokes.
-- [ ] `pointer.trail-chromatic-rgb-ghosts` — Offset red, green, and blue pointer cursors lagging at different spring rates.
-- [ ] `pointer.field-magnetic-dots-repel` — Dense dot matrix smoothly parting around the pointer like repelled iron filings.
-- [ ] `pointer.field-magnetic-dots-attract` — Grid of dots clustering tightly toward the pointer with spring tension.
-- [ ] `pointer.field-compass-needles-aim` — Array of minimal compass needles rotating smoothly to point at the cursor.
-- [ ] `pointer.field-arrow-vector-swirl` — Vector arrows aligning tangentially to form a vortex around the pointer.
-- [ ] `pointer.field-line-sticks-tilt` — Grid of short hairline dashes tilting and thickening near the pointer.
-- [ ] `pointer.field-hexagon-scale-wave` — Honeycomb of hexagons scaling and lifting in a soft Gaussian dome under the cursor.
-- [ ] `pointer.field-emoji-gaze-follow` — Grid of stylized eye glyphs tracking the pointer position in unison.
-- [ ] `pointer.field-type-weight-proximity` — Variable-font character grid swelling in weight and width near the pointer.
-- [ ] `pointer.field-bar-equalizer-hover` — Vertical bars rising smoothly under the pointer's horizontal position like a harp.
-- [ ] `pointer.field-color-heat-map` — Grid tiles warming through an infrared thermal palette where the pointer lingers.
-- [ ] `pointer.field-ripple-spring-mesh` — Interactive elastic grid deforming downward like a trampoline under the pointer.
-- [ ] `pointer.field-voronoi-site-drag` — Pointer acts as a live Voronoi site reshaping surrounding stained-glass cells.
-- [ ] `pointer.field-constellation-web-link` — Drifting nodes snapping glowing tether lines to the pointer within a radius.
-- [ ] `pointer.field-gravity-orbit-capture` — Ambient particles getting pulled into temporary glowing orbits around the cursor.
-- [ ] `pointer.field-repulsion-bubble-pack` — Packed circles smoothly jostling aside to make room for a pointer-sized bubble.
-- [ ] `pointer.tilt-3d-card-glare` — Card tilts in 3D toward the pointer with a specular diagonal light sheen.
-- [ ] `pointer.tilt-3d-layered-parallax` — Multi-plane illustration separating in Z-depth as the pointer shifts perspective.
-- [ ] `pointer.tilt-holographic-foil-shine` — Collectible card tilting with iridescent rainbow diffraction bands.
-- [ ] `pointer.tilt-record-jacket-slide` — Record jacket tilts while the inner vinyl disc slides partway out on hover.
-- [ ] `pointer.tilt-book-cover-spine` — Hardcover book tilts in 3D revealing its textured spine and page edges.
+- [>] `pointer.cursor-magnetic-pill-snap` — Custom cursor snaps and morphs into the pill bounds of hovered buttons.
+- [>] `pointer.cursor-elastic-jelly-dot` — Circular cursor stretches along its velocity vector and rebounds elastically.
+- [>] `pointer.cursor-dual-ring-lag` — Crisp inner dot paired with a spring-lagging outer ring that scales on hover.
+- [>] `pointer.cursor-crosshair-coordinates` — Full-viewport architectural hairline crosshair displaying live XY coordinates.
+- [>] `pointer.cursor-spotlight-mask-reveal` — Radial spotlight following the pointer to illuminate hidden editorial copy.
+- [>] `pointer.cursor-invert-difference-disc` — Large mix-blend-mode difference disc inverting typography and photography beneath it.
+- [>] `pointer.cursor-text-badge-context` — Floating pill badge beside the pointer changing label per hovered zone.
+- [>] `pointer.cursor-rotating-stamp-ring` — Circular SVG text ring orbiting the pointer and spinning faster on click.
+- [>] `pointer.cursor-magnifier-loupe-zoom` — Circular optical loupe magnifying a detailed architectural drawing beneath it.
+- [>] `pointer.cursor-flashlight-dark-room` — Warm flashlight cone illuminating a dark gallery wall with soft penumbra.
+- [>] `pointer.cursor-sonar-click-ripple` — Clicking emits concentric sonar ripples with decaying opacity from the pointer.
+- [>] `pointer.cursor-spark-burst-click` — Sharp geometric sparks burst radially outward on every pointer down.
+- [>] `pointer.cursor-confetti-cannon-click` — Mini paper confetti ribbons pop upward from the click point with gravity.
+- [>] `pointer.cursor-ink-blot-stamp` — Each click stamps an organic ink-drop silhouette that slowly dries and fades.
+- [>] `pointer.cursor-shockwave-ring-distort` — Click sends an expanding refractive ring across a grid of dots.
+- [>] `pointer.trail-ribbon-calligraphy` — Tapered calligraphic ink ribbon trailing smoothly behind pointer velocity.
+- [>] `pointer.trail-neon-laser-tail` — Glowing neon stroke fading behind fast pointer sweeps across a dark stage.
+- [>] `pointer.trail-ghost-echo-circles` — Decaying chain of concentric ghost circles following the pointer path.
+- [>] `pointer.trail-stardust-sparkle-dust` — Tiny twinkling star particles shedding from the pointer with gentle drift.
+- [>] `pointer.trail-smoke-wisp-plume` — Soft translucent smoke puffs curling upward from the moving pointer.
+- [>] `pointer.trail-rainbow-spectrum-band` — Multi-layered chromatic ribbon fanning out on sharp pointer turns.
+- [>] `pointer.trail-ascii-glyph-wake` — Stream of monospace ASCII characters spawning and cycling in the pointer wake.
+- [>] `pointer.trail-polaroid-photo-stack` — Framed mini-photographs spawning along pointer distance thresholds and tilting.
+- [>] `pointer.trail-floating-word-poetry` — Sequential poetic words dropping into place along the pointer trajectory.
+- [>] `pointer.trail-bubble-soap-float` — Iridescent soap bubbles detaching from the pointer and drifting upward.
+- [>] `pointer.trail-ember-ash-sparks` — Glowing orange embers flickering and rising behind the pointer.
+- [>] `pointer.trail-pixel-mosaic-blocks` — Crisp 8-bit square blocks lighting up along a coarse grid under the pointer.
+- [>] `pointer.trail-geometric-wire-nodes` — Pointer spawns fading wireframe polygons connected by fine hairline edges.
+- [>] `pointer.trail-watercolor-bleed-wash` — Soft watercolor pigment blooms bleeding into paper grain along pointer strokes.
+- [>] `pointer.trail-chromatic-rgb-ghosts` — Offset red, green, and blue pointer cursors lagging at different spring rates.
+- [>] `pointer.field-magnetic-dots-repel` — Dense dot matrix smoothly parting around the pointer like repelled iron filings.
+- [>] `pointer.field-magnetic-dots-attract` — Grid of dots clustering tightly toward the pointer with spring tension.
+- [>] `pointer.field-compass-needles-aim` — Array of minimal compass needles rotating smoothly to point at the cursor.
+- [>] `pointer.field-arrow-vector-swirl` — Vector arrows aligning tangentially to form a vortex around the pointer.
+- [>] `pointer.field-line-sticks-tilt` — Grid of short hairline dashes tilting and thickening near the pointer.
+- [>] `pointer.field-hexagon-scale-wave` — Honeycomb of hexagons scaling and lifting in a soft Gaussian dome under the cursor.
+- [>] `pointer.field-emoji-gaze-follow` — Grid of stylized eye glyphs tracking the pointer position in unison.
+- [>] `pointer.field-type-weight-proximity` — Variable-font character grid swelling in weight and width near the pointer.
+- [>] `pointer.field-bar-equalizer-hover` — Vertical bars rising smoothly under the pointer's horizontal position like a harp.
+- [>] `pointer.field-color-heat-map` — Grid tiles warming through an infrared thermal palette where the pointer lingers.
+- [>] `pointer.field-ripple-spring-mesh` — Interactive elastic grid deforming downward like a trampoline under the pointer.
+- [>] `pointer.field-voronoi-site-drag` — Pointer acts as a live Voronoi site reshaping surrounding stained-glass cells.
+- [>] `pointer.field-constellation-web-link` — Drifting nodes snapping glowing tether lines to the pointer within a radius.
+- [>] `pointer.field-gravity-orbit-capture` — Ambient particles getting pulled into temporary glowing orbits around the cursor.
+- [>] `pointer.field-repulsion-bubble-pack` — Packed circles smoothly jostling aside to make room for a pointer-sized bubble.
+- [>] `pointer.tilt-3d-card-glare` — Card tilts in 3D toward the pointer with a specular diagonal light sheen.
+- [>] `pointer.tilt-3d-layered-parallax` — Multi-plane illustration separating in Z-depth as the pointer shifts perspective.
+- [>] `pointer.tilt-holographic-foil-shine` — Collectible card tilting with iridescent rainbow diffraction bands.
+- [>] `pointer.tilt-record-jacket-slide` — Record jacket tilts while the inner vinyl disc slides partway out on hover.
+- [>] `pointer.tilt-book-cover-spine` — Hardcover book tilts in 3D revealing its textured spine and page edges.
 - [ ] `pointer.tilt-product-shoe-stage` — Floating product silhouette shifting shadow and highlight angle with pointer XY.
 - [ ] `pointer.tilt-glass-prism-refract` — Frosted glass card shifting internal chromatic edge highlights with pointer tilt.
 - [ ] `pointer.tilt-bento-grid-spotlight` — Bento grid cards sharing a continuous pointer-tracked border glow across gaps.

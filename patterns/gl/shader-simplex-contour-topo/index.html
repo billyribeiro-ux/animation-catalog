@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shader Simplex Contour Topo</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #061015;
+        color: #ebf5f2;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(155deg, rgba(6, 16, 21, 0.84) 0%, rgba(6, 16, 21, 0.34) 40%, transparent 66%),
+          linear-gradient(to top, rgba(6, 16, 21, 0.72), transparent 24%);
+      }
+      .shell {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: 100vh;
+        padding: 5vh 5.5vw 5.5vh;
+        pointer-events: none;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 2rem;
+      }
+      .copy {
+        max-width: 34rem;
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin: 0 0 1.2rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #52f2c3;
+      }
+      .tag::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border: 1.5px solid #52f2c3;
+        transform: rotate(45deg);
+      }
+      h1 {
+        margin: 0;
+        font: 500 clamp(2.8rem, 5.6vw, 5.4rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+        text-shadow: 0 6px 28px rgba(4, 12, 16, 0.8);
+      }
+      h1 span {
+        color: #52f2c3;
+      }
+      .lede {
+        margin: 1.25rem 0 0;
+        max-width: 36ch;
+        font: 400 1rem / 1.6 var(--sans);
+        color: rgba(235, 245, 242, 0.76);
+      }
+      .coords {
+        text-align: right;
+        font: 500 11px / 1.7 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(188, 224, 214, 0.66);
+      }
+      .coords b {
+        color: #ffd07a;
+        font-weight: 500;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+      .legend {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(235, 245, 242, 0.66);
+      }
+      .swatch {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .swatch i {
+        display: inline-block;
+        width: 18px;
+        height: 2px;
+      }
+      .swatch.minor i {
+        background: #3be0b5;
+      }
+      .swatch.major i {
+        background: #ffcb6b;
+      }
+      .card {
+        display: flex;
+        gap: 2.2rem;
+        padding: 0.95rem 1.35rem;
+        border: 1px solid rgba(82, 242, 195, 0.22);
+        background: rgba(6, 16, 21, 0.66);
+        backdrop-filter: blur(8px);
+      }
+      .card div span {
+        display: block;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(188, 224, 214, 0.56);
+        margin-bottom: 0.4rem;
+      }
+      .card div strong {
+        font: 500 14px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ebf5f2;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="scrim" aria-hidden="true"></div>
+
+    <main class="shell">
+      <section class="top">
+        <div class="copy">
+          <p class="tag">Geospatial Field · Simplex DEM</p>
+          <h1>Elevation in <span>luminous</span> relief</h1>
+          <p class="lede">
+            Four-octave simplex noise is sliced into gradient-normalized isolines so every ridge
+            and basin glows at constant optical stroke width.
+          </p>
+        </div>
+
+        <div class="coords" aria-hidden="true">
+          <div>SECTOR <b>46.519° N · 07.982° E</b></div>
+          <div>DATUM <b>WGS-84 / LIDAR</b></div>
+        </div>
+      </section>
+
+      <footer class="footer" aria-hidden="true">
+        <div class="legend">
+          <span class="swatch minor"><i></i>50 m Minor</span>
+          <span class="swatch major"><i></i>250 m Index</span>
+        </div>
+
+        <div class="card">
+          <div>
+            <span>Peak Crest</span>
+            <strong data-peak>2,840 M</strong>
+          </div>
+          <div>
+            <span>Phase Drift</span>
+            <strong data-drift>+0.00 M/S</strong>
+          </div>
+          <div>
+            <span>Isolines</span>
+            <strong>18 BANDS</strong>
+          </div>
+        </div>
+      </footer>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

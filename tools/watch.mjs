@@ -2,10 +2,12 @@
 // Runs the quality gate automatically for patterns as they are written, so authors spend
 // their turns on writing and fixing rather than on running the gate.
 //
-//   node tools/watch.mjs [intervalSeconds] [batchSize]
+//   node tools/watch.mjs [intervalSeconds] [batchSize] [categories]
 //
 // Every interval it gates up to `batchSize` patterns whose files have been quiet for 45
-// seconds and that have no passing report newer than their last edit.
+// seconds and that have no passing report newer than their last edit. The gate is serial,
+// so with many authors at once run one watcher per group of categories, for example
+// `node tools/watch.mjs 30 20 canvas,gl`: each pattern then belongs to exactly one watcher.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -14,6 +16,8 @@ import { ROOT, listPatterns, patternProblems, sleep } from './lib.mjs';
 const INTERVAL = Number(process.argv[2] ?? 30) * 1000;
 const BATCH = Number(process.argv[3] ?? 20);
 const QUIET_MS = 45_000;
+// With several watchers side by side, each one only looks at its own categories.
+const ONLY = (process.argv[4] ?? '').split(',').map((name) => name.trim()).filter(Boolean);
 // A pattern that failed is re-checked after its next edit; without one it is retried only
 // now and then, in case the failure was transient (a mid-load frame, a busy machine).
 const RETRY_MS = 10 * 60_000;
@@ -31,6 +35,7 @@ const due = () => {
   const now = Date.now();
   return listPatterns().filter((pattern) => {
     if (patternProblems(pattern).length) return false;
+    if (ONLY.length && !ONLY.includes(pattern.category)) return false;
     const edited = newestSource(path.join(ROOT, pattern.dir));
     if (now - edited < QUIET_MS) return false;
     const report = reportOf(pattern.id);

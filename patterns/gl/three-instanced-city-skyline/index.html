@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Instanced City Skyline</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #070b14;
+        color: #eef3fa;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(110deg, rgba(7, 11, 20, 0.84) 0%, rgba(7, 11, 20, 0.32) 40%, transparent 66%),
+          radial-gradient(120% 95% at 64% 52%, transparent 45%, rgba(7, 11, 20, 0.78) 100%);
+      }
+      .overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 4.8vh 5vw 4.6vh;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7d8da8;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #5ee7ff;
+      }
+      .badge::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #5ee7ff;
+        box-shadow: 0 0 10px #5ee7ff;
+      }
+      .title-block {
+        max-width: 30rem;
+      }
+      .title-block h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 5.8vw, 5.4rem) / 0.94 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.04em;
+      }
+      .title-block h1 em {
+        font: italic 400 0.86em / 0.94 var(--serif);
+        color: #ffad49;
+      }
+      .title-block p {
+        margin: 1.15rem 0 0;
+        max-width: 24rem;
+        font: 400 0.98rem / 1.6 var(--sans);
+        color: #a6b4ca;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+      .metrics {
+        display: flex;
+        gap: 2.4rem;
+        padding: 0.85rem 1.35rem;
+        border: 1px solid rgba(94, 231, 255, 0.18);
+        background: rgba(9, 14, 26, 0.72);
+        border-radius: 10px;
+      }
+      .metrics div span {
+        display: block;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7688a6;
+      }
+      .metrics div b {
+        display: block;
+        margin-top: 0.35rem;
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #eef3fa;
+      }
+      .metrics div b.cyan {
+        color: #5ee7ff;
+      }
+      .projection {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #7d8da8;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <main class="overlay">
+      <header class="header">
+        <span>Meridian Grid OS</span>
+        <span class="badge">Live Telemetry</span>
+      </header>
+
+      <section class="title-block">
+        <h1>Nocturnal<br /><em>pulse</em> grid</h1>
+        <p>
+          Procedural city towers rise and breathe in isometric projection as synchronized energy
+          waves ripple through four hundred illuminated facades.
+        </p>
+      </section>
+
+      <footer class="footer">
+        <div class="metrics">
+          <div>
+            <span>Blocks</span>
+            <b data-blocks>384</b>
+          </div>
+          <div>
+            <span>Grid Load</span>
+            <b class="cyan" data-load>74.2 MW</b>
+          </div>
+          <div>
+            <span>District</span>
+            <b>ISO-04 East</b>
+          </div>
+        </div>
+        <span class="projection">ORTHO · 35.26° ELEV</span>
+      </footer>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

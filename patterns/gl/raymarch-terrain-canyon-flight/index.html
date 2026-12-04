@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Raymarch Terrain Canyon Flight</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #1a1210;
+        color: #fbf4ea;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(22, 13, 10, 0.56) 0%, transparent 24%, transparent 66%, rgba(22, 13, 10, 0.72) 100%);
+      }
+      .hud {
+        position: fixed;
+        top: 4.5vh;
+        left: 5vw;
+        right: 5vw;
+        z-index: 3;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        pointer-events: none;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(251, 244, 234, 0.78);
+      }
+      .hud-stats {
+        display: flex;
+        gap: 2rem;
+      }
+      .hud-stats b {
+        color: #ffd3a1;
+        font-weight: 500;
+      }
+      .caption {
+        position: fixed;
+        left: 5vw;
+        bottom: 11vh;
+        z-index: 3;
+        max-width: 36rem;
+        pointer-events: none;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .caption.right {
+        left: auto;
+        right: 5vw;
+        text-align: right;
+      }
+      .caption span {
+        display: block;
+        margin-bottom: 0.75rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #ffbe85;
+      }
+      .caption h2 {
+        margin: 0;
+        font: 400 clamp(2.6rem, 5.8vw, 5.6rem) / 0.96 var(--serif);
+        letter-spacing: -0.03em;
+        text-shadow: 0 4px 26px rgba(18, 9, 6, 0.75);
+      }
+      .caption p {
+        margin: 1rem 0 0;
+        max-width: 34ch;
+        font: 400 1rem / 1.55 var(--sans);
+        color: rgba(251, 244, 234, 0.84);
+        text-shadow: 0 2px 16px rgba(18, 9, 6, 0.75);
+      }
+      .caption.right p {
+        margin-left: auto;
+      }
+      .rail {
+        position: fixed;
+        left: 5vw;
+        right: 5vw;
+        bottom: 4.5vh;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+        pointer-events: none;
+      }
+      .rail-bar {
+        flex: 1;
+        height: 1px;
+        background: rgba(251, 244, 234, 0.24);
+        position: relative;
+      }
+      .rail-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #ffb470;
+      }
+      .rail-pct {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #ffd3a1;
+      }
+      .track {
+        position: relative;
+        z-index: 2;
+        height: 480vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="scrim" aria-hidden="true"></div>
+
+    <header class="hud" aria-hidden="true">
+      <span>Redstone Aerial Survey</span>
+      <div class="hud-stats">
+        <span>ALT <b data-alt>410 M</b></span>
+        <span>DIST <b data-dist>0.0 KM</b></span>
+        <span>HDG <b data-hdg>012°</b></span>
+      </div>
+    </header>
+
+    <section class="caption" data-caption>
+      <span>01 · Entry Gorge</span>
+      <h2>Stratified redstone mesas</h2>
+      <p>Multi-octave noise carves terraced canyon walls along a winding alluvial corridor.</p>
+    </section>
+
+    <section class="caption right" data-caption>
+      <span>02 · Low Banking Pass</span>
+      <h2>Following the river bend</h2>
+      <p>The camera banks into each curve as golden light grazes vertical sandstone strata.</p>
+    </section>
+
+    <section class="caption" data-caption>
+      <span>03 · High Overlook</span>
+      <h2>Atmospheric perspective</h2>
+      <p>Distant ridges dissolve into warm sunlit haze across sixty units of procedural horizon.</p>
+    </section>
+
+    <div class="rail" aria-hidden="true">
+      <div class="rail-bar"><div class="rail-fill" data-fill></div></div>
+      <span class="rail-pct" data-pct>00%</span>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
