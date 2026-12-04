@@ -41,6 +41,7 @@ let drips = [];
 let waveIdx = 0;
 let lastAmbient = 0;
 let startAt = 0;
+let runoffMax = 0;
 
 let seed = 90210;
 const rand = () => {
@@ -115,6 +116,7 @@ function build() {
   drips = [];
   waveIdx = 0;
   lastAmbient = 0;
+  runoffMax = 0;
   startAt = performance.now() / 1000;
   seed = 90210;
 }
@@ -156,7 +158,8 @@ function render(nowMs) {
     melted = Math.max(melted, d.head - 2);
     if (d.head >= d.stop) drips.splice(i, 1);
   }
-  runoffOut.textContent = `${Math.min(100, Math.round((melted / height) * 100))}%`;
+  runoffMax = Math.max(runoffMax, melted);
+  runoffOut.textContent = `${Math.min(100, Math.round((runoffMax / height) * 100))}%`;
 }
 
 const img = new Image();

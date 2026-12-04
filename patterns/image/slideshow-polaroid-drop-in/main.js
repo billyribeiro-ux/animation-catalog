@@ -8,7 +8,7 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const PERIOD = 3.75; // seconds between drops
-const FIRST = 0.55; // seconds before the first drop
+const FIRST = 0.35; // seconds before the first drop
 const FALL = 0.62; // seconds the print takes to fall
 const TILT = 5; // degrees of extra tilt the print carries while falling
 const SWAY = 1.2; // degrees of idle sway on the top print
@@ -51,15 +51,14 @@ for (let k = 0; k < N; k++) {
   tl.to(sinking, { autoAlpha: 0, duration: 0.35 }, d + 0.35);
   tl.set(sinking, { zIndex: 20 }, d + 0.35);
 
-  const entry = entries[k];
-  const nextEntry = entries[(k + 1) % N];
+  // the panel caption for this plate arrives as the print settles, leaves before the next drop
   tl.fromTo(
-    nextEntry,
+    entries[k],
     { autoAlpha: 0, y: 16 },
     { autoAlpha: 1, y: 0, duration: 0.55, ease: 'power2.out', immediateRender: false },
     d + 0.95
   );
-  tl.to(entry, { autoAlpha: 0, y: -12, duration: 0.4, ease: 'power2.in' }, d + 3.2);
+  tl.to(entries[k], { autoAlpha: 0, y: -12, duration: 0.4, ease: 'power2.in' }, d + 3.2);
   tl.call(() => {
     counter.textContent = String(k + 1).padStart(2, '0');
   }, undefined, d + 1.0);

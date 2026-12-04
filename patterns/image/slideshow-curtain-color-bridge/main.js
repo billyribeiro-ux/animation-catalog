@@ -28,6 +28,9 @@ const baseOf = (i) => FIRST + ((i - 1 + N) % N) * PERIOD;
 
 const tl = gsap.timeline({ repeat: -1 });
 
+// hidden headline lines: set on GSAP's own yPercent channel, never via CSS transforms
+gsap.set(document.querySelectorAll('.line-inner'), { yPercent: 118 });
+
 plates.forEach((plate, i) => {
   if (i > 0) gsap.set(plate, { autoAlpha: 0 });
   gsap.set(plate.querySelector('img'), { scale: KB_FROM });

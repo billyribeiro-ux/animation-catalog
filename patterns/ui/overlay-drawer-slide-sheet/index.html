@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Deployment Inspector — atlas ops</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0e12;
+      }
+      body {
+        color: #dde4ec;
+      }
+      .shell {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 26px 4vw 80px;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .brand {
+        font: 700 16px / 1 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .brand em {
+        color: #46d39a;
+        font-style: normal;
+      }
+      .env {
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #87919e;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 999px;
+        padding: 6px 12px;
+      }
+      .spacer {
+        flex: 1;
+      }
+      .avatar {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+      .boardhead {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding: 34px 0 22px;
+      }
+      .boardhead .kicker {
+        margin: 0 0 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #87919e;
+      }
+      h1 {
+        margin: 0;
+        font: 600 clamp(1.9rem, 3.2vw, 2.7rem) / 1.05 var(--sans);
+        letter-spacing: -0.03em;
+      }
+      .deploy {
+        padding: 11px 20px;
+        border-radius: 10px;
+        background: #46d39a;
+        color: #062318;
+        font: 600 13px / 1 var(--sans);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font: 400 0.92rem / 1.4 var(--sans);
+      }
+      th {
+        text-align: left;
+        padding: 12px 14px;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #78828f;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      td {
+        padding: 16px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        color: #b6bfc9;
+      }
+      td.mono {
+        font: 500 13px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #e6ecf3;
+      }
+      .chip {
+        display: inline-block;
+        padding: 5px 11px;
+        border-radius: 999px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.04em;
+      }
+      .chip[data-state='passing'] {
+        color: #46d39a;
+        background: rgba(70, 211, 154, 0.12);
+      }
+      .chip[data-state='failing'] {
+        color: #ff7a6e;
+        background: rgba(255, 122, 110, 0.12);
+      }
+      .chip[data-state='queued'] {
+        color: #ffc247;
+        background: rgba(255, 194, 71, 0.12);
+      }
+      .inspect {
+        padding: 8px 16px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: #e6ecf3;
+        font: 500 12px / 1 var(--sans);
+      }
+      .inspect:hover {
+        border-color: rgba(255, 255, 255, 0.4);
+      }
+
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: rgba(3, 5, 8, 0.58);
+        opacity: 0;
+        visibility: hidden;
+      }
+      .drawer {
+        position: fixed;
+        z-index: 60;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(460px, 94vw);
+        background: #12171e;
+        border-left: 1px solid rgba(255, 255, 255, 0.09);
+        box-shadow: -40px 0 80px -30px rgba(0, 0, 0, 0.7);
+        display: flex;
+        flex-direction: column;
+        transform: translateX(106%);
+      }
+      .drawer .head {
+        padding: 22px 24px 18px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .drawer .head .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .drawer .kicker {
+        margin: 0;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #78828f;
+      }
+      .drawer h2 {
+        margin: 10px 0 0;
+        font: 600 1.35rem / 1.2 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .drawer h2 span {
+        color: #87919e;
+        font-weight: 400;
+      }
+      .drawer h2 .chip {
+        margin-left: 10px;
+        vertical-align: 3px;
+      }
+      .headactions {
+        display: flex;
+        gap: 8px;
+      }
+      .headactions button {
+        padding: 7px 13px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #cdd5de;
+        font: 500 12px / 1 var(--sans);
+      }
+      .headactions .x {
+        width: 32px;
+        padding: 0;
+        display: grid;
+        place-items: center;
+      }
+      .drawer .body {
+        flex: 1;
+        overflow: auto;
+        padding: 20px 24px;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+      .metric {
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 12px;
+      }
+      .metric b {
+        display: block;
+        margin-top: 6px;
+        font: 600 15px / 1.1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #eef3f8;
+      }
+      .metric span {
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #78828f;
+      }
+      .steps {
+        margin: 20px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .steps li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        font: 400 0.9rem / 1.4 var(--sans);
+        color: #b6bfc9;
+      }
+      .steps li i {
+        font-style: normal;
+        color: #46d39a;
+        width: 16px;
+        text-align: center;
+      }
+      .steps li time {
+        margin-left: auto;
+        font: 400 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #78828f;
+      }
+      .steps li.warn i {
+        color: #ff7a6e;
+      }
+      .log {
+        margin: 20px 0 0;
+        padding: 14px;
+        border-radius: 12px;
+        background: #0a0d11;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        font: 400 12px / 1.7 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9fb3a6;
+        white-space: pre-wrap;
+      }
+      .drawer .foot {
+        display: flex;
+        gap: 10px;
+        padding: 18px 24px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .drawer .foot .ghost {
+        flex: 1;
+        padding: 12px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: #e6ecf3;
+        font: 500 13px / 1 var(--sans);
+      }
+      .drawer .foot .primary {
+        flex: 1.4;
+        padding: 12px;
+        border-radius: 10px;
+        background: #46d39a;
+        color: #062318;
+        font: 600 13px / 1 var(--sans);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <div class="topbar">
+        <div class="brand">atlas<em>·</em>ops</div>
+        <span class="env">eu-west · production</span>
+        <div class="spacer"></div>
+        <img class="avatar" src="/assets/abstract-03.jpg" alt="Account" />
+      </div>
+
+      <div class="boardhead">
+        <div>
+          <p class="kicker">Continuous delivery</p>
+          <h1>Deployments</h1>
+        </div>
+        <button class="deploy">Deploy branch</button>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th>Build</th><th>Branch</th><th>Status</th><th>Duration</th><th></th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="mono" data-build>#4821</td>
+            <td class="mono" data-branch>atlas-web · main</td>
+            <td><span class="chip" data-status data-state="passing">Passing</span></td>
+            <td data-duration>4m 12s</td>
+            <td style="text-align: right"><button class="inspect" data-inspect>Inspect</button></td>
+          </tr>
+          <tr>
+            <td class="mono" data-build>#4820</td>
+            <td class="mono" data-branch>atlas-web · main</td>
+            <td><span class="chip" data-status data-state="passing">Passing</span></td>
+            <td data-duration>3m 58s</td>
+            <td style="text-align: right"><button class="inspect" data-inspect>Inspect</button></td>
+          </tr>
+          <tr>
+            <td class="mono" data-build>#4819</td>
+            <td class="mono" data-branch>atlas-api · release</td>
+            <td><span class="chip" data-status data-state="failing">Failing</span></td>
+            <td data-duration>2m 04s</td>
+            <td style="text-align: right"><button class="inspect" data-inspect>Inspect</button></td>
+          </tr>
+          <tr>
+            <td class="mono" data-build>#4818</td>
+            <td class="mono" data-branch>atlas-web · edge-cache</td>
+            <td><span class="chip" data-status data-state="queued">Queued</span></td>
+            <td data-duration>—</td>
+            <td style="text-align: right"><button class="inspect" data-inspect>Inspect</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </main>
+
+    <div class="scrim" data-scrim></div>
+    <aside class="drawer" role="dialog" aria-label="Deployment inspector" data-drawer>
+      <div class="head">
+        <div class="row">
+          <p class="kicker" data-field="build">Deployment #4821</p>
+          <div class="headactions">
+            <button>Rerun</button>
+            <button>Logs</button>
+            <button class="x" data-close aria-label="Close">✕</button>
+          </div>
+        </div>
+        <h2><span data-field="app">atlas-web</span> <span data-field="branch">· main</span><span class="chip" data-status data-state="passing">Passing</span></h2>
+      </div>
+      <div class="body">
+        <div class="metrics">
+          <div class="metric"><span>Duration</span><b data-field="duration">4m 12s</b></div>
+          <div class="metric"><span>Tests</span><b>128/128</b></div>
+          <div class="metric"><span>Bundle</span><b>2.41 MB</b></div>
+        </div>
+        <ul class="steps">
+          <li><i>✓</i> Install dependencies<time>0m 41s</time></li>
+          <li><i>✓</i> Build 214 modules<time>1m 36s</time></li>
+          <li><i>✓</i> Run spec suite<time>1m 22s</time></li>
+          <li><i>✓</i> Push image to registry<time>0m 33s</time></li>
+          <li class="warn"><i>!</i> Smoke pass skipped (no canary)<time>—</time></li>
+        </ul>
+        <pre class="log">[09:41:07] build finished in 96.2s
+[09:41:09] image digest sha256:4f21…c8e
+[09:41:12] 12 edge regions promoted
+[09:41:12] release #4821 live</pre>
+      </div>
+      <div class="foot">
+        <button class="ghost" data-close>Roll back</button>
+        <button class="primary">Promote to production</button>
+      </div>
+    </aside>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

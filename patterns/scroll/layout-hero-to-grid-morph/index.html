@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Territories — A Survey in Six Frames</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101114;
+      }
+      body {
+        color: #f4f1ea;
+      }
+
+      .frame-label {
+        position: fixed;
+        z-index: 30;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8f8c85;
+      }
+      .frame-label.tl {
+        left: 5vw;
+        top: 4vh;
+      }
+      .frame-label.tr {
+        right: 5vw;
+        top: 4vh;
+      }
+
+      .stage {
+        position: relative;
+        height: 100vh;
+        overflow: hidden;
+        background: #101114;
+      }
+      .grid {
+        position: absolute;
+        inset: 26px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 18px;
+      }
+      .cell {
+        position: relative;
+        border-radius: 16px;
+        overflow: hidden;
+        background: #17181d;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .cell.slot {
+        border: 1px dashed rgba(255, 255, 255, 0.22);
+        background: rgba(255, 255, 255, 0.02);
+      }
+      .cell img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .cell::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(8, 9, 12, 0.62), rgba(8, 9, 12, 0) 50%);
+      }
+      .tag {
+        position: absolute;
+        left: 16px;
+        bottom: 12px;
+        z-index: 1;
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #e6e3dd;
+      }
+      .cell .pad {
+        position: absolute;
+        inset: 0;
+        padding: 18px 20px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      .cell .pad h3 {
+        margin: 0;
+        font: 600 14px / 1.2 var(--sans);
+        letter-spacing: 0.02em;
+        color: #ece9e2;
+      }
+      .cell .pad p {
+        margin: 0;
+        font: 400 12.5px / 1.55 var(--sans);
+        color: #a5a29b;
+      }
+      .cell.text {
+        background: #14151a;
+      }
+      .cell.text::after {
+        display: none;
+      }
+
+      .hero {
+        position: fixed;
+        z-index: 5;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        border-radius: 0;
+        will-change: top, left, width, height;
+      }
+      .hero > img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        will-change: transform;
+      }
+      .hero-shade {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(to top, rgba(8, 9, 12, 0.6), rgba(8, 9, 12, 0) 45%),
+          linear-gradient(to bottom, rgba(8, 9, 12, 0.42), rgba(8, 9, 12, 0) 30%);
+      }
+      .hero-title {
+        position: absolute;
+        left: 6vw;
+        bottom: 11vh;
+      }
+      .hero-title p {
+        margin: 0 0 1.3rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #ffb38a;
+      }
+      .hero-title h1 {
+        margin: 0;
+        font: 300 clamp(3.4rem, 9vw, 9rem) / 0.94 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      .hero-title h1 em {
+        font: italic 400 0.85em / 0.94 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #ffb38a;
+      }
+      .hero-credit {
+        position: absolute;
+        left: 16px;
+        bottom: 12px;
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #e6e3dd;
+        visibility: hidden;
+        opacity: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <span class="frame-label tl">Territories — a survey in six frames</span>
+    <span class="frame-label tr">Field Atlas 2025</span>
+
+    <section class="stage" data-stage>
+      <div class="grid">
+        <div class="cell slot" data-cell aria-hidden="true"></div>
+        <div class="cell" data-cell>
+          <img src="/assets/abstract-07.jpg" alt="" />
+          <span class="tag">II — Ridge line</span>
+        </div>
+        <div class="cell text" data-cell>
+          <div class="pad">
+            <h3>About the survey</h3>
+            <p>Six frames photographed from one tripod position over two seasons, printed at the scale they were shot.</p>
+          </div>
+        </div>
+        <div class="cell text" data-cell>
+          <div class="pad">
+            <h3>“Land keeps minutes; maps keep hours.”</h3>
+            <p>Field Atlas, introduction to the first edition, 2019.</p>
+          </div>
+        </div>
+        <div class="cell" data-cell>
+          <img src="/assets/abstract-08.jpg" alt="" />
+          <span class="tag">III — Salt flat</span>
+        </div>
+        <div class="cell text" data-cell>
+          <div class="pad">
+            <h3>Index</h3>
+            <p>I Horizon · II Ridge line · III Salt flat · IV Quarry · V Night ground · VI Return</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="hero" data-hero>
+      <img src="/assets/abstract-02.jpg" alt="" />
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="hero-title" data-hero-title>
+        <p>Field Atlas — Plate I</p>
+        <h1>Territories<br /><em>held</em></h1>
+      </div>
+      <span class="hero-credit" data-hero-credit>I — Horizon, winter passage</span>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

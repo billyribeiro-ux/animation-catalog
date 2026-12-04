@@ -7,8 +7,8 @@
  */
 
 // --- Tunables ---------------------------------------------------------------------------------
-const PERIOD = 4.2; // seconds between the starts of successive sweeps
-const SWEEP = 1.3; // seconds the diagonal takes to cross the viewport
+const PERIOD = 2.6; // seconds between the starts of successive sweeps
+const SWEEP = 1.0; // seconds the diagonal takes to cross the viewport
 const HOLD_SCALE = 1.03; // Ken Burns scale when a photograph is revealed
 const HOLD_GROW = 0.05; // extra scale accumulated across the hold
 const RISE = 24; // px the caption block rises as it enters

@@ -1,65 +1,38 @@
 # Motion Catalog: what is left
 
-_3,954 of 4,000 patterns pass the gate. Generated 2026-12-04 16:59 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_3,986 of 4,000 patterns pass the gate. Generated 2026-12-04 17:20 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
 | Order | Category | Done | Failing | Written | Assigned | Not started | Total | Finished |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **now** | scroll | 462 | 0 | 4 | 0 | 34 | 500 | 92% |
+| **now** | scroll | 489 | 1 | 5 | 0 | 5 | 500 | 98% |
 | done | gl | 500 | 0 | 0 | 0 | 0 | 500 | 100% |
 | done | text | 500 | 0 | 0 | 0 | 0 | 500 | 100% |
-|  | image | 497 | 1 | 2 | 0 | 0 | 500 | 99% |
-|  | transition | 499 | 1 | 0 | 0 | 0 | 500 | 100% |
+|  | image | 497 | 0 | 3 | 0 | 0 | 500 | 99% |
+| done | transition | 500 | 0 | 0 | 0 | 0 | 500 | 100% |
 | done | canvas | 500 | 0 | 0 | 0 | 0 | 500 | 100% |
 | done | pointer | 500 | 0 | 0 | 0 | 0 | 500 | 100% |
-|  | ui | 496 | 3 | 1 | 0 | 0 | 500 | 99% |
-| | **All** | 3,954 | 5 | 7 | 0 | 34 | 4,000 | 99% |
+| done | ui | 500 | 0 | 0 | 0 | 0 | 500 | 100% |
+| | **All** | 3,986 | 1 | 8 | 0 | 5 | 4,000 | 100% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
-## 1. scroll — 38 to do of 500
+## 1. scroll — 11 to do of 500
 
-- [~] `scroll.type-split-apart-exit` — Hero headline halves sliding left and right off-screen as the user scrolls down.
-- [~] `scroll.snap-horizontal-reel` — Horizontal scroll-snap filmstrip with centered active-slide elevation and indicators.
-- [~] `scroll.snap-card-carousel-scale` — Horizontal snap carousel scaling the centered card up while flanking cards recede.
-- [~] `scroll.snap-split-book-spreads` — Full-screen two-page magazine spreads snapping cleanly with folio transitions.
-- [ ] `scroll.snap-vertical-reel-stories` — Mobile-style vertical story frames snapping with smooth progress bars.
-- [ ] `scroll.3d-book-open-spread` — Closed 3D book cover swinging open 160 degrees to reveal its inner spread on scroll.
-- [ ] `scroll.3d-accordion-fold-strip` — Segmented poster folding and unfolding like a paper accordion with scroll.
-- [ ] `scroll.3d-orbit-satellites-ring` — 3D tilted orbital ring of project badges rotating around a central hero emblem.
-- [ ] `scroll.canvas-particle-morph-scrub` — Canvas particle cloud morphing smoothly between three geometric shapes on scroll.
-- [ ] `scroll.canvas-waveform-scrub` — Full-bleed canvas waveform evolving frequency and amplitude directly with scroll.
-- [ ] `scroll.canvas-starfield-depth-scrub` — Starfield zooming forward when scrolling down and reversing cleanly when scrolling up.
+- [~] `scroll.canvas-particle-morph-scrub` — Canvas particle cloud morphing smoothly between three geometric shapes on scroll.
 - [ ] `scroll.canvas-grid-warp-scrub` — Architectural canvas grid pinching and expanding like a lens with scroll progress.
-- [ ] `scroll.canvas-frame-sequence-dial` — Procedural 60-frame canvas animation scrubbed precisely by scroll position.
-- [ ] `scroll.canvas-ribbon-ribbon-weave` — Layered sine ribbons weaving and untangling across the viewport with scroll.
-- [ ] `scroll.canvas-contour-terrain-scrub` — Topographic contour lines rising and morphing elevation as scroll advances.
-- [ ] `scroll.canvas-clockwork-gears-scrub` — Interlocking geometric gears turning precisely in ratio to scroll distance.
-- [ ] `scroll.canvas-prism-beam-angle` — Refracted light beam sweeping its rainbow spectrum angle with scroll.
-- [ ] `scroll.canvas-ink-wash-reveal` — Procedural ink wash expanding across paper grain as the section scrolls in.
-- [ ] `scroll.nav-hide-on-down-show-up` — Sticky header sliding neatly out on downward scroll and reappearing on upward scroll.
-- [ ] `scroll.nav-shrink-glass-pill` — Full-width top bar condensing into a centered frosted-glass pill after hero scroll.
-- [ ] `scroll.nav-active-underline-spy` — Sticky navigation bar gliding its active underline smoothly between scrolled sections.
-- [ ] `scroll.nav-breadcrumb-progress-bar` — Floating bottom dock displaying current section breadcrumb and next-section jump.
-- [ ] `scroll.nav-toc-sidebar-highlight` — Sticky left-hand table of contents sliding a vertical accent bar to the active heading.
-- [ ] `scroll.layout-bento-expand-scrub` — Bento grid tiles smoothly expanding from compact cards into full editorial modules.
-- [ ] `scroll.layout-hero-to-grid-morph` — Full-bleed hero frame scaling down smoothly to slot into the first cell of a 3-column grid.
-- [ ] `scroll.layout-marquees-cross-x` — Two tilted diagonal typography bands crossing in an X and scrubbing oppositely.
-- [ ] `scroll.layout-curtain-footer-reveal` — Main content sliding upward to unveil a fixed architectural footer tucked underneath.
-- [ ] `scroll.layout-sticky-overlapping-headers` — Chapter headers sticking cleanly at the top while pushing previous headers away.
-- [ ] `scroll.layout-drawer-cards-peel` — Overlapping index cards peeling upward one by one to expose the card beneath.
+- [~] `scroll.layout-curtain-footer-reveal` — Main content sliding upward to unveil a fixed architectural footer tucked underneath.
+- [~] `scroll.layout-sticky-overlapping-headers` — Chapter headers sticking cleanly at the top while pushing previous headers away.
+- [~] `scroll.layout-drawer-cards-peel` — Overlapping index cards peeling upward one by one to expose the card beneath.
 - [ ] `scroll.layout-split-screen-counter` — Left and right viewport halves scrolling in opposite vertical directions in lockstep.
 - [ ] `scroll.layout-zoom-mosaic-grid` — Tight 3x3 mosaic zooming smoothly into its center tile until it becomes full-bleed.
 - [ ] `scroll.layout-filmstrip-perforations` — Cinema filmstrip with sprocket holes advancing frame by frame with scroll.
 - [ ] `scroll.layout-timeline-horizontal-dots` — Vertical scroll advancing a horizontal historical timeline with pop-up year cards.
-- [ ] `scroll.counter-odometer-scrub` — Oversized KPI numerals rolling smoothly from 0 to target values tied to scroll.
-- [ ] `scroll.counter-percentage-dial` — Radial gauge arc and tabular percentage readout scrubbing from 0% to 100%.
-- [ ] `scroll.counter-year-ticker` — Giant background year numeral flipping smoothly through decades as chapters scroll.
-- [ ] `scroll.counter-metric-bars-compare` — Side-by-side comparison bars extending proportionally as the chart enters view.
-- [ ] `scroll.counter-live-elevation-readout` — HUD-style elevation and depth readout ticking dynamically as you descend the page.
+- [~] `scroll.counter-metric-bars-compare` — Side-by-side comparison bars extending proportionally as the chart enters view.
+- [!] `scroll.counter-live-elevation-readout` — HUD-style elevation and depth readout ticking dynamically as you descend the page. _(folder exists but pattern.json is missing or unreadable)_
 
-<details><summary>Done (462)</summary>
+<details><summary>Done (489)</summary>
 
 - [x] `scroll.camera-spline` — Reference pattern. Scroll-scrubbed camera on a Catmull-Rom spline with look-at spline and keyed FOV.
 - [x] `scroll.pinned-section` — Pin a full-height section for the length of a track while an inner sequence (image, headline, counters) plays through, then release into the next section.
@@ -496,6 +469,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `scroll.type-horizontal-marquee-scrub` — Two opposing giant typography bands sliding left and right strictly with scroll.
 - [x] `scroll.type-variable-weight-scrub` — Headline font-weight and letter-spacing expanding smoothly as it crosses center.
 - [x] `scroll.type-outline-to-solid-fill` — Hollow stroked display type filling with solid ink from bottom to top on scroll.
+- [x] `scroll.type-split-apart-exit` — Hero headline halves sliding left and right off-screen as the user scrolls down.
 - [x] `scroll.type-3d-cylinder-roll` — Stacked headline phrases rotating around a horizontal 3D drum as scroll advances.
 - [x] `scroll.type-scale-shrink-sticky-nav` — Oversized hero wordmark shrinking smoothly into a compact top navigation logo.
 - [x] `scroll.type-kerning-compress-expand` — Wide-tracked display letters compressing into a tight editorial lockup on scroll.
@@ -516,6 +490,10 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `scroll.theme-accent-hue-shift` — Global CSS accent variable rotating through curated brand hues per chapter.
 - [x] `scroll.theme-grid-tint-transition` — Background architectural grid lines shifting color and density between sections.
 - [x] `scroll.snap-fullpage-editorial` — Full-viewport editorial slides with crisp CSS scroll-snap and animated entry cues.
+- [x] `scroll.snap-horizontal-reel` — Horizontal scroll-snap filmstrip with centered active-slide elevation and indicators.
+- [x] `scroll.snap-card-carousel-scale` — Horizontal snap carousel scaling the centered card up while flanking cards recede.
+- [x] `scroll.snap-split-book-spreads` — Full-screen two-page magazine spreads snapping cleanly with folio transitions.
+- [x] `scroll.snap-vertical-reel-stories` — Mobile-style vertical story frames snapping with smooth progress bars.
 - [x] `scroll.3d-perspective-tunnel-cards` — Cards flying forward from deep Z-space along a central corridor as you scroll.
 - [x] `scroll.3d-spiral-staircase-items` — Gallery plates arranged along a 3D helical staircase rotating into focus on scroll.
 - [x] `scroll.3d-fan-cards-spread` — Stacked deck fanning out in 3D perspective arc as scroll passes through the section.
@@ -523,6 +501,28 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `scroll.3d-tilted-grid-flyover` — Perspective-tilted architectural grid gliding beneath the camera with scroll.
 - [x] `scroll.3d-cylinder-gallery-spin` — Curved 3D cylinder of editorial plates rotating smoothly around its vertical axis.
 - [x] `scroll.3d-cube-grid-wave` — Grid of CSS 3D cubes rotating in a diagonal ripple driven by scroll progress.
+- [x] `scroll.3d-book-open-spread` — Closed 3D book cover swinging open 160 degrees to reveal its inner spread on scroll.
+- [x] `scroll.3d-accordion-fold-strip` — Segmented poster folding and unfolding like a paper accordion with scroll.
+- [x] `scroll.3d-orbit-satellites-ring` — 3D tilted orbital ring of project badges rotating around a central hero emblem.
+- [x] `scroll.canvas-waveform-scrub` — Full-bleed canvas waveform evolving frequency and amplitude directly with scroll.
+- [x] `scroll.canvas-starfield-depth-scrub` — Starfield zooming forward when scrolling down and reversing cleanly when scrolling up.
+- [x] `scroll.canvas-frame-sequence-dial` — Procedural 60-frame canvas animation scrubbed precisely by scroll position.
+- [x] `scroll.canvas-ribbon-ribbon-weave` — Layered sine ribbons weaving and untangling across the viewport with scroll.
+- [x] `scroll.canvas-contour-terrain-scrub` — Topographic contour lines rising and morphing elevation as scroll advances.
+- [x] `scroll.canvas-clockwork-gears-scrub` — Interlocking geometric gears turning precisely in ratio to scroll distance.
+- [x] `scroll.canvas-prism-beam-angle` — Refracted light beam sweeping its rainbow spectrum angle with scroll.
+- [x] `scroll.canvas-ink-wash-reveal` — Procedural ink wash expanding across paper grain as the section scrolls in.
+- [x] `scroll.nav-hide-on-down-show-up` — Sticky header sliding neatly out on downward scroll and reappearing on upward scroll.
+- [x] `scroll.nav-shrink-glass-pill` — Full-width top bar condensing into a centered frosted-glass pill after hero scroll.
+- [x] `scroll.nav-active-underline-spy` — Sticky navigation bar gliding its active underline smoothly between scrolled sections.
+- [x] `scroll.nav-breadcrumb-progress-bar` — Floating bottom dock displaying current section breadcrumb and next-section jump.
+- [x] `scroll.nav-toc-sidebar-highlight` — Sticky left-hand table of contents sliding a vertical accent bar to the active heading.
+- [x] `scroll.layout-bento-expand-scrub` — Bento grid tiles smoothly expanding from compact cards into full editorial modules.
+- [x] `scroll.layout-hero-to-grid-morph` — Full-bleed hero frame scaling down smoothly to slot into the first cell of a 3-column grid.
+- [x] `scroll.layout-marquees-cross-x` — Two tilted diagonal typography bands crossing in an X and scrubbing oppositely.
+- [x] `scroll.counter-odometer-scrub` — Oversized KPI numerals rolling smoothly from 0 to target values tied to scroll.
+- [x] `scroll.counter-percentage-dial` — Radial gauge arc and tabular percentage readout scrubbing from 0% to 100%.
+- [x] `scroll.counter-year-ticker` — Giant background year numeral flipping smoothly through decades as chapters scroll.
 
 </details>
 
@@ -1546,9 +1546,9 @@ _Nothing left._
 
 ## 4. image — 3 to do of 500
 
-- [~] `image.canvas-crosshatch-ink-sketch` — Image luminance translated into animated diagonal crosshatch pen strokes.
-- [~] `image.canvas-stipple-dot-density` — Weighted stipple dots clustering into dark regions to form a monochrome print.
-- [!] `image.frame-ambient-color-halo` — Blurred duplicate of the photograph glowing softly behind it as an ambient halo. _(interaction did not visibly change the frame (0.000% changed))_
+- [~] `image.canvas-pointillism-dot-paint` — Seurat-style colored dots accumulating rapidly to paint a crisp photograph.
+- [~] `image.frame-viewfinder-focus-lock` — Camera viewfinder corner brackets snapping inward and pulsing green on focus.
+- [~] `image.frame-editorial-crop-marks` — Printer's registration crop marks drawing around a photograph on entry.
 
 <details><summary>Done (497)</summary>
 
@@ -2006,7 +2006,8 @@ _Nothing left._
 - [x] `image.canvas-vertical-slit-scan` — Slit-scan time-displacement effect stretching moving bands across a photograph.
 - [x] `image.canvas-mosaic-hex-tiles` — Photograph sampled into glowing hexagonal mosaic tiles that ripple in scale.
 - [x] `image.canvas-voronoi-stained-photo` — Image re-rendered as animated Voronoi polygon cells shifting subtly.
-- [x] `image.canvas-pointillism-dot-paint` — Seurat-style colored dots accumulating rapidly to paint a crisp photograph.
+- [x] `image.canvas-crosshatch-ink-sketch` — Image luminance translated into animated diagonal crosshatch pen strokes.
+- [x] `image.canvas-stipple-dot-density` — Weighted stipple dots clustering into dark regions to form a monochrome print.
 - [x] `image.canvas-scanline-bloom-crt` — Photograph displayed through curved CRT phosphor scanlines with subtle hum.
 - [x] `image.canvas-pixel-melt-drip` — Columns of pixels slowly melting and dripping downward from bright highlights.
 - [x] `image.canvas-tile-slide-puzzle` — 3x3 sliding-tile puzzle smoothly shuffling and solving a crisp photograph.
@@ -2045,18 +2046,17 @@ _Nothing left._
 - [x] `image.frame-rounded-squircle-breathe` — Container border-radius smoothly morphing between crisp rectangle and pill arch.
 - [x] `image.frame-duotone-border-glow` — Subtle animated gradient aura glowing softly behind a dark-mode hero photograph.
 - [x] `image.frame-stamp-perforated-edge` — Postage-stamp perforated frame lifting with crisp shadow on hover.
-- [x] `image.frame-viewfinder-focus-lock` — Camera viewfinder corner brackets snapping inward and pulsing green on focus.
-- [x] `image.frame-editorial-crop-marks` — Printer's registration crop marks drawing around a photograph on entry.
 - [x] `image.frame-glass-overlay-badge` — Frosted glass EXIF metadata pill sliding smoothly over the bottom corner.
 - [x] `image.frame-matte-gallery-zoom` — Museum matte frame expanding slightly while the inner photograph stays anchored.
+- [x] `image.frame-ambient-color-halo` — Blurred duplicate of the photograph glowing softly behind it as an ambient halo.
 
 </details>
 
-## 5. transition — 1 to do of 500
+## 5. transition — 0 to do of 500
 
-- [!] `transition.state-filter-chip-expand` — Compact filter button expands smoothly into an inline row of selectable chips. _(probe failed, run the gate again: locator.click: Timeout 8000ms exceeded.)_
+_Nothing left._
 
-<details><summary>Done (499)</summary>
+<details><summary>Done (500)</summary>
 
 - [x] `transition.curtain` — A multi-panel curtain wipes across the viewport between two views, with a title riding the curtain (click to trigger).
 - [x] `transition.clip-path-wipe` — A full-page clip-path wipe (inset, polygon) between sections, with a brief heading on the covering layer (click to trigger).
@@ -2507,6 +2507,7 @@ _Nothing left._
 - [x] `transition.state-error-shake-recover` — Invalid form field shakes horizontally, flashes red, and smoothly clears on fix.
 - [x] `transition.state-step-wizard-progress` — Multi-step form advances its progress rail while sliding form panels directionally.
 - [x] `transition.state-pricing-monthly-annual` — Toggling billing cycle rolls price digits and pops a 'Save 20%' badge.
+- [x] `transition.state-filter-chip-expand` — Compact filter button expands smoothly into an inline row of selectable chips.
 - [x] `transition.toast-corner-stack-expand` — Stacked corner toasts fan out vertically on hover and collapse neatly on leave.
 - [x] `transition.toast-top-pill-island` — Dynamic-island-style top pill expands from a dot into a rich status notification.
 - [x] `transition.toast-undo-countdown-bar` — Action toast slides up with a depleting progress hairline and instant Undo swap.
@@ -3578,14 +3579,11 @@ _Nothing left._
 
 </details>
 
-## 8. ui — 4 to do of 500
+## 8. ui — 0 to do of 500
 
-- [!] `ui.overlay-drawer-slide-sheet` — Side inspection drawer gliding smoothly from the right edge with header actions. _(interaction did not visibly change the frame (0.018% changed))_
-- [~] `ui.overlay-image-zoom-lightbox` — Clicking an inline thumbnail expands it cleanly into a centered lightbox overlay.
-- [!] `ui.badge-shimmer-new-pill` — Compact 'New Feature' pill with a subtle periodic diagonal light sheen. _(interaction did not visibly change the frame (0.004% changed))_
-- [!] `ui.badge-status-dot-breathe` — Minimalist online/away/busy status indicator with a soft breathing glow. _(listed file does not exist: main.js)_
+_Nothing left._
 
-<details><summary>Done (496)</summary>
+<details><summary>Done (500)</summary>
 
 - [x] `ui.menu-overlay-stagger` — A fullscreen menu: links rise inside masks with stagger; exit reverses with reversed easing; closes on Esc (click the menu button).
 - [x] `ui.dialog-scale-blur` — A modal dialog with a blurred backdrop: scale and fade entrance, spring-like exit; closes from the backdrop and Esc (click the open button).
@@ -4041,10 +4039,12 @@ _Nothing left._
 - [x] `ui.overlay-popover-arrow-flip` — Rich interactive popover opening cleanly from its trigger with a pointed caret.
 - [x] `ui.overlay-context-menu-scale` — Custom right-click menu scaling briskly from the click corner with shortcut hints.
 - [x] `ui.overlay-modal-backdrop-blur` — Centered dialog scaling smoothly into focus over a softly blurred dimmed backdrop.
+- [x] `ui.overlay-drawer-slide-sheet` — Side inspection drawer gliding smoothly from the right edge with header actions.
 - [x] `ui.overlay-bottom-sheet-handle` — Mobile-style bottom sheet with a tactile grab handle and smooth snap open/close.
 - [x] `ui.overlay-hover-card-profile` — Hovering a username opens a rich profile preview card after a brief intent delay.
 - [x] `ui.overlay-spotlight-tour-ring` — Onboarding coachmark highlighting a target control with a glowing cutout ring.
 - [x] `ui.overlay-alert-dialog-confirm` — High-contrast confirmation dialog entering briskly with clear primary/cancel actions.
+- [x] `ui.overlay-image-zoom-lightbox` — Clicking an inline thumbnail expands it cleanly into a centered lightbox overlay.
 - [x] `ui.accordion-smooth-height-grid` — Clean FAQ accordion animating smoothly via CSS grid-template-rows and rotating chevron.
 - [x] `ui.accordion-plus-to-minus-icon` — Editorial accordion whose plus icon smoothly rotates into a minus bar when open.
 - [x] `ui.accordion-left-accent-bar` — Vertical accordion sliding a crisp colored accent bar onto the active item.
@@ -4076,6 +4076,8 @@ _Nothing left._
 - [x] `ui.chat-reaction-picker-pop` — Hovering a message pops a floating pill of animated quick-reaction badges.
 - [x] `ui.chat-voice-note-bars` — Voice message pill animating equalizer bars smoothly during active playback.
 - [x] `ui.badge-notification-count-roll` — Red notification counter rolling smoothly upward when new alerts arrive.
+- [x] `ui.badge-shimmer-new-pill` — Compact 'New Feature' pill with a subtle periodic diagonal light sheen.
+- [x] `ui.badge-status-dot-breathe` — Minimalist online/away/busy status indicator with a soft breathing glow.
 - [x] `ui.badge-removable-chip-collapse` — Filter chip shrinking smoothly to zero width when its dismiss X is clicked.
 - [x] `ui.badge-keyboard-shortcut-press` — Stylized kbd shortcut keycaps depressing visually in sequence on demo press.
 - [x] `ui.tree-file-explorer-toggle` — Code-editor file tree smoothly expanding folders with rotating carets and guide lines.

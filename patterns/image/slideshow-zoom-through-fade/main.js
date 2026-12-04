@@ -26,6 +26,11 @@ const counter = document.querySelector('[data-count]');
 
 const tl = gsap.timeline({ repeat: -1 });
 
+// hidden headline lines live on GSAP's own yPercent channel, never on CSS transforms;
+// the first dispatch's lines start in view
+gsap.set(document.querySelectorAll('.line-inner'), { yPercent: 118 });
+gsap.set(document.querySelectorAll('.look--live .line-inner'), { yPercent: 0 });
+
 for (let k = 0; k < N; k++) {
   const b = at(k);
   const out = layers[k];

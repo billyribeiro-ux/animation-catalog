@@ -29,9 +29,12 @@ const TOTAL_ROLL = STEP_ANGLE * (FACE_COUNT - 1); // ends with the last face in 
 
 // Mount every face on the rim; called again on resize so the radius follows the stage.
 // GSAP composes transforms translate-first, so the radius must live in the transform origin:
-// rotating around an axis displaced radius-px backward swings each face around the circle.
+// rotating each face around an axis displaced radius-px backward swings it around the ring,
+// whose axis then sits at z = -radius in drum space. The drum must spin around that same
+// axis (its origin moves there too), or the ring would precess instead of turning in place.
 function mount() {
   const radius = persp.clientHeight / 2 / Math.tan(Math.PI / FACE_COUNT);
+  gsap.set(drum, { transformOrigin: `50% 50% -${radius}px` });
   faces.forEach((face, index) => {
     gsap.set(face, { rotationX: index * STEP_ANGLE, transformOrigin: `50% 50% -${radius}px` });
   });

@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paper Architecture</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #14110d;
+      }
+      .scene {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        perspective: 1500px;
+        perspective-origin: 50% 46%;
+        overflow: hidden;
+      }
+      .strip {
+        position: absolute;
+        left: calc(50% - 588px);
+        top: calc(50% - 270px);
+        width: 196px;
+        height: 540px;
+        transform-style: preserve-3d;
+      }
+      .panel {
+        position: absolute;
+        left: 100%;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        transform-origin: left center;
+        transform-style: preserve-3d;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        backface-visibility: hidden;
+      }
+      .front {
+        background: #f2e9d6;
+      }
+      .back {
+        transform: rotateY(180deg);
+        background: #e0d5ba;
+        background-image: repeating-linear-gradient(45deg, rgba(80, 60, 30, 0.07) 0 2px, transparent 2px 9px);
+      }
+      .back::after {
+        content: 'DUPL.';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        padding: 8px 12px;
+        border: 1px solid rgba(90, 66, 34, 0.45);
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.3em;
+        color: rgba(90, 66, 34, 0.55);
+      }
+      .shade {
+        position: absolute;
+        inset: 0;
+        background: #221806;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .art {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 1176px;
+        height: 540px;
+        background: #f2e9d6;
+        color: #191410;
+        overflow: hidden;
+      }
+      .art .band {
+        position: absolute;
+        left: -80px;
+        top: 104px;
+        width: 1500px;
+        height: 116px;
+        background: #e0521c;
+        transform: rotate(-9deg);
+      }
+      .art .kick {
+        position: absolute;
+        left: 26px;
+        top: 26px;
+        margin: 0;
+        font: 500 12px / 1.6 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .art .place {
+        position: absolute;
+        right: 26px;
+        top: 26px;
+        margin: 0;
+        text-align: right;
+        font: 500 12px / 1.6 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .art .ring {
+        position: absolute;
+        right: -150px;
+        top: -170px;
+        width: 540px;
+        height: 540px;
+        border: 1px solid rgba(25, 20, 16, 0.35);
+        border-radius: 50%;
+      }
+      .art .word {
+        position: absolute;
+        left: 20px;
+        bottom: 48px;
+        margin: 0;
+        font: 900 300px / 0.82 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.045em;
+      }
+      .art .word span {
+        color: #e0521c;
+      }
+      .art .bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 38px;
+        padding: 0 26px;
+        background: #191410;
+        color: #f2e9d6;
+        font: 500 10px / 38px var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+      .art .tick {
+        position: absolute;
+        top: 0;
+        bottom: 38px;
+        width: 1px;
+        background: rgba(25, 20, 16, 0.22);
+      }
+      .art .pnum {
+        position: absolute;
+        bottom: 52px;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6b5a40;
+      }
+      .head {
+        position: fixed;
+        z-index: 3;
+        right: 6vw;
+        top: 9vh;
+        max-width: 26rem;
+        text-align: right;
+        color: #efe7d4;
+      }
+      .head .kicker {
+        margin: 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #a38b66;
+      }
+      .head h1 {
+        margin: 14px 0 0;
+        font: 300 clamp(2.2rem, 4.4vw, 3.7rem) / 1 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+      }
+      .head .sub {
+        margin: 14px 0 0;
+        margin-left: auto;
+        max-width: 22rem;
+        font: 400 0.95rem / 1.55 var(--sans);
+        color: #b2a284;
+      }
+      .rail {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        bottom: 7vh;
+        width: 190px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 9px;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #a38b66;
+      }
+      .rail .label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #efe7d4;
+      }
+      .rail .line {
+        height: 1px;
+        background: rgba(239, 231, 212, 0.18);
+      }
+      .rail .fill {
+        height: 100%;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #e0521c;
+      }
+      .hint {
+        position: fixed;
+        z-index: 3;
+        right: 6vw;
+        bottom: 7vh;
+        margin: 0;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7d6c52;
+        text-align: right;
+      }
+      .track {
+        position: relative;
+        z-index: 2;
+        height: 520vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scene" aria-hidden="true">
+      <div class="strip" data-strip></div>
+    </div>
+
+    <header class="head">
+      <p class="kicker">Atelier Fold — Exhibit 12</p>
+      <h1>Paper architecture</h1>
+      <p class="sub">One poster on six leaves. The scrollbar folds it shut, flattens it mid-page, and folds it the other way.</p>
+    </header>
+    <div class="rail" aria-hidden="true">
+      <div class="label"><span>Fold</span><b data-readout>+078°</b></div>
+      <div class="line"><div class="fill" data-fill></div></div>
+    </div>
+    <p class="hint" aria-hidden="true">Concertina<br />78° per leaf</p>
+
+    <div class="track" data-track></div>
+
+    <template data-art>
+      <div class="art">
+        <div class="ring"></div>
+        <div class="band"></div>
+        <p class="kick">Symposium on<br />paper architecture</p>
+        <p class="place">Rotterdam<br />12–14 March</p>
+        <h2 class="word">FOL<span>D</span></h2>
+        <div class="bar">Atelier Fold · six leaves · screen print</div>
+        <div class="tick" style="left: 196px"></div>
+        <div class="tick" style="left: 392px"></div>
+        <div class="tick" style="left: 588px"></div>
+        <div class="tick" style="left: 784px"></div>
+        <div class="tick" style="left: 980px"></div>
+        <span class="pnum" style="left: 16px">01</span>
+        <span class="pnum" style="left: 212px">02</span>
+        <span class="pnum" style="left: 408px">03</span>
+        <span class="pnum" style="left: 604px">04</span>
+        <span class="pnum" style="left: 800px">05</span>
+        <span class="pnum" style="left: 996px">06</span>
+      </div>
+    </template>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

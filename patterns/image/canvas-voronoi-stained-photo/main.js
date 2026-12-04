@@ -123,24 +123,29 @@ function build() {
     return [data[k], data[k + 1], data[k + 2]];
   };
 
-  // Jittered grid of sites, plus far guard points so border cells clip off-canvas.
+  // Jittered grid of sites, plus a tight ring of guard points just outside the frame so
+  // border cells stay small (far guards would fling circumcenters and draw slivers).
   sites = [];
   const cols = Math.max(2, Math.round(Math.sqrt(SITE_TARGET * (width / height))));
   const rows = Math.max(2, Math.round(SITE_TARGET / cols));
+  const cw = width / cols;
+  const ch = height / rows;
   seed = 20240;
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      const x = ((c + 0.5) / cols) * width + (rand() - 0.5) * (width / cols) * 0.72;
-      const y = ((r + 0.5) / rows) * height + (rand() - 0.5) * (height / rows) * 0.72;
+      const x = ((c + 0.5) / cols) * width + (rand() - 0.5) * cw * 0.72;
+      const y = ((r + 0.5) / rows) * height + (rand() - 0.5) * ch * 0.72;
       const [cr, cg, cb] = pixel(
         Math.max(0, Math.min(width - 1, x)),
         Math.max(0, Math.min(height - 1, y))
       );
+      // Lift the photo colour into jewel tones so the picture's darks read as glass, not holes.
+      const lift = (v) => Math.min(255, Math.round(34 + v * 0.76 + (rand() - 0.5) * 18));
       sites.push({
         x,
         y,
         guard: false,
-        col: `rgb(${cr}, ${cg}, ${cb})`,
+        col: `rgb(${lift(cr)}, ${lift(cg)}, ${lift(cb)})`,
         phase: rand() * Math.PI * 2,
         freq: BREATH_MIN + rand() * (BREATH_MAX - BREATH_MIN),
         ax: 0.55 + rand() * 0.45,
@@ -148,11 +153,12 @@ function build() {
       });
     }
   }
-  const m = 1.6;
+  const mx = cw * 1.35;
+  const my = ch * 1.35;
   for (const [gx, gy] of [
-    [-width * m, -height * m], [width * 0.5, -height * m], [width * (1 + m), -height * m],
-    [width * (1 + m), height * 0.5], [width * (1 + m), height * (1 + m)], [width * 0.5, height * (1 + m)],
-    [-width * m, height * (1 + m)], [-width * m, height * 0.5],
+    [-mx, -my], [width * 0.5, -my], [width + mx, -my],
+    [width + mx, height * 0.5], [width + mx, height + my], [width * 0.5, height + my],
+    [-mx, height + my], [-mx, height * 0.5],
   ]) {
     sites.push({ x: gx, y: gy, guard: true, phase: 0, freq: 0, ax: 0, ay: 0, col: '#000' });
   }

@@ -10,9 +10,9 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 
 // --- Tunables ---------------------------------------------------------------------------------
-const MAX_TILT = 12;        // degrees of pitch at the fastest flicks
-const GAIN = 420;           // px/s of scroll velocity per degree; lower is touchier
-const TIME_CONSTANT = 0.6;  // seconds for the pitch to fall back to level
+const MAX_TILT = 20;        // degrees of pitch at the fastest flicks
+const GAIN = 280;           // px/s of scroll velocity per degree; lower is touchier
+const TIME_CONSTANT = 0.7;  // seconds for the pitch to fall back to level
 const RISE = 16;            // how quickly the pitch takes on the raw velocity
 // ---------------------------------------------------------------------------------------------
 

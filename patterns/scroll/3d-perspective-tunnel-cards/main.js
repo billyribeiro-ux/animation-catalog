@@ -13,12 +13,12 @@ gsap.registerPlugin(ScrollTrigger);
 
 // --- Tunables ---------------------------------------------------------------------------------
 const SCRUB = 1.1;          // seconds the corridor lags behind the scroll
-const GAP = 760;            // px between plates along the corridor
-const PLATE_Z = -520;       // px depth of the focused plate at scroll 0 (and 100%)
-const WALL_X = 360;         // px a plate sits off the corridor axis
+const GAP = 800;            // px between plates along the corridor
+const PLATE_Z = -430;       // px depth of the focused plate at scroll 0 (and 100%)
+const WALL_X = 400;         // px a plate sits off the corridor axis
 const FACE = 30;            // deg a plate turns to face the axis
 const NEAR_FADE = 300;      // px over which a plate dissolves before passing the lens
-const FOG = [-6200, -2600]; // px window a plate brightens through, far to near
+const FOG = [-7000, -3000]; // px window a plate brightens through, far to near
 // ---------------------------------------------------------------------------------------------
 
 const world = document.querySelector('[data-world]');

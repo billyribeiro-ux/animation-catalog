@@ -13,9 +13,9 @@ gsap.registerPlugin(ScrollTrigger);
 
 // --- Tunables ---------------------------------------------------------------------------------
 const SCRUB = 1.0;   // seconds the drum lags behind the scroll
-const COUNT = 10;    // plates on the drum
-const STEP = 36;     // deg between neighbouring plates
-const RADIUS = 400;  // px from the axis to a plate
+const COUNT = 8;     // plates on the drum
+const STEP = 45;     // deg between neighbouring plates
+const RADIUS = 460;  // px from the axis to a plate
 const TURNS = 1.1;   // full rotations across the whole scroll
 // ---------------------------------------------------------------------------------------------
 
@@ -36,8 +36,6 @@ const PLATES = [
   { title: 'Fault Lines', meta: 'etched zinc', img: '/assets/abstract-06.jpg' },
   { title: 'Orbit Music', meta: 'risograph in flame', img: '/assets/abstract-07.jpg' },
   { title: 'Mosaic Rain', meta: 'glass on panel', img: '/assets/abstract-08.jpg' },
-  { title: 'Tidal Floor', meta: 'photogravure', img: '/assets/depth-color.jpg' },
-  { title: 'Grain Mirror', meta: 'silver gelatin', img: '/assets/depth-map.jpg' },
 ];
 
 const TOTAL = 360 * TURNS;

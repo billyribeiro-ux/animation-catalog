@@ -10,9 +10,9 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 
 // --- Tunables ---------------------------------------------------------------------------------
-const MAX_BLUR = 9;         // px of vertical blur at the fastest flicks
-const GAIN = 300;           // px/s of scroll velocity per pixel of blur
-const TIME_CONSTANT = 0.45; // seconds to fall back to sharp — a quick snap
+const MAX_BLUR = 16;        // px of vertical blur at the fastest flicks
+const GAIN = 260;           // px/s of scroll velocity per pixel of blur
+const TIME_CONSTANT = 0.9;  // seconds to fall back to sharp — quick, with a soft tail
 const RISE = 20;            // how quickly the blur takes on the raw velocity
 const STEP = 0.05;          // smallest blur change worth repainting for
 // ---------------------------------------------------------------------------------------------

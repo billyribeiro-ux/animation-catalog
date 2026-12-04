@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Atlas of Crossings</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0d10;
+      }
+      body {
+        color: #e8ecee;
+      }
+
+      .chapter {
+        position: relative;
+        min-height: 100vh;
+        padding: 20vh 8vw 14vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        overflow: hidden;
+      }
+      .ghost {
+        position: absolute;
+        right: 4vw;
+        top: 8vh;
+        font: 800 clamp(8rem, 26vh, 22rem) / 1 var(--wide);
+        font-stretch: 120%;
+        line-height: 1;
+        color: transparent;
+        -webkit-text-stroke: 1px rgba(232, 236, 238, 0.1);
+        pointer-events: none;
+        user-select: none;
+      }
+      .kicker {
+        margin: 0 0 1.3rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #5fd0c5;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 8vw, 8rem) / 0.96 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.85em / 0.96 var(--serif);
+        letter-spacing: -0.02em;
+        color: #5fd0c5;
+      }
+      h2 {
+        margin: 0 0 2.4rem;
+        font: 300 clamp(2.2rem, 4.6vw, 4.2rem) / 1.02 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      .copy p {
+        margin: 0 0 1.2em;
+        max-width: 56ch;
+        font: 400 1.04rem / 1.72 var(--sans);
+        color: #a9b2b8;
+      }
+      .copy p.sign {
+        margin-top: 3rem;
+        font: italic 400 1.2rem / 1.5 var(--serif);
+        color: #d7dde0;
+      }
+      figure {
+        margin: 4vh 0 0;
+        max-width: 620px;
+      }
+      figure img {
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+        border-radius: 16px;
+      }
+      figcaption {
+        margin-top: 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6b767e;
+      }
+
+      .dock {
+        position: fixed;
+        z-index: 40;
+        left: 50%;
+        bottom: 24px;
+        transform: translateX(-50%);
+        width: min(880px, 92vw);
+        height: 58px;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 0 12px 0 24px;
+        background: rgba(13, 16, 20, 0.66);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 999px;
+        backdrop-filter: blur(16px) saturate(1.2);
+        -webkit-backdrop-filter: blur(16px) saturate(1.2);
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+      }
+      .crumb {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      .crumb .root {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7d8890;
+      }
+      .crumb .sep {
+        color: #4d5860;
+        font: 400 13px / 1 var(--sans);
+      }
+      .crumb .current {
+        display: inline-block;
+        font: 600 13px / 1.2 var(--sans);
+        color: #e8ecee;
+      }
+      .dots {
+        display: flex;
+        gap: 10px;
+        margin-left: auto;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: rgba(232, 236, 238, 0.22);
+        transition: background 0.3s, transform 0.3s;
+      }
+      .dot.is-active {
+        background: #5fd0c5;
+        transform: scale(1.3);
+      }
+      .next {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid rgba(95, 208, 197, 0.45);
+        color: #5fd0c5;
+        border-radius: 999px;
+        padding: 9px 14px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .next [data-next-arrow] {
+        font-size: 13px;
+      }
+      .fill-track {
+        position: absolute;
+        left: 24px;
+        right: 24px;
+        bottom: 0;
+        height: 2px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+      .fill {
+        position: absolute;
+        inset: 0;
+        background: #5fd0c5;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+    </style>
+  </head>
+  <body>
+    <section class="chapter" data-chapter data-title="Introduction">
+      <span class="ghost">01</span>
+      <div class="copy">
+        <p class="kicker">Atlas of crossings — second edition</p>
+        <h1>Where paths<br />cross <em>water</em></h1>
+        <p class="lede">
+          A field record of forty-one bridges, fords and ferries surveyed between 2019 and 2025 —
+          what they are built from, who keeps them, and why most of them are older than the maps
+          that name them.
+        </p>
+      </div>
+    </section>
+
+    <section class="chapter" data-chapter data-title="Materials">
+      <span class="ghost">02</span>
+      <div class="copy">
+        <p class="kicker">Chapter 02</p>
+        <h2>Materials</h2>
+        <p>
+          Granite for the piers, larch for the deck, iron only where the water insists. Twenty-six
+          of the crossings still carry their original decking; eleven have been re-laid at least
+          twice, each repair a small archive of whoever held the contract that year.
+        </p>
+        <figure>
+          <img src="/assets/abstract-06.jpg" alt="" />
+          <figcaption>Plate IV — Handrail castings, Sverresund</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="chapter" data-chapter data-title="Process">
+      <span class="ghost">03</span>
+      <div class="copy">
+        <p class="kicker">Chapter 03</p>
+        <h2>Process</h2>
+        <p>
+          Each crossing is drawn twice: once to scale, once from memory on the evening of the
+          visit. The pairs are printed side by side, because the memory version always keeps one
+          detail the scale version loses — a hook for a rope, a burnt candle niche, initials cut
+          into the parapet in 1911.
+        </p>
+        <p>
+          The survey team walks every deck in both directions at different speeds, and the notes
+          from the slow pass are the ones that survive into the atlas.
+        </p>
+      </div>
+    </section>
+
+    <section class="chapter" data-chapter data-title="Fieldwork">
+      <span class="ghost">04</span>
+      <div class="copy">
+        <p class="kicker">Chapter 04</p>
+        <h2>Fieldwork</h2>
+        <p>
+          Two seasons, one van, four hundred and twelve drawings. The farthest crossing took nine
+          hours by boat; the busiest carries sixty walkers a day between a school and its car
+          park, and has done since 1953 without a single repair.
+        </p>
+        <figure>
+          <img src="/assets/abstract-08.jpg" alt="" />
+          <figcaption>Plate XI — Ferry chain, low water</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="chapter" data-chapter data-title="Epilogue">
+      <span class="ghost">05</span>
+      <div class="copy">
+        <p class="kicker">Chapter 05</p>
+        <h2>Epilogue</h2>
+        <p>
+          Three of the forty-one have already gone. The atlas is therefore also a small act of
+          keeping: every deck measured, every keeper interviewed, every crossing given its page
+          while the paper trail still agrees with the water.
+        </p>
+        <p class="sign">The second edition sails in spring 2026.</p>
+      </div>
+    </section>
+
+    <div class="dock">
+      <div class="crumb">
+        <span class="root">Atlas</span>
+        <span class="sep">›</span>
+        <span class="current" data-current>Introduction</span>
+      </div>
+      <div class="dots">
+        <button class="dot is-active" data-dot aria-label="Introduction"></button>
+        <button class="dot" data-dot aria-label="Materials"></button>
+        <button class="dot" data-dot aria-label="Process"></button>
+        <button class="dot" data-dot aria-label="Fieldwork"></button>
+        <button class="dot" data-dot aria-label="Epilogue"></button>
+      </div>
+      <button class="next" data-next>
+        <span data-next-label>Materials</span>
+        <span data-next-arrow>↓</span>
+      </button>
+      <div class="fill-track" aria-hidden="true"><div class="fill" data-fill></div></div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

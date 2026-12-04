@@ -7,7 +7,7 @@
  */
 
 // --- Tunables ---------------------------------------------------------------------------------
-const PERIOD = 2.4; // seconds each frame holds the gate
+const PERIOD = 1.6; // seconds each frame holds the gate
 const SWAP_AT = 0.06; // moment inside the cycle the frame swaps (inside the first dip)
 const DIPS = [
   [0.02, 0.12],

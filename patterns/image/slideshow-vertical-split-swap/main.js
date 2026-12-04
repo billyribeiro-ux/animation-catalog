@@ -32,6 +32,11 @@ halfR.forEach((half, i) => {
   if (i > 0) gsap.set(half, { yPercent: -100 });
 });
 
+// hidden headline lines live on GSAP's own yPercent channel, never on CSS transforms;
+// the first project's lines start in view
+gsap.set(document.querySelectorAll('.line-inner'), { yPercent: 118 });
+gsap.set(document.querySelectorAll('.look--live .line-inner'), { yPercent: 0 });
+
 const tl = gsap.timeline({ repeat: -1 });
 
 for (let i = 0; i < N; i++) {

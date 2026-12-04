@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Atlas — Team presence</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0d11;
+      }
+      body {
+        color: #e8ebf0;
+        overflow: hidden;
+      }
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        background:
+          radial-gradient(60% 50% at 72% 18%, rgba(101, 88, 255, 0.12), transparent 70%),
+          radial-gradient(50% 40% at 18% 82%, rgba(61, 220, 151, 0.07), transparent 70%);
+      }
+
+      .frame {
+        position: relative;
+        display: flex;
+        height: 100vh;
+      }
+      .rail {
+        width: 72px;
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 20px 0;
+        border-right: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .rail .logo {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: linear-gradient(140deg, #6558ff, #9a8cff);
+        margin-bottom: 14px;
+        box-shadow: 0 4px 16px rgba(101, 88, 255, 0.4);
+      }
+      .rail .ic {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        color: #4c5361;
+      }
+      .rail .ic.on {
+        background: rgba(255, 255, 255, 0.06);
+        color: #d9dde6;
+      }
+      .rail .ic svg {
+        width: 16px;
+        height: 16px;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .main {
+        flex: 1;
+        display: grid;
+        place-items: center;
+        padding: 40px;
+      }
+
+      .panel {
+        width: min(520px, 100%);
+        background: #12151b;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 18px;
+        box-shadow: 0 30px 80px rgba(2, 4, 8, 0.55);
+        overflow: hidden;
+      }
+      .panel-head {
+        display: flex;
+        align-items: center;
+        padding: 22px 24px 18px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .panel-head h1 {
+        margin: 0;
+        font: 650 17px/1.2 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .panel-head p {
+        margin: 4px 0 0;
+        font: 400 12.5px/1.2 var(--sans);
+        color: #8a93a3;
+      }
+      .live-chip {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 12px;
+        border-radius: 999px;
+        background: rgba(61, 220, 151, 0.1);
+        border: 1px solid rgba(61, 220, 151, 0.22);
+        font: 600 11.5px/1 var(--sans);
+        color: #58e2a8;
+        letter-spacing: 0.04em;
+      }
+      .live-chip .mini {
+        position: relative;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #3ddc97;
+      }
+      .live-chip .mini .halo {
+        position: absolute;
+        inset: -5px;
+        border-radius: 50%;
+        filter: blur(2px);
+        opacity: 0.7;
+        background: radial-gradient(circle, rgba(61, 220, 151, 0.6), transparent 70%);
+      }
+
+      .people {
+        list-style: none;
+        margin: 0;
+        padding: 8px 10px;
+      }
+      .person {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 12px 14px;
+        border-radius: 12px;
+      }
+      .person:hover {
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .av {
+        flex: none;
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        font: 600 12.5px/1 var(--sans);
+        color: #fff;
+      }
+      .av-a {
+        background: linear-gradient(135deg, #6558ff, #38bdf8);
+      }
+      .av-b {
+        background: linear-gradient(135deg, #f59e0b, #ef4444);
+      }
+      .av-c {
+        background: linear-gradient(135deg, #10b981, #059669);
+      }
+      .av-d {
+        background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      }
+      .who {
+        min-width: 0;
+      }
+      .who b {
+        display: block;
+        font: 600 13.5px/1.3 var(--sans);
+      }
+      .who span {
+        display: block;
+        font: 400 11.5px/1.3 var(--sans);
+        color: #8a93a3;
+      }
+      .status {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .status .label {
+        font: 500 12px/1 var(--sans);
+        color: #9aa3b2;
+      }
+
+      /* The breathing dot: a solid core plus a blurred halo behind it; the rAF loop writes
+         opacity and scale straight onto them from the frame timestamp. */
+      .dot {
+        position: relative;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        flex: none;
+      }
+      .dot .halo {
+        position: absolute;
+        inset: -14px;
+        border-radius: 50%;
+        filter: blur(6px);
+        pointer-events: none;
+        will-change: transform, opacity;
+      }
+      .dot .core {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        box-shadow: 0 0 14px 2px currentColor;
+        will-change: transform;
+      }
+      .ring {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 1.5px solid #8f8aff;
+        pointer-events: none;
+        will-change: transform, opacity;
+      }
+      .s-online {
+        color: #3ddc97;
+        background: #3ddc97;
+      }
+      .s-online .halo {
+        background: radial-gradient(circle, rgba(61, 220, 151, 0.8), transparent 68%);
+      }
+      .s-call {
+        color: #8f8aff;
+        background: #8f8aff;
+      }
+      .s-call .halo {
+        background: radial-gradient(circle, rgba(143, 138, 255, 0.8), transparent 68%);
+      }
+      .s-away {
+        color: #f5b84d;
+        background: #f5b84d;
+      }
+      .s-away .halo {
+        background: radial-gradient(circle, rgba(245, 184, 77, 0.8), transparent 68%);
+      }
+      .s-busy {
+        color: #ff6b6b;
+        background: #ff6b6b;
+      }
+      .s-busy .halo {
+        background: radial-gradient(circle, rgba(255, 107, 107, 0.8), transparent 68%);
+      }
+
+      .panel-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 15px 24px;
+        background: rgba(255, 255, 255, 0.02);
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        font: 400 12px/1 var(--sans);
+        color: #8a93a3;
+      }
+      .switch {
+        width: 36px;
+        height: 20px;
+        border-radius: 999px;
+        background: #3ddc97;
+        position: relative;
+      }
+      .switch::after {
+        content: '';
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="backdrop" aria-hidden="true"></div>
+    <div class="frame">
+      <aside class="rail">
+        <span class="logo"></span>
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 16 0v6a2 2 0 0 1-2 2h-3v-7h5M4 11v6a2 2 0 0 0 2 2h3v-7H4" /></svg></span>
+        <span class="ic on"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2" /><path d="M3.5 19c.7-3.1 3-4.8 5.5-4.8s4.8 1.7 5.5 4.8M16 5.6a3.2 3.2 0 0 1 0 5.8M18.5 14.6c1.4.7 2.4 2 2.8 4" /></svg></span>
+        <span class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M4 10h16M10 10v10" /></svg></span>
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 4v10m0 0 3.5-3.5M12 14l-3.5-3.5M5 19h14" /></svg></span>
+        <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M12 8v4.4l2.8 2" /></svg></span>
+      </aside>
+
+      <main class="main">
+        <section class="panel">
+          <header class="panel-head">
+            <div>
+              <h1>Active now</h1>
+              <p>Presence across Atlas · updates live</p>
+            </div>
+            <span class="live-chip"><span class="mini s-online"><i class="halo"></i></span>4 teammates live</span>
+          </header>
+
+          <ul class="people">
+            <li class="person">
+              <span class="av av-a">IK</span>
+              <div class="who"><b>Ines Køhler</b><span>Design lead · Fjord</span></div>
+              <div class="status"><span class="label">Online</span><span class="dot s-online"><i class="halo"></i><i class="core"></i></span></div>
+            </li>
+            <li class="person">
+              <span class="av av-b">TM</span>
+              <div class="who"><b>Theo Marchetti</b><span>Frontend · Boards</span></div>
+              <div class="status"><span class="label">In a call</span><span class="dot s-call"><i class="halo"></i><i class="core"></i><i class="ring"></i></span></div>
+            </li>
+            <li class="person">
+              <span class="av av-c">AN</span>
+              <div class="who"><b>Ada Nwosu</b><span>Research · Discovery</span></div>
+              <div class="status"><span class="label">Away · 22m</span><span class="dot s-away"><i class="halo"></i><i class="core"></i></span></div>
+            </li>
+            <li class="person">
+              <span class="av av-d">RA</span>
+              <div class="who"><b>Ruben Almeida</b><span>Platform · On call</span></div>
+              <div class="status"><span class="label">Do not disturb</span><span class="dot s-busy"><i class="halo"></i><i class="core"></i></span></div>
+            </li>
+          </ul>
+
+          <footer class="panel-foot">
+            <span>Presence syncs with your calendar</span>
+            <span class="switch" role="switch" aria-checked="true"></span>
+          </footer>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

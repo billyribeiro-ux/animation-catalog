@@ -9,9 +9,9 @@
 const IMAGE = '/assets/abstract-01.jpg';
 const BUILD = 4.6; // seconds for the whole picture to be laid in
 const BUILD_DELAY = 0.15; // seconds before the first dot lands
-const DOTS_PER_KPX = 62; // dots per thousand canvas pixels (density)
-const R_MIN = 1.15; // smallest dot radius, px
-const R_VAR = 1.3; // extra random radius on top
+const DOTS_PER_KPX = 74; // dots per thousand canvas pixels (density)
+const R_MIN = 1.6; // smallest dot radius, px
+const R_VAR = 1.7; // extra random radius on top
 const BANDS = 12; // horizontal bands the painting sweeps through
 const HUE_JITTER = 14; // per-dot brightness jitter, 0-255 units
 const SHIMMER_DOTS = 130; // sunlight dots drawn per frame after the build

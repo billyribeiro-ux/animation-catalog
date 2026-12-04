@@ -50,12 +50,14 @@ const items = PLATES.map((plate, i) => {
     `<figcaption><span class="no">No. ${String(i + 1).padStart(2, '0')}</span>` +
     `<h3>${plate.title}</h3><span class="meta">${plate.meta}</span></figcaption>`;
   const a = (i * STEP * Math.PI) / 180;
-  // translate3d to the ring position, then counter-rotate so the plate faces the camera.
+  // translate3d to the ring position, then rotate by +STEP*i so that when the helix has
+  // spun the plate to the front (container at -STEP*i) the two rotations cancel and the
+  // plate faces the camera exactly.
   gsap.set(slot, {
     x: Math.sin(a) * RADIUS,
     y: -i * RISE,
     z: Math.cos(a) * RADIUS,
-    rotationY: -i * STEP,
+    rotationY: i * STEP,
   });
   helix.appendChild(slot);
 

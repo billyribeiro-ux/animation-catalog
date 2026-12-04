@@ -20,6 +20,10 @@ const handle = document.querySelector('[data-handle]');
 const cta = document.querySelector('[data-cta]');
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// The stylesheet parks the sheet below the viewport with a percentage translate; re-declare
+// it on GSAP's own terms (y zeroed, yPercent carrying the offset) so the snap lands at 0.
+gsap.set(sheet, { y: 0, yPercent: 108 });
+
 let flow = null;
 let isOpen = false;
 

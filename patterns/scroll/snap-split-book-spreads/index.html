@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Meridian — Field Journal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html {
+        scroll-snap-type: y mandatory;
+      }
+      html,
+      body {
+        background: #e7dcc6;
+        color: #2b2419;
+      }
+      .spread {
+        height: 100vh;
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
+        position: relative;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      .page {
+        position: relative;
+        overflow: hidden;
+        background: #f7f1e2;
+        padding: 12vh 4.5vw 10vh;
+      }
+      .page.left {
+        box-shadow: inset -38px 0 46px -40px rgba(43, 32, 16, 0.55);
+      }
+      .page.right {
+        box-shadow: inset 38px 0 46px -40px rgba(43, 32, 16, 0.55);
+      }
+      .gutter {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 3px;
+        transform: translateX(-50%);
+        z-index: 2;
+        pointer-events: none;
+        background: linear-gradient(to right, rgba(43, 32, 16, 0), rgba(43, 32, 16, 0.35), rgba(43, 32, 16, 0));
+      }
+      .runhead {
+        position: absolute;
+        top: 4.2vh;
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #9c8f76;
+      }
+      .page.left .runhead {
+        right: 4.5vw;
+      }
+      .page.right .runhead {
+        left: 4.5vw;
+      }
+      .folio {
+        position: absolute;
+        bottom: 4.2vh;
+        overflow: hidden;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #9c3a18;
+      }
+      .page.left .folio {
+        left: 4.5vw;
+      }
+      .page.right .folio {
+        right: 4.5vw;
+      }
+      .folio i {
+        display: block;
+        transform: translateY(130%);
+        transition: transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1) 0.18s;
+      }
+      .spread.is-in .folio i {
+        transform: none;
+      }
+      .page-inner {
+        height: 100%;
+        opacity: 0;
+        transform: translateX(calc(var(--side, -1) * -18px));
+        transition: opacity 700ms ease 0.1s, transform 800ms cubic-bezier(0.2, 0.7, 0.2, 1) 0.1s;
+      }
+      .page.left {
+        --side: -1;
+      }
+      .page.right {
+        --side: 1;
+      }
+      .spread.is-in .page-inner {
+        opacity: 1;
+        transform: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .folio i,
+        .page-inner {
+          transition: none;
+          transform: none;
+          opacity: 1;
+        }
+      }
+
+      h1,
+      h2 {
+        margin: 0;
+        font-family: var(--serif);
+        font-weight: 400;
+        letter-spacing: -0.02em;
+        color: #2b2013;
+      }
+      h1 {
+        font-size: clamp(3rem, 6.4vw, 6.2rem);
+        line-height: 0.98;
+      }
+      h2 {
+        font-size: clamp(1.7rem, 2.8vw, 2.6rem);
+        line-height: 1.12;
+      }
+      .kicker {
+        margin: 0 0 1.6rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #9c3a18;
+      }
+      .page p {
+        margin: 1.2rem 0 0;
+        max-width: 52ch;
+        font: 400 1.02rem / 1.72 var(--serif);
+        color: #3d3324;
+      }
+      .page p.small {
+        font: 400 0.92rem / 1.6 var(--sans);
+        color: #6d6148;
+      }
+      .drop::first-letter {
+        float: left;
+        padding: 0.08em 0.12em 0 0;
+        font: 700 3.4em / 0.78 var(--serif);
+        color: #9c3a18;
+      }
+      .pull {
+        margin-top: 1.8rem !important;
+        padding-left: 1.1rem;
+        border-left: 3px solid #9c3a18;
+        font: italic 400 clamp(1.15rem, 1.7vw, 1.4rem) / 1.45 var(--serif) !important;
+        color: #2b2013 !important;
+      }
+      .plate {
+        position: absolute;
+        inset: 0;
+      }
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: saturate(0.88);
+      }
+      .plate figcaption {
+        position: absolute;
+        left: 4.5vw;
+        bottom: 4.2vh;
+        padding: 0.5rem 0.75rem;
+        background: rgba(247, 241, 226, 0.92);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #3d3324;
+      }
+      .page.has-plate {
+        padding: 0;
+      }
+      .qa p {
+        margin-top: 1.4rem;
+      }
+      .qa .q {
+        font: 600 1.02rem / 1.55 var(--sans);
+        color: #2b2013;
+      }
+      .qa .a {
+        font: 400 1rem / 1.7 var(--serif);
+        color: #3d3324;
+      }
+      .rows {
+        margin-top: 1.6rem;
+      }
+      .rows .row {
+        display: flex;
+        gap: 1.2rem;
+        align-items: baseline;
+        padding: 0.85rem 0;
+        border-top: 1px solid rgba(43, 32, 16, 0.16);
+        font: 400 1rem / 1.4 var(--serif);
+        color: #3d3324;
+      }
+      .rows .row:last-child {
+        border-bottom: 1px solid rgba(43, 32, 16, 0.16);
+      }
+      .rows .row span {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        color: #9c3a18;
+      }
+      .spec {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.7rem 1.6rem;
+        margin-top: 1.8rem;
+        font: 400 0.95rem / 1.5 var(--sans);
+        color: #3d3324;
+      }
+      .spec dt {
+        font-weight: 600;
+        color: #2b2013;
+      }
+      .spec dd {
+        margin: 0;
+        color: #6d6148;
+      }
+      .endmark {
+        margin-top: 2.2rem;
+        font-size: 1.4rem;
+        color: #9c3a18;
+        line-height: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="spread">
+      <div class="page left">
+        <p class="runhead">Meridian — Field Journal</p>
+        <div class="page-inner">
+          <p class="kicker">Autumn 2026 · The survey issue</p>
+          <h1>Meridian</h1>
+          <p>Field notes from the long middle of the map, set as it should be read: two pages at a time, snapped shut at every spread.</p>
+          <p class="small">Open the book — the scroll turns one spread at a time, and no spread ever rests half-turned.</p>
+        </div>
+        <p class="folio"><i>Cover</i></p>
+      </div>
+      <div class="page right has-plate">
+        <p class="runhead">№ 8 · Frontispiece</p>
+        <figure class="plate">
+          <img src="/assets/abstract-02.jpg" alt="" />
+          <figcaption>Frontispiece — survey wash i</figcaption>
+        </figure>
+        <p class="folio"><i>i</i></p>
+      </div>
+      <div class="gutter" aria-hidden="true"></div>
+    </section>
+
+    <section class="spread">
+      <div class="page left">
+        <p class="runhead">Essays</p>
+        <div class="page-inner">
+          <p class="kicker">Essay · pp. 14–15</p>
+          <h2>The quiet survey</h2>
+          <p class="drop">
+            A field journal earns its keep in the spread: text on the left page, air on the
+            right, and a gutter that keeps the two from touching. The scroll snaps each spread
+            shut the way a binder would.
+          </p>
+        </div>
+        <p class="folio"><i>14</i></p>
+      </div>
+      <div class="page right">
+        <p class="runhead">Essays · continued</p>
+        <div class="page-inner">
+          <p>
+            What the snap buys is composure. Between spreads the book moves fast and blind; at
+            rest, both pages align to the viewport and the reading line holds still.
+          </p>
+          <p class="pull">Measure a spread by what stays put while the page turns.</p>
+        </div>
+        <p class="folio"><i>15</i></p>
+      </div>
+      <div class="gutter" aria-hidden="true"></div>
+    </section>
+
+    <section class="spread">
+      <div class="page left has-plate">
+        <p class="runhead">Portfolio</p>
+        <figure class="plate">
+          <img src="/assets/abstract-05.jpg" alt="" />
+          <figcaption>fig. 7 — dune field, dusk</figcaption>
+        </figure>
+        <p class="folio"><i>28</i></p>
+      </div>
+      <div class="page right">
+        <p class="runhead">Portfolio · captions</p>
+        <div class="page-inner">
+          <p class="kicker">Portfolio · pp. 28–29</p>
+          <div class="rows">
+            <div class="row"><span>fig. 7</span> Dune field at dusk, wind from the north-east.</div>
+            <div class="row"><span>fig. 8</span> The same ridge at first light, ten minutes later.</div>
+            <div class="row"><span>fig. 9</span> Shadow line crossing the survey stake.</div>
+          </div>
+          <p class="small">Captions sit on the right-hand page, exactly where a thumb holds the book open.</p>
+        </div>
+        <p class="folio"><i>29</i></p>
+      </div>
+      <div class="gutter" aria-hidden="true"></div>
+    </section>
+
+    <section class="spread">
+      <div class="page left">
+        <p class="runhead">Interview</p>
+        <div class="page-inner qa">
+          <p class="kicker">Interview · pp. 36–37</p>
+          <p class="q">Why turn pages at all, when a screen can scroll anywhere?</p>
+          <p class="a">Because a reader needs somewhere to stand. The spread gives them a room; the snap closes the door behind them.</p>
+        </div>
+        <p class="folio"><i>36</i></p>
+      </div>
+      <div class="page right">
+        <p class="runhead">Interview · continued</p>
+        <div class="page-inner qa">
+          <p class="q">And the folios? They are small things.</p>
+          <p class="a">Small things carry the binding. When the folio rolls in with the spread, the reader feels which page they own — and the book feels bound, not streamed.</p>
+        </div>
+        <p class="folio"><i>37</i></p>
+      </div>
+      <div class="gutter" aria-hidden="true"></div>
+    </section>
+
+    <section class="spread">
+      <div class="page left">
+        <p class="runhead">Colophon</p>
+        <div class="page-inner">
+          <p class="kicker">Colophon · pp. 48–49</p>
+          <h2>How this issue was made</h2>
+          <dl class="spec">
+            <dt>Type</dt><dd>Lora for text, Mona Sans for wayfinding</dd>
+            <dt>Ground</dt><dd>Warm eggshell, 90 g/m²</dd>
+            <dt>Ink</dt><dd>Umbral brown, one rust accent</dd>
+            <dt>Binding</dt><dd>CSS scroll-snap, section-stitched</dd>
+          </dl>
+        </div>
+        <p class="folio"><i>48</i></p>
+      </div>
+      <div class="page right">
+        <p class="runhead">Colophon · index</p>
+        <div class="page-inner">
+          <p class="kicker">Also in this issue</p>
+          <div class="rows">
+            <div class="row"><span>p. 03</span> Desk note — on staying put</div>
+            <div class="row"><span>p. 41</span> Letters from the long middle</div>
+            <div class="row"><span>p. 52</span> Next issue: the winter line</div>
+          </div>
+          <p class="endmark">◆</p>
+        </div>
+        <p class="folio"><i>49</i></p>
+      </div>
+      <div class="gutter" aria-hidden="true"></div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
