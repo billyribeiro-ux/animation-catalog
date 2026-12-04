@@ -12,9 +12,9 @@ const ROWS = 21;
 const MSG_ROWS = 18;       // top rows that carry the message (strip lives below)
 const CYCLE = 3.1;         // seconds between repaints
 const FLIP_S = 0.14;       // seconds one disc flip takes
-const ROW_DELAY = 0.02;    // seconds between row ripples in a repaint
+const ROW_DELAY = 0.016;   // seconds between row ripples in a repaint
 const COL_DELAY = 0.0012;  // extra per-column delay in a repaint
-const BOOT_AT = 1.35;      // seconds when the first message lands
+const BOOT_AT = 0.9;       // seconds when the first message lands
 // -----------------------------------------------------------------------------------------------
 
 const canvas = document.querySelector('[data-canvas]');
@@ -144,7 +144,7 @@ for (let i = 0; i < N; i++) {
   const r = (i / COLS) | 0;
   const c = i % COLS;
   want[i] = (c + r) % 9 < 4 ? 1 : 0;
-  flipAt[i] = 0.12 + (c + r) * 0.006;
+  flipAt[i] = 0.06 + (c + r) * 0.005;
 }
 
 let lastMsg = -1;

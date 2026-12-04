@@ -148,9 +148,9 @@ void main() {
     if (id < 0.5) {
       // pale concrete stairs, treads a touch lighter than risers
       float treadGlow = smoothstep(0.5, 0.95, n.y);
-      vec3 alb = mix(vec3(0.52, 0.51, 0.5), vec3(0.6, 0.6, 0.59), treadGlow);
-      alb *= 0.92 + 0.08 * sin(pos.x * 18.0) * sin(pos.y * 24.0);
-      col = alb * (KEYC * dif * 0.72 + vec3(0.62, 0.68, 0.78) * (0.5 + 0.32 * n.y)) * ao;
+      vec3 alb = mix(vec3(0.62, 0.61, 0.6), vec3(0.74, 0.73, 0.72), treadGlow);
+      alb *= 0.97 + 0.03 * sin(pos.x * 18.0) * sin(pos.y * 24.0);
+      col = alb * (KEYC * dif * 0.8 + vec3(0.66, 0.71, 0.8) * (0.58 + 0.3 * n.y)) * ao;
     } else {
       // anodized slinky: hue bands along the coils
       float head = uHead;
@@ -214,8 +214,8 @@ const uniforms = {
   uHead: { value: 0 },
   uTail: { value: -SPAN_STEPS * STEP_W },
   uSag: { value: 0.2 },
-  uCam: { value: new THREE.Vector3(-3.4, 1.7, 5.2) },
-  uTarget: { value: new THREE.Vector3(0.2, -0.55, 0) },
+  uCam: { value: new THREE.Vector3(-3.0, 2.6, 4.6) },
+  uTarget: { value: new THREE.Vector3(0.2, -0.75, 0) },
 };
 
 const quad = new THREE.Mesh(
@@ -244,8 +244,8 @@ renderer.setAnimationLoop((ms) => {
   // the camera drifts to follow the descent
   const fx = gait.head * 0.6;
   const drop = (gait.head / STEP_W) * STEP_H * 0.55;
-  uniforms.uCam.value.set(fx - 3.4, 1.7 - drop, 5.2);
-  uniforms.uTarget.value.set(fx + 0.2, -0.55 - drop, 0);
+  uniforms.uCam.value.set(fx - 3.0, 2.6 - drop, 4.6);
+  uniforms.uTarget.value.set(fx + 0.2, -0.75 - drop, 0);
 
   const stepNum = Math.floor(gait.head / STEP_W) + 1;
   stepEl.textContent = String(stepNum).padStart(2, '0');

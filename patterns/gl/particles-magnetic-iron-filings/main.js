@@ -11,9 +11,9 @@ import * as THREE from 'three';
 // --- Tunables --------------------------------------------------------------------------------
 const FILINGS = 13000; // instanced steel shards
 const POLE_GAP = 7.6; // world units between the two poles
-const ALIGN_RATE = 6.0; // how fast a filing snaps toward the field direction
+const ALIGN_RATE = 11.0; // how fast a filing snaps toward the field direction
 const FOLLOW_RATE = 4.5; // how fast the poles chase the pointer
-const IDLE_ORBIT = 0.32; // rad/s the pole pair turns while the pointer is away
+const IDLE_ORBIT = 0.18; // rad/s the pole pair turns while the pointer is away
 const IDLE_AFTER = 2.6; // seconds without pointer movement before the idle orbit resumes
 const SHARD_LEN = 1.45; // world length of a shard at scale 1
 const SHARD_WIDTH = 0.085; // world width of a shard
@@ -37,38 +37,19 @@ const spanY = 2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.z;
 const BOUND_X = (spanY * camera.aspect) / 2 + 3;
 const BOUND_Y = spanY / 2 + 3;
 
-// Filings sit slightly clumped: two thirds gather around loose clusters, the rest scatter.
+// Filings are sprinkled uniformly, like a real bench demonstration.
 const lenScale = new Float32Array(FILINGS);
-const tone = new Float32Array(FILINGS);
+const tone = new Float32Array(FILINGS); // alignment brightness, rewritten every frame
 const data = new Float32Array(FILINGS * 4); // xy home, z angle, w length scale
 const angles = new Float32Array(FILINGS);
-{
-  const CLUMPS = 84;
-  const clumpX = new Float32Array(CLUMPS);
-  const clumpY = new Float32Array(CLUMPS);
-  for (let c = 0; c < CLUMPS; c++) {
-    clumpX[c] = (Math.random() * 2 - 1) * BOUND_X * 0.94;
-    clumpY[c] = (Math.random() * 2 - 1) * BOUND_Y * 0.94;
-  }
-  for (let i = 0; i < FILINGS; i++) {
-    let x;
-    let y;
-    if (Math.random() < 0.66) {
-      const c = (Math.random() * CLUMPS) | 0;
-      x = clumpX[c] + (Math.random() + Math.random() - 1) * 2.6;
-      y = clumpY[c] + (Math.random() + Math.random() - 1) * 2.2;
-    } else {
-      x = (Math.random() * 2 - 1) * BOUND_X;
-      y = (Math.random() * 2 - 1) * BOUND_Y;
-    }
-    data[i * 4] = x;
-    data[i * 4 + 1] = y;
-    lenScale[i] = 0.55 + Math.random() * 0.9;
-    tone[i] = 0.25 + Math.random() * 0.75;
-    angles[i] = Math.random() * Math.PI;
-    data[i * 4 + 2] = angles[i];
-    data[i * 4 + 3] = lenScale[i];
-  }
+for (let i = 0; i < FILINGS; i++) {
+  data[i * 4] = (Math.random() * 2 - 1) * BOUND_X;
+  data[i * 4 + 1] = (Math.random() * 2 - 1) * BOUND_Y;
+  lenScale[i] = 0.55 + Math.random() * 0.9;
+  tone[i] = 0.2;
+  angles[i] = Math.random() * Math.PI;
+  data[i * 4 + 2] = angles[i];
+  data[i * 4 + 3] = lenScale[i];
 }
 
 // One elongated quad (two triangles) per filing; the vertex shader rotates each by its angle.
@@ -79,7 +60,7 @@ const quad = new Float32Array([
 const geo = new THREE.InstancedBufferGeometry();
 geo.setAttribute('position', new THREE.BufferAttribute(quad, 3));
 geo.setAttribute('aData', new THREE.InstancedBufferAttribute(data, 4).setUsage(THREE.DynamicDrawUsage));
-geo.setAttribute('aTone', new THREE.InstancedBufferAttribute(tone, 1));
+geo.setAttribute('aTone', new THREE.InstancedBufferAttribute(tone, 1).setUsage(THREE.DynamicDrawUsage));
 geo.instanceCount = FILINGS;
 
 const material = new THREE.ShaderMaterial({
@@ -145,7 +126,7 @@ function glowTexture() {
 const glowMap = glowTexture();
 const mkPole = (hex, size) => {
   const sprite = new THREE.Sprite(
-    new THREE.SpriteMaterial({ map: glowMap, color: hex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+    new THREE.SpriteMaterial({ map: glowMap, color: hex, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false })
   );
   sprite.scale.setScalar(size);
   scene.add(sprite);
@@ -207,7 +188,8 @@ renderer.setAnimationLoop((ms) => {
   POLE_A.lerp(goalA, chase);
   POLE_B.lerp(goalB, chase);
 
-  // Torque every filing toward the local field direction of the dipole.
+  // Torque every filing toward the local field direction of the dipole, and brighten the
+  // ones that sit close to it, so the flux pattern itself carries the light.
   const ax = POLE_A.x;
   const ay = POLE_A.y;
   const bx = POLE_B.x;
@@ -235,14 +217,17 @@ renderer.setAnimationLoop((ms) => {
     if (delta < 0.2 && delta > -0.2) snapped++;
     angles[i] += delta * k;
     data[i * 4 + 2] = angles[i];
+    const c = Math.cos(delta);
+    tone[i] = 0.18 + 0.82 * c * c;
   }
   geo.attributes.aData.needsUpdate = true;
+  geo.attributes.aTone.needsUpdate = true;
 
   const pulse = 1 + Math.sin(tNow * 2.4) * 0.08;
   poleAVis.position.set(POLE_A.x, POLE_A.y, 0.4);
-  poleAVis.scale.setScalar(4.4 * pulse);
+  poleAVis.scale.setScalar(2.8 * pulse);
   poleBVis.position.set(POLE_B.x, POLE_B.y, 0.4);
-  poleBVis.scale.setScalar(4.4 * pulse);
+  poleBVis.scale.setScalar(2.8 * pulse);
 
   alignedOut.textContent = Math.round((snapped / FILINGS) * 100) + ' %';
   const deg = Math.round((((psi * 180) / Math.PI) % 360 + 360) % 360);

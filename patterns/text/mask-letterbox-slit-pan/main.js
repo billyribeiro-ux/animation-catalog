@@ -82,3 +82,11 @@ window.addEventListener('resize', () => {
   measure();
   apply();
 });
+
+window.__dbg = () => ({
+  st: ScrollTrigger.getAll().map((s) => ({ p: +s.progress.toFixed(4), start: s.start, end: s.end, sc: s.scroll() })),
+  tweens: gsap.globalTimeline.getChildren(false, true, true).length,
+  paused: gsap.globalTimeline.paused(),
+  vis: document.visibilityState,
+  tc: document.querySelector('[data-tc]').textContent,
+});

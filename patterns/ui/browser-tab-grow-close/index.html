@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Browser Tab Grow Close</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #efe9dd;
+      }
+      .browser {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: 48px 52px 1fr;
+        background: #efe9dd;
+        color: #221d15;
+        overflow: hidden;
+      }
+      /* Tab strip */
+      .strip {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+        padding: 8px 12px 0 14px;
+        background: #e2dac8;
+        min-width: 0;
+      }
+      .lights {
+        display: flex;
+        gap: 7px;
+        align-self: center;
+        margin-right: 8px;
+        flex: none;
+      }
+      .lights span {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+      }
+      .lights span:nth-child(1) {
+        background: #e8746a;
+      }
+      .lights span:nth-child(2) {
+        background: #e9b04d;
+      }
+      .lights span:nth-child(3) {
+        background: #7fb069;
+      }
+      .tabs {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+        min-width: 0;
+        overflow: hidden;
+      }
+      .tab {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 38px;
+        padding: 0 12px;
+        border-radius: 11px 11px 0 0;
+        background: #d7cdb8;
+        font: 500 12.5px/1 var(--sans);
+        color: #5c5445;
+        white-space: nowrap;
+        cursor: pointer;
+        overflow: hidden;
+        flex: none;
+        will-change: width;
+      }
+      .tab.is-active {
+        background: #f8f3e8;
+        color: #221d15;
+        box-shadow: 0 -1px 0 rgba(34, 29, 21, 0.08) inset;
+      }
+      .fav {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        flex: none;
+      }
+      .tab .lbl {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tab .x {
+        width: 18px;
+        height: 18px;
+        border-radius: 6px;
+        display: grid;
+        place-items: center;
+        font: 400 13px/1 var(--sans);
+        color: inherit;
+        opacity: 0;
+        flex: none;
+      }
+      .tab:hover .x,
+      .tab.is-active .x {
+        opacity: 0.65;
+      }
+      .tab .x:hover {
+        opacity: 1;
+        background: rgba(34, 29, 21, 0.1);
+      }
+      .tab-add {
+        align-self: center;
+        width: 30px;
+        height: 30px;
+        margin: 0 4px 4px;
+        border-radius: 9px;
+        display: grid;
+        place-items: center;
+        font: 300 19px/1 var(--sans);
+        color: #5c5445;
+        flex: none;
+      }
+      .tab-add:hover {
+        background: rgba(34, 29, 21, 0.09);
+      }
+      /* Toolbar */
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 16px;
+        background: #f8f3e8;
+        border-bottom: 1px solid #ddd3bd;
+      }
+      .nav-btn {
+        font: 400 16px/1 var(--sans);
+        color: #8d8471;
+        padding: 6px 8px;
+        border-radius: 8px;
+      }
+      .nav-btn:hover {
+        background: rgba(34, 29, 21, 0.07);
+      }
+      .address {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        max-width: 520px;
+        margin: 0 auto;
+        padding: 9px 14px;
+        border-radius: 999px;
+        background: #e9e1cf;
+        font: 400 13px/1 var(--sans);
+        color: #5c5445;
+      }
+      .address .lock {
+        font-size: 11px;
+        color: #4d7a5a;
+      }
+      .tool {
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #8d8471;
+      }
+      /* Pages */
+      .viewport {
+        position: relative;
+        overflow: hidden;
+        background: #f8f3e8;
+      }
+      .page {
+        position: absolute;
+        inset: 0;
+        padding: 6vh 7vw;
+        overflow: hidden;
+        visibility: hidden;
+        opacity: 0;
+      }
+      .page.is-active {
+        visibility: visible;
+        opacity: 1;
+      }
+      .page h1 {
+        margin: 0 0 1.2rem;
+        max-width: 15ch;
+        font: 300 clamp(2.2rem, 4.6vw, 4.4rem)/1.02 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+      }
+      .page h1 em {
+        font: italic 400 0.9em/1.02 var(--serif);
+        color: #b8451a;
+      }
+      .page .lede {
+        margin: 0 0 3.4vh;
+        max-width: 52ch;
+        font: 400 1.05rem/1.65 var(--sans);
+        color: #5c5445;
+      }
+      .hero-img {
+        width: 100%;
+        height: 34vh;
+        object-fit: cover;
+        border-radius: 14px;
+      }
+      .stats {
+        display: flex;
+        gap: 10px;
+        margin-top: 2.2vh;
+      }
+      .stats span {
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid #ddd3bd;
+        font: 500 12px/1 var(--sans);
+        color: #5c5445;
+      }
+      .twocol {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4vw;
+        align-items: start;
+      }
+      .twocol img {
+        width: 100%;
+        height: 46vh;
+        object-fit: cover;
+        border-radius: 14px;
+      }
+      .twocol p {
+        margin: 0 0 1rem;
+        font: 400 1.02rem/1.7 var(--sans);
+        color: #45403a;
+      }
+      .grid4 {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        height: 56vh;
+      }
+      .grid4 img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 12px;
+      }
+      /* New tab page */
+      .newtab {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2.6vh;
+      }
+      .clock {
+        font: 200 clamp(3.4rem, 8vw, 7rem)/1 var(--wide);
+        font-stretch: 115%;
+        letter-spacing: -0.02em;
+        color: #221d15;
+        font-variant-numeric: tabular-nums;
+      }
+      .clock small {
+        font: 400 0.32em/1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8d8471;
+        display: block;
+        margin-top: 1vh;
+        text-align: center;
+      }
+      .shortcuts {
+        display: grid;
+        grid-template-columns: repeat(6, 72px);
+        gap: 12px;
+      }
+      .shortcuts a {
+        display: grid;
+        place-items: center;
+        height: 72px;
+        border-radius: 14px;
+        background: #e9e1cf;
+        font: 600 22px/1 var(--wide);
+        color: #5c5445;
+        text-decoration: none;
+      }
+      .shortcuts a:nth-child(2n) {
+        background: #e0d5bd;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="browser">
+      <div class="strip">
+        <div class="lights" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="tabs" data-tabs>
+          <div class="tab is-active" data-page="overview">
+            <span class="fav" style="background: #b8451a"></span><span class="lbl">Atlas Field Studio</span><button class="x" aria-label="Close tab">×</button>
+          </div>
+          <div class="tab" data-page="fieldwork">
+            <span class="fav" style="background: #4d7a5a"></span><span class="lbl">Fieldwork</span><button class="x" aria-label="Close tab">×</button>
+          </div>
+          <div class="tab" data-page="gallery">
+            <span class="fav" style="background: #3d5a80"></span><span class="lbl">Gallery</span><button class="x" aria-label="Close tab">×</button>
+          </div>
+        </div>
+        <button class="tab-add" data-add aria-label="New tab">+</button>
+      </div>
+
+      <div class="toolbar">
+        <span class="nav-btn" aria-hidden="true">‹</span>
+        <span class="nav-btn" aria-hidden="true">›</span>
+        <div class="address"><span class="lock">●</span><span data-url>atlas.studio/overview</span></div>
+        <span class="tool">Shared</span>
+      </div>
+
+      <div class="viewport">
+        <section class="page is-active" data-page="overview">
+          <h1>A field studio for <em>slow</em> brands</h1>
+          <p class="lede">
+            Atlas photographs, writes and designs from a converted barn in the Wye valley.
+            Three commissions a season, never more.
+          </p>
+          <img class="hero-img" src="/assets/abstract-01.jpg" alt="Atlas studio hero artwork" />
+          <div class="stats"><span>Est. 2019</span><span>38 commissions</span><span>Wye valley, UK</span></div>
+        </section>
+
+        <section class="page" data-page="fieldwork">
+          <div class="twocol">
+            <div>
+              <h1>Fieldwork</h1>
+              <p>We spend the first fortnight of every commission on location, shooting and listening before a single layout exists.</p>
+              <p>This season: a tidal mill in Pembrokeshire, a bell foundry in Whitechapel, and a alpine cheese cooperative that ships only in winter.</p>
+              <p>Notes, contact sheets and mixtape links are filed under each commission's tab as the work happens.</p>
+            </div>
+            <img src="/assets/abstract-07.jpg" alt="Fieldwork artwork" />
+          </div>
+        </section>
+
+        <section class="page" data-page="gallery">
+          <h1>Gallery</h1>
+          <p class="lede">Contact sheets from the current season, unretouched.</p>
+          <div class="grid4">
+            <img src="/assets/abstract-02.jpg" alt="Gallery plate 1" />
+            <img src="/assets/abstract-03.jpg" alt="Gallery plate 2" />
+            <img src="/assets/abstract-04.jpg" alt="Gallery plate 3" />
+            <img src="/assets/abstract-08.jpg" alt="Gallery plate 4" />
+          </div>
+        </section>
+
+        <section class="page" data-page="newtab">
+          <div class="newtab">
+            <p class="clock" data-clock>21:47<small>Good evening — Tuesday 4 March</small></p>
+            <div class="shortcuts">
+              <a href="#" aria-label="Atlas">A</a><a href="#" aria-label="Kiln">K</a><a href="#" aria-label="Mills">M</a><a href="#" aria-label="Sheets">S</a><a href="#" aria-label="Type">T</a><a href="#" aria-label="Wye">W</a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

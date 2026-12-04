@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lens Zoom Steps</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0c10;
+      }
+      .page {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.1rem;
+        padding: 4vh 5vw;
+        color: #dfe3ea;
+      }
+      .header {
+        width: min(920px, 88vw);
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7e8593;
+      }
+      .header b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #c8cdd7;
+      }
+      .stage {
+        position: relative;
+        width: min(920px, 88vw, 150vh);
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+        border: 1px solid rgba(223, 227, 234, 0.14);
+        border-radius: 10px;
+        background: #101116;
+        cursor: pointer;
+        user-select: none;
+      }
+      .zoomWrap {
+        position: absolute;
+        inset: 0;
+        will-change: transform;
+      }
+      .zoomWrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        opacity: 0;
+      }
+      .zoomWrap img.ready {
+        opacity: 1;
+      }
+      .bracket {
+        position: absolute;
+        width: 22px;
+        height: 22px;
+        border: 1px solid rgba(223, 227, 234, 0.5);
+        pointer-events: none;
+        z-index: 3;
+      }
+      .bracket.tl { top: 14px; left: 14px; border-right: 0; border-bottom: 0; }
+      .bracket.tr { top: 14px; right: 14px; border-left: 0; border-bottom: 0; }
+      .bracket.bl { bottom: 14px; left: 14px; border-right: 0; border-top: 0; }
+      .bracket.br { bottom: 14px; right: 14px; border-left: 0; border-top: 0; }
+      .reticle {
+        position: absolute;
+        z-index: 3;
+        left: 42%;
+        top: 44%;
+        width: 54px;
+        height: 54px;
+        transform: translate(-50%, -50%);
+        border: 1px solid rgba(255, 179, 138, 0.75);
+        border-radius: 50%;
+        pointer-events: none;
+      }
+      .reticle::before,
+      .reticle::after {
+        content: '';
+        position: absolute;
+        background: rgba(255, 179, 138, 0.75);
+      }
+      .reticle::before {
+        left: 50%;
+        top: -9px;
+        bottom: -9px;
+        width: 1px;
+        transform: translateX(-0.5px);
+      }
+      .reticle::after {
+        top: 50%;
+        left: -9px;
+        right: -9px;
+        height: 1px;
+        transform: translateY(-0.5px);
+      }
+      .iris {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 4;
+        pointer-events: none;
+      }
+      .readouts {
+        width: min(920px, 88vw);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1.4rem;
+      }
+      .values {
+        display: flex;
+        gap: 1.6rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        color: #9aa0ad;
+      }
+      .values b {
+        display: block;
+        margin-bottom: 6px;
+        font: 600 15px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.04em;
+        color: #f0f2f6;
+      }
+      .values .hot b {
+        color: #ffb38a;
+      }
+      .rail {
+        display: flex;
+        align-items: flex-end;
+        gap: 7px;
+        height: 26px;
+      }
+      .tick {
+        width: 14px;
+        border-top: 1px solid rgba(223, 227, 234, 0.28);
+        transition: all 0.25s ease;
+        position: relative;
+      }
+      .tick::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -1px;
+        height: 1px;
+        background: #ffb38a;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
+      .tick.on {
+        border-color: rgba(223, 227, 234, 0.55);
+      }
+      .tick.active {
+        border-top-width: 2px;
+        border-color: #ffb38a;
+        transform: translateY(-4px);
+      }
+      .hint {
+        font: 400 12px / 1 var(--sans);
+        letter-spacing: 0.06em;
+        color: #6f7583;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <div class="header"><span>Rangefinder — lens simulator</span><span><b>ELMARIT 28</b> · STEPPED ZOOM</span></div>
+
+      <div class="stage" data-stage>
+        <div class="zoomWrap" data-zoom>
+          <img src="/assets/abstract-05.jpg" alt="Dune field under raking light" data-photo />
+        </div>
+        <div class="bracket tl"></div>
+        <div class="bracket tr"></div>
+        <div class="bracket bl"></div>
+        <div class="bracket br"></div>
+        <div class="reticle" aria-hidden="true"></div>
+        <canvas class="iris" data-iris aria-hidden="true"></canvas>
+      </div>
+
+      <div class="readouts">
+        <div class="values">
+          <div class="hot"><b data-zoomval>×1.0</b>zoom</div>
+          <div><b data-focal>28mm</b>focal</div>
+          <div><b data-aperture>f/2.0</b>aperture</div>
+          <div><b data-step>1 / 5</b>step</div>
+        </div>
+        <div class="rail" data-rail aria-hidden="true">
+          <div class="tick active"></div>
+          <div class="tick on" style="height: 9px"></div>
+          <div class="tick on" style="height: 12px"></div>
+          <div class="tick on" style="height: 15px"></div>
+          <div class="tick" style="height: 18px"></div>
+        </div>
+      </div>
+
+      <p class="hint">Scroll the wheel or click the plate to step through the zoom clicks.</p>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Moon Transit</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #0a0e1c;
+      }
+      body {
+        overflow: hidden;
+        font-family: var(--sans);
+      }
+      .sky {
+        position: relative;
+        height: 100vh;
+        overflow: hidden;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .layer {
+        position: absolute;
+        inset: 0;
+      }
+      .skyday {
+        background: linear-gradient(180deg, #7fa8c9 0%, #c9c2a2 58%, #e8d9b8 100%);
+      }
+      .skynight {
+        background: linear-gradient(180deg, #070b1a 0%, #0d1530 62%, #17203c 100%);
+      }
+      .cloud {
+        position: absolute;
+        width: 46vw;
+        height: 16vh;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(255, 252, 244, 0.55), rgba(255, 252, 244, 0) 72%);
+        animation: drift 34s ease-in-out infinite alternate;
+      }
+      .cloud.a {
+        left: 8vw;
+        top: 12vh;
+      }
+      .cloud.b {
+        left: 44vw;
+        top: 40vh;
+        width: 34vw;
+        animation-duration: 27s;
+        animation-delay: -9s;
+        opacity: 0.7;
+      }
+      @keyframes drift {
+        to {
+          transform: translateX(9vw);
+        }
+      }
+      .star {
+        position: absolute;
+        width: 2px;
+        height: 2px;
+        border-radius: 50%;
+        background: #dfe8ff;
+        animation: twinkle var(--d, 3s) ease-in-out infinite;
+      }
+      @keyframes twinkle {
+        0%,
+        100% {
+          opacity: 0.25;
+        }
+        50% {
+          opacity: 0.95;
+        }
+      }
+      .littlemoon {
+        position: absolute;
+        right: 10vw;
+        top: 12vh;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 62% 38%, #e8edf7 0 58%, #232a3d 62%);
+        box-shadow: 0 0 26px rgba(223, 232, 255, 0.4);
+      }
+      .celestial {
+        position: absolute;
+        left: 50%;
+        top: 27%;
+        width: 0;
+        height: 0;
+        z-index: 3;
+      }
+      .sunday {
+        position: absolute;
+        left: 0;
+        top: 0;
+      }
+      .sun {
+        position: absolute;
+        left: -90px;
+        top: -90px;
+        width: 180px;
+        height: 180px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 40% 38%, #fff3c9, #f7c86b 55%, #e9a83e);
+        box-shadow: 0 0 70px 34px rgba(247, 200, 107, 0.55);
+      }
+      .coronawrap {
+        position: absolute;
+        left: 0;
+        top: 0;
+        animation: breathe 3.6s ease-in-out infinite;
+      }
+      @keyframes breathe {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.1);
+        }
+      }
+      .corona {
+        position: absolute;
+        left: -110px;
+        top: -110px;
+        width: 220px;
+        height: 220px;
+        border-radius: 50%;
+        opacity: 0;
+        background: radial-gradient(closest-side, rgba(255, 246, 216, 0.95), rgba(255, 236, 180, 0.4) 55%, rgba(255, 236, 180, 0) 74%);
+      }
+      .moon {
+        position: absolute;
+        left: -100px;
+        top: -100px;
+        width: 200px;
+        height: 200px;
+        border-radius: 50%;
+        z-index: 4;
+        background:
+          radial-gradient(circle at 30% 62%, rgba(9, 11, 16, 0.85) 0 7%, transparent 8%),
+          radial-gradient(circle at 66% 30%, rgba(9, 11, 16, 0.8) 0 5%, transparent 6%),
+          radial-gradient(circle at 44% 40%, rgba(9, 11, 16, 0.7) 0 4%, transparent 5%),
+          radial-gradient(circle at 38% 34%, #3a3f4b, #171a22 60%, #0d1016);
+        box-shadow: inset -16px -12px 34px rgba(0, 0, 0, 0.65), 0 0 20px rgba(140, 160, 200, 0.3);
+      }
+      .flash {
+        position: absolute;
+        inset: 0;
+        z-index: 9;
+        background: #fffdf4;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .scene {
+        position: absolute;
+        z-index: 5;
+        left: 6vw;
+        bottom: 9vh;
+        max-width: 520px;
+      }
+      .scene.kicker-row {
+        position: absolute;
+        left: 6vw;
+        bottom: 9vh;
+      }
+      .day {
+        color: #2a2620;
+      }
+      .night {
+        color: #dfe6f2;
+      }
+      .kicker {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .kicker::before {
+        content: '';
+        width: 26px;
+        height: 1px;
+        background: currentColor;
+      }
+      .scene h1 {
+        margin: 1.3rem 0 0;
+        font: 300 clamp(2.5rem, 5.4vw, 5rem) / 1.02 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .scene h1 em {
+        font-style: normal;
+        color: #e9a83e;
+      }
+      .night h1 em {
+        color: #9fc3cf;
+      }
+      .lede {
+        margin: 1.3rem 0 0;
+        max-width: 42ch;
+        font: 400 1.02rem / 1.6 var(--sans);
+      }
+      .day .lede {
+        color: #45403a;
+      }
+      .night .lede {
+        color: #a7b3cb;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.7rem;
+        margin-top: 1.8rem;
+      }
+      .chips span {
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid currentColor;
+        opacity: 0.72;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .plate {
+        position: absolute;
+        z-index: 5;
+        right: 6vw;
+        bottom: 9vh;
+        width: 250px;
+        padding: 10px 10px 12px;
+        border-radius: 6px;
+        background: rgba(10, 12, 18, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        backdrop-filter: none;
+      }
+      .night.platebox {
+        background: rgba(6, 9, 18, 0.4);
+        border-color: rgba(159, 195, 207, 0.35);
+      }
+      .plate img {
+        width: 100%;
+        height: 150px;
+        object-fit: cover;
+        border-radius: 3px;
+      }
+      .plate figcaption {
+        padding-top: 9px;
+        font: 500 9.5px / 1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.8;
+      }
+      .topbar {
+        position: absolute;
+        z-index: 10;
+        left: 0;
+        right: 0;
+        top: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 4vw;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(42, 38, 32, 0.75);
+      }
+      .topbar.nightmode {
+        color: rgba(223, 230, 242, 0.7);
+      }
+      .hint {
+        position: absolute;
+        z-index: 10;
+        right: 4vw;
+        top: 44px;
+        margin: 0;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(42, 38, 32, 0.6);
+      }
+      .hint.nightmode {
+        color: rgba(223, 230, 242, 0.55);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sky" data-sky>
+      <div class="layer skyday" data-skyday>
+        <div class="cloud a" aria-hidden="true"></div>
+        <div class="cloud b" aria-hidden="true"></div>
+      </div>
+      <div class="layer skynight" data-skynight>
+        <div class="stars" data-stars aria-hidden="true"></div>
+        <div class="littlemoon" aria-hidden="true"></div>
+      </div>
+
+      <div class="celestial" aria-hidden="true">
+        <div class="sunday" data-sunday>
+          <div class="coronawrap"><div class="corona" data-corona></div></div>
+          <div class="sun"></div>
+        </div>
+        <div class="moon" data-moon></div>
+      </div>
+
+      <section class="scene day" data-scene="0">
+        <p class="kicker">Solar log · totality watch</p>
+        <h1>Chasing <em>totality</em> on the ridge</h1>
+        <p class="lede">
+          The moon's shadow lands at 14:02:41. Coronal streamers should hold for just under
+          three minutes before first diamond ring.
+        </p>
+        <div class="chips"><span>Altitude 4,810 m</span><span>Gear RC-A</span><span>BAA 9°</span></div>
+      </section>
+
+      <section class="scene night" data-scene="1">
+        <p class="kicker">Solar log · umbra</p>
+        <h1>Three minutes under the <em>umbra</em></h1>
+        <p class="lede">
+          The temperature drops six degrees, the horizon glows in every direction at once,
+          and the corona takes the sky.
+        </p>
+        <div class="chips"><span>Temp −4 °C</span><span>Seeing 94%</span><span>Shadow 1,672 km/h</span></div>
+      </section>
+
+      <figure class="plate" data-plate="0">
+        <img src="/assets/abstract-03.jpg" alt="Abstract artwork" />
+        <figcaption>Solar cache — ridge cam</figcaption>
+      </figure>
+      <figure class="plate night platebox" data-plate="1">
+        <img src="/assets/abstract-07.jpg" alt="Abstract artwork" />
+        <figcaption>Umbra spectra — sensor B</figcaption>
+      </figure>
+
+      <div class="topbar" data-topbar>
+        <span>Meridian Ridge Observatory</span>
+        <span data-clock>14:02 LOCAL</span>
+      </div>
+      <p class="hint" data-hint>Click the sky — totality swaps the scene</p>
+      <div class="flash" data-flash></div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

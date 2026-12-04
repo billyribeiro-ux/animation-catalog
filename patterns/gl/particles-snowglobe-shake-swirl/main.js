@@ -191,15 +191,14 @@ const flakeSize = new Float32Array(FLAKES);
 const asleep = new Uint8Array(FLAKES);
 const positions = new Float32Array(FLAKES * 3);
 for (let i = 0; i < FLAKES; i++) {
-  // Start settled: scattered over the lower hemisphere of the glass.
-  let x = Math.random() * 2 - 1;
-  let y = Math.random() * 2 - 1;
-  let z = Math.random() * 2 - 1;
-  let l = Math.sqrt(x * x + y * y + z * z) || 1;
-  const r = R_B * (0.55 + 0.45 * Math.sqrt(Math.random()));
-  x = (x / l) * r;
-  y = -(Math.abs(y) / l) * r;
-  z = (z / l) * r;
+  // Start settled: a soft mound lying on the bottom of the glass.
+  const a = Math.random() * Math.PI * 2;
+  const rr = R_B * Math.sqrt(Math.random()) * 0.98;
+  const x = Math.cos(a) * rr;
+  const z = Math.sin(a) * rr;
+  const glassY = -Math.sqrt(Math.max(0, R_B * R_B - rr * rr));
+  let y = -R_B + 0.16 + Math.random() * 0.5 + (1 - rr / R_B) * 0.5 * Math.random();
+  if (y < glassY + 0.04) y = glassY + 0.04;
   pos[i * 3] = x;
   pos[i * 3 + 1] = y;
   pos[i * 3 + 2] = z;
@@ -234,7 +233,6 @@ const snowMat = new THREE.ShaderMaterial({
   depthWrite: false,
 });
 const snow = new THREE.Points(snowGeo, snowMat);
-snow.position.y = CENTER_Y;
 snow.frustumCulled = false;
 snow.renderOrder = 8;
 scene.add(snow);

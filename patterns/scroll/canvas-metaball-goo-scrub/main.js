@@ -60,10 +60,11 @@ const RING = Array.from({ length: RING_COUNT }, (_, i) => {
   return [Math.cos(a) * RING_RADIUS, Math.sin(a) * RING_RADIUS * 0.92, RING_BALL];
 });
 const FIGURE = [
-  [0, -0.34, 0.085], [-0.13, -0.16, 0.05], [0.13, -0.16, 0.05],
-  [0, -0.02, 0.06], [-0.11, 0.14, 0.055], [0.11, 0.14, 0.055],
-  [-0.05, 0.32, 0.06], [0.05, 0.32, 0.06], [-0.2, -0.02, 0.04],
-  [0.2, -0.02, 0.04], [0, -0.2, 0.045], [0, 0.42, 0.05],
+  [0, -0.36, 0.095], [0, -0.22, 0.068],
+  [-0.1, -0.12, 0.07], [0.1, -0.12, 0.07],
+  [0, -0.04, 0.08], [0, 0.08, 0.065],
+  [-0.09, 0.18, 0.07], [0.09, 0.18, 0.07], [0, 0.2, 0.06],
+  [-0.05, 0.32, 0.06], [0.05, 0.32, 0.06], [0, 0.4, 0.05],
 ];
 const CHAPTERS = [CELLS, RING, FIGURE];
 
@@ -109,7 +110,8 @@ function computeField(balls, gw, gh) {
 }
 
 // Marching squares: chain iso-line segments into closed Path2D loops.
-function contour(field, gw, gh, level) {
+// Grid indices are scaled by `cellPx` so the contour lands in pixel space.
+function contour(field, gw, gh, level, cellPx) {
   const segs = [];
   const iso = (a, b) => (level - a) / (b - a);
   for (let y = 0; y < gh - 1; y++) {
@@ -124,10 +126,10 @@ function contour(field, gw, gh, level) {
       if (v2 > level) c |= 4;
       if (v3 > level) c |= 8;
       if (c === 0 || c === 15) continue;
-      const T = [x + iso(v0, v1), y];
-      const R = [x + 1, y + iso(v1, v2)];
-      const B = [x + iso(v3, v2), y + 1];
-      const L = [x, y + iso(v0, v3)];
+      const T = [(x + iso(v0, v1)) * cellPx, y * cellPx];
+      const R = [(x + 1) * cellPx, (y + iso(v1, v2)) * cellPx];
+      const B = [(x + iso(v3, v2)) * cellPx, (y + 1) * cellPx];
+      const L = [x * cellPx, (y + iso(v0, v3)) * cellPx];
       const add = (p, q) => segs.push([p[0], p[1], q[0], q[1]]);
       switch (c) {
         case 1: add(L, T); break;
@@ -214,8 +216,8 @@ function draw(p) {
   const gw = Math.ceil(width / CELL) + 1;
   const gh = Math.ceil(height / CELL) + 1;
   const field = computeField(balls, gw, gh);
-  const body = contour(field, gw, gh, LEVEL);
-  const inner = contour(field, gw, gh, LEVEL_IN);
+  const body = contour(field, gw, gh, LEVEL, CELL);
+  const inner = contour(field, gw, gh, LEVEL_IN, CELL);
 
   ctx.clearRect(0, 0, width, height);
 
@@ -232,18 +234,19 @@ function draw(p) {
   }
 
   // Drop shadow, then the ink body, its lighter core, and a coral outline.
+  // Even-odd fill so the ring chapter keeps its hole: the hole contour is a separate loop.
   ctx.save();
   ctx.translate(0, 7);
   ctx.globalAlpha = 0.1;
   ctx.fillStyle = '#1d1810';
-  for (const path of body) ctx.fill(path);
+  for (const path of body) ctx.fill(path, 'evenodd');
   ctx.restore();
 
   ctx.fillStyle = '#221b10';
-  for (const path of body) ctx.fill(path);
+  for (const path of body) ctx.fill(path, 'evenodd');
   ctx.fillStyle = '#453a26';
   ctx.globalAlpha = 0.9;
-  for (const path of inner) ctx.fill(path);
+  for (const path of inner) ctx.fill(path, 'evenodd');
   ctx.globalAlpha = 1;
 
   ctx.strokeStyle = 'rgba(228, 87, 46, 0.85)';

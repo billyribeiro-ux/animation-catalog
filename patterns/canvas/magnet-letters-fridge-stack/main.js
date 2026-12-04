@@ -88,7 +88,7 @@ function layout() {
 
 function constrain(t) {
   const pad = TILE * 0.56;
-  const floorY = H - pad - 8;
+  const floorY = H - pad - 44;
   const ceilY = pad * 0.5;
   const leftX = pad;
   const rightX = W - pad;
@@ -118,7 +118,7 @@ function physics(h) {
     }
   }
   const minD = TILE * RADIUS * 2;
-  for (let iter = 0; iter < 2; iter++) {
+  for (let iter = 0; iter < 3; iter++) {
     for (let i = 0; i < tiles.length; i++) {
       for (let j = i + 1; j < tiles.length; j++) {
         const a = tiles[i], b = tiles[j];
@@ -157,16 +157,16 @@ function draw() {
   for (const t of tiles) {
     if (t === grabbed) continue;
     ctx.save();
-    ctx.translate(t.x - s / 2 + 1, t.y - s / 2 + 1);
+    ctx.translate(t.x, t.y);
     ctx.rotate(t.ang);
-    ctx.drawImage(t.sprite, -s / 2 - 1, -s / 2 - 1, s, s);
+    ctx.drawImage(t.sprite, -s / 2, -s / 2, s, s);
     ctx.restore();
   }
   if (grabbed) {
     ctx.save();
-    ctx.translate(grabbed.x - s / 2 + 1, grabbed.y - s / 2 + 1);
+    ctx.translate(grabbed.x, grabbed.y);
     ctx.rotate(grabbed.ang);
-    ctx.drawImage(grabbed.sprite, -s / 2 - 1, -s / 2 - 1, s, s);
+    ctx.drawImage(grabbed.sprite, -s / 2, -s / 2, s, s);
     ctx.restore();
   }
 }
@@ -233,11 +233,11 @@ Promise.all([
   document.fonts.load(`800 ${TILE * 0.52}px "Inter Var"`),
 ]).then(() => {
   letters.forEach((ch, i) => {
-    const x = W * (0.16 + 0.68 * (i % 6) / 5) + (Math.random() - 0.5) * 14;
+    const x = W * (0.27 + 0.46 * (i % 6) / 5) + (Math.random() - 0.5) * 16;
     const y = -TILE * (0.8 + (i / 6) * 2.6 + Math.random() * 0.6);
     tiles.push({
       ch, sprite: makeSprite(COLORS[i % COLORS.length], ch),
-      x, y, px: x - (Math.random() - 0.5) * 60, py: y,
+      x, y, px: x - (Math.random() - 0.5) * 70, py: y,
       ang: (Math.random() - 0.5) * 0.7, av: (Math.random() - 0.5) * 4,
     });
   });

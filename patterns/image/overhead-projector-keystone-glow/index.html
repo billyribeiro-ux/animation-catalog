@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Overhead Projector</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0908;
+      }
+      .room {
+        position: relative;
+        height: 100vh;
+        overflow: hidden;
+        color: #e9e2d2;
+        background: radial-gradient(120% 90% at 50% 30%, #17130e 0%, #0a0908 62%);
+      }
+      .wallnoise {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.5;
+        background: url('/assets/noise.png') repeat;
+        background-size: 420px;
+        mix-blend-mode: overlay;
+        opacity: 0.1;
+      }
+      .kicker {
+        position: absolute;
+        z-index: 3;
+        top: 5vh;
+        left: 6vw;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #8d8471;
+      }
+      .kicker b {
+        color: #e0a35c;
+        font-weight: 500;
+      }
+      h1 {
+        position: absolute;
+        z-index: 3;
+        top: 9.5vh;
+        left: 6vw;
+        margin: 0;
+        font: italic 400 clamp(1.7rem, 3.2vw, 2.9rem) / 1.1 var(--serif);
+        letter-spacing: -0.01em;
+        color: #d9d0bc;
+      }
+      .stage {
+        position: absolute;
+        z-index: 2;
+        left: 50%;
+        top: 24vh;
+        width: min(62vw, 104vh);
+        transform: translateX(-50%);
+        aspect-ratio: 16 / 10;
+      }
+      .halo {
+        position: absolute;
+        inset: -22%;
+        background: radial-gradient(58% 52% at 50% 46%, rgba(255, 176, 96, 0.28), rgba(255, 150, 70, 0.08) 55%, transparent 74%);
+        pointer-events: none;
+      }
+      .screen {
+        position: absolute;
+        inset: 0;
+        background: #14100b;
+        border: 9px solid rgba(238, 228, 205, 0.9);
+        box-shadow:
+          0 30px 80px rgba(0, 0, 0, 0.6),
+          0 0 90px rgba(255, 165, 82, 0.14);
+        overflow: hidden;
+        will-change: transform;
+      }
+      .screen img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        will-change: filter;
+      }
+      .flicker {
+        position: absolute;
+        inset: 0;
+        background: #ffd9ad;
+        mix-blend-mode: screen;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .beam {
+        position: absolute;
+        left: 50%;
+        top: calc(24vh + min(62vw, 104vh) * 0.625);
+        width: min(30vw, 50vh);
+        height: 26vh;
+        transform: translateX(-50%);
+        clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%);
+        background: linear-gradient(to bottom, rgba(255, 170, 90, 0.1), rgba(255, 150, 70, 0.02));
+        pointer-events: none;
+      }
+      .projector {
+        position: absolute;
+        z-index: 2;
+        left: 50%;
+        bottom: 8vh;
+        transform: translateX(-50%);
+        width: min(24vw, 340px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .lens {
+        width: 74px;
+        height: 74px;
+        border-radius: 50%;
+        background:
+          radial-gradient(circle at 38% 34%, rgba(255, 214, 160, 0.95), rgba(255, 170, 90, 0.4) 34%, rgba(60, 40, 26, 0.9) 62%),
+          #1d1710;
+        box-shadow:
+          0 0 46px rgba(255, 176, 96, 0.5),
+          inset 0 0 12px rgba(0, 0, 0, 0.7);
+      }
+      .body {
+        width: 100%;
+        height: 58px;
+        margin-top: -16px;
+        border-radius: 10px 10px 6px 6px;
+        background: linear-gradient(to bottom, #2b241b, #15110c);
+        border: 1px solid rgba(238, 228, 205, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1.1rem;
+      }
+      .knob {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #4a3f2e;
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8);
+      }
+      .brand {
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.3em;
+        color: #8d8471;
+      }
+      .note {
+        position: absolute;
+        z-index: 3;
+        left: 6vw;
+        bottom: 7vh;
+        max-width: 24rem;
+        font: 400 13px / 1.65 var(--sans);
+        color: #9a917e;
+      }
+      .slide-no {
+        position: absolute;
+        z-index: 3;
+        right: 6vw;
+        bottom: 7vh;
+        text-align: right;
+        font: 500 12px / 1.8 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #b3a88f;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="room">
+      <p class="kicker">Visual aids · <b>lamp on</b> · 1974</p>
+      <h1>The Geometry of Flight</h1>
+
+      <div class="stage">
+        <div class="halo" data-halo aria-hidden="true"></div>
+        <div class="screen" data-screen>
+          <img src="/assets/abstract-02.jpg" alt="Projected slide of traced wingbeat arcs" data-photo />
+          <div class="flicker" data-flicker aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="beam" aria-hidden="true"></div>
+
+      <div class="projector" aria-hidden="true">
+        <div class="lens" data-lens></div>
+        <div class="body">
+          <span class="knob"></span>
+          <span class="brand">OHP-3000</span>
+          <span class="knob"></span>
+        </div>
+      </div>
+
+      <p class="note">
+        Fig. 12 — wingbeat arcs traced at 1/8 s. The transparency breathes between sharp and
+        soft as the lamp heats, and the keystone wanders a touch with every pass.
+      </p>
+      <p class="slide-no">SLIDE 12 / 41<br />BIOLOGY 204 · SPRING TERM</p>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

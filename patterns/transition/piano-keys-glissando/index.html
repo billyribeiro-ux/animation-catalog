@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Glissando Chord Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #17110a;
+      }
+      body {
+        overflow: hidden;
+        color: #f3ecdf;
+        font-family: var(--sans);
+      }
+      .hall {
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .stageview {
+        position: relative;
+        flex: 1;
+        overflow: hidden;
+      }
+      .chip {
+        position: absolute;
+        z-index: 3;
+        top: 3.6vh;
+        right: 6vw;
+        display: flex;
+        gap: 0.7rem;
+        align-items: baseline;
+        padding: 8px 14px;
+        border: 1px solid rgba(185, 160, 107, 0.4);
+        border-radius: 999px;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #b9a06b;
+      }
+      .chip b {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f3ecdf;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.04fr 0.96fr;
+        gap: 5vw;
+        align-items: center;
+        padding: 4vh 6vw 2vh;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #b9a06b;
+      }
+      .kicker::before {
+        content: '';
+        width: 26px;
+        height: 1px;
+        background: #b9a06b;
+      }
+      .view h1 {
+        margin: 1.4rem 0 0;
+        font: 300 clamp(2.3rem, 4.9vw, 4.5rem) / 1.05 var(--serif);
+        letter-spacing: -0.015em;
+      }
+      .view h1 em {
+        font-style: italic;
+        color: #e7c987;
+      }
+      .lede {
+        margin: 1.4rem 0 0;
+        max-width: 46ch;
+        font: 400 1.02rem / 1.62 var(--sans);
+        color: #cfc6b4;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.4rem 2.6rem;
+        margin-top: 2rem;
+      }
+      .meta div {
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #9b8e74;
+      }
+      .meta b {
+        display: block;
+        margin-top: 6px;
+        font: 500 14px / 1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.02em;
+        text-transform: none;
+        color: #f3ecdf;
+      }
+      figure.art {
+        position: relative;
+        margin: 0;
+        height: min(54vh, 450px);
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5);
+      }
+      figure.art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      figure.art::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(205deg, rgba(23, 17, 10, 0) 42%, rgba(23, 17, 10, 0.5));
+      }
+      figure.art figcaption {
+        position: absolute;
+        z-index: 1;
+        left: 18px;
+        bottom: 14px;
+        font: 500 10px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #f3ecdf;
+      }
+      .console {
+        position: relative;
+        height: 30vh;
+        min-height: 218px;
+        background: linear-gradient(#261a0d, #150e07);
+        border-top: 1px solid #40301a;
+      }
+      .hint {
+        position: absolute;
+        z-index: 5;
+        right: 6vw;
+        top: 9px;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #b9a06b;
+      }
+      .hammerrail {
+        position: relative;
+        height: 48px;
+      }
+      .hammer {
+        position: absolute;
+        top: 13px;
+        width: 12px;
+        height: 13px;
+        border-radius: 3px 3px 7px 7px;
+        background: linear-gradient(#e9ca88, #b98d4b);
+        opacity: 0;
+      }
+      .felt {
+        height: 8px;
+        background: linear-gradient(#a03a35, #7c2a26);
+      }
+      .keyboard {
+        position: relative;
+        height: calc(100% - 56px);
+        perspective: 1000px;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .key.white {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        background: linear-gradient(#fcf7ec, #e9e0ca);
+        border: solid #a99e84;
+        border-width: 0 1px;
+        border-radius: 0 0 6px 6px;
+        transform-origin: 50% 0;
+        box-shadow: inset 0 -10px 14px rgba(84, 66, 35, 0.22), 0 4px 6px rgba(0, 0, 0, 0.35);
+      }
+      .notename {
+        position: absolute;
+        bottom: 9px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #b3a685;
+      }
+      .key.black {
+        position: absolute;
+        top: 0;
+        height: 58%;
+        background: linear-gradient(#39332b, #191510 70%);
+        border-radius: 0 0 5px 5px;
+        transform-origin: 50% 0;
+        box-shadow: 0 6px 10px rgba(0, 0, 0, 0.5), inset 0 -8px 10px rgba(255, 255, 255, 0.06);
+        z-index: 2;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="hall">
+      <div class="stageview">
+        <div class="chip">Programme <b data-programme>1 / 2</b></div>
+
+        <section class="view">
+          <div>
+            <p class="kicker">Recital · second half</p>
+            <h1>Nocturne,<br /><em>Op. 9 No. 2</em></h1>
+            <p class="lede">
+              The concertino opens over a slow berceuse bass. Keep the melodic line singing
+              through the ornament, and let the left hand stay out of its way.
+            </p>
+            <div class="meta">
+              <div>Tempo<b>Andante · 69</b></div>
+              <div>Key<b>E♭ major</b></div>
+              <div>Form<b>A–B–A</b></div>
+            </div>
+          </div>
+          <figure class="art">
+            <img src="/assets/abstract-02.jpg" alt="Warm abstract artwork" />
+            <figcaption>Hall acoustics — warm, close</figcaption>
+          </figure>
+        </section>
+
+        <section class="view">
+          <div>
+            <p class="kicker">Encore</p>
+            <h1>Fantaisie-Impromptu,<br /><em>Op. 66</em></h1>
+            <p class="lede">
+              Six against eight in the outer sections. The middle Largo breathes before the
+              coda gathers the theme back into C-sharp minor.
+            </p>
+            <div class="meta">
+              <div>Tempo<b>Allegro · 152</b></div>
+              <div>Key<b>C♯ minor</b></div>
+              <div>Form<b>A–B–A′</b></div>
+            </div>
+          </div>
+          <figure class="art">
+            <img src="/assets/abstract-05.jpg" alt="Dune abstract artwork" />
+            <figcaption>Stage lighting — check</figcaption>
+          </figure>
+        </section>
+      </div>
+
+      <div class="console">
+        <p class="hint">Click the keyboard — a glissando changes the programme</p>
+        <div class="hammerrail" aria-hidden="true"></div>
+        <div class="felt" aria-hidden="true"></div>
+        <div class="keyboard"></div>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

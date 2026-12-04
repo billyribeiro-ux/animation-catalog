@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tab Tearoff Drag Window</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #d9d0bd;
+      }
+      .app {
+        position: fixed;
+        inset: 16px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border-radius: 18px;
+        background: #f7f2e7;
+        color: #241f16;
+        border: 1px solid rgba(36, 31, 22, 0.12);
+        box-shadow: 0 30px 80px rgba(36, 31, 22, 0.18);
+      }
+      .app-head {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 12px 18px;
+        background: #efe8d8;
+        border-bottom: 1px solid rgba(36, 31, 22, 0.1);
+      }
+      .app-brand {
+        font: 600 15px/1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: 0.02em;
+        flex: none;
+      }
+      .strip {
+        display: flex;
+        gap: 6px;
+        flex: 1;
+        min-width: 0;
+      }
+      .tab {
+        padding: 9px 16px;
+        border-radius: 10px;
+        border: 1.5px solid transparent;
+        background: transparent;
+        font: 500 13px/1 var(--sans);
+        color: #6b6353;
+        white-space: nowrap;
+        cursor: grab;
+        user-select: none;
+        touch-action: none;
+      }
+      .tab:hover {
+        background: rgba(36, 31, 22, 0.06);
+      }
+      .tab.is-active {
+        background: #fff;
+        color: #241f16;
+        box-shadow: 0 1px 3px rgba(36, 31, 22, 0.12);
+      }
+      .tab.is-ghost {
+        color: transparent;
+        background: transparent;
+        border: 1.5px dashed rgba(36, 31, 22, 0.35);
+        pointer-events: none;
+      }
+      .strip.will-dock .tab.is-ghost {
+        border-color: #c2502a;
+        border-style: solid;
+        animation: ghostPulse 0.9s ease-in-out infinite;
+      }
+      @keyframes ghostPulse {
+        50% {
+          background: rgba(194, 80, 42, 0.14);
+        }
+      }
+      .app-meta {
+        flex: none;
+        font: 500 11px/1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8d8471;
+      }
+      .panels {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+      }
+      .panel {
+        position: absolute;
+        inset: 0;
+        padding: 3vh 22px;
+        display: none;
+        overflow: hidden;
+      }
+      .panel.is-active {
+        display: block;
+      }
+      .panel-title {
+        margin: 0 0 2vh;
+        font: 600 11px/1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8d8471;
+      }
+      .mood-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+      }
+      .mood-grid img {
+        width: 100%;
+        height: 30vh;
+        object-fit: cover;
+        border-radius: 10px;
+      }
+      .mood-grid figcaption {
+        margin-top: 8px;
+        font: 500 11px/1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #6b6353;
+      }
+      .specimen {
+        margin: 0 0 1.4rem;
+        font: 400 clamp(2.2rem, 5vw, 4.4rem)/1.05 var(--serif);
+      }
+      .specimen em {
+        font-family: var(--wide);
+        font-style: normal;
+        font-stretch: 121%;
+        letter-spacing: -0.02em;
+      }
+      .sizes {
+        display: flex;
+        align-items: baseline;
+        gap: 2.4vw;
+        font-family: var(--wide);
+        color: #241f16;
+      }
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+        gap: 14px;
+        max-width: 900px;
+      }
+      .sw .chip {
+        display: block;
+        height: 64px;
+        border-radius: 10px;
+        border: 1px solid rgba(36, 31, 22, 0.12);
+      }
+      .sw b {
+        display: block;
+        margin-top: 7px;
+        font: 600 12px/1.2 var(--sans);
+      }
+      .sw i {
+        font: 400 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-style: normal;
+        color: #8d8471;
+      }
+      .rows {
+        max-width: 640px;
+      }
+      .rows .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 13px 4px;
+        border-top: 1px solid #ded5c2;
+        font: 400 13.5px/1.4 var(--sans);
+        color: #45403a;
+      }
+      .rows .row span:last-child {
+        font: 500 11px/1 var(--sans);
+        letter-spacing: 0.1em;
+        color: #8d8471;
+      }
+      /* The torn-off card */
+      .tear {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 400px;
+        z-index: 40;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #fbf7ee;
+        border: 1px solid rgba(36, 31, 22, 0.16);
+        box-shadow: 0 34px 80px rgba(36, 31, 22, 0.35);
+        visibility: hidden;
+        will-change: transform;
+      }
+      .tear.is-settled {
+        box-shadow: 0 12px 30px rgba(36, 31, 22, 0.3);
+      }
+      .tear-bar {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 10px 14px;
+        background: #f1ead9;
+        border-bottom: 1px solid rgba(36, 31, 22, 0.1);
+        font: 500 12.5px/1 var(--sans);
+        color: #4b4437;
+        user-select: none;
+      }
+      .tear-bar .t-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #c2502a;
+        flex: none;
+      }
+      .tear-x {
+        margin-left: auto;
+        color: #8d8471;
+        font: 400 14px/1 var(--sans);
+      }
+      .tear-body .panel {
+        display: block;
+        position: static;
+        padding: 12px 14px 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <header class="app-head">
+        <span class="app-brand">Fieldnotes</span>
+        <nav class="strip" data-strip>
+          <button class="tab is-active" data-tab="mood">Moodboard</button>
+          <button class="tab" data-tab="type">Type tests</button>
+          <button class="tab tab-palette" data-tab="palette">Palette</button>
+          <button class="tab" data-tab="archive">Archive</button>
+        </nav>
+        <span class="app-meta">Spring '26</span>
+      </header>
+
+      <div class="panels">
+        <section class="panel is-active" data-panel="mood">
+          <p class="panel-title">Moodboard — harbour light</p>
+          <div class="mood-grid">
+            <figure><img src="/assets/abstract-01.jpg" alt="Harbour light" /><figcaption>Harbour light</figcaption></figure>
+            <figure><img src="/assets/abstract-04.jpg" alt="Kiln red" /><figcaption>Kiln red</figcaption></figure>
+            <figure><img src="/assets/abstract-07.jpg" alt="Marsh fog" /><figcaption>Marsh fog</figcaption></figure>
+          </div>
+        </section>
+
+        <section class="panel" data-panel="type">
+          <p class="panel-title">Type tests — working pair</p>
+          <h2 class="specimen">Lora's curves against <em>Mona's width</em></h2>
+          <div class="sizes" aria-hidden="true">
+            <span style="font-size: 44px; font-weight: 300">Aa 300</span>
+            <span style="font-size: 44px; font-weight: 600">Aa 600</span>
+            <span style="font-size: 44px; font-stretch: 90%">Aa 90%</span>
+            <span style="font-size: 44px; font-stretch: 121%">Aa 121%</span>
+          </div>
+        </section>
+
+        <section class="panel" data-panel="palette">
+          <p class="panel-title">Season palette — spring '26</p>
+          <div class="swatches">
+            <div class="sw"><span class="chip" style="background: #efe8da"></span><b>Kaolin</b><i>#EFE8DA</i></div>
+            <div class="sw"><span class="chip" style="background: #fbf7ee"></span><b>Chalk</b><i>#FBF7EE</i></div>
+            <div class="sw"><span class="chip" style="background: #4e6e58"></span><b>Moss</b><i>#4E6E58</i></div>
+            <div class="sw"><span class="chip" style="background: #c2502a"></span><b>Kiln</b><i>#C2502A</i></div>
+            <div class="sw"><span class="chip" style="background: #333a47"></span><b>Dusk</b><i>#333A47</i></div>
+            <div class="sw"><span class="chip" style="background: #c9a227"></span><b>Brass</b><i>#C9A227</i></div>
+            <div class="sw"><span class="chip" style="background: #b9bcc4"></span><b>Fog</b><i>#B9BCC4</i></div>
+            <div class="sw"><span class="chip" style="background: #3e362e"></span><b>Peat</b><i>#3E362E</i></div>
+          </div>
+        </section>
+
+        <section class="panel" data-panel="archive">
+          <p class="panel-title">Archive — filed notes</p>
+          <div class="rows">
+            <div class="row"><span>Harbour light, second pass</span><span>Feb 28</span></div>
+            <div class="row"><span>Kiln red — glaze samples</span><span>Feb 19</span></div>
+            <div class="row"><span>Type pair, first trial</span><span>Jan 30</span></div>
+            <div class="row"><span>Palette, winter draft</span><span>Jan 12</span></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <aside class="tear" data-tear>
+      <header class="tear-bar">
+        <span class="t-dot" aria-hidden="true"></span>
+        <span>Palette</span>
+        <span class="tear-x" aria-hidden="true">×</span>
+      </header>
+      <div class="tear-body" data-tear-body></div>
+    </aside>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

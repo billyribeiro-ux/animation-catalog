@@ -142,8 +142,10 @@ function draw(p) {
     s.tri.forEach(([x, y], k) => (k ? path.lineTo(x, y) : path.moveTo(x, y)));
     path.closePath();
     ctx.clip(path);
+    // The shard space is translated by the plate centre, so the cover-fit image has to be
+    // drawn back by that amount to land at its true stage position when a shard arrives.
     if (image.complete && image.naturalWidth && cover.w > 0) {
-      ctx.drawImage(image, cover.x, cover.y, cover.w, cover.h);
+      ctx.drawImage(image, cover.x - cx, cover.y - cy, cover.w, cover.h);
     }
     // A milky facet sheen that fades as the shard settles into the surface.
     ctx.fillStyle = `rgba(255, 255, 255, ${(s.sheen * off + 0.06).toFixed(3)})`;

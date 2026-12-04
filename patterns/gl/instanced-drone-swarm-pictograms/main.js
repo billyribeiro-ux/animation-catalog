@@ -182,10 +182,11 @@ const drones = new THREE.Points(droneGeo, droneMat);
 drones.frustumCulled = false;
 scene.add(drones);
 const setScale = () => {
-  droneMat.uniforms.uScale.value =
-    ((renderer.domElement.height / renderer.getPixelRatio()) * 0.5) / Math.tan((camera.fov * Math.PI) / 360) * 100;
+  // gl_PointSize = worldSize * (bufferHeight/2) / tan(fov/2) / -z.
+  const base = (renderer.domElement.height * 0.5) / Math.tan((camera.fov * Math.PI) / 360);
+  droneMat.uniforms.uScale.value = base;
+  if (beaconsRef) beaconsRef.material.uniforms.uScale.value = base * 0.3;
 };
-setScale();
 
 // Night skyline: instanced boxes with procedural lit windows.
 {
@@ -350,6 +351,7 @@ captions.forEach((caption, index) => {
 });
 
 // Per-frame placement: blend between formations with stagger and a mid-flight bloom.
+setScale(); // after every point material exists so each gets its scale
 const outX = new Float32Array(DRONES);
 const outY = new Float32Array(DRONES);
 const outZ = new Float32Array(DRONES);

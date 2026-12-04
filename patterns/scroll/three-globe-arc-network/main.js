@@ -49,10 +49,10 @@ globe.rotation.x = TILT;
 scene.add(globe);
 
 // Dark core so the far-side line work falls behind the surface.
-globe.add(new THREE.Mesh(new THREE.SphereGeometry(R * 0.984, 48, 32), new THREE.MeshBasicMaterial({ color: 0x0a1322 })));
+globe.add(new THREE.Mesh(new THREE.SphereGeometry(R * 0.984, 48, 32), new THREE.MeshBasicMaterial({ color: 0x0c1a2e })));
 
 // Latitude and meridian rings.
-const ringMat = new THREE.LineBasicMaterial({ color: 0x33506e, transparent: true, opacity: 0.5 });
+const ringMat = new THREE.LineBasicMaterial({ color: 0x44698f, transparent: true, opacity: 0.62 });
 const circle = (radius, y) => {
   const pts = [];
   for (let a = 0; a <= 72; a++) {
@@ -85,15 +85,19 @@ const toVec = ([lat, lon], r) => {
 const cityPts = Object.values(CITIES).map((c) => toVec(c, R * 1.005));
 const dots = new THREE.Points(
   new THREE.BufferGeometry().setFromPoints(cityPts),
-  new THREE.PointsMaterial({ color: 0xffc780, size: 4.5, sizeAttenuation: false })
+  new THREE.PointsMaterial({ color: 0xffd9a8, size: 5.5, sizeAttenuation: false })
 );
 const halos = new THREE.Points(
   new THREE.BufferGeometry().setFromPoints(cityPts),
-  new THREE.PointsMaterial({ color: 0xffc780, size: 14, sizeAttenuation: false, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false })
+  new THREE.PointsMaterial({ color: 0xffc780, size: 18, sizeAttenuation: false, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false })
 );
 globe.add(dots, halos);
 
-// Arcs: nlerp between city vectors, bowed outward at midpoints.
+// Arcs: nlerp between city vectors, bowed outward at midpoints, drawn as additive tubes so
+// they read at any pixel ratio (line primitives are always 1px).
+const TUBE_SEGMENTS = 48;
+const TUBE_RADIAL = 6;
+const arcSamples = [];
 const arcs = ROUTES.map(([a, b]) => {
   const va = toVec(CITIES[a], 1);
   const vb = toVec(CITIES[b], 1);
@@ -106,18 +110,19 @@ const arcs = ROUTES.map(([a, b]) => {
     v.multiplyScalar(R * 1.005 * (1 + Math.sin(t * Math.PI) * lift));
     pts.push(v);
   }
-  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  arcSamples.push(pts);
+  const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), TUBE_SEGMENTS, 0.013, TUBE_RADIAL, false);
   geo.setDrawRange(0, 0);
-  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x8fd8ff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
-  globe.add(line);
-  return line.geometry;
+  const tube = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x9fdcff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+  globe.add(tube);
+  return geo;
 });
 
 // One additive packet per route riding the head of its arc.
 const packetPos = new Float32Array(ROUTES.length * 3).fill(999);
 const packetGeo = new THREE.BufferGeometry();
 packetGeo.setAttribute('position', new THREE.BufferAttribute(packetPos, 3));
-globe.add(new THREE.Points(packetGeo, new THREE.PointsMaterial({ color: 0xffd9a0, size: 6, sizeAttenuation: false, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })));
+globe.add(new THREE.Points(packetGeo, new THREE.PointsMaterial({ color: 0xffe2b8, size: 8, sizeAttenuation: false, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })));
 const tmp = new THREE.Vector3();
 
 const move = { progress: 0 };
@@ -126,15 +131,13 @@ const tmpAttr = packetGeo.getAttribute('position');
 function render() {
   const p = move.progress;
   globe.rotation.y = -1.15 + p * SPIN;
-  let lit = 0;
   ROUTES.forEach((_, k) => {
     const s = FIRST_ARC + k * ARC_STEP;
     const t = Math.min(1, Math.max(0, (p - s) / ARC_SPAN));
-    if (t >= 1) lit++;
-    arcs[k].setDrawRange(0, Math.max(0, Math.round(t * SEGMENTS)));
+    arcs[k].setDrawRange(0, Math.floor(t * TUBE_SEGMENTS) * TUBE_RADIAL * 6);
     const px = k * 3;
     if (t > 0.01 && t < 0.999) {
-      tmp.fromBufferAttribute(arcs[k].getAttribute('position'), Math.round(t * (SEGMENTS - 1)));
+      tmp.copy(arcSamples[k][Math.round(t * (SEGMENTS - 1))]);
       tmpAttr.array[px] = tmp.x;
       tmpAttr.array[px + 1] = tmp.y;
       tmpAttr.array[px + 2] = tmp.z;
@@ -166,6 +169,7 @@ gsap.timeline({
 }).to(move, { progress: 1, ease: 'none', duration: 1 }, 0);
 
 render();
+renderer.setAnimationLoop(render);
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;

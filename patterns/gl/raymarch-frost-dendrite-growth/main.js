@@ -21,13 +21,13 @@ precision highp float;
 uniform vec2 uResolution;
 uniform float uTime;
 
-const int MAX_STEPS = 76;
-const float STEP_SCALE = 0.45;
+const int MAX_STEPS = 80;
+const float STEP_SCALE = 0.4;
 const float MAX_DIST = 18.0;
-const float SURF = 0.005;
+const float SURF = 0.004;
 
 const float GROW_SPEED = 0.2;
-const float HEX_SCALE = 3.0;
+const float HEX_SCALE = 6.0;
 
 vec2 seedPos(int i) {
   if (i == 0) return vec2(-1.45, -0.75);
@@ -54,8 +54,8 @@ float frostHeight(vec2 xy) {
   float front = uTime * GROW_SPEED;
   vec4 hc = hexCoords(xy * HEX_SCALE);
   float e = hexDist(hc.xy);
-  float rim = smoothstep(0.34, 0.24, e);
-  float core = smoothstep(0.12, 0.0, e);
+  float rim = smoothstep(0.30, 0.26, e);
+  float core = smoothstep(0.1, 0.0, e);
   float covAll = 0.0;
   float h = 0.0;
 
@@ -74,7 +74,7 @@ float frostHeight(vec2 xy) {
       float along = dot(rel, dir);
       float across = abs(dot(rel, vec2(-dir.y, dir.x)));
       float armLen = fi * (0.82 + 0.2 * sin(ang * 4.7 + float(i) * 2.3));
-      float arm = (1.0 - smoothstep(0.0, 0.055, across)) * smoothstep(armLen, armLen - 0.28, along) * step(0.0, along);
+      float arm = (1.0 - smoothstep(0.0, 0.032, across)) * smoothstep(armLen, armLen - 0.28, along) * step(0.0, along);
       if (armLen > 0.55 && along > 0.25) {
         float seg = along / 0.45;
         float cell = floor(seg);
@@ -85,12 +85,12 @@ float frostHeight(vec2 xy) {
         float bu = dot(rp, bdir);
         float bv = abs(dot(rp, vec2(-bdir.y, bdir.x)));
         float blen = max(0.05, (armLen - ju) * 0.55);
-        float branch = (1.0 - smoothstep(0.0, 0.034, bv)) * smoothstep(blen + 0.1, blen - 0.08, bu) * step(0.0, bu) * step(ju - 0.1, along);
+        float branch = (1.0 - smoothstep(0.0, 0.022, bv)) * smoothstep(blen + 0.1, blen - 0.08, bu) * step(0.0, bu) * step(ju - 0.1, along);
         arm = max(arm, branch * 0.85);
       }
       arms = max(arms, arm);
     }
-    h += cover * (0.10 + arms * 0.15 + rim * 0.05 + core * 0.05);
+    h += cover * (0.06 + arms * 0.12 + rim * 0.07 + core * 0.05);
   }
 
   h += covAll * 0.012 * sin(xy.x * 41.0) * sin(xy.y * 37.0);

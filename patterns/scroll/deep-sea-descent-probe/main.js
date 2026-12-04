@@ -141,12 +141,12 @@ function angler(x, y, s, t) {
   ctx.quadraticCurveTo(x + r * 0.2, y + r * 0.5, x - r * 0.6, y + r * 0.42);
   ctx.closePath();
   ctx.fill();
+  ctx.lineWidth = 3 * s;
+  ctx.strokeStyle = ctx.fillStyle;
   ctx.beginPath();
   ctx.moveTo(x + r * 0.55, y - r * 0.5);
   ctx.quadraticCurveTo(x + r * 1.1, y - r * 1.3, x + r * 0.75, y - r * 1.45);
   ctx.stroke();
-  ctx.lineWidth = 3 * s;
-  ctx.strokeStyle = ctx.fillStyle;
   const lx = x + r * 0.75;
   const ly = y - r * 1.5;
   const glow = ctx.createRadialGradient(lx, ly, 0, lx, ly, 16 * s);

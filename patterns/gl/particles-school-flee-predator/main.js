@@ -22,8 +22,8 @@ const W_ALIGN = 1.05;
 const W_SEP = 2.4;
 const W_BOUNDS = 3.0;
 const W_WANDER = 0.5;
-const FLEE_RADIUS = 6.2; // how close the hunter must be to panic a fish
-const W_FLEE = 26;
+const FLEE_RADIUS = 8.5; // how close the hunter must be to panic a fish
+const W_FLEE = 34;
 const FEAR_DECAY = 1.3; // 1/s how fast panic fades once clear of the hunter
 const DART_RATE = 3.4; // how fast the hunter chases the pointer
 const IDLE_AFTER = 2.5; // seconds without pointer movement before the hunter cruises again
@@ -88,7 +88,7 @@ for (let i = 0; i < FISH; i++) school.setColorAt(i, calmColor);
 const pred = new THREE.Group();
 const dart = new THREE.Mesh(
   new THREE.ConeGeometry(0.34, 1.8, 6),
-  new THREE.MeshStandardMaterial({ color: 0x0c1a21, roughness: 0.3, metalness: 0.5 })
+  new THREE.MeshStandardMaterial({ color: 0x2a4c5c, roughness: 0.25, metalness: 0.6, emissive: 0x0d2b36, emissiveIntensity: 0.7 })
 );
 dart.geometry.rotateX(Math.PI / 2); // tip forward on +z
 pred.add(dart);
@@ -152,10 +152,10 @@ renderer.setAnimationLoop((ms) => {
   pred.position.copy(predPos);
   look.copy(predPos).addScaledVector(predGoal.clone().sub(predPos).normalize(), 2);
   pred.lookAt(look);
-  const pulse = THREE.MathUtils.clamp((dartSpeed - 2.5) / 6, 0, 1);
+  const pulse = THREE.MathUtils.clamp((dartSpeed - 1.6) / 5, 0, 1);
   const phase = (tNow * 1.4) % 1;
-  ring.scale.setScalar(0.6 + phase * 2.4);
-  ringMat.opacity = (1 - phase) * pulse * 0.65;
+  ring.scale.setScalar(0.6 + phase * 2.6);
+  ringMat.opacity = (1 - phase) * pulse * 0.85;
 
   // Boids pass: neighbours within the small radii, flee within the fear radius.
   let panicSum = 0;
@@ -269,7 +269,7 @@ renderer.setAnimationLoop((ms) => {
     dummy.scale.set(0.3 * s, 0.42 * s, 1.35 * s);
     dummy.updateMatrix();
     school.setMatrixAt(i, dummy.matrix);
-    tint.copy(calmColor).lerp(panicColor, Math.min(1, fear[i] * 1.8));
+    tint.copy(calmColor).lerp(panicColor, Math.min(1, fear[i] * 2.4));
     school.setColorAt(i, tint);
   }
   school.instanceMatrix.needsUpdate = true;

@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Window Genie Minimize</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #07080f;
+      }
+      .desktop {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: radial-gradient(120% 90% at 72% 8%, #1d2244 0%, #0c0e18 56%, #07080f 100%);
+        color: #e6e9f5;
+      }
+      .aurora {
+        position: absolute;
+        width: 56vw;
+        height: 56vw;
+        border-radius: 50%;
+        filter: blur(90px);
+        opacity: 0.32;
+        pointer-events: none;
+      }
+      .aurora.a {
+        top: -20vw;
+        right: -12vw;
+        background: #2d3f8f;
+        animation: drift 17s ease-in-out infinite alternate;
+      }
+      .aurora.b {
+        bottom: -22vw;
+        left: -14vw;
+        background: #175f58;
+        animation: drift 23s ease-in-out infinite alternate-reverse;
+      }
+      @keyframes drift {
+        to {
+          transform: translate(-6vw, 5vh) scale(1.14);
+        }
+      }
+      .wall-brand {
+        position: absolute;
+        left: 4.5vw;
+        top: 8vh;
+        font: 300 clamp(1rem, 1.8vw, 1.4rem)/1 var(--wide);
+        letter-spacing: 0.36em;
+        text-transform: uppercase;
+        color: rgba(230, 233, 245, 0.42);
+      }
+      .wall-sub {
+        position: absolute;
+        left: 4.5vw;
+        bottom: 14vh;
+        margin: 0;
+        max-width: 24ch;
+        font: 300 clamp(1.6rem, 3vw, 2.6rem)/1.15 var(--wide);
+        letter-spacing: -0.02em;
+        color: rgba(230, 233, 245, 0.28);
+      }
+      /* The window */
+      .win {
+        position: absolute;
+        left: 27vw;
+        top: 14vh;
+        width: min(52vw, 720px);
+        border-radius: 14px;
+        overflow: hidden;
+        background: rgba(15, 17, 29, 0.94);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 34px 90px rgba(0, 0, 0, 0.6);
+        will-change: transform;
+      }
+      .win-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 14px;
+        background: rgba(255, 255, 255, 0.05);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .dot {
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        flex: none;
+      }
+      .dot-close {
+        background: #ff5f57;
+      }
+      .dot-min {
+        background: #febc2e;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+      }
+      .dot-zoom {
+        background: #28c840;
+      }
+      .win-title {
+        margin-left: 10px;
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.02em;
+        color: #c7cbd8;
+      }
+      .win-body {
+        display: grid;
+        grid-template-columns: 164px 1fr;
+      }
+      .win-rail {
+        padding: 14px 10px;
+        border-right: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .rail-h {
+        margin: 0 0 8px;
+        padding: 0 6px;
+        font: 600 10px/1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6f7590;
+      }
+      .win-rail ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .win-rail li {
+        padding: 8px 10px;
+        border-radius: 8px;
+        font: 400 13px/1 var(--sans);
+        color: #b9bed0;
+      }
+      .win-rail li.on {
+        background: rgba(122, 167, 255, 0.16);
+        color: #dfe6f5;
+      }
+      .win-stage {
+        position: relative;
+        padding: 14px;
+      }
+      .win-stage img {
+        width: 100%;
+        height: 296px;
+        object-fit: cover;
+        border-radius: 10px;
+        pointer-events: none;
+        -webkit-user-drag: none;
+      }
+      .hud {
+        position: absolute;
+        top: 26px;
+        right: 26px;
+        display: flex;
+        gap: 6px;
+      }
+      .hud span {
+        padding: 5px 9px;
+        border-radius: 999px;
+        background: rgba(10, 12, 20, 0.72);
+        font: 500 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9fd0ff;
+      }
+      .win-foot {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 14px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        font: 400 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6f7590;
+      }
+      /* The dock */
+      .dock {
+        position: fixed;
+        left: 50%;
+        bottom: 18px;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 12px;
+        padding: 10px 14px;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.09);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(8px);
+      }
+      .dock-item {
+        position: relative;
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        color: #f4f1ea;
+        cursor: pointer;
+        transition: translate 0.25s ease;
+      }
+      .dock-item:hover {
+        translate: 0 -7px;
+      }
+      .dock-item::after {
+        content: attr(data-label);
+        position: absolute;
+        bottom: calc(100% + 12px);
+        left: 50%;
+        translate: -50% 0;
+        padding: 5px 10px;
+        border-radius: 7px;
+        background: rgba(10, 12, 20, 0.9);
+        font: 500 11px/1 var(--sans);
+        white-space: nowrap;
+        opacity: 0;
+        transition: opacity 0.2s;
+        pointer-events: none;
+      }
+      .dock-item:hover::after {
+        opacity: 1;
+      }
+      .i-files {
+        background: linear-gradient(160deg, #4d8dff, #2b56c9);
+      }
+      .i-comp {
+        background: linear-gradient(160deg, #ffb64d, #e2622b);
+      }
+      .i-mail {
+        background: linear-gradient(160deg, #59c2ff, #2278d4);
+      }
+      .i-notes {
+        background: linear-gradient(160deg, #f7e8a0, #d9b93c);
+        color: #6b5410;
+      }
+      .i-music {
+        background: linear-gradient(160deg, #f26d9d, #b03070);
+      }
+      .dock-item.is-home {
+        box-shadow:
+          0 0 0 2px rgba(254, 188, 46, 0.85),
+          0 0 24px rgba(254, 188, 46, 0.45);
+        animation: homePulse 1.7s ease-in-out infinite;
+      }
+      @keyframes homePulse {
+        50% {
+          box-shadow:
+            0 0 0 2px rgba(254, 188, 46, 0.4),
+            0 0 10px rgba(254, 188, 46, 0.2);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="desktop">
+      <div class="aurora a" aria-hidden="true"></div>
+      <div class="aurora b" aria-hidden="true"></div>
+      <p class="wall-brand">Sunfall OS · 4.1</p>
+      <p class="wall-sub">Windows tuck into the dock when you ask them to.</p>
+
+      <section class="win" data-win>
+        <header class="win-bar">
+          <span class="dot dot-close" aria-hidden="true"></span>
+          <button class="dot dot-min" data-min aria-label="Minimize window"></button>
+          <span class="dot dot-zoom" aria-hidden="true"></span>
+          <span class="win-title">Compositor — Scene 04</span>
+        </header>
+        <div class="win-body">
+          <aside class="win-rail">
+            <p class="rail-h">Layers</p>
+            <ul>
+              <li class="on">Backdrop</li>
+              <li>Rim light</li>
+              <li>Particles</li>
+              <li>Grade</li>
+            </ul>
+          </aside>
+          <div class="win-stage">
+            <img src="/assets/abstract-02.jpg" alt="Scene 04 render preview" />
+            <div class="hud" aria-hidden="true"><span>f/1.8</span><span>60 fps</span><span>4K</span></div>
+          </div>
+        </div>
+        <footer class="win-foot"><span>1440 × 900 · ProRes</span><span>rendered 21:47</span></footer>
+      </section>
+
+      <nav class="dock" aria-label="Dock">
+        <span class="dock-item i-files" data-label="Files">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18v13H3z" /><path d="M3 7l3-4h12l3 4" /></svg>
+        </span>
+        <span class="dock-item i-comp" data-label="Compositor" data-home>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" /></svg>
+        </span>
+        <span class="dock-item i-mail" data-label="Mail">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18v12H3z" /><path d="M3 7l9 6 9-6" /></svg>
+        </span>
+        <span class="dock-item i-notes" data-label="Notes">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z" /></svg>
+        </span>
+        <span class="dock-item i-music" data-label="Music">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V6l10-2v12" /><circle cx="7" cy="18" r="2.4" /><circle cx="17" cy="16" r="2.4" /></svg>
+        </span>
+      </nav>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

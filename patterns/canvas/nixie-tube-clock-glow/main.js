@@ -98,12 +98,13 @@ function layout() {
   canvas.height = Math.round(height * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   unit = Math.max(0.55, Math.min(1.35, Math.min(width / 1280, height / 720)));
-  const tubeW = 88 * unit;
-  const colonW = 30 * unit;
-  const gap = 16 * unit;
+  const tubeW = 80 * unit;
+  const colonW = 26 * unit;
+  const gap = 14 * unit;
   const total = 6 * tubeW + 2 * colonW + 7 * gap;
   slots = [];
-  let sx = (width - total) / 2;
+  // keep the row clear of the copy block on the left
+  let sx = Math.max((width - total) / 2, width * 0.46);
   for (let s = 0; s < 8; s++) {
     const colon = s === 2 || s === 5;
     slots.push({ x: sx + (colon ? colonW : tubeW) / 2, colon, w: colon ? colonW : tubeW });

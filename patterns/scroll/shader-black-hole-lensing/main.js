@@ -84,13 +84,13 @@ const material = new THREE.ShaderMaterial({
 
     void main() {
       float aspect = uRes.x / uRes.y;
-      vec2 c = vec2(0.5, 0.6);
+      vec2 c = vec2(${HOLE_POS[0]}, ${HOLE_POS[1]});
       vec2 p = vUv - c;
       p.x *= aspect;
       float r = length(p);
       vec2 dir = p / max(r, 0.0001);
 
-      float mass = mix(0.18, 1.0, uProgress);
+      float mass = mix(${MASS_MIN.toFixed(2)}, ${MASS_MAX.toFixed(2)}, uProgress);
       float rs = 0.05 + 0.135 * mass;
 
       // Light bending: screen-space 1/r deflection of the background sample.

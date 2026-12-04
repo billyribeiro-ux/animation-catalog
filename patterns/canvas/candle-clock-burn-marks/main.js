@@ -14,6 +14,7 @@ const HOURS = 8; // hour rings on the candle
 const GUTTER_GAP = [3.5, 6.5]; // min/max seconds between guttering fits
 const GUTTER_DUR = 1.25; // seconds a guttering fit lasts
 const DRIP_GAP = [1.2, 2.6]; // min/max seconds between wax drips
+const WARM_START = 5.5; // seconds of the burn already gone when the page opens
 // ---------------------------------------------------------------------------------------------
 
 const hero = document.querySelector('.hero');
@@ -86,7 +87,7 @@ function layout() {
   bodyGrad.addColorStop(0.28, '#f6ecd6');
   bodyGrad.addColorStop(0.62, '#efe2c6');
   bodyGrad.addColorStop(1, '#d6c29a');
-  flameGrad = ctx.createLinearGradient(0, -46 * unit, 0, 0);
+  flameGrad = ctx.createLinearGradient(0, -60 * unit, 0, 0);
   flameGrad.addColorStop(0, 'rgba(255, 236, 170, 0.95)');
   flameGrad.addColorStop(0.45, 'rgba(255, 178, 70, 0.95)');
   flameGrad.addColorStop(1, 'rgba(230, 90, 25, 0.85)');
@@ -194,33 +195,33 @@ function drawDrips(currentTop) {
 function drawFlame(topY, bright, lt) {
   if (bright <= 0.02) return;
   const u = unit;
-  const gx = cx + Math.sin(lt * 7.3) * 1.2 * u;
+  const gx = cx + Math.sin(lt * 7.3) * 1.4 * u;
   const gy = topY - 4 * u;
   // wide soft glow
-  ctx.globalAlpha = 0.65 * bright;
-  const gs = 130 * u * (0.9 + 0.1 * Math.sin(lt * 11));
+  ctx.globalAlpha = 0.7 * bright;
+  const gs = 155 * u * (0.9 + 0.1 * Math.sin(lt * 11));
   ctx.drawImage(flameGlow, gx - gs / 2, gy - gs * 0.62, gs, gs);
   ctx.globalAlpha = 1;
   // flame body: a swaying teardrop
-  const bend = Math.sin(lt * 9) * 2.2 * u + Math.sin(lt * 23 + 1.7) * 1.4 * u;
+  const bend = Math.sin(lt * 9) * 3 * u + Math.sin(lt * 23 + 1.7) * 1.8 * u;
   const gutter = lt >= nextGutter && lt < nextGutter + GUTTER_DUR && lt < BURN ? Math.sin((Math.PI * (lt - nextGutter)) / GUTTER_DUR) : 0;
   const tipX = gx + bend * (2.2 + gutter * 3.4);
-  const tipY = gy - (44 + 6 * Math.sin(lt * 13)) * u * (0.85 + 0.15 * bright) - gutter * 4 * u;
-  const hw = 8.5 * u * bright;
+  const tipY = gy - (54 + 7 * Math.sin(lt * 13)) * u * (0.85 + 0.15 * bright) - gutter * 5 * u;
+  const hw = 11.5 * u * bright;
   ctx.globalAlpha = bright;
   ctx.fillStyle = flameGrad;
   ctx.beginPath();
   ctx.moveTo(gx - hw, gy);
-  ctx.quadraticCurveTo(gx - hw * 1.15, gy - 22 * u, tipX, tipY);
-  ctx.quadraticCurveTo(gx + hw * 1.15, gy - 22 * u, gx + hw, gy);
+  ctx.quadraticCurveTo(gx - hw * 1.2, gy - 26 * u, tipX, tipY);
+  ctx.quadraticCurveTo(gx + hw * 1.2, gy - 26 * u, gx + hw, gy);
   ctx.closePath();
   ctx.fill();
   // inner core
   ctx.fillStyle = 'rgba(255, 246, 205, 0.85)';
   ctx.beginPath();
-  ctx.moveTo(gx - hw * 0.45, gy - 1 * u);
-  ctx.quadraticCurveTo(gx - hw * 0.5, gy - 14 * u, tipX * 0.6 + gx * 0.4, tipY + 12 * u);
-  ctx.quadraticCurveTo(gx + hw * 0.5, gy - 14 * u, gx + hw * 0.45, gy - 1 * u);
+  ctx.moveTo(gx - hw * 0.5, gy - 1 * u);
+  ctx.quadraticCurveTo(gx - hw * 0.55, gy - 17 * u, tipX * 0.55 + gx * 0.45, tipY + 15 * u);
+  ctx.quadraticCurveTo(gx + hw * 0.55, gy - 17 * u, gx + hw * 0.5, gy - 1 * u);
   ctx.closePath();
   ctx.fill();
   // blue base
@@ -279,10 +280,10 @@ function drawSmoke(dt, x, y, bright) {
   }
   for (const p of smoke) {
     const a = Math.max(0, (p.life - p.age) / p.life);
-    ctx.globalAlpha = 0.15 * a;
+    ctx.globalAlpha = 0.16 * a;
     ctx.fillStyle = '#d8cdbf';
     ctx.beginPath();
-    ctx.arc(p.x, p.y, (2.5 + 5 * (p.age / p.life)) * unit, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, (3 + 6 * (p.age / p.life)) * unit, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.globalAlpha = 1;
@@ -346,7 +347,7 @@ function frame(now) {
   const t = now / 1000;
   const dt = Math.min(0.05, t - (frame.last || t));
   frame.last = t;
-  const lt = t % loopLen;
+  const lt = (t + WARM_START) % loopLen;
   if (lt < lastLoopT) {
     drips.length = 0;
     smoke.length = 0;

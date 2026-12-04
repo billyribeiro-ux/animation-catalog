@@ -9,14 +9,15 @@
 const MESSAGE = 'FLY SUNDAY'; // the message spelled across the sky
 const SPEED_DOWN = 300; // px/s while the pen is on the sky
 const SPEED_UP = 560; // px/s between strokes and letters
-const SPACING = 17; // px of travel between dropped smoke puffs
-const PUFF_R = 4.2; // resting smoke puff radius, in 720p units
+const SPACING = 9; // px of travel between dropped smoke puffs
+const PUFF_R = 6.5; // resting smoke puff radius, in 720p units
 const PUFF_SET = 0.8; // seconds a puff takes to bloom to size
 const LETTER_H = 88; // letter height, in 720p units
 const TRACK = 22; // px between letters
 const WORD_GAP = 46; // px used by a space
 const HOLD = 4.6; // seconds the finished message holds before fading
 const FADE = 1.8; // seconds the fade back to blue takes
+const WARM_START = 3.2; // seconds of the sortie already flown when the page opens
 // ---------------------------------------------------------------------------------------------
 
 // Single-stroke letterforms in a 100-unit-tall cell; one array per stroke.
@@ -151,6 +152,7 @@ function buildFlight() {
   writeEnd = path[path.length - 1].t;
   loop = writeEnd + HOLD + FADE;
   cursor = 0;
+  spawnCursor = 0;
   lastPuffD = 0;
   puffs = [];
 }
@@ -187,6 +189,17 @@ function flightAt(time) {
     d: a.d + (b.d - a.d) * u,
     heading: Math.atan2(b.y - a.y, b.x - a.x),
   };
+}
+
+// Position along the flight path at a travelled distance; spawnCursor keeps this monotonic.
+let spawnCursor = 0;
+function pathAtD(d) {
+  while (spawnCursor < path.length - 2 && path[spawnCursor + 1].d < d) spawnCursor++;
+  const a = path[spawnCursor];
+  const b = path[spawnCursor + 1];
+  const span = Math.max(1e-6, b.d - a.d);
+  const u = Math.min(1, Math.max(0, (d - a.d) / span));
+  return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, down: a.down };
 }
 
 function drawRidge() {
@@ -286,9 +299,11 @@ function render(lt) {
   if (flying) {
     f = flightAt(lt);
     if (f.down) {
-      if (f.d - lastPuffD >= SPACING * unit) {
-        lastPuffD = f.d;
-        puffs.push({ x: f.x, y: f.y, born: lt, seed: (f.d * 0.013) % 6.283 });
+      // lay puffs by travelled distance, however far this frame jumped
+      while (f.d - lastPuffD >= SPACING * unit) {
+        lastPuffD += SPACING * unit;
+        const p = pathAtD(lastPuffD);
+        if (p.down) puffs.push({ x: p.x, y: p.y, born: lt, seed: (lastPuffD * 0.013) % 6.283 });
       }
     } else {
       lastPuffD = f.d;
@@ -325,15 +340,34 @@ function render(lt) {
   }
 }
 
+// Populate the trail the plane has already flown when the page opens mid-sortie.
+function backfill(lt) {
+  for (const p of path) {
+    if (p.t > lt) break;
+    if (p.down && p.d - lastPuffD >= SPACING * unit) {
+      lastPuffD += SPACING * unit;
+      const q = pathAtD(lastPuffD);
+      puffs.push({ x: q.x, y: q.y, born: p.t, seed: (lastPuffD * 0.013) % 6.283 });
+    }
+    if (!p.down) lastPuffD = p.d;
+  }
+}
+
+let warmed = false;
 function frame(now) {
   const t = now / 1000;
-  const lt = t % loop;
+  const lt = (t + WARM_START) % loop;
   if (lt < prevLoopT) {
     puffs = [];
     cursor = 0;
+    spawnCursor = 0;
     lastPuffD = 0;
   }
   prevLoopT = lt;
+  if (!warmed) {
+    warmed = true;
+    backfill(lt);
+  }
   render(lt);
   requestAnimationFrame(frame);
 }

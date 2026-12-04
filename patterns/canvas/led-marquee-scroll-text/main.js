@@ -11,8 +11,8 @@ const COLS = 96;
 const ROWS = 14;
 const SPEED = 15;         // dots per second of scroll
 const RISE = 20;          // brightness approach rate when a dot lights
-const FALL = 6;           // brightness decay rate when a dot goes dark (the ghost)
-const SCALE_PX = 6;       // offscreen px per dot when rasterising the text
+const FALL = 8;           // brightness decay rate when a dot goes dark (the ghost)
+const SCALE_PX = 8;       // offscreen px per dot when rasterising the text
 const MSG = 'LATE EDITION · GLOW THAT LINGERS · PHOSPHOR GHOSTS INCLUDED · CANVAS MARQUEE · NO PIXELS WERE HARMED · ';
 // -----------------------------------------------------------------------------------------------
 
@@ -90,30 +90,30 @@ function layout() {
 function buildStrip() {
   const cell = SCALE_PX;
   const measure = document.createElement('canvas').getContext('2d');
-  measure.font = `800 54px "Inter Var", sans-serif`;
+  measure.font = `800 72px "Inter Var", sans-serif`;
   const textW = measure.measureText(MSG).width;
-  const canvasW = Math.ceil(textW) + 24;
+  const canvasW = Math.ceil(textW) + 32;
   const cv = document.createElement('canvas');
   cv.width = canvasW;
   cv.height = ROWS * cell;
   const a = cv.getContext('2d');
-  a.font = `800 54px "Inter Var", sans-serif`;
+  a.font = `800 72px "Inter Var", sans-serif`;
   a.textBaseline = 'middle';
   a.fillStyle = '#fff';
-  for (let k = 0; k < 3; k++) a.fillText(MSG, 12 + k * textW, cv.height / 2 + 2);
+  for (let k = 0; k < 3; k++) a.fillText(MSG, 16 + k * textW, cv.height / 2 + 3);
   stripW = Math.ceil(canvasW / cell);
   bits = new Uint8Array(stripW * ROWS);
   const img = a.getImageData(0, 0, canvasW, cv.height).data;
   for (let c = 0; c < stripW; c++) {
     for (let r = 0; r < ROWS; r++) {
-      const x = c * cell + 3;
-      const y = r * cell + 3;
-      bits[c * ROWS + r] = img[(y * canvasW + x) * 4 + 3] > 110 ? 1 : 0;
+      const x = c * cell + 4;
+      const y = r * cell + 4;
+      bits[c * ROWS + r] = img[(y * canvasW + x) * 4 + 3] > 140 ? 1 : 0;
     }
   }
 }
 
-document.fonts.load('800 54px "Inter Var"').then(buildStrip);
+document.fonts.load('800 72px "Inter Var"').then(buildStrip);
 
 new ResizeObserver(layout).observe(bgCanvas.parentElement);
 layout();
@@ -135,12 +135,12 @@ function draw(dt, t) {
       let b = buf[i];
       b += (target - b) * Math.min(1, (target ? RISE : FALL) * dt);
       buf[i] = b;
-      if (b <= 0.08) continue;
+      if (b <= 0.12) continue;
       const py = (r + 0.5) * pitch;
-      fx.globalAlpha = b * b * 0.35;
-      fx.drawImage(glowSpr, px - pitch * 1.1, py - pitch * 1.1, pitch * 2.2, pitch * 2.2);
-      fx.globalAlpha = Math.min(1, b * 1.6);
-      fx.drawImage(coreSpr, px - pitch * 0.33, py - pitch * 0.33, pitch * 0.66, pitch * 0.66);
+      fx.globalAlpha = b * b * 0.22;
+      fx.drawImage(glowSpr, px - pitch * 0.8, py - pitch * 0.8, pitch * 1.6, pitch * 1.6);
+      fx.globalAlpha = Math.min(1, b * 1.9);
+      fx.drawImage(coreSpr, px - pitch * 0.25, py - pitch * 0.25, pitch * 0.5, pitch * 0.5);
     }
   }
   fx.globalAlpha = 1;

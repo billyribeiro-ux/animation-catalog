@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Murmuration Flock</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #1a2233;
+        color: #e9e4d8;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .haze {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background: linear-gradient(to bottom, rgba(26, 34, 51, 0.35), transparent 26%, transparent 74%, rgba(16, 19, 31, 0.55));
+      }
+      .brand {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        top: 8vh;
+        text-shadow: 0 2px 24px rgba(16, 19, 31, 0.8);
+      }
+      .brand .kicker {
+        margin: 0 0 1rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #d9b98a;
+      }
+      .brand h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 6vw, 5.8rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      .brand h1 em {
+        font: italic 400 0.84em / 0.98 var(--serif);
+        color: #f0d9ae;
+      }
+      .caption {
+        position: fixed;
+        z-index: 3;
+        max-width: 24rem;
+        opacity: 0;
+        visibility: hidden;
+        text-shadow: 0 2px 20px rgba(16, 19, 31, 0.85);
+      }
+      .caption.left {
+        left: 6vw;
+        bottom: 19vh;
+      }
+      .caption.center {
+        left: 50%;
+        bottom: 12vh;
+        width: 32rem;
+        margin-left: -16rem;
+        text-align: center;
+      }
+      .caption.center p {
+        margin: 0.8rem auto 0;
+      }
+      .caption.right {
+        right: 6vw;
+        bottom: 19vh;
+        text-align: right;
+      }
+      .caption.right p {
+        margin-left: auto;
+      }
+      .caption .kicker {
+        margin: 0 0 0.6rem;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #f0d9ae;
+      }
+      .caption h2 {
+        margin: 0;
+        font: 400 clamp(1.8rem, 3.2vw, 2.8rem) / 1.05 var(--serif);
+        letter-spacing: -0.015em;
+      }
+      .caption p {
+        margin: 0.6rem 0 0;
+        font: 400 0.94rem / 1.55 var(--sans);
+        color: #c4bfd0;
+      }
+      .rail {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        bottom: 7vh;
+        width: 200px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #a99f92;
+      }
+      .rail .label b {
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #e9e4d8;
+      }
+      .rail .track {
+        position: relative;
+        height: 1px;
+        background: rgba(233, 228, 216, 0.22);
+      }
+      .rail .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #f0d9ae;
+      }
+      .scrolltrack {
+        position: relative;
+        z-index: 4;
+        height: 620vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true">
+      <canvas data-canvas></canvas>
+    </div>
+    <div class="haze" aria-hidden="true"></div>
+
+    <div class="brand">
+      <p class="kicker">The Waddenzee — fall dusk</p>
+      <h1>A <em>murmuration</em></h1>
+    </div>
+
+    <section class="caption left" data-caption>
+      <p class="kicker">Chapter one</p>
+      <h2>Scatter</h2>
+      <p>Three hundred starlings drift as a loose band above the reeds, cohesion barely holding.</p>
+    </section>
+    <section class="caption center" data-caption>
+      <p class="kicker">Chapter two</p>
+      <h2>Vortex</h2>
+      <p>Something passes overhead; the flock wheels into a turning ring and holds the hollow.</p>
+    </section>
+    <section class="caption right" data-caption>
+      <p class="kicker">Chapter three</p>
+      <h2>Formation</h2>
+      <p>The birds gather into a single rising chevron and keep it, wingtip to wingtip.</p>
+    </section>
+
+    <div class="rail" aria-hidden="true">
+      <div class="label"><span>Flock</span><b data-readout>300</b></div>
+      <div class="track"><div class="fill" data-fill></div></div>
+    </div>
+
+    <div class="scrolltrack" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

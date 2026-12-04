@@ -221,6 +221,7 @@ ScrollTrigger.create({
 
 window.addEventListener('resize', layout);
 layout();
+updateCaptions(0); // show chapter one before the first scroll event fires
 requestAnimationFrame((now) => {
   lastNow = now;
   requestAnimationFrame(frame);

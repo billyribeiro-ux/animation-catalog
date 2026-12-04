@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Window Snap Drag Half</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #e7e1d2;
+      }
+      .desktop {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: radial-gradient(110% 80% at 22% 0%, #f3efe4 0%, #e7e1d2 48%, #d9d0bd 100%);
+        color: #2a251d;
+      }
+      .desktop::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(rgba(42, 37, 29, 0.08) 1px, transparent 1px);
+        background-size: 26px 26px;
+        pointer-events: none;
+      }
+      .menubar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 30px;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        background: rgba(255, 255, 255, 0.55);
+        backdrop-filter: blur(8px);
+        font: 500 11px/1 var(--sans);
+        letter-spacing: 0.06em;
+        color: #5c5546;
+      }
+      .menubar b {
+        font: 600 12px/1 var(--wide);
+        letter-spacing: 0.04em;
+        color: #2a251d;
+      }
+      /* Snap zones, one per edge */
+      .zone {
+        position: fixed;
+        top: 36px;
+        bottom: 14px;
+        width: calc(50% - 8px);
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        border-radius: 16px;
+        opacity: 0;
+        pointer-events: none;
+        background: rgba(77, 122, 90, 0.22);
+        border: 2px dashed rgba(66, 110, 82, 0.7);
+      }
+      .zone.left {
+        left: 8px;
+      }
+      .zone.right {
+        right: 8px;
+      }
+      .zone span {
+        padding: 8px 16px;
+        border-radius: 999px;
+        background: rgba(248, 244, 235, 0.95);
+        font: 600 12px/1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #33573f;
+      }
+      /* The draggable panel */
+      .panel {
+        position: absolute;
+        left: 27vw;
+        top: 18vh;
+        width: 560px;
+        height: 430px;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #faf7ef;
+        border: 1px solid rgba(42, 37, 29, 0.14);
+        box-shadow: 0 24px 60px rgba(42, 37, 29, 0.26);
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        will-change: transform;
+      }
+      .panel.is-drag {
+        cursor: grabbing;
+        box-shadow: 0 42px 90px rgba(42, 37, 29, 0.4);
+      }
+      .panel-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 14px;
+        background: #efe9db;
+        border-bottom: 1px solid rgba(42, 37, 29, 0.1);
+      }
+      .panel-bar .dots {
+        display: flex;
+        gap: 6px;
+      }
+      .panel-bar .dots span {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #cfc5ae;
+      }
+      .panel-bar h2 {
+        margin: 0;
+        font: 500 13px/1 var(--sans);
+        letter-spacing: 0.02em;
+      }
+      .panel-tools {
+        display: flex;
+        gap: 6px;
+        padding: 10px 14px;
+        border-bottom: 1px solid rgba(42, 37, 29, 0.08);
+      }
+      .panel-tools span {
+        padding: 5px 11px;
+        border-radius: 999px;
+        font: 500 11px/1 var(--sans);
+        color: #6b6353;
+        background: rgba(42, 37, 29, 0.05);
+      }
+      .panel-tools span.on {
+        background: #2e5240;
+        color: #f2ede1;
+      }
+      .panel-grid {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        padding: 12px 14px;
+      }
+      .panel-grid img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 8px;
+        pointer-events: none;
+        -webkit-user-drag: none;
+      }
+      .panel-foot {
+        display: flex;
+        justify-content: space-between;
+        padding: 9px 14px;
+        border-top: 1px solid rgba(42, 37, 29, 0.08);
+        font: 400 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8d8471;
+      }
+      .hint {
+        position: fixed;
+        left: 50%;
+        bottom: 16px;
+        translate: -50% 0;
+        z-index: 3;
+        padding: 8px 16px;
+        border-radius: 999px;
+        background: rgba(42, 37, 29, 0.78);
+        color: #f2ede1;
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.04em;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="desktop">
+      <div class="menubar"><b>fieldOS</b><span>Lightbox · 09:41 · Wi‑Fi</span></div>
+
+      <div class="zone left" data-zone="left"><span>Left half</span></div>
+      <div class="zone right" data-zone="right"><span>Right half</span></div>
+
+      <section class="panel" data-panel>
+        <header class="panel-bar">
+          <span class="dots" aria-hidden="true"><span></span><span></span><span></span></span>
+          <h2>Lightbox — Roll 12</h2>
+        </header>
+        <div class="panel-tools">
+          <span class="on">All frames</span><span>Flagged</span><span>Contact sheet</span><span>Maps</span>
+        </div>
+        <div class="panel-grid">
+          <img src="/assets/abstract-02.jpg" alt="Frame 1" />
+          <img src="/assets/abstract-03.jpg" alt="Frame 2" />
+          <img src="/assets/abstract-05.jpg" alt="Frame 3" />
+          <img src="/assets/abstract-07.jpg" alt="Frame 4" />
+          <img src="/assets/abstract-08.jpg" alt="Frame 5" />
+          <img src="/assets/abstract-04.jpg" alt="Frame 6" />
+        </div>
+        <footer class="panel-foot"><span>12 frames · f/1.8 · Portra</span><span>roll 12 — march</span></footer>
+      </section>
+
+      <p class="hint">Drag the panel toward a screen edge — release and it glides into the half.</p>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
