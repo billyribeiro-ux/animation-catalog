@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ridgeline — Field Atlas</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #251345;
+      }
+      .stage {
+        position: relative;
+        height: 100vh;
+        overflow: hidden;
+        perspective: 1200px;
+        background: linear-gradient(to bottom, #251345, #4b2158 46%, #93415f 74%, #d98a6a);
+      }
+      .drift {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+      }
+      .diorama {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+      }
+      .layer {
+        position: absolute;
+        left: -30%;
+        width: 160%;
+        bottom: -8%;
+        pointer-events: none;
+        will-change: transform;
+      }
+      .layer svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .sky {
+        inset: 0;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        transform: translateZ(0);
+        background: linear-gradient(to bottom, #251345 0%, #4b2158 46%, #93415f 74%, #d98a6a 100%);
+      }
+      .stars {
+        position: absolute;
+        inset: 0 0 42% 0;
+        background-image:
+          radial-gradient(1.4px 1.4px at 11% 24%, rgba(255, 244, 230, 0.95), transparent 60%),
+          radial-gradient(1.1px 1.1px at 23% 12%, rgba(255, 244, 230, 0.8), transparent 60%),
+          radial-gradient(1.5px 1.5px at 34% 30%, rgba(255, 244, 230, 0.85), transparent 60%),
+          radial-gradient(1px 1px at 45% 18%, rgba(255, 244, 230, 0.75), transparent 60%),
+          radial-gradient(1.3px 1.3px at 56% 26%, rgba(255, 244, 230, 0.9), transparent 60%),
+          radial-gradient(1px 1px at 67% 10%, rgba(255, 244, 230, 0.7), transparent 60%),
+          radial-gradient(1.4px 1.4px at 78% 22%, rgba(255, 244, 230, 0.85), transparent 60%),
+          radial-gradient(1.1px 1.1px at 88% 14%, rgba(255, 244, 230, 0.8), transparent 60%),
+          radial-gradient(1.2px 1.2px at 17% 40%, rgba(255, 244, 230, 0.7), transparent 60%),
+          radial-gradient(1px 1px at 62% 38%, rgba(255, 244, 230, 0.65), transparent 60%),
+          radial-gradient(1.3px 1.3px at 82% 34%, rgba(255, 244, 230, 0.75), transparent 60%),
+          radial-gradient(1px 1px at 5% 8%, rgba(255, 244, 230, 0.7), transparent 60%);
+        animation: breathe 5s ease-in-out infinite alternate;
+      }
+      @keyframes breathe {
+        from {
+          opacity: 0.65;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      .star {
+        position: absolute;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: #fff4e6;
+        box-shadow: 0 0 10px 2px rgba(255, 233, 208, 0.7);
+        animation: twinkle 2.8s ease-in-out infinite;
+      }
+      .star.s1 {
+        left: 28%;
+        top: 16%;
+      }
+      .star.s2 {
+        left: 52%;
+        top: 9%;
+        animation-delay: 0.9s;
+      }
+      .star.s3 {
+        left: 74%;
+        top: 20%;
+        animation-delay: 1.7s;
+      }
+      @keyframes twinkle {
+        0%,
+        100% {
+          opacity: 0.4;
+          transform: scale(0.8);
+        }
+        50% {
+          opacity: 1;
+          transform: scale(1.15);
+        }
+      }
+      .moonwrap {
+        left: 64%;
+        bottom: 60%;
+        width: 0;
+        height: 0;
+        transform: translateZ(90px);
+      }
+      .moon {
+        position: absolute;
+        width: 110px;
+        height: 110px;
+        margin: -55px 0 0 -55px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 38% 35%, #ffe9d0, #f5c98e 60%, #e8a96b);
+        box-shadow: 0 0 60px 18px rgba(255, 205, 140, 0.4);
+      }
+      .fog {
+        height: 32%;
+        pointer-events: none;
+      }
+      .f1 {
+        transform: translateZ(140px);
+        background: linear-gradient(to top, rgba(147, 65, 95, 0.55), transparent);
+      }
+      .f2 {
+        transform: translateZ(300px);
+        background: linear-gradient(to top, rgba(90, 52, 114, 0.5), transparent);
+      }
+      .far {
+        height: 56%;
+        transform: translateZ(200px);
+      }
+      .near {
+        height: 50%;
+        transform: translateZ(320px);
+      }
+      .trees {
+        height: 44%;
+        transform: translateZ(420px);
+      }
+      .fore {
+        height: 36%;
+        transform: translateZ(520px);
+      }
+      .copy {
+        position: absolute;
+        z-index: 3;
+        left: 6vw;
+        top: 13vh;
+        max-width: 34rem;
+        pointer-events: none;
+        text-shadow: 0 2px 22px rgba(24, 10, 40, 0.6);
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin: 0 0 1.3rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #f3d3c0;
+      }
+      .kicker::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #ffd9a8;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.7rem, 5.6vw, 5.2rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+        color: #fdf3e7;
+      }
+      h1 em {
+        font: italic 400 0.85em / 1 var(--serif);
+        color: #ffd9a8;
+      }
+      .lede {
+        margin: 1.3rem 0 0;
+        max-width: 34ch;
+        font: 400 1.02rem / 1.6 var(--sans);
+        color: #f0d9cf;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage" data-stage>
+      <div class="drift" data-drift aria-hidden="true">
+        <div class="diorama" data-diorama>
+          <div class="layer sky" data-depth="0">
+            <div class="stars"></div>
+            <span class="star s1"></span>
+            <span class="star s2"></span>
+            <span class="star s3"></span>
+          </div>
+          <div class="layer moonwrap" data-depth="90"><div class="moon"></div></div>
+          <div class="layer fog f1" data-depth="140"></div>
+          <div class="layer far" data-depth="200">
+            <svg viewBox="0 0 1440 500" preserveAspectRatio="none">
+              <path
+                fill="#9a6b9e"
+                d="M0,210 L90,150 L200,195 L320,120 L430,180 L560,105 L690,170 L820,125 L950,185 L1080,140 L1200,190 L1330,150 L1440,200 L1440,500 L0,500 Z"
+              />
+            </svg>
+          </div>
+          <div class="layer fog f2" data-depth="300"></div>
+          <div class="layer near" data-depth="320">
+            <svg viewBox="0 0 1440 500" preserveAspectRatio="none">
+              <path
+                fill="#5c3a78"
+                d="M0,300 L120,230 L260,285 L400,205 L540,270 L680,215 L820,280 L960,225 L1100,285 L1250,235 L1440,295 L1440,500 L0,500 Z"
+              />
+            </svg>
+          </div>
+          <div class="layer trees" data-depth="420">
+            <svg viewBox="0 0 1440 500" preserveAspectRatio="none">
+              <path
+                fill="#322050"
+                d="M0,360 L40,360 L58,282 L76,360 L104,360 L124,268 L144,360 L184,360 L206,246 L228,360 L262,360 L280,296 L298,360 L336,360 L360,258 L384,360 L430,360 L448,300 L466,360 L512,360 L538,240 L564,360 L604,360 L622,292 L640,360 L684,360 L706,264 L728,360 L772,360 L794,232 L816,360 L860,360 L882,286 L904,360 L948,360 L968,254 L988,360 L1032,360 L1056,226 L1080,360 L1124,360 L1144,290 L1164,360 L1208,360 L1232,244 L1256,360 L1300,360 L1320,300 L1340,360 L1384,360 L1404,262 L1424,360 L1440,360 L1440,500 L0,500 Z"
+              />
+            </svg>
+          </div>
+          <div class="layer fore" data-depth="520">
+            <svg viewBox="0 0 1440 320" preserveAspectRatio="none">
+              <path
+                fill="#1c1030"
+                d="M0,210 C160,170 320,230 480,200 C640,170 800,235 960,205 C1120,175 1280,230 1440,195 L1440,320 L0,320 Z"
+              />
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="copy">
+        <p class="kicker">Field Atlas · Plate IV</p>
+        <h1>Depth you can <em>lean into</em></h1>
+        <p class="lede">
+          Six planes of one valley, cut and stacked in Z. The pointer shifts the perspective and
+          each ridge separates a little further from the one behind it.
+        </p>
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

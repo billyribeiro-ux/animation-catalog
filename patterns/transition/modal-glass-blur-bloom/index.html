@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Glass Blur Bloom</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0d12;
+      }
+      body {
+        color: #eef1f6;
+      }
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .backdrop img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .backdrop::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(100deg, rgba(8, 10, 15, 0.92) 22%, rgba(8, 10, 15, 0.35) 68%, rgba(8, 10, 15, 0.65)),
+          linear-gradient(to top, rgba(8, 10, 15, 0.9), transparent 40%);
+      }
+      .site {
+        position: relative;
+        z-index: 1;
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 0 5vw 12vh;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 2.1rem 0 7vh;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        font: 600 14px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+      .brand i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #6ee7ff;
+      }
+      .top nav {
+        display: flex;
+        gap: 2.2rem;
+      }
+      .top nav a {
+        font: 500 13px / 1 var(--sans);
+        color: #97a0ae;
+        text-decoration: none;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 5vw;
+        align-items: end;
+        min-height: 62vh;
+      }
+      .kicker {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #6ee7ff;
+      }
+      h1 {
+        margin: 1.3rem 0 0;
+        font: 250 clamp(3.4rem, 8vw, 8rem) / 0.94 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.86em / 0.94 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #9fb2c8;
+      }
+      .lede {
+        margin: 1.7rem 0 0;
+        max-width: 44ch;
+        font: 400 1.05rem / 1.62 var(--sans);
+        color: #aab3c0;
+      }
+      .cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin-top: 2.6rem;
+        padding: 1rem 1.6rem;
+        border-radius: 999px;
+        border: 1px solid rgba(110, 231, 255, 0.45);
+        background: rgba(110, 231, 255, 0.1);
+        color: #d9f6ff;
+        font: 600 14px / 1 var(--sans);
+      }
+      .cta:hover {
+        background: rgba(110, 231, 255, 0.18);
+      }
+      .fineprint {
+        font: 400 12px / 1.9 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6d7684;
+      }
+      .fineprint b {
+        display: block;
+        margin-bottom: 0.5rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #97a0ae;
+      }
+      .fineprint span {
+        display: block;
+      }
+
+      /* ---- modal ---- */
+      .layer {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        display: grid;
+        place-items: center;
+        padding: 4vh 4vw;
+        visibility: hidden;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: rgba(6, 8, 13, 0.44);
+        backdrop-filter: blur(0px);
+        -webkit-backdrop-filter: blur(0px);
+        opacity: 0;
+      }
+      .dialog {
+        position: relative;
+        width: min(540px, 100%);
+        border-radius: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: linear-gradient(165deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.05) 55%, rgba(255, 255, 255, 0.08));
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.14),
+          0 34px 90px rgba(2, 4, 8, 0.6);
+        color: #eef1f6;
+        visibility: hidden;
+        overflow: hidden;
+      }
+      .dialog::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: url('/assets/noise.png') repeat;
+        background-size: 220px;
+        opacity: 0.05;
+      }
+      .dialog .head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.3rem 1.5rem 1.1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      }
+      .dialog .head h3 {
+        margin: 0;
+        font: 600 15px / 1 var(--sans);
+        letter-spacing: 0.01em;
+      }
+      .x {
+        width: 32px;
+        height: 32px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        color: #97a0ae;
+        font-size: 15px;
+      }
+      .x:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: #eef1f6;
+      }
+      .dialog .body {
+        padding: 1.2rem 1.5rem 1.5rem;
+      }
+      .about {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding-bottom: 1.1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      }
+      .about img {
+        width: 46px;
+        height: 46px;
+        border-radius: 10px;
+        object-fit: cover;
+      }
+      .about b {
+        display: block;
+        font: 600 14px / 1.3 var(--sans);
+      }
+      .about span {
+        font: 400 12px / 1.4 var(--sans);
+        color: #97a0ae;
+      }
+      .linkrow {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.8rem;
+        margin: 1.1rem 0;
+        padding: 0.7rem 0.7rem 0.7rem 1rem;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        font: 500 12.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #b8c2ce;
+        white-space: nowrap;
+      }
+      .copy {
+        padding: 0.45rem 0.8rem;
+        border-radius: 8px;
+        background: rgba(110, 231, 255, 0.14);
+        color: #6ee7ff;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .people {
+        display: grid;
+        gap: 0.15rem;
+        margin-bottom: 1.1rem;
+      }
+      .people h4 {
+        margin: 0 0 0.35rem;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6d7684;
+      }
+      .person {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        padding: 0.5rem 0.2rem;
+      }
+      .avatar {
+        width: 32px;
+        height: 32px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        font: 600 11px / 1 var(--sans);
+        color: #0b0d12;
+      }
+      .person b {
+        font: 500 13.5px / 1.2 var(--sans);
+      }
+      .person span {
+        font: 400 12px / 1.2 var(--sans);
+        color: #97a0ae;
+      }
+      .seg {
+        display: flex;
+        padding: 3px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        font: 600 12px / 1 var(--sans);
+      }
+      .seg button {
+        flex: 1;
+        padding: 0.55rem;
+        border-radius: 8px;
+        color: #97a0ae;
+      }
+      .seg .on {
+        background: rgba(110, 231, 255, 0.16);
+        color: #d9f6ff;
+      }
+      .dialog .foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-top: 1.2rem;
+      }
+      .expiry {
+        font: 500 12px / 1 var(--sans);
+        color: #97a0ae;
+      }
+      .send {
+        padding: 0.7rem 1.2rem;
+        border-radius: 999px;
+        background: #6ee7ff;
+        color: #06222b;
+        font: 600 13px / 1 var(--sans);
+      }
+      @media (max-width: 900px) {
+        .hero {
+          grid-template-columns: 1fr;
+          align-items: start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="backdrop" aria-hidden="true">
+      <img src="/assets/abstract-05.jpg" alt="" />
+    </div>
+
+    <main class="site">
+      <header class="top">
+        <div class="brand"><i></i>Ghostplane</div>
+        <nav>
+          <a href="#">Records</a>
+          <a href="#">Sessions</a>
+          <a href="#">Tour</a>
+          <a href="#">Store</a>
+        </nav>
+      </header>
+
+      <section class="hero">
+        <div>
+          <p class="kicker">Collection 04 · 2026</p>
+          <h1>Night <em>Signals</em></h1>
+          <p class="lede">
+            Six takes recorded across one week of fog on the north pier. Share the private
+            collection link with your people before it closes.
+          </p>
+          <button class="cta" data-open>Share collection</button>
+        </div>
+        <div class="fineprint">
+          <b>Recording notes</b>
+          <span>01 — pier, tape, no overdubs</span>
+          <span>02 — room mics, 04:12 am</span>
+          <span>03 — modular pass, mono</span>
+          <span>04 — drums delayed 240 ms</span>
+          <span>05 — ebow through spring reverb</span>
+          <span>06 — single take, mixed live</span>
+          <span>mastered by K. Aalto, Helsinki</span>
+          <span>pressing: 500 copies, clear</span>
+        </div>
+      </section>
+    </main>
+
+    <div class="layer" data-layer>
+      <div class="scrim" data-scrim></div>
+      <div class="dialog" data-dialog role="dialog" aria-label="Share collection">
+        <div class="head">
+          <h3>Share collection</h3>
+          <button class="x" data-close aria-label="Close">✕</button>
+        </div>
+        <div class="body">
+          <div class="about">
+            <img src="/assets/abstract-05.jpg" alt="" />
+            <div>
+              <b>Night Signals — Ghostplane</b>
+              <span>6 tracks · 24 min · private until Jun 01</span>
+            </div>
+          </div>
+          <div class="linkrow">
+            ghostplane.fm/s/night-signals
+            <span class="copy">Copy</span>
+          </div>
+          <div class="people">
+            <h4>Invite</h4>
+            <div class="person">
+              <span class="avatar" style="background: #ffd9a8">GL</span>
+              <div><b>Greta Lindqvist</b> <span>· already has access</span></div>
+            </div>
+            <div class="person">
+              <span class="avatar" style="background: #b8f0c9">MRO</span>
+              <div><b>Maro Ono</b> <span>· awaiting reply</span></div>
+            </div>
+            <div class="person">
+              <span class="avatar" style="background: #cfd6f2">TK</span>
+              <div><b>T. Keller</b> <span>· new</span></div>
+            </div>
+          </div>
+          <div class="seg">
+            <button class="on">Can view</button>
+            <button>Can edit</button>
+          </div>
+          <div class="foot">
+            <span class="expiry">Link expires in 7 days ▾</span>
+            <button class="send" data-close>Send invite</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

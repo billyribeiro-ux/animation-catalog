@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zoom Recede Crossfade</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #07090f;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        perspective: 1100px;
+        background: #07090f;
+      }
+      .page {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        will-change: transform, opacity, filter;
+      }
+      .view--a {
+        z-index: 2;
+      }
+      .view--b {
+        z-index: 3;
+        visibility: hidden;
+        opacity: 0;
+      }
+
+      /* View A — night observatory display */
+      .page--a {
+        background: #0a0d14;
+        color: #e7ebf5;
+      }
+      .a-media {
+        position: absolute;
+        inset: 0;
+      }
+      .a-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.5;
+      }
+      .a-media::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(120% 90% at 70% 30%, transparent 30%, rgba(7, 9, 15, 0.9) 78%);
+      }
+      .a-body {
+        position: absolute;
+        left: 7vw;
+        top: 50%;
+        transform: translateY(-50%);
+        max-width: 40rem;
+      }
+      .a-kicker {
+        margin: 0 0 1.4rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: #9db4ff;
+      }
+      .page--a h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 6.8vw, 6.6rem) / 0.98 var(--serif);
+        letter-spacing: -0.015em;
+      }
+      .page--a h1 em {
+        color: #9db4ff;
+      }
+      .a-lede {
+        margin: 1.7rem 0 0;
+        max-width: 30rem;
+        font: 400 1.06rem / 1.62 var(--sans);
+        color: #a7adbd;
+      }
+      .a-foot {
+        position: absolute;
+        left: 7vw;
+        right: 7vw;
+        bottom: 5.5vh;
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6c7383;
+      }
+
+      /* View B — nebula study */
+      .page--b {
+        background: #0b0e17;
+        color: #e7ebf5;
+        padding: 10vh 7vw;
+      }
+      .b-kicker {
+        margin: 0 0 1.3rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: #ffb38a;
+      }
+      .b-title {
+        margin: 0;
+        max-width: 24ch;
+        font: 300 clamp(2.6rem, 5.4vw, 5.2rem) / 1.04 var(--serif);
+        letter-spacing: -0.015em;
+      }
+      .b-title em {
+        color: #ffb38a;
+      }
+      .b-cols {
+        margin-top: 3vh;
+        max-width: 44rem;
+        columns: 2;
+        column-gap: 2.6rem;
+        font: 400 0.98rem / 1.7 var(--sans);
+        color: #a7adbd;
+      }
+      .b-figure {
+        position: absolute;
+        right: 7vw;
+        bottom: 12vh;
+        width: min(26vw, 330px);
+        margin: 0;
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .b-figure img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        object-fit: cover;
+      }
+      .b-foot {
+        position: absolute;
+        left: 7vw;
+        bottom: 5.5vh;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6c7383;
+      }
+
+      .controls {
+        position: fixed;
+        right: 3vw;
+        bottom: 4.5vh;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+      }
+      .count {
+        margin-right: 0.4rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        color: #8d95a3;
+      }
+      .btn {
+        padding: 0.72rem 1.3rem;
+        border-radius: 999px;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.04em;
+        transition: transform 0.25s ease;
+      }
+      .btn:hover {
+        transform: translateY(-1px);
+      }
+      .btn--ghost {
+        border: 1px solid rgba(231, 235, 245, 0.28);
+        color: #e7ebf5;
+        background: rgba(10, 13, 20, 0.55);
+        backdrop-filter: blur(6px);
+      }
+      .btn--solid {
+        background: #9db4ff;
+        color: #10131e;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="page page--a view--a" data-outgoing>
+        <div class="a-media">
+          <img src="/assets/abstract-06.jpg" alt="" />
+        </div>
+        <div class="a-body">
+          <p class="a-kicker">Observatory — Night queue</p>
+          <h1>The sky keeps<br /><em>its own time</em></h1>
+          <p class="a-lede">
+            Objects recede into Z-space while the next plate zooms forward into focus:
+            depth, not distance, carries the reader from one view to the next.
+          </p>
+        </div>
+        <footer class="a-foot">
+          <span>Plate queue 02 / 11</span>
+          <span>Seeing 0.8″ · clear</span>
+        </footer>
+      </section>
+
+      <section class="page page--b view--b" data-incoming>
+        <p class="b-kicker">Study 12 — Long exposure</p>
+        <h2 class="b-title">A nebula, <em>resolved</em></h2>
+        <div class="b-cols">
+          <p>
+            Four hundred frames, stacked and cleaned, still keep the cloud's softness:
+            resolution is not sharpness. The receding view behind this one does not
+            vanish so much as step back into the dark, letting the new plate arrive at
+            full focus.
+          </p>
+          <p>
+            Crossfading two planes at different depths hides the seam between them: by
+            the time the outgoing page has lost its blur, the incoming one has already
+            sharpened past it.
+          </p>
+        </div>
+        <figure class="b-figure">
+          <img src="/assets/abstract-01.jpg" alt="" />
+        </figure>
+        <footer class="b-foot">Exposure 4h 12m · 400 frames stacked</footer>
+      </section>
+
+      <div class="controls">
+        <span class="count" data-count>02 / 11</span>
+        <button class="btn btn--ghost js-back" type="button">Pull it back</button>
+        <button class="btn btn--solid js-next" type="button">Next plate</button>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

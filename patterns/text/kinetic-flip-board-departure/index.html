@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Departures Board</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #ded9cf;
+      }
+      .page {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2.6vh;
+        padding: 5vh 5vw;
+      }
+      .board {
+        width: min(1060px, 92vw);
+        background: #14171d;
+        border-radius: 14px;
+        padding: clamp(1.4rem, 3vw, 2.6rem);
+        box-shadow: 0 30px 80px rgba(20, 17, 12, 0.35);
+        color: #f2eee2;
+      }
+      .board-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+        margin-bottom: 2.4rem;
+      }
+      h1 {
+        margin: 0;
+        font: 700 clamp(1.6rem, 3vw, 2.4rem) / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .clock {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        font: 500 clamp(0.95rem, 1.4vw, 1.15rem) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ffb648;
+      }
+      .clock::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #ffb648;
+        animation: pulse 2s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.25;
+        }
+      }
+      .now {
+        display: grid;
+        gap: 0.7rem;
+        justify-items: start;
+        margin-bottom: 2.2rem;
+      }
+      .now-label {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #8a8f9c;
+      }
+      .flap-line {
+        display: flex;
+        gap: 3px;
+      }
+      .flap-line.hero {
+        font-size: clamp(1.9rem, 6vw, 4.2rem);
+      }
+      .flap-line.small {
+        font-size: clamp(0.72rem, 1.25vw, 1rem);
+      }
+      .cell {
+        position: relative;
+        width: 0.84em;
+        height: 1.34em;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 0.07em;
+        background: linear-gradient(to bottom, #272c35, #181c23 49%, #10131a 51%, #1c2129);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04), 0 2px 3px rgba(0, 0, 0, 0.45);
+        font: 700 1em / 1 var(--sans);
+        color: #f4efe2;
+      }
+      .cell i {
+        font-style: normal;
+        transform: translateY(0.02em);
+      }
+      .cell::after {
+        content: '';
+        position: absolute;
+        left: 2px;
+        right: 2px;
+        top: 50%;
+        height: 1px;
+        background: rgba(6, 8, 11, 0.7);
+      }
+      .rows {
+        display: grid;
+        gap: 0.55rem;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 4.2rem 4.6rem 1fr 3.4rem minmax(10rem, auto);
+        align-items: center;
+        gap: 1.1rem;
+        padding: 0.5rem 0.8rem;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.035);
+        font: 500 clamp(0.8rem, 1.2vw, 0.95rem) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #c9cdd6;
+      }
+      .row .dest {
+        justify-self: start;
+        font-family: var(--sans);
+        font-weight: 600;
+        color: #f2eee2;
+      }
+      .row .gate {
+        color: #ffb648;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        width: min(1060px, 92vw);
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8d887c;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <section class="board">
+        <div class="board-top">
+          <h1>Departures</h1>
+          <span class="clock"><span data-clock>00:00:00</span></span>
+        </div>
+        <div class="now">
+          <span class="now-label">Now boarding · Gate B7</span>
+          <div class="flap-line hero" data-flap="hero"></div>
+        </div>
+        <div class="rows">
+          <div class="row"><span>09:05</span><span>HD 204</span><span class="dest">Oslo</span><span class="gate">B12</span><div class="flap-line small" data-flap="s0"></div></div>
+          <div class="row"><span>09:20</span><span>HD 771</span><span class="dest">Reykjavik</span><span class="gate">A3</span><div class="flap-line small" data-flap="s1"></div></div>
+          <div class="row"><span>09:55</span><span>HD 018</span><span class="dest">Helsinki</span><span class="gate">C2</span><div class="flap-line small" data-flap="s2"></div></div>
+          <div class="row"><span>10:10</span><span>HD 452</span><span class="dest">Chicago</span><span class="gate">D8</span><div class="flap-line small" data-flap="s3"></div></div>
+        </div>
+      </section>
+      <p class="foot"><span>Halden International · Terminal 2</span><span>All times local</span></p>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

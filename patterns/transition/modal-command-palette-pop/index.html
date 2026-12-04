@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Command Palette Pop</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0e1216;
+      }
+      body {
+        color: #e6ebf2;
+      }
+      .site {
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 0 5vw 14vh;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 2.6rem;
+        padding: 1.9rem 0 9vh;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        font: 700 15px / 1 var(--sans);
+      }
+      .brand i {
+        width: 18px;
+        height: 18px;
+        border-radius: 5px;
+        background: linear-gradient(135deg, #9db9ff, #5eead4);
+      }
+      .top nav {
+        display: flex;
+        gap: 2rem;
+      }
+      .top nav a {
+        font: 500 13.5px / 1 var(--sans);
+        color: #8b95a5;
+        text-decoration: none;
+      }
+      .kbtn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin-left: auto;
+        padding: 0.55rem 0.8rem;
+        border-radius: 9px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.05);
+        font: 500 13px / 1 var(--sans);
+        color: #aab4c2;
+      }
+      .kbtn kbd {
+        padding: 0.2rem 0.42rem;
+        border-radius: 5px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.07);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #e6ebf2;
+      }
+      .hero h1 {
+        margin: 0;
+        max-width: 18ch;
+        font: 350 clamp(2.8rem, 6vw, 5.6rem) / 1.02 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      .hero h1 em {
+        font: italic 400 0.84em / 1.02 var(--serif);
+        color: #9db9ff;
+      }
+      .hero .lede {
+        margin: 1.6rem 0 0;
+        max-width: 52ch;
+        font: 400 1.08rem / 1.62 var(--sans);
+        color: #97a2b1;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.2rem;
+        margin-top: 7vh;
+      }
+      .card {
+        padding: 1.3rem 1.3rem 1.4rem;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        background: rgba(255, 255, 255, 0.035);
+      }
+      .card img {
+        height: 92px;
+        width: 100%;
+        object-fit: cover;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+        opacity: 0.85;
+      }
+      .card b {
+        display: block;
+        font: 600 14.5px / 1.3 var(--sans);
+      }
+      .card p {
+        margin: 0.45rem 0 0;
+        font: 400 12.5px / 1.55 var(--sans);
+        color: #8b95a5;
+      }
+      .card code {
+        display: inline-block;
+        margin-top: 0.7rem;
+        padding: 0.35rem 0.55rem;
+        border-radius: 6px;
+        background: rgba(157, 185, 255, 0.1);
+        font: 500 11.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9db9ff;
+      }
+
+      /* ---- palette ---- */
+      .layer {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        visibility: hidden;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: rgba(7, 10, 14, 0.55);
+        opacity: 0;
+      }
+      .glow {
+        position: absolute;
+        left: 50%;
+        top: 13vh;
+        width: min(920px, 92vw);
+        height: 480px;
+        transform: translate(-50%, -55%) scale(0.6);
+        background: radial-gradient(closest-side, rgba(157, 185, 255, 0.17), transparent 72%);
+        opacity: 0;
+        animation: none;
+      }
+      .layer.open .glow {
+        animation: breathe 3.4s ease-in-out infinite alternate;
+      }
+      @keyframes breathe {
+        from {
+          opacity: 0.72;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      .palette {
+        position: absolute;
+        left: 50%;
+        top: 14vh;
+        width: min(620px, 94vw);
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(23, 28, 36, 0.97);
+        box-shadow:
+          0 40px 90px rgba(2, 4, 8, 0.65),
+          0 2px 10px rgba(2, 4, 8, 0.4);
+        visibility: hidden;
+        overflow: hidden;
+      }
+      .inputrow {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        padding: 1rem 1.1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .inputrow svg {
+        flex: none;
+        color: #8b95a5;
+      }
+      .query {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        font: 400 15px / 1 var(--sans);
+        color: #6d7889;
+      }
+      .caret {
+        width: 1.5px;
+        height: 17px;
+        margin-left: 2px;
+        background: #9db9ff;
+        animation: blink 1.06s steps(2, jump-none) infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0;
+        }
+      }
+      .esc {
+        padding: 0.28rem 0.5rem;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        font: 600 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8b95a5;
+      }
+      .group {
+        padding: 0.7rem 0.6rem 0.75rem;
+      }
+      .group + .group {
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .group h5 {
+        margin: 0 0 0.35rem;
+        padding: 0 0.55rem;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6d7889;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.62rem 0.55rem;
+        border-radius: 9px;
+      }
+      .row.active {
+        background: rgba(157, 185, 255, 0.1);
+      }
+      .row .ic {
+        flex: none;
+        width: 30px;
+        height: 30px;
+        display: grid;
+        place-items: center;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.04);
+        color: #9db9ff;
+      }
+      .row b {
+        font: 500 14px / 1.2 var(--sans);
+      }
+      .row span {
+        font: 400 12.5px / 1.2 var(--sans);
+        color: #6d7889;
+      }
+      .row kbd {
+        margin-left: auto;
+        padding: 0.26rem 0.44rem;
+        border-radius: 5px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        font: 600 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8b95a5;
+      }
+      .foot {
+        display: flex;
+        gap: 1.3rem;
+        padding: 0.7rem 1.1rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        font: 500 11px / 1 var(--sans);
+        color: #6d7889;
+      }
+      .foot b {
+        font-weight: 600;
+        color: #97a2b1;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="site">
+      <header class="top">
+        <div class="brand"><i></i>Meridian</div>
+        <nav>
+          <a href="#">Guides</a>
+          <a href="#">API</a>
+          <a href="#">CLI</a>
+          <a href="#">Changelog</a>
+        </nav>
+        <button class="kbtn" data-open>Search… <kbd>⌘K</kbd></button>
+      </header>
+
+      <section class="hero">
+        <h1>The Meridian <em>handbook</em> for shipping fast</h1>
+        <p class="lede">
+          Everything about building with Meridian: guides, the REST and stream API, the CLI,
+          and the small decisions that keep deploys boring. Press ⌘K anywhere to jump.
+        </p>
+      </section>
+
+      <section class="cards">
+        <div class="card">
+          <img src="/assets/abstract-01.jpg" alt="" />
+          <b>Quickstart</b>
+          <p>From zero to a live edge function in about four minutes.</p>
+          <code>meridian init</code>
+        </div>
+        <div class="card">
+          <b>Streaming responses</b>
+          <p>Token streams over SSE with resumable cursors and replay.</p>
+          <code>POST /v1/stream</code>
+        </div>
+        <div class="card">
+          <b>Preview deploys</b>
+          <p>Every branch gets a URL, a log tail and a teardown budget.</p>
+          <code>meridian preview</code>
+        </div>
+      </section>
+    </main>
+
+    <div class="layer" data-layer>
+      <div class="scrim" data-scrim></div>
+      <div class="glow" data-glow aria-hidden="true"></div>
+      <div class="palette" data-palette role="dialog" aria-label="Command palette">
+        <div class="inputrow">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          <span class="query">Search actions, docs, members…<i class="caret"></i></span>
+          <span class="esc">ESC</span>
+        </div>
+        <div class="group">
+          <h5>Suggested</h5>
+          <div class="row active" data-row>
+            <span class="ic">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17L17 7M9 7h8v8" />
+              </svg>
+            </span>
+            <b>Open preview deploy</b> <span>meridian.dev/preview</span> <kbd>⌘⇧P</kbd>
+          </div>
+          <div class="row" data-row>
+            <span class="ic">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 7l-5 5 5 5M16 7l5 5-5 5" />
+              </svg>
+            </span>
+            <b>Insert code block</b> <span>markdown helper</span> <kbd>/</kbd>
+          </div>
+          <div class="row" data-row>
+            <span class="ic">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M9.5 4v16" />
+              </svg>
+            </span>
+            <b>Toggle sidebar</b> <span>layout</span> <kbd>⌘\</kbd>
+          </div>
+          <div class="row" data-row>
+            <span class="ic">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="10" cy="8.5" r="3.5" />
+                <path d="M3.5 19c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5M19 8v6M16 11h6" />
+              </svg>
+            </span>
+            <b>Invite teammate</b> <span>workspace</span> <kbd>⌘I</kbd>
+          </div>
+          <div class="row" data-row>
+            <span class="ic">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+              </svg>
+            </span>
+            <b>Switch theme</b> <span>appearance</span> <kbd>⌘⇧L</kbd>
+          </div>
+        </div>
+        <div class="group">
+          <h5>Jump to</h5>
+          <div class="row" data-row>
+            <span class="ic">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13z" />
+              </svg>
+            </span>
+            <b>API reference</b> <span>v3 endpoints</span> <kbd>G R</kbd>
+          </div>
+        </div>
+        <div class="foot">
+          <span><b>↑↓</b> navigate</span>
+          <span><b>↵</b> run</span>
+          <span><b>esc</b> dismiss</span>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

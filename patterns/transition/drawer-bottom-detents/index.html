@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bottom Sheet Detents</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0e11;
+      }
+      body {
+        color: #ecf0f4;
+      }
+      .hero {
+        position: relative;
+        height: 58vh;
+        overflow: hidden;
+      }
+      .hero img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.8;
+      }
+      .hero::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(to bottom, rgba(11, 14, 17, 0.25), rgba(11, 14, 17, 0.35) 55%, #0b0e11),
+          linear-gradient(100deg, rgba(11, 14, 17, 0.75), transparent 60%);
+      }
+      .hero .inner {
+        position: absolute;
+        z-index: 2;
+        left: 6vw;
+        bottom: 9vh;
+        max-width: 40rem;
+      }
+      .kicker {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #7dd7c4;
+      }
+      h1 {
+        margin: 1.2rem 0 0;
+        font: 250 clamp(3rem, 7vw, 7rem) / 0.96 var(--wide);
+        font-stretch: 116%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.82em / 0.96 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #9fb2ab;
+      }
+      .tracks {
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 0 6vw 46vh;
+      }
+      .tracks h2 {
+        margin: 0 0 1.2rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #79838d;
+      }
+      .trow {
+        display: flex;
+        align-items: center;
+        gap: 1.1rem;
+        padding: 0.95rem 0.4rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        font: 500 14.5px / 1.3 var(--sans);
+      }
+      .trow i {
+        width: 18px;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #5d6873;
+        font-style: normal;
+      }
+      .trow span {
+        margin-left: auto;
+        font: 400 12.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #79838d;
+      }
+      .trow.playing {
+        color: #7dd7c4;
+      }
+
+      /* ---- sheet ---- */
+      .sheet-scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        background: rgba(5, 7, 9, 0.5);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .sheet {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 40;
+        height: 88vh;
+        border-radius: 22px 22px 0 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        background: linear-gradient(#161b20, #12151a 40%);
+        box-shadow: 0 -30px 80px rgba(2, 4, 6, 0.55);
+        overflow: hidden;
+        will-change: transform;
+      }
+      .handle {
+        width: 40px;
+        height: 4px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.22);
+        margin: 0.7rem auto 0.2rem;
+      }
+      .shead {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.5rem 5vw 0.9rem;
+        cursor: pointer;
+        user-select: none;
+      }
+      .thumb {
+        position: relative;
+        width: 56px;
+        height: 56px;
+        border-radius: 12px;
+        overflow: hidden;
+        flex: none;
+      }
+      .thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .eq {
+        position: absolute;
+        right: 5px;
+        bottom: 5px;
+        display: flex;
+        align-items: flex-end;
+        gap: 2px;
+        height: 12px;
+      }
+      .eq i {
+        width: 2.5px;
+        border-radius: 1px;
+        background: #7dd7c4;
+        animation: bounce 1.1s ease-in-out infinite alternate;
+      }
+      .eq i:nth-child(1) {
+        height: 6px;
+      }
+      .eq i:nth-child(2) {
+        height: 11px;
+        animation-delay: 0.18s;
+      }
+      .eq i:nth-child(3) {
+        height: 8px;
+        animation-delay: 0.36s;
+      }
+      @keyframes bounce {
+        from {
+          transform: scaleY(0.45);
+        }
+        to {
+          transform: scaleY(1);
+        }
+      }
+      .shead b {
+        display: block;
+        font: 600 16px / 1.25 var(--sans);
+      }
+      .shead span {
+        display: block;
+        margin-top: 0.2rem;
+        font: 400 12.5px / 1.3 var(--sans);
+        color: #79838d;
+      }
+      .chev {
+        margin-left: auto;
+        flex: none;
+        width: 38px;
+        height: 38px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #ecf0f4;
+        transition: transform 0.5s ease;
+      }
+      .sheet.expanded .chev {
+        transform: rotate(180deg);
+      }
+      .progress {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.2rem 5vw 1.1rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #79838d;
+      }
+      .pbar {
+        flex: 1;
+        height: 3px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+      }
+      .pbar i {
+        display: block;
+        height: 100%;
+        width: 46%;
+        background: #7dd7c4;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2.2rem;
+        padding-bottom: 1.4rem;
+        color: #ecf0f4;
+      }
+      .controls .play {
+        width: 54px;
+        height: 54px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: #7dd7c4;
+        color: #0b2b25;
+      }
+      .section {
+        padding: 0 5vw 0.4rem;
+      }
+      .section h3 {
+        margin: 0 0 0.4rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #79838d;
+      }
+      .qrow {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.7rem 0.2rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .qrow img {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        object-fit: cover;
+      }
+      .qrow b {
+        font: 500 13.5px / 1.3 var(--sans);
+        display: block;
+      }
+      .qrow span {
+        font: 400 11.5px / 1.3 var(--sans);
+        color: #79838d;
+      }
+      .qrow em {
+        margin-left: auto;
+        font: 400 11.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-style: normal;
+        color: #5d6873;
+      }
+      .credits {
+        padding: 0 5vw 3.5rem;
+        font: 400 12px / 1.8 var(--sans);
+        color: #79838d;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="hero">
+      <img src="/assets/abstract-07.jpg" alt="" />
+      <div class="inner">
+        <p class="kicker">Aeriform · New album</p>
+        <h1>Midnight <em>Grid</em></h1>
+      </div>
+    </section>
+
+    <section class="tracks">
+      <h2>Side A</h2>
+      <div class="trow playing"><i>01</i>Midnight Grid<span>03:12</span></div>
+      <div class="trow"><i>02</i>Ferry Notes<span>04:05</span></div>
+      <div class="trow"><i>03</i>Low Tide Data<span>02:48</span></div>
+      <div class="trow"><i>04</i>Cargo Light<span>05:19</span></div>
+    </section>
+
+    <div class="sheet-scrim" data-scrim></div>
+
+    <section class="sheet" data-sheet>
+      <div class="handle" aria-hidden="true"></div>
+      <div class="shead" data-sheet-header>
+        <div class="thumb">
+          <img src="/assets/abstract-07.jpg" alt="" />
+          <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+        <div>
+          <b>Midnight Grid</b>
+          <span>Aeriform — Now playing · 01:26 / 03:12</span>
+        </div>
+        <span class="chev">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </span>
+      </div>
+      <div class="progress"><span>01:26</span><span class="pbar"><i></i></span><span>03:12</span></div>
+      <div class="controls">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.4v14H6zM20 5v14l-9.5-7z" /></svg>
+        <span class="play">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg>
+        </span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18 5h-2.4v14H18zM4 5v14l9.5-7z" /></svg>
+      </div>
+      <div class="section" data-detent-content>
+        <h3>Up next</h3>
+        <div class="qrow">
+          <img src="/assets/abstract-01.jpg" alt="" />
+          <div><b>Ferry Notes</b><span>Aeriform</span></div>
+          <em>04:05</em>
+        </div>
+        <div class="qrow">
+          <img src="/assets/abstract-02.jpg" alt="" />
+          <div><b>Low Tide Data</b><span>Aeriform</span></div>
+          <em>02:48</em>
+        </div>
+        <div class="qrow">
+          <img src="/assets/abstract-04.jpg" alt="" />
+          <div><b>Cargo Light</b><span>Aeriform</span></div>
+          <em>05:19</em>
+        </div>
+        <div class="qrow">
+          <img src="/assets/abstract-06.jpg" alt="" />
+          <div><b>Harbour, Sleepless</b><span>Aeriform</span></div>
+          <em>03:41</em>
+        </div>
+      </div>
+      <div class="credits" data-detent-content>
+        Recorded at Pier 9, Rotterdam. Mixed by L. Vidal. Mastered for stream and vinyl —
+        Aeriform Records 2026.
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

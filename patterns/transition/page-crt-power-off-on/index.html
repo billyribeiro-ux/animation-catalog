@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CRT Power Cycle</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #04060a;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: #04060a;
+      }
+      .tube {
+        position: absolute;
+        inset: 0;
+        transform-origin: 50% 50%;
+        background: #04060a;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 4vw;
+        align-items: center;
+        padding: 6vh 5vw;
+      }
+      .view-a {
+        background: #041008;
+        color: #57ff9a;
+      }
+      .view-b {
+        visibility: hidden;
+        background: #03090e;
+        color: #7de8ff;
+      }
+      .boost {
+        position: absolute;
+        inset: 0;
+        background: #eafcff;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .kicker {
+        margin: 0 0 1.6rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+      }
+      .view-a .kicker {
+        color: #2f8f5e;
+      }
+      .view-b .kicker {
+        color: #3d88a6;
+      }
+      h1 {
+        margin: 0;
+        font: 600 clamp(3rem, 7.4vw, 7rem) / 0.95 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      .caret {
+        display: inline-block;
+        width: 0.45em;
+        height: 0.78em;
+        margin-left: 0.12em;
+        background: currentColor;
+        animation: blink 1.1s steps(1) infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0;
+        }
+      }
+      .lede {
+        margin: 1.5rem 0 0;
+        max-width: 44ch;
+        font: 400 1rem / 1.7 var(--sans);
+      }
+      .view-a .lede {
+        color: #9ad8b4;
+      }
+      .view-b .lede {
+        color: #a8d3e4;
+      }
+      .specs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.9rem 2.4rem;
+        margin-top: 2.2rem;
+        max-width: 30rem;
+        font: 500 12px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+      }
+      .specs span {
+        display: flex;
+        justify-content: space-between;
+        border-bottom: 1px dashed currentColor;
+        padding-bottom: 0.45rem;
+        opacity: 0.85;
+      }
+      .cta {
+        margin-top: 2.6rem;
+        padding: 0.95rem 1.6rem;
+        font: 700 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        border: 1px solid currentColor;
+        transition: background 0.25s, color 0.25s;
+      }
+      .view-a .cta:hover {
+        background: #57ff9a;
+        color: #041008;
+      }
+      .view-b .cta:hover {
+        background: #7de8ff;
+        color: #03090e;
+      }
+      .wave {
+        width: 100%;
+        height: auto;
+        opacity: 0.9;
+      }
+
+      /* The bright horizontal line, the glass, and the flash that ride over the tube. */
+      .beam {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 3px;
+        margin-top: -1.5px;
+        z-index: 3;
+        opacity: 0;
+        pointer-events: none;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(170, 240, 255, 0.9) 12%,
+          #fff 50%,
+          rgba(170, 240, 255, 0.9) 88%,
+          transparent
+        );
+        box-shadow:
+          0 0 14px 4px rgba(140, 230, 255, 0.85),
+          0 0 46px 16px rgba(70, 195, 255, 0.4);
+      }
+      .glass {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        background:
+          repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.26) 0 1px, transparent 1px 3px),
+          radial-gradient(120% 100% at 50% 50%, transparent 60%, rgba(0, 0, 0, 0.6));
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <div class="tube" data-tube>
+        <section class="view view-b" data-view-b>
+          <div>
+            <p class="kicker">Uplink 7 · Locked</p>
+            <h1>Signal<span class="caret"></span></h1>
+            <p class="lede">
+              Carrier reacquired on the second sweep. The demodulator is holding lock and
+              the buffer is filling at 40 frames a second.
+            </p>
+            <div class="specs" aria-hidden="true">
+              <span>SNR<b>34 dB</b></span>
+              <span>BER<b>1e-9</b></span>
+              <span>SWEEP<b>15.6 kHz</b></span>
+              <span>LOCK<b>stable</b></span>
+            </div>
+            <button class="cta" data-back>Power down</button>
+          </div>
+          <svg class="wave" viewBox="0 0 600 160" aria-hidden="true">
+            <polyline
+              points="0,80 30,80 42,34 54,126 66,52 78,108 90,70 108,90 132,80 170,80 182,44 194,116 206,64 218,96 230,76 248,84 272,80 310,80 322,28 334,132 346,48 358,112 370,66 388,94 410,80 448,80 460,50 472,110 484,70 496,90 508,78 530,82 560,80 600,80"
+              fill="none"
+              stroke="#7de8ff"
+              stroke-width="2"
+            />
+          </svg>
+        </section>
+
+        <section class="view view-a" data-view-a>
+          <div>
+            <p class="kicker">KVB Systems · Model 9000</p>
+            <h1>Channel 03<span class="caret"></span></h1>
+            <p class="lede">
+              The set runs warm and the geometry is honest. Channel 03 carries the test
+              card, the station clock, and whatever the weather is doing up on the hill.
+            </p>
+            <div class="specs" aria-hidden="true">
+              <span>TUBE<b>warm 62%</b></span>
+              <span>DEGAUSS<b>ok</b></span>
+              <span>PHOSPHOR<b>P1 green</b></span>
+              <span>H-SCAN<b>15.6 kHz</b></span>
+            </div>
+            <button class="cta" data-next>Next signal</button>
+          </div>
+          <svg class="wave" viewBox="0 0 600 160" aria-hidden="true">
+            <polyline
+              points="0,80 60,80 80,80 80,40 100,40 100,80 180,80 200,80 200,56 220,56 220,80 300,80 320,80 320,24 340,24 340,80 420,80 440,80 440,60 460,60 460,80 600,80"
+              fill="none"
+              stroke="#57ff9a"
+              stroke-width="2"
+            />
+          </svg>
+        </section>
+
+        <div class="boost" data-boost aria-hidden="true"></div>
+      </div>
+      <div class="beam" data-beam aria-hidden="true"></div>
+      <div class="glass" aria-hidden="true"></div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

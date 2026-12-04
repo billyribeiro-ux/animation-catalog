@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iOS Push Parallax</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f2f2f7;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: #f2f2f7;
+        font-family: var(--sans);
+        color: #0b0b0f;
+      }
+      .page {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        background: #f2f2f7;
+      }
+      .view--a {
+        z-index: 1;
+        will-change: transform;
+      }
+      .view--b {
+        z-index: 2;
+        transform: translateX(100%);
+        will-change: transform;
+      }
+      .view--b::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 90px;
+        z-index: 5;
+        pointer-events: none;
+        background: linear-gradient(90deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.06) 55%, transparent);
+      }
+      .view-dim {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+        opacity: 0;
+        background: rgba(10, 12, 20, 0.5);
+      }
+
+      .navbar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: 4.5vh 5vw 1.6vh;
+        background: rgba(242, 242, 247, 0.92);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid rgba(0, 0, 0, 0.09);
+        z-index: 3;
+      }
+      .navbar .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .navbar .date {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #6e6e76;
+      }
+      .navbar h1 {
+        margin: 1.1rem 0 0;
+        font: 700 clamp(2rem, 4vw, 3.4rem) / 1 var(--sans);
+        letter-spacing: -0.03em;
+      }
+      .navbar h1 .back {
+        color: #0a84ff;
+        margin-right: 0.6rem;
+      }
+      .search {
+        position: absolute;
+        left: 5vw;
+        right: 5vw;
+        top: 24vh;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.65rem 0.9rem;
+        border-radius: 11px;
+        background: rgba(118, 118, 128, 0.14);
+        color: #6e6e76;
+        font: 500 0.95rem / 1 var(--sans);
+        z-index: 2;
+      }
+      .trips {
+        position: absolute;
+        left: 5vw;
+        right: 5vw;
+        top: calc(24vh + 70px);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+        z-index: 2;
+      }
+      .trip {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.95rem 1.1rem;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+      }
+      .trip:last-child {
+        border-bottom: 0;
+      }
+      .trip img {
+        width: 52px;
+        height: 52px;
+        border-radius: 9px;
+        object-fit: cover;
+      }
+      .trip .who {
+        flex: 1;
+      }
+      .trip .who b {
+        display: block;
+        font: 600 1.02rem / 1.2 var(--sans);
+      }
+      .trip .who span {
+        font: 400 0.85rem / 1.3 var(--sans);
+        color: #6e6e76;
+      }
+      .trip .chev {
+        color: #c4c4cb;
+        font: 600 1.1rem / 1 var(--sans);
+      }
+      .tabbar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 1.3vh 5vw 2.4vh;
+        background: rgba(249, 249, 251, 0.94);
+        border-top: 1px solid rgba(0, 0, 0, 0.09);
+        display: flex;
+        justify-content: space-around;
+        font: 500 11px / 1 var(--sans);
+        color: #8e8e96;
+        z-index: 3;
+      }
+      .tabbar .on {
+        color: #0a84ff;
+      }
+
+      /* Detail page */
+      .hero {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 42vh;
+        overflow: hidden;
+      }
+      .hero img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .hero::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to bottom, rgba(242, 242, 247, 0.25), transparent 30%, rgba(242, 242, 247, 1) 96%);
+      }
+      .detail {
+        position: absolute;
+        left: 5vw;
+        right: 5vw;
+        top: 40vh;
+        z-index: 2;
+      }
+      .detail h2 {
+        margin: 0;
+        font: 700 clamp(1.7rem, 3.2vw, 2.7rem) / 1.1 var(--sans);
+        letter-spacing: -0.03em;
+      }
+      .chips {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1rem;
+      }
+      .chip {
+        padding: 0.42rem 0.8rem;
+        border-radius: 999px;
+        background: rgba(10, 132, 255, 0.12);
+        color: #0a6ddb;
+        font: 600 0.8rem / 1 var(--sans);
+      }
+      .detail p {
+        margin: 1.2rem 0 0;
+        max-width: 36rem;
+        font: 400 1rem / 1.6 var(--sans);
+        color: #3a3a41;
+      }
+
+      .controls {
+        position: fixed;
+        right: 3vw;
+        bottom: 12vh;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+      }
+      .count {
+        margin-right: 0.4rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        color: #8e8e96;
+      }
+      .btn {
+        padding: 0.72rem 1.25rem;
+        border-radius: 999px;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.03em;
+        transition: transform 0.25s ease;
+      }
+      .btn:hover {
+        transform: translateY(-1px);
+      }
+      .btn--ghost {
+        border: 1px solid rgba(11, 11, 15, 0.22);
+        color: #0b0b0f;
+        background: rgba(255, 255, 255, 0.78);
+        backdrop-filter: blur(6px);
+      }
+      .btn--solid {
+        background: #0a84ff;
+        color: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="page view--a" data-outgoing>
+        <div class="navbar">
+          <div class="row">
+            <span class="date">Meridian · Trips</span>
+            <span class="date">Edit</span>
+          </div>
+          <h1>Trips</h1>
+        </div>
+        <div class="search">⌕ Search past and upcoming trips</div>
+        <ul class="trips">
+          <li class="trip">
+            <img src="/assets/abstract-08.jpg" alt="" />
+            <div class="who">
+              <b>Dolomites, day four</b>
+              <span>Driving · 214 km · in progress</span>
+            </div>
+            <span class="chev">›</span>
+          </li>
+          <li class="trip">
+            <img src="/assets/abstract-02.jpg" alt="" />
+            <div class="who">
+              <b>Lofoten residency</b>
+              <span>Completed · 9 days · 1,204 photos</span>
+            </div>
+            <span class="chev">›</span>
+          </li>
+          <li class="trip">
+            <img src="/assets/abstract-05.jpg" alt="" />
+            <div class="who">
+              <b>Alsace in the rain</b>
+              <span>Completed · 4 days · route saved</span>
+            </div>
+            <span class="chev">›</span>
+          </li>
+        </ul>
+        <div class="tabbar">
+          <span class="on">Trips</span>
+          <span>Map</span>
+          <span>Saved</span>
+          <span>Profile</span>
+        </div>
+        <div class="view-dim" data-dim></div>
+      </section>
+
+      <section class="page view--b" data-incoming>
+        <div class="hero">
+          <img src="/assets/abstract-08.jpg" alt="" />
+        </div>
+        <div class="detail">
+          <h2>Dolomites, day four</h2>
+          <div class="chips">
+            <span class="chip">Driving</span>
+            <span class="chip">214 km today</span>
+            <span class="chip">Passo Giau at 16:40</span>
+          </div>
+          <p>
+            The push transition is the workhorse of stacked navigation: the detail view
+            slides in from the right while the list slides just 30 percent, keeping its
+            place like a card eased toward the back of the stack.
+          </p>
+        </div>
+        <div class="navbar" style="background: transparent; border-bottom: 0; backdrop-filter: none">
+          <div class="row">
+            <span class="date"><span class="back">‹ Trips</span></span>
+            <span class="date">•••</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="controls">
+        <span class="count" data-count>1 of 3</span>
+        <button class="btn btn--ghost js-back" type="button">Pop view</button>
+        <button class="btn btn--solid js-next" type="button">Open trip</button>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

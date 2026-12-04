@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Film Burn Flash</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #232a33;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: #232a33;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      .view-a {
+        z-index: 2;
+        background: #232a33;
+        color: #e9edf3;
+      }
+      .view-b {
+        z-index: 1;
+        visibility: hidden;
+        background: #221408;
+        color: #f5e7d3;
+      }
+      .wash {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        pointer-events: none;
+        background: linear-gradient(
+          115deg,
+          rgba(255, 196, 120, 0.9),
+          rgba(255, 130, 56, 0.55) 55%,
+          rgba(255, 84, 22, 0.32)
+        );
+      }
+
+      .frame {
+        position: relative;
+        height: 100%;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 4vw;
+        align-items: center;
+        padding: 6vh 5vw;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin: 0 0 1.6rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+      .view-a .kicker {
+        color: #8a95a6;
+      }
+      .view-a .kicker::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #9cc4ff;
+        box-shadow: 0 0 0 4px rgba(156, 196, 255, 0.16);
+        animation: pulse 2.4s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.3;
+        }
+      }
+      h1 {
+        margin: 0;
+        max-width: 15ch;
+        font: 400 clamp(2.8rem, 6.4vw, 6rem) / 1.02 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      h1 em {
+        font-style: italic;
+      }
+      .view-a h1 em {
+        color: #bcd3f5;
+      }
+      .view-b h1 em {
+        color: #ffb26b;
+      }
+      .lede {
+        margin: 1.5rem 0 0;
+        max-width: 42ch;
+        font: 400 1.04rem / 1.68 var(--sans);
+      }
+      .view-a .lede {
+        color: #a9b4c4;
+      }
+      .view-b .lede {
+        color: #d9c1a3;
+      }
+      .figure {
+        position: relative;
+        height: min(62vh, 540px);
+        overflow: hidden;
+        border-radius: 4px;
+      }
+      .figure img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        animation: drift 14s ease-in-out infinite alternate;
+      }
+      .view-b .figure img {
+        animation-direction: alternate-reverse;
+      }
+      @keyframes drift {
+        from {
+          transform: scale(1.05) translate(-1.2%, -0.8%);
+        }
+        to {
+          transform: scale(1.11) translate(1.4%, 1%);
+        }
+      }
+      .cta {
+        margin-top: 2.6rem;
+        padding: 0.95rem 1.7rem;
+        border-radius: 999px;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        transition: filter 0.25s;
+      }
+      .view-a .cta {
+        background: #e9edf3;
+        color: #232a33;
+      }
+      .view-b .cta {
+        background: #ffb26b;
+        color: #221408;
+      }
+      .cta:hover {
+        filter: brightness(1.1);
+      }
+
+      /* The burn: a warm light leak that sweeps in, a white core flash, and grain. */
+      .leak {
+        position: absolute;
+        inset: -22%;
+        z-index: 3;
+        opacity: 0;
+        pointer-events: none;
+        mix-blend-mode: screen;
+        background:
+          radial-gradient(38% 52% at 74% 28%, rgba(255, 216, 150, 0.98), rgba(255, 150, 70, 0.6) 42%, rgba(255, 96, 26, 0.28) 68%, transparent 82%),
+          radial-gradient(26% 38% at 60% 58%, rgba(255, 240, 205, 0.85), transparent 72%),
+          radial-gradient(22% 32% at 88% 55%, rgba(255, 120, 40, 0.55), transparent 75%);
+      }
+      .flash {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        opacity: 0;
+        pointer-events: none;
+        mix-blend-mode: screen;
+        background: radial-gradient(
+          58% 74% at 68% 40%,
+          rgba(255, 246, 224, 0.98),
+          rgba(255, 214, 160, 0.75) 45%,
+          rgba(255, 170, 90, 0.35) 70%,
+          transparent 88%
+        );
+      }
+      .grain {
+        position: absolute;
+        inset: -50%;
+        z-index: 5;
+        opacity: 0.14;
+        pointer-events: none;
+        background: url('/assets/noise.png') repeat;
+        background-size: 320px;
+        mix-blend-mode: overlay;
+        animation: grain 0.8s steps(4) infinite;
+      }
+      @keyframes grain {
+        to {
+          transform: translate(5%, -4%);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="view view-b" data-view-b>
+        <div class="frame">
+          <div>
+            <p class="kicker">Reel 07 · Golden Hour</p>
+            <h1>Golden <em>hour</em> sessions</h1>
+            <p class="lede">
+              Summer stock, shot between five and eight in the evening. Everything warm
+              in this programme was lit by the sun and nothing else.
+            </p>
+            <button class="cta" data-back>Back to winter</button>
+          </div>
+          <div class="figure"><img src="/assets/abstract-07.jpg" alt="" /></div>
+        </div>
+        <div class="wash" data-wash-b></div>
+      </section>
+
+      <section class="view view-a" data-view-a>
+        <div class="frame">
+          <div>
+            <p class="kicker">Northlight · Winter Programme</p>
+            <h1>Northlight, after the <em>thaw</em></h1>
+            <p class="lede">
+              A season of cold rooms and long exposures. The winter programme collects
+              the work made while the studio held its breath.
+            </p>
+            <button class="cta" data-next>Screen the reel</button>
+          </div>
+          <div class="figure"><img src="/assets/abstract-06.jpg" alt="" /></div>
+        </div>
+        <div class="wash" data-wash-a></div>
+      </section>
+
+      <div class="leak" data-leak aria-hidden="true"></div>
+      <div class="flash" data-flash aria-hidden="true"></div>
+      <div class="grain" aria-hidden="true"></div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

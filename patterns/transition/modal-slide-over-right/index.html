@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Northwind Freight — Slide-Over Drawer</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #eef0f2;
+      }
+      body {
+        color: #17222b;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 54px;
+        background: #ffffff;
+        border-bottom: 1px solid #dde2e6;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        font: 700 16px / 1 var(--wide);
+      }
+      .brand .mark {
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        background: #0f6f5c;
+      }
+      .who {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        font: 500 13px / 1 var(--sans);
+        color: #5d6b76;
+      }
+      .who .ava {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #d7dee3;
+        border: 1px solid #c3ccd3;
+      }
+      .wrap {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 30px 54px 40px;
+      }
+      .head-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+      h1 {
+        margin: 0;
+        font: 600 clamp(1.6rem, 2.6vw, 2.2rem) / 1.1 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .head-row p {
+        margin: 0 0 0.3rem;
+        font: 400 0.92rem / 1.5 var(--sans);
+        color: #5d6b76;
+      }
+      .pill {
+        padding: 0.45rem 0.9rem;
+        border-radius: 999px;
+        background: #0f6f5c;
+        color: #ffffff;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.04em;
+      }
+      .list {
+        display: grid;
+        gap: 13px;
+        margin-top: 24px;
+      }
+      .shipment {
+        display: grid;
+        grid-template-columns: 96px 1.6fr 1fr 90px 120px;
+        align-items: center;
+        gap: 1.2rem;
+        padding: 17px 22px;
+        border-radius: 12px;
+        background: #ffffff;
+        border: 1px solid #e2e6ea;
+        box-shadow: 0 1px 2px rgba(23, 34, 43, 0.04);
+      }
+      .shipment .id {
+        font: 600 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #0f6f5c;
+      }
+      .shipment .route {
+        font: 600 15px / 1.25 var(--sans);
+      }
+      .shipment .vessel {
+        margin-top: 3px;
+        font: 400 12px / 1 var(--sans);
+        color: #7d8a94;
+      }
+      .status {
+        justify-self: start;
+        padding: 0.35rem 0.7rem;
+        border-radius: 999px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+      .status.transit { background: #ddf2ec; color: #0b5f4e; }
+      .status.customs { background: #fdeed3; color: #8a5a12; }
+      .status.loading { background: #e0eafc; color: #2d4f8a; }
+      .status.delayed { background: #fbdcd7; color: #9a3526; }
+      .eta {
+        font: 500 13px / 1 var(--sans);
+        color: #43525d;
+      }
+      .details {
+        justify-self: end;
+        padding: 0.55rem 1.1rem;
+        border-radius: 8px;
+        border: 1px solid #c8d1d8;
+        font: 600 13px / 1 var(--sans);
+        color: #17222b;
+        transition: background 0.25s ease, border-color 0.25s ease;
+      }
+      .details:hover {
+        background: #f2f6f8;
+        border-color: #9fadb7;
+      }
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        background: rgba(13, 22, 30, 0.44);
+        opacity: 0;
+        visibility: hidden;
+      }
+      .drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 6;
+        width: min(480px, 92vw);
+        display: flex;
+        flex-direction: column;
+        background: #fbfaf7;
+        box-shadow: -30px 0 70px rgba(10, 18, 26, 0.35);
+        transform: translateX(106%);
+      }
+      .d-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 26px;
+        border-bottom: 1px solid #e7e3da;
+      }
+      .d-head .id {
+        font: 600 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #0f6f5c;
+      }
+      .d-head h2 {
+        margin: 6px 0 0;
+        font: 600 19px / 1.2 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .d-close {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1px solid #d8d2c6;
+        font: 400 14px / 1 var(--sans);
+        color: #43525d;
+      }
+      .d-close:hover { background: #efece4; }
+      .d-hero {
+        position: relative;
+        height: 132px;
+        overflow: hidden;
+      }
+      .d-hero img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .d-hero span {
+        position: absolute;
+        left: 26px;
+        bottom: 12px;
+        padding: 5px 10px;
+        border-radius: 6px;
+        background: rgba(251, 250, 247, 0.92);
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .d-body {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 18px 26px 20px;
+      }
+      .steps {
+        list-style: none;
+        margin: 0;
+        padding: 0 0 14px;
+        display: grid;
+        gap: 10px;
+      }
+      .steps li {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        font: 500 13px / 1 var(--sans);
+        color: #9aa6ae;
+      }
+      .steps .dot {
+        position: relative;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #d3dae0;
+        flex-shrink: 0;
+      }
+      .steps li.done { color: #17222b; }
+      .steps li.done .dot { background: #0f6f5c; }
+      .steps li.active { color: #0b5f4e; font-weight: 600; }
+      .steps li.active .dot { background: #0f6f5c; }
+      .steps li.active .dot::after {
+        content: '';
+        position: absolute;
+        inset: -5px;
+        border-radius: 50%;
+        border: 2px solid rgba(15, 111, 92, 0.55);
+        animation: ping 1.4s ease-out infinite;
+      }
+      @keyframes ping {
+        0% { transform: scale(0.5); opacity: 1; }
+        100% { transform: scale(1.25); opacity: 0; }
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        padding: 14px 0;
+        border-top: 1px solid #e7e3da;
+        border-bottom: 1px solid #e7e3da;
+      }
+      .stats b {
+        display: block;
+        font: 600 16px / 1.1 var(--wide);
+      }
+      .stats span {
+        display: block;
+        margin-top: 3px;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #8d979e;
+      }
+      .feed {
+        flex: 1;
+        min-height: 0;
+        padding-top: 14px;
+      }
+      .feed h4 {
+        margin: 0 0 10px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8d979e;
+      }
+      .feed ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+      .feed li {
+        display: flex;
+        gap: 0.8rem;
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: #ffffff;
+        border: 1px solid #eceae2;
+        font: 400 13px / 1.4 var(--sans);
+        color: #33424d;
+      }
+      .feed li span {
+        font: 600 12px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #0f6f5c;
+        flex-shrink: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand"><span class="mark"></span>Northwind Freight</div>
+      <div class="who"><span>Ops desk — Rotterdam</span><span class="ava"></span></div>
+    </header>
+
+    <main class="wrap">
+      <div class="head-row">
+        <div>
+          <h1>Outbound shipments</h1>
+          <p>Four consignments on the water this week. Open one to see its live trail.</p>
+        </div>
+        <span class="pill">Week 37</span>
+      </div>
+      <div class="list">
+        <div class="shipment" data-id="NW-2841" data-route="Shanghai → Long Beach" data-vessel="MV Meridian Dawn" data-stage="1" data-s1="48,900 t" data-s2="4,120 TEU" data-s3="Meridian Dawn">
+          <span class="id">NW-2841</span>
+          <div><div class="route">Shanghai → Long Beach</div><div class="vessel">MV Meridian Dawn · lane PAC-2</div></div>
+          <span class="status transit">In transit</span>
+          <span class="eta">ETA Sep 14</span>
+          <button class="details" type="button" data-details>Details</button>
+        </div>
+        <div class="shipment" data-id="NW-2838" data-route="Rotterdam → Boston" data-vessel="MV Halvic Sound" data-stage="2" data-s1="31,240 t" data-s2="2,860 TEU" data-s3="Halvic Sound">
+          <span class="id">NW-2838</span>
+          <div><div class="route">Rotterdam → Boston</div><div class="vessel">MV Halvic Sound · lane ATL-1</div></div>
+          <span class="status customs">Customs</span>
+          <span class="eta">ETA Sep 19</span>
+          <button class="details" type="button" data-details>Details</button>
+        </div>
+        <div class="shipment" data-id="NW-2835" data-route="Busan → Seattle" data-vessel="MV Auriga Bay" data-stage="0" data-s1="52,110 t" data-s2="4,975 TEU" data-s3="Auriga Bay">
+          <span class="id">NW-2835</span>
+          <div><div class="route">Busan → Seattle</div><div class="vessel">MV Auriga Bay · lane PAC-4</div></div>
+          <span class="status loading">Loading</span>
+          <span class="eta">ETA Sep 26</span>
+          <button class="details" type="button" data-details>Details</button>
+        </div>
+        <div class="shipment" data-id="NW-2829" data-route="Gdansk → Halifax" data-vessel="MV Cormorant" data-stage="1" data-s1="18,730 t" data-s2="1,540 TEU" data-s3="Cormorant">
+          <span class="id">NW-2829</span>
+          <div><div class="route">Gdansk → Halifax</div><div class="vessel">MV Cormorant · lane BAL-3</div></div>
+          <span class="status delayed">Delayed</span>
+          <span class="eta">ETA Sep 21</span>
+          <button class="details" type="button" data-details>Details</button>
+        </div>
+      </div>
+    </main>
+
+    <div class="backdrop" data-backdrop></div>
+    <aside class="drawer" data-drawer aria-hidden="true">
+      <div class="d-head" data-reveal>
+        <div>
+          <span class="id" data-d-id>NW-0000</span>
+          <h2 data-d-route>—</h2>
+        </div>
+        <button class="d-close" type="button" data-close aria-label="Close drawer">✕</button>
+      </div>
+      <div class="d-hero" data-reveal>
+        <img src="/assets/abstract-04.jpg" alt="Route artwork" />
+        <span data-d-vessel>—</span>
+      </div>
+      <div class="d-body">
+        <ul class="steps" data-reveal>
+          <li data-step><span class="dot"></span>Gate-in at origin</li>
+          <li data-step><span class="dot"></span>Under way</li>
+          <li data-step><span class="dot"></span>Arrival pilot aboard</li>
+        </ul>
+        <div class="stats" data-reveal>
+          <div><b data-s1>—</b><span>Deadweight</span></div>
+          <div><b data-s2>—</b><span>Capacity</span></div>
+          <div><b data-s3>—</b><span>Vessel</span></div>
+        </div>
+        <div class="feed" data-reveal>
+          <h4>Recent activity</h4>
+          <ul data-feed></ul>
+        </div>
+      </div>
+    </aside>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

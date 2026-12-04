@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Range Tooltip Follow</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f1f3ec;
+      }
+      body {
+        color: #1d211a;
+      }
+      .top {
+        display: flex;
+        align-items: baseline;
+        gap: 1.2rem;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 3.4rem 4vw 2.4rem;
+      }
+      .top b {
+        font: 700 1.25rem / 1 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .top span {
+        font: 400 0.9rem / 1 var(--sans);
+        color: #79816e;
+      }
+      .top .right {
+        margin-left: auto;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #79816e;
+      }
+      .layout {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 4vw 5rem;
+        display: grid;
+        grid-template-columns: 300px 1fr;
+        gap: 2.2rem;
+        align-items: start;
+      }
+      .panel {
+        background: #fbfcf8;
+        border: 1px solid #dce1d1;
+        border-radius: 18px;
+        padding: 1.5rem 1.5rem 1.3rem;
+        box-shadow: 0 24px 60px -40px rgba(50, 60, 40, 0.45);
+      }
+      h1 {
+        margin: 0;
+        font: 600 1.05rem / 1 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .note {
+        margin: 0.5rem 0 0;
+        font: 400 0.82rem / 1.5 var(--sans);
+        color: #79816e;
+      }
+      .slider {
+        position: relative;
+        margin: 3.4rem 0.2rem 0.4rem;
+        padding-top: 42px;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .bubble {
+        position: absolute;
+        top: 0;
+        left: 0;
+        transform-origin: 50% 100%;
+        background: #223428;
+        color: #f2f4ec;
+        font: 600 12px / 1 var(--sans);
+        padding: 0.5rem 0.68rem;
+        border-radius: 9px;
+        white-space: nowrap;
+        will-change: transform;
+        pointer-events: none;
+      }
+      .bubble::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        bottom: -4px;
+        width: 10px;
+        height: 10px;
+        background: #223428;
+        transform: translateX(-50%) rotate(45deg);
+        border-radius: 2px;
+      }
+      .track {
+        position: relative;
+        height: 6px;
+        border-radius: 999px;
+        background: #d9ded0;
+        cursor: pointer;
+      }
+      .fill {
+        position: absolute;
+        inset: 0;
+        display: block;
+        border-radius: 999px;
+        background: #3f6d4e;
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+      }
+      .thumb {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        translate: 0 -50%;
+        width: 26px;
+        height: 26px;
+        display: block;
+        border-radius: 50%;
+        background: #fff;
+        border: 2px solid #3f6d4e;
+        box-shadow: 0 4px 12px rgba(30, 40, 25, 0.28);
+        cursor: grab;
+      }
+      .thumb:active {
+        cursor: grabbing;
+      }
+      .scale {
+        display: flex;
+        justify-content: space-between;
+        margin: 0.7rem 0.1rem 0;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8b9280;
+      }
+      .results {
+        margin: 1.2rem 0.1rem 0;
+        font: 400 0.86rem / 1.5 var(--sans);
+        color: #79816e;
+      }
+      .results b {
+        color: #1d211a;
+        font-weight: 600;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.1rem;
+      }
+      .tile {
+        margin: 0;
+        background: #fbfcf8;
+        border: 1px solid #dce1d1;
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      .tile .ph {
+        height: 132px;
+        background-position: center;
+        background-size: cover;
+      }
+      .tile figcaption {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding: 0.6rem 0.8rem;
+        font: 400 0.84rem / 1.2 var(--sans);
+      }
+      .tile figcaption span {
+        font: 600 0.84rem / 1 var(--sans);
+        color: #3f6d4e;
+        font-variant-numeric: tabular-nums;
+      }
+      .tile.dim {
+        filter: grayscale(0.85);
+        transition: filter 0.5s;
+      }
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shop">
+      <header class="top">
+        <b>Lumen</b>
+        <span>Lighting for quiet rooms</span>
+        <span class="right">Free shipping over $150</span>
+      </header>
+      <div class="layout">
+        <aside class="panel">
+          <h1>Price</h1>
+          <p class="note">Drag the handle — the catalogue count and the grid follow.</p>
+          <div class="slider" data-slider>
+            <div class="bubble" data-bubble><span data-bubble-value>$691</span></div>
+            <div class="track" data-track>
+              <i class="fill" data-fill></i>
+              <i class="thumb" data-thumb></i>
+            </div>
+            <div class="scale"><span>$0</span><span>$240</span><span>$480</span><span>$720</span><span>$960</span></div>
+          </div>
+          <p class="results"><b data-results>—</b> lamps under <b data-budget>—</b></p>
+        </aside>
+        <section class="grid">
+          <figure class="tile" data-price="40"><div class="ph" style="background-image:url('/assets/abstract-01.jpg')"></div><figcaption><b>Halo sconce</b><span>$40</span></figcaption></figure>
+          <figure class="tile" data-price="88"><div class="ph" style="background-image:url('/assets/abstract-02.jpg')"></div><figcaption><b>Field lamp</b><span>$88</span></figcaption></figure>
+          <figure class="tile" data-price="260"><div class="ph" style="background-image:url('/assets/abstract-03.jpg')"></div><figcaption><b>Meridian desk</b><span>$260</span></figcaption></figure>
+          <figure class="tile" data-price="340"><div class="ph" style="background-image:url('/assets/abstract-04.jpg')"></div><figcaption><b>Arc floor</b><span>$340</span></figcaption></figure>
+          <figure class="tile" data-price="520"><div class="ph" style="background-image:url('/assets/abstract-05.jpg')"></div><figcaption><b>Orbit pendant</b><span>$520</span></figcaption></figure>
+          <figure class="tile" data-price="720"><div class="ph" style="background-image:url('/assets/abstract-06.jpg')"></div><figcaption><b>Nova uplight</b><span>$720</span></figcaption></figure>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
