@@ -81,10 +81,17 @@ Read the section for your category after `AUTHORING-BRIEF.md`. Keep every patter
   collides with it and the shader fails to compile. Use your own names (`luma`, `TWO_PI`).
   GLSL also reserves plain words such as `active`, `input`, `output`, `filter`, `sample` and
   `patch`: a variable with one of those names fails to compile as well.
+- A number interpolated into shader source by a template literal loses its decimal point
+  (`${5.0}` prints `5`, an int in GLSL, and `vec2 * 5` fails): inject floats with
+  `value.toFixed(1)` or write them as literals.
 - three.js sizes a draw call from `geometry.attributes.position`. A `Points` cloud that only
   carries a custom attribute (common in GPU techniques) therefore draws nothing, with no
   error: add a `position` attribute (a plain `Float32Array` of the right length is enough) or
   call `geometry.setDrawRange(0, count)`.
+- A render target with an unsigned-byte texture (`UnsignedByteType`, the default) clamps to
+  0–1 and cuts negative and larger values: a GPGPU state texture that carries signed or
+  unclamped values needs a float texture (`type: THREE.HalfFloatType`), or the simulation
+  freezes or snaps.
 - A DOM layer placed after the canvas (or with a higher `z-index`) sits on top of a
   transparent WebGL canvas and tints or washes out the scene: put glows and scrims before
   the stage in the markup, or give the canvas the higher `z-index`.

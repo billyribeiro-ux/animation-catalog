@@ -208,7 +208,9 @@ loop: `sheet.mjs --wait` does the waiting. Work in batches of six.
   around the point that centre will land on (the viewport centre for a full-screen target).
   For `hover` it then moves the pointer on to a second point inside the target (30% across,
   70% down) before the second frame, so an effect that follows the pointer shows two positions
-  without any idle drift of its own. The centre of a row or grid of items can fall in the gap
+  without any idle drift of its own. A trail or smear driven by pointer velocity has faded by
+  the first frame, which is taken one step (650 ms) after the pointer stops: let it live for
+  about 1.5 s. The centre of a row or grid of items can fall in the gap
   between two of them, where nothing is listening: when the target is such a container, handle
   the click on the container itself and resolve it to the nearest item.
 - In a timeline that carries a `scrollTrigger`, a tween without a duration gets GSAP's default
@@ -221,7 +223,8 @@ loop: `sheet.mjs --wait` does the waiting. Work in batches of six.
   after the block, or end the trigger at `bottom bottom`.
 - A light page needs its background on both roots: `html, body { background: … }`. Setting it
   on `html` alone leaves the dark `--paper` from `shared/base.css` on `body`.
-- The gate needs about 0.15% of the frame to change between captures. Effects that live in a
+- The gate needs about 0.15% of the frame to change between captures, and it passes on the
+  largest of its three pair changes, so one pair may sit below the bar. Effects that live in a
   small element (a loader, a typing cursor, a thin border glow) legitimately change less: show
   the effect clearly in the frames and set `"minChange": 0.0005` in `pattern.json`. A
   deliberately sparse screen (a preloader with one small mark) may set `"minPainted": 0.002`
