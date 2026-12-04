@@ -8,10 +8,10 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const STEP = 0.85; // seconds between line changes
-const GLIDE = 0.5; // seconds the bar takes to glide one line
+const STEP = 0.72; // seconds between line changes
+const GLIDE = 0.45; // seconds the bar takes to glide one line
 const EASE = 'power3.inOut';
-const DIM = 0.55; // resting opacity of inactive lines
+const DIM = 0.45; // resting opacity of inactive lines
 const HOLD = 1.15; // seconds the bar rests on the last line before the loop restarts
 // ---------------------------------------------------------------------------------------------
 

@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Blocks Stagger Exit</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101316;
+      }
+      .page {
+        position: relative;
+        z-index: 1;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: #121519;
+        color: #eceae4;
+        overflow: hidden;
+      }
+      .nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 26px 44px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #b9b4aa;
+      }
+      .nav-links {
+        display: flex;
+        gap: 2.4rem;
+        color: #79828d;
+      }
+      .hero {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        gap: 4vw;
+        align-items: center;
+        padding: 0 44px;
+      }
+      .kicker {
+        margin: 0 0 1.6rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #d8842c;
+      }
+      h1 {
+        margin: 0;
+        max-width: 15ch;
+        font: 700 clamp(2.8rem, 6.4vw, 6rem) / 0.96 var(--wide);
+        font-stretch: 118%;
+        text-transform: uppercase;
+        letter-spacing: -0.02em;
+      }
+      h1 em {
+        font: italic 400 0.85em / 0.96 var(--serif);
+        text-transform: none;
+        letter-spacing: 0;
+        color: #d8842c;
+      }
+      .lede {
+        margin: 1.8rem 0 0;
+        max-width: 40ch;
+        font: 400 1.02rem / 1.65 var(--sans);
+        color: #969da6;
+      }
+      .hero-media {
+        margin: 0;
+        height: min(56vh, 500px);
+        overflow: hidden;
+      }
+      .hero-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        transform-origin: 40% 60%;
+      }
+      .marquee {
+        border-top: 1px solid rgba(236, 234, 228, 0.14);
+        padding: 15px 0;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      .marquee-track {
+        display: inline-block;
+        animation: slide 16s linear infinite;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #6d7681;
+      }
+      .marquee-track span {
+        margin: 0 2.6rem;
+      }
+      @keyframes slide {
+        to {
+          transform: translateX(-50%);
+        }
+      }
+      .loader {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+      }
+      .blocks {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+      }
+      .block {
+        will-change: transform;
+      }
+      .block:nth-child(1) { background: #12161b; }
+      .block:nth-child(2) { background: #161c22; }
+      .block:nth-child(3) { background: #1b222a; }
+      .block:nth-child(4) { background: #202a33; }
+      .block:nth-child(5) { background: #26313c; }
+      .hud {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        text-align: center;
+      }
+      .hud-brand {
+        margin: 0 0 1.2rem;
+        font: italic 400 16px / 1 var(--serif);
+        color: #8d97a3;
+      }
+      .hud-count {
+        font: 250 132px / 1 var(--wide);
+        font-variation-settings: 'wdth' 122;
+        letter-spacing: 0.02em;
+        color: #f1eee7;
+        font-variant-numeric: tabular-nums;
+      }
+      .hud-count .pct {
+        font-size: 42px;
+        font-weight: 300;
+        color: #d8842c;
+        margin-left: 8px;
+      }
+      .hud-rule {
+        width: 210px;
+        height: 2px;
+        margin: 1.6rem auto 1.2rem;
+        background: rgba(241, 238, 231, 0.16);
+        overflow: hidden;
+      }
+      .hud-rule i {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: #d8842c;
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+      }
+      .hud-status {
+        margin: 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #7d8894;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page" data-page>
+      <header class="nav">
+        <span>Meridian Works</span>
+        <nav class="nav-links"><span>Studio</span><span>Systems</span><span>Contact</span></nav>
+        <span>Antwerp — Berlin</span>
+      </header>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="kicker">Showreel 26 — Motion Systems</p>
+          <h1>Motion is the <em>material</em></h1>
+          <p class="lede">
+            A studio for kinetic identity: broadcast packages, wayfinding and stage work built
+            frame by frame, then handed over as living systems.
+          </p>
+        </div>
+        <figure class="hero-media">
+          <img data-hero-img src="/assets/abstract-04.jpg" alt="Layered abstract artwork" />
+        </figure>
+      </section>
+      <div class="marquee" aria-hidden="true">
+        <div class="marquee-track">
+          <span>Design Engineering</span><span>Kinetic Identity</span><span>Wayfinding</span><span>Broadcast</span><span>Stage</span><span>Type</span>
+          <span>Design Engineering</span><span>Kinetic Identity</span><span>Wayfinding</span><span>Broadcast</span><span>Stage</span><span>Type</span>
+        </div>
+      </div>
+    </main>
+
+    <div class="loader" data-loader aria-hidden="true">
+      <div class="blocks">
+        <div class="block" data-block></div>
+        <div class="block" data-block></div>
+        <div class="block" data-block></div>
+        <div class="block" data-block></div>
+        <div class="block" data-block></div>
+      </div>
+      <div class="hud" data-hud>
+        <div class="hud-stack">
+          <p class="hud-brand">Meridian Works</p>
+          <div class="hud-count"><span data-count>000</span><span class="pct">%</span></div>
+          <div class="hud-rule"><i data-rule></i></div>
+          <p class="hud-status" data-status>Indexing plates</p>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

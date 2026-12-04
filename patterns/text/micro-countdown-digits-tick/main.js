@@ -28,7 +28,7 @@ const reels = digits.map((digit) => {
     .map((d) => `<span>${d}</span>`)
     .join('');
   digit.appendChild(reel);
-  return { digit, reel, pos: 0, shown: -1 };
+  return { digit, reel, pos: 10, shown: -1 };
 });
 
 const unitReels = {
@@ -44,20 +44,22 @@ function roll(item, d) {
   const c = cell();
   if (item.shown < 0) {
     item.shown = d;
-    item.pos = d;
-    gsap.set(item.reel, { y: -d * c });
+    item.pos = 10 + d; // rest in the middle copy so the window can also travel downward
+    gsap.set(item.reel, { y: -item.pos * c });
     return;
   }
+  // A countdown always decrements the numeral (mod 10), so the window slides one cell
+  // down the doubled 0-9 strip per decrement.
   const steps = (item.shown - d + 10) % 10;
   item.shown = d;
-  item.pos += steps;
+  item.pos -= steps;
   gsap.to(item.reel, {
     y: -item.pos * c,
     duration: ROLL_DURATION,
     ease: ROLL_EASE,
     onComplete() {
-      if (item.pos >= 10) {
-        item.pos -= 10;
+      if (item.pos < 10) {
+        item.pos += 10;
         gsap.set(item.reel, { y: -item.pos * cell() });
       }
     },

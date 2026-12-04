@@ -81,11 +81,13 @@ function advance(reels, pos, steps, wheelH) {
 
 const mainReels = buildOdo(document.querySelector('[data-odo]'), 6, true);
 const tripReels = buildOdo(document.querySelector('[data-trip]'), 4, true);
-const mainPos = mainReels.map(() => 0);
-const tripPos = tripReels.map(() => 0);
+const mainPos = mainReels.map((_, i) => Math.floor(INITIAL_KM / 10 ** (5 - i)) % 10);
+const tripPos = tripReels.map((_, i) => Math.floor(INITIAL_TRIP / 10 ** (3 - i)) % 10);
+mainReels.forEach((reel, i) => setReel(reel, mainPos[i], MAIN_WHEEL_H));
+tripReels.forEach((reel, i) => setReel(reel, tripPos[i], TRIP_WHEEL_H));
 
-let km = 0;
-let trip = 0;
+let km = INITIAL_KM;
+let trip = INITIAL_TRIP;
 let first = true;
 
 function tick() {
@@ -97,7 +99,7 @@ function tick() {
   const mainSteps = stepsFor(oldKm, km, 6);
   const tripSteps = stepsFor(oldTrip, trip, 4);
   if (first) {
-    // Power-on: every wheel makes one extra full turn while it finds its digit.
+    // Power-on flourish: every wheel makes one extra full turn before settling.
     for (let i = 0; i < mainSteps.length; i++) mainSteps[i] += 10;
     for (let i = 0; i < tripSteps.length; i++) tripSteps[i] += 10;
     first = false;

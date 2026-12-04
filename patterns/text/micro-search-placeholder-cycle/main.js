@@ -9,9 +9,10 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const TRANSITION = 0.65; // seconds each roll takes
-const HOLD = 1.55;       // seconds a suggestion rests before the next roll
-const LINE = 24;         // px height of one suggestion line
+const TRANSITION = 0.65;  // seconds each roll takes
+const HOLD = 1.3;         // seconds a suggestion rests before the next roll
+const FIRST_DELAY = 0.5;  // seconds of rest before the very first roll
+const LINE = 24;          // px height of one suggestion line
 // ---------------------------------------------------------------------------------------------
 
 const field = document.querySelector('[data-field]');
@@ -37,7 +38,7 @@ function step() {
     })
     .to(reel, { y: -index * LINE, duration: TRANSITION, ease: 'power3.inOut' }, 0);
 }
-gsap.delayedCall(HOLD, step);
+gsap.delayedCall(FIRST_DELAY, step);
 
 const hide = () => gsap.to(ghost, { autoAlpha: 0, duration: 0.22, overwrite: true });
 const show = () => {

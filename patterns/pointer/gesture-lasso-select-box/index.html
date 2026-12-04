@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Contact Sheet</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #17181c;
+      }
+      .board {
+        position: relative;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 26px 3vw 30px;
+        box-sizing: border-box;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 2rem;
+      }
+      .title {
+        font: 300 clamp(1.6rem, 2.6vw, 2.2rem) / 1 var(--wide);
+        letter-spacing: -0.02em;
+        color: #f0f1f3;
+      }
+      .title b {
+        font-weight: 600;
+      }
+      .meta {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .hint {
+        font: 400 12px / 1 var(--sans);
+        color: #6e737d;
+      }
+      .count {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8d93a0;
+        border: 1px solid #33363e;
+        padding: 8px 12px;
+        border-radius: 999px;
+      }
+      .count.on {
+        color: #17181c;
+        background: #f2a33c;
+        border-color: #f2a33c;
+      }
+      .grid {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 16px;
+      }
+      .cell {
+        position: relative;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #202228;
+      }
+      .cell img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        opacity: 0.8;
+      }
+      .cell .cap {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        justify-content: space-between;
+        padding: 9px 10px;
+        background: linear-gradient(transparent, rgba(13, 14, 16, 0.88));
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        color: #a7adb8;
+      }
+      .cell .check {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #f2a33c;
+        color: #17181c;
+        display: grid;
+        place-items: center;
+        font: 700 12px / 1 var(--sans);
+        opacity: 0;
+        transform: scale(0.5);
+        transition: opacity 0.15s ease, transform 0.18s cubic-bezier(0.2, 1.4, 0.4, 1);
+      }
+      .cell.sel {
+        outline: 2px solid #f2a33c;
+        outline-offset: -2px;
+      }
+      .cell.sel img {
+        opacity: 1;
+      }
+      .cell.sel .check {
+        opacity: 1;
+        transform: scale(1);
+      }
+      .marquee {
+        position: fixed;
+        z-index: 30;
+        border: 1px dashed rgba(242, 163, 60, 0.95);
+        background: rgba(242, 163, 60, 0.09);
+        pointer-events: none;
+        display: none;
+      }
+      .marquee .dim {
+        position: absolute;
+        right: 0;
+        bottom: -24px;
+        background: #f2a33c;
+        color: #17181c;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        padding: 4px 7px;
+        border-radius: 3px;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="board" data-board>
+      <div class="head">
+        <div class="title">Contact sheet — <b>spring selects</b></div>
+        <div class="meta">
+          <span class="hint">drag to lasso · click a card to toggle</span>
+          <span class="count" data-count>0 selected</span>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="cell"><img src="/assets/abstract-01.jpg" alt="" /><span class="check">✓</span><span class="cap"><span>SCN_010 Boulders</span><span>00:12</span></span></div>
+        <div class="cell"><img src="/assets/abstract-02.jpg" alt="" /><span class="check">✓</span><span class="cap"><span>SCN_014 Dunes</span><span>00:07</span></span></div>
+        <div class="cell"><img src="/assets/abstract-03.jpg" alt="" /><span class="check">✓</span><span class="cap"><span>SCN_021 Arcs</span><span>00:31</span></span></div>
+        <div class="cell"><img src="/assets/abstract-04.jpg" alt="" /><span class="check">✓</span><span class="cap"><span>SCN_024 Stripes</span><span>00:18</span></span></div>
+        <div class="cell"><img src="/assets/abstract-05.jpg" alt="" /><span class="check">✓</span><span class="cap"><span>SCN_033 Mesh</span><span>00:22</span></span></div>
+        <div class="cell"><img src="/assets/abstract-06.jpg" alt="" /><span class="check">✓</span><span class="cap"><span>SCN_038 Dot grid</span><span>00:09</span></span></div>
+        <div class="cell"><img src="/assets/abstract-07.jpg" alt="" /><span class="check">✓</span><span class="cap"><span>SCN_042 Circles</span><span>00:27</span></span></div>
+        <div class="cell"><img src="/assets/abstract-08.jpg" alt="" /><span class="check">✓</span><span class="cap"><span>SCN_047 Mosaic</span><span>00:15</span></span></div>
+      </div>
+      <div class="marquee" data-marquee><span class="dim" data-dim>0 × 0</span></div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

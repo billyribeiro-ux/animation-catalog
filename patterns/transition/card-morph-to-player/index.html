@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tune-in — Episode Queue</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f4f1ea;
+      }
+      body {
+        color: #1d1a14;
+      }
+      .page {
+        min-height: 100vh;
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 52px 24px 80px;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        margin-bottom: 24px;
+      }
+      .head .kicker {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8a8474;
+      }
+      .head h1 {
+        margin: 10px 0 0;
+        font: 300 clamp(2.2rem, 3.6vw, 3rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      .head .live {
+        font: italic 400 1rem / 1 var(--serif);
+        color: #7a7466;
+      }
+      .list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .episode {
+        position: relative;
+        height: 86px;
+        background: #fffdf8;
+        border: 1px solid rgba(29, 26, 20, 0.1);
+        border-radius: 16px;
+        overflow: hidden;
+        cursor: pointer;
+      }
+      .episode .frame {
+        position: relative;
+        height: 100%;
+        padding: 12px 18px 12px 12px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .episode .art {
+        flex: none;
+        width: 62px;
+        height: 62px;
+        border-radius: 10px;
+        object-fit: cover;
+      }
+      .episode .txt {
+        flex: 1;
+        min-width: 0;
+      }
+      .episode h3 {
+        margin: 0;
+        font: 600 1rem / 1.25 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .episode .sub {
+        margin: 3px 0 0;
+        font: 400 0.82rem / 1.3 var(--sans);
+        color: #77715f;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .episode .side {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .episode .mins {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8a8474;
+      }
+      .episode .glyph {
+        flex: none;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #1d1a14;
+        color: #f4f1ea;
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+      }
+      .episode .desc {
+        margin: 10px 0 0;
+        max-width: 46ch;
+        font: 400 0.92rem / 1.55 var(--sans);
+        color: #57503f;
+      }
+      .episode .progress {
+        margin-top: 16px;
+        max-width: 380px;
+      }
+      .episode .bar {
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(29, 26, 20, 0.14);
+      }
+      .episode .bar i {
+        display: block;
+        height: 100%;
+        border-radius: 2px;
+        width: 34%;
+        background: #c2551f;
+      }
+      .episode .times {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 6px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8a8474;
+      }
+      .episode .controls {
+        display: flex;
+        gap: 10px;
+        margin-top: 16px;
+      }
+      .episode .pbtn {
+        padding: 9px 16px;
+        border-radius: 999px;
+        border: 1px solid rgba(29, 26, 20, 0.2);
+        font: 500 12px / 1 var(--sans);
+        white-space: nowrap;
+      }
+      .episode .pbtn.main {
+        background: #c2551f;
+        border-color: #c2551f;
+        color: #fff8f2;
+      }
+      /* Expanded state: artwork grows, headline grows, compact-only parts leave. */
+      .episode .swap-e {
+        display: none;
+      }
+      .episode.is-open {
+        height: 340px;
+      }
+      .episode.is-open .frame {
+        display: grid;
+        grid-template-columns: 220px 1fr;
+        gap: 22px;
+        align-items: start;
+        padding: 20px;
+      }
+      .episode.is-open .art {
+        width: 100%;
+        height: 220px;
+        border-radius: 12px;
+      }
+      .episode.is-open h3 {
+        font-size: 1.65rem;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+      }
+      .episode.is-open .swap-c {
+        display: none;
+      }
+      .episode.is-open .swap-e {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="head">
+        <div>
+          <p class="kicker">Tune-in — Your queue</p>
+          <h1>Episode queue</h1>
+        </div>
+        <span class="live">Three new this week</span>
+      </header>
+      <section class="list">
+        <article class="episode">
+          <div class="frame">
+            <img class="art" src="/assets/abstract-06.jpg" alt="" />
+            <div class="txt">
+              <h3>The Long Wave — Signals across the ice</h3>
+              <p class="sub swap-c">Field recordings · Episode 128</p>
+              <p class="desc swap-e">
+                A slow traverse of the Baltic ice with sound artist Karin Holm, hydrophones under
+                the floes and a conversation about listening to places that are disappearing.
+              </p>
+              <div class="progress swap-e">
+                <div class="bar"><i></i></div>
+                <div class="times"><span>14:22</span><span>42:10</span></div>
+              </div>
+              <div class="controls swap-e">
+                <span class="pbtn">↺ 15</span><span class="pbtn main">❚❚ Pause</span><span class="pbtn">30 ↻</span>
+              </div>
+            </div>
+            <div class="side swap-c"><span class="mins">42 MIN</span><span class="glyph">▶</span></div>
+          </div>
+        </article>
+        <article class="episode">
+          <div class="frame">
+            <img class="art" src="/assets/abstract-02.jpg" alt="" />
+            <div class="txt">
+              <h3>Nightjar — Migration maps</h3>
+              <p class="sub swap-c">Birdsong, tracked · Episode 64</p>
+              <p class="desc swap-e">
+                Ornithologists follow two nightjars from Norfolk to the Congo basin and read the
+                weather they met on the way out of eleven grams of data.
+              </p>
+              <div class="progress swap-e">
+                <div class="bar"><i style="width: 8%"></i></div>
+                <div class="times"><span>03:04</span><span>38:00</span></div>
+              </div>
+              <div class="controls swap-e">
+                <span class="pbtn">↺ 15</span><span class="pbtn main">▶ Play</span><span class="pbtn">30 ↻</span>
+              </div>
+            </div>
+            <div class="side swap-c"><span class="mins">38 MIN</span><span class="glyph">▶</span></div>
+          </div>
+        </article>
+        <article class="episode">
+          <div class="frame">
+            <img class="art" src="/assets/abstract-07.jpg" alt="" />
+            <div class="txt">
+              <h3>Static Bloom — Tape loops at dawn</h3>
+              <p class="sub swap-c">Modular sessions · Episode 12</p>
+              <p class="desc swap-e">
+                Four composers trade a single reel of quarter-inch tape, looping it until the
+                morning traffic mixes itself into the arrangement.
+              </p>
+              <div class="progress swap-e">
+                <div class="bar"><i style="width: 61%"></i></div>
+                <div class="times"><span>31:12</span><span>51:30</span></div>
+              </div>
+              <div class="controls swap-e">
+                <span class="pbtn">↺ 15</span><span class="pbtn main">▶ Play</span><span class="pbtn">30 ↻</span>
+              </div>
+            </div>
+            <div class="side swap-c"><span class="mins">51 MIN</span><span class="glyph">▶</span></div>
+          </div>
+        </article>
+        <article class="episode">
+          <div class="frame">
+            <img class="art" src="/assets/abstract-01.jpg" alt="" />
+            <div class="txt">
+              <h3>Low Orbit — Sleep cycles</h3>
+              <p class="sub swap-c"> Interviews from orbit · Episode 91</p>
+              <p class="desc swap-e">
+                A station engineer explains what sixteen sunrises a day does to a body, and the
+                lullaby playlist the crew agreed on in week three.
+              </p>
+              <div class="progress swap-e">
+                <div class="bar"><i style="width: 0%"></i></div>
+                <div class="times"><span>00:00</span><span>29:45</span></div>
+              </div>
+              <div class="controls swap-e">
+                <span class="pbtn">↺ 15</span><span class="pbtn main">▶ Play</span><span class="pbtn">30 ↻</span>
+              </div>
+            </div>
+            <div class="side swap-c"><span class="mins">29 MIN</span><span class="glyph">▶</span></div>
+          </div>
+        </article>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

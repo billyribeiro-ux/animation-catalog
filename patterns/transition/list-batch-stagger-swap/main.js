@@ -1,20 +1,20 @@
 /**
  * Batch stagger swap for paginated lists.
  *
- * The list owns a fixed set of row slots. A pagination click staggers the filled slots
- * out to the left, exchanges each slot's content while it is invisible, then staggers
- * the next batch in from the right. Every slot keeps its size, so the page never jumps,
- * and the diagonal wave of rows carries the direction of travel.
+ * The list owns a fixed set of row slots. A pagination click runs each slot through its
+ * own out / swap / in sequence, offset row by row: rows leave to the left, their content
+ * is exchanged while the slot is invisible, and the new row arrives from the right while
+ * later rows are still leaving. Every slot keeps its size, so the page never jumps.
  */
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const OUT_DISTANCE = 56;  // px a row travels left as it leaves
-const OUT_DURATION = 0.5; // seconds one row takes to leave
-const ROW_STAGGER = 0.06; // seconds between rows leaving, and between rows arriving
-const SWAP_AT = 0.82;     // seconds into the move when slot contents are exchanged
-const IN_DISTANCE = 76;   // px the new batch starts to the right
-const IN_DURATION = 0.7;  // seconds one row takes to arrive
+const OUT_DISTANCE = 56;   // px a row travels left as it leaves
+const OUT_DURATION = 0.4;  // seconds one row takes to leave
+const ROW_STAGGER = 0.06;  // seconds between rows leaving, and between rows arriving
+const IN_DISTANCE = 76;    // px the new batch starts to the right
+const IN_DURATION = 0.6;   // seconds one row takes to arrive
+const SWAP_LAG = 0.05;     // seconds between a row leaving and its new content arriving
 const EASE_OUT = 'power2.in';
 const EASE_IN = 'power3.out';
 // ---------------------------------------------------------------------------------------------
@@ -72,17 +72,22 @@ function move(direction) {
   page = (page + direction + ORDERS.length) % ORDERS.length;
   const batch = ORDERS[page];
   const timeline = gsap.timeline({ onComplete: () => { busy = false; } });
-  timeline.to(rows, { x: -OUT_DISTANCE, autoAlpha: 0, duration: OUT_DURATION, stagger: ROW_STAGGER, ease: EASE_OUT }, 0);
+  // Each slot runs its own out / swap / in sequence, offset by the stagger: the wave of
+  // leaving rows overlaps the wave of arriving ones, so the list never reads as empty.
+  rows.forEach((row, index) => {
+    const at = index * ROW_STAGGER;
+    timeline.to(row, { x: -OUT_DISTANCE, autoAlpha: 0, duration: OUT_DURATION, ease: EASE_OUT }, at);
+    timeline.add(() => paint(row, batch[index]), at + OUT_DURATION + 0.01);
+    timeline.fromTo(
+      row,
+      { x: IN_DISTANCE, autoAlpha: 0 },
+      { x: 0, autoAlpha: 1, duration: IN_DURATION, ease: EASE_IN },
+      at + OUT_DURATION + SWAP_LAG
+    );
+  });
   timeline.add(() => {
-    rows.forEach((row, index) => paint(row, batch[index]));
     pageLabel.textContent = `Page ${page + 1} of ${ORDERS.length}`;
-  }, SWAP_AT);
-  timeline.fromTo(
-    rows,
-    { x: IN_DISTANCE, autoAlpha: 0 },
-    { x: 0, autoAlpha: 1, duration: IN_DURATION, stagger: ROW_STAGGER, ease: EASE_IN },
-    SWAP_AT + 0.04
-  );
+  }, 0.3);
 }
 
 document.querySelector('[data-prev]').addEventListener('click', () => move(-1));

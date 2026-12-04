@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Context Origin Pop</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f4efe4;
+        color: #1d1912;
+      }
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+        height: 58px;
+        padding: 0 4vw;
+        background: rgba(244, 239, 228, 0.92);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid rgba(29, 25, 18, 0.12);
+      }
+      .brand {
+        font: 600 15px / 1 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .doc-title {
+        margin-left: 0.6rem;
+        padding-left: 1.2rem;
+        border-left: 1px solid rgba(29, 25, 18, 0.16);
+        font: 400 13px / 1 var(--sans);
+        color: #6d6656;
+      }
+      .toolbar-right {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+      }
+      .hint {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.45rem 0.8rem;
+        border: 1px solid rgba(29, 25, 18, 0.16);
+        border-radius: 999px;
+        font: 400 12px / 1 var(--sans);
+        color: #6d6656;
+      }
+      .hint svg {
+        color: #b05422;
+      }
+      .avatars {
+        display: flex;
+      }
+      .avatars span {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        margin-left: -7px;
+        border: 2px solid #f4efe4;
+        border-radius: 50%;
+        background: #6d6656;
+        color: #f4efe4;
+        font: 600 10px / 1 var(--sans);
+      }
+      .avatars span + span {
+        background: #b05422;
+      }
+      .stage {
+        display: grid;
+        place-items: start center;
+        padding: 7vh 4vw 14vh;
+      }
+      .doc {
+        width: min(780px, 94vw);
+        min-height: 64vh;
+        padding: 3rem 3.4rem 3.4rem;
+        border-radius: 10px;
+        background: #fffdf6;
+        box-shadow: 0 30px 70px -40px rgba(29, 25, 18, 0.5), 0 1px 0 rgba(29, 25, 18, 0.08);
+        cursor: context-menu;
+      }
+      .doc h1 {
+        margin: 0;
+        font: 600 clamp(1.7rem, 2.6vw, 2.3rem) / 1.25 var(--serif);
+        letter-spacing: -0.01em;
+      }
+      .doc-meta {
+        display: flex;
+        gap: 1.4rem;
+        margin: 1rem 0 2.2rem;
+        font: 400 12px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #a39a88;
+      }
+      .doc p {
+        margin: 0 0 1.3rem;
+        font: 400 16px / 1.75 var(--serif);
+        color: #33302a;
+      }
+      .doc blockquote {
+        margin: 1.8rem 0;
+        padding: 0.2rem 0 0.2rem 1.4rem;
+        border-left: 3px solid #b05422;
+        font: italic 400 19px / 1.6 var(--serif);
+        color: #4c4636;
+      }
+      .ctx {
+        position: fixed;
+        z-index: 80;
+        width: 252px;
+        padding: 6px;
+        border: 1px solid rgba(29, 25, 18, 0.14);
+        border-radius: 12px;
+        background: #fffdf6;
+        box-shadow: 0 26px 60px -18px rgba(29, 25, 18, 0.45);
+        visibility: hidden;
+        user-select: none;
+      }
+      .ctx-item {
+        display: grid;
+        grid-template-columns: 18px 1fr auto;
+        align-items: center;
+        gap: 0.7rem;
+        width: 100%;
+        padding: 0.56rem 0.6rem;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: #2a251c;
+        font: 400 13.5px / 1.2 var(--sans);
+        text-align: left;
+        cursor: pointer;
+      }
+      .ctx-item:hover {
+        background: #f2ecdd;
+      }
+      .ctx-item svg {
+        color: #8c8272;
+      }
+      .ctx-item kbd {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #a39a88;
+      }
+      .ctx-divider {
+        height: 1px;
+        margin: 5px 8px;
+        background: rgba(29, 25, 18, 0.12);
+      }
+      .ctx-foot {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.55rem 0.6rem 0.3rem;
+        font: 400 11px / 1 var(--sans);
+        color: #a39a88;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="toolbar">
+      <div class="brand">Fieldnotes</div>
+      <span class="doc-title">Motion spec — Atlas reader</span>
+      <div class="toolbar-right">
+        <span class="hint">
+          <svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg>
+          Right-click the page for actions
+        </span>
+        <div class="avatars"><span>AV</span><span>KO</span></div>
+      </div>
+    </header>
+
+    <main class="stage">
+      <article class="doc" data-doc>
+        <h1>Motion spec — Atlas reader</h1>
+        <div class="doc-meta"><span>Review copy</span><span>v4</span><span>March 2026</span></div>
+        <p>
+          The reader opens on a spread, not a feed. Pages settle in halves: the artwork lands
+          first at full contrast, then the caption fades up a beat later, so the eye always has
+          something anchored to hold while the rest arrives.
+        </p>
+        <blockquote>
+          Motion is punctuation. It tells the reader where a thought ends, not how clever the
+          interface is.
+        </blockquote>
+        <p>
+          Every transition in this document resolves within 400 milliseconds unless it carries
+          new information. Anything longer has to earn its stay — a curtain that teaches the
+          layout, or a morph that proves two states are the same object.
+        </p>
+        <p>
+          Right-clicking any passage opens the review actions at the pointer, scaling out of
+          the corner nearest to it so the menu feels like it grew from the selection rather
+          than appearing over it.
+        </p>
+      </article>
+    </main>
+
+    <nav class="ctx" data-ctx role="menu" aria-hidden="true">
+      <button class="ctx-item" data-ctx-item role="menuitem">
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2.5 3.5h11v7h-6l-3 2.6v-2.6h-2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" /></svg>
+        <span>New comment</span><kbd>N</kbd>
+      </button>
+      <button class="ctx-item" data-ctx-item role="menuitem">
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M5.5 5.5h8v8h-8z M2.5 10.5v-8h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" /></svg>
+        <span>Copy selection</span><kbd>C</kbd>
+      </button>
+      <button class="ctx-item" data-ctx-item role="menuitem">
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M4 3.5h8v10H4z M6 1.8h4v2.4H6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" /></svg>
+        <span>Paste and match style</span><kbd>V</kbd>
+      </button>
+      <button class="ctx-item" data-ctx-item role="menuitem">
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2.5 8.5l3 3 8-8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <span>Add to review checklist</span><kbd>K</kbd>
+      </button>
+      <div class="ctx-divider"></div>
+      <button class="ctx-item" data-ctx-item role="menuitem">
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 13L13 3M6 3h7v7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <span>Open in new tab</span><kbd>T</kbd>
+      </button>
+      <div class="ctx-foot" data-ctx-foot><span>Review thread · 3 open</span><span>Esc to close</span></div>
+    </nav>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

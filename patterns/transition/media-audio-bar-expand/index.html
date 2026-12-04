@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Late Signal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0d0c0b;
+      }
+      body {
+        color: #f1ece2;
+        overflow: hidden;
+      }
+      .backdrop {
+        position: fixed;
+        inset: 0;
+      }
+      .backdrop img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.42;
+        filter: saturate(0.72) brightness(0.7);
+      }
+      .backdrop .scrim {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(to bottom, rgba(13, 12, 11, 0.72), rgba(13, 12, 11, 0.25) 42%, rgba(13, 12, 11, 0.85)),
+          radial-gradient(110% 80% at 18% 30%, rgba(13, 12, 11, 0.5), transparent 60%);
+      }
+      .artist {
+        position: relative;
+        z-index: 1;
+        padding: 9vh 6vw 0;
+      }
+      .kicker {
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #b39a7c;
+      }
+      h1 {
+        margin: 1.4rem 0 0;
+        font: 600 clamp(3.2rem, 7vw, 6rem) / 0.98 var(--wide);
+        letter-spacing: -0.04em;
+      }
+      .sub {
+        margin: 1.3rem 0 0;
+        max-width: 44ch;
+        font: 400 1.02rem / 1.55 var(--sans);
+        color: #b5aa99;
+      }
+      .tracklist {
+        margin-top: 5.5vh;
+        max-width: 560px;
+      }
+      .trow {
+        display: flex;
+        align-items: baseline;
+        gap: 1rem;
+        padding: 0.8rem 0;
+        border-bottom: 1px solid rgba(241, 236, 226, 0.1);
+        font: 400 0.95rem / 1 var(--sans);
+      }
+      .trow b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7d7466;
+        width: 2.2em;
+      }
+      .trow span {
+        flex: 1;
+      }
+      .trow i {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-style: normal;
+        color: #7d7466;
+      }
+      .trow.now {
+        color: #ffb26b;
+      }
+      .trow.now b::before {
+        content: '▸';
+        margin-right: 0.4em;
+        color: #ffb26b;
+      }
+      .np {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 5;
+        height: 76px;
+        overflow: hidden;
+        border-top: 1px solid rgba(255, 190, 120, 0.16);
+        border-radius: 16px 16px 0 0;
+        background: #16120e;
+        box-shadow: 0 -18px 60px rgba(0, 0, 0, 0.55);
+      }
+      .np-mini {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 0 16px 0 14px;
+      }
+      .np-mini .art {
+        width: 52px;
+        height: 52px;
+        border-radius: 6px;
+        object-fit: cover;
+      }
+      .who {
+        flex: 1;
+        min-width: 0;
+      }
+      .who b {
+        display: block;
+        font: 500 0.95rem / 1.2 var(--sans);
+      }
+      .who span {
+        display: block;
+        margin-top: 0.2rem;
+        font: 400 0.78rem / 1.2 var(--sans);
+        color: #93887a;
+      }
+      .eq {
+        display: flex;
+        align-items: flex-end;
+        gap: 3px;
+        height: 18px;
+      }
+      .eq i {
+        width: 3px;
+        height: 30%;
+        border-radius: 2px;
+        background: #ffb26b;
+        animation: eq 0.9s ease-in-out infinite alternate;
+      }
+      .eq i:nth-child(1) { animation-delay: -0.55s; }
+      .eq i:nth-child(2) { animation-delay: -0.2s; }
+      .eq i:nth-child(3) { animation-delay: -0.75s; }
+      .eq i:nth-child(4) { animation-delay: -0.4s; }
+      .eq i:nth-child(5) { animation-delay: -0.05s; }
+      @keyframes eq {
+        to {
+          height: 100%;
+        }
+      }
+      .np:not(.playing) .eq i {
+        animation-play-state: paused;
+      }
+      .mini-time {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #93887a;
+        min-width: 3.2em;
+        text-align: right;
+      }
+      .icon-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 1px solid rgba(241, 236, 226, 0.22);
+        display: grid;
+        place-items: center;
+        color: #f1ece2;
+        flex-shrink: 0;
+      }
+      .icon-btn:hover {
+        border-color: rgba(241, 236, 226, 0.5);
+      }
+      .np.playing .ic-play {
+        display: none;
+      }
+      .np:not(.playing) .ic-pause {
+        display: none;
+      }
+      .np-full {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 5vw;
+        align-items: center;
+        padding: 6vh 6vw;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .np-full h2 {
+        margin: 1.1rem 0 0;
+        font: 600 clamp(3rem, 6vw, 5.4rem) / 0.98 var(--wide);
+        letter-spacing: -0.035em;
+      }
+      .artist-line {
+        margin: 1.1rem 0 0;
+        font: italic 400 1.2rem / 1.4 var(--serif);
+        color: #c9bda9;
+      }
+      .pbar {
+        margin-top: 3.2rem;
+        max-width: 480px;
+      }
+      .pbar .track {
+        height: 3px;
+        border-radius: 99px;
+        overflow: hidden;
+        background: rgba(241, 236, 226, 0.16);
+      }
+      .pbar .track i {
+        display: block;
+        height: 100%;
+        background: #ffb26b;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .times {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 0.6rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #93887a;
+      }
+      .ctrl-row {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-top: 2rem;
+      }
+      .play-big {
+        width: 58px;
+        height: 58px;
+        border: 0;
+        background: #ffb26b;
+        color: #1a130c;
+      }
+      .art-big {
+        width: 100%;
+        height: min(62vh, 520px);
+        object-fit: cover;
+        border-radius: 18px;
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6);
+      }
+      .collapse {
+        position: absolute;
+        top: 24px;
+        right: 26px;
+        z-index: 2;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="backdrop" aria-hidden="true">
+      <img src="/assets/abstract-05.jpg" alt="" />
+      <div class="scrim"></div>
+    </div>
+
+    <section class="artist">
+      <p class="kicker">Halewick Tapes · new album</p>
+      <h1>Late Signal</h1>
+      <p class="sub">Five studies for tape, brass and room tone, recorded in one week on the harbour. Out now on cassette and lossless.</p>
+      <div class="tracklist">
+        <div class="trow"><b>I</b><span>Helvetica Sunrise</span><i>2:41</i></div>
+        <div class="trow"><b>II</b><span>Cold Harbour</span><i>3:12</i></div>
+        <div class="trow now"><b>III</b><span>Meridian</span><i>3:48</i></div>
+        <div class="trow"><b>IV</b><span>Stone Harbor</span><i>4:05</i></div>
+        <div class="trow"><b>V</b><span>Last Light</span><i>2:58</i></div>
+      </div>
+    </section>
+
+    <section class="np playing" data-np>
+      <div class="np-mini" data-mini>
+        <img class="art" src="/assets/abstract-05.jpg" alt="Late Signal album artwork" />
+        <div class="who"><b>Meridian</b><span>Late Signal — III · Halewick Tapes</span></div>
+        <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <span class="mini-time" data-time>1:12</span>
+        <button class="icon-btn" type="button" aria-label="Pause" data-toggle-play>
+          <svg class="ic-pause" width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path d="M2.5 1.5h2.4v9H2.5zM7.1 1.5h2.4v9H7.1z" /></svg>
+          <svg class="ic-play" width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path d="M3.2 1.8v8.4L10 6z" /></svg>
+        </button>
+        <button class="icon-btn" type="button" aria-label="Open now playing" data-expand>
+          <svg width="14" height="9" viewBox="0 0 14 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7l5-5 5 5" /></svg>
+        </button>
+      </div>
+
+      <div class="np-full" data-full>
+        <button class="icon-btn collapse" type="button" aria-label="Close now playing" data-collapse>
+          <svg width="14" height="9" viewBox="0 0 14 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l5 5 5-5" /></svg>
+        </button>
+        <div class="full-copy">
+          <p class="kicker">Now playing · side A</p>
+          <h2>Meridian</h2>
+          <p class="artist-line">Late Signal — <em>Halewick Tapes, 2025</em></p>
+          <div class="pbar">
+            <div class="track"><i data-fill></i></div>
+            <div class="times"><span data-time2>1:12</span><span>3:48</span></div>
+          </div>
+          <div class="ctrl-row">
+            <button class="icon-btn" type="button" aria-label="Previous track">
+              <svg width="14" height="12" viewBox="0 0 14 12" fill="currentColor"><path d="M11.5 1.5v9L5.5 6zM3 1.5h1.8v9H3z" /></svg>
+            </button>
+            <button class="icon-btn play-big" type="button" aria-label="Pause" data-toggle-play>
+              <svg class="ic-pause" width="14" height="14" viewBox="0 0 12 12" fill="currentColor"><path d="M2.5 1.5h2.4v9H2.5zM7.1 1.5h2.4v9H7.1z" /></svg>
+              <svg class="ic-play" width="14" height="14" viewBox="0 0 12 12" fill="currentColor"><path d="M3.2 1.8v8.4L10 6z" /></svg>
+            </button>
+            <button class="icon-btn" type="button" aria-label="Next track">
+              <svg width="14" height="12" viewBox="0 0 14 12" fill="currentColor"><path d="M2.5 1.5v9l6-4.5zM9.2 1.5H11v9H9.2z" /></svg>
+            </button>
+          </div>
+        </div>
+        <img class="art-big" src="/assets/abstract-05.jpg" alt="Late Signal album artwork" />
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

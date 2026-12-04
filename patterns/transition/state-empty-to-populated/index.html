@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ledgerline — Invoices</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f4f5f8;
+        color: #171a21;
+      }
+      body {
+        overflow: hidden;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 2rem;
+        height: 60px;
+        padding: 0 clamp(20px, 3.2vw, 40px);
+        background: #ffffff;
+        border-bottom: 1px solid rgba(23, 26, 33, 0.09);
+      }
+      .brand b {
+        font: 700 17px/1 var(--wide);
+        font-stretch: 116%;
+        letter-spacing: 0.14em;
+      }
+      .topbar nav {
+        display: flex;
+        gap: 1.6rem;
+        margin-left: 1rem;
+      }
+      .topbar nav a {
+        font: 500 13px/1 var(--sans);
+        color: #6b7280;
+        text-decoration: none;
+        padding: 8px 0;
+      }
+      .topbar nav a.on {
+        color: #171a21;
+        box-shadow: inset 0 -2px 0 #1d4ed8;
+      }
+      .who {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .who .bell {
+        position: relative;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1px solid rgba(23, 26, 33, 0.14);
+        display: grid;
+        place-items: center;
+        color: #6b7280;
+      }
+      .who .bell i {
+        position: absolute;
+        top: 7px;
+        right: 8px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #1d4ed8;
+      }
+      .who .me {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #1d4ed8;
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font: 600 12px/1 var(--sans);
+      }
+      main {
+        display: grid;
+        grid-template-columns: 300px 1fr;
+        gap: 22px;
+        height: calc(100vh - 60px);
+        padding: 24px clamp(20px, 3.2vw, 40px);
+      }
+      .col h2 {
+        margin: 2px 0 12px;
+        font: 600 11px/1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8a90a0;
+      }
+      .stats {
+        display: grid;
+        gap: 12px;
+      }
+      .stat {
+        background: #ffffff;
+        border: 1px solid rgba(23, 26, 33, 0.07);
+        border-radius: 14px;
+        padding: 16px 18px;
+      }
+      .stat .label {
+        font: 500 11px/1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8a90a0;
+      }
+      .stat .value {
+        margin-top: 9px;
+        font: 600 23px/1 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .stat .sub {
+        margin-top: 8px;
+        font: 400 12.5px/1 var(--sans);
+        color: #8a90a0;
+      }
+      .stat .sub b {
+        font-weight: 600;
+        color: #0a8f5b;
+      }
+      .stat.bad .value {
+        color: #b42318;
+      }
+      .bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 4px;
+        height: 26px;
+        margin-top: 12px;
+      }
+      .bars i {
+        flex: 1;
+        background: #dfe4ee;
+        border-radius: 3px 3px 0 0;
+      }
+      .bars i.hi {
+        background: #1d4ed8;
+      }
+      .panel {
+        background: #ffffff;
+        border: 1px solid rgba(23, 26, 33, 0.07);
+        border-radius: 16px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 1px 0 rgba(23, 26, 33, 0.04), 0 18px 40px rgba(23, 26, 33, 0.07);
+      }
+      .panel-head {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 18px 22px;
+      }
+      .panel-head h3 {
+        margin: 0;
+        font: 600 18px/1 var(--sans);
+        letter-spacing: -0.015em;
+      }
+      .count {
+        padding: 6px 11px;
+        border-radius: 999px;
+        background: #eef0f4;
+        color: #6b7280;
+        font: 600 12px/1 var(--sans);
+        display: inline-block;
+      }
+      .count.live {
+        background: #e4ebfd;
+        color: #1d4ed8;
+      }
+      .actions {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .ghost {
+        height: 38px;
+        padding: 0 16px;
+        border-radius: 999px;
+        border: 1px solid rgba(23, 26, 33, 0.16);
+        color: #4b5160;
+        font: 500 13px/1 var(--sans);
+        opacity: 0;
+        visibility: hidden;
+      }
+      .primary {
+        height: 38px;
+        padding: 0 18px;
+        border-radius: 999px;
+        background: #1d4ed8;
+        color: #ffffff;
+        font: 600 13px/1 var(--sans);
+        letter-spacing: 0.02em;
+        transition: background 0.3s ease;
+      }
+      .primary.done {
+        background: #0a8f5b;
+      }
+      .panel-body {
+        position: relative;
+        height: 402px;
+        border-top: 1px solid rgba(23, 26, 33, 0.07);
+      }
+      .empty {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        text-align: center;
+      }
+      .empty figure {
+        margin: 0;
+      }
+      .empty h4 {
+        margin: 18px 0 0;
+        font: 600 16.5px/1.2 var(--sans);
+      }
+      .empty p {
+        margin: 9px auto 0;
+        max-width: 40ch;
+        font: 400 14px/1.55 var(--sans);
+        color: #6b7280;
+      }
+      .rows {
+        position: absolute;
+        inset: 0;
+        padding: 4px 22px;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 38px 1fr auto auto;
+        gap: 14px;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid rgba(23, 26, 33, 0.06);
+      }
+      .row:last-child {
+        border-bottom: 0;
+      }
+      .mono {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        font: 600 12.5px/1 var(--sans);
+      }
+      .row .name {
+        font: 600 14.5px/1.2 var(--sans);
+      }
+      .row .inv {
+        margin: 4px 0 0;
+        font: 400 12.5px/1 var(--sans);
+        color: #8a90a0;
+      }
+      .row .when {
+        font: 400 12.5px/1 var(--sans);
+        color: #8a90a0;
+      }
+      .row .amt {
+        font: 600 14.5px/1 var(--sans);
+        text-align: right;
+      }
+      .chip {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 999px;
+        font: 600 11.5px/1 var(--sans);
+      }
+      .chip.paid {
+        background: #e2f5ea;
+        color: #0a8f5b;
+      }
+      .chip.sent {
+        background: #fdf0dd;
+        color: #b45309;
+      }
+      .chip.overdue {
+        background: #fde8e6;
+        color: #b42318;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand"><b>LEDGERLINE</b></div>
+      <nav>
+        <a href="#">Overview</a>
+        <a class="on" href="#">Invoices</a>
+        <a href="#">Clients</a>
+        <a href="#">Reports</a>
+      </nav>
+      <div class="who">
+        <span class="bell" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M18 15.5H6c1-1.2 1.5-2.6 1.5-4.5a4.5 4.5 0 0 1 9 0c0 1.9.5 3.3 1.5 4.5Z" /><path d="M10 18.5a2 2 0 0 0 4 0" /></svg>
+          <i></i>
+        </span>
+        <span class="me">AK</span>
+      </div>
+    </header>
+
+    <main>
+      <div class="col">
+        <h2>This quarter</h2>
+        <div class="stats">
+          <div class="stat">
+            <p class="label">Outstanding</p>
+            <p class="value">$12,480</p>
+            <p class="sub"><b>▲ 3.2%</b> vs last month</p>
+            <div class="bars" aria-hidden="true">
+              <i style="height: 38%"></i><i style="height: 55%"></i><i style="height: 44%"></i><i style="height: 70%"></i><i style="height: 58%"></i><i class="hi" style="height: 92%"></i>
+            </div>
+          </div>
+          <div class="stat">
+            <p class="label">Paid this month</p>
+            <p class="value">$8,210</p>
+            <p class="sub">12 invoices settled</p>
+          </div>
+          <div class="stat bad">
+            <p class="label">Overdue</p>
+            <p class="value">$1,930</p>
+            <p class="sub">1 client past 30 days</p>
+          </div>
+        </div>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h3>Invoices</h3>
+          <span class="count" data-count>0 issued</span>
+          <div class="actions">
+            <button class="ghost" data-clear type="button">Clear</button>
+            <button class="primary" data-sync type="button"><span>Sync sample data</span></button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="empty" data-empty>
+            <div>
+              <figure>
+                <svg width="132" height="132" viewBox="0 0 132 132" fill="none" aria-hidden="true">
+                  <circle cx="66" cy="66" r="50" stroke="#b9c2d4" stroke-width="1.5" stroke-dasharray="5 7" />
+                  <rect x="46" y="54" width="40" height="28" rx="4" stroke="#8f9ab3" stroke-width="2" />
+                  <path d="M46 67h10l4 6h12l4-6h10" stroke="#8f9ab3" stroke-width="2" stroke-linejoin="round" />
+                  <path d="M53 47h26" stroke="#c3cbd9" stroke-width="2" stroke-linecap="round" />
+                  <path d="M58 40h16" stroke="#d4dae5" stroke-width="2" stroke-linecap="round" />
+                </svg>
+              </figure>
+              <h4>No invoices yet</h4>
+              <p>Sync the sample ledger to preview how reconciliations, statuses and reminders look in a live workspace.</p>
+            </div>
+          </div>
+          <div class="rows" data-rows>
+            <div class="row">
+              <span class="mono" style="background: #e4ebfd; color: #1d4ed8">HC</span>
+              <div><p class="name" style="margin: 0">Harbour &amp; Co</p><p class="inv">INV-2041</p></div>
+              <span class="chip paid">Paid</span>
+              <div style="text-align: right"><p class="amt" style="margin: 0">$3,820.00</p><p class="when" style="margin: 4px 0 0">Mar 02</p></div>
+            </div>
+            <div class="row">
+              <span class="mono" style="background: #fdeedd; color: #b45309">SM</span>
+              <div><p class="name" style="margin: 0">Studio Mira</p><p class="inv">INV-2042</p></div>
+              <span class="chip sent">Sent</span>
+              <div style="text-align: right"><p class="amt" style="margin: 0">$1,150.00</p><p class="when" style="margin: 4px 0 0">Mar 11</p></div>
+            </div>
+            <div class="row">
+              <span class="mono" style="background: #fde8e6; color: #b42318">NF</span>
+              <div><p class="name" style="margin: 0">Northline Freight</p><p class="inv">INV-2043</p></div>
+              <span class="chip overdue">Overdue</span>
+              <div style="text-align: right"><p class="amt" style="margin: 0">$4,760.00</p><p class="when" style="margin: 4px 0 0">Feb 24</p></div>
+            </div>
+            <div class="row">
+              <span class="mono" style="background: #e2f5ea; color: #0a8f5b">CA</span>
+              <div><p class="name" style="margin: 0">Casa Alba</p><p class="inv">INV-2044</p></div>
+              <span class="chip paid">Paid</span>
+              <div style="text-align: right"><p class="amt" style="margin: 0">$640.00</p><p class="when" style="margin: 4px 0 0">Mar 19</p></div>
+            </div>
+            <div class="row">
+              <span class="mono" style="background: #efeafd; color: #6d3fd4">PA</span>
+              <div><p class="name" style="margin: 0">Papier Atelier</p><p class="inv">INV-2045</p></div>
+              <span class="chip sent">Sent</span>
+              <div style="text-align: right"><p class="amt" style="margin: 0">$2,110.00</p><p class="when" style="margin: 4px 0 0">Mar 27</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

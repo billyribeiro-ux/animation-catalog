@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Metric Sparkline Hover</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0e14;
+      }
+      body {
+        color: #e8ecf4;
+      }
+      .page {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 4.5vh 4vw 5vh;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .masthead {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding-bottom: 16px;
+        border-bottom: 1px solid rgba(232, 236, 244, 0.09);
+      }
+      .masthead h1 {
+        margin: 0;
+        font: 600 19px / 1 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .range {
+        display: flex;
+        gap: 7px;
+      }
+      .range span {
+        padding: 7px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(232, 236, 244, 0.12);
+        font: 500 12px / 1 var(--sans);
+        color: #8d96a6;
+      }
+      .range .on {
+        background: rgba(110, 168, 255, 0.14);
+        border-color: rgba(110, 168, 255, 0.4);
+        color: #bcd4ff;
+      }
+      .board {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1.9fr 1fr;
+        gap: 18px;
+        margin-top: 22px;
+      }
+      .kpi {
+        background: #11151f;
+        border: 1px solid rgba(232, 236, 244, 0.08);
+        border-radius: 18px;
+        padding: 22px 24px 16px;
+        display: flex;
+        flex-direction: column;
+      }
+      .kpi-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .kpi-title {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8d96a6;
+      }
+      .live {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #5eea7a;
+      }
+      .live i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #5eea7a;
+        box-shadow: 0 0 0 3px rgba(94, 234, 122, 0.15);
+      }
+      .kpi-values {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        margin-top: 12px;
+      }
+      .kpi-value {
+        font: 600 46px / 1 var(--sans);
+        letter-spacing: -0.03em;
+        font-variant-numeric: tabular-nums;
+      }
+      .delta {
+        font: 600 12.5px / 1 var(--sans);
+        color: #5eea7a;
+        background: rgba(94, 234, 122, 0.12);
+        padding: 6px 10px;
+        border-radius: 999px;
+      }
+      .plot {
+        position: relative;
+        margin-top: 16px;
+        height: 236px;
+        cursor: crosshair;
+      }
+      .plot svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .gridline {
+        position: absolute;
+        left: 0;
+        right: 0;
+        border-top: 1px dashed rgba(232, 236, 244, 0.07);
+      }
+      .overlay {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .crosshair {
+        position: absolute;
+        top: 4px;
+        bottom: 0;
+        left: 0;
+        width: 1px;
+        background: rgba(110, 168, 255, 0.45);
+      }
+      .dot {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 13px;
+        height: 13px;
+        margin: -6.5px 0 0 -6.5px;
+        border-radius: 50%;
+        background: #fff;
+        border: 3px solid #6ea8ff;
+        box-shadow: 0 0 0 5px rgba(110, 168, 255, 0.18), 0 4px 10px rgba(0, 0, 0, 0.5);
+      }
+      .tooltip {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 158px;
+        margin-left: -79px;
+        padding: 9px 12px 8px;
+        border-radius: 10px;
+        background: #1a2130;
+        border: 1px solid rgba(110, 168, 255, 0.3);
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+        text-align: center;
+      }
+      .tooltip b {
+        display: block;
+        font: 600 17px / 1.2 var(--sans);
+        font-variant-numeric: tabular-nums;
+      }
+      .tooltip span {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #8d96a6;
+      }
+      .kpi-foot {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 10px;
+        font: 500 11px / 1 var(--sans);
+        color: #6b7484;
+      }
+      .side {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .mini {
+        flex: 1;
+        background: #11151f;
+        border: 1px solid rgba(232, 236, 244, 0.08);
+        border-radius: 18px;
+        padding: 20px 22px 18px;
+        display: flex;
+        flex-direction: column;
+      }
+      .mini h2 {
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8d96a6;
+      }
+      .mini .val {
+        margin-top: 10px;
+        font: 600 30px / 1 var(--sans);
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+      .mini .sub {
+        margin-top: 6px;
+        font: 500 12.5px / 1 var(--sans);
+        color: #5eea7a;
+      }
+      .mini .down {
+        color: #ff7369;
+      }
+      .bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 5px;
+        height: 46px;
+        margin-top: auto;
+      }
+      .bars span {
+        flex: 1;
+        border-radius: 2px;
+        background: rgba(110, 168, 255, 0.35);
+      }
+      .bars.red span {
+        background: rgba(255, 115, 105, 0.3);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="masthead">
+        <h1>Pulse · Audience</h1>
+        <div class="range"><span class="on">Last 30 days</span><span>Quarter</span><span>Year</span></div>
+      </header>
+
+      <div class="board">
+        <section class="kpi">
+          <div class="kpi-head">
+            <span class="kpi-title">Weekly active users</span>
+            <span class="live"><i></i>Live</span>
+          </div>
+          <div class="kpi-values">
+            <span class="kpi-value" data-total>0</span>
+            <span class="delta">▲ 14.2%</span>
+          </div>
+          <div class="plot" data-plot>
+            <svg aria-hidden="true" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="area-fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#6ea8ff" stop-opacity="0.3" />
+                  <stop offset="1" stop-color="#6ea8ff" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <path data-area fill="url(#area-fill)" d="" />
+              <path data-line fill="none" stroke="#6ea8ff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="" />
+            </svg>
+            <span class="gridline" style="top: 18%"></span>
+            <span class="gridline" style="top: 52%"></span>
+            <span class="gridline" style="top: 86%"></span>
+            <div class="overlay" data-overlay>
+              <span class="crosshair" data-crosshair></span>
+              <span class="dot" data-dot></span>
+              <div class="tooltip" data-tip><b data-tip-value>—</b><span data-tip-label>—</span></div>
+            </div>
+          </div>
+          <div class="kpi-foot"><span data-foot-a></span><span data-foot-b></span><span data-foot-c></span></div>
+        </section>
+
+        <aside class="side">
+          <section class="mini">
+            <h2>Conversion</h2>
+            <span class="val">3.42%</span>
+            <span class="sub">▲ 0.4 pt vs last month</span>
+            <div class="bars">
+              <span style="height: 34%"></span><span style="height: 42%"></span><span style="height: 38%"></span>
+              <span style="height: 52%"></span><span style="height: 61%"></span><span style="height: 58%"></span>
+              <span style="height: 74%"></span>
+            </div>
+          </section>
+          <section class="mini">
+            <h2>Avg. session</h2>
+            <span class="val">6m 12s</span>
+            <span class="sub down">▼ 2.1% vs last month</span>
+            <div class="bars red">
+              <span style="height: 70%"></span><span style="height: 62%"></span><span style="height: 66%"></span>
+              <span style="height: 55%"></span><span style="height: 48%"></span><span style="height: 52%"></span>
+              <span style="height: 44%"></span>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

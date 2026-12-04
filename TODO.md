@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_3,648 of 4,000 patterns pass the gate. Generated 2026-12-04 14:31 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_3,771 of 4,000 patterns pass the gate. Generated 2026-12-04 15:23 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -8,13 +8,13 @@ _3,648 of 4,000 patterns pass the gate. Generated 2026-12-04 14:31 UTC by `node 
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | **now** | scroll | 425 | 0 | 0 | 75 | 0 | 500 | 85% |
 | done | gl | 500 | 0 | 0 | 0 | 0 | 500 | 100% |
-|  | text | 462 | 4 | 3 | 31 | 0 | 500 | 92% |
+| done | text | 500 | 0 | 0 | 0 | 0 | 500 | 100% |
 |  | image | 425 | 0 | 0 | 75 | 0 | 500 | 85% |
-|  | transition | 433 | 4 | 0 | 63 | 0 | 500 | 87% |
+|  | transition | 485 | 3 | 7 | 5 | 0 | 500 | 97% |
 | done | canvas | 500 | 0 | 0 | 0 | 0 | 500 | 100% |
-|  | pointer | 478 | 1 | 3 | 18 | 0 | 500 | 96% |
-|  | ui | 425 | 0 | 0 | 75 | 0 | 500 | 85% |
-| | **All** | 3,648 | 9 | 6 | 337 | 0 | 4,000 | 91% |
+| done | pointer | 500 | 0 | 0 | 0 | 0 | 500 | 100% |
+|  | ui | 436 | 2 | 3 | 59 | 0 | 500 | 87% |
+| | **All** | 3,771 | 5 | 10 | 214 | 0 | 4,000 | 94% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -1035,48 +1035,11 @@ _Nothing left._
 
 </details>
 
-## 3. text — 38 to do of 500
+## 3. text — 0 to do of 500
 
-- [!] `text.gradient-duotone-split-wipe` — Crisp diagonal color boundary wiping a headline from ink to vermilion. _(interaction did not visibly change the frame (0.025% changed))_
-- [>] `text.number-counter-ease-out` — KPI stat counting rapidly upward with cubic ease-out and tabular alignment.
-- [>] `text.number-flip-clock-tiles` — Retro split-flap clock cards flipping downward each second.
-- [>] `text.number-scramble-price-reveal` — Currency digits cycling rapidly before locking onto the final figure.
-- [>] `text.number-morph-bar-readout` — Percentage numeral gliding horizontally alongside its filling progress bar.
-- [>] `text.editorial-dropcap-bloom` — Oversized serif drop cap scaling and sliding into place as the paragraph enters.
-- [>] `text.editorial-pullquote-border-draw` — Pull quote revealing its vertical accent rule before words fade in sequentially.
-- [>] `text.editorial-footnote-tooltip-pop` — Inline superscript citation popping a crisp floating editorial card on hover.
-- [>] `text.editorial-strike-replace-edit` — Word crossing itself out with a crisp drawn line while its replacement rises.
-- [>] `text.editorial-highlight-read-along` — Multi-line paragraph lighting up sentence by sentence like karaoke captioning.
-- [>] `text.editorial-index-row-marquee` — Compact editorial table row expanding into a bold running marquee on hover.
-- [>] `text.editorial-chapter-title-split` — Chapter number and title sliding apart horizontally from a central hairline.
-- [>] `text.editorial-redline-proof-marks` — Animated proofreader circle and underline marks annotating key headline words.
-- [>] `text.editorial-type-specimen-grid` — Interactive glyph grid magnifying the hovered character into a specimen preview.
-- [>] `text.canvas-particle-text-form` — Thousands of luminous particles swarming together to assemble crisp display words.
-- [>] `text.canvas-particle-text-disperse` — Particle typography scattering smoothly away from the pointer and reforming.
-- [>] `text.canvas-kinetic-grid-mosaic` — Display word rasterized into a grid of rotating mini-bars pulsing in waves.
-- [>] `text.canvas-liquid-ink-letters` — Bold typography rendered on canvas with soft ink-bleed ripples along its edges.
-- [>] `text.canvas-ascii-art-banner` — Oversized headline rendered live in shimmering density-mapped ASCII characters.
-- [>] `text.canvas-dot-matrix-led-scroll` — Amber LED dot-matrix stadium ticker scrolling crisp pixel typography.
-- [>] `text.canvas-halftone-type-pulse` — Display letters built from halftone dots pulsing in size across a diagonal wave.
-- [>] `text.canvas-ribbon-extrude-trail` — Moving headline leaving a layered rainbow ribbon extrusion wake across canvas.
-- [>] `text.canvas-wave-slice-distort` — Canvas-rendered typography sliced horizontally and displaced by a traveling sine wave.
-- [>] `text.canvas-physics-falling-letters` — Gravity-driven display letters tumbling and stacking cleanly on the viewport floor.
-- [>] `text.layout-stacked-accordion-words` — Vertical list of oversized words expanding the active row while compressing others.
-- [>] `text.layout-split-flap-sentence` — Full sentence updating word-by-word with synchronized split-flap flips.
-- [>] `text.layout-diagonal-stairs-stagger` — Repeated headline stepping diagonally across the screen with staggered contrast.
-- [>] `text.layout-boxed-grid-typographic` — Swiss-style modular grid cells revealing single oversized glyphs in sequence.
-- [>] `text.layout-circular-clock-words` — Word-clock matrix illuminating the exact English words for the current time.
-- [>] `text.layout-masked-window-pan` — Giant background typography panning smoothly behind a centered frosted card.
-- [>] `text.layout-dual-language-crossfade` — Headline crossfading smoothly between two languages with matched baseline alignment.
-- [>] `text.layout-vertical-tategaki-scroll` — Japanese-inspired vertical column typography gliding cleanly downward in stagger.
-- [!] `text.micro-typing-dots-pulse` — Three minimalist typing indicator dots bouncing in a smooth overlapping sine wave. _(interaction did not visibly change the frame (0.011% changed))_
-- [!] `text.micro-status-pill-cycle` — Compact live status badge cycling smoothly through operational phrases. _(interaction did not visibly change the frame (0.001% changed))_
-- [!] `text.micro-tag-shuffle-pill` — Inline keyword badge morphing its width and label cleanly on a rhythm. _(interaction did not visibly change the frame (0.046% changed))_
-- [~] `text.micro-code-line-highlight` — Syntax-styled code block smoothly gliding a luminous highlight bar line by line.
-- [~] `text.micro-quote-author-reveal` — Attribution line sliding out from behind an expanding horizontal em-dash.
-- [~] `text.micro-cursor-caret-chase` — Smooth glowing text caret gliding between words as a sentence highlights.
+_Nothing left._
 
-<details><summary>Done (462)</summary>
+<details><summary>Done (500)</summary>
 
 - [x] `text.line-mask-reveal` — Reference pattern. Text split into lines, each in a clipped mask, rising into view as its block enters.
 - [x] `text.char-stagger-scroll` — SplitText chars scrubbed by scroll: characters enter from the left with a negative stagger, hold, then exit to the right (the Codrops cinematic scroll pattern).
@@ -1517,6 +1480,7 @@ _Nothing left._
 - [x] `text.gradient-holographic-prism` — Iridescent rainbow foil gradient flowing continuously across bold letters.
 - [x] `text.gradient-sunset-horizon-flow` — Warm amber-to-magenta gradient drifting smoothly through oversized serif type.
 - [x] `text.gradient-spotlight-beam-pass` — Soft white spotlight beam sweeping across muted charcoal typography.
+- [x] `text.gradient-duotone-split-wipe` — Crisp diagonal color boundary wiping a headline from ink to vermilion.
 - [x] `text.glitch-rgb-channel-split` — Periodic chromatic aberration splitting display type into cyan and magenta ghosts.
 - [x] `text.glitch-horizontal-slice-tear` — Clipped horizontal slices of a headline jittering laterally in brief digital bursts.
 - [x] `text.glitch-scanline-crt-hum` — Retro CRT phosphor headline with rolling scanlines and subtle vertical jitter.
@@ -1533,13 +1497,50 @@ _Nothing left._
 - [x] `text.3d-mirror-reflection-ripple` — Display headline paired with a subtly rippling translucent floor reflection.
 - [x] `text.3d-kinetic-monolith-spin` — Tall vertical typography spinning smoothly around a central Y-axis pillar.
 - [x] `text.number-odometer-roll` — Tabular numerals rolling vertically like a mechanical mileage odometer.
+- [x] `text.number-counter-ease-out` — KPI stat counting rapidly upward with cubic ease-out and tabular alignment.
+- [x] `text.number-flip-clock-tiles` — Retro split-flap clock cards flipping downward each second.
+- [x] `text.number-scramble-price-reveal` — Currency digits cycling rapidly before locking onto the final figure.
+- [x] `text.number-morph-bar-readout` — Percentage numeral gliding horizontally alongside its filling progress bar.
+- [x] `text.editorial-dropcap-bloom` — Oversized serif drop cap scaling and sliding into place as the paragraph enters.
+- [x] `text.editorial-pullquote-border-draw` — Pull quote revealing its vertical accent rule before words fade in sequentially.
+- [x] `text.editorial-footnote-tooltip-pop` — Inline superscript citation popping a crisp floating editorial card on hover.
+- [x] `text.editorial-strike-replace-edit` — Word crossing itself out with a crisp drawn line while its replacement rises.
+- [x] `text.editorial-highlight-read-along` — Multi-line paragraph lighting up sentence by sentence like karaoke captioning.
+- [x] `text.editorial-index-row-marquee` — Compact editorial table row expanding into a bold running marquee on hover.
+- [x] `text.editorial-chapter-title-split` — Chapter number and title sliding apart horizontally from a central hairline.
 - [x] `text.editorial-footnote-margin-glide` — Sidenote gliding smoothly into alignment beside its active paragraph.
+- [x] `text.editorial-redline-proof-marks` — Animated proofreader circle and underline marks annotating key headline words.
+- [x] `text.editorial-type-specimen-grid` — Interactive glyph grid magnifying the hovered character into a specimen preview.
+- [x] `text.canvas-particle-text-form` — Thousands of luminous particles swarming together to assemble crisp display words.
+- [x] `text.canvas-particle-text-disperse` — Particle typography scattering smoothly away from the pointer and reforming.
+- [x] `text.canvas-kinetic-grid-mosaic` — Display word rasterized into a grid of rotating mini-bars pulsing in waves.
+- [x] `text.canvas-liquid-ink-letters` — Bold typography rendered on canvas with soft ink-bleed ripples along its edges.
+- [x] `text.canvas-ascii-art-banner` — Oversized headline rendered live in shimmering density-mapped ASCII characters.
+- [x] `text.canvas-dot-matrix-led-scroll` — Amber LED dot-matrix stadium ticker scrolling crisp pixel typography.
+- [x] `text.canvas-halftone-type-pulse` — Display letters built from halftone dots pulsing in size across a diagonal wave.
+- [x] `text.canvas-ribbon-extrude-trail` — Moving headline leaving a layered rainbow ribbon extrusion wake across canvas.
+- [x] `text.canvas-wave-slice-distort` — Canvas-rendered typography sliced horizontally and displaced by a traveling sine wave.
+- [x] `text.canvas-physics-falling-letters` — Gravity-driven display letters tumbling and stacking cleanly on the viewport floor.
+- [x] `text.layout-stacked-accordion-words` — Vertical list of oversized words expanding the active row while compressing others.
+- [x] `text.layout-split-flap-sentence` — Full sentence updating word-by-word with synchronized split-flap flips.
+- [x] `text.layout-diagonal-stairs-stagger` — Repeated headline stepping diagonally across the screen with staggered contrast.
+- [x] `text.layout-boxed-grid-typographic` — Swiss-style modular grid cells revealing single oversized glyphs in sequence.
+- [x] `text.layout-circular-clock-words` — Word-clock matrix illuminating the exact English words for the current time.
+- [x] `text.layout-masked-window-pan` — Giant background typography panning smoothly behind a centered frosted card.
+- [x] `text.layout-dual-language-crossfade` — Headline crossfading smoothly between two languages with matched baseline alignment.
+- [x] `text.layout-vertical-tategaki-scroll` — Japanese-inspired vertical column typography gliding cleanly downward in stagger.
 - [x] `text.layout-kinetic-poster-columns` — Four vertical columns of bold type sliding in alternating directions.
 - [x] `text.layout-rotating-stamp-seal` — Circular editorial seal stamp rotating slowly in the corner with crisp tracking.
+- [x] `text.micro-typing-dots-pulse` — Three minimalist typing indicator dots bouncing in a smooth overlapping sine wave.
+- [x] `text.micro-status-pill-cycle` — Compact live status badge cycling smoothly through operational phrases.
 - [x] `text.micro-copy-button-swap` — Click swaps 'Copy' cleanly into 'Copied ✓' with a crisp vertical slide.
 - [x] `text.micro-search-placeholder-cycle` — Input placeholder smoothly rotating through suggested search queries.
+- [x] `text.micro-tag-shuffle-pill` — Inline keyword badge morphing its width and label cleanly on a rhythm.
 - [x] `text.micro-countdown-digits-tick` — Precision HH:MM:SS countdown ticking smoothly with subtle scale pulse on seconds.
 - [x] `text.micro-breadcrumb-slide-in` — Breadcrumb trail segments sliding in sequentially with animated chevron dividers.
+- [x] `text.micro-code-line-highlight` — Syntax-styled code block smoothly gliding a luminous highlight bar line by line.
+- [x] `text.micro-quote-author-reveal` — Attribution line sliding out from behind an expanding horizontal em-dash.
+- [x] `text.micro-cursor-caret-chase` — Smooth glowing text caret gliding between words as a sentence highlights.
 
 </details>
 
@@ -2051,77 +2052,25 @@ _Nothing left._
 
 </details>
 
-## 5. transition — 67 to do of 500
+## 5. transition — 15 to do of 500
 
-- [!] `transition.list-grid-to-rows-morph` — View toggle FLIP-morphs square gallery cards into horizontal list rows. _(folder exists but pattern.json is missing or unreadable)_
-- [!] `transition.list-expand-row-detail` — Clicking a table row smoothly expands an inline detail drawer beneath it. _(folder exists but pattern.json is missing or unreadable)_
-- [!] `transition.list-swipe-dismiss-collapse` — Dismissing a notification row slides it off right and collapses the gap. _(folder exists but pattern.json is missing or unreadable)_
-- [!] `transition.list-pinned-top-promote` — Pinning an item glides it smoothly to the top of the list with a subtle glow. _(folder exists but pattern.json is missing or unreadable)_
-- [>] `transition.list-tree-branch-unfold` — Expanding a folder node smoothly reveals nested child rows with connector lines.
-- [>] `transition.state-button-loading-check` — Submit button morphs into a circular spinner and expands into a green checkmark.
-- [>] `transition.state-toggle-day-night` — Theme toggle morphs sun rays into a crescent moon while inverting the card palette.
-- [>] `transition.state-play-pause-morph` — SVG play triangle smoothly morphs its path points into twin pause bars.
-- [>] `transition.state-hamburger-to-x` — Three menu bars glide and rotate cleanly into a symmetrical close X.
-- [>] `transition.state-search-icon-to-bar` — Circular search icon expands smoothly into a full-width input pill on click.
-- [>] `transition.state-cart-add-badge-pop` — Clicking Add to Cart flies a mini dot into the cart icon and pops the badge.
-- [>] `transition.state-bookmark-fill-burst` — Bookmark icon fills with ink accompanied by a crisp radial micro-spark burst.
-- [>] `transition.state-follow-pill-morph` — Follow button smoothly narrows and flips palette into a 'Following ✓' state.
-- [>] `transition.state-copy-code-confirm` — Copy icon flips cleanly into a green checkmark with a sliding 'Copied' tooltip.
-- [>] `transition.state-empty-to-populated` — Empty-state illustration fades out cleanly as populated data cards stagger in.
-- [>] `transition.state-skeleton-shimmer-swap` — Shimmering skeleton placeholders crossfade seamlessly into crisp loaded cards.
-- [>] `transition.state-error-shake-recover` — Invalid form field shakes horizontally, flashes red, and smoothly clears on fix.
-- [>] `transition.state-step-wizard-progress` — Multi-step form advances its progress rail while sliding form panels directionally.
-- [>] `transition.state-pricing-monthly-annual` — Toggling billing cycle rolls price digits and pops a 'Save 20%' badge.
-- [>] `transition.state-filter-chip-expand` — Compact filter button expands smoothly into an inline row of selectable chips.
-- [>] `transition.toast-corner-stack-expand` — Stacked corner toasts fan out vertically on hover and collapse neatly on leave.
-- [>] `transition.toast-top-pill-island` — Dynamic-island-style top pill expands from a dot into a rich status notification.
-- [>] `transition.toast-undo-countdown-bar` — Action toast slides up with a depleting progress hairline and instant Undo swap.
-- [>] `transition.menu-clip-corner-circle` — Circular clip-path blooms from the top-right menu button to fill the viewport.
-- [>] `transition.menu-split-columns-enter` — Left navigation column drops from top while right contact column rises from bottom.
-- [>] `transition.menu-popover-height-morph` — Stripe-style nav popover smoothly morphs its width, height, and content between triggers.
-- [>] `transition.menu-context-origin-pop` — Right-click context menu scales cleanly from its exact pointer corner origin.
-- [>] `transition.menu-radial-fan-arc` — Clicking a corner FAB fans five action buttons outward along a quarter-circle arc.
-- [>] `transition.menu-nested-drilldown-slide` — Clicking a submenu item slides the parent list left and brings children in from right.
-- [>] `transition.menu-bottom-bar-morph` — Mobile bottom nav shifts a curved notch and lifts the newly active icon.
-- [>] `transition.menu-search-overlay-focus` — Clicking search dims the page and glides the search bar up into a centered modal.
-- [>] `transition.menu-dropdown-stagger-rows` — Dropdown container unfolds vertically while its rows fade in with 25ms stagger.
-- [>] `transition.card-flip-detail-reveal` — Card flips smoothly in 3D to expose detailed specs and action buttons on the back.
-- [>] `transition.card-expand-inline-bento` — Clicking a bento tile FLIP-expands it across two columns while neighbors reflow.
-- [>] `transition.card-hover-curtain-lift` — Hovering lifts a matte color cover to reveal full-bleed imagery and metadata.
-- [>] `transition.card-stack-cycle-front` — Clicking cycles the front card to the back of the stack with a smooth arc.
-- [>] `transition.card-accordion-horizontal` — Horizontal strip of cards expands the clicked card while collapsing the others.
-- [>] `transition.card-peek-drawer-slide` — Clicking 'Specs' slides an inner frosted drawer up from the bottom of the card.
-- [>] `transition.card-split-open-vertical` — Card splits along its horizontal midline to reveal hidden controls inside.
-- [>] `transition.card-morph-to-player` — Compact podcast row FLIP-morphs smoothly into a rich expanded audio player.
-- [>] `transition.card-image-to-article` — Article preview card expands its hero image and headline into a full reading view.
-- [>] `transition.card-pricing-highlight-shift` — Selecting a plan tier glides an illuminated border frame smoothly to that column.
-- [>] `transition.media-gallery-crossfade-zoom` — Lightbox arrows crossfade photos with subtle directional slide and scale.
-- [>] `transition.media-video-pip-dock` — Video player smoothly shrinks and docks into the bottom-right corner PiP slot.
-- [>] `transition.media-audio-bar-expand` — Mini bottom audio bar expands smoothly into a full-screen album artwork view.
-- [>] `transition.media-carousel-3d-hinge` — Carousel slides hinge outward along their vertical edge like turning folio pages.
-- [>] `transition.media-carousel-clip-diagonal` — Next carousel slide wipes across diagonally with a crisp angled leading edge.
-- [>] `transition.media-before-after-toggle` — Toggle button smoothly sweeps the before/after divider across the image.
-- [>] `transition.media-avatar-group-fan` — Overlapping avatar stack fans apart smoothly on hover to reveal names.
-- [>] `transition.media-color-swatch-transition` — Clicking a product color swatch ripples a circular color wash across the stage.
-- [>] `transition.media-aspect-crop-switch` — Clicking aspect pills smoothly transitions the photo frame between 16:9, 4:5, and 1:1.
-- [>] `transition.media-caption-bar-swap` — Editorial caption slides out downward while the next slide's caption rises in.
-- [>] `transition.preloader-split-shutter-open` — Preloader counter hits 100% and splits horizontally apart to unveil the hero.
-- [>] `transition.preloader-progress-line-expand` — Thin center hairline fills to 100% width, then expands vertically to reveal the page.
-- [>] `transition.preloader-word-cycle-lift` — Preloader cycles three brand words rapidly before lifting like a stage curtain.
-- [>] `transition.preloader-iris-ring-bloom` — Circular loading ring completes its stroke and blooms outward into the live page.
-- [>] `transition.preloader-blocks-stagger-exit` — Five vertical preloader columns slide upward in staggered sequence on ready.
-- [>] `transition.webgl-noise-dissolve-views` — WebGL simplex-noise threshold dissolves cleanly from view A to view B.
-- [>] `transition.webgl-directional-warp-swap` — WebGL shader warps view A diagonally into view B with smooth edge softness.
-- [>] `transition.webgl-ripple-ring-swap` — Expanding WebGL water-ripple ring transitions smoothly between two scenes.
-- [>] `transition.webgl-pixel-grid-morph` — WebGL pixelation pass coarsens view A and sharpens into view B.
-- [>] `transition.webgl-rgb-glitch-cut` — Brief WebGL chromatic aberration and scan-slice burst bridges two views.
+- [!] `transition.state-filter-chip-expand` — Compact filter button expands smoothly into an inline row of selectable chips. _(probe failed, run the gate again: locator.click: Timeout 8000ms exceeded.)_
+- [~] `transition.menu-dropdown-stagger-rows` — Dropdown container unfolds vertically while its rows fade in with 25ms stagger.
+- [~] `transition.card-flip-detail-reveal` — Card flips smoothly in 3D to expose detailed specs and action buttons on the back.
+- [~] `transition.card-expand-inline-bento` — Clicking a bento tile FLIP-expands it across two columns while neighbors reflow.
+- [~] `transition.card-split-open-vertical` — Card splits along its horizontal midline to reveal hidden controls inside.
+- [~] `transition.media-audio-bar-expand` — Mini bottom audio bar expands smoothly into a full-screen album artwork view.
+- [!] `transition.preloader-progress-line-expand` — Thin center hairline fills to 100% width, then expands vertically to reveal the page. _(frames look blank)_
+- [!] `transition.preloader-word-cycle-lift` — Preloader cycles three brand words rapidly before lifting like a stage curtain. _(interaction did not visibly change the frame (0.002% changed))_
+- [~] `transition.preloader-iris-ring-bloom` — Circular loading ring completes its stroke and blooms outward into the live page.
+- [~] `transition.preloader-blocks-stagger-exit` — Five vertical preloader columns slide upward in staggered sequence on ready.
 - [>] `transition.view-transition-shared-thumb` — View Transitions API morphs a clicked thumbnail seamlessly into a detail hero.
 - [>] `transition.view-transition-theme-circle` — View Transitions API expands a circular dark/light theme wipe from the toggle button.
 - [>] `transition.view-transition-vertical-curtain` — View Transitions API slides outgoing view up while incoming view rises cleanly.
 - [>] `transition.view-transition-cross-zoom` — View Transitions API zooms outgoing view out while incoming view scales in.
 - [>] `transition.view-transition-reorder-grid` — View Transitions API smoothly animates grid items to new slots on shuffle.
 
-<details><summary>Done (433)</summary>
+<details><summary>Done (485)</summary>
 
 - [x] `transition.curtain` — A multi-panel curtain wipes across the viewport between two views, with a title riding the curtain (click to trigger).
 - [x] `transition.clip-path-wipe` — A full-page clip-path wipe (inset, polygon) between sections, with a brief heading on the covering layer (click to trigger).
@@ -2551,11 +2500,63 @@ _Nothing left._
 - [x] `transition.list-item-insert-collapse` — Adding a row expands height smoothly and fades in; deleting collapses cleanly.
 - [x] `transition.list-filter-flip-reflow` — Filtering tags smoothly FLIP-animates surviving cards into their new grid slots.
 - [x] `transition.list-sort-order-flip` — Toggling sort order glides rows smoothly to their new ranked positions.
+- [x] `transition.list-grid-to-rows-morph` — View toggle FLIP-morphs square gallery cards into horizontal list rows.
+- [x] `transition.list-expand-row-detail` — Clicking a table row smoothly expands an inline detail drawer beneath it.
+- [x] `transition.list-swipe-dismiss-collapse` — Dismissing a notification row slides it off right and collapses the gap.
+- [x] `transition.list-pinned-top-promote` — Pinning an item glides it smoothly to the top of the list with a subtle glow.
 - [x] `transition.list-batch-stagger-swap` — Paginating a list staggers old rows out left and brings new rows in from right.
 - [x] `transition.list-kanban-column-move` — Moving a task card glides it smoothly from one column slot into the next.
+- [x] `transition.list-tree-branch-unfold` — Expanding a folder node smoothly reveals nested child rows with connector lines.
+- [x] `transition.state-button-loading-check` — Submit button morphs into a circular spinner and expands into a green checkmark.
+- [x] `transition.state-toggle-day-night` — Theme toggle morphs sun rays into a crescent moon while inverting the card palette.
+- [x] `transition.state-play-pause-morph` — SVG play triangle smoothly morphs its path points into twin pause bars.
+- [x] `transition.state-hamburger-to-x` — Three menu bars glide and rotate cleanly into a symmetrical close X.
+- [x] `transition.state-search-icon-to-bar` — Circular search icon expands smoothly into a full-width input pill on click.
+- [x] `transition.state-cart-add-badge-pop` — Clicking Add to Cart flies a mini dot into the cart icon and pops the badge.
+- [x] `transition.state-bookmark-fill-burst` — Bookmark icon fills with ink accompanied by a crisp radial micro-spark burst.
+- [x] `transition.state-follow-pill-morph` — Follow button smoothly narrows and flips palette into a 'Following ✓' state.
+- [x] `transition.state-copy-code-confirm` — Copy icon flips cleanly into a green checkmark with a sliding 'Copied' tooltip.
+- [x] `transition.state-empty-to-populated` — Empty-state illustration fades out cleanly as populated data cards stagger in.
+- [x] `transition.state-skeleton-shimmer-swap` — Shimmering skeleton placeholders crossfade seamlessly into crisp loaded cards.
+- [x] `transition.state-error-shake-recover` — Invalid form field shakes horizontally, flashes red, and smoothly clears on fix.
+- [x] `transition.state-step-wizard-progress` — Multi-step form advances its progress rail while sliding form panels directionally.
+- [x] `transition.state-pricing-monthly-annual` — Toggling billing cycle rolls price digits and pops a 'Save 20%' badge.
+- [x] `transition.toast-corner-stack-expand` — Stacked corner toasts fan out vertically on hover and collapse neatly on leave.
+- [x] `transition.toast-top-pill-island` — Dynamic-island-style top pill expands from a dot into a rich status notification.
+- [x] `transition.toast-undo-countdown-bar` — Action toast slides up with a depleting progress hairline and instant Undo swap.
 - [x] `transition.toast-banner-push-header` — Announcement banner slides down smoothly, pushing the sticky header beneath it.
 - [x] `transition.toast-snackbar-morph-status` — Bottom snackbar morphs smoothly from 'Saving...' spinner into 'Saved' check.
 - [x] `transition.menu-full-screen-curtain` — Menu button drops a full-screen editorial curtain with staggered oversized links.
+- [x] `transition.menu-clip-corner-circle` — Circular clip-path blooms from the top-right menu button to fill the viewport.
+- [x] `transition.menu-split-columns-enter` — Left navigation column drops from top while right contact column rises from bottom.
+- [x] `transition.menu-popover-height-morph` — Stripe-style nav popover smoothly morphs its width, height, and content between triggers.
+- [x] `transition.menu-context-origin-pop` — Right-click context menu scales cleanly from its exact pointer corner origin.
+- [x] `transition.menu-radial-fan-arc` — Clicking a corner FAB fans five action buttons outward along a quarter-circle arc.
+- [x] `transition.menu-nested-drilldown-slide` — Clicking a submenu item slides the parent list left and brings children in from right.
+- [x] `transition.menu-bottom-bar-morph` — Mobile bottom nav shifts a curved notch and lifts the newly active icon.
+- [x] `transition.menu-search-overlay-focus` — Clicking search dims the page and glides the search bar up into a centered modal.
+- [x] `transition.card-hover-curtain-lift` — Hovering lifts a matte color cover to reveal full-bleed imagery and metadata.
+- [x] `transition.card-stack-cycle-front` — Clicking cycles the front card to the back of the stack with a smooth arc.
+- [x] `transition.card-accordion-horizontal` — Horizontal strip of cards expands the clicked card while collapsing the others.
+- [x] `transition.card-peek-drawer-slide` — Clicking 'Specs' slides an inner frosted drawer up from the bottom of the card.
+- [x] `transition.card-morph-to-player` — Compact podcast row FLIP-morphs smoothly into a rich expanded audio player.
+- [x] `transition.card-image-to-article` — Article preview card expands its hero image and headline into a full reading view.
+- [x] `transition.card-pricing-highlight-shift` — Selecting a plan tier glides an illuminated border frame smoothly to that column.
+- [x] `transition.media-gallery-crossfade-zoom` — Lightbox arrows crossfade photos with subtle directional slide and scale.
+- [x] `transition.media-video-pip-dock` — Video player smoothly shrinks and docks into the bottom-right corner PiP slot.
+- [x] `transition.media-carousel-3d-hinge` — Carousel slides hinge outward along their vertical edge like turning folio pages.
+- [x] `transition.media-carousel-clip-diagonal` — Next carousel slide wipes across diagonally with a crisp angled leading edge.
+- [x] `transition.media-before-after-toggle` — Toggle button smoothly sweeps the before/after divider across the image.
+- [x] `transition.media-avatar-group-fan` — Overlapping avatar stack fans apart smoothly on hover to reveal names.
+- [x] `transition.media-color-swatch-transition` — Clicking a product color swatch ripples a circular color wash across the stage.
+- [x] `transition.media-aspect-crop-switch` — Clicking aspect pills smoothly transitions the photo frame between 16:9, 4:5, and 1:1.
+- [x] `transition.media-caption-bar-swap` — Editorial caption slides out downward while the next slide's caption rises in.
+- [x] `transition.preloader-split-shutter-open` — Preloader counter hits 100% and splits horizontally apart to unveil the hero.
+- [x] `transition.webgl-noise-dissolve-views` — WebGL simplex-noise threshold dissolves cleanly from view A to view B.
+- [x] `transition.webgl-directional-warp-swap` — WebGL shader warps view A diagonally into view B with smooth edge softness.
+- [x] `transition.webgl-ripple-ring-swap` — Expanding WebGL water-ripple ring transitions smoothly between two scenes.
+- [x] `transition.webgl-pixel-grid-morph` — WebGL pixelation pass coarsens view A and sharpens into view B.
+- [x] `transition.webgl-rgb-glitch-cut` — Brief WebGL chromatic aberration and scan-slice burst bridges two views.
 
 </details>
 
@@ -3068,32 +3069,11 @@ _Nothing left._
 
 </details>
 
-## 7. pointer — 22 to do of 500
+## 7. pointer — 0 to do of 500
 
-- [~] `pointer.hover-text-scramble-proximity` — Characters near the pointer briefly scramble through glyphs before settling.
-- [~] `pointer.hover-text-wave-lift` — Headline letters lifting in a smooth Gaussian wave directly beneath the pointer.
-- [~] `pointer.hover-text-push-apart` — Letters of a headline subtly parting left and right around the pointer's X position.
-- [>] `pointer.hover-char-rotate-flip` — Individual characters flipping 180 degrees as the pointer sweeps across a word.
-- [>] `pointer.hover-blur-focus-strip` — Row of cards where the hovered card sharpens while neighbors softly blur.
-- [>] `pointer.physics-string-pluck-harp` — Horizontal taut SVG strings that bend and vibrate with damped harmonics when crossed.
-- [>] `pointer.physics-water-ripple-touch` — 2D heightfield water surface spawning realistic interfering ripples along pointer motion.
-- [>] `pointer.physics-fluid-swirl-stir` — 2D smoke/ink fluid swirling into luminous colorful vortices as the pointer stirs it.
-- [>] `pointer.physics-chain-follow-snake` — Articulated multi-segment spine slithering smoothly behind the pointer.
-- [>] `pointer.physics-eye-pair-track` — Expressive oversized eyes with glossy pupils tracking the pointer and blinking.
-- [>] `pointer.physics-balloon-nudge-float` — Floating translucent balloons bobbing upward and bouncing gently off the pointer.
-- [>] `pointer.physics-domino-push-wave` — Row of upright cards tilting away from the pointer as it sweeps past.
-- [>] `pointer.physics-spring-grid-dent` — 3D-shaded dot sheet denting smoothly like memory foam under the pointer.
-- [!] `pointer.gesture-double-click-burst` — Double-clicking triggers a celebratory concentric starburst and counter increment. _(interaction did not visibly change the frame (0.029% changed))_
-- [>] `pointer.gesture-long-press-radial` — Holding pointer down opens a radial pie menu whose slices highlight on drag.
-- [>] `pointer.gesture-lasso-select-box` — Click-and-drag rubber-band marquee selecting intersecting cards with live count.
-- [>] `pointer.gesture-pinch-wheel-zoom` — Smooth wheel-zoom centered on the exact pointer coordinates over a map grid.
-- [>] `pointer.gesture-scrub-timeline-bar` — Dragging horizontally across a scrub bar glides a frame preview and timecode.
-- [>] `pointer.gesture-angle-compass-dial` — Dragging around a central hub rotates an architectural azimuth dial with degree ticks.
-- [>] `pointer.gesture-velocity-gauge-meter` — Live speedometer arc reacting smoothly to pointer speed and acceleration.
-- [>] `pointer.gesture-swipe-drawer-edge` — Dragging inward from the left edge pulls out a spring-damped navigation drawer.
-- [>] `pointer.gesture-pull-down-refresh` — Pulling downward stretches an elastic indicator arc that spins and snaps back.
+_Nothing left._
 
-<details><summary>Done (478)</summary>
+<details><summary>Done (500)</summary>
 
 - [x] `pointer.magnetic-button` — A button is attracted to the pointer within a radius and springs back on leave.
 - [x] `pointer.custom-cursor` — A lerped cursor follower that scales and blends over interactive targets and shows a label near hover targets.
@@ -3570,34 +3550,45 @@ _Nothing left._
 - [x] `pointer.hover-card-stack-fan` — Stacked photo cards fanning out proportionally to horizontal pointer sweep.
 - [x] `pointer.hover-accordion-slice-expand` — Vertical image slices smoothly expanding the hovered panel while compressing siblings.
 - [x] `pointer.hover-color-swatch-loupe` — Palette strip expanding hovered color swatch with live hex/contrast readout.
+- [x] `pointer.hover-text-scramble-proximity` — Characters near the pointer briefly scramble through glyphs before settling.
+- [x] `pointer.hover-text-wave-lift` — Headline letters lifting in a smooth Gaussian wave directly beneath the pointer.
+- [x] `pointer.hover-text-push-apart` — Letters of a headline subtly parting left and right around the pointer's X position.
+- [x] `pointer.hover-char-rotate-flip` — Individual characters flipping 180 degrees as the pointer sweeps across a word.
+- [x] `pointer.hover-blur-focus-strip` — Row of cards where the hovered card sharpens while neighbors softly blur.
+- [x] `pointer.physics-string-pluck-harp` — Horizontal taut SVG strings that bend and vibrate with damped harmonics when crossed.
+- [x] `pointer.physics-water-ripple-touch` — 2D heightfield water surface spawning realistic interfering ripples along pointer motion.
 - [x] `pointer.physics-cloth-poke-tear` — Suspended Verlet mesh billowing and stretching smoothly when nudged by the pointer.
+- [x] `pointer.physics-fluid-swirl-stir` — 2D smoke/ink fluid swirling into luminous colorful vortices as the pointer stirs it.
+- [x] `pointer.physics-chain-follow-snake` — Articulated multi-segment spine slithering smoothly behind the pointer.
+- [x] `pointer.physics-eye-pair-track` — Expressive oversized eyes with glossy pupils tracking the pointer and blinking.
+- [x] `pointer.physics-balloon-nudge-float` — Floating translucent balloons bobbing upward and bouncing gently off the pointer.
+- [x] `pointer.physics-domino-push-wave` — Row of upright cards tilting away from the pointer as it sweeps past.
+- [x] `pointer.physics-spring-grid-dent` — 3D-shaded dot sheet denting smoothly like memory foam under the pointer.
 - [x] `pointer.physics-magnetic-pendulum` — Pendulum bob attracted simultaneously by three colored magnets and the pointer.
 - [x] `pointer.gesture-hold-ring-confirm` — Press-and-hold radial progress ring filling around the pointer with haptic-like pulse.
+- [x] `pointer.gesture-double-click-burst` — Double-clicking triggers a celebratory concentric starburst and counter increment.
+- [x] `pointer.gesture-long-press-radial` — Holding pointer down opens a radial pie menu whose slices highlight on drag.
+- [x] `pointer.gesture-lasso-select-box` — Click-and-drag rubber-band marquee selecting intersecting cards with live count.
+- [x] `pointer.gesture-pinch-wheel-zoom` — Smooth wheel-zoom centered on the exact pointer coordinates over a map grid.
+- [x] `pointer.gesture-scrub-timeline-bar` — Dragging horizontally across a scrub bar glides a frame preview and timecode.
+- [x] `pointer.gesture-angle-compass-dial` — Dragging around a central hub rotates an architectural azimuth dial with degree ticks.
+- [x] `pointer.gesture-velocity-gauge-meter` — Live speedometer arc reacting smoothly to pointer speed and acceleration.
+- [x] `pointer.gesture-swipe-drawer-edge` — Dragging inward from the left edge pulls out a spring-damped navigation drawer.
+- [x] `pointer.gesture-pull-down-refresh` — Pulling downward stretches an elastic indicator arc that spins and snaps back.
 
 </details>
 
-## 8. ui — 75 to do of 500
+## 8. ui — 64 to do of 500
 
-- [>] `ui.card-credit-card-flip` — Interactive payment card flipping smoothly to reveal the CVV magnetic strip.
-- [>] `ui.card-metric-sparkline-hover` — KPI card with an interactive SVG sparkline revealing a tracking dot and value tooltip.
-- [>] `ui.card-avatar-stack-expand` — Team card whose overlapping circular avatars fan apart smoothly on hover.
-- [>] `ui.card-notification-swipe-clear` — Notification card sliding smoothly aside to reveal a red archive action.
-- [>] `ui.card-collapsible-summary` — Editorial summary card expanding smoothly between compact preview and full body.
-- [>] `ui.nav-pill-indicator-glide` — Horizontal navigation bar gliding a rounded pill smoothly behind the active link.
-- [>] `ui.nav-underline-elastic-track` — Top nav bar sliding a crisp accent underline that stretches across link gaps.
-- [>] `ui.nav-dock-magnify-icons` — Bottom floating icon dock smoothly magnifying hovered icons and neighbors.
-- [>] `ui.nav-sidebar-collapse-rail` — Left sidebar smoothly collapsing from full labels to a sleek icon-only rail.
-- [>] `ui.nav-breadcrumb-collapse-expand` — Long breadcrumb trail smoothly expanding its ellipsis pill to show middle segments.
+- [!] `ui.card-credit-card-flip` — Interactive payment card flipping smoothly to reveal the CVV magnetic strip. _(interaction did not visibly change the frame (0.000% changed))_
+- [!] `ui.nav-underline-elastic-track` — Top nav bar sliding a crisp accent underline that stretches across link gaps. _(interaction did not visibly change the frame (0.096% changed))_
 - [>] `ui.nav-mega-menu-morph-box` — Navigation dropdown smoothly morphing its container dimensions between menu panels.
 - [>] `ui.nav-mobile-tab-bar-notch` — Bottom mobile nav gliding an active circular indicator beneath the selected icon.
 - [>] `ui.nav-command-k-palette` — Keyboard-friendly command palette filtering rows with a gliding active highlight.
 - [>] `ui.nav-pagination-pill-slide` — Pagination bar gliding its active page badge smoothly across numbered buttons.
-- [>] `ui.nav-step-progress-tracker` — Horizontal checkout stepper filling connector lines and checking off completed steps.
-- [>] `ui.feedback-toast-stack-sonner` — Sonner-style stacked corner toasts that fan out on hover and dismiss smoothly.
-- [>] `ui.feedback-dynamic-island-pill` — Top centered dark pill morphing smoothly between compact status and expanded alert.
-- [>] `ui.feedback-progress-bar-striped` — Determinate progress bar with animated diagonal barber-pole sheen and live %.
-- [>] `ui.feedback-circular-spinner-arc` — Refined Material-style SVG circular loader with oscillating stroke-dasharray arc.
-- [>] `ui.feedback-skeleton-shimmer-card` — Editorial card skeleton pulsing with a smooth diagonal light-sweep shimmer.
+- [~] `ui.feedback-progress-bar-striped` — Determinate progress bar with animated diagonal barber-pole sheen and live %.
+- [~] `ui.feedback-circular-spinner-arc` — Refined Material-style SVG circular loader with oscillating stroke-dasharray arc.
+- [~] `ui.feedback-skeleton-shimmer-card` — Editorial card skeleton pulsing with a smooth diagonal light-sweep shimmer.
 - [>] `ui.feedback-pulse-live-badge` — Compact 'LIVE' status pill with an expanding concentric radar ping dot.
 - [>] `ui.feedback-confetti-success-banner` — Success banner popping in with a brief burst of geometric accent confetti.
 - [>] `ui.feedback-empty-state-float` — Minimalist empty-state icon gently floating with a crisp call-to-action button.
@@ -3654,7 +3645,7 @@ _Nothing left._
 - [>] `ui.avatar-presence-ring-pulse` — User avatar framed by an animated gradient story ring and online dot.
 - [>] `ui.scroll-to-top-progress-btn` — Circular bottom-right button showing scroll progress ring and popping in smoothly.
 
-<details><summary>Done (425)</summary>
+<details><summary>Done (436)</summary>
 
 - [x] `ui.menu-overlay-stagger` — A fullscreen menu: links rise inside masks with stagger; exit reverses with reversed easing; closes on Esc (click the menu button).
 - [x] `ui.dialog-scale-blur` — A modal dialog with a blurred backdrop: scale and fade entrance, spring-like exit; closes from the backdrop and Esc (click the open button).
@@ -4081,5 +4072,16 @@ _Nothing left._
 - [x] `ui.card-tilt-3d-hover-depth` — Feature card tilting smoothly in 3D with lifted inner badge and icon layers.
 - [x] `ui.card-expand-details-drawer` — Compact product card smoothly revealing an action footer and specs on hover.
 - [x] `ui.card-pricing-popular-beam` — Highlighted pricing tier framed by an animated luminous perimeter beam.
+- [x] `ui.card-metric-sparkline-hover` — KPI card with an interactive SVG sparkline revealing a tracking dot and value tooltip.
+- [x] `ui.card-avatar-stack-expand` — Team card whose overlapping circular avatars fan apart smoothly on hover.
+- [x] `ui.card-notification-swipe-clear` — Notification card sliding smoothly aside to reveal a red archive action.
+- [x] `ui.card-collapsible-summary` — Editorial summary card expanding smoothly between compact preview and full body.
+- [x] `ui.nav-pill-indicator-glide` — Horizontal navigation bar gliding a rounded pill smoothly behind the active link.
+- [x] `ui.nav-dock-magnify-icons` — Bottom floating icon dock smoothly magnifying hovered icons and neighbors.
+- [x] `ui.nav-sidebar-collapse-rail` — Left sidebar smoothly collapsing from full labels to a sleek icon-only rail.
+- [x] `ui.nav-breadcrumb-collapse-expand` — Long breadcrumb trail smoothly expanding its ellipsis pill to show middle segments.
+- [x] `ui.nav-step-progress-tracker` — Horizontal checkout stepper filling connector lines and checking off completed steps.
+- [x] `ui.feedback-toast-stack-sonner` — Sonner-style stacked corner toasts that fan out on hover and dismiss smoothly.
+- [x] `ui.feedback-dynamic-island-pill` — Top centered dark pill morphing smoothly between compact status and expanded alert.
 
 </details>
