@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Working Process — Atelier Vess</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      /* --- Tunables ---------------------------------------------------------------------------- */
+      :root {
+        --morph-ms: 2000ms;                    /* ms the icon morph and the panel take */
+        --ease: cubic-bezier(0.66, 0, 0.19, 1); /* curve shared by icon, bars and panel */
+      }
+      /* ------------------------------------------------------------------------------------------ */
+      html,
+      body {
+        background: #f4efe6;
+      }
+      body {
+        color: #211a12;
+        font-family: var(--sans);
+      }
+      .page {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 60px 36px 110px;
+      }
+      .kicker {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 46px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8a7f6e;
+      }
+      h1 {
+        margin: 0 0 16px;
+        font: 400 clamp(2.4rem, 5vw, 3.7rem) / 1.05 var(--serif);
+        letter-spacing: -0.015em;
+      }
+      h1 em {
+        font-style: italic;
+        color: #96371f;
+      }
+      .lede {
+        margin: 0 0 52px;
+        max-width: 52ch;
+        font: italic 400 1.08rem / 1.6 var(--serif);
+        color: #6b6153;
+      }
+      .index {
+        border-top: 1px solid rgba(33, 26, 18, 0.18);
+      }
+      .entry {
+        border-bottom: 1px solid rgba(33, 26, 18, 0.18);
+      }
+      .entry-head {
+        display: grid;
+        grid-template-columns: 64px 1fr 40px;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 25px 2px;
+        border: 0;
+        background: none;
+        cursor: pointer;
+        text-align: left;
+        font-family: var(--sans);
+      }
+      .entry-num {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #8a7f6e;
+        transition: color 0.5s ease;
+      }
+      .entry-title {
+        font: 400 clamp(1.5rem, 2.7vw, 2.15rem) / 1.15 var(--serif);
+        color: #211a12;
+        transition: color 0.5s ease;
+      }
+      .entry-head:hover .entry-title {
+        color: #96371f;
+      }
+      .entry.open .entry-num {
+        color: #96371f;
+      }
+      .entry.open .entry-title {
+        color: #96371f;
+      }
+      /* The plus mark: a horizontal and a vertical bar. Opening rotates the whole mark half a
+         turn while the vertical bar folds flat onto the horizontal one, leaving a minus. */
+      .plus {
+        position: relative;
+        width: 30px;
+        height: 30px;
+        justify-self: end;
+        color: #211a12;
+        transition: transform var(--morph-ms) var(--ease), color 0.5s ease;
+      }
+      .plus::before,
+      .plus::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        background: currentColor;
+        transition: transform var(--morph-ms) var(--ease);
+      }
+      .plus::before {
+        width: 26px;
+        height: 1.7px;
+        transform: translate(-50%, -50%);
+      }
+      .plus::after {
+        width: 1.7px;
+        height: 26px;
+        transform: translate(-50%, -50%);
+      }
+      .entry.open .plus {
+        transform: rotate(180deg);
+        color: #96371f;
+      }
+      .entry.open .plus::after {
+        transform: translate(-50%, -50%) rotate(90deg);
+      }
+      .entry-panel {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows var(--morph-ms) var(--ease);
+      }
+      .entry.open .entry-panel {
+        grid-template-rows: 1fr;
+      }
+      .entry-body {
+        min-height: 0;
+        overflow: hidden;
+      }
+      .entry-copy {
+        padding: 2px 40px 30px 76px;
+      }
+      .entry-copy p {
+        margin: 0;
+        max-width: 58ch;
+        font: 400 1.02rem / 1.72 var(--serif);
+        color: #3d3527;
+      }
+      .entry-copy p + p {
+        margin-top: 1em;
+      }
+      .entry-meta {
+        display: block;
+        margin-top: 20px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8a7f6e;
+      }
+      .coda {
+        margin-top: 44px;
+        font: italic 400 0.98rem / 1.6 var(--serif);
+        color: #6b6153;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <div class="kicker"><span>Atelier Vess — Working process</span><span>Spring 2026</span></div>
+      <h1>How the studio <em>works</em></h1>
+      <p class="lede">
+        An engagement runs in five movements, each with its own length and its own exit. Open a
+        movement to read how it runs and what it leaves behind.
+      </p>
+
+      <div class="index">
+        <article class="entry">
+          <button class="entry-head" aria-expanded="false">
+            <span class="entry-num">01</span>
+            <span class="entry-title">Immersion</span>
+            <span class="plus" aria-hidden="true"></span>
+          </button>
+          <div class="entry-panel">
+            <div class="entry-body">
+              <div class="entry-copy">
+                <p>
+                  Every engagement opens with two weeks inside your world. We read the support
+                  tickets, sit in on sales calls, print the old brand book and mark everything it
+                  never said.
+                </p>
+                <p>
+                  The output is not a deck. It is a shared vocabulary — a short list of the
+                  tensions your brand has to hold, agreed by everyone who will sign off later.
+                </p>
+                <span class="entry-meta">Two weeks · one strategist</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="entry">
+          <button class="entry-head" aria-expanded="false">
+            <span class="entry-num">02</span>
+            <span class="entry-title">Direction</span>
+            <span class="plus" aria-hidden="true"></span>
+          </button>
+          <div class="entry-panel">
+            <div class="entry-body">
+              <div class="entry-copy">
+                <p>
+                  From that vocabulary we draw three directions, far enough apart that choosing
+                  one is a real decision. Each arrives as a tight set of references, a positioning
+                  line and a single drawn artefact.
+                </p>
+                <p>
+                  Never a full system at this stage — the choice stays cheap, and reversing it
+                  costs an afternoon rather than a month.
+                </p>
+                <span class="entry-meta">Three weeks · paired leads</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="entry">
+          <button class="entry-head" aria-expanded="false">
+            <span class="entry-num">03</span>
+            <span class="entry-title">Prototyping</span>
+            <span class="plus" aria-hidden="true"></span>
+          </button>
+          <div class="entry-panel">
+            <div class="entry-body">
+              <div class="entry-copy">
+                <p>
+                  The chosen direction is stress-tested where it will actually live: a rendered
+                  homepage, a packaged shelf, a wayfinding loop walked at crowd pace.
+                </p>
+                <p>
+                  Prototypes are ugly on purpose. They exist to break, not to sell — everything
+                  that survives them is worth crafting properly.
+                </p>
+                <span class="entry-meta">Four weeks · whole studio</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="entry">
+          <button class="entry-head" aria-expanded="false">
+            <span class="entry-num">04</span>
+            <span class="entry-title">Craft</span>
+            <span class="plus" aria-hidden="true"></span>
+          </button>
+          <div class="entry-panel">
+            <div class="entry-body">
+              <div class="entry-copy">
+                <p>
+                  With the system proven we draw it properly: type tuned at every scale, colour in
+                  three accessible palettes, motion curves with names your engineers will use.
+                </p>
+                <p>
+                  This is the longest movement and the quietest. Most of it is kerning, and most
+                  of the kerning is judgement.
+                </p>
+                <span class="entry-meta">Six to ten weeks · two designers</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="entry">
+          <button class="entry-head" aria-expanded="false">
+            <span class="entry-num">05</span>
+            <span class="entry-title">Handover</span>
+            <span class="plus" aria-hidden="true"></span>
+          </button>
+          <div class="entry-panel">
+            <div class="entry-body">
+              <div class="entry-copy">
+                <p>
+                  We leave behind a living specification, a complete font and asset library, and
+                  two working sessions with the team who will maintain it.
+                </p>
+                <p>
+                  Six weeks later we sit in on your first brand review — quietly, and only if
+                  invited.
+                </p>
+                <span class="entry-meta">One week · then on call</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <p class="coda">Rates, scheduling and kill-fees live in the working agreement we send before the first call.</p>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

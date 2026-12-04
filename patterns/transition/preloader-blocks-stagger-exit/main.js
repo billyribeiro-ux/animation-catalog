@@ -9,7 +9,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const COUNT_SECONDS = 1.1;  // counter 000 -> 100
+const COUNT_SECONDS = 0.9;  // counter 000 -> 100
 const EXIT_STAGGER = 0.12;  // seconds between columns starting their exit
 const EXIT_SECONDS = 1.0;   // seconds for one column to clear the viewport
 const HOLD_SECONDS = 2.6;   // seconds the page rests fully revealed
@@ -34,7 +34,7 @@ const tick = () => {
 tick();
 
 const COUNT_AT = 0.05;
-const EXIT_AT = COUNT_AT + COUNT_SECONDS + 0.3;
+const EXIT_AT = COUNT_AT + COUNT_SECONDS + 0.1;
 const EXIT_TAIL = EXIT_STAGGER * (blocks.length - 1) + EXIT_SECONDS;
 const BACK_AT = EXIT_AT + EXIT_TAIL + HOLD_SECONDS;
 const RE_STAGGER = EXIT_STAGGER * 0.85;
@@ -42,7 +42,7 @@ const LANDED_AT = BACK_AT + REENTER_SECONDS + RE_STAGGER * (blocks.length - 1);
 
 const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.3 });
 tl.to(state, { p: 1, duration: COUNT_SECONDS, ease: 'power1.inOut', onUpdate: tick }, COUNT_AT);
-tl.to(hud, { autoAlpha: 0, y: -28, duration: 0.3, ease: 'power2.in' }, EXIT_AT - 0.25);
+tl.to(hud, { autoAlpha: 0, y: -40, duration: 0.45, ease: 'power2.in' }, EXIT_AT);
 tl.to(blocks, { yPercent: -101, duration: EXIT_SECONDS, ease: 'power4.inOut', stagger: EXIT_STAGGER }, EXIT_AT);
 tl.to(
   blocks,

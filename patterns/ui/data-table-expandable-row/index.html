@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Invoices — Ledgerly</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f4f1ea;
+      }
+      body {
+        color: #241f15;
+        font-family: var(--sans);
+      }
+      .page {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 42px 32px 72px;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 16px;
+        margin-bottom: 32px;
+        border-bottom: 1px solid rgba(36, 31, 21, 0.12);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 600 15px / 1 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .brand .mark {
+        width: 22px;
+        height: 22px;
+        border-radius: 7px;
+        background: #0f6f4f;
+      }
+      .topnav {
+        display: flex;
+        gap: 22px;
+        font: 500 13px / 1 var(--sans);
+        color: #8a8272;
+      }
+      .topnav b {
+        color: #241f15;
+        font-weight: 600;
+      }
+      .who {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font: 500 12.5px / 1 var(--sans);
+        color: #6b6455;
+      }
+      .who i {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #d9d2c2;
+        font: 600 10px / 24px var(--sans);
+        font-style: normal;
+        text-align: center;
+        color: #5d574a;
+      }
+      .page-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        margin-bottom: 24px;
+      }
+      .kicker {
+        margin: 0 0 10px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #0f6f4f;
+      }
+      h1 {
+        margin: 0;
+        font: 350 42px / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      .head-meta {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      .quarter {
+        padding: 8px 13px;
+        border: 1px solid rgba(36, 31, 21, 0.16);
+        border-radius: 999px;
+        font: 500 12px / 1 var(--sans);
+        color: #5d574a;
+      }
+      .due {
+        text-align: right;
+      }
+      .due span {
+        display: block;
+        margin-bottom: 6px;
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8a8272;
+      }
+      .due strong {
+        font: 600 20px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: -0.02em;
+      }
+      .table {
+        display: grid;
+        gap: 10px;
+      }
+      .thead,
+      .row-main {
+        display: grid;
+        grid-template-columns: 96px 1.8fr 0.7fr 110px 96px 28px;
+        gap: 14px;
+        align-items: center;
+      }
+      .thead {
+        padding: 0 21px;
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8a8272;
+      }
+      .thead .num {
+        text-align: right;
+      }
+      .invoice-row {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(36, 31, 21, 0.14);
+        border-radius: 12px;
+        background: #fffdf8;
+        cursor: pointer;
+      }
+      .invoice-row:hover {
+        background: #faf6ec;
+      }
+      .row-main {
+        padding: 16px 20px;
+      }
+      .cell.id {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6b6455;
+      }
+      .cell.client {
+        font: 500 15.5px / 1.2 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .cell.date {
+        font: 400 13px / 1 var(--sans);
+        color: #6b6455;
+      }
+      .cell.amount {
+        text-align: right;
+        font: 600 14.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: -0.01em;
+      }
+      .pill {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 999px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.04em;
+      }
+      .pill.paid {
+        background: rgba(15, 111, 79, 0.12);
+        color: #0b5a40;
+      }
+      .pill.pending {
+        background: rgba(191, 138, 21, 0.16);
+        color: #8a6410;
+      }
+      .pill.overdue {
+        background: rgba(178, 52, 37, 0.13);
+        color: #93261a;
+      }
+      .chev {
+        display: grid;
+        place-items: center;
+        color: #8a8272;
+      }
+      .chev svg {
+        width: 14px;
+        height: 14px;
+      }
+      .row-accent {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: #0f6f4f;
+        transform: scaleY(0);
+        transform-origin: top;
+      }
+      .row-detail {
+        height: 0;
+        overflow: hidden;
+      }
+      .detail-inner {
+        margin: 0 20px;
+        border-top: 1px dashed rgba(36, 31, 21, 0.16);
+        padding: 14px 0 18px 13px;
+      }
+      .dline {
+        opacity: 0;
+      }
+      .items {
+        display: grid;
+        gap: 9px;
+        margin-bottom: 12px;
+      }
+      .item {
+        display: flex;
+        justify-content: space-between;
+        gap: 24px;
+        font: 400 13.5px / 1.4 var(--sans);
+        color: #4c463a;
+      }
+      .item-amt {
+        font: 500 13px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #241f15;
+        white-space: nowrap;
+      }
+      .item.total {
+        border-top: 1px solid rgba(36, 31, 21, 0.12);
+        padding-top: 10px;
+        font-weight: 600;
+        color: #241f15;
+      }
+      .note {
+        margin: 0 0 13px;
+        font: 400 12px / 1.5 var(--sans);
+        color: #8a8272;
+      }
+      .note b {
+        color: #4c463a;
+        font-weight: 600;
+      }
+      .actions {
+        display: flex;
+        gap: 10px;
+      }
+      .actions button {
+        padding: 8px 13px;
+        border: 1px solid rgba(36, 31, 21, 0.18);
+        border-radius: 8px;
+        background: #fff;
+        font: 500 12.5px / 1 var(--sans);
+        color: #241f15;
+        cursor: pointer;
+      }
+      .actions button:hover {
+        border-color: rgba(15, 111, 79, 0.5);
+        color: #0b5a40;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="topbar">
+        <div class="brand"><span class="mark"></span>Ledgerly</div>
+        <nav class="topnav"><span>Overview</span><b>Invoices</b><span>Clients</span><span>Reports</span></nav>
+        <div class="who"><i>KI</i>K. Ito</div>
+      </header>
+
+      <div class="page-head">
+        <div>
+          <p class="kicker">Billing · Studio</p>
+          <h1>Invoices</h1>
+        </div>
+        <div class="head-meta">
+          <span class="quarter">Q3 2026</span>
+          <div class="due"><span>Outstanding</span><strong>$13,160.00</strong></div>
+        </div>
+      </div>
+
+      <div class="table">
+        <div class="thead">
+          <span>Invoice</span><span>Client</span><span>Issued</span><span class="num">Amount</span><span>Status</span><span></span>
+        </div>
+
+        <div class="invoice-row">
+          <div class="row-main">
+            <span class="cell id">INV-1042</span>
+            <span class="cell client">Fern &amp; Co. — brand identity</span>
+            <span class="cell date">Sep 02</span>
+            <span class="cell amount">$4,800.00</span>
+            <span class="cell"><span class="pill paid">Paid</span></span>
+            <span class="cell chev" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </div>
+          <div class="row-detail">
+            <div class="detail-inner">
+              <div class="dline items">
+                <div class="item"><span>Brand discovery &amp; workshops — 2 days</span><span class="item-amt">$1,850.00</span></div>
+                <div class="item"><span>Identity system, marks &amp; asset library</span><span class="item-amt">$2,450.00</span></div>
+                <div class="item"><span>Type scale &amp; usage guidelines</span><span class="item-amt">$500.00</span></div>
+                <div class="item total"><span>Total due</span><span class="item-amt">$4,800.00</span></div>
+              </div>
+              <p class="dline note"><b>Net 14</b> · paid Sep 14 · receipt #88231 · billed via ACH</p>
+              <div class="dline actions">
+                <button type="button">Download PDF</button>
+                <button type="button">Send receipt</button>
+                <button type="button">View in ledger</button>
+              </div>
+            </div>
+          </div>
+          <span class="row-accent" aria-hidden="true"></span>
+        </div>
+
+        <div class="invoice-row">
+          <div class="row-main">
+            <span class="cell id">INV-1041</span>
+            <span class="cell client">Halden Museum — wayfinding</span>
+            <span class="cell date">Aug 28</span>
+            <span class="cell amount">$12,300.00</span>
+            <span class="cell"><span class="pill pending">Pending</span></span>
+            <span class="cell chev" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </div>
+          <div class="row-detail">
+            <div class="detail-inner">
+              <div class="dline items">
+                <div class="item"><span>Exhibition wayfinding system</span><span class="item-amt">$7,200.00</span></div>
+                <div class="item"><span>Catalogue &amp; plate photography</span><span class="item-amt">$4,100.00</span></div>
+                <div class="item"><span>Print supervision — 3 press days</span><span class="item-amt">$1,000.00</span></div>
+                <div class="item total"><span>Total due</span><span class="item-amt">$12,300.00</span></div>
+              </div>
+              <p class="dline note"><b>Net 14</b> · due Sep 11 · PO #4417 · remit to account **4021</p>
+              <div class="dline actions">
+                <button type="button">Download PDF</button>
+                <button type="button">Send reminder</button>
+                <button type="button">View in ledger</button>
+              </div>
+            </div>
+          </div>
+          <span class="row-accent" aria-hidden="true"></span>
+        </div>
+
+        <div class="invoice-row">
+          <div class="row-main">
+            <span class="cell id">INV-1040</span>
+            <span class="cell client">Corelight Labs — site refresh</span>
+            <span class="cell date">Aug 21</span>
+            <span class="cell amount">$2,150.00</span>
+            <span class="cell"><span class="pill paid">Paid</span></span>
+            <span class="cell chev" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </div>
+          <div class="row-detail">
+            <div class="detail-inner">
+              <div class="dline items">
+                <div class="item"><span>Marketing site refresh — design sprint</span><span class="item-amt">$1,600.00</span></div>
+                <div class="item"><span>Design system audit &amp; report</span><span class="item-amt">$550.00</span></div>
+                <div class="item total"><span>Total due</span><span class="item-amt">$2,150.00</span></div>
+              </div>
+              <p class="dline note"><b>Net 30</b> · paid Sep 20 · settled by wire · no tax applied</p>
+              <div class="dline actions">
+                <button type="button">Download PDF</button>
+                <button type="button">Send receipt</button>
+                <button type="button">View in ledger</button>
+              </div>
+            </div>
+          </div>
+          <span class="row-accent" aria-hidden="true"></span>
+        </div>
+
+        <div class="invoice-row">
+          <div class="row-main">
+            <span class="cell id">INV-1039</span>
+            <span class="cell client">Marrow Press — journal 18</span>
+            <span class="cell date">Aug 15</span>
+            <span class="cell amount">$860.00</span>
+            <span class="cell"><span class="pill overdue">Overdue</span></span>
+            <span class="cell chev" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </div>
+          <div class="row-detail">
+            <div class="detail-inner">
+              <div class="dline items">
+                <div class="item"><span>Quarterly journal, issue 18 — layout</span><span class="item-amt">$860.00</span></div>
+                <div class="item total"><span>Total due</span><span class="item-amt">$860.00</span></div>
+              </div>
+              <p class="dline note"><b>Net 14</b> · due Aug 29 · second reminder sent Sep 01 · late fee waived</p>
+              <div class="dline actions">
+                <button type="button">Download PDF</button>
+                <button type="button">Send reminder</button>
+                <button type="button">View in ledger</button>
+              </div>
+            </div>
+          </div>
+          <span class="row-accent" aria-hidden="true"></span>
+        </div>
+
+        <div class="invoice-row">
+          <div class="row-main">
+            <span class="cell id">INV-1038</span>
+            <span class="cell client">AsterHealth — patient portal</span>
+            <span class="cell date">Aug 09</span>
+            <span class="cell amount">$6,400.00</span>
+            <span class="cell"><span class="pill paid">Paid</span></span>
+            <span class="cell chev" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </div>
+          <div class="row-detail">
+            <div class="detail-inner">
+              <div class="dline items">
+                <div class="item"><span>Patient portal UX — flows &amp; wireframes</span><span class="item-amt">$4,300.00</span></div>
+                <div class="item"><span>Accessibility audit &amp; remediation pass</span><span class="item-amt">$1,450.00</span></div>
+                <div class="item"><span>Engineering handoff documentation</span><span class="item-amt">$650.00</span></div>
+                <div class="item total"><span>Total due</span><span class="item-amt">$6,400.00</span></div>
+              </div>
+              <p class="dline note"><b>Net 30</b> · paid Sep 02 · PO #9931 · contact: grants@asterhealth.example</p>
+              <div class="dline actions">
+                <button type="button">Download PDF</button>
+                <button type="button">Send receipt</button>
+                <button type="button">View in ledger</button>
+              </div>
+            </div>
+          </div>
+          <span class="row-accent" aria-hidden="true"></span>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

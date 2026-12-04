@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Launch Readiness — Ferryline</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f6f3ec;
+      }
+      body {
+        color: #26301f;
+        font-family: var(--sans);
+      }
+      .page {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 54px 32px 110px;
+      }
+      .kicker {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 36px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #87907a;
+      }
+      .hrow {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 12px;
+      }
+      h1 {
+        margin: 0;
+        font: 600 clamp(1.9rem, 4vw, 2.7rem) / 1.05 var(--sans);
+        letter-spacing: -0.03em;
+      }
+      .total {
+        font: 500 12.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #5c664f;
+        white-space: nowrap;
+      }
+      .lede {
+        margin: 0 0 32px;
+        max-width: 56ch;
+        font: 400 0.98rem / 1.6 var(--sans);
+        color: #6b745e;
+      }
+      .groups {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .group {
+        background: #fffefb;
+        border: 1px solid #e4ded0;
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      .group-head {
+        display: grid;
+        grid-template-columns: 22px 1fr auto;
+        align-items: center;
+        gap: 14px;
+        width: 100%;
+        padding: 17px 20px;
+        border: 0;
+        background: none;
+        cursor: pointer;
+        text-align: left;
+        font-family: var(--sans);
+      }
+      .gchev {
+        width: 18px;
+        height: 18px;
+        color: #87907a;
+        transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .group.closed .gchev {
+        transform: rotate(-90deg);
+      }
+      .g-title {
+        font: 600 1rem / 1.3 var(--sans);
+        color: #26301f;
+      }
+      .g-meta {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      /* The live mini progress bar that stays readable even when the group is collapsed */
+      .mini {
+        width: 130px;
+        height: 4px;
+        border-radius: 2px;
+        background: #e8e2d2;
+        overflow: hidden;
+      }
+      .mini-fill {
+        display: block;
+        height: 100%;
+        width: 0;
+        border-radius: 2px;
+        background: #178a52;
+      }
+      .g-count {
+        min-width: 34px;
+        text-align: right;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #5c664f;
+      }
+      .group-panel {
+        display: grid;
+        grid-template-rows: 1fr;
+        transition: grid-template-rows 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .group.closed .group-panel {
+        grid-template-rows: 0fr;
+      }
+      .group-body {
+        min-height: 0;
+        overflow: hidden;
+      }
+      .task {
+        position: relative;
+        display: grid;
+        grid-template-columns: 22px 1fr auto;
+        align-items: center;
+        gap: 14px;
+        padding: 12px 20px;
+        border-top: 1px solid #f0ead9;
+        cursor: pointer;
+      }
+      .task input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .box {
+        width: 22px;
+        height: 22px;
+        border: 1.5px solid #b9b29e;
+        border-radius: 7px;
+        display: grid;
+        place-items: center;
+        color: #fffefb;
+        background: transparent;
+        transition: background 0.45s ease, border-color 0.45s ease;
+      }
+      .box svg {
+        width: 14px;
+        height: 14px;
+      }
+      .task.done .box {
+        background: #178a52;
+        border-color: #178a52;
+      }
+      .t-label {
+        position: relative;
+        font: 400 0.95rem / 1.4 var(--sans);
+        color: #2a3122;
+        transition: color 0.6s ease;
+      }
+      .t-label::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 55%;
+        height: 1.5px;
+        width: 100%;
+        background: #9aa28b;
+        transform: scaleX(0);
+        transform-origin: left center;
+        transition: transform 0.6s ease;
+      }
+      .task.done .t-label {
+        color: #8d9480;
+      }
+      .task.done .t-label::after {
+        transform: scaleX(1);
+      }
+      .t-owner {
+        padding: 5px 9px;
+        border: 1px solid #e0dac7;
+        border-radius: 999px;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #8d9480;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <div class="kicker"><span>Ferryline</span><span>Release train 4.0</span></div>
+      <div class="hrow">
+        <h1>Launch readiness</h1>
+        <span class="total" data-total>2 of 12 shipped</span>
+      </div>
+      <p class="lede">
+        Tick items as they merge. Each group header keeps a live progress bar, so the state of a
+        collapsed group stays readable at a glance.
+      </p>
+
+      <div class="groups">
+        <section class="group" data-group>
+          <button class="group-head" aria-expanded="true">
+            <svg class="gchev" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              <path d="M4.5 7l4.5 4.5L13.5 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="g-title">Foundations</span>
+            <span class="g-meta">
+              <span class="mini" aria-hidden="true"><span class="mini-fill"></span></span>
+              <span class="g-count" data-count>2/5</span>
+            </span>
+          </button>
+          <div class="group-panel">
+            <div class="group-body">
+              <label class="task" data-task>
+                <input type="checkbox" />
+                <span class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tick-path" d="M5.5 12.5l4 4.2 9-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                <span class="t-label">SSO for enterprise workspaces</span>
+                <span class="t-owner">infra</span>
+              </label>
+              <label class="task done" data-task>
+                <input type="checkbox" checked />
+                <span class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tick-path" d="M5.5 12.5l4 4.2 9-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                <span class="t-label">Migrate billing to the v2 ledger</span>
+                <span class="t-owner">infra</span>
+              </label>
+              <label class="task done" data-task>
+                <input type="checkbox" checked />
+                <span class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tick-path" d="M5.5 12.5l4 4.2 9-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                <span class="t-label">Dark mode across the app shell</span>
+                <span class="t-owner">web</span>
+              </label>
+              <label class="task" data-task>
+                <input type="checkbox" />
+                <span class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tick-path" d="M5.5 12.5l4 4.2 9-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                <span class="t-label">Deprecate legacy webhooks</span>
+                <span class="t-owner">api</span>
+              </label>
+              <label class="task" data-task>
+                <input type="checkbox" />
+                <span class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tick-path" d="M5.5 12.5l4 4.2 9-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                <span class="t-label">Rate limits per workspace tier</span>
+                <span class="t-owner">api</span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section class="group closed" data-group>
+          <button class="group-head" aria-expanded="false">
+            <svg class="gchev" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              <path d="M4.5 7l4.5 4.5L13.5 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="g-title">Beta rollout</span>
+            <span class="g-meta">
+              <span class="mini" aria-hidden="true"><span class="mini-fill"></span></span>
+              <span class="g-count" data-count>0/4</span>
+            </span>
+          </button>
+          <div class="group-panel">
+            <div class="group-body">
+              <label class="task" data-task>
+                <input type="checkbox" />
+                <span class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tick-path" d="M5.5 12.5l4 4.2 9-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                <span class="t-label">Closed beta cohort — invites sent</span>
+                <span class="t-owner">growth</span>
+              </label>
+              <label class="task" data-task>
+                <input type="checkbox" />
+                <span class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tick-path" d="M5.5 12.5l4 4.2 9-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                <span class="t-label">Feedback inbox triage rota</span>
+                <span class="t-owner">support</span>
+              </label>
+              <label class="task" data-task>
+                <input type="checkbox" />
+                <span class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tick-path" d="M5.5 12.5l4 4.2 9-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                <span class="t-label">Beta changelog live</span>
+                <span class="t-owner">web</span>
+              </label>
+              <label class="task" data-task>
+                <input type="checkbox" />
+                <span class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tick-path" d="M5.5 12.5l4 4.2 9-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                <span class="t-label">Rollback drill passed</span>
+                <span class="t-owner">infra</span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section class="group closed" data-group>
+          <button class="group-head" aria-expanded="false">
+            <svg class="gchev" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              <path d="M4.5 7l4.5 4.5L13.5 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="g-title">Launch week</span>
+            <span class="g-meta">
+              <span class="mini" aria-hidden="true"><span class="mini-fill"></span></span>
+              <span class="g-count" data-count>0/3</span>
+            </span>
+          </button>
+          <div class="group-panel">
+            <div class="group-body">
+              <label class="task" data-task>
+                <input type="checkbox" />
+                <span class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tick-path" d="M5.5 12.5l4 4.2 9-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                <span class="t-label">Pricing page rewrite shipped</span>
+                <span class="t-owner">web</span>
+              </label>
+              <label class="task" data-task>
+                <input type="checkbox" />
+                <span class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tick-path" d="M5.5 12.5l4 4.2 9-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                <span class="t-label">Press kit and assets published</span>
+                <span class="t-owner">brand</span>
+              </label>
+              <label class="task" data-task>
+                <input type="checkbox" />
+                <span class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tick-path" d="M5.5 12.5l4 4.2 9-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                <span class="t-label">Status page green for 72 hours</span>
+                <span class="t-owner">infra</span>
+              </label>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

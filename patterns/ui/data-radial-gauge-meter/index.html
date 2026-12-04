@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Node Load — Helios Render Farm</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0f1216;
+      }
+      body {
+        color: #e6eaef;
+        font-family: var(--sans);
+      }
+      .page {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 34px 32px 56px;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 24px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 600 14px / 1 var(--sans);
+        letter-spacing: -0.01em;
+        color: #c9d2dd;
+      }
+      .brand .mark {
+        width: 20px;
+        height: 20px;
+        border-radius: 6px;
+        background: #f2a93b;
+      }
+      .fleet {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.05em;
+        color: #5d6879;
+      }
+      .panel {
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 18px;
+        background: #171b21;
+        padding: 24px 28px 18px;
+      }
+      .panel-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+      }
+      .kicker {
+        margin: 0 0 8px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #f2a93b;
+      }
+      h2 {
+        margin: 0;
+        font: 500 24px / 1.1 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.02em;
+      }
+      .chip {
+        padding: 7px 12px;
+        border: 1px solid #3ecf8e;
+        border-radius: 999px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #3ecf8e;
+        background: rgba(62, 207, 142, 0.14);
+      }
+      .gauge {
+        display: grid;
+        place-items: center;
+        padding: 10px 0 0;
+        cursor: pointer;
+      }
+      .gauge:hover svg {
+        filter: brightness(1.06);
+      }
+      .gauge svg {
+        display: block;
+        width: 320px;
+        max-width: 100%;
+      }
+      .readout {
+        text-align: center;
+        margin-top: 4px;
+      }
+      .readout .big {
+        font: 600 46px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: -0.03em;
+        font-variant-numeric: tabular-nums;
+      }
+      .readout .pct {
+        margin-left: 4px;
+        font: 500 16px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8a93a3;
+      }
+      .readout .sub {
+        display: block;
+        margin-top: 9px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.06em;
+        color: #5d6879;
+      }
+      .panel-foot {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 18px;
+        padding-top: 13px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        font: 400 12px / 1.4 var(--sans);
+        color: #5d6879;
+      }
+      .panel-foot b {
+        color: #8a93a3;
+        font-weight: 500;
+      }
+      .nodes {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        margin-top: 22px;
+      }
+      .nodes span {
+        width: 34px;
+        height: 4px;
+        border-radius: 2px;
+        background: #262c34;
+      }
+      .nodes span.on {
+        background: #f2a93b;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="topbar">
+        <div class="brand"><span class="mark"></span>Helios Render Farm</div>
+        <span class="fleet">6 nodes · pool healthy</span>
+      </header>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="kicker">Render node 04 · cuda-mux</p>
+            <h2>GPU load</h2>
+          </div>
+          <span class="chip" data-status>Nominal</span>
+        </div>
+
+        <div class="gauge" data-gauge>
+          <svg viewBox="0 0 320 216" role="img" aria-label="GPU load gauge">
+            <path d="M 46 172 A 114 114 0 0 1 274 172" fill="none" stroke="#262d36" stroke-width="14"></path>
+            <g data-zones></g>
+            <path data-prog d="M 46 172 A 114 114 0 0 1 274 172" fill="none" stroke="#f2a93b" stroke-width="14"></path>
+            <g data-ticks></g>
+            <polygon data-needle points="168,172 68,167.6 68,176.4" fill="#f2a93b"></polygon>
+            <circle cx="160" cy="172" r="9" fill="#f2a93b"></circle>
+            <circle cx="160" cy="172" r="3.5" fill="#171b21"></circle>
+          </svg>
+        </div>
+
+        <div class="readout">
+          <span class="big" data-val>4.0</span><span class="pct">%</span>
+          <span class="sub" data-sub>target 58% · sm_90 · 210 W</span>
+        </div>
+
+        <div class="nodes"><span></span><span></span><span></span><span class="on"></span><span></span><span></span></div>
+
+        <div class="panel-foot">
+          <span>HBM3 61.2°C · fan 42% · driver 560.35</span>
+          <b>Click the gauge to re-probe</b>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -44,6 +44,7 @@ function captionEl(slide) {
 }
 
 mask.appendChild(captionEl(SLIDES[0]));
+gsap.set(imgs[shownImg], { autoAlpha: 1 });
 gsap.set(imgs[1 - shownImg], { autoAlpha: 0 });
 gsap.to(frame, { scale: DRIFT_SCALE, duration: DRIFT_DURATION, yoyo: true, repeat: -1, ease: 'sine.inOut' });
 

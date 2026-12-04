@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fern — Acme Support</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f3ede3;
+      }
+      body {
+        color: #201a12;
+        overflow: hidden;
+      }
+      .app {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+      }
+
+      .topbar {
+        flex: none;
+        height: 56px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 0 22px;
+        background: rgba(255, 253, 248, 0.85);
+        border-bottom: 1px solid #e4dccb;
+      }
+      .topbar .logo {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font: 650 15px/1 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .topbar .logo i {
+        width: 22px;
+        height: 22px;
+        border-radius: 7px;
+        background: linear-gradient(140deg, #0e7a55, #35b285);
+      }
+      .topbar .crumb {
+        font: 400 12.5px/1 var(--sans);
+        color: #8a8069;
+      }
+      .topbar .spacer {
+        flex: 1;
+      }
+      .presence {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font: 500 12px/1 var(--sans);
+        color: #6e6753;
+      }
+      .presence .stack {
+        display: flex;
+      }
+      .presence .stack .av {
+        width: 24px;
+        height: 24px;
+        font-size: 9.5px;
+        border: 2px solid #f3ede3;
+        margin-left: -7px;
+      }
+      .presence .stack .av:first-child {
+        margin-left: 0;
+      }
+
+      .convo {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .convo-inner {
+        width: min(660px, calc(100% - 48px));
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+      }
+
+      .peer {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 18px 0 14px;
+        border-bottom: 1px solid #e8e1d1;
+      }
+      .peer h1 {
+        margin: 0;
+        font: 620 15.5px/1.2 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .peer p {
+        margin: 2px 0 0;
+        font: 400 12px/1.2 var(--sans);
+        color: #8a8069;
+      }
+      .peer .actions {
+        margin-left: auto;
+        display: flex;
+        gap: 8px;
+      }
+      .peer .actions span {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        border: 1px solid #e0d8c6;
+        color: #6e6753;
+        background: #fffdf8;
+      }
+      .peer .actions svg {
+        width: 15px;
+        height: 15px;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .stream {
+        flex: 1;
+        min-height: 0;
+        padding: 22px 0 8px;
+      }
+      .msg {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+      .msg.out {
+        justify-content: flex-end;
+      }
+      .bubble {
+        max-width: 74%;
+        padding: 11px 14px;
+        border-radius: 16px;
+        background: #fffdf8;
+        border: 1px solid #e9e2d2;
+        box-shadow: 0 1px 2px rgba(90, 74, 45, 0.06);
+        font: 400 13.5px/1.55 var(--sans);
+        color: #37301f;
+      }
+      .msg.out .bubble {
+        background: #12483a;
+        border-color: #0e3a2e;
+        color: #dcefe5;
+        border-bottom-right-radius: 5px;
+      }
+      .bubble.in {
+        border-bottom-left-radius: 5px;
+      }
+
+      /* The voice note */
+      .voice {
+        border-bottom-left-radius: 5px;
+        padding: 10px 14px 10px 10px;
+      }
+      .voice-row {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+      .play {
+        flex: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: #0e7a55;
+        color: #f2fbf6;
+        box-shadow: 0 4px 12px rgba(14, 122, 85, 0.35);
+        position: relative;
+      }
+      .play:hover {
+        background: #0c6b4a;
+      }
+      .play svg {
+        position: absolute;
+        width: 17px;
+        height: 17px;
+        fill: currentColor;
+      }
+      .bars {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        height: 34px;
+      }
+      .bars i {
+        width: 3px;
+        border-radius: 2px;
+        background: #d8d0c2;
+        height: 12px;
+      }
+      .timeleft {
+        flex: none;
+        margin-left: 4px;
+        font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8a8069;
+        min-width: 30px;
+        text-align: right;
+      }
+      .voice-meta {
+        margin: 8px 0 0 4px;
+        font: 400 11px/1 var(--sans);
+        color: #a29a86;
+      }
+
+      .composer {
+        flex: none;
+        padding: 12px 0 20px;
+      }
+      .composer-box {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: #fffdf8;
+        border: 1px solid #e4dccb;
+        font: 400 13.5px/1 var(--sans);
+        color: #9a9179;
+        box-shadow: 0 1px 2px rgba(90, 74, 45, 0.05);
+      }
+      .composer-box svg {
+        width: 17px;
+        height: 17px;
+        stroke: #9a9179;
+        stroke-width: 1.8;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .composer-mic {
+        margin-left: auto;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: #0e7a55;
+      }
+      .composer-mic svg {
+        width: 15px;
+        height: 15px;
+        stroke: #f2fbf6;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <span class="logo"><i></i>Fern</span>
+        <span class="crumb">Inbox · Acme Support · #4821</span>
+        <span class="spacer"></span>
+        <span class="presence">
+          <span class="stack">
+            <span class="av av-a">MC</span>
+            <span class="av av-b">DV</span>
+          </span>
+          2 in conversation
+        </span>
+      </header>
+
+      <div class="convo">
+        <div class="convo-inner">
+          <div class="peer">
+            <span class="av av-a" style="width: 36px; height: 36px; font-size: 12px">MC</span>
+            <div>
+              <h1>Maya Chen</h1>
+              <p>Acme Inc · Support plan: Scale</p>
+            </div>
+            <div class="actions">
+              <span><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.5 2.9.7a2 2 0 0 1 1.6 2z" /></svg></span>
+              <span><svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2" /><path d="m22 8.5-6 4.5 6 4.5" /></svg></span>
+              <span><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" /><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none" /></svg></span>
+            </div>
+          </div>
+
+          <div class="stream">
+            <div class="msg">
+              <span class="av av-a">MC</span>
+              <div class="bubble in">Hey! Checking in on the migration — did the overnight batch job finish cleanly?</div>
+            </div>
+            <div class="msg out">
+              <div class="bubble">It did — 14,203 records moved with zero failures. Receipts are in the audit log.</div>
+            </div>
+            <div class="msg">
+              <span class="av av-a">MC</span>
+              <div class="bubble in voice">
+                <div class="voice-row">
+                  <button class="play" data-play aria-label="Play voice message" aria-pressed="false">
+                    <svg data-icon-play viewBox="0 0 24 24"><path d="M8.2 5.4v13.2L19 12z" /></svg>
+                    <svg data-icon-pause viewBox="0 0 24 24"><path d="M7.2 5.2h3.3v13.6H7.2zM13.5 5.2h3.3v13.6h-3.3z" /></svg>
+                  </button>
+                  <div class="bars" data-bars></div>
+                  <span class="timeleft" data-timer>0:14</span>
+                </div>
+                <p class="voice-meta">Maya Chen · Today 9:14 AM · Voice message</p>
+              </div>
+            </div>
+          </div>
+
+          <footer class="composer">
+            <div class="composer-box">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              Reply to Maya…
+              <span class="composer-mic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg></span>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

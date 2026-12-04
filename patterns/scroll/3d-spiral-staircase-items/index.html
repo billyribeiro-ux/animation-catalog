@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spiral Staircase Plates</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f2eee4;
+      }
+      body {
+        color: #17150f;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        perspective: 1300px;
+        overflow: hidden;
+      }
+      .grain {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        opacity: 0.05;
+        background: url('/assets/noise.png') repeat;
+        background-size: 340px;
+      }
+      .helix {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform-style: preserve-3d;
+      }
+      .slot {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 330px;
+        margin: -165px 0 0 -165px;
+        background: #fffdf8;
+        padding: 10px;
+        box-shadow: 0 30px 60px rgba(23, 21, 15, 0.18);
+        border: 1px solid rgba(23, 21, 15, 0.08);
+      }
+      .slot img {
+        display: block;
+        width: 100%;
+        height: 228px;
+        object-fit: cover;
+      }
+      .slot figcaption {
+        padding: 12px 4px 4px;
+      }
+      .slot .no {
+        font: 500 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        color: #b8451a;
+      }
+      .slot h3 {
+        margin: 7px 0 3px;
+        font: 400 21px/1.1 var(--serif);
+        letter-spacing: -0.01em;
+      }
+      .slot .meta {
+        font: italic 400 13px/1.2 var(--serif);
+        color: #7d7668;
+      }
+      .hud {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        top: 16vh;
+        max-width: 24rem;
+      }
+      .hud .kicker {
+        margin: 0 0 1.1rem;
+        font: 500 11px/1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8a8375;
+      }
+      .hud h2 {
+        margin: 0;
+        font: 300 clamp(2.2rem, 3.9vw, 3.6rem) / 1.02 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+      }
+      .hud .meta {
+        display: block;
+        margin-top: 0.7rem;
+        font: italic 400 1.05rem/1.4 var(--serif);
+        color: #6f6a5e;
+      }
+      .numeral {
+        position: fixed;
+        z-index: 2;
+        left: 4vw;
+        bottom: -3vh;
+        font: 200 24vh/1 var(--wide);
+        font-stretch: 78%;
+        color: rgba(23, 21, 15, 0.09);
+        pointer-events: none;
+      }
+      .index {
+        position: fixed;
+        z-index: 3;
+        right: 5vw;
+        top: 50%;
+        transform: translateY(-50%);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 7px;
+      }
+      .index li {
+        font: 500 11px/1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #9a9284;
+        transition: color 0.3s;
+      }
+      .index li span {
+        font: 500 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        margin-right: 9px;
+      }
+      .index li.on {
+        color: #b8451a;
+      }
+      .rail {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        bottom: 6vh;
+        width: 200px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font: 500 11px/1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8a8375;
+      }
+      .rail .label b {
+        font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #17150f;
+      }
+      .rail .track {
+        position: relative;
+        height: 1px;
+        background: rgba(23, 21, 15, 0.2);
+      }
+      .rail .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #b8451a;
+      }
+      .scroll-track {
+        position: relative;
+        z-index: 4;
+        height: 620vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true">
+      <div class="helix" data-helix></div>
+    </div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="hud">
+      <p class="kicker">Helix Gallery — ten plates in ascent</p>
+      <h2 data-title>Signal Bloom</h2>
+      <span class="meta" data-meta>pigment on cotton</span>
+    </header>
+
+    <div class="numeral" data-numeral>01</div>
+    <ol class="index" data-index></ol>
+
+    <div class="rail" aria-hidden="true">
+      <div class="label"><span>Plate</span><b data-readout>01 / 10</b></div>
+      <div class="track"><div class="fill" data-fill></div></div>
+    </div>
+
+    <div class="scroll-track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

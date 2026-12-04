@@ -166,7 +166,7 @@ function draw(t) {
     ctx.beginPath();
     ctx.arc(rx[i] + px * rad[i] * 0.34, ry[i] + py * rad[i] * 0.34, rad[i] * 0.4, 0, Math.PI * 2);
     ctx.fill();
-    if (i % 4 === 0) {
+    if (i % 4 === 0 && rad[i] > 10) {
       ctx.fillStyle = 'rgba(10, 34, 26, 0.32)';
       ctx.beginPath();
       ctx.arc(rx[i], ry[i], rad[i] * 0.26, 0, Math.PI * 2);

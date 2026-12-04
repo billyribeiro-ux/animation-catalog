@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Print Flip — Negative Sleeve</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #14110e;
+      }
+      body {
+        overflow: hidden;
+      }
+      .head {
+        position: fixed;
+        z-index: 3;
+        top: 4.6vh;
+        left: 4vw;
+        pointer-events: none;
+      }
+      .kicker {
+        margin: 0 0 0.7rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #94897a;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(1.7rem, 2.9vw, 2.7rem) / 1.05 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.02em;
+        color: #efe9dd;
+      }
+      h1 em {
+        font: italic 400 0.85em / 1 var(--serif);
+        color: #ffc98a;
+      }
+      .corner {
+        position: fixed;
+        z-index: 3;
+        top: 5vh;
+        right: 4vw;
+        padding: 9px 12px;
+        background: rgba(20, 17, 14, 0.5);
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #d8cfbf;
+        pointer-events: none;
+      }
+      .scene {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        perspective: 1500px;
+      }
+      .print {
+        position: relative;
+        width: clamp(340px, 42vw, 560px);
+        aspect-ratio: 3 / 2;
+        transform-style: preserve-3d;
+        cursor: pointer;
+        transition: transform 0.4s ease;
+        outline: none;
+      }
+      .print:hover {
+        transform: translateY(-6px);
+      }
+      .print:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 10px;
+      }
+      .shadow {
+        position: absolute;
+        left: 50%;
+        bottom: -26px;
+        transform: translateX(-50%);
+        width: 82%;
+        height: 30px;
+        background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, 0.55), transparent 72%);
+      }
+      .inner {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        overflow: hidden;
+        border-radius: 3px;
+      }
+      .front {
+        background: #f6f1e6;
+        padding: 14px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      }
+      .front img {
+        width: 100%;
+        height: calc(100% - 32px);
+        object-fit: cover;
+      }
+      .plate {
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        bottom: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+      }
+      .plate span {
+        font: italic 400 13px / 1 var(--serif);
+        color: #40392e;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .plate b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #40392e;
+      }
+      .back {
+        transform: rotateY(180deg);
+        background: #201b16;
+        border: 1px solid rgba(239, 233, 221, 0.22);
+        padding: clamp(16px, 1.8vw, 24px);
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      }
+      .back-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: clamp(10px, 1.4vh, 18px);
+      }
+      .back-head b {
+        font: 700 11px / 1 var(--sans);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #efe9dd;
+      }
+      .stamp {
+        width: 62px;
+        height: 62px;
+        border: 1.5px solid rgba(255, 201, 138, 0.75);
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        transform: rotate(12deg);
+        font: 700 9px / 1.6 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(255, 201, 138, 0.85);
+      }
+      .meta {
+        margin: 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: clamp(8px, 1.4vh, 14px) 20px;
+        align-content: center;
+        flex: 1;
+      }
+      .meta dt {
+        font: 600 9px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #94897a;
+      }
+      .meta dd {
+        margin: 5px 0 0;
+        font: 500 clamp(12px, 1.15vw, 14px) / 1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #efe9dd;
+      }
+      .back-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+        margin-top: clamp(10px, 1.4vh, 18px);
+        border-top: 1px solid rgba(239, 233, 221, 0.16);
+        padding-top: 12px;
+      }
+      .back-foot .scan {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #ffc98a;
+      }
+      .back-foot span {
+        font: italic 400 12px / 1 var(--serif);
+        color: #94897a;
+      }
+      .foot {
+        position: fixed;
+        z-index: 3;
+        left: 4vw;
+        right: 4vw;
+        bottom: 4.6vh;
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        font: 500 11px / 1.5 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #94897a;
+        pointer-events: none;
+      }
+      .foot .hint {
+        color: #efe9dd;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="head">
+      <p class="kicker">Print archive · Box 4</p>
+      <h1>Frame 08 — <em>Untitled (dunes)</em></h1>
+    </header>
+    <div class="corner">1972 · 12 frames</div>
+
+    <div class="scene">
+      <figure class="print" data-print tabindex="0" role="button" aria-pressed="false">
+        <div class="shadow" aria-hidden="true"></div>
+        <div class="inner" data-inner>
+          <div class="face front">
+            <img src="/assets/abstract-05.jpg" alt="Silver gelatin print of dunes" />
+            <div class="plate">
+              <span>Untitled (dunes), 1972 — silver gelatin</span>
+              <b>№ 08 / 12</b>
+            </div>
+          </div>
+          <div class="face back">
+            <div class="back-head">
+              <b>Negative sleeve</b>
+              <span class="stamp">Box 4<br />OK</span>
+            </div>
+            <dl class="meta">
+              <div><dt>Camera</dt><dd>Pentax 6×7</dd></div>
+              <div><dt>Lens</dt><dd>SMC 105 mm ƒ/2.4</dd></div>
+              <div><dt>Stock</dt><dd>Kodachrome 64</dd></div>
+              <div><dt>Exposure</dt><dd>1/125 · ƒ/4</dd></div>
+              <div><dt>Place</dt><dd>Great Sand Sea</dd></div>
+              <div><dt>Scanned</dt><dd>Drum · 4800 dpi</dd></div>
+            </dl>
+            <div class="back-foot">
+              <span class="scan" data-scan>SCN 002341</span>
+              <span>Archive copy — do not fold</span>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+
+    <footer class="foot">
+      <span>Silver gelatin print</span>
+      <span class="hint">Click the print to read the negative sleeve</span>
+      <span>Scanned 2024</span>
+    </footer>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

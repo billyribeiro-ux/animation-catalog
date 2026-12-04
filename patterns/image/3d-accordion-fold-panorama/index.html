@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Accordion Fold Panorama</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e8e7e0;
+      }
+      .scene {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        perspective: 1500px;
+        perspective-origin: 64% 46%;
+      }
+      .tilt {
+        position: absolute;
+        left: 64%;
+        top: 47%;
+        width: 920px;
+        height: 560px;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .fold {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+      }
+      .panel {
+        position: absolute;
+        top: 0;
+        width: 230px;
+        height: 100%;
+        transform-origin: left center;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      /* Each later panel hangs off the previous one's right edge — that hinge is what makes
+         the concertina close onto the stack and open into a seamless panorama. */
+      .panel .panel {
+        left: 100%;
+      }
+      .skin {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+      }
+      .skin .face {
+        position: absolute;
+        inset: 0;
+        backface-visibility: hidden;
+        background-image: url('/assets/abstract-03.jpg');
+        background-size: 920px 100%;
+        box-shadow: 0 0 0 1px rgba(38, 37, 31, 0.22) inset;
+      }
+      .skin .back {
+        position: absolute;
+        inset: 0;
+        backface-visibility: hidden;
+        transform: rotateY(180deg);
+        background:
+          linear-gradient(90deg, rgba(48, 42, 30, 0.08), transparent 18%, transparent 82%, rgba(48, 42, 30, 0.08)),
+          #f3f0e7;
+      }
+      .skin .back span {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        text-align: center;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #9a927c;
+      }
+      .shadow {
+        position: fixed;
+        left: 64%;
+        top: 47%;
+        width: 1000px;
+        height: 90px;
+        transform: translate(-50%, 330px) scaleX(0.34);
+        background: radial-gradient(50% 50% at 50% 50%, rgba(40, 36, 26, 0.4), transparent 70%);
+        filter: blur(8px);
+        z-index: 0;
+        pointer-events: none;
+      }
+      .copy {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(30vw, 400px);
+        color: #26251f;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin: 0 0 1.5rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #87836f;
+      }
+      .kicker::before {
+        content: '';
+        width: 26px;
+        height: 1px;
+        background: #6d7046;
+      }
+      h1 {
+        margin: 0 0 1.3rem;
+        font: 300 clamp(2.6rem, 4.8vw, 4.4rem) / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.82em / 1 var(--serif);
+        text-transform: none;
+        color: #6d7046;
+      }
+      .lede {
+        margin: 0;
+        max-width: 38ch;
+        font: 400 0.98rem / 1.62 var(--sans);
+        color: #5d594c;
+      }
+      .readout {
+        display: flex;
+        align-items: baseline;
+        gap: 0.9rem;
+        margin-top: 2.2rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #87836f;
+      }
+      .readout b {
+        font: 500 20px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.04em;
+        color: #26251f;
+      }
+      .grain {
+        position: fixed;
+        inset: -50%;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.1;
+        background: url('/assets/noise.png') repeat;
+        background-size: 360px;
+        animation: grain 0.9s steps(4) infinite;
+      }
+      @keyframes grain {
+        to {
+          transform: translate(6%, -4%);
+        }
+      }
+      .track {
+        position: relative;
+        height: 480vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scene" aria-hidden="true">
+      <div class="tilt" data-tilt>
+        <div class="fold">
+          <div class="panel" data-panel>
+            <div class="skin">
+              <div class="face" style="background-position: 0 0"></div>
+              <div class="back"><span>inside — panel 1</span></div>
+            </div>
+            <div class="panel" data-panel>
+              <div class="skin">
+                <div class="face" style="background-position: -230px 0"></div>
+                <div class="back"><span>inside — panel 2</span></div>
+              </div>
+              <div class="panel" data-panel>
+                <div class="skin">
+                  <div class="face" style="background-position: -460px 0"></div>
+                  <div class="back"><span>inside — panel 3</span></div>
+                </div>
+                <div class="panel" data-panel>
+                  <div class="skin">
+                    <div class="face" style="background-position: -690px 0"></div>
+                    <div class="back"><span>cover — panel 4</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="shadow" data-shadow aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="copy">
+      <p class="kicker">Fold series — Panorama № 2</p>
+      <h1>Unfold<br /><em>the panorama</em></h1>
+      <p class="lede">
+        A photographic brochure stands folded like an accordion. Each hinge opens a beat
+        after the one before it, the assembly yawing upright until the panorama lies flat
+        and seamless.
+      </p>
+      <p class="readout"><span>Fold</span><b data-readout>000%</b></p>
+    </header>
+
+    <div class="track"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

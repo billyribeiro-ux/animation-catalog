@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Invoices — Marlow &amp; Co</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      /* --- Tunables ---------------------------------------------------------------------------- */
+      :root {
+        --sort-ms: 1500ms;                    /* ms the chevron flip and the row reorder take */
+        --ease: cubic-bezier(0.7, 0, 0.24, 1); /* shared curve for chevron and rows */
+      }
+      /* ------------------------------------------------------------------------------------------ */
+      html,
+      body {
+        background: #f6f7f9;
+      }
+      body {
+        color: #141922;
+        font-family: var(--sans);
+      }
+      .page {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 54px 36px 90px;
+      }
+      .head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 20px;
+      }
+      .kicker {
+        margin: 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #78808c;
+      }
+      h1 {
+        margin: 8px 0 0;
+        font: 600 2rem / 1.1 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .meta {
+        margin: 0;
+        font: 500 12px / 1.4 var(--sans);
+        color: #78808c;
+        text-align: right;
+      }
+      .table {
+        background: #ffffff;
+        border: 1px solid #e3e7ee;
+        border-radius: 16px;
+        box-shadow: 0 1px 2px rgba(20, 25, 34, 0.05);
+        overflow: hidden;
+      }
+      .t-head,
+      .tr {
+        display: grid;
+        grid-template-columns: 118px 1.6fr 96px 118px 128px;
+        align-items: center;
+        gap: 14px;
+        padding: 0 22px;
+      }
+      .t-head {
+        background: #fafbfc;
+        border-bottom: 1px solid #e3e7ee;
+      }
+      .th {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 15px 0;
+        border: 0;
+        background: none;
+        cursor: pointer;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #6a7382;
+        transition: color 0.35s ease;
+        font-family: var(--sans);
+      }
+      .th:hover {
+        color: #141922;
+      }
+      .th.active {
+        color: #4f5dff;
+      }
+      .chev {
+        width: 12px;
+        height: 12px;
+        color: #b3bac4;
+        transition: transform var(--sort-ms) var(--ease), color 0.35s ease;
+      }
+      .th.active .chev {
+        color: #4f5dff;
+        transform: rotate(180deg);
+      }
+      .th.num {
+        justify-content: flex-end;
+      }
+      .tr {
+        height: 52px;
+        border-bottom: 1px solid #eef1f5;
+        background: #ffffff;
+      }
+      .tr:last-child {
+        border-bottom: 0;
+      }
+      .c {
+        font: 400 0.9rem / 1.4 var(--sans);
+        color: #2b3340;
+        white-space: nowrap;
+      }
+      .id {
+        font: 500 12.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6a7382;
+      }
+      .client {
+        font-weight: 500;
+        color: #141922;
+      }
+      .date {
+        font: 400 12.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6a7382;
+      }
+      .badge {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 999px;
+        font: 500 11px / 1 var(--sans);
+      }
+      .paid { color: #0f9d63; background: rgba(15, 157, 99, 0.1); }
+      .pending { color: #b9821a; background: rgba(185, 130, 26, 0.12); }
+      .overdue { color: #d4453c; background: rgba(212, 69, 60, 0.1); }
+      .disputed { color: #7c5cd6; background: rgba(124, 92, 214, 0.12); }
+      .num {
+        text-align: right;
+      }
+      .amt {
+        font-weight: 600;
+        color: #141922;
+        font-variant-numeric: tabular-nums;
+      }
+      .foot {
+        margin-top: 14px;
+        font: 400 12px / 1 var(--sans);
+        color: #78808c;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="head">
+        <div>
+          <p class="kicker">Marlow &amp; Co — Accounts receivable</p>
+          <h1>Invoices</h1>
+        </div>
+        <p class="meta" data-note>Issue date — oldest first</p>
+      </header>
+
+      <section class="table">
+        <div class="t-head">
+          <button class="th" data-key="invoice" type="button">
+            Invoice
+            <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 7.5L6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+          <button class="th" data-key="client" type="button">
+            Client
+            <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 7.5L6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+          <button class="th active" data-key="issued" type="button" aria-sort="ascending">
+            Issued
+            <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 7.5L6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+          <button class="th" data-key="status" type="button">
+            Status
+            <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 7.5L6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+          <button class="th num" data-key="amount" type="button">
+            Amount
+            <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 7.5L6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+        </div>
+
+        <div class="t-body" data-rows>
+          <div class="tr" data-invoice="INV-2314" data-client="Ferrand & Bloom" data-issued="20261104" data-status="Paid" data-amount="4120">
+            <span class="c id">INV-2314</span>
+            <span class="c client">Ferrand &amp; Bloom</span>
+            <span class="c date">Nov 04</span>
+            <span class="c"><span class="badge paid">Paid</span></span>
+            <span class="c num amt">€4,120.00</span>
+          </div>
+          <div class="tr" data-invoice="INV-2315" data-client="Halden Groves" data-issued="20261109" data-status="Overdue" data-amount="18400">
+            <span class="c id">INV-2315</span>
+            <span class="c client">Halden Groves</span>
+            <span class="c date">Nov 09</span>
+            <span class="c"><span class="badge overdue">Overdue</span></span>
+            <span class="c num amt">€18,400.00</span>
+          </div>
+          <div class="tr" data-invoice="INV-2316" data-client="Mireva Studio" data-issued="20261114" data-status="Paid" data-amount="960">
+            <span class="c id">INV-2316</span>
+            <span class="c client">Mireva Studio</span>
+            <span class="c date">Nov 14</span>
+            <span class="c"><span class="badge paid">Paid</span></span>
+            <span class="c num amt">€960.00</span>
+          </div>
+          <div class="tr" data-invoice="INV-2317" data-client="Okta Logistics" data-issued="20261118" data-status="Pending" data-amount="7275.5">
+            <span class="c id">INV-2317</span>
+            <span class="c client">Okta Logistics</span>
+            <span class="c date">Nov 18</span>
+            <span class="c"><span class="badge pending">Pending</span></span>
+            <span class="c num amt">€7,275.50</span>
+          </div>
+          <div class="tr" data-invoice="INV-2318" data-client="Bellamy Press" data-issued="20261122" data-status="Disputed" data-amount="1240">
+            <span class="c id">INV-2318</span>
+            <span class="c client">Bellamy Press</span>
+            <span class="c date">Nov 22</span>
+            <span class="c"><span class="badge disputed">Disputed</span></span>
+            <span class="c num amt">€1,240.00</span>
+          </div>
+          <div class="tr" data-invoice="INV-2319" data-client="Ferrand & Bloom" data-issued="20261127" data-status="Pending" data-amount="2310">
+            <span class="c id">INV-2319</span>
+            <span class="c client">Ferrand &amp; Bloom</span>
+            <span class="c date">Nov 27</span>
+            <span class="c"><span class="badge pending">Pending</span></span>
+            <span class="c num amt">€2,310.00</span>
+          </div>
+          <div class="tr" data-invoice="INV-2320" data-client="Nordic Loop" data-issued="20261201" data-status="Paid" data-amount="12900">
+            <span class="c id">INV-2320</span>
+            <span class="c client">Nordic Loop</span>
+            <span class="c date">Dec 01</span>
+            <span class="c"><span class="badge paid">Paid</span></span>
+            <span class="c num amt">€12,900.00</span>
+          </div>
+          <div class="tr" data-invoice="INV-2321" data-client="Quill & Field" data-issued="20261203" data-status="Overdue" data-amount="580">
+            <span class="c id">INV-2321</span>
+            <span class="c client">Quill &amp; Field</span>
+            <span class="c date">Dec 03</span>
+            <span class="c"><span class="badge overdue">Overdue</span></span>
+            <span class="c num amt">€580.00</span>
+          </div>
+        </div>
+      </section>
+
+      <footer class="foot">Totals exclude credit notes · Currency EUR · 8 open</footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

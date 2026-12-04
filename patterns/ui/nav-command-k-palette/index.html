@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Meridian — Command palette</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0b0e;
+        color: #e6e8ef;
+      }
+      /* Dimmed app behind the palette */
+      .ghost {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 220px 1fr;
+        gap: 18px;
+        padding: 22px;
+        opacity: 0.4;
+        filter: blur(1px);
+        pointer-events: none;
+      }
+      .ghost .rail,
+      .ghost .sheet {
+        border-radius: 14px;
+        background: #12141a;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        padding: 18px;
+      }
+      .ghost .l {
+        height: 12px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.07);
+        margin-bottom: 14px;
+      }
+      .ghost .rail .l:first-child {
+        width: 60%;
+        background: rgba(255, 255, 255, 0.12);
+      }
+      .ghost .sheet .row {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr;
+        gap: 18px;
+        margin-bottom: 26px;
+      }
+      .scrim {
+        position: fixed;
+        inset: 0;
+        background: rgba(6, 7, 10, 0.55);
+        pointer-events: none;
+      }
+      /* Palette */
+      .palette {
+        position: fixed;
+        z-index: 10;
+        left: 50%;
+        top: 13vh;
+        transform: translateX(-50%);
+        width: 620px;
+        border-radius: 16px;
+        background: #171a21;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6);
+        overflow: hidden;
+      }
+      .pal-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 18px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .pal-head svg {
+        width: 18px;
+        height: 18px;
+        stroke: #7e8598;
+        fill: none;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+      }
+      .pal-head input {
+        flex: 1;
+        background: none;
+        border: 0;
+        outline: 0;
+        color: #eef0f6;
+        font: 400 15.5px / 1.2 var(--sans);
+      }
+      .pal-head input::placeholder {
+        color: #5d6478;
+      }
+      .pal-head kbd {
+        font: 500 10.5px / 1 var(--sans);
+        color: #7e8598;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 6px;
+        padding: 4px 7px;
+      }
+      .pal-count {
+        padding: 10px 18px 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #5d6478;
+      }
+      .pal-rows {
+        position: relative;
+        padding: 10px;
+        max-height: 430px;
+        overflow: hidden;
+      }
+      .glow {
+        position: absolute;
+        top: 0;
+        left: 6px;
+        right: 6px;
+        height: 44px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        will-change: transform;
+      }
+      .glow::before {
+        content: '';
+        position: absolute;
+        left: -1px;
+        top: 10px;
+        bottom: 10px;
+        width: 3px;
+        border-radius: 3px;
+        background: #5b78ff;
+      }
+      .group-label {
+        position: relative;
+        height: 26px;
+        display: flex;
+        align-items: center;
+        padding: 0 12px;
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #5d6478;
+      }
+      .rowi {
+        position: relative;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 12px;
+        border-radius: 10px;
+        font: 400 14px / 1 var(--sans);
+        color: #c9cdd9;
+        cursor: pointer;
+        background: none;
+        border: 0;
+        text-align: left;
+        width: 100%;
+      }
+      .rowi svg {
+        width: 17px;
+        height: 17px;
+        stroke: #7e8598;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+      }
+      .rowi kbd {
+        margin-left: auto;
+        font: 500 10.5px / 1 var(--sans);
+        color: #6a7186;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 6px;
+        padding: 4px 7px;
+      }
+      .pal-foot {
+        display: flex;
+        gap: 18px;
+        padding: 11px 18px;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        font: 400 11.5px / 1 var(--sans);
+        color: #6a7186;
+      }
+      .pal-foot b {
+        font-weight: 600;
+        color: #9299ad;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="ghost" aria-hidden="true">
+      <div class="rail">
+        <div class="l"></div><div class="l"></div><div class="l" style="width: 70%"></div><div class="l" style="width: 82%"></div><div class="l" style="width: 55%"></div>
+      </div>
+      <div class="sheet">
+        <div class="row"><div class="l" style="margin: 0"></div><div class="l" style="margin: 0"></div><div class="l" style="margin: 0"></div></div>
+        <div class="row"><div class="l" style="margin: 0"></div><div class="l" style="margin: 0"></div><div class="l" style="margin: 0"></div></div>
+        <div class="row"><div class="l" style="margin: 0"></div><div class="l" style="margin: 0"></div><div class="l" style="margin: 0"></div></div>
+      </div>
+    </div>
+    <div class="scrim" aria-hidden="true"></div>
+
+    <div class="palette" data-palette role="dialog" aria-label="Command palette">
+      <div class="pal-head">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+        <input data-input type="text" placeholder="Type a command or search…" autocomplete="off" spellcheck="false" />
+        <kbd>esc</kbd>
+      </div>
+      <div class="pal-count" data-count>8 of 8 commands</div>
+      <div class="pal-rows" data-rows>
+        <div class="glow" data-glow aria-hidden="true"></div>
+
+        <div class="group-label" data-group="recent">Recent</div>
+        <button class="rowi" data-group="recent" data-kw="deploy production ship release site">
+          <svg viewBox="0 0 24 24"><path d="M12 19V5" /><path d="M5.5 11.5 12 5l6.5 6.5" /></svg>
+          Deploy production<kbd>⇧⌘D</kbd>
+        </button>
+        <button class="rowi" data-group="recent" data-kw="deploy preview staging environments branch">
+          <svg viewBox="0 0 24 24"><path d="M4 8h13" /><path d="M14 5l3 3-3 3" /><path d="M20 16H7" /><path d="M10 13l-3 3 3 3" /></svg>
+          Deploy preview<kbd>⇧⌘P</kbd>
+        </button>
+        <button class="rowi" data-group="recent" data-kw="view deploy logs history runs output">
+          <svg viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 10h10" /><path d="M4 15h13" /><path d="M4 20h7" /></svg>
+          View deploy logs<kbd>⌘L</kbd>
+        </button>
+
+        <div class="group-label" data-group="all">All commands</div>
+        <button class="rowi" data-group="all" data-kw="new file create page document">
+          <svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" /><path d="M14 3v4h4" /><path d="M12 11v6" /><path d="M9 14h6" /></svg>
+          New file<kbd>⌘N</kbd>
+        </button>
+        <button class="rowi" data-group="all" data-kw="rename symbol refactor identifier scope">
+          <svg viewBox="0 0 24 24"><path d="M9 4h6" /><path d="M12 4v16" /><path d="M9 20h6" /></svg>
+          Rename symbol<kbd>F2</kbd>
+        </button>
+        <button class="rowi" data-group="all" data-kw="toggle theme dark light appearance color">
+          <svg viewBox="0 0 24 24"><path d="M20 13.5A8 8 0 0 1 10.5 4 8 8 0 1 0 20 13.5Z" /></svg>
+          Toggle theme<kbd>⌘J</kbd>
+        </button>
+        <button class="rowi" data-group="all" data-kw="attach debugger breakpoint inspect devtools">
+          <svg viewBox="0 0 24 24"><rect x="7" y="8" width="10" height="11" rx="5" /><path d="M12 8V5" /><path d="M4 12h3" /><path d="M17 12h3" /><path d="M5 18l2.2-1.6" /><path d="M19 18l-2.2-1.6" /></svg>
+          Attach debugger<kbd>F5</kbd>
+        </button>
+        <button class="rowi" data-group="all" data-kw="keyboard shortcuts keys help bindings">
+          <svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="2" /><path d="M7 11h.01" /><path d="M11 11h.01" /><path d="M15 11h.01" /><path d="M8 14.5h8" /></svg>
+          Keyboard shortcuts<kbd>⌘/</kbd>
+        </button>
+      </div>
+      <div class="pal-foot"><span><b>↑↓</b> navigate</span><span><b>↵</b> run</span><span><b>esc</b> dismiss · <b>⌘K</b> reopen</span></div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

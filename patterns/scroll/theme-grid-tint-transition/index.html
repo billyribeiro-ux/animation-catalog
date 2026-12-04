@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en" class="theme-blueprint">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Working Drawings</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      @property --bg { syntax: '<color>'; inherits: true; initial-value: #0c1420; }
+      @property --g-ink { syntax: '<color>'; inherits: true; initial-value: rgba(96, 150, 220, 0.17); }
+      @property --g-strong { syntax: '<color>'; inherits: true; initial-value: rgba(122, 172, 235, 0.28); }
+      @property --cell { syntax: '<length>'; inherits: true; initial-value: 56px; }
+      @property --cell-major { syntax: '<length>'; inherits: true; initial-value: 224px; }
+      @property --ink { syntax: '<color>'; inherits: true; initial-value: #dfe9f5; }
+      @property --muted { syntax: '<color>'; inherits: true; initial-value: #8ba0bb; }
+      @property --panel { syntax: '<color>'; inherits: true; initial-value: rgba(13, 23, 37, 0.76); }
+      @property --panel-line { syntax: '<color>'; inherits: true; initial-value: rgba(122, 172, 235, 0.26); }
+
+      :root {
+        /* colour re-inks in 900ms; density (cell size) follows a beat slower */
+        transition:
+          --bg 900ms ease, --g-ink 900ms ease, --g-strong 900ms ease, --ink 900ms ease,
+          --muted 900ms ease, --panel 900ms ease, --panel-line 900ms ease,
+          --cell 1150ms cubic-bezier(0.45, 0.05, 0.2, 1),
+          --cell-major 1150ms cubic-bezier(0.45, 0.05, 0.2, 1);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :root { transition: none; }
+      }
+      html.theme-blueprint {
+        --bg: #0c1420; --g-ink: rgba(96, 150, 220, 0.17); --g-strong: rgba(122, 172, 235, 0.28);
+        --cell: 56px; --cell-major: 224px; --ink: #dfe9f5; --muted: #8ba0bb;
+        --panel: rgba(13, 23, 37, 0.76); --panel-line: rgba(122, 172, 235, 0.26);
+      }
+      html.theme-plan {
+        --bg: #ecece3; --g-ink: rgba(38, 52, 74, 0.15); --g-strong: rgba(38, 52, 74, 0.26);
+        --cell: 104px; --cell-major: 416px; --ink: #1c2432; --muted: #5d6a7c;
+        --panel: rgba(255, 255, 253, 0.84); --panel-line: rgba(38, 52, 74, 0.18);
+      }
+      html.theme-sketch {
+        --bg: #f2e7d4; --g-ink: rgba(146, 74, 38, 0.18); --g-strong: rgba(146, 74, 38, 0.3);
+        --cell: 76px; --cell-major: 304px; --ink: #33241a; --muted: #7d6250;
+        --panel: rgba(250, 242, 228, 0.82); --panel-line: rgba(146, 74, 38, 0.22);
+      }
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink);
+      }
+      .gridfield {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background-image:
+          repeating-linear-gradient(0deg, var(--g-ink) 0 1px, transparent 1px var(--cell)),
+          repeating-linear-gradient(90deg, var(--g-ink) 0 1px, transparent 1px var(--cell)),
+          repeating-linear-gradient(0deg, var(--g-strong) 0 1px, transparent 1px var(--cell-major)),
+          repeating-linear-gradient(90deg, var(--g-strong) 0 1px, transparent 1px var(--cell-major));
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background: radial-gradient(120% 92% at 50% 50%, transparent 55%, var(--bg) 100%);
+      }
+      .hud {
+        position: fixed;
+        right: 2.4vw;
+        bottom: 4vh;
+        z-index: 3;
+        padding: 0.55rem 0.8rem;
+        border: 1px solid var(--panel-line);
+        background: var(--panel);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        transition: color 900ms ease, background 900ms ease, border-color 900ms ease;
+      }
+      main {
+        position: relative;
+        z-index: 2;
+      }
+      .hero {
+        min-height: 92vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 0 6vw;
+      }
+      .kicker {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--muted);
+        transition: color 900ms ease;
+      }
+      h1 {
+        margin: 1.6rem 0 0;
+        max-width: 14ch;
+        font: 300 clamp(2.8rem, 7vw, 7rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.8em / 0.96 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .lede {
+        margin: 2.4rem 0 0;
+        max-width: 54ch;
+        font: 400 1.08rem / 1.65 var(--sans);
+        color: var(--muted);
+        transition: color 900ms ease;
+      }
+      .draw {
+        min-height: 110vh;
+        display: grid;
+        place-items: center;
+        padding: 8vh 6vw;
+      }
+      .panel {
+        max-width: 640px;
+        border: 1px solid var(--panel-line);
+        background: var(--panel);
+        padding: 2.6rem 2.8rem;
+        transition: background 900ms ease, border-color 900ms ease;
+      }
+      .panel .no {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 1.6rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--muted);
+        transition: color 900ms ease;
+      }
+      .panel h2 {
+        margin: 0;
+        font: 600 clamp(1.5rem, 2.4vw, 2.2rem) / 1.15 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .panel p {
+        margin: 1.2rem 0 0;
+        font: 400 1rem / 1.7 var(--sans);
+        color: var(--ink);
+        opacity: 0.86;
+      }
+      .specs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        margin-top: 1.9rem;
+      }
+      .specs span {
+        padding: 0.45rem 0.65rem;
+        border: 1px solid var(--panel-line);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        transition: color 900ms ease, border-color 900ms ease;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="gridfield" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="hud" data-hud-readout>minor 56 px · major 224 px — cyan ink</div>
+
+    <main>
+      <header class="hero" data-theme="theme-blueprint" data-hud="minor 56 px · major 224 px — cyan ink">
+        <p class="kicker">Studio Meridian — Working Drawings</p>
+        <h1>The grid is the <em>ground</em> we draw on</h1>
+        <p class="lede">
+          Under every plate of this issue sits one architectural grid. Section by section it
+          re-inks itself — a cold blueprint, a measured plan, a warm sketch — colour and density
+          crossing over as the page turns.
+        </p>
+      </header>
+
+      <section class="draw" data-theme="theme-blueprint" data-hud="minor 56 px · major 224 px — cyan ink">
+        <article class="panel">
+          <div class="no"><span>Plate 01</span><span>Structure</span></div>
+          <h2>Structure first</h2>
+          <p>
+            The drafting grid is drawn cold and close. Fine rules every fifty-six pixels hold
+            the column rhythm; a stronger line every fourth rule marks the module. Nothing is
+            placed until the ground can carry it.
+          </p>
+          <div class="specs">
+            <span>minor 56 px</span><span>major 224 px</span><span>ink · cyan</span><span>mode · blueprint</span>
+          </div>
+        </article>
+      </section>
+
+      <section class="draw" data-theme="theme-plan" data-hud="minor 104 px · major 416 px — graphite">
+        <article class="panel">
+          <div class="no"><span>Plate 02</span><span>Survey</span></div>
+          <h2>The measured page</h2>
+          <p>
+            Daylight thins the lattice. The same ground opens to a hundred-pixel cell — fewer
+            lines, longer silences — and the ink cools to graphite, the way a plan reads at a
+            worktable rather than on a lightbox.
+          </p>
+          <div class="specs">
+            <span>minor 104 px</span><span>major 416 px</span><span>ink · graphite</span><span>mode · plan</span>
+          </div>
+        </article>
+      </section>
+
+      <section class="draw" data-theme="theme-sketch" data-hud="minor 76 px · major 304 px — rust ink">
+        <article class="panel">
+          <div class="no"><span>Plate 03</span><span>Margin</span></div>
+          <h2>Warm outline</h2>
+          <p>
+            The last plate relaxes the rule again and warms it toward rust, as if the ground
+            itself had been rubbed with ochre before drawing. Density lands between the two —
+            a working sketch, not a finished print.
+          </p>
+          <div class="specs">
+            <span>minor 76 px</span><span>major 304 px</span><span>ink · rust</span><span>mode · sketch</span>
+          </div>
+        </article>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

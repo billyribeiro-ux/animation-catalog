@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plate Pair — Drag Wipe</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f3efe6;
+      }
+      body {
+        color: #1c1913;
+        overflow: hidden;
+      }
+      .masthead {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 11vh;
+        padding: 0 5vw;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 3;
+      }
+      .wordmark {
+        display: flex;
+        align-items: baseline;
+        gap: 1rem;
+      }
+      .wordmark b {
+        font: 700 15px / 1 var(--sans);
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+      }
+      .wordmark span {
+        font: italic 400 15px / 1 var(--serif);
+        color: #7a7263;
+      }
+      .issue {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7a7263;
+      }
+      .stage {
+        position: absolute;
+        top: 14vh;
+        bottom: 13vh;
+        left: 5vw;
+        right: 5vw;
+        --split: 0.5;
+        overflow: hidden;
+        cursor: ns-resize;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+        outline: 1px solid rgba(28, 25, 19, 0.3);
+        background: #e6e0d2;
+      }
+      .stage img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+        -webkit-user-drag: none;
+        user-select: none;
+      }
+      .altimg {
+        clip-path: inset(0 0 calc((1 - var(--split)) * 100%) 0);
+      }
+      .divider {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(var(--split) * 100%);
+        height: 2px;
+        margin-top: -1px;
+        background: #1c1913;
+      }
+      .grab {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: 86px;
+        height: 34px;
+        border-radius: 999px;
+        background: #1c1913;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        transition: transform 0.25s ease;
+      }
+      .stage:active .grab {
+        transform: translate(-50%, -50%) scale(0.94);
+      }
+      .grab i {
+        width: 4px;
+        height: 13px;
+        border-radius: 2px;
+        background: rgba(243, 239, 230, 0.8);
+      }
+      .tag {
+        position: absolute;
+        padding: 8px 11px;
+        background: #f3efe6;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #1c1913;
+      }
+      .tag.alt {
+        top: 16px;
+        left: 16px;
+      }
+      .tag.main {
+        bottom: 16px;
+        left: 16px;
+      }
+      .readout {
+        position: absolute;
+        right: 16px;
+        bottom: 16px;
+        padding: 8px 11px;
+        background: #1c1913;
+        color: #f3efe6;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+      }
+      .caption {
+        position: fixed;
+        left: 5vw;
+        right: 5vw;
+        bottom: 4.4vh;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1.4rem;
+        z-index: 3;
+      }
+      .caption p {
+        margin: 0;
+        max-width: 52ch;
+        font: italic 400 clamp(0.95rem, 1.4vw, 1.15rem) / 1.45 var(--serif);
+        color: #4a4437;
+      }
+      .caption span {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7a7263;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="wordmark"><b>Aperture Room</b><span>Two plates, one evening</span></div>
+      <div class="issue">Print pair № 12</div>
+    </header>
+    <div class="stage" data-stage>
+      <img class="base" src="/assets/abstract-02.jpg" alt="Plate A, main" />
+      <img class="altimg" src="/assets/abstract-05.jpg" alt="Plate B, alternate" />
+      <div class="divider">
+        <span class="grab" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
+      <span class="tag alt">Plate B — alternate</span>
+      <span class="tag main">Plate A — main</span>
+      <span class="readout" data-readout>REVEAL 050</span>
+    </div>
+    <div class="caption">
+      <p>
+        The main plate carries the printed exposure. Draw the rail downward and the alternate
+        plate slides over it — release, and the split holds where you left it.
+      </p>
+      <span>Drag down to compare</span>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

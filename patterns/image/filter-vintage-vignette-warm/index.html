@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Darkroom Bench — Portra 400</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #171310;
+      }
+      body {
+        color: #d8cdbb;
+      }
+      .bench {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 4vw;
+        padding: 12vh 6vw;
+        align-items: center;
+      }
+      .printside {
+        justify-self: end;
+        width: 100%;
+        max-width: 640px;
+      }
+      .print {
+        position: relative;
+        margin: 0;
+        background: #f2ecdd;
+        padding: 14px 14px 52px;
+        box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5);
+      }
+      .photo {
+        position: relative;
+        overflow: hidden;
+        aspect-ratio: 16 / 10;
+        background: #0d0b09;
+        isolation: isolate;
+      }
+      .photo img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: saturate(0.5) contrast(0.82) brightness(0.94) sepia(0) hue-rotate(0deg);
+      }
+      .tint {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(18deg, rgba(213, 122, 44, 0.5), rgba(255, 190, 110, 0.32));
+        mix-blend-mode: soft-light;
+        opacity: 0;
+      }
+      .lift {
+        position: absolute;
+        inset: 0;
+        background: #4a3423;
+        mix-blend-mode: lighten;
+        opacity: 0;
+      }
+      .vig {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(115% 115% at 50% 42%, rgba(24, 12, 4, 0) 52%, rgba(24, 12, 4, 0.62) 100%);
+        opacity: 0;
+      }
+      .grainlay {
+        position: absolute;
+        inset: 0;
+        background: url('/assets/noise.png') repeat;
+        background-size: 260px;
+        mix-blend-mode: overlay;
+        opacity: 0.05;
+      }
+      .stamp {
+        position: absolute;
+        left: 16px;
+        bottom: 18px;
+        display: flex;
+        justify-content: space-between;
+        width: calc(100% - 32px);
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8a7f68;
+      }
+      .penned {
+        margin: 14px 4px 0;
+        font: italic 400 1.02rem / 1.5 var(--serif);
+        color: #9a8d77;
+      }
+      .controls .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin: 0 0 1.6rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #e8a04c;
+      }
+      .controls .kicker::before {
+        content: '';
+        width: 26px;
+        height: 1px;
+        background: #e8a04c;
+      }
+      .controls h2 {
+        margin: 0;
+        font: 300 clamp(2rem, 3.2vw, 3rem) / 1.08 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.025em;
+        color: #f0e6d2;
+      }
+      .lede {
+        margin: 1.4rem 0 0;
+        max-width: 40ch;
+        font: 400 1.02rem / 1.65 var(--sans);
+        color: #a4967f;
+      }
+      .develop {
+        margin-top: 2.2rem;
+        padding: 1rem 1.7rem;
+        border: 1px solid #e8a04c;
+        color: #e8a04c;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        transition: background 0.3s, color 0.3s;
+      }
+      .develop:hover {
+        background: rgba(232, 160, 76, 0.12);
+      }
+      .status {
+        margin: 1.2rem 0 0;
+        font: 500 11px / 1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8a7f68;
+      }
+      .status b {
+        font-weight: 500;
+        color: #e8a04c;
+      }
+      .specs {
+        margin: 2.4rem 0 0;
+        display: grid;
+        gap: 0.85rem;
+      }
+      .specs div {
+        display: grid;
+        grid-template-columns: 92px 1fr;
+        gap: 1rem;
+        align-items: baseline;
+      }
+      .specs dt {
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6f6454;
+      }
+      .specs dd {
+        margin: 0;
+        font: 400 0.92rem / 1.4 var(--sans);
+        color: #c9bda9;
+      }
+      @media (max-width: 900px) {
+        .bench {
+          grid-template-columns: 1fr;
+        }
+        .printside {
+          justify-self: stretch;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="bench">
+      <section class="printside">
+        <figure class="print">
+          <div class="photo">
+            <img data-scan src="/assets/abstract-07.jpg" alt="" />
+            <span class="tint"></span>
+            <span class="lift"></span>
+            <span class="vig"></span>
+            <span class="grainlay"></span>
+          </div>
+          <figcaption class="stamp"><span data-stock>Portra 400</span><span>C-41 · 07/24</span></figcaption>
+        </figure>
+        <p class="penned">Roll 07 — frame 12, the arches at noon.</p>
+      </section>
+
+      <section class="controls">
+        <p class="kicker">Darkroom bench</p>
+        <h2>One negative, two prints</h2>
+        <p class="lede">
+          The scan arrives flat: log-like, cool, nowhere to hide. Press develop and the
+          negative meets the Portra curve — warmth into the highlights, milk into the
+          shadows, and the vignette the lens drew forty years ago.
+        </p>
+        <button class="develop" type="button"><span data-label>Develop print</span></button>
+        <p class="status">density <b data-density>000%</b> · <span data-mode>scan</span></p>
+        <dl class="specs">
+          <div><dt>Stock</dt><dd>Kodak Portra 400, expired 2019</dd></div>
+          <div><dt>Process</dt><dd>C-41, 3:15 at 38°C</dd></div>
+          <div><dt>Scan</dt><dd>Flat, ungraded, 16-bit</dd></div>
+        </dl>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

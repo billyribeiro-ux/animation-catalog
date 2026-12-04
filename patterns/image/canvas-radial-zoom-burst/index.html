@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Radial Zoom Burst</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0b0d;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .stage::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(to bottom, rgba(10, 11, 13, 0.55), transparent 26%, transparent 64%, rgba(10, 11, 13, 0.68));
+      }
+      .reticle {
+        position: fixed;
+        z-index: 2;
+        margin: 0;
+        left: 50%;
+        top: 44%;
+        width: 158px;
+        height: 158px;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        opacity: 0.6;
+      }
+      .reticle b {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 5px;
+        height: 5px;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: #ffb38a;
+      }
+      .reticle i {
+        position: absolute;
+        background: rgba(255, 179, 138, 0.75);
+      }
+      .reticle i:nth-child(1) {
+        left: 50%;
+        top: -14px;
+        width: 1px;
+        height: 26px;
+      }
+      .reticle i:nth-child(2) {
+        left: 50%;
+        bottom: -14px;
+        width: 1px;
+        height: 26px;
+      }
+      .reticle i:nth-child(3) {
+        top: 50%;
+        left: -14px;
+        height: 1px;
+        width: 26px;
+      }
+      .reticle i:nth-child(4) {
+        top: 50%;
+        right: -14px;
+        height: 1px;
+        width: 26px;
+      }
+      .reticle::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border: 1px solid rgba(255, 179, 138, 0.55);
+        border-radius: 50%;
+      }
+      .reticle figcaption {
+        position: absolute;
+        left: 50%;
+        bottom: -30px;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: rgba(255, 179, 138, 0.8);
+      }
+      .chrome {
+        position: fixed;
+        z-index: 3;
+        color: #f4f1ea;
+      }
+      .bar {
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        padding: 26px 3.2vw 0;
+      }
+      .kicker,
+      .series {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+      .kicker {
+        color: #c9ccd3;
+      }
+      .series {
+        color: #757c87;
+      }
+      .title {
+        left: 3.2vw;
+        bottom: 6.5vh;
+        max-width: 36rem;
+        text-shadow: 0 2px 24px rgba(8, 9, 11, 0.9);
+      }
+      .title h1 {
+        margin: 0;
+        font: 300 clamp(2.2rem, 5vw, 4.8rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      .title h1 em {
+        font: italic 400 0.85em / 1 var(--serif);
+        color: #ffb38a;
+      }
+      .title p {
+        margin: 0.85rem 0 0;
+        max-width: 34ch;
+        font: 400 0.95rem / 1.55 var(--sans);
+        color: #a9adb6;
+        text-shadow: 0 1px 12px rgba(8, 9, 11, 0.9);
+      }
+      .meta {
+        right: 3.2vw;
+        bottom: 6.5vh;
+        text-align: right;
+        font: 500 11px / 1.9 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        color: #9ba0aa;
+        text-shadow: 0 1px 12px rgba(8, 9, 11, 0.9);
+      }
+      .meta b {
+        color: #ffb38a;
+        font-weight: 500;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" data-stage aria-hidden="true"><canvas></canvas></div>
+    <figure class="reticle" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><b></b>
+      <figcaption>focal plane</figcaption>
+    </figure>
+
+    <header class="chrome bar">
+      <span class="kicker">Long Exposure Awards</span>
+      <span class="series">Motion Study 04</span>
+    </header>
+
+    <div class="chrome title">
+      <h1>The frame <em>exhales</em></h1>
+      <p>
+        A zoom lens racked mid-exposure: the plate smears radially away from its focal point,
+        holds a beat, then pulls itself back into focus.
+      </p>
+    </div>
+
+      <div class="chrome meta">
+        <div data-live>pulse 001 · spread 0.000</div>
+        <div>focal 50.0 × 44.0 · plate 04</div>
+      </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

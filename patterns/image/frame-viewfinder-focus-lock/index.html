@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Focus Lock</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #06080a;
+      }
+      .viewfinder {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        cursor: crosshair;
+        background: #06080a;
+      }
+      .photo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .vignette {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(125% 105% at 50% 50%, transparent 55%, rgba(3, 5, 7, 0.66));
+      }
+      .grid {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .grid i {
+        position: absolute;
+        background: rgba(255, 255, 255, 0.09);
+      }
+      .grid .v {
+        top: 0;
+        bottom: 0;
+        width: 1px;
+      }
+      .grid .h {
+        left: 0;
+        right: 0;
+        height: 1px;
+      }
+      .grid .v1 { left: 33.333%; }
+      .grid .v2 { left: 66.666%; }
+      .grid .h1 { top: 33.333%; }
+      .grid .h2 { top: 66.666%; }
+      .hud {
+        position: absolute;
+        left: 0;
+        right: 0;
+        z-index: 6;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 28px;
+        pointer-events: none;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: rgba(233, 240, 236, 0.82);
+        text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);
+      }
+      .hud.top { top: 24px; }
+      .hud.bottom { bottom: 26px; }
+      .lamp {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #ffb84d;
+        margin-right: 9px;
+        vertical-align: 1px;
+        animation: lamp 1.7s steps(2) infinite;
+      }
+      @keyframes lamp {
+        50% { opacity: 0.2; }
+      }
+      .meter b {
+        font: inherit;
+        margin-left: 12px;
+        letter-spacing: 0.12em;
+      }
+      .chip {
+        display: inline-block;
+        padding: 5px 9px 4px;
+        border: 1px solid rgba(236, 243, 238, 0.42);
+        border-radius: 4px;
+        letter-spacing: 0.22em;
+      }
+      .focus-region {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 4;
+        width: min(64vw, 900px);
+        height: min(60vh, 540px);
+      }
+      .bracket {
+        position: absolute;
+        width: 30px;
+        height: 30px;
+        border: 2px solid rgba(236, 243, 238, 0.66);
+        filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.5));
+      }
+      .bracket.tl { left: -2px; top: -2px; border-right: none; border-bottom: none; }
+      .bracket.tr { right: -2px; top: -2px; border-left: none; border-bottom: none; }
+      .bracket.bl { left: -2px; bottom: -2px; border-right: none; border-top: none; }
+      .bracket.br { right: -2px; bottom: -2px; border-left: none; border-top: none; }
+      .reticle {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 46px;
+        height: 46px;
+        margin: -23px 0 0 -23px;
+        border: 1px solid rgba(236, 243, 238, 0.38);
+      }
+      .reticle::before,
+      .reticle::after {
+        content: '';
+        position: absolute;
+        background: rgba(236, 243, 238, 0.45);
+      }
+      .reticle::before { left: 50%; top: -14px; bottom: -14px; width: 1px; margin-left: -0.5px; }
+      .reticle::after { top: 50%; left: -14px; right: -14px; height: 1px; margin-top: -0.5px; }
+      .ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 200px;
+        height: 200px;
+        margin: -100px 0 0 -100px;
+        border: 2px solid #46e98d;
+        border-radius: 50%;
+        opacity: 0;
+        z-index: 5;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="viewfinder" data-viewfinder>
+      <img class="photo" src="/assets/abstract-03.jpg" alt="" />
+      <div class="vignette" aria-hidden="true"></div>
+      <div class="grid" aria-hidden="true">
+        <i class="v v1"></i><i class="v v2"></i><i class="h h1"></i><i class="h h2"></i>
+      </div>
+
+      <div class="focus-region" data-region aria-hidden="true">
+        <span class="bracket tl"></span>
+        <span class="bracket tr"></span>
+        <span class="bracket bl"></span>
+        <span class="bracket br"></span>
+        <span class="reticle"></span>
+      </div>
+      <div class="ring" data-ring aria-hidden="true"></div>
+
+      <div class="hud top">
+        <span><span class="lamp"></span>AF-C</span>
+        <span>M · 1/250 · f1.8 · ISO 400</span>
+        <span>RAW+ &nbsp;82%</span>
+      </div>
+      <div class="hud bottom">
+        <span class="meter"><span class="chip" data-chip>AF</span><b data-distance>∞</b></span>
+        <span data-hint>TAP TO FOCUS</span>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

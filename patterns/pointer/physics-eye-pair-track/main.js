@@ -40,7 +40,7 @@ const eyes = [
 ];
 const pointer = { x: -9999, y: -9999, lastT: 0, speed: 0 };
 let dilate = 1;
-let blinkAt = 1.6;
+let blinkAt = 2.6;
 let blinkT = -1;
 let blinkCount = 0;
 let browRaise = 0;

@@ -7,12 +7,12 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const MOVE = 1.4; // seconds for the bar to glide from pill to modal
+const MOVE = 2.3; // seconds for the bar to glide from pill to modal
 const EASE = 'power3.inOut';
 const MODAL_W = 680; // width of the centred search modal, clamped to the viewport
 const MODAL_TOP = 0.22; // modal top as a fraction of viewport height
-const RESULTS_DELAY = 0.55; // seconds after the click before results unfold
-const ROW_STAGGER = 0.06;
+const RESULTS_DELAY = 1.0; // seconds after the click before results unfold
+const ROW_STAGGER = 0.09;
 // ---------------------------------------------------------------------------------------------
 
 const shell = document.querySelector('[data-shell]');

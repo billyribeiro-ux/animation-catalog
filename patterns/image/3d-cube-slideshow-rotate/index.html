@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plate Rotation — Cube</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f2f1ec;
+      }
+      body {
+        color: #16161a;
+        overflow: hidden;
+      }
+      .masthead {
+        position: fixed;
+        z-index: 3;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: 4.2vh 4vw 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        pointer-events: none;
+      }
+      .masthead b {
+        font: 700 15px / 1 var(--sans);
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+      }
+      .masthead span {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #75756e;
+      }
+      .bignum {
+        position: fixed;
+        z-index: 1;
+        left: 5vw;
+        top: 50%;
+        transform: translateY(-50%);
+        font: 800 clamp(6rem, 15vw, 13rem) / 0.9 var(--wide);
+        font-stretch: 125%;
+        letter-spacing: -0.05em;
+        color: rgba(22, 22, 26, 0.05);
+        -webkit-text-stroke: 1.5px rgba(22, 22, 26, 0.3);
+        pointer-events: none;
+      }
+      .plate-name {
+        position: fixed;
+        z-index: 1;
+        left: 5.4vw;
+        top: calc(50% + clamp(3.4rem, 8.6vw, 7.6rem));
+        font: italic 400 15px / 1 var(--serif);
+        color: #6b6b66;
+        pointer-events: none;
+      }
+      .scene {
+        --cube: min(40vh, 400px);
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        perspective: 1200px;
+        cursor: pointer;
+      }
+      .bob,
+      .cube {
+        width: var(--cube);
+        height: var(--cube);
+        transform-style: preserve-3d;
+      }
+      .ground {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, calc(var(--cube) / 2 + 42px));
+        width: calc(var(--cube) * 1.15);
+        height: 34px;
+        background: radial-gradient(50% 50% at 50% 50%, rgba(22, 22, 26, 0.28), transparent 70%);
+        pointer-events: none;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        background: #16161a;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        box-shadow: inset 0 0 0 1px rgba(242, 241, 236, 0.14);
+      }
+      .face:nth-child(1) {
+        transform: rotateY(0deg) translateZ(calc(var(--cube) / 2));
+      }
+      .face:nth-child(2) {
+        transform: rotateY(90deg) translateZ(calc(var(--cube) / 2));
+      }
+      .face:nth-child(3) {
+        transform: rotateY(180deg) translateZ(calc(var(--cube) / 2));
+      }
+      .face:nth-child(4) {
+        transform: rotateY(270deg) translateZ(calc(var(--cube) / 2));
+      }
+      .face img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .face .label {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.8rem;
+        padding: 10px 14px;
+        background: rgba(22, 22, 26, 0.82);
+        color: #f2f1ec;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .face .label b {
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ffc98a;
+      }
+      .controls {
+        position: fixed;
+        z-index: 3;
+        left: 50%;
+        bottom: 5.6vh;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      .ticks {
+        display: flex;
+        gap: 8px;
+      }
+      .ticks i {
+        width: 24px;
+        height: 3px;
+        background: rgba(22, 22, 26, 0.22);
+        transition: background 0.3s ease;
+      }
+      .ticks i.active {
+        background: #16161a;
+      }
+      .next {
+        padding: 12px 18px;
+        border: 1px solid #16161a;
+        background: #f2f1ec;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #16161a;
+        transition: background 0.25s ease, color 0.25s ease;
+      }
+      .next:hover {
+        background: #16161a;
+        color: #f2f1ec;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="masthead">
+      <b>Kubik · Plate room</b>
+      <span>Rotation study № 2</span>
+    </header>
+
+    <div class="bignum" data-num>01</div>
+    <p class="plate-name" data-plate>Mesh study</p>
+
+    <div class="scene" data-scene>
+      <div class="ground" aria-hidden="true"></div>
+      <div class="bob" data-bob>
+        <div class="cube" data-cube>
+          <div class="face">
+            <img src="/assets/abstract-01.jpg" alt="Mesh study plate" />
+            <span class="label">Mesh study <b>01</b></span>
+          </div>
+          <div class="face">
+            <img src="/assets/abstract-03.jpg" alt="Stripe pass plate" />
+            <span class="label">Stripe pass <b>02</b></span>
+          </div>
+          <div class="face">
+            <img src="/assets/abstract-06.jpg" alt="Glitch field plate" />
+            <span class="label">Glitch field <b>03</b></span>
+          </div>
+          <div class="face">
+            <img src="/assets/abstract-08.jpg" alt="Mosaic field plate" />
+            <span class="label">Mosaic field <b>04</b></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="ticks" aria-hidden="true">
+        <i class="active" data-tick></i><i data-tick></i><i data-tick></i><i data-tick></i>
+      </div>
+      <button class="next" type="button" data-next>Next plate →</button>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

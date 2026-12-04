@@ -16,8 +16,8 @@ const DYE_DECAY = 0.975; // dye kept per step
 const FLOW_DECAY = 0.999; // velocity kept per step
 const SPLAT_RADIUS = 4.6; // pointer splat radius, cells
 const SPLAT_FORCE = 0.5; // share of pointer velocity given to the field
-const SPLAT_DYE = 1.1; // ink released per pointer splat
-const EXPOSURE = 1.0; // tone-map gain on the dye
+const SPLAT_DYE = 0.9; // ink released per pointer splat
+const EXPOSURE = 0.9; // tone-map gain on the dye
 // ----------------------------------------------------------------------------------------------
 
 const stage = document.querySelector('.stage');
@@ -169,9 +169,9 @@ function emit(t) {
         const i = x + y * GW;
         u[i] += tx * 95 * fall * SIM_DT;
         v[i] += ty * 95 * fall * SIM_DT;
-        dr[i] += r * fall * 0.045;
-        dg[i] += g * fall * 0.045;
-        db[i] += b * fall * 0.045;
+        dr[i] += r * fall * 0.028;
+        dg[i] += g * fall * 0.028;
+        db[i] += b * fall * 0.028;
       }
     }
   }
