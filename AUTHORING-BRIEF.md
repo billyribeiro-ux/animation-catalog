@@ -124,7 +124,11 @@ loop: `sheet.mjs --wait` does the waiting. Work in batches of six.
   tweens with explicit times; empty-object spacer tweens (`tl.to({}, { duration })`) did not
   hold their duration in the vendored GSAP.
 - Keep `scrub` values at 2 seconds or less so the gate captures settled frames; add
-  `settleMs` in `pattern.json` when a pattern needs longer to load or warm up.
+  `settleMs` in `pattern.json` when a pattern needs longer to load or warm up. The gate waits
+  for two consecutive frames to differ by under 0.4%, for at most `maxSettleMs` (3.5 s by
+  default), so a page that never goes still is captured wherever its motion happens to be:
+  on a canvas page, draw from progress directly (`onUpdate(self)` calling
+  `draw(self.progress)`) instead of through a smoothed tween.
 - Put tunables in a clearly marked block of named constants at the top of `main.js` and list
   them as `knobs`.
 - Split text after `document.fonts.ready`; with SplitText use `autoSplit: true` and return
@@ -154,6 +158,13 @@ loop: `sheet.mjs --wait` does the waiting. Work in batches of six.
 - A canvas needs a wrapper with real size. An empty `<div>` is 0px tall: give the stage
   `position: absolute; inset: 0` (or `width/height: 100%`) before measuring it for the renderer.
 - `gsap.set()` returns a tween, so it cannot be chained: write two `gsap.set()` calls.
+- GSAP reads a CSS `transform: translate(106%)` as a pixel `x`, because the computed matrix no
+  longer carries the percentage. An element parked that way in the stylesheet and then animated
+  with `xPercent: 0` never arrives, and nothing errors. Park it with
+  `gsap.set(el, { xPercent: 106 })` and use the same unit on both ends.
+- `:first-of-type` and `:nth-of-type()` count by tag, not by class: `.card:first-of-type`
+  matches nothing when an element of the same tag without the class comes first. Give the
+  first item a class of its own.
 - Call `SplitText.create` once per element and reuse the `.chars` it returns; splitting the
   same element again leaves the earlier chars detached.
 - OGL is not three.js. It adds nothing to a shader, so declare what a shader uses yourself
@@ -186,6 +197,11 @@ loop: `sheet.mjs --wait` does the waiting. Work in batches of six.
   and one of about 3 s shows the same finished page in all three frames and fails as "never
   changes". Let a build-in run about 4–5 s, or keep something moving after it (a loop, a
   drift, a ticking readout).
+- Exactly 0.000% changed in every frame means nothing is animating, not something too subtle:
+  CSS keyframes and GSAP loops both register normally on the gate (a plain keyframe animation
+  changes about 8% of the frame per capture). Look for a script tag that was never added, a
+  class or style the script never sets, or a timeline left paused, before making the effect
+  bigger or rewriting it.
 - The gate hovers or clicks the centre of the target element. Build a pointer-reactive scene
   around the point that centre will land on (the viewport centre for a full-screen target).
   For `hover` it then moves the pointer on to a second point inside the target (30% across,
