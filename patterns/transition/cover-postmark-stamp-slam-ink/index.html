@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Postmark Stamp Slam</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f4efe4;
+        color: #241d12;
+        overflow: hidden;
+      }
+      /* The letter that unfolds from beneath the postmark */
+      .letter {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+        background:
+          repeating-linear-gradient(180deg, transparent 0 34px, rgba(80, 60, 30, 0.1) 34px 35px),
+          linear-gradient(90deg, transparent 0 72px, rgba(179, 55, 44, 0.35) 72px 74px, transparent 74px),
+          #f8f3e6;
+        clip-path: inset(46% 46% 46% 46% round 10px);
+        border: 1px solid rgba(60, 40, 20, 0.25);
+        box-shadow: 0 40px 90px rgba(40, 25, 10, 0.35);
+        pointer-events: none;
+      }
+      .letter::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url('/assets/noise.png') repeat;
+        background-size: 260px;
+        opacity: 0.05;
+        pointer-events: none;
+      }
+      .letter .sheet {
+        position: absolute;
+        inset: 0;
+        padding: 12vh 8vw 0 44vw;
+      }
+      .letter .kicker {
+        margin: 0 0 1rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #b3372c;
+      }
+      .letter h2 {
+        margin: 0;
+        max-width: 22ch;
+        font: 400 clamp(2.2rem, 4.6vw, 4.4rem) / 1.08 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .letter p.lede {
+        margin: 1.4rem 0 0;
+        max-width: 46ch;
+        font: 400 1.05rem / 1.8 var(--sans);
+        color: #4b3d28;
+      }
+      .letter .sign {
+        margin: 1.6rem 0 0;
+        font: italic 400 1.7rem / 1 var(--serif);
+        color: #21365a;
+      }
+      .letter button {
+        pointer-events: auto;
+        margin-top: 1.6rem;
+        padding: 0.75rem 1.3rem;
+        border: 1px solid rgba(33, 54, 90, 0.5);
+        border-radius: 999px;
+        background: transparent;
+        color: #21365a;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .letter .photo {
+        position: absolute;
+        left: 9vw;
+        top: 24vh;
+        width: min(26vw, 340px);
+        background: #fffdf6;
+        padding: 10px 10px 30px;
+        rotate: -3deg;
+        box-shadow: 0 18px 44px rgba(40, 25, 10, 0.3);
+      }
+      .letter .photo img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 4 / 5;
+        object-fit: cover;
+      }
+      .letter .photo::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: -14px;
+        width: 90px;
+        height: 28px;
+        transform: translateX(-50%) rotate(-2deg);
+        background: rgba(213, 186, 130, 0.65);
+      }
+      .letter .photo figcaption {
+        padding-top: 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8a744e;
+      }
+      /* The magazine cover */
+      .cover {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        background: #f4efe4;
+        overflow: hidden;
+      }
+      .cover .art {
+        position: absolute;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: 42vw;
+      }
+      .cover .art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .cover .art::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, #f4efe4 0%, transparent 22%);
+      }
+      .cover .masthead {
+        position: absolute;
+        left: 5vw;
+        top: 6vh;
+        font: 800 clamp(3.4rem, 8vw, 8rem) / 0.9 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.02em;
+        text-transform: uppercase;
+        color: #1d1508;
+      }
+      .cover .issue {
+        position: absolute;
+        left: 5.4vw;
+        top: calc(6vh + clamp(3.6rem, 8.4vw, 8.4rem));
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #b3372c;
+      }
+      .cover ul {
+        position: absolute;
+        left: 5.4vw;
+        bottom: 12vh;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font: 400 clamp(1.2rem, 2.2vw, 1.9rem) / 1.5 var(--serif);
+        color: #3a2d1a;
+      }
+      .cover ul b {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #b3372c;
+        margin-right: 0.9rem;
+      }
+      .stamp {
+        position: absolute;
+        z-index: 4;
+        right: 45vw;
+        top: 22vh;
+        width: 108px;
+        height: 128px;
+        padding: 9px;
+        background: #fbf7ec;
+        border: 6px dotted #f4efe4;
+        box-shadow: 0 8px 22px rgba(40, 25, 10, 0.28);
+        cursor: pointer;
+      }
+      .stamp .art {
+        display: block;
+        position: relative;
+        height: 100%;
+        background: linear-gradient(160deg, #21365a, #4a6a9c 60%, #b3372c);
+        overflow: hidden;
+      }
+      .stamp .art::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 70% 75%, rgba(255, 220, 160, 0.7), transparent 46%);
+      }
+      .stamp .denom {
+        position: absolute;
+        right: 7px;
+        bottom: 5px;
+        font: 700 13px / 1 var(--sans);
+        color: #fbf7ec;
+      }
+      .stamp .name {
+        position: absolute;
+        left: 7px;
+        top: 6px;
+        font: 600 8px / 1.3 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(251, 247, 236, 0.9);
+      }
+      .hint {
+        position: absolute;
+        z-index: 4;
+        right: calc(45vw + 128px);
+        top: calc(22vh + 16px);
+        font: 500 12px / 1.4 var(--sans);
+        color: #8a744e;
+        max-width: 9rem;
+        text-align: right;
+      }
+      /* The oversized postmark and its ink splat */
+      .postmark {
+        position: fixed;
+        z-index: 5;
+        left: 24%;
+        top: 42%;
+        width: 250px;
+        height: 250px;
+        margin: -125px 0 0 -125px;
+        color: #21365a;
+        rotate: -14deg;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .postmark svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .postmark text {
+        fill: currentColor;
+        font-family: var(--sans);
+      }
+      .splat {
+        position: fixed;
+        z-index: 5;
+        left: 24%;
+        top: 42%;
+        width: 0;
+        height: 0;
+        pointer-events: none;
+      }
+      .splat .blob {
+        position: absolute;
+        left: -78px;
+        top: -70px;
+        width: 156px;
+        height: 140px;
+        background: rgba(179, 55, 44, 0.88);
+        border-radius: 46% 54% 52% 48% / 48% 46% 54% 52%;
+        transform: rotate(18deg) scale(0);
+      }
+      .splat .drop {
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        margin: -6px 0 0 -6px;
+        border-radius: 50%;
+        background: rgba(179, 55, 44, 0.8);
+        opacity: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="letter" data-letter>
+      <div class="sheet">
+        <p class="kicker">From the editor &middot; Field Notes, Vol. II</p>
+        <h2>The second volume is set, inked and finally in your hands</h2>
+        <p class="lede">
+          Twelve letters on craft, one per month, each posted from a different bench in the
+          workshop. The cover stock is the same as Volume I; the ink is darker on purpose.
+        </p>
+        <p class="sign">&mdash; B. Ribeiro</p>
+        <button data-back>Fold it back</button>
+      </div>
+      <figure class="photo">
+        <img src="/assets/abstract-07.jpg" alt="Tipped-in plate" />
+        <figcaption>Tipped-in plate 07</figcaption>
+      </figure>
+    </section>
+
+    <div class="cover" data-cover>
+      <div class="art" aria-hidden="true"><img src="/assets/abstract-05.jpg" alt="" /></div>
+      <div class="masthead">Postscript</div>
+      <div class="issue">Issue 09 &mdash; Autumn</div>
+      <ul>
+        <li><b>01</b>Slow type, fast presses</li>
+        <li><b>02</b>The paper that remembers</li>
+        <li><b>03</b>Margin notes worth keeping</li>
+      </ul>
+      <p class="hint">stamp the cover to post it</p>
+      <button class="stamp" data-post aria-label="Stamp the cover">
+        <span class="art"><span class="name">Postscript Air</span><span class="denom">100</span></span>
+      </button>
+    </div>
+
+    <div class="splat" data-splat aria-hidden="true">
+      <div class="blob"></div>
+      <i class="drop"></i><i class="drop"></i><i class="drop"></i><i class="drop"></i><i class="drop"></i><i class="drop"></i>
+    </div>
+
+    <div class="postmark" data-postmark aria-hidden="true">
+      <svg viewBox="0 0 250 250">
+        <defs>
+          <path id="pmArc" d="M125,125 m-93,0 a93,93 0 1,1 186,0 a93,93 0 1,1 -186,0" />
+        </defs>
+        <circle cx="125" cy="125" r="116" fill="none" stroke="currentColor" stroke-width="4" opacity="0.9" />
+        <circle cx="125" cy="125" r="72" fill="none" stroke="currentColor" stroke-width="2" opacity="0.9" />
+        <text font-size="14.5" letter-spacing="3.5" font-weight="600">
+          <textPath href="#pmArc">POSTSCRIPT &#183; FIELD NOTES &#183; POSTSCRIPT &#183; FIELD NOTES &#183;</textPath>
+        </text>
+        <text x="125" y="118" text-anchor="middle" font-size="34" font-weight="700" font-family="var(--wide)">P.S.</text>
+        <text x="125" y="146" text-anchor="middle" font-size="13" letter-spacing="4">DEC 2026</text>
+      </svg>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -16,9 +16,9 @@ const COLS = 10;
 const ROWS = 6;
 const GRAVITY = 1900; // px per second squared
 const RESTITUTION = 0.24; // share of impact speed kept by the single bounce
-const VELOCITY = [260, 430]; // launch speed range, px per second
+const VELOCITY = [200, 320]; // launch speed range, px per second
 const SCATTER_DEG = 14; // fall angle wanders this far either side of straight down
-const FALL_TIME = [0.75, 1.15]; // seconds of falling per chunk
+const FALL_TIME = [0.55, 0.85]; // seconds of falling per chunk
 const STAGGER = 0.05; // seconds between columns
 const ROW_STAGGER = 0.02; // extra seconds between rows
 // ---------------------------------------------------------------------------------------------
@@ -35,6 +35,8 @@ let plateH = 1;
 function geometry(chunk, col, row) {
   const cw = plateW / COLS;
   const ch = plateH / ROWS;
+  chunk.style.left = `${col * cw}px`;
+  chunk.style.top = `${row * ch}px`;
   chunk.style.width = `${cw + 1}px`;
   chunk.style.height = `${ch + 1}px`;
   chunk.style.backgroundSize = `${plateW}px ${plateH}px`;

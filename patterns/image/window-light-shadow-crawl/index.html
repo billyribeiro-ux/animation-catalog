@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Window Light Shadow Crawl</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --crawl: 9s; /* seconds for the mullion shadows to advance one full period */
+        --crawl-x: 201px; /* one gradient period along the 105deg axis: 208 * sin(105deg) */
+        --crawl-y: 54px; /* 208 * cos-component, so the loop wraps seamlessly */
+        --sun-sway: 6s; /* seconds for the warm pool to sway across and back */
+      }
+      html,
+      body {
+        background: #ece6d9;
+      }
+      body {
+        color: #241f16;
+        overflow: hidden;
+      }
+      .room {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5vw;
+        padding: 6vh 5vw;
+        background:
+          radial-gradient(130% 110% at 20% 0%, rgba(255, 243, 210, 0.5), transparent 58%),
+          linear-gradient(#efe9dd, #e2dac8);
+      }
+      .copy {
+        width: min(34vw, 430px);
+      }
+      .kicker {
+        margin: 0 0 2.6vh;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8a8064;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.4rem, 4.6vw, 4.4rem) / 1.06 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      h1 em {
+        font-style: italic;
+        color: #a4551e;
+      }
+      .lede {
+        margin: 2.4vh 0 0;
+        max-width: 36ch;
+        font: 400 1rem / 1.65 var(--sans);
+        color: #57503c;
+      }
+      .plaque {
+        margin: 3.4vh 0 0;
+        padding: 1.6vh 0 0;
+        border-top: 1px solid rgba(36, 31, 22, 0.22);
+        font: 400 13px / 1.6 var(--sans);
+        color: #6f6753;
+      }
+      .plaque b {
+        display: block;
+        margin-bottom: 4px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #46402f;
+      }
+      .print {
+        margin: 0;
+      }
+      .frame {
+        background: #292216;
+        padding: 9px;
+        box-shadow:
+          0 30px 70px -24px rgba(43, 32, 16, 0.5),
+          0 6px 18px rgba(43, 32, 16, 0.22);
+      }
+      .mat {
+        background: #f6f1e5;
+        padding: clamp(18px, 2.4vw, 34px);
+      }
+      .art {
+        position: relative;
+        width: min(44vw, 600px);
+        aspect-ratio: 16 / 11;
+        overflow: hidden;
+      }
+      .art img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: saturate(0.92) contrast(0.97);
+      }
+      .art .sun,
+      .art .light {
+        position: absolute;
+        inset: -45%;
+        pointer-events: none;
+      }
+      .sun {
+        background: radial-gradient(
+          42% 55% at 50% 40%,
+          rgba(255, 199, 112, 0.34),
+          rgba(255, 172, 82, 0.12) 55%,
+          transparent 76%
+        );
+        animation: sway var(--sun-sway) ease-in-out infinite alternate;
+      }
+      @keyframes sway {
+        from {
+          transform: translate3d(-56px, 22px, 0);
+          opacity: 0.72;
+        }
+        to {
+          transform: translate3d(56px, -22px, 0);
+          opacity: 1;
+        }
+      }
+      .light {
+        background: repeating-linear-gradient(
+          105deg,
+          rgba(43, 33, 16, 0) 0px,
+          rgba(43, 33, 16, 0.02) 58px,
+          rgba(43, 33, 16, 0.4) 94px,
+          rgba(43, 33, 16, 0.5) 112px,
+          rgba(43, 33, 16, 0.06) 150px,
+          rgba(43, 33, 16, 0) 208px
+        );
+        animation: crawl var(--crawl) linear infinite;
+      }
+      @keyframes crawl {
+        from {
+          transform: translate3d(0, 0, 0);
+        }
+        to {
+          transform: translate3d(var(--crawl-x), var(--crawl-y), 0);
+        }
+      }
+      .caption {
+        margin: 2vh 0 0 12px;
+        font: 400 12.5px / 1.5 var(--sans);
+        color: #6f6753;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="room">
+      <header class="copy">
+        <p class="kicker">South wing — 16:40, late light</p>
+        <h1>The window <em>crosses</em> the room, one hour at a time</h1>
+        <p class="lede">
+          Slanted light through a tall sash creeps across the print, the mullion shadows
+          travelling with it, the warm pool swaying as the sun lowers. A slow loop, the way
+          an afternoon actually moves.
+        </p>
+        <p class="plaque">
+          <b>Now showing</b>
+          “Dunes IV” — archival pigment print, 2024. Hangs opposite the west sash.
+        </p>
+      </header>
+      <figure class="print">
+        <div class="frame">
+          <div class="mat">
+            <div class="art">
+              <img src="/assets/abstract-05.jpg" alt="Abstract print in a warm palette" />
+              <div class="sun" aria-hidden="true"></div>
+              <div class="light" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+        <figcaption class="caption">Frame 04 · glazed, north wall</figcaption>
+      </figure>
+    </main>
+  </body>
+</html>

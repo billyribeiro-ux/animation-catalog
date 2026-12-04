@@ -18,7 +18,7 @@ const TINT = 0.85; // strength of the key-colour bar riding the front
 const KEY_COLOR = '#d6ff4f';
 const IMAGES = [
   '/assets/abstract-03.jpg',
-  '/assets/abstract-06.jpg',
+  '/assets/abstract-07.jpg',
   '/assets/abstract-01.jpg',
   '/assets/abstract-04.jpg',
 ];

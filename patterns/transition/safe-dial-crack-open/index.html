@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Meridian &amp; Sons — private reserve</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101114;
+        color: #e6e1d6;
+        overflow: hidden;
+      }
+      .scene {
+        position: fixed;
+        inset: 0;
+        perspective: 1600px;
+        overflow: hidden;
+      }
+      .interior {
+        position: absolute;
+        inset: 0;
+        padding: 13vh 7vw 9vh;
+        background: radial-gradient(120% 90% at 76% 22%, #2a2118 0%, #17120d 45%, #0e0b08 100%);
+      }
+      .interior .kicker {
+        margin: 0 0 1.4rem;
+        font: 600 12px/1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #c9a35c;
+      }
+      .interior h1 {
+        margin: 0;
+        max-width: 22ch;
+        font: 400 clamp(2.5rem, 5vw, 4.6rem) / 1.06 var(--serif);
+        letter-spacing: -0.015em;
+        color: #f0e8d8;
+      }
+      .interior h1 em {
+        font-style: italic;
+        color: #c9a35c;
+      }
+      .lots {
+        margin: 3.6vh 0 0;
+        padding: 0;
+        list-style: none;
+        max-width: 34rem;
+      }
+      .lots li {
+        display: grid;
+        grid-template-columns: 4.6rem 1fr auto;
+        gap: 1rem;
+        align-items: baseline;
+        padding: 0.85rem 0;
+        border-bottom: 1px solid rgba(201, 163, 92, 0.22);
+        font: 400 0.98rem/1.4 var(--sans);
+      }
+      .lots .no {
+        font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #c9a35c;
+      }
+      .lots b {
+        font: 600 0.98rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f0e8d8;
+      }
+      .interior figure {
+        position: absolute;
+        right: 7vw;
+        top: 15vh;
+        width: min(26vw, 360px);
+        margin: 0;
+      }
+      .interior figure img {
+        display: block;
+        width: 100%;
+        height: 40vh;
+        object-fit: cover;
+        border: 10px solid #26201a;
+        box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6);
+      }
+      .interior figure figcaption {
+        margin-top: 0.7rem;
+        font: 400 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9b8a6a;
+      }
+      .glow {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(40% 30% at 76% 30%, rgba(255, 196, 87, 0.14), transparent 70%);
+        animation: lamplight 3.4s ease-in-out infinite;
+      }
+      @keyframes lamplight {
+        50% {
+          opacity: 0.55;
+        }
+      }
+      .seal {
+        position: absolute;
+        left: 7vw;
+        bottom: 7vh;
+        appearance: none;
+        background: transparent;
+        border: 1px solid rgba(201, 163, 92, 0.5);
+        color: #c9a35c;
+        padding: 0.7rem 1.1rem;
+        border-radius: 999px;
+        cursor: pointer;
+        font: 600 12px/1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .seal:hover {
+        background: rgba(201, 163, 92, 0.12);
+      }
+
+      .door {
+        position: absolute;
+        inset: 0;
+        z-index: 20;
+        transform-origin: left center;
+        will-change: transform;
+        background: linear-gradient(100deg, #2e3238 0%, #20242a 30%, #262a31 52%, #191c21 78%, #14161a 100%);
+        box-shadow: inset -60px 0 90px rgba(0, 0, 0, 0.55);
+      }
+      .door::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0 2px, transparent 2px 5px);
+      }
+      .frame {
+        position: absolute;
+        inset: 3vh 2vw;
+        border: 3px solid rgba(201, 163, 92, 0.3);
+      }
+      .make {
+        position: absolute;
+        left: 8vw;
+        top: 9vh;
+        margin: 0;
+        font: 600 13px/1.9 var(--sans);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #aab3bd;
+      }
+      .make span {
+        display: block;
+        font: 400 11px/1.6 var(--sans);
+        letter-spacing: 0.22em;
+        color: #6f7780;
+      }
+      .dial-wrap {
+        position: absolute;
+        left: 34vw;
+        top: 54vh;
+        width: 0;
+        height: 0;
+      }
+      .dial-svg {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 46vh;
+        height: 46vh;
+        /* base.css gives every svg max-width: 100%, and the wrap is a 0px point anchor */
+        max-width: none;
+        transform: translate(-50%, -50%);
+      }
+      .needle {
+        position: absolute;
+        left: -8px;
+        top: -27vh;
+        width: 16px;
+        height: 3.6vh;
+        background: #c9a35c;
+        clip-path: polygon(50% 0, 100% 100%, 0 100%);
+      }
+      .handle-svg {
+        position: absolute;
+        left: 60vw;
+        top: 54vh;
+        width: 21vh;
+        height: 21vh;
+        transform: translate(-50%, -50%);
+      }
+      .bolt {
+        position: absolute;
+        right: 0;
+        width: 7vw;
+        height: 3.2vh;
+        background: linear-gradient(90deg, #6b5626, #c9a35c 45%, #8a6c33);
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+      }
+      .crack {
+        position: absolute;
+        left: 60vw;
+        top: 74vh;
+        transform: translateX(-50%);
+        appearance: none;
+        background: #c9a35c;
+        border: 0;
+        color: #17140d;
+        padding: 0.85rem 1.4rem;
+        border-radius: 999px;
+        cursor: pointer;
+        font: 700 12px/1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .crack:hover {
+        background: #ddb968;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scene">
+      <section class="interior">
+        <div class="glow"></div>
+        <p class="kicker">Meridian &amp; Sons — private reserve</p>
+        <h1>Inside: the founders' <em>reserve.</em></h1>
+        <ul class="lots">
+          <li><span class="no">LOT 01</span><span>The Bergen ledger, 1904 — unopened</span><b>NOK 1.2M</b></li>
+          <li><span class="no">LOT 02</span><span>Brass master keys, set of nine</span><b>NOK 640K</b></li>
+          <li><span class="no">LOT 03</span><span>The quiet shares, bearer certificates</span><b>Undisclosed</b></li>
+        </ul>
+        <figure>
+          <img src="/assets/abstract-02.jpg" alt="" />
+          <figcaption>The reserve room, as catalogued in spring</figcaption>
+        </figure>
+        <button class="seal" data-seal>Seal the vault</button>
+      </section>
+
+      <section class="door" data-door>
+        <div class="frame"></div>
+        <p class="make">Meridian &amp; Sons<span>Deposit grade VII — Bradford</span></p>
+        <div class="dial-wrap">
+          <svg class="dial-svg" viewBox="0 0 400 400" aria-hidden="true">
+            <circle cx="200" cy="200" r="190" fill="none" stroke="#5b6672" stroke-width="5" />
+            <circle cx="200" cy="200" r="128" fill="none" stroke="#5b6672" stroke-width="3" />
+            <g data-dial-rot></g>
+            <circle cx="200" cy="200" r="44" fill="#1d2126" stroke="#c9a35c" stroke-width="3" />
+          </svg>
+          <div class="needle" data-needle></div>
+        </div>
+        <svg class="handle-svg" viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r="82" fill="none" stroke="#b98d3f" stroke-width="13" />
+          <g data-handle stroke="#b98d3f" stroke-width="12" stroke-linecap="round">
+            <line x1="100" y1="100" x2="100" y2="26" />
+            <line x1="100" y1="100" x2="170" y2="138" />
+            <line x1="100" y1="100" x2="30" y2="138" />
+          </g>
+          <circle cx="100" cy="100" r="26" fill="#8a6c33" stroke="#c9a35c" stroke-width="4" />
+        </svg>
+        <div class="bolt" style="top: 18vh"></div>
+        <div class="bolt" style="top: 38vh"></div>
+        <div class="bolt" style="top: 58vh"></div>
+        <div class="bolt" style="top: 78vh"></div>
+        <button class="crack" data-crack>Crack the vault</button>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

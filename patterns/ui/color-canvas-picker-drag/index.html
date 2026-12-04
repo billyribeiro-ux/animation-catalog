@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Color Canvas Picker Drag</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #0f1115;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        font-family: var(--sans);
+        color: #e6e9ef;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .studio {
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        padding: 4vh 5vw;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: min(920px, 92vw);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.06em;
+        color: #8d94a3;
+      }
+      .top .mark {
+        font-size: 15px;
+        color: #58a6ff;
+      }
+      .top b {
+        font: 650 14px / 1 var(--sans);
+        color: #e6e9ef;
+        letter-spacing: 0;
+      }
+      .top .spacer {
+        flex: 1;
+      }
+      .top .user {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: #22262e;
+        font: 600 11px / 1 var(--sans);
+      }
+      .panel {
+        width: min(920px, 92vw);
+        background: #171a20;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 20px;
+        padding: 28px;
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        gap: 32px;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4);
+      }
+      .label {
+        margin: 0 0 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8d94a3;
+      }
+      .sv {
+        position: relative;
+        height: 240px;
+        border-radius: 14px;
+        cursor: crosshair;
+        touch-action: none;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+        margin-bottom: 22px;
+      }
+      .ring {
+        position: absolute;
+        left: 62%;
+        top: 15%;
+        width: 18px;
+        height: 18px;
+        margin: -9px 0 0 -9px;
+        border: 2px solid #ffffff;
+        border-radius: 50%;
+        box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+        pointer-events: none;
+      }
+      .hue {
+        position: relative;
+        height: 16px;
+        border-radius: 99px;
+        cursor: pointer;
+        touch-action: none;
+        background: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+      }
+      .knob {
+        position: absolute;
+        top: 50%;
+        left: 58%;
+        width: 22px;
+        height: 22px;
+        margin: -11px 0 0 -11px;
+        border-radius: 50%;
+        border: 2.5px solid #ffffff;
+        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+        pointer-events: none;
+      }
+      .swatch {
+        height: 170px;
+        border-radius: 16px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding: 18px 20px;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+      }
+      .swatch b {
+        font: 600 26px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.01em;
+      }
+      .swatch .spec {
+        font: 300 64px / 1 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .hsb {
+        margin: 12px 2px 18px;
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8d94a3;
+      }
+      .context {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .primary {
+        border: 0;
+        border-radius: 12px;
+        padding: 12px 18px;
+        font: 600 14px / 1 var(--sans);
+        cursor: pointer;
+      }
+      .tag {
+        padding: 8px 13px;
+        border-radius: 99px;
+        font: 600 12px / 1 var(--sans);
+      }
+      .tag.outline {
+        background: transparent;
+        border: 1.5px solid #58a6ff;
+        color: #58a6ff;
+      }
+      .note {
+        margin: 0;
+        font: 400 13px / 1.5 var(--sans);
+        color: #6b7280;
+        max-width: 52ch;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="studio">
+      <header class="top">
+        <span class="mark" data-mark>◆</span>
+        <b>Kiln</b>
+        <span>Brand kit · Accent colour</span>
+        <span class="spacer"></span>
+        <span class="user">AM</span>
+      </header>
+      <section class="panel">
+        <div class="pickers">
+          <p class="label">Saturation · Brightness</p>
+          <div class="sv" data-sv>
+            <span class="ring" data-ring></span>
+          </div>
+          <p class="label">Hue</p>
+          <div class="hue" data-hue>
+            <span class="knob" data-knob></span>
+          </div>
+        </div>
+        <div class="out">
+          <div class="swatch" data-swatch>
+            <b data-hex>#58A6FF</b>
+            <span class="spec">Aa</span>
+          </div>
+          <p class="hsb" data-hsb>H 210 · S 62 · B 85</p>
+          <div class="context">
+            <button class="primary" data-primary>Apply accent</button>
+            <span class="tag" data-tag>new</span>
+            <span class="tag outline" data-tag-outline>beta</span>
+          </div>
+        </div>
+      </section>
+      <p class="note">Drag inside the field to set saturation and brightness; slide along the strip to spin the hue. Every swatch below follows live.</p>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

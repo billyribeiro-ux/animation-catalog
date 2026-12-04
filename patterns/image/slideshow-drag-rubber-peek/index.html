@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Drag Rubber Peek</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f4efe4;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        color: #211d15;
+        cursor: grab;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+      }
+      .stage.is-dragging {
+        cursor: grabbing;
+      }
+      .slides {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      .slide {
+        position: absolute;
+        inset: 0;
+        will-change: transform;
+      }
+      .slide img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+        -webkit-user-drag: none;
+      }
+      .slide .shade {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(24, 20, 12, 0.62), rgba(24, 20, 12, 0.06) 46%);
+      }
+      .meta {
+        position: absolute;
+        left: 6vw;
+        bottom: 14vh;
+        max-width: 30rem;
+        color: #f6f2e8;
+      }
+      .meta .kicker {
+        margin: 0 0 0.8rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: rgba(246, 242, 232, 0.72);
+      }
+      .meta h2 {
+        margin: 0;
+        font: 300 clamp(2.4rem, 5vw, 4.8rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      .meta .copy {
+        margin: 0.9rem 0 0;
+        font: italic 400 1.05rem / 1.5 var(--serif);
+        color: rgba(246, 242, 232, 0.85);
+        transition: opacity 0.3s ease;
+      }
+      .numeral {
+        position: absolute;
+        right: 4vw;
+        bottom: 8vh;
+        font: 200 clamp(5rem, 11vw, 10rem) / 1 var(--wide);
+        font-stretch: 120%;
+        letter-spacing: -0.04em;
+        color: transparent;
+        -webkit-text-stroke: 1px rgba(246, 242, 232, 0.5);
+        pointer-events: none;
+      }
+      .brand {
+        position: absolute;
+        z-index: 3;
+        left: 6vw;
+        top: 7vh;
+        pointer-events: none;
+        color: #211d15;
+      }
+      .brand .kicker {
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+      .brand .issue {
+        margin: 0.6rem 0 0;
+        font: italic 400 0.95rem / 1 var(--serif);
+        color: #6d6553;
+      }
+      .stage .brand .kicker,
+      .stage .brand .issue {
+        mix-blend-mode: normal;
+      }
+      .hint {
+        position: absolute;
+        z-index: 3;
+        right: 6vw;
+        top: 7vh;
+        max-width: 16rem;
+        text-align: right;
+        pointer-events: none;
+        font: 400 12px / 1.6 var(--sans);
+        letter-spacing: 0.03em;
+        color: #6d6553;
+      }
+      .progress {
+        position: absolute;
+        z-index: 3;
+        left: 6vw;
+        right: 6vw;
+        bottom: 7vh;
+        height: 2px;
+        background: rgba(33, 29, 21, 0.18);
+        pointer-events: none;
+      }
+      .progress .fill {
+        display: block;
+        height: 100%;
+        background: #211d15;
+        transform-origin: 0 50%;
+        transform: scaleX(0.04);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-stage>
+      <div class="slides" data-slides></div>
+      <header class="brand">
+        <p class="kicker">Peek &amp; Pull</p>
+        <p class="issue">A drag folio · issue 12</p>
+      </header>
+      <p class="hint">Press and pull. The next story waits at the edge and the band stiffens as you draw it out.</p>
+      <div class="progress" aria-hidden="true"><span class="fill" data-fill></span></div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

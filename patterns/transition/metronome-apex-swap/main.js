@@ -7,9 +7,9 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const SWING_SECONDS = 0.38; // duration of one buildup swing
+const SWING_SECONDS = 0.3; // duration of one buildup swing
 const APEX_ANGLES = [-24, 36, -50, 68]; // one apex per beat, wider each time
-const STRIKE_AT = 1.52; // timeline moment of the fourth apex (SWING_SECONDS * 4)
+const STRIKE_AT = 1.2; // timeline moment of the fourth apex (SWING_SECONDS * 4)
 const STRIKE_TO = -84; // angle the blade sweeps back to
 const STRIKE_SECONDS = 0.85; // duration of the blade sweep
 const LOOP_ANGLE = 26; // steady amplitude after the swap

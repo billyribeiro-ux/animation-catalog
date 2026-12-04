@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Blocks Stack Loader</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #0d1016;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        font-family: var(--sans);
+        color: #e8ecf3;
+      }
+      .ship {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: minmax(300px, 400px) auto;
+        align-items: center;
+        justify-content: center;
+        gap: 5vw;
+        padding: 5vh 6vw;
+      }
+      .kicker {
+        margin: 0 0 1rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #66707f;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(1.9rem, 3vw, 2.7rem) / 1.12 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.025em;
+      }
+      h1 em {
+        font: italic 400 0.94em / 1.12 var(--serif);
+        color: #9db8ff;
+      }
+      .stages {
+        list-style: none;
+        margin: 1.8rem 0 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .stages li {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        font: 500 14px / 1 var(--sans);
+        color: #7d879b;
+        padding: 0.55rem 0.8rem;
+        border-radius: 10px;
+        border: 1px solid transparent;
+      }
+      .stages .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #333c4e;
+        flex: none;
+      }
+      .stages .mark {
+        margin-left: auto;
+        font: 650 13px / 1 var(--sans);
+        color: #4ade80;
+        opacity: 0;
+      }
+      .stages li.running {
+        color: #e8ecf3;
+        background: rgba(255, 255, 255, 0.04);
+        border-color: rgba(255, 255, 255, 0.07);
+      }
+      .stages li.running .dot {
+        background: #ffc247;
+        animation: pulse 0.9s ease-in-out infinite;
+      }
+      .stages li.done {
+        color: #aab3c4;
+      }
+      .stages li.done .dot {
+        background: #4ade80;
+      }
+      .stages li.done .mark {
+        opacity: 1;
+      }
+      @keyframes pulse {
+        50% {
+          box-shadow: 0 0 0 5px rgba(255, 194, 71, 0.14);
+        }
+      }
+      .meter {
+        margin-top: 1.9rem;
+      }
+      .meter b {
+        font: 700 44px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #e8ecf3;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+      .meter .bar {
+        margin-top: 0.8rem;
+        height: 4px;
+        border-radius: 99px;
+        background: #232a36;
+        overflow: hidden;
+      }
+      .meter .bar i {
+        display: block;
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, #7c6cff, #4aa8ff);
+      }
+      .hint {
+        margin: 1.1rem 0 0;
+        font: 400 12.5px / 1.6 var(--sans);
+        color: #66707f;
+        max-width: 36ch;
+      }
+      .wellwrap {
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 18px;
+        padding: 18px;
+        background: #11151d;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="ship">
+      <section class="side">
+        <p class="kicker">Shiproom · Deploy 218</p>
+        <h1>Pushing to <em>the edge</em></h1>
+        <ol class="stages">
+          <li class="pending" data-state="pending"><i class="dot"></i><span>Fetch source</span><b class="mark">✓</b></li>
+          <li class="pending" data-state="pending"><i class="dot"></i><span>Resolve packages</span><b class="mark">✓</b></li>
+          <li class="pending" data-state="pending"><i class="dot"></i><span>Bundle modules</span><b class="mark">✓</b></li>
+          <li class="pending" data-state="pending"><i class="dot"></i><span>Optimize images</span><b class="mark">✓</b></li>
+          <li class="pending" data-state="pending"><i class="dot"></i><span>Push to edge</span><b class="mark">✓</b></li>
+          <li class="pending" data-state="pending"><i class="dot"></i><span>Warm cache</span><b class="mark">✓</b></li>
+        </ol>
+        <div class="meter">
+          <b data-pct>0%</b>
+          <div class="bar"><i data-bar style="transform: scaleX(0)"></i></div>
+          <p class="hint">Each stage lays a full row of blocks — when it lands, the row flashes white and clears.</p>
+        </div>
+      </section>
+      <section class="wellwrap">
+        <canvas data-well aria-hidden="true"></canvas>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

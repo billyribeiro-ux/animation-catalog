@@ -21,11 +21,12 @@ const SENSE_DIST = 1.1; // how far ahead a sample is taken
 const SENSE_ANGLE = 0.6; // half-angle of the three probes
 const TURN_RATE = 6.5; // rad/s a responding ant can turn
 const WANDER = 4.5; // rad/s of random heading jitter
-const DRIFT = 0.2; // rad/s pull toward the far side while no scent is found
+const DRIFT = 0.2; // scentless-search pull toward the crumb fields
+const DRIFT_HAUL = 1.1; // constant pull toward the nest while hauling, kills loop trails
 const DEPOSIT_HOME = 2.0; // home scent laid per second by a searching ant
-const DEPOSIT_FOOD = 2.6; // food scent laid per second by a hauling ant
-const EVAP_HOME = 0.05; // 1/s home scent evaporation
-const EVAP_FOOD = 0.04; // 1/s food scent evaporation
+const DEPOSIT_FOOD = 2.2; // food scent laid per second by a hauling ant
+const EVAP_HOME = 0.06; // 1/s home scent evaporation
+const EVAP_FOOD = 0.05; // 1/s food scent evaporation
 const WARM_STEPS = 1500; // simulation steps run before the first frame
 const WARM_DT = 1 / 20; // warm-start step length (~75 s of colony time)
 // ---------------------------------------------------------------------------------------------
@@ -44,8 +45,8 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#e9dfc8');
 
 const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 150);
-camera.position.set(0, 26, 11);
-camera.lookAt(0, 0, 0.5);
+camera.position.set(0, 30, 7);
+camera.lookAt(0, 0, 0);
 
 scene.add(new THREE.HemisphereLight('#fff8ec', '#cdbf9f', 0.95));
 const key = new THREE.DirectionalLight('#fff2da', 0.85);
@@ -53,12 +54,16 @@ key.position.set(5, 12, 4);
 scene.add(key);
 
 // --- Scent field -----------------------------------------------------------------------------
-const NEST = { x: -14, z: 0, r: 1.3 };
+const NEST = { x: -9, z: 7.6, r: 1.4 };
 const CRUMBS = [
-  { x: 12, z: -6, amount: 130, left: 130, boxes: [] },
-  { x: 14.5, z: 2, amount: 130, left: 130, boxes: [] },
-  { x: 10.5, z: 7, amount: 130, left: 130, boxes: [] },
+  { x: 11, z: -5.5, amount: 130, left: 130, boxes: [] },
+  { x: 14, z: 1, amount: 130, left: 130, boxes: [] },
+  { x: 11.5, z: 6.5, amount: 130, left: 130, boxes: [] },
 ];
+const CRUMB_MID = {
+  x: (CRUMBS[0].x + CRUMBS[1].x + CRUMBS[2].x) / 3,
+  z: (CRUMBS[0].z + CRUMBS[1].z + CRUMBS[2].z) / 3,
+};
 const phFood = new Float32Array(GW * GH);
 const phHome = new Float32Array(GW * GH);
 const scratch = new Float32Array(GW * GH);
@@ -150,14 +155,25 @@ function step(dt) {
       while (d > Math.PI) d -= Math.PI * 2;
       while (d < -Math.PI) d += Math.PI * 2;
       h += Math.max(-TURN_RATE * dt, Math.min(TURN_RATE * dt, d));
+      // Even on scent, a hauling ant keeps a gentle pull toward the nest so circular
+      // self-reinforcing trails starve and the straight routes win.
+      if (!searching) {
+        let dn = Math.atan2(NEST.z - hz, NEST.x - hx) - h;
+        while (dn > Math.PI) dn -= Math.PI * 2;
+        while (dn < -Math.PI) dn += Math.PI * 2;
+        h += Math.max(-2.5 * dt, Math.min(2.5 * dt, dn * DRIFT_HAUL * dt));
+      }
     } else {
       h += (Math.random() - 0.5) * WANDER * dt;
-      // A light pull toward the far side keeps discovery moving without breaking the sim.
-      const goal = searching ? 0 : Math.PI;
+      // Lost ants bias toward their goal — crumbs while searching, the nest while hauling.
+      const goal = searching
+        ? Math.atan2(CRUMB_MID.z - hz, CRUMB_MID.x - hx)
+        : Math.atan2(NEST.z - hz, NEST.x - hx);
       let d = goal - h;
       while (d > Math.PI) d -= Math.PI * 2;
       while (d < -Math.PI) d += Math.PI * 2;
-      h += d * DRIFT * dt;
+      const gain = searching ? DRIFT : DRIFT_HAUL * 2.2;
+      h += Math.max(-2.5 * dt, Math.min(2.5 * dt, d * gain * dt));
     }
     // Stay on the parchment.
     if (hx < -WORLD_W / 2 + 0.6 || hx > WORLD_W / 2 - 0.6 || hz < -WORLD_H / 2 + 0.6 || hz > WORLD_H / 2 - 0.6) {
@@ -198,9 +214,9 @@ function step(dt) {
 // Warm-start: run the colony forward so the sheet's first frame already shows trails.
 for (let s = 0; s < WARM_STEPS; s++) {
   step(WARM_DT);
-  if (s % 4 === 0) {
-    diffuse(phFood, 0.06);
-    diffuse(phHome, 0.05);
+  if (s % 2 === 0) {
+    diffuse(phFood, 0.09);
+    diffuse(phHome, 0.08);
   }
 }
 
@@ -245,10 +261,10 @@ const ground = new THREE.Mesh(
         vec4 scent = texture2D(uMap, vUv);
         vec3 foodStain = vec3(0.62, 0.22, 0.10);
         vec3 homeStain = vec3(0.35, 0.36, 0.40);
-        base += foodStain * scent.r * 0.011;
-        base += homeStain * scent.g * 0.006;
+        base += foodStain * scent.r * 0.016;
+        base += homeStain * scent.g * 0.009;
         // Dense traffic also darkens the parchment slightly through alpha.
-        base *= 1.0 - scent.a * 0.0012;
+        base *= 1.0 - scent.a * 0.0018;
         gl_FragColor = vec4(base, 1.0);
       }
     `,
@@ -259,38 +275,38 @@ scene.add(ground);
 
 // Nest mound and sugar crumbs.
 const nest = new THREE.Mesh(
-  new THREE.ConeGeometry(1.15, 0.65, 26),
-  new THREE.MeshStandardMaterial({ color: 0x6b543a, roughness: 0.95 })
+  new THREE.ConeGeometry(1.35, 0.8, 26),
+  new THREE.MeshStandardMaterial({ color: 0x57432c, roughness: 0.95 })
 );
-nest.position.set(NEST.x, 0.28, NEST.z);
+nest.position.set(NEST.x, 0.34, NEST.z);
 nest.scale.y = 0.85;
 scene.add(nest);
 const nestHole = new THREE.Mesh(
-  new THREE.CircleGeometry(0.24, 20),
-  new THREE.MeshBasicMaterial({ color: 0x2c2214 })
+  new THREE.CircleGeometry(0.28, 20),
+  new THREE.MeshBasicMaterial({ color: 0x241a0e })
 );
 nestHole.rotation.x = -Math.PI / 2;
-nestHole.position.set(NEST.x, 0.62, NEST.z);
+nestHole.position.set(NEST.x, 0.76, NEST.z);
 scene.add(nestHole);
-const sugarMat = new THREE.MeshStandardMaterial({ color: 0xf6f2e6, roughness: 0.6 });
+const sugarMat = new THREE.MeshStandardMaterial({ color: 0xfdfaf2, roughness: 0.5 });
 for (const crumb of CRUMBS) {
-  for (let b = 0; b < 7; b++) {
-    const box = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.16), sugarMat);
-    box.position.set(crumb.x + (Math.random() - 0.5) * 0.9, 0.08, crumb.z + (Math.random() - 0.5) * 0.9);
+  for (let b = 0; b < 10; b++) {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.19, 0.22), sugarMat);
+    box.position.set(crumb.x + (Math.random() - 0.5) * 1.0, 0.09, crumb.z + (Math.random() - 0.5) * 1.0);
     box.rotation.set(Math.random(), Math.random() * Math.PI, Math.random());
     scene.add(box);
     crumb.boxes.push(box);
   }
 }
 
-// The ants: one instanced mesh, tinted darker while hauling.
-const antGeo = new THREE.BoxGeometry(0.1, 0.045, 0.3);
+// The ants: one instanced mesh, tinted rust while hauling.
+const antGeo = new THREE.BoxGeometry(0.12, 0.05, 0.38);
 const ants = new THREE.InstancedMesh(antGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), ANTS);
 ants.frustumCulled = false;
 scene.add(ants);
 const dummy = new THREE.Object3D();
-const searchColor = new THREE.Color('#33261a');
-const haulColor = new THREE.Color('#a4482a');
+const searchColor = new THREE.Color('#241a10');
+const haulColor = new THREE.Color('#b4522a');
 const tint = new THREE.Color();
 for (let i = 0; i < ANTS; i++) ants.setColorAt(i, searchColor);
 
@@ -311,10 +327,8 @@ renderer.setAnimationLoop((ms) => {
     steps++;
   }
   if (steps > 0) {
-    if (steps % 2 === 1) {
-      diffuse(phFood, 0.06);
-      diffuse(phHome, 0.05);
-    }
+    diffuse(phFood, 0.09);
+    diffuse(phHome, 0.08);
     updateTexture();
   }
 

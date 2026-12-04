@@ -6,11 +6,12 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const KEY_STEP = 0.045; // seconds between neighbouring keys in the sweep
-const PRESS_DEPTH = 10; // px a key sinks when struck
+const KEY_STEP = 0.09; // seconds between neighbouring keys in the sweep
+const PRESS_DEPTH = 16; // px a key sinks when struck
+const KEY_TILT = 20; // degrees a key tips forward when struck
 const CHORD_KEYS = 4; // keys in the landing chord
-const CHORD_HOLD = 0.6; // seconds the chord is held before the keys release
-const SWAP_LEAD = 0.14; // the view swap starts this long after the chord lands
+const CHORD_HOLD = 0.4; // seconds the chord is held before the keys release
+const SWAP_LEAD = 0.12; // the view swap starts this long after the chord lands
 // ---------------------------------------------------------------------------------------------
 
 const keyboard = document.querySelector('.keyboard');
@@ -73,7 +74,7 @@ function play() {
   const next = (showing + 1) % views.length;
   const forward = next === 1; // left-to-right for the first piece, back the other way
   const n = whiteEls.length;
-  const chordT = (n - 1) * KEY_STEP + 0.44; // after every sweep release has finished
+  const chordT = (n - 1) * KEY_STEP + 0.6; // after every sweep release has finished
 
   const tl = gsap.timeline({
     onComplete() {
@@ -81,13 +82,14 @@ function play() {
     },
   });
 
-  // The glissando: every key dips and bounces back in turn, its hammer dropping onto the felt.
+  // The glissando: each key dips and tips forward, holds a beat and rises as the wave
+  // passes, its hammer dropping onto the felt — neighbouring keys stay down together.
   whiteEls.forEach((key, i) => {
     const idx = forward ? i : n - 1 - i;
     const hammer = hammerEls[idx];
     const t = i * KEY_STEP;
-    tl.to(key, { y: PRESS_DEPTH, rotateX: 10, duration: 0.09, ease: 'power2.out' }, t);
-    tl.to(key, { y: 0, rotateX: 0, duration: 0.26, ease: 'power2.in' }, t + 0.1);
+    tl.to(key, { y: PRESS_DEPTH, rotateX: KEY_TILT, duration: 0.1, ease: 'power2.out' }, t);
+    tl.to(key, { y: 0, rotateX: 0, duration: 0.3, ease: 'power2.in' }, t + 0.26);
     tl.fromTo(
       hammer,
       { opacity: 0, y: -18 },
@@ -103,7 +105,7 @@ function play() {
   chordIdx.forEach((idx, k) => {
     const key = whiteEls[idx];
     const t = chordT + 0.06 + k * 0.02;
-    tl.to(key, { y: PRESS_DEPTH + 3, rotateX: 11, duration: 0.12, ease: 'power3.out' }, t);
+    tl.to(key, { y: PRESS_DEPTH + 3, rotateX: KEY_TILT + 2, duration: 0.12, ease: 'power3.out' }, t);
     tl.to(key, { boxShadow: KEY_SHADOW_LIT, duration: 0.2 }, t);
     tl.to(
       key,

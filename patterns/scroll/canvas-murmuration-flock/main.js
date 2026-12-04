@@ -103,8 +103,10 @@ const steer = (out, dx, dy, speed, vx_i, vy_i) => {
 function simulate(dt, p) {
   const w = chapterWeights(p);
   const maxSpeed = MAX_SPEED + (FORM_SPEED - MAX_SPEED) * w[2];
-  const perception2 = PERCEPTION * PERCEPTION;
-  const sep2 = SEP_RADIUS * SEP_RADIUS;
+  const perception = PERCEPTION * (1 - w[2] * 0.45); // pack tighter while holding the shape
+  const sepRadius = SEP_RADIUS * (1 - w[2] * 0.4);
+  const perception2 = perception * perception;
+  const sep2 = sepRadius * sepRadius;
   const force = [0, 0];
   for (let i = 0; i < FLOCK; i++) {
     let count = 0;
@@ -127,8 +129,8 @@ function simulate(dt, p) {
       ays += vy[j];
       if (d2 < sep2 && d2 > 0.01) {
         const d = Math.sqrt(d2);
-        sxs -= (dx / d) * (1 - d / SEP_RADIUS);
-        sys -= (dy / d) * (1 - d / SEP_RADIUS);
+        sxs -= (dx / d) * (1 - d / sepRadius);
+        sys -= (dy / d) * (1 - d / sepRadius);
       }
     }
     force[0] = 0;
@@ -149,8 +151,8 @@ function simulate(dt, p) {
     force[1] *= W_SEPARATION;
     const [tx, ty] = targetFor(i, p, w);
     steer(force, tx - px[i], ty - py[i], cruise, vx[i], vy[i]);
-    force[0] *= 3.0;
-    force[1] *= 3.0;
+    force[0] *= 4.2;
+    force[1] *= 4.2;
 
     // Soft bounds.
     if (px[i] < 50) force[0] += (50 - px[i]) * 6;

@@ -11,10 +11,9 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 
 // --- Tunables ---------------------------------------------------------------------------------
-const SCRUB = 0.6; // seconds the pan lags behind the scroll
 const EDGE_PAD = 0.045; // fraction of the viewport kept above the first and below the last line
 const REEL_SECONDS = 24; // imaginary reel length the timecode runs against
-const SLITFactor = 1.16; // slit height as a multiple of one line
+const SLIT_FACTOR = 1.16; // slit height as a multiple of one line
 // ---------------------------------------------------------------------------------------------
 
 const slit = document.querySelector('[data-slit]');
@@ -36,7 +35,7 @@ let slitH = 0;
 function measure() {
   vh = window.innerHeight;
   const rects = [...stack.querySelectorAll('.ln')].map((el) => el.getBoundingClientRect());
-  slitH = rects[0].height * SLITFactor;
+  slitH = rects[0].height * SLIT_FACTOR;
   y0 = rects[0].top - vh * EDGE_PAD;
   y1 = rects[rects.length - 1].bottom - slitH + vh * EDGE_PAD;
 }
@@ -59,20 +58,22 @@ function apply() {
 }
 
 // Wire the scrub immediately — do not wait on fonts — then re-measure once the real
-// type metrics land, so a slow font never delays the scrub wiring.
+// type metrics land, so slow font metrics never leave the slit misplaced. scrub is set
+// to `true` (direct progress, no smoothing tween): the pan then tracks the scroll
+// one-to-one and settles instantly, which also keeps it robust on slow tickers.
 measure();
 apply();
-gsap.to(state, {
-  t: 1,
-  ease: 'none',
+const tl = gsap.timeline({
+  defaults: { ease: 'none' },
   scrollTrigger: {
     trigger: '[data-track]',
     start: 'top top',
     end: 'bottom bottom',
-    scrub: SCRUB,
+    scrub: true,
     onUpdate: apply,
   },
 });
+tl.to(state, { t: 1, duration: 1 }, 0);
 document.fonts.ready.then(() => {
   measure();
   apply();
@@ -81,12 +82,4 @@ document.fonts.ready.then(() => {
 window.addEventListener('resize', () => {
   measure();
   apply();
-});
-
-window.__dbg = () => ({
-  st: ScrollTrigger.getAll().map((s) => ({ p: +s.progress.toFixed(4), start: s.start, end: s.end, sc: s.scroll() })),
-  tweens: gsap.globalTimeline.getChildren(false, true, true).length,
-  paused: gsap.globalTimeline.paused(),
-  vis: document.visibilityState,
-  tc: document.querySelector('[data-tc]').textContent,
 });

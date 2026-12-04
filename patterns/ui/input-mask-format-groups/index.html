@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Card number</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f4efe6;
+      }
+      body {
+        color: #1d1812;
+      }
+      .wrap {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 26px;
+      }
+      .panel {
+        width: min(1120px, 97vw);
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        background: #fdfbf7;
+        border: 1px solid rgba(29, 24, 18, 0.09);
+        border-radius: 20px;
+        box-shadow: 0 24px 70px rgba(29, 24, 18, 0.1);
+        overflow: hidden;
+      }
+      .form {
+        padding: 42px 44px 38px;
+        border-right: 1px solid rgba(29, 24, 18, 0.08);
+      }
+      .kicker {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 14px;
+        font: 500 11px var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8d8272;
+      }
+      h1 {
+        margin: 0;
+        font: 400 34px / 1.12 var(--serif);
+        letter-spacing: -0.01em;
+      }
+      .sub {
+        margin: 10px 0 30px;
+        max-width: 42ch;
+        font: 400 14.5px / 1.55 var(--sans);
+        color: #6f6759;
+      }
+      .label-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 10px;
+        font: 600 11.5px var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #55503f;
+      }
+      .count {
+        font: 500 11.5px ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #97907e;
+      }
+      .field {
+        position: relative;
+        padding: 12px 13px;
+        background: #fff;
+        border: 1px solid rgba(29, 24, 18, 0.16);
+        border-radius: 12px;
+        transition: border-color 0.25s, box-shadow 0.25s;
+      }
+      .field:focus-within {
+        border-color: #2c5adb;
+        box-shadow: 0 0 0 3px rgba(44, 90, 219, 0.16);
+      }
+      .groups {
+        display: flex;
+        gap: 12px;
+      }
+      .group {
+        display: flex;
+        gap: 4px;
+      }
+      .cell {
+        width: 30px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        background: #f6f2ea;
+        border: 1px solid rgba(29, 24, 18, 0.08);
+        border-radius: 7px;
+      }
+      .cell .d {
+        font: 500 19px ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #1d1812;
+      }
+      .caret {
+        position: absolute;
+        z-index: 1;
+        pointer-events: none;
+        border: 1.5px solid #2c5adb;
+        border-radius: 7px;
+        animation: caret-blink 1.1s steps(1) infinite;
+      }
+      @keyframes caret-blink {
+        0%,
+        55% {
+          opacity: 0.95;
+        }
+        56%,
+        100% {
+          opacity: 0.12;
+        }
+      }
+      .ghost {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        outline: none;
+        background: transparent;
+        color: transparent;
+        caret-color: transparent;
+        font: 400 18px var(--sans);
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin-top: 16px;
+      }
+      .mini label {
+        display: block;
+        margin-bottom: 8px;
+        font: 600 11.5px var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #55503f;
+      }
+      .mini input {
+        width: 100%;
+        height: 46px;
+        padding: 0 14px;
+        background: #fff;
+        border: 1px solid rgba(29, 24, 18, 0.16);
+        border-radius: 10px;
+        color: #1d1812;
+        font: 500 15px ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        outline: none;
+      }
+      .mini input:focus {
+        border-color: #2c5adb;
+        box-shadow: 0 0 0 3px rgba(44, 90, 219, 0.16);
+      }
+      .payrow {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 28px;
+      }
+      .pay {
+        padding: 13px 28px;
+        border-radius: 999px;
+        background: #d8d2c4;
+        color: #7d7666;
+        font: 600 14.5px var(--sans);
+      }
+      .secure {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font: 400 12px var(--sans);
+        color: #97907e;
+      }
+      .side {
+        padding: 42px 44px 38px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        background: linear-gradient(165deg, #efe9dd, #f6f1e7);
+      }
+      .card {
+        position: relative;
+        aspect-ratio: 1.586;
+        display: flex;
+        flex-direction: column;
+        padding: 20px 22px;
+        border-radius: 18px;
+        background: linear-gradient(135deg, #1c2740 0%, #101726 55%, #1a2f4d 100%);
+        color: #e9edf5;
+        box-shadow: 0 18px 44px rgba(16, 23, 38, 0.35);
+      }
+      .card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .brand-chip {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .brand-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #8d95a8;
+      }
+      .brand-name {
+        font: 600 11px var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #9aa8c4;
+      }
+      .emv {
+        width: 34px;
+        height: 26px;
+        border-radius: 6px;
+        background: linear-gradient(135deg, #d9b36a, #b48c3f);
+      }
+      .cardnum {
+        margin: auto 0;
+        display: flex;
+        gap: 9px;
+        overflow: hidden;
+      }
+      .cardnum .pgroup {
+        display: flex;
+        gap: 4px;
+      }
+      .cardnum .pd {
+        min-width: 10px;
+        text-align: center;
+        font: 500 17px ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #dfe6f2;
+      }
+      .cardnum .pd:empty {
+        min-width: 10px;
+      }
+      .card-bottom {
+        display: flex;
+        justify-content: space-between;
+        font: 500 10.5px ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        color: #93a1bd;
+      }
+      .valid {
+        position: absolute;
+        top: -13px;
+        right: 16px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 13px;
+        border-radius: 999px;
+        background: #1e7a4a;
+        color: #eafff2;
+        font: 600 11.5px var(--sans);
+        box-shadow: 0 8px 22px rgba(30, 122, 74, 0.4);
+        opacity: 0;
+        visibility: hidden;
+      }
+      .side-note {
+        margin-top: 22px;
+        font: 400 12px / 1.6 var(--sans);
+        color: #8d8272;
+        max-width: 34ch;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <section class="panel">
+        <div class="form">
+          <div class="kicker"><span>Checkout</span><span>Step 2 of 3</span></div>
+          <h1>Payment method</h1>
+          <p class="sub">Orders ship once payment clears. This is a test environment — nothing is charged.</p>
+
+          <div class="label-row">
+            <label for="card-input">Card number</label>
+            <span class="count"><b data-count>0</b> / 16</span>
+          </div>
+          <div class="field" data-field>
+            <div class="groups" data-groups></div>
+            <div class="caret" data-caret></div>
+            <input
+              class="ghost"
+              id="card-input"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="false"
+              aria-label="Card number"
+            />
+          </div>
+
+          <div class="pair">
+            <div class="mini">
+              <label for="exp">Expiry</label>
+              <input id="exp" placeholder="MM / YY" maxlength="7" />
+            </div>
+            <div class="mini">
+              <label for="cvc">CVC</label>
+              <input id="cvc" placeholder="123" maxlength="4" />
+            </div>
+          </div>
+
+          <div class="payrow">
+            <button class="pay" data-pay type="button">Pay €148.00</button>
+            <span class="secure">
+              <svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true">
+                <path d="M6 0a4 4 0 0 0-4 4v2H1a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-1V4a4 4 0 0 0-4-4Zm2.4 6H3.6V4a2.4 2.4 0 0 1 4.8 0v2Z" />
+              </svg>
+              Encrypted end to end
+            </span>
+          </div>
+        </div>
+
+        <div class="side">
+          <div class="card">
+            <div class="valid" data-valid>✓ Card complete</div>
+            <div class="card-top">
+              <span class="brand-chip"><span class="brand-dot" data-brand-dot></span><span class="brand-name" data-brand>Card</span></span>
+              <span class="emv"></span>
+            </div>
+            <div class="cardnum" data-cardnum></div>
+            <div class="card-bottom"><span>A. RIPLEY</span><span>EXP 09 / 28</span></div>
+          </div>
+          <p class="side-note">Digits land in their own slot as you type, grouped in blocks of four, and mirror onto the card.</p>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

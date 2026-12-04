@@ -9,8 +9,8 @@ import gsap from 'gsap';
 // --- Tunables ---------------------------------------------------------------------------------
 const SEAT_MIN = 1;
 const SEAT_MAX = 60;
-const ROW_MAX = 8; // seats at or below this stay on the Row tier
-const CREW_MAX = 21; // seats at or below this stay on the Crew tier
+const ROW_MAX = 10; // seats at or below this stay on the Row tier
+const CREW_MAX = 20; // seats at or below this stay on the Crew tier
 const BASE = { row: 9, crew: 14, fleet: 22 }; // list price per seat per tier
 const DISCOUNT_PER_SEAT = 0.007; // volume discount added per seat
 const MAX_DISCOUNT = 0.42; // ceiling on the volume discount

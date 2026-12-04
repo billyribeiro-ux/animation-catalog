@@ -1,85 +1,83 @@
 # Motion Catalog: what is left
 
-_4,201 of 4,800 patterns pass the gate. Generated 2026-12-04 21:20 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_4,281 of 4,800 patterns pass the gate. Generated 2026-12-04 22:21 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
 | Order | Category | Done | Failing | Written | Assigned | Not started | Total | Finished |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **now** | scroll | 542 | 0 | 2 | 56 | 0 | 600 | 90% |
-|  | gl | 520 | 1 | 0 | 79 | 0 | 600 | 87% |
-|  | text | 544 | 0 | 0 | 56 | 0 | 600 | 91% |
-|  | image | 515 | 4 | 0 | 81 | 0 | 600 | 86% |
-|  | transition | 520 | 3 | 0 | 77 | 0 | 600 | 87% |
-|  | canvas | 523 | 0 | 0 | 77 | 0 | 600 | 87% |
-|  | pointer | 514 | 1 | 1 | 84 | 0 | 600 | 86% |
-|  | ui | 523 | 0 | 0 | 77 | 0 | 600 | 87% |
-| | **All** | 4,201 | 9 | 3 | 587 | 0 | 4,800 | 88% |
+| **now** | scroll | 544 | 0 | 0 | 0 | 56 | 600 | 91% |
+|  | gl | 524 | 6 | 0 | 0 | 70 | 600 | 87% |
+|  | text | 544 | 0 | 0 | 0 | 56 | 600 | 91% |
+|  | image | 533 | 4 | 0 | 63 | 0 | 600 | 89% |
+|  | transition | 537 | 0 | 0 | 63 | 0 | 600 | 90% |
+|  | canvas | 530 | 0 | 2 | 0 | 68 | 600 | 88% |
+|  | pointer | 533 | 0 | 0 | 0 | 67 | 600 | 89% |
+|  | ui | 536 | 1 | 0 | 63 | 0 | 600 | 89% |
+| | **All** | 4,281 | 11 | 2 | 189 | 317 | 4,800 | 89% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
-## 1. scroll — 58 to do of 600
+## 1. scroll — 56 to do of 600
 
-- [~] `scroll.canvas-metaball-goo-scrub` — Gooey canvas metaballs merge, split and stretch between organic silhouettes as scroll scrubs the implicit field through three chapters.
-- [~] `scroll.canvas-murmuration-flock` — A starling murmuration of boids cohesion-flocks across the sky, dispersing and reforming into shapes as scroll drives the flock targets.
-- [>] `scroll.tesseract-4d-rotation` — A projected tesseract rotates through four-dimensional angles as scroll scrubs its 4D rotation, inner cube swapping through the outer one.
-- [>] `scroll.slot-reels-line-up` — Three slot reels spin and decelerate to line up symbols at scroll checkpoints, lighting a payout strip when aligned.
-- [>] `scroll.flipdot-board-message` — A split-flap style flip-dot board resolves chapter messages dot by dot, electromechanical flips stepping forward with scroll position.
-- [>] `scroll.cipher-rotor-decode` — Scrambled ciphertext resolves letter by letter as scroll spins three cipher rotors, each alignment decoding one more word of the message.
-- [>] `scroll.modular-synth-patch-scrub` — A pinned modular synthesizer routes patch cables and turns knobs as scroll scrubs the signal path, modules lighting in sequence.
-- [>] `scroll.chaos-game-fractal-steps` — Scroll steps a chaos-game plotter that scatters points toward a Sierpinski attractor, the fractal emerging vertex by logged vertex.
-- [>] `scroll.morse-lamp-decode` — A signal lamp blinks morse patterns with scroll progress while the decoded transcript fills beneath, key and dot-dash legend alongside.
-- [>] `scroll.plinko-peg-physics-drop` — Scroll releases balls into a pegboard one row at a time, physics bounces scattering them into scored slots at the bottom.
-- [>] `scroll.marble-run-track-physics` — Marbles travel a pinned track of ramps and loops, gravity segments triggered by scroll checkpoints with a counter at the goal.
-- [>] `scroll.ball-bounce-course-scrub` — A squash-and-stretch ball traverses an obstacle course along a scrubbed motion path, deforming on every impact as scroll advances.
-- [>] `scroll.newton-cradle-impact-steps` — Newton's cradle spheres click impact waves down the row at each scroll step, passing momentum between five chapter facts.
-- [>] `scroll.tetris-stack-clear-steps` — Scroll drops tetromino rows that stack and clear lines at checkpoints, with level counter and score readout stepping per section.
-- [>] `scroll.physics-confetti-enter-burst` — Crossing a section trigger fires a Physics2D confetti burst from the headline, particles tumbling with gravity and drag once per entry.
-- [>] `scroll.svg-circuit-trace-pulse` — PCB traces route across a pinned board as scroll draws the copper, pulse dots traveling the paths and components popping in.
-- [>] `scroll.credits-billing-roll-scrub` — End credits roll vertically under scroll with billing hierarchy, role-name pairs settling as they pass the centered credit line.
-- [>] `scroll.svg-spiral-timeline-wind` — A timeline winds inward as a spiral, each full rotation an era whose milestones light up as scroll travels the arc.
-- [>] `scroll.svg-magnetic-field-lines` — Field lines recomputed each frame bend around a magnet sliding across the pinned stage with scroll, flux badges updating live.
-- [>] `scroll.svg-type-anatomy-annotated` — A giant glyph dissects as scroll draws baseline, x-height and descender rules, each typographic term annotating with leader lines.
-- [>] `scroll.crossword-grid-fill-steps` — A crossword grid fills answers word by word as scroll steps clues, solved entries highlighting and across/down counters ticking.
-- [>] `scroll.svg-phyllotaxis-bloom` — Seeds deposit at the golden angle one per scroll step, a phyllotaxis sunflower spiraling outward with rotation count telemetry.
-- [>] `scroll.svg-org-tree-branch-draw` — An organization chart branches downward as scroll draws connectors, each node card popping with role and headcount when reached.
-- [>] `scroll.svg-scatter-trend-draw` — Scatter points plot sequentially across a pinned chart, then a regression line draws through them with correlation readout as scroll finishes.
-- [>] `scroll.waffle-grid-units-fill` — A hundred-unit waffle grid fills by category in sequence as scroll steps through the legend, each unit popping into its color.
-- [>] `scroll.fourier-epicycle-path-draw` — Stacked epicycle circles spin as scroll advances, their arm tracing a fourier-drawn signature path with component frequency readouts.
-- [>] `scroll.sankey-flow-reveal` — A sankey diagram thickens its flows stage by stage as scroll traces budget streams from source nodes through splits to sinks.
-- [>] `scroll.ridgeline-plot-rise` — Joyplot ridgelines rise row by row as scroll advances the series, each peak cresting with its year label highlighting.
-- [>] `scroll.bump-chart-rank-swap` — A bump chart swaps ranked lines crossing over each other as scroll advances decades, rank badges reordering at each crossover.
-- [>] `scroll.type-scramble-decode-scrub` — Headlines decode from scrambling glyphs to final copy as scroll scrubs a scramble-text progress across each line in sequence.
-- [>] `scroll.type-char-wave-crest` — Headline characters ride a traveling sine wave, each glyph's vertical offset sampled by its index as scroll advances the crest.
-- [>] `scroll.type-tategaki-vertical-columns` — Vertical tategaki text columns slide horizontally through a pinned frame, scroll driving right-to-left progression through the article.
-- [>] `scroll.type-illuminated-drop-cap` — A manuscript drop cap illuminates as scroll draws its ornate frame, fills the initial with gold and unrolls the first paragraph.
-- [>] `scroll.acrostic-spine-letters` — Revealed line beginnings stack into a vertical acrostic word as scroll uncovers each stanza, spine letters glowing when complete.
-- [>] `scroll.angled-perspective-crawl` — A Star-Wars style crawl climbs a perspective-tilted plane toward the vanishing point, its tilt easing with scroll progress.
-- [>] `scroll.neon-sign-power-on` — A neon sign powers on letter by letter with scroll, tubes flickering and buzzing glow spreading as each character ignites.
-- [>] `scroll.velocity-speedometer-hud` — A corner speedometer HUD needles your live scroll velocity with a history sparkline, redlining during fast flicks and idling at rest.
-- [>] `scroll.velocity-glyph-scatter` — Headline glyphs scatter apart proportionally to scroll velocity and regather as motion settles, each letter springing back to its grid slot.
-- [>] `scroll.text-selection-sweep-highlight` — A faux text selection sweeps across paragraphs with native-style highlights and drag handles anchored to scroll progress.
-- [>] `scroll.barcode-scan-decode-info` — A red laser scan line sweeps a giant barcode as scroll advances, segments resolving into product info panels beside it.
-- [>] `scroll.progress-minimap-viewport` — A corner minimap renders the page as thumbnail blocks with a viewport rectangle tracking your live position, clickable to jump.
-- [>] `scroll.progress-motionpath-traveler` — A tiny traveler rides a dotted SVG route down the page's margin via MotionPath, progress milestones popping as it passes.
-- [>] `scroll.progress-fuse-burn-cue` — A fuse line burns along a winding SVG path toward a firework badge, igniting a burst when page scroll completes.
-- [>] `scroll.progress-velocity-heat-trail` — The top progress bar leaves a heat trail whose glow width maps to scroll velocity, cooling back to a hairline at rest.
-- [>] `scroll.dock-magnify-section-nav` — A bottom dock of section icons magnifies the active chapter macOS-style, neighbors swelling as scroll moves between sections.
-- [>] `scroll.morph-mask-chapter-wipe` — Chapter transitions scrub a morphing clip-path mask that reshapes from circle to hexagon to slit between full-bleed scenes.
-- [>] `scroll.water-reflection-ripple-scrub` — A scene reflects in a water floor beneath, its mirrored copy rippling with SVG turbulence as scroll stirs the surface.
-- [>] `scroll.card-sheen-light-pass` — A specular sheen sweeps across editorial cards as they cross viewport center, highlight angle rotating with scroll progress.
-- [>] `scroll.theme-inkspot-dark-wipe` — Dark mode spreads as an inkspot circle expanding from a pinned toggle point, flooding each section's palette as scroll advances.
-- [>] `scroll.direction-tint-warm-cool` — Scrolling down warms the page tint toward amber while scrolling up cools it toward blue, chromatic drift easing back to neutral.
-- [>] `scroll.newspaper-columns-collapse-flip` — A three-column broadside folds into a single readable column with a FLIP transition as its section scrolls into focus.
-- [>] `scroll.terminal-chapter-log-dock` — A fixed terminal dock types timestamped log lines as chapters pass, each section entry printing with a blinking caret.
-- [>] `scroll.os-windows-cascade-dock` — Retro OS windows cascade open per chapter and genie-minimize into a dock as the next one launches, scroll driving the cycle.
-- [>] `scroll.slow-zone-scroll-damping` — A hero zone damps scroll speed to half pace with a resumption spring, marking the slow region with hatch overlays.
-- [>] `scroll.table-columns-sticky-lock` — Comparison table columns lock to the left edge one by one while the wide matrix scrolls horizontally beneath a pinned header.
-- [>] `scroll.file-tree-auto-expand` — A file tree auto-expands folders level by level as scroll descends, files sliding out with indent guides highlighting the active branch.
-- [>] `scroll.skeleton-resolve-enter` — Sections enter as shimmering skeleton placeholders that resolve into real cards, content swapping in as scroll crosses each trigger.
-- [>] `scroll.virtualized-list-windowing` — A thousand-row list renders only its window, recycling DOM nodes as scroll advances with a live render-count readout.
+- [ ] `scroll.tesseract-4d-rotation` — A projected tesseract rotates through four-dimensional angles as scroll scrubs its 4D rotation, inner cube swapping through the outer one.
+- [ ] `scroll.slot-reels-line-up` — Three slot reels spin and decelerate to line up symbols at scroll checkpoints, lighting a payout strip when aligned.
+- [ ] `scroll.flipdot-board-message` — A split-flap style flip-dot board resolves chapter messages dot by dot, electromechanical flips stepping forward with scroll position.
+- [ ] `scroll.cipher-rotor-decode` — Scrambled ciphertext resolves letter by letter as scroll spins three cipher rotors, each alignment decoding one more word of the message.
+- [ ] `scroll.modular-synth-patch-scrub` — A pinned modular synthesizer routes patch cables and turns knobs as scroll scrubs the signal path, modules lighting in sequence.
+- [ ] `scroll.chaos-game-fractal-steps` — Scroll steps a chaos-game plotter that scatters points toward a Sierpinski attractor, the fractal emerging vertex by logged vertex.
+- [ ] `scroll.morse-lamp-decode` — A signal lamp blinks morse patterns with scroll progress while the decoded transcript fills beneath, key and dot-dash legend alongside.
+- [ ] `scroll.plinko-peg-physics-drop` — Scroll releases balls into a pegboard one row at a time, physics bounces scattering them into scored slots at the bottom.
+- [ ] `scroll.marble-run-track-physics` — Marbles travel a pinned track of ramps and loops, gravity segments triggered by scroll checkpoints with a counter at the goal.
+- [ ] `scroll.ball-bounce-course-scrub` — A squash-and-stretch ball traverses an obstacle course along a scrubbed motion path, deforming on every impact as scroll advances.
+- [ ] `scroll.newton-cradle-impact-steps` — Newton's cradle spheres click impact waves down the row at each scroll step, passing momentum between five chapter facts.
+- [ ] `scroll.tetris-stack-clear-steps` — Scroll drops tetromino rows that stack and clear lines at checkpoints, with level counter and score readout stepping per section.
+- [ ] `scroll.physics-confetti-enter-burst` — Crossing a section trigger fires a Physics2D confetti burst from the headline, particles tumbling with gravity and drag once per entry.
+- [ ] `scroll.svg-circuit-trace-pulse` — PCB traces route across a pinned board as scroll draws the copper, pulse dots traveling the paths and components popping in.
+- [ ] `scroll.credits-billing-roll-scrub` — End credits roll vertically under scroll with billing hierarchy, role-name pairs settling as they pass the centered credit line.
+- [ ] `scroll.svg-spiral-timeline-wind` — A timeline winds inward as a spiral, each full rotation an era whose milestones light up as scroll travels the arc.
+- [ ] `scroll.svg-magnetic-field-lines` — Field lines recomputed each frame bend around a magnet sliding across the pinned stage with scroll, flux badges updating live.
+- [ ] `scroll.svg-type-anatomy-annotated` — A giant glyph dissects as scroll draws baseline, x-height and descender rules, each typographic term annotating with leader lines.
+- [ ] `scroll.crossword-grid-fill-steps` — A crossword grid fills answers word by word as scroll steps clues, solved entries highlighting and across/down counters ticking.
+- [ ] `scroll.svg-phyllotaxis-bloom` — Seeds deposit at the golden angle one per scroll step, a phyllotaxis sunflower spiraling outward with rotation count telemetry.
+- [ ] `scroll.svg-org-tree-branch-draw` — An organization chart branches downward as scroll draws connectors, each node card popping with role and headcount when reached.
+- [ ] `scroll.svg-scatter-trend-draw` — Scatter points plot sequentially across a pinned chart, then a regression line draws through them with correlation readout as scroll finishes.
+- [ ] `scroll.waffle-grid-units-fill` — A hundred-unit waffle grid fills by category in sequence as scroll steps through the legend, each unit popping into its color.
+- [ ] `scroll.fourier-epicycle-path-draw` — Stacked epicycle circles spin as scroll advances, their arm tracing a fourier-drawn signature path with component frequency readouts.
+- [ ] `scroll.sankey-flow-reveal` — A sankey diagram thickens its flows stage by stage as scroll traces budget streams from source nodes through splits to sinks.
+- [ ] `scroll.ridgeline-plot-rise` — Joyplot ridgelines rise row by row as scroll advances the series, each peak cresting with its year label highlighting.
+- [ ] `scroll.bump-chart-rank-swap` — A bump chart swaps ranked lines crossing over each other as scroll advances decades, rank badges reordering at each crossover.
+- [ ] `scroll.type-scramble-decode-scrub` — Headlines decode from scrambling glyphs to final copy as scroll scrubs a scramble-text progress across each line in sequence.
+- [ ] `scroll.type-char-wave-crest` — Headline characters ride a traveling sine wave, each glyph's vertical offset sampled by its index as scroll advances the crest.
+- [ ] `scroll.type-tategaki-vertical-columns` — Vertical tategaki text columns slide horizontally through a pinned frame, scroll driving right-to-left progression through the article.
+- [ ] `scroll.type-illuminated-drop-cap` — A manuscript drop cap illuminates as scroll draws its ornate frame, fills the initial with gold and unrolls the first paragraph.
+- [ ] `scroll.acrostic-spine-letters` — Revealed line beginnings stack into a vertical acrostic word as scroll uncovers each stanza, spine letters glowing when complete.
+- [ ] `scroll.angled-perspective-crawl` — A Star-Wars style crawl climbs a perspective-tilted plane toward the vanishing point, its tilt easing with scroll progress.
+- [ ] `scroll.neon-sign-power-on` — A neon sign powers on letter by letter with scroll, tubes flickering and buzzing glow spreading as each character ignites.
+- [ ] `scroll.velocity-speedometer-hud` — A corner speedometer HUD needles your live scroll velocity with a history sparkline, redlining during fast flicks and idling at rest.
+- [ ] `scroll.velocity-glyph-scatter` — Headline glyphs scatter apart proportionally to scroll velocity and regather as motion settles, each letter springing back to its grid slot.
+- [ ] `scroll.text-selection-sweep-highlight` — A faux text selection sweeps across paragraphs with native-style highlights and drag handles anchored to scroll progress.
+- [ ] `scroll.barcode-scan-decode-info` — A red laser scan line sweeps a giant barcode as scroll advances, segments resolving into product info panels beside it.
+- [ ] `scroll.progress-minimap-viewport` — A corner minimap renders the page as thumbnail blocks with a viewport rectangle tracking your live position, clickable to jump.
+- [ ] `scroll.progress-motionpath-traveler` — A tiny traveler rides a dotted SVG route down the page's margin via MotionPath, progress milestones popping as it passes.
+- [ ] `scroll.progress-fuse-burn-cue` — A fuse line burns along a winding SVG path toward a firework badge, igniting a burst when page scroll completes.
+- [ ] `scroll.progress-velocity-heat-trail` — The top progress bar leaves a heat trail whose glow width maps to scroll velocity, cooling back to a hairline at rest.
+- [ ] `scroll.dock-magnify-section-nav` — A bottom dock of section icons magnifies the active chapter macOS-style, neighbors swelling as scroll moves between sections.
+- [ ] `scroll.morph-mask-chapter-wipe` — Chapter transitions scrub a morphing clip-path mask that reshapes from circle to hexagon to slit between full-bleed scenes.
+- [ ] `scroll.water-reflection-ripple-scrub` — A scene reflects in a water floor beneath, its mirrored copy rippling with SVG turbulence as scroll stirs the surface.
+- [ ] `scroll.card-sheen-light-pass` — A specular sheen sweeps across editorial cards as they cross viewport center, highlight angle rotating with scroll progress.
+- [ ] `scroll.theme-inkspot-dark-wipe` — Dark mode spreads as an inkspot circle expanding from a pinned toggle point, flooding each section's palette as scroll advances.
+- [ ] `scroll.direction-tint-warm-cool` — Scrolling down warms the page tint toward amber while scrolling up cools it toward blue, chromatic drift easing back to neutral.
+- [ ] `scroll.newspaper-columns-collapse-flip` — A three-column broadside folds into a single readable column with a FLIP transition as its section scrolls into focus.
+- [ ] `scroll.terminal-chapter-log-dock` — A fixed terminal dock types timestamped log lines as chapters pass, each section entry printing with a blinking caret.
+- [ ] `scroll.os-windows-cascade-dock` — Retro OS windows cascade open per chapter and genie-minimize into a dock as the next one launches, scroll driving the cycle.
+- [ ] `scroll.slow-zone-scroll-damping` — A hero zone damps scroll speed to half pace with a resumption spring, marking the slow region with hatch overlays.
+- [ ] `scroll.table-columns-sticky-lock` — Comparison table columns lock to the left edge one by one while the wide matrix scrolls horizontally beneath a pinned header.
+- [ ] `scroll.file-tree-auto-expand` — A file tree auto-expands folders level by level as scroll descends, files sliding out with indent guides highlighting the active branch.
+- [ ] `scroll.skeleton-resolve-enter` — Sections enter as shimmering skeleton placeholders that resolve into real cards, content swapping in as scroll crosses each trigger.
+- [ ] `scroll.virtualized-list-windowing` — A thousand-row list renders only its window, recycling DOM nodes as scroll advances with a live render-count readout.
 
-<details><summary>Done (542)</summary>
+<details><summary>Done (544)</summary>
 
 - [x] `scroll.camera-spline` — Reference pattern. Scroll-scrubbed camera on a Catmull-Rom spline with look-at spline and keyed FOV.
 - [x] `scroll.pinned-section` — Pin a full-height section for the length of a track while an inner sequence (image, headline, counters) plays through, then release into the next section.
@@ -598,9 +596,11 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `scroll.squeegee-wipe-foam-reveal` — A window squeegee drags streaks of foam off the glass with scroll, wiping a fogged pane clear into the next chapter.
 - [x] `scroll.slice-peek-triptych-panels` — A pinned frame splits into three vertical slices that slide apart, each peek revealing a different scene behind as scroll separates them.
 - [x] `scroll.canvas-flow-field-streamlines` — Thousands of canvas particles trace a Perlin flow field whose evolution is scrubbed by scroll, streaklines bending between chapter states.
+- [x] `scroll.canvas-metaball-goo-scrub` — Gooey canvas metaballs merge, split and stretch between organic silhouettes as scroll scrubs the implicit field through three chapters.
 - [x] `scroll.canvas-cellular-generation-steps` — A pinned Game of Life board advances one generation per scroll step, glider fleets crossing the grid between stepped states.
 - [x] `scroll.canvas-pendulum-wave-phase` — Fifteen pendulums of increasing length phase in and out of hypnotic waves, their shared clock advanced directly by scroll position.
 - [x] `scroll.canvas-kaleidoscope-scrub` — A kaleidoscope of mirrored wedges reflects an abstract image, its rotation and symmetry count scrubbed by scroll through a pinned viewport.
+- [x] `scroll.canvas-murmuration-flock` — A starling murmuration of boids cohesion-flocks across the sky, dispersing and reforming into shapes as scroll drives the flock targets.
 - [x] `scroll.verlet-rope-sway-velocity` — A verlet rope of knotted segments hangs from the header and whips with scroll velocity, settling with damped spring physics.
 - [x] `scroll.cloth-flag-wind-scrub` — A verlet cloth flag ripples across the hero, its wind strength and direction coupled to scroll velocity and direction.
 - [x] `scroll.three-terrain-flyover-wireframe` — A wireframe procedural terrain undulates beneath a three.js camera that flies forward with scroll, fog swallowing distant ridgelines.
@@ -626,90 +626,86 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 
 </details>
 
-## 2. gl — 80 to do of 600
+## 2. gl — 76 to do of 600
 
-- [>] `gl.instanced-moth-lamp-orbit` — Instanced moths flutter in erratic loops around a porch lamp whose position the pointer moves, wings beating.
-- [>] `gl.particles-aerosol-mist-puff` — A pressurized nozzle sprays a cone of fine mist puffs that drift, expand and evaporate on click.
-- [!] `gl.raymarch-taffy-stretch-fold` — A raymarched taffy mass is repeatedly stretched, folded and twisted by an invisible candy machine on loop. _(interaction did not visibly change the frame (0.106% changed))_
-- [>] `gl.raymarch-milk-crown-splash` — A raymarched droplet strikes a milk surface, throwing up a crown splash whose spikes droop and fall.
-- [>] `gl.gpgpu-sand-pile-avalanche` — A GPU heightfield piles poured sand into a cone that avalanches when its slope breaks threshold.
-- [>] `gl.gpgpu-heat-diffusion-iron` — A pointer-driven iron heats a cloth plane in a GPU heat-diffusion pass, leaving fading warm trails.
-- [>] `gl.gpgpu-traffic-jam-waves` — Ring traffic simulated on the GPU brakes into traveling stop-and-go jam waves with glowing brake lights.
-- [>] `gl.gpgpu-sir-epidemic-spread` — An SIR infection spreads across a GPU grid of agents, coloring susceptibles, sick and recovered; click infects.
-- [>] `gl.gpgpu-droplet-erosion-terrain` — Thousands of simulated raindrops erode a GPU heightfield, carving gullies and deltas that deepen with every storm.
-- [>] `gl.gpgpu-cloth-tear-drag` — A GPU-simulated cloth stretches past its limit and tears along stress lines where the pointer pulls.
-- [>] `gl.gpgpu-karman-vortex-street` — A GPU fluid sheds a Karman vortex street behind a cylinder, swirling eddies alternating downstream forever.
-- [>] `gl.data-isobar-weather-fronts` — A weather map of drifting isobars and marching warm and cold fronts, pressure cells breathing over time.
-- [>] `gl.growth-crystal-spikes-substrate` — Faceted crystal spikes nucleate and grow out of a stone slab, refraction-glowing longer on each scroll.
-- [>] `gl.data-quantum-orbital-clouds` — Electron orbital point clouds morph between s, p and d probability shapes, dense lobes glowing on axes.
-- [>] `gl.growth-lsystem-tree-sway` — An L-system tree grows from seed, branches thickening year by year, then sways in breeze loops.
-- [>] `gl.origami-crane-fold-sequence` — A flat paper sheet folds itself into a crane through precise sequential creases, stepped by scroll.
-- [>] `gl.knot-untangle-morph-loop` — A tangled tube knot untangles itself into a clean circle, vertices gliding along precomputed ease paths.
-- [>] `gl.growth-bamboo-joint-stretch` — Bamboo shoots extend node by node in fast spurts, sheaths splitting and leaves popping on a timer.
-- [>] `gl.tectonic-plates-collision-rise` — Two tectonic plates drift together on scroll, buckling a mountain range upward with ridged folding noise.
-- [>] `gl.icicle-grow-melt-drip` — Icicles lengthen under a freezing eave, then a warm spell melts them, shedding drips that splash.
-- [>] `gl.post-printer-head-reveal` — A dot-matrix printer head sweeps across the frame, revealing the 3D scene line by noisy line.
-- [>] `gl.space-dyson-swarm-ring` — Thousands of mirror collectors migrate into a shimmering Dyson ring encircling a slowly pulsing star.
-- [>] `gl.post-cracked-glass-refract` — The scene is seen through cracked glass; each fracture shard refracts an offset copy, trembling slightly.
-- [>] `gl.post-strobe-freeze-frames` — A strobe light freezes the moving scene into hard flash frames between pitch-black beats, pulsing on time.
-- [>] `gl.post-xerox-photocopy-threshold` — A photocopier pass thresholds the scene into high-contrast black and white with roller streaks and jitter.
-- [>] `gl.post-anamorphic-streak-flare` — Bright scene highlights drag horizontal blue anamorphic streak flares that breathe and smear across the lens.
-- [>] `gl.post-tile-flyaway-transition` — The frame breaks into a grid of tiles that flutter away on scroll, unveiling the next scene.
-- [>] `gl.post-zebra-clipping-stripes` — Camera-style zebra stripes flag overexposed highlights across the scene while exposure cranks up and down on scroll.
-- [>] `gl.scroll-paper-diorama-layers` — A layered paper diorama slides laterally on scroll, cut-card depth planes parallaxing around a tiny theater.
-- [>] `gl.scroll-elevator-shaft-ascend` — The camera rides an elevator up a concrete shaft, floor badges whipping past with motion-blur whoosh.
-- [>] `gl.scroll-train-window-ride` — Seen from a train window, a countryside of layered hills and poles streams by with scroll speed.
-- [>] `gl.scroll-submarine-depth-descend` — A submarine descends through light zones on scroll, the water darkening while jellyfish and debris pass.
-- [>] `gl.scroll-stabilizer-gimbal-progress` — A shaky handheld camera path smooths into a perfect glide as a gimbal slider engages on scroll.
-- [>] `gl.scroll-pendulum-swing-chasm` — The camera swings on a rope over a chasm, pendulum amplitude and release driven by scroll.
-- [>] `gl.scroll-gallery-dolly-paintings` — A dolly glides along a dark gallery wall, each framed painting spotlit as the camera passes.
-- [>] `gl.scroll-helix-staircase-ascend` — The camera spirals up a helical staircase around a central column, steps unfolding continuously with scroll.
-- [>] `gl.pointer-fan-stream-blow` — Aim a desk fan with the pointer; its visible air stream bends curtains, papers and particles.
-- [>] `gl.pointer-flashlight-reveal-dark` — A pitch-black room hides sculptural objects revealed only inside a flashlight cone that follows the pointer.
-- [>] `gl.pointer-globe-drag-spin` — A tactile globe drags and spins with inertia under the pointer, its terminator lit from a fixed sun.
-- [>] `gl.pointer-balloon-pop-burst` — Balloons bob upward through the frame; clicking one pops it into shreds that flutter down.
-- [>] `gl.pointer-marble-tilt-maze` — A marble rolls across a maze floor tilted by pointer position, dropping through holes with a reset.
-- [>] `gl.pointer-slingshot-blocks-knock` — Drag a slingshot to launch a ball into a stacked block tower that topples and scatters.
-- [>] `gl.lattice-nanotube-unroll` — A graphene sheet rolls itself into a carbon nanotube, hex lattice seams zipping closed on scroll.
-- [>] `gl.pointer-floor-paint-roller` — A paint roller rides the pointer, coating the floor with glossy wet strokes that slowly dry.
-- [>] `gl.type-balloon-letters-inflate` — Puffy balloon letters inflate with squish and sheen, swelling one word at a time on scroll.
-- [>] `gl.type-ice-letters-melt-drip` — Frozen ice letters refract the backdrop, then melt on scroll, slumping and shedding refractive drips.
-- [>] `gl.type-sand-letters-gust-scatter` — Letters heaped from sand grains scatter under pointer gusts and drift back into place over time.
-- [>] `gl.type-stamp-press-emboss` — A heavy press stamps embossed letters into a soft metal sheet, one hammered character per scroll.
-- [>] `gl.type-led-dotmatrix-ticker` — A giant LED dot-matrix wall ticks headlines sideways with glowing pixels, scan flicker and a few dead dots.
-- [>] `gl.data-spectrogram-terrain-scroll` — A procedural spectrogram flows as a mountainous terrain, new frequency ridges rising as the timeline scrolls.
-- [>] `gl.type-anamorphic-stretch-reveal` — Stretched anamorphic glyphs look like noise until scroll swings the camera to their single true viewpoint.
-- [>] `gl.type-fogged-glass-wipe-reveal` — Breath-fogged glass obscures the words; a finger wipe driven by pointer clears refracted strokes into focus.
-- [>] `gl.material-corduroy-rib-fabric` — A corduroy cushion catches raking light along its ribs, the wale stripes shifting as it tilts.
-- [>] `gl.material-carbon-fiber-weave` — A carbon fiber panel shimmers with twill-weave anisotropy, its sheen rolling as the panel rotates.
-- [>] `gl.material-dragonfly-wing-veins` — A translucent dragonfly wing veined with dark ridges shimmers iridescent, flexing gently in a breeze loop.
-- [>] `gl.material-concrete-brutalist-rain` — Brutalist concrete walls darken patch by patch as rain sweeps through, aggregate speckle emerging when wet.
-- [>] `gl.light-temperature-kelvin-shift` — A still-life subject lit by one source whose color temperature slides from candle warm to overcast cool on scroll.
-- [>] `gl.shadow-eclipse-penumbra-shift` — A shadow study where an eclipsing disc slides across the key light, sharpening penumbras on every edge.
-- [>] `gl.light-bioluminescent-surf-glow` — Night surf breaks with bioluminescent plankton, wave crests sparking cyan glow that fades up the beach.
-- [>] `gl.light-snells-window-underwater` — Looking up from underwater, Snell's window refracts a bright sky disc that warps as waves pass.
-- [>] `gl.nature-geyser-steam-eruption` — A geyser surges through its cycle: bulging pool, explosive water column, towering steam drifting on wind.
-- [>] `gl.nature-glacier-calving-splash` — A glacier face groans and calves; an ice tower topples into the sea with spray and bobbing bergs.
-- [>] `gl.nature-sandstorm-wall-advance` — A rolling sandstorm wall advances across the plain, swallowing monoliths as visibility and light collapse.
-- [>] `gl.nature-whale-breach-splash` — A humpback breaches the ocean surface on click, twisting through spray before crashing back under.
-- [>] `gl.nature-supercell-storm-rotate` — A supercell thunderstorm rotates its mesocyclone overhead, layered shelf cloud turning with embedded lightning flashes.
-- [>] `gl.nature-snow-accumulate-surfaces` — Snowfall accumulates on every upward-facing surface, drifts deepening on ledges and thinning on slopes over time.
-- [>] `gl.nature-shore-foam-wash` — Gentle waves wash up a sandy shore, foam edges advancing and retreating with lingering bubble lace.
-- [>] `gl.nature-sundog-halo-optics` — A low sun wears a 22-degree ice halo with bright sundogs that drift as cirrus passes.
-- [>] `gl.physics-galton-board-curve` — Balls rain through a pegboard Galton board, stacking into a bell curve histogram that keeps growing.
-- [>] `gl.physics-billiard-break-scatter` — A cue ball smashes a racked set; billiards scatter, rebound off cushions and drain into pockets.
-- [>] `gl.physics-hoop-shot-net` — A basketball arcs through a hoop on click, the simulated net rippling as the ball swishes.
-- [>] `gl.space-rocket-stage-separate` — A rocket climbs on scroll through thickening exhaust, then sheds its booster stage in a clean separation.
-- [>] `gl.physics-wrecking-ball-wall` — A wrecking ball swings into a brick wall that bursts into tumbling rubble with dust puffs.
-- [>] `gl.physics-double-pendulum-chaos-trace` — A glowing double pendulum flails through chaotic paths, tracing fading light ribbons you can restart on click.
-- [>] `gl.physics-rope-bridge-collapse` — Planks of a rope bridge snap under a rolling boulder, cables sagging as debris tumbles into the gorge.
-- [>] `gl.physics-gyroscope-precession-wobble` — A spinning gyroscope precesses on a pedestal stand, its axis drawing slow circles with gentle wobble.
-- [>] `gl.data-neural-net-pulses` — A layered neural network of glowing nodes fires signal pulses forward through its edges on each click.
-- [>] `gl.data-ridgeline-series-undulate` — A Joy Division ridgeline of stacked time-series traces undulates in waves, offset row by row with scroll.
-- [>] `gl.data-transit-lines-draw` — Subway lines draw themselves across a stylized city map, stations blooming as interchange pulses ripple.
-- [>] `gl.data-forcegraph-settle-drag` — A 3D force-directed graph jostles to equilibrium on spring forces; grabbing nodes drags the whole web.
+- [!] `gl.gpgpu-sand-pile-avalanche` — A GPU heightfield piles poured sand into a cone that avalanches when its slope breaks threshold. _(console error: THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false ERROR: 0:61: 'vec2' : syntax error)_
+- [!] `gl.gpgpu-heat-diffusion-iron` — A pointer-driven iron heats a cloth plane in a GPU heat-diffusion pass, leaving fading warm trails. _(console error: THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false ERROR: 0:61: 'vec2' : syntax error)_
+- [!] `gl.gpgpu-traffic-jam-waves` — Ring traffic simulated on the GPU brakes into traveling stop-and-go jam waves with glowing brake lights. _(console error: THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false ERROR: 0:61: 'vec2' : syntax error)_
+- [!] `gl.gpgpu-sir-epidemic-spread` — An SIR infection spreads across a GPU grid of agents, coloring susceptibles, sick and recovered; click infects. _(console error: THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false ERROR: 0:61: 'vec2' : syntax error)_
+- [!] `gl.gpgpu-droplet-erosion-terrain` — Thousands of simulated raindrops erode a GPU heightfield, carving gullies and deltas that deepen with every storm. _(console error: THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false ERROR: 0:64: 'vec2' : syntax error)_
+- [!] `gl.gpgpu-cloth-tear-drag` — A GPU-simulated cloth stretches past its limit and tears along stress lines where the pointer pulls. _(interaction did not visibly change the frame (0.033% changed))_
+- [ ] `gl.gpgpu-karman-vortex-street` — A GPU fluid sheds a Karman vortex street behind a cylinder, swirling eddies alternating downstream forever.
+- [ ] `gl.data-isobar-weather-fronts` — A weather map of drifting isobars and marching warm and cold fronts, pressure cells breathing over time.
+- [ ] `gl.growth-crystal-spikes-substrate` — Faceted crystal spikes nucleate and grow out of a stone slab, refraction-glowing longer on each scroll.
+- [ ] `gl.data-quantum-orbital-clouds` — Electron orbital point clouds morph between s, p and d probability shapes, dense lobes glowing on axes.
+- [ ] `gl.growth-lsystem-tree-sway` — An L-system tree grows from seed, branches thickening year by year, then sways in breeze loops.
+- [ ] `gl.origami-crane-fold-sequence` — A flat paper sheet folds itself into a crane through precise sequential creases, stepped by scroll.
+- [ ] `gl.knot-untangle-morph-loop` — A tangled tube knot untangles itself into a clean circle, vertices gliding along precomputed ease paths.
+- [ ] `gl.growth-bamboo-joint-stretch` — Bamboo shoots extend node by node in fast spurts, sheaths splitting and leaves popping on a timer.
+- [ ] `gl.tectonic-plates-collision-rise` — Two tectonic plates drift together on scroll, buckling a mountain range upward with ridged folding noise.
+- [ ] `gl.icicle-grow-melt-drip` — Icicles lengthen under a freezing eave, then a warm spell melts them, shedding drips that splash.
+- [ ] `gl.post-printer-head-reveal` — A dot-matrix printer head sweeps across the frame, revealing the 3D scene line by noisy line.
+- [ ] `gl.space-dyson-swarm-ring` — Thousands of mirror collectors migrate into a shimmering Dyson ring encircling a slowly pulsing star.
+- [ ] `gl.post-cracked-glass-refract` — The scene is seen through cracked glass; each fracture shard refracts an offset copy, trembling slightly.
+- [ ] `gl.post-strobe-freeze-frames` — A strobe light freezes the moving scene into hard flash frames between pitch-black beats, pulsing on time.
+- [ ] `gl.post-xerox-photocopy-threshold` — A photocopier pass thresholds the scene into high-contrast black and white with roller streaks and jitter.
+- [ ] `gl.post-anamorphic-streak-flare` — Bright scene highlights drag horizontal blue anamorphic streak flares that breathe and smear across the lens.
+- [ ] `gl.post-tile-flyaway-transition` — The frame breaks into a grid of tiles that flutter away on scroll, unveiling the next scene.
+- [ ] `gl.post-zebra-clipping-stripes` — Camera-style zebra stripes flag overexposed highlights across the scene while exposure cranks up and down on scroll.
+- [ ] `gl.scroll-paper-diorama-layers` — A layered paper diorama slides laterally on scroll, cut-card depth planes parallaxing around a tiny theater.
+- [ ] `gl.scroll-elevator-shaft-ascend` — The camera rides an elevator up a concrete shaft, floor badges whipping past with motion-blur whoosh.
+- [ ] `gl.scroll-train-window-ride` — Seen from a train window, a countryside of layered hills and poles streams by with scroll speed.
+- [ ] `gl.scroll-submarine-depth-descend` — A submarine descends through light zones on scroll, the water darkening while jellyfish and debris pass.
+- [ ] `gl.scroll-stabilizer-gimbal-progress` — A shaky handheld camera path smooths into a perfect glide as a gimbal slider engages on scroll.
+- [ ] `gl.scroll-pendulum-swing-chasm` — The camera swings on a rope over a chasm, pendulum amplitude and release driven by scroll.
+- [ ] `gl.scroll-gallery-dolly-paintings` — A dolly glides along a dark gallery wall, each framed painting spotlit as the camera passes.
+- [ ] `gl.scroll-helix-staircase-ascend` — The camera spirals up a helical staircase around a central column, steps unfolding continuously with scroll.
+- [ ] `gl.pointer-fan-stream-blow` — Aim a desk fan with the pointer; its visible air stream bends curtains, papers and particles.
+- [ ] `gl.pointer-flashlight-reveal-dark` — A pitch-black room hides sculptural objects revealed only inside a flashlight cone that follows the pointer.
+- [ ] `gl.pointer-globe-drag-spin` — A tactile globe drags and spins with inertia under the pointer, its terminator lit from a fixed sun.
+- [ ] `gl.pointer-balloon-pop-burst` — Balloons bob upward through the frame; clicking one pops it into shreds that flutter down.
+- [ ] `gl.pointer-marble-tilt-maze` — A marble rolls across a maze floor tilted by pointer position, dropping through holes with a reset.
+- [ ] `gl.pointer-slingshot-blocks-knock` — Drag a slingshot to launch a ball into a stacked block tower that topples and scatters.
+- [ ] `gl.lattice-nanotube-unroll` — A graphene sheet rolls itself into a carbon nanotube, hex lattice seams zipping closed on scroll.
+- [ ] `gl.pointer-floor-paint-roller` — A paint roller rides the pointer, coating the floor with glossy wet strokes that slowly dry.
+- [ ] `gl.type-balloon-letters-inflate` — Puffy balloon letters inflate with squish and sheen, swelling one word at a time on scroll.
+- [ ] `gl.type-ice-letters-melt-drip` — Frozen ice letters refract the backdrop, then melt on scroll, slumping and shedding refractive drips.
+- [ ] `gl.type-sand-letters-gust-scatter` — Letters heaped from sand grains scatter under pointer gusts and drift back into place over time.
+- [ ] `gl.type-stamp-press-emboss` — A heavy press stamps embossed letters into a soft metal sheet, one hammered character per scroll.
+- [ ] `gl.type-led-dotmatrix-ticker` — A giant LED dot-matrix wall ticks headlines sideways with glowing pixels, scan flicker and a few dead dots.
+- [ ] `gl.data-spectrogram-terrain-scroll` — A procedural spectrogram flows as a mountainous terrain, new frequency ridges rising as the timeline scrolls.
+- [ ] `gl.type-anamorphic-stretch-reveal` — Stretched anamorphic glyphs look like noise until scroll swings the camera to their single true viewpoint.
+- [ ] `gl.type-fogged-glass-wipe-reveal` — Breath-fogged glass obscures the words; a finger wipe driven by pointer clears refracted strokes into focus.
+- [ ] `gl.material-corduroy-rib-fabric` — A corduroy cushion catches raking light along its ribs, the wale stripes shifting as it tilts.
+- [ ] `gl.material-carbon-fiber-weave` — A carbon fiber panel shimmers with twill-weave anisotropy, its sheen rolling as the panel rotates.
+- [ ] `gl.material-dragonfly-wing-veins` — A translucent dragonfly wing veined with dark ridges shimmers iridescent, flexing gently in a breeze loop.
+- [ ] `gl.material-concrete-brutalist-rain` — Brutalist concrete walls darken patch by patch as rain sweeps through, aggregate speckle emerging when wet.
+- [ ] `gl.light-temperature-kelvin-shift` — A still-life subject lit by one source whose color temperature slides from candle warm to overcast cool on scroll.
+- [ ] `gl.shadow-eclipse-penumbra-shift` — A shadow study where an eclipsing disc slides across the key light, sharpening penumbras on every edge.
+- [ ] `gl.light-bioluminescent-surf-glow` — Night surf breaks with bioluminescent plankton, wave crests sparking cyan glow that fades up the beach.
+- [ ] `gl.light-snells-window-underwater` — Looking up from underwater, Snell's window refracts a bright sky disc that warps as waves pass.
+- [ ] `gl.nature-geyser-steam-eruption` — A geyser surges through its cycle: bulging pool, explosive water column, towering steam drifting on wind.
+- [ ] `gl.nature-glacier-calving-splash` — A glacier face groans and calves; an ice tower topples into the sea with spray and bobbing bergs.
+- [ ] `gl.nature-sandstorm-wall-advance` — A rolling sandstorm wall advances across the plain, swallowing monoliths as visibility and light collapse.
+- [ ] `gl.nature-whale-breach-splash` — A humpback breaches the ocean surface on click, twisting through spray before crashing back under.
+- [ ] `gl.nature-supercell-storm-rotate` — A supercell thunderstorm rotates its mesocyclone overhead, layered shelf cloud turning with embedded lightning flashes.
+- [ ] `gl.nature-snow-accumulate-surfaces` — Snowfall accumulates on every upward-facing surface, drifts deepening on ledges and thinning on slopes over time.
+- [ ] `gl.nature-shore-foam-wash` — Gentle waves wash up a sandy shore, foam edges advancing and retreating with lingering bubble lace.
+- [ ] `gl.nature-sundog-halo-optics` — A low sun wears a 22-degree ice halo with bright sundogs that drift as cirrus passes.
+- [ ] `gl.physics-galton-board-curve` — Balls rain through a pegboard Galton board, stacking into a bell curve histogram that keeps growing.
+- [ ] `gl.physics-billiard-break-scatter` — A cue ball smashes a racked set; billiards scatter, rebound off cushions and drain into pockets.
+- [ ] `gl.physics-hoop-shot-net` — A basketball arcs through a hoop on click, the simulated net rippling as the ball swishes.
+- [ ] `gl.space-rocket-stage-separate` — A rocket climbs on scroll through thickening exhaust, then sheds its booster stage in a clean separation.
+- [ ] `gl.physics-wrecking-ball-wall` — A wrecking ball swings into a brick wall that bursts into tumbling rubble with dust puffs.
+- [ ] `gl.physics-double-pendulum-chaos-trace` — A glowing double pendulum flails through chaotic paths, tracing fading light ribbons you can restart on click.
+- [ ] `gl.physics-rope-bridge-collapse` — Planks of a rope bridge snap under a rolling boulder, cables sagging as debris tumbles into the gorge.
+- [ ] `gl.physics-gyroscope-precession-wobble` — A spinning gyroscope precesses on a pedestal stand, its axis drawing slow circles with gentle wobble.
+- [ ] `gl.data-neural-net-pulses` — A layered neural network of glowing nodes fires signal pulses forward through its edges on each click.
+- [ ] `gl.data-ridgeline-series-undulate` — A Joy Division ridgeline of stacked time-series traces undulates in waves, offset row by row with scroll.
+- [ ] `gl.data-transit-lines-draw` — Subway lines draw themselves across a stylized city map, stations blooming as interchange pulses ripple.
+- [ ] `gl.data-forcegraph-settle-drag` — A 3D force-directed graph jostles to equilibrium on spring forces; grabbing nodes drags the whole web.
 
-<details><summary>Done (520)</summary>
+<details><summary>Done (524)</summary>
 
 - [x] `gl.scroll-orbit` — The camera orbits a sculptural 3D object driven by scroll, with eased stops and a caption per stop.
 - [x] `gl.model-rotation` — An object pivots through a full turn as the user scrolls, pinned, with a degree readout.
@@ -1217,6 +1213,8 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `gl.particles-snowglobe-shake-swirl` — Snow settles inside a glass dome; dragging fast shakes it, swirling flakes by vortex forces before they resettle.
 - [x] `gl.instanced-drone-swarm-pictograms` — Hundreds of hovering light drones fly between formation pictograms above a night skyline, advancing one shape per scroll.
 - [x] `gl.particles-ant-foraging-trails` — Ants lay fading pheromone trails between nest and food crumbs, converging on the shortest path over time.
+- [x] `gl.instanced-moth-lamp-orbit` — Instanced moths flutter in erratic loops around a porch lamp whose position the pointer moves, wings beating.
+- [x] `gl.particles-aerosol-mist-puff` — A pressurized nozzle sprays a cone of fine mist puffs that drift, expand and evaporate on click.
 - [x] `gl.shader-thermal-camera-vision` — The scene rendered as a thermal camera feed, false-color heat blooming off warm objects with sensor noise.
 - [x] `gl.shader-sonar-ping-sweep` — A rotating sonar sweep paints echoing range rings and glowing contacts across a dark radar sea, timed.
 - [x] `gl.shader-knit-wool-stitches` — A cozy knitted V-stitch fabric flows across the screen, yarn shading and loop rows scrolling slowly.
@@ -1228,70 +1226,72 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `gl.raymarch-cave-flight-torch` — A torchlit flight through a raymarched stalactite cave, the flickering flame point light gliding on scroll.
 - [x] `gl.raymarch-stressball-squish-loop` — A raymarched stress ball squishes flat under a periodic press, bulging sideways and springing back on time.
 - [x] `gl.raymarch-honey-drip-pinchoff` — Viscous honey stretches from a slab in raymarched filaments, thinning until drops pinch off and fall.
+- [x] `gl.raymarch-taffy-stretch-fold` — A raymarched taffy mass is repeatedly stretched, folded and twisted by an invisible candy machine on loop.
 - [x] `gl.raymarch-frost-dendrite-growth` — Hexagonal frost dendrites branch outward across a raymarched window pane, crystallizing further with every passing second.
 - [x] `gl.raymarch-hourglass-sand-pile` — An hourglass streams raymarched sand grains into a growing cone pile, then flips over on scroll.
 - [x] `gl.raymarch-slinky-stairs-cascade` — A raymarched slinky arcs endlessly down infinite stairs, its helix stretching and collapsing at each step.
+- [x] `gl.raymarch-milk-crown-splash` — A raymarched droplet strikes a milk surface, throwing up a crown splash whose spikes droop and fall.
 
 </details>
 
 ## 3. text — 56 to do of 600
 
-- [>] `text.webgl-sdf-dissolve-noise` — WebGL signed-distance glyphs dissolve through a noise threshold with a glowing dissolving edge, driven by scroll or a loop.
-- [>] `text.webgl-cloth-displacement-text` — The headline is mapped onto a waving cloth in WebGL, vertex noise and pointer gusts rippling the fabric of type.
-- [>] `text.webgl-prism-dispersion-text` — The title viewed through a crystal slab shader splits into rainbow-dispersed fringes that shift as the slab tilts.
-- [>] `text.webgl-particle-swarm-3d-text` — A GPU swarm of glowing particles orbits in 3D and converges into crisp words whenever the virtual camera settles.
-- [>] `text.webgl-raymarch-carved-slab` — A raymarched stone slab has the headline carved into its face, the camera slowly orbiting the engraved relief.
-- [>] `text.webgl-depth-parallax-montage` — The headline and a backdrop shift against each other using a depth map, parallax driven by pointer position.
-- [>] `text.webgl-god-rays-letter-gaps` — Volumetric god rays stream through the gaps of giant letters, radiating brighter as scroll pulls the title toward center.
-- [>] `text.webgl-wireframe-heightfield-letters` — Letterforms become a glowing wireframe heightfield; a scan line sweeps across raising terrain ridges shaped like the type.
-- [>] `text.decode-module-grid-assemble` — A QR-style module grid flickers and reorders its black cells until they settle into a bold pixel headline.
-- [>] `text.typing-typeahead-ghost-completion` — As you type a prefix, a gray ghost prediction completes the word and locks in crisp ink when accepted.
-- [>] `text.scramble-radio-tuner-lock` — Characters sweep like a radio dial through frequencies with static bursts between stations, locking crisp when tuned on enter.
-- [>] `text.glitch-datamosh-row-smear` — Rows of the headline smear horizontally into each other like datamoshed video, healing sharply after each corruption burst.
-- [>] `text.typing-inkjet-cmyk-passes` — An inkjet head shuttles across the page laying cyan, magenta, yellow and black passes that align into full-color copy.
-- [>] `text.typing-teletext-blocks` — A retro teletext page builds itself from colored character cells, block graphics assembling before the readable headline appears.
-- [>] `text.decode-oscilloscope-vector-trace` — A phosphor oscilloscope trace whips between points, Lissajous strokes resolving letter by letter into a glowing vector headline.
-- [>] `text.decode-punch-tape-feed` — Punched paper tape feeds through a reader head; each row of holes decodes into the next character on screen.
-- [>] `text.fill-sequence-scrub-letters` — Display letters act as a window onto a 48-frame image sequence that scrubs forward and back with scroll.
-- [>] `text.fill-depth-relief-letters` — A depth map lights the inside of the letterforms like embossed relief, the highlight sliding as the pointer moves.
-- [>] `text.fill-noise-grain-drift` — Animated film grain drifts inside the glyphs, their fill constantly retextured by scrolling noise while edges stay razor sharp.
-- [>] `text.fill-photomosaic-tile-pan` — The headline is filled with a panning photomosaic of tiny tiles sampled from the abstract image set, shimmering as it moves.
-- [>] `text.fill-marble-vein-swirl` — Marbled ink veins swirl slowly inside the display letters, the turbulent pattern drifting like paper marbling in a tray.
-- [>] `text.fill-topo-contour-drift` — Topographic contour lines drift through the letterforms like elevation maps, the levels sliding upward with scroll progress.
-- [>] `text.fill-sequin-flip-dots` — A wall of tiny flip-dot sequins rotates to darker or brighter faces, assembling the headline in shimmering waves.
-- [>] `text.fill-stained-glass-panes` — The headline reads like stained glass, color panes bounded by lead lines, light values shifting slowly across the panes.
-- [>] `text.marquee-drag-throw-inertia` — Grab the endless marquee and throw it; momentum and inertia keep the type spinning, decaying smoothly to cruise speed.
-- [>] `text.ticker-liveblog-stack-push` — New liveblog entries slide in at the top of a fixed stack, pushing older headlines down with soft springs.
-- [>] `text.marquee-circuit-path-loop` — Words circuit a rounded-rectangle track like a parade, each staying tangent to the path as it rounds the corners.
-- [>] `text.marquee-elastic-pointer-tug` — The passing marquee elastically tugs toward the pointer, stretching locally near the cursor and snapping back into its track.
-- [>] `text.marquee-catenary-sag-cable` — The marquee hangs from two posts like a heavy cable, sagging deeper as it slows and straightening at speed.
-- [>] `text.hover-pluck-string-oscillate` — Hovering a letter plucks it like a guitar string; it oscillates on a spring with damped harmonic wobble.
-- [>] `text.click-bubblewrap-pop-letters` — Clicking each letter pops it like bubble wrap, deflating with a small burst mark until all need resetting.
-- [>] `text.hover-glint-streak-sweep` — Hovering fires an anamorphic glint streak along the word, a horizontal flare sweeping the baseline before fading.
-- [>] `text.hover-ink-blot-spread` — Hovering spreads a rough ink blot behind the letter, edges feathering outward with turbulence before absorbing back on leave.
-- [>] `text.click-crumple-toss-replace` — Clicking crumples the paragraph into a paper ball that is tossed away while a fresh sheet unfolds in place.
-- [>] `text.hover-corner-fold-peek` — Hovering folds a page corner down over the word like a sticky-note peek, the shaded triangle creasing with a curl.
-- [>] `text.click-sticker-peel-reveal` — Clicking peels a glossy sticker label off the headline, the label curling up with shading to expose stamped text.
-- [>] `text.kinetic-ball-bounce-squash-letters` — A ball bounces along the headline and each letter it lands on squashes down, recovering as the ball departs.
-- [>] `text.kinetic-chain-reaction-line` — A drawn line travels between words triggering each one to flip, spin, or drop in a Rube-Goldberg chain reaction.
-- [>] `text.kinetic-weathervane-wind-words` — Words mounted on weathervane pivots swing to point downwind as a gust field sweeps the section on a loop.
-- [>] `text.kinetic-seesaw-balance-tilt` — Two headline lines rest on a seesaw that tilts as invisible weights shift word by word, rebalancing with bounce.
-- [>] `text.kinetic-marching-cadence-step` — Letters march in place with a snare-drum cadence, each lifting, stepping, and planting in a rolling left-to-right beat.
-- [>] `text.editorial-ransom-note-settle` — Letters arrive as ransom-note clippings in mismatched fonts and angles, then snap into one clean typeface on scroll.
-- [>] `text.editorial-space-flex-reflow` — Word spacing flexes so the paragraph breathes between loose and tight justification, lines reflowing around a highlighted phrase.
-- [>] `text.editorial-dictionary-entry-build` — A dictionary entry assembles on scroll: headword, pronunciation, part of speech, and numbered senses stacking in with hairline rules.
-- [>] `text.atmos-rain-streak-glass` — Rain streaks run down the glass over the headline, trails catching light and merging drops behind the type.
-- [>] `text.thermochromic-heat-reveal` — The pointer acts as a warm fingertip; thermo-sensitive ink develops dark letterforms under it and slowly fades as it cools.
-- [>] `text.embroidery-cross-stitch-letters` — Cross stitches fill the outlined letters one X at a time along a hoop, needle position animating between stitches.
-- [>] `text.plotter-pen-letters` — A plotter carriage glides across the bed drawing a single-line alphabet, pen down, with visible registration crosses per pass.
-- [>] `text.receipt-print-roll` — A receipt printer feeds out itemized lines that curl off the roll, characters printed row by row in mono.
-- [>] `text.counter-altimeter-scroll-tape` — Scrolling drives an altimeter tape of numbers climbing past a fixed pointer, the feet readout matching page progress.
-- [>] `text.caption-comic-burst-onomatopoeia` — Clicking anywhere bursts a comic-book onomatopoeia in a jagged starburst that scales, shakes, and dissolves at the impact point.
-- [>] `text.caption-lower-third-broadcast` — A broadcast lower-third slides in with an accent bar and title, holds, then exits in polished television rhythm.
-- [>] `text.caption-singalong-bouncing-ball` — A sing-along ball hops word to word above lyric lines, each landing word lighting up in time.
-- [>] `text.counter-dice-tumble-sum` — Dice tumble in 3D on click, faces resolving to values that tally into a running sum with a pop.
-- [>] `text.counter-needle-gauge-sweep` — An analog needle sweeps across a graduated dial while the digital readout below counts up to the target value.
-- [>] `text.caption-clapperboard-slate` — A clapperboard snaps shut on click, the clap impact shaking the scene as the slate title stamps into focus.
+- [ ] `text.webgl-sdf-dissolve-noise` — WebGL signed-distance glyphs dissolve through a noise threshold with a glowing dissolving edge, driven by scroll or a loop.
+- [ ] `text.webgl-cloth-displacement-text` — The headline is mapped onto a waving cloth in WebGL, vertex noise and pointer gusts rippling the fabric of type.
+- [ ] `text.webgl-prism-dispersion-text` — The title viewed through a crystal slab shader splits into rainbow-dispersed fringes that shift as the slab tilts.
+- [ ] `text.webgl-particle-swarm-3d-text` — A GPU swarm of glowing particles orbits in 3D and converges into crisp words whenever the virtual camera settles.
+- [ ] `text.webgl-raymarch-carved-slab` — A raymarched stone slab has the headline carved into its face, the camera slowly orbiting the engraved relief.
+- [ ] `text.webgl-depth-parallax-montage` — The headline and a backdrop shift against each other using a depth map, parallax driven by pointer position.
+- [ ] `text.webgl-god-rays-letter-gaps` — Volumetric god rays stream through the gaps of giant letters, radiating brighter as scroll pulls the title toward center.
+- [ ] `text.webgl-wireframe-heightfield-letters` — Letterforms become a glowing wireframe heightfield; a scan line sweeps across raising terrain ridges shaped like the type.
+- [ ] `text.decode-module-grid-assemble` — A QR-style module grid flickers and reorders its black cells until they settle into a bold pixel headline.
+- [ ] `text.typing-typeahead-ghost-completion` — As you type a prefix, a gray ghost prediction completes the word and locks in crisp ink when accepted.
+- [ ] `text.scramble-radio-tuner-lock` — Characters sweep like a radio dial through frequencies with static bursts between stations, locking crisp when tuned on enter.
+- [ ] `text.glitch-datamosh-row-smear` — Rows of the headline smear horizontally into each other like datamoshed video, healing sharply after each corruption burst.
+- [ ] `text.typing-inkjet-cmyk-passes` — An inkjet head shuttles across the page laying cyan, magenta, yellow and black passes that align into full-color copy.
+- [ ] `text.typing-teletext-blocks` — A retro teletext page builds itself from colored character cells, block graphics assembling before the readable headline appears.
+- [ ] `text.decode-oscilloscope-vector-trace` — A phosphor oscilloscope trace whips between points, Lissajous strokes resolving letter by letter into a glowing vector headline.
+- [ ] `text.decode-punch-tape-feed` — Punched paper tape feeds through a reader head; each row of holes decodes into the next character on screen.
+- [ ] `text.fill-sequence-scrub-letters` — Display letters act as a window onto a 48-frame image sequence that scrubs forward and back with scroll.
+- [ ] `text.fill-depth-relief-letters` — A depth map lights the inside of the letterforms like embossed relief, the highlight sliding as the pointer moves.
+- [ ] `text.fill-noise-grain-drift` — Animated film grain drifts inside the glyphs, their fill constantly retextured by scrolling noise while edges stay razor sharp.
+- [ ] `text.fill-photomosaic-tile-pan` — The headline is filled with a panning photomosaic of tiny tiles sampled from the abstract image set, shimmering as it moves.
+- [ ] `text.fill-marble-vein-swirl` — Marbled ink veins swirl slowly inside the display letters, the turbulent pattern drifting like paper marbling in a tray.
+- [ ] `text.fill-topo-contour-drift` — Topographic contour lines drift through the letterforms like elevation maps, the levels sliding upward with scroll progress.
+- [ ] `text.fill-sequin-flip-dots` — A wall of tiny flip-dot sequins rotates to darker or brighter faces, assembling the headline in shimmering waves.
+- [ ] `text.fill-stained-glass-panes` — The headline reads like stained glass, color panes bounded by lead lines, light values shifting slowly across the panes.
+- [ ] `text.marquee-drag-throw-inertia` — Grab the endless marquee and throw it; momentum and inertia keep the type spinning, decaying smoothly to cruise speed.
+- [ ] `text.ticker-liveblog-stack-push` — New liveblog entries slide in at the top of a fixed stack, pushing older headlines down with soft springs.
+- [ ] `text.marquee-circuit-path-loop` — Words circuit a rounded-rectangle track like a parade, each staying tangent to the path as it rounds the corners.
+- [ ] `text.marquee-elastic-pointer-tug` — The passing marquee elastically tugs toward the pointer, stretching locally near the cursor and snapping back into its track.
+- [ ] `text.marquee-catenary-sag-cable` — The marquee hangs from two posts like a heavy cable, sagging deeper as it slows and straightening at speed.
+- [ ] `text.hover-pluck-string-oscillate` — Hovering a letter plucks it like a guitar string; it oscillates on a spring with damped harmonic wobble.
+- [ ] `text.click-bubblewrap-pop-letters` — Clicking each letter pops it like bubble wrap, deflating with a small burst mark until all need resetting.
+- [ ] `text.hover-glint-streak-sweep` — Hovering fires an anamorphic glint streak along the word, a horizontal flare sweeping the baseline before fading.
+- [ ] `text.hover-ink-blot-spread` — Hovering spreads a rough ink blot behind the letter, edges feathering outward with turbulence before absorbing back on leave.
+- [ ] `text.click-crumple-toss-replace` — Clicking crumples the paragraph into a paper ball that is tossed away while a fresh sheet unfolds in place.
+- [ ] `text.hover-corner-fold-peek` — Hovering folds a page corner down over the word like a sticky-note peek, the shaded triangle creasing with a curl.
+- [ ] `text.click-sticker-peel-reveal` — Clicking peels a glossy sticker label off the headline, the label curling up with shading to expose stamped text.
+- [ ] `text.kinetic-ball-bounce-squash-letters` — A ball bounces along the headline and each letter it lands on squashes down, recovering as the ball departs.
+- [ ] `text.kinetic-chain-reaction-line` — A drawn line travels between words triggering each one to flip, spin, or drop in a Rube-Goldberg chain reaction.
+- [ ] `text.kinetic-weathervane-wind-words` — Words mounted on weathervane pivots swing to point downwind as a gust field sweeps the section on a loop.
+- [ ] `text.kinetic-seesaw-balance-tilt` — Two headline lines rest on a seesaw that tilts as invisible weights shift word by word, rebalancing with bounce.
+- [ ] `text.kinetic-marching-cadence-step` — Letters march in place with a snare-drum cadence, each lifting, stepping, and planting in a rolling left-to-right beat.
+- [ ] `text.editorial-ransom-note-settle` — Letters arrive as ransom-note clippings in mismatched fonts and angles, then snap into one clean typeface on scroll.
+- [ ] `text.editorial-space-flex-reflow` — Word spacing flexes so the paragraph breathes between loose and tight justification, lines reflowing around a highlighted phrase.
+- [ ] `text.editorial-dictionary-entry-build` — A dictionary entry assembles on scroll: headword, pronunciation, part of speech, and numbered senses stacking in with hairline rules.
+- [ ] `text.atmos-rain-streak-glass` — Rain streaks run down the glass over the headline, trails catching light and merging drops behind the type.
+- [ ] `text.thermochromic-heat-reveal` — The pointer acts as a warm fingertip; thermo-sensitive ink develops dark letterforms under it and slowly fades as it cools.
+- [ ] `text.embroidery-cross-stitch-letters` — Cross stitches fill the outlined letters one X at a time along a hoop, needle position animating between stitches.
+- [ ] `text.plotter-pen-letters` — A plotter carriage glides across the bed drawing a single-line alphabet, pen down, with visible registration crosses per pass.
+- [ ] `text.receipt-print-roll` — A receipt printer feeds out itemized lines that curl off the roll, characters printed row by row in mono.
+- [ ] `text.counter-altimeter-scroll-tape` — Scrolling drives an altimeter tape of numbers climbing past a fixed pointer, the feet readout matching page progress.
+- [ ] `text.caption-comic-burst-onomatopoeia` — Clicking anywhere bursts a comic-book onomatopoeia in a jagged starburst that scales, shakes, and dissolves at the impact point.
+- [ ] `text.caption-lower-third-broadcast` — A broadcast lower-third slides in with an accent bar and title, holds, then exits in polished television rhythm.
+- [ ] `text.caption-singalong-bouncing-ball` — A sing-along ball hops word to word above lyric lines, each landing word lighting up in time.
+- [ ] `text.counter-dice-tumble-sum` — Dice tumble in 3D on click, faces resolving to values that tally into a running sum with a pop.
+- [ ] `text.counter-needle-gauge-sweep` — An analog needle sweeps across a graduated dial while the digital readout below counts up to the target value.
+- [ ] `text.caption-clapperboard-slate` — A clapperboard snaps shut on click, the clap impact shaking the scene as the slate title stamps into focus.
 
 <details><summary>Done (544)</summary>
 
@@ -1842,30 +1842,12 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 
 </details>
 
-## 4. image — 85 to do of 600
+## 4. image — 67 to do of 600
 
-- [!] `image.cloud-shadow-drift-light` — Soft cloud shadows drift across the photograph, dimming and brightening zones as ambient light slowly shifts. _(interaction did not visibly change the frame (0.007% changed))_
-- [!] `image.metaball-blob-merge-reveal` — Soft canvas metaballs drift, swell and merge over time until their combined blob unmasks the full photograph. _(interaction did not visibly change the frame (0.000% changed))_
-- [!] `image.webgl-frost-creep-swap` — Procedural frost crystallizes inward from the frame edges in a shader, swapping between two photographs on click. _(interaction did not visibly change the frame (0.000% changed))_
-- [!] `image.webgl-truchet-tile-wipe` — Interlocking truchet pipe tiles flood across a WebGL plane, handing one photograph over to the next, on click. _(interaction did not visibly change the frame (0.000% changed))_
-- [>] `image.webgl-magnetic-ink-swap` — Ferrofluid-style magnetic ink blooms crawl across the shader plane to transition cleanly between two photographs.
-- [>] `image.webgl-portal-zoom-into-next` — The camera zooms into a doorway region of the current photo, which becomes the next photograph, on click.
-- [>] `image.window-light-shadow-crawl` — Slanted window-pane light and mullion shadows crawl across the print like afternoon sun moving, on a slow loop.
-- [>] `image.webgl-voronoi-uv-warp` — Animated Voronoi cell offsets bend the image UVs into soft shifting patches, wobbling gently over time.
-- [>] `image.webgl-caustics-underwater-shimmer` — Animated water caustics ripple webs of light across an underwater-graded photograph drifting slowly over time.
-- [>] `image.webgl-depth-relief-light-sweep` — Normals computed from the depth map catch a sweeping light, shading the photograph into a glowing relief, on loop.
-- [>] `image.webgl-tilt-shift-focus-band` — A horizontal band of sharp focus tracks the pointer's height while everything above and below stays softly blurred.
-- [>] `image.webgl-echo-trail-feedback` — Pointer motion leaves fading frame echoes through a feedback pass, smearing the photo like a long exposure.
-- [>] `image.scroll-exposure-bracket-blend` — Scroll drives through a bracketed exposure stack, blending from silhouetted black to blown-out highlights.
-- [>] `image.webgl-smoke-wisp-drift` — Soft fbm smoke wisps curl slowly across the photograph and dissipate, looping like stage haze over time.
-- [>] `image.webgl-engraving-line-etching` — Fine curved engraving lines swell and thin with luminance, rendering the photo as a living banknote etching, on scroll.
-- [>] `image.webgl-mercury-slosh-specular` — The photo sloshes like liquid mercury with moving specular highlights, responding to pointer velocity with dense metal waves.
-- [>] `image.slideshow-depth-stack-push` — Each advance pushes the current slide back in Z onto a visible stack while the next photo slides forward, on click.
-- [>] `image.slideshow-drag-rubber-peek` — Drag slides horizontally against rubber-band resistance with the next photo peeking at the edge, snapping on release.
-- [>] `image.slideshow-vertical-swipe-reel` — Full-bleed vertical swipes snap between photographs with edge resistance and a brief momentum overshoot, like a shorts feed.
-- [>] `image.slideshow-two-layer-parallax-swap` — A foreground cutout and its background plate slide in opposing directions between slides, driven by click.
-- [>] `image.slideshow-reel-wind-drag` — Dragging between slides winds twin film reels proportionally while the photo advances with a soft registration settle.
-- [>] `image.slideshow-equalizer-bars-swap` — Vertical slices of the slideshow dip and spring like an equalizer's bars to swap between photographs, on click.
+- [!] `image.cloud-shadow-drift-light` — Soft cloud shadows drift across the photograph, dimming and brightening zones as ambient light slowly shifts. _(interaction did not visibly change the frame (0.003% changed))_
+- [!] `image.webgl-caustics-underwater-shimmer` — Animated water caustics ripple webs of light across an underwater-graded photograph drifting slowly over time. _(interaction did not visibly change the frame (0.003% changed))_
+- [!] `image.slideshow-vertical-swipe-reel` — Full-bleed vertical swipes snap between photographs with edge resistance and a brief momentum overshoot, like a shorts feed. _(interaction did not visibly change the frame (0.000% changed))_
+- [!] `image.slideshow-reel-wind-drag` — Dragging between slides winds twin film reels proportionally while the photo advances with a soft registration settle. _(interaction did not visibly change the frame (0.062% changed))_
 - [>] `image.gallery-drag-turntable-spin` — Drag to spin a 3D ring of framed photos with inertia until the nearest frame settles facing front.
 - [>] `image.gallery-wire-hung-sway` — Framed prints hang from a sagging wire and sway with scroll velocity, easing back to rest on stops.
 - [>] `image.gallery-edge-tab-peek` — Photo tabs stacked along the right edge slide out to preview on hover and click expands one into the hero.
@@ -1930,7 +1912,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [>] `image.thaumatrope-spin-merge` — A disc spins faster and faster until two photos blur-merge into one composite, then settles back apart, on click.
 - [>] `image.vhs-tracking-play-glitch` — VHS tracking bands roll vertically with chroma bleed and a blinking PLAY overlay jittering over the photograph.
 
-<details><summary>Done (515)</summary>
+<details><summary>Done (533)</summary>
 
 - [x] `image.liquid-transition` — Reference pattern. A WebGL plane pours one image into the next with a noise-bent seam and RGB split.
 - [x] `image.reveal-clip-scale` — An image reveals through a clip-path inset while scaling from 1.25 down to 1, scrubbed as it enters.
@@ -2434,6 +2416,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `image.frame-ambient-color-halo` — Blurred duplicate of the photograph glowing softly behind it as an ambient halo.
 - [x] `image.wheel-step-lens-zoom` — The wheel steps through lens zoom levels in discrete clicks, each step blinking a brief aperture iris.
 - [x] `image.overhead-projector-keystone-glow` — The photograph projects with keystone warp, warm lamp glow and breathing focus like an overhead transparency, on loop.
+- [x] `image.metaball-blob-merge-reveal` — Soft canvas metaballs drift, swell and merge over time until their combined blob unmasks the full photograph.
 - [x] `image.masked-double-exposure-luma-window` — The photo's bright areas window a slowly drifting second image beneath, compositing a living double exposure over time.
 - [x] `image.physics-chunks-drop-assemble` — On load, cropped chunks of the photograph fall with Physics2D gravity, bounce once and settle into the intact image.
 - [x] `image.film-leader-countdown-reveal` — A vintage film-leader clock sweeps its rotating wipe through 3-2-1, then the photograph crossfades in, on click.
@@ -2444,31 +2427,31 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `image.confetti-shred-blow-exit` — Click blows the picture apart into paper confetti that gusts off-screen while the next photograph settles in.
 - [x] `image.swarm-motes-gather-photo` — Thousands of glowing motes swarm in from chaos and land one by one, forming the photograph, on a loop.
 - [x] `image.ash-ember-settle-develop` — A dark ember field of breathing sparks gradually brightens and settles into the fully developed photograph, over time.
+- [x] `image.webgl-frost-creep-swap` — Procedural frost crystallizes inward from the frame edges in a shader, swapping between two photographs on click.
+- [x] `image.webgl-truchet-tile-wipe` — Interlocking truchet pipe tiles flood across a WebGL plane, handing one photograph over to the next, on click.
 - [x] `image.webgl-luma-key-color-sweep` — A chroma threshold key slides across the frame, swapping pixels to the next photograph wherever the key color passes.
 - [x] `image.webgl-paint-roller-wipe` — A ribbed paint-roller pattern rolls down the plane laying the next photograph over the previous like fresh paint.
 - [x] `image.webgl-ink-tendril-swap` — Swirling ink tendrils bleed across a WebGL plane on click, consuming one photograph and revealing the next.
+- [x] `image.webgl-magnetic-ink-swap` — Ferrofluid-style magnetic ink blooms crawl across the shader plane to transition cleanly between two photographs.
+- [x] `image.webgl-portal-zoom-into-next` — The camera zooms into a doorway region of the current photo, which becomes the next photograph, on click.
+- [x] `image.window-light-shadow-crawl` — Slanted window-pane light and mullion shadows crawl across the print like afternoon sun moving, on a slow loop.
+- [x] `image.webgl-voronoi-uv-warp` — Animated Voronoi cell offsets bend the image UVs into soft shifting patches, wobbling gently over time.
+- [x] `image.webgl-depth-relief-light-sweep` — Normals computed from the depth map catch a sweeping light, shading the photograph into a glowing relief, on loop.
+- [x] `image.webgl-tilt-shift-focus-band` — A horizontal band of sharp focus tracks the pointer's height while everything above and below stays softly blurred.
+- [x] `image.webgl-echo-trail-feedback` — Pointer motion leaves fading frame echoes through a feedback pass, smearing the photo like a long exposure.
+- [x] `image.scroll-exposure-bracket-blend` — Scroll drives through a bracketed exposure stack, blending from silhouetted black to blown-out highlights.
+- [x] `image.webgl-smoke-wisp-drift` — Soft fbm smoke wisps curl slowly across the photograph and dissipate, looping like stage haze over time.
+- [x] `image.webgl-engraving-line-etching` — Fine curved engraving lines swell and thin with luminance, rendering the photo as a living banknote etching, on scroll.
+- [x] `image.webgl-mercury-slosh-specular` — The photo sloshes like liquid mercury with moving specular highlights, responding to pointer velocity with dense metal waves.
+- [x] `image.slideshow-depth-stack-push` — Each advance pushes the current slide back in Z onto a visible stack while the next photo slides forward, on click.
+- [x] `image.slideshow-drag-rubber-peek` — Drag slides horizontally against rubber-band resistance with the next photo peeking at the edge, snapping on release.
+- [x] `image.slideshow-two-layer-parallax-swap` — A foreground cutout and its background plate slide in opposing directions between slides, driven by click.
+- [x] `image.slideshow-equalizer-bars-swap` — Vertical slices of the slideshow dip and spring like an equalizer's bars to swap between photographs, on click.
 
 </details>
 
-## 5. transition — 80 to do of 600
+## 5. transition — 63 to do of 600
 
-- [!] `transition.safe-dial-crack-open` — A safe dial spins left, right, then left again; the handle turns and the vault door swings open on the next view (click). _(interaction did not visibly change the frame (0.000% changed))_
-- [!] `transition.gear-train-mesh-rotate` — Three giant gears rotate into mesh, their teeth advancing the old page out and the new one in (click a gear). _(probe failed, run the gate again: locator.click: Timeout 8000ms exceeded.)_
-- [!] `transition.airlock-hatch-cycle` — An outer airlock hatch wheels open, an inner door slides aside, and the next module's view is revealed (click cycle). _(probe failed, run the gate again: locator.click: Timeout 8000ms exceeded.)_
-- [>] `transition.rubik-layer-twist-solve` — A Rubik's cube layer twists, its face colors cascade around, and the solved face fills the screen as the next view (click a face).
-- [>] `transition.portcullis-grate-raise` — An iron portcullis rattles upward along chains, dust shaking loose, to reveal the next view behind the gateway (click the winch).
-- [>] `transition.revolving-door-panel-pass` — Revolving door panels rotate a half turn around their center shaft, carrying the viewer through into the next view (click the door).
-- [>] `transition.bookshelf-slide-passage` — A loaded bookshelf slides aside on a hidden rail, opening a secret passage straight into the next page (click the lantern).
-- [>] `transition.cover-postmark-stamp-slam-ink` — An oversized postmark slams down with an ink splat, and the new page unfolds from beneath it.
-- [>] `transition.dollhouse-cutaway-open` — A dollhouse front swings open in two cutaway halves, revealing the furnished rooms of the next view inside (click the roof).
-- [>] `transition.subway-train-window-strobe` — A subway train thunders across, lit windows and pillars strobing past, and locks the next station view in place (click).
-- [>] `transition.cover-ticket-stub-tear-perforation` — The page tears away along a dashed perforation like a ticket stub, revealing the next page behind.
-- [>] `transition.hot-air-balloon-basket-rise` — A hot air balloon basket rises with the old view tucked inside, drifting up as the new scene settles below (click cast off).
-- [>] `transition.parachute-canopy-deploy` — A parachute canopy unfurls from the top edge and drifts the incoming view gently down into place (click drop).
-- [>] `transition.slide-tray-advance-project` — A carousel slide tray clicks forward, drops the next slide into the gate, and the lamp projects it full-screen (click the remote).
-- [>] `transition.shadow-puppet-hand-grow` — A hand's shadow puppet grows across the lit screen until its silhouette covers everything, then the light pops to the next view (click).
-- [>] `transition.polaroid-develop-eject` — A polaroid ejects from the camera, develops from white with a soft bloom, then slides away as the page (click the shutter).
-- [>] `transition.cover-deck-cut-shuffle-redeal` — The old page is cut and riffle-shuffled like a card deck, the new page dealt on top card by card.
 - [>] `transition.cover-stencil-spray-paint-fill` — The new page is spray-painted through a stencil, droplets and overspray settling as the mask lifts.
 - [>] `transition.ember-spark-flames-lick` — Embers ignite along the bottom edge and flames lick up the screen, burning away to the next view (click).
 - [>] `transition.cover-jigsaw-pieces-assemble` — Jigsaw pieces drop in from scattered positions and snap together until the new page is complete.
@@ -2533,7 +2516,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [>] `transition.shredder-strip-fall-out` — The old page feeds into a shredder slot at the top and fluttering strips fall away into the next view (click).
 - [>] `transition.envelope-wax-seal-crack` — A wax seal cracks, the envelope flap opens, and the letter slides out unfolding into the next page (click).
 
-<details><summary>Done (520)</summary>
+<details><summary>Done (537)</summary>
 
 - [x] `transition.curtain` — A multi-panel curtain wipes across the viewport between two views, with a title riding the curtain (click to trigger).
 - [x] `transition.clip-path-wipe` — A full-page clip-path wipe (inset, polygon) between sections, with a brief heading on the covering layer (click to trigger).
@@ -3041,6 +3024,8 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `transition.preloader-runway-takeoff` — A plane accelerates along a runway progress line and lifts off at 100%, revealing the page below (time-driven).
 - [x] `transition.metronome-apex-swap` — A metronome pendulum swings wider with each tick and the view changes at the fourth apex (click to start it).
 - [x] `transition.cover-escalator-steps-carry-down` — The page rides down on escalator steps that fold flat at the bottom while the new page arrives from above.
+- [x] `transition.safe-dial-crack-open` — A safe dial spins left, right, then left again; the handle turns and the vault door swings open on the next view (click).
+- [x] `transition.gear-train-mesh-rotate` — Three giant gears rotate into mesh, their teeth advancing the old page out and the new one in (click a gear).
 - [x] `transition.piano-keys-glissando` — Piano keys sink in a glissando sweep, the hammers strike, and the final chord swaps the view (click the keyboard).
 - [x] `transition.typewriter-carriage-return` — A typewriter carriage slams left, the platen rolls the finished page up, and a fresh sheet feeds in as the next view (click next).
 - [x] `transition.pricing-seat-slider-morph` — Dragging a seat-count slider live-morphs every tier card's price, perks, and highlighted border at once (drag the slider).
@@ -3048,6 +3033,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `transition.eclipse-moon-transit` — A moon disc slides across the sun; at totality the corona flares white and the scene behind swaps (click the sky).
 - [x] `transition.rain-streaks-glass-clear` — Raindrops streak down a window pane, clearing a widening translucent path into the next view beneath (click the pane).
 - [x] `transition.hyperspace-starline-jump` — Stars stretch into streaking lines, the screen flashes white at jump, and the destination view snaps into place (click engage).
+- [x] `transition.airlock-hatch-cycle` — An outer airlock hatch wheels open, an inner door slides aside, and the next module's view is revealed (click cycle).
 - [x] `transition.preloader-fuel-gauge-sweep` — A fuel gauge needle sweeps to full during load, then the dial's glass cracks away into the page (time-driven).
 - [x] `transition.kintsugi-gold-crack-heal` — Cracks vein across the view, molten gold fills them, and the healed surface emerges as the next page (click).
 - [x] `transition.breakout-brick-smash` — A ball smashes through rows of bricks that tumble off-screen, uncovering the next view behind the wall (click launch).
@@ -3055,90 +3041,97 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `transition.bar-chart-grow-cover` — An animated bar chart's bars grow from the axis until they fill the viewport, swap datasets behind, and shrink back (click a bar).
 - [x] `transition.roulette-spin-pocket-drop` — A roulette wheel spins, the ball rattles and drops into a pocket, and the winning view settles in (click spin).
 - [x] `transition.chess-piece-glide-swap` — Chess pieces glide in knight moves to new squares while the board beneath crossfades into the next view (click a piece).
+- [x] `transition.rubik-layer-twist-solve` — A Rubik's cube layer twists, its face colors cascade around, and the solved face fills the screen as the next view (click a face).
+- [x] `transition.portcullis-grate-raise` — An iron portcullis rattles upward along chains, dust shaking loose, to reveal the next view behind the gateway (click the winch).
+- [x] `transition.revolving-door-panel-pass` — Revolving door panels rotate a half turn around their center shaft, carrying the viewer through into the next view (click the door).
+- [x] `transition.bookshelf-slide-passage` — A loaded bookshelf slides aside on a hidden rail, opening a secret passage straight into the next page (click the lantern).
+- [x] `transition.cover-postmark-stamp-slam-ink` — An oversized postmark slams down with an ink splat, and the new page unfolds from beneath it.
+- [x] `transition.dollhouse-cutaway-open` — A dollhouse front swings open in two cutaway halves, revealing the furnished rooms of the next view inside (click the roof).
+- [x] `transition.subway-train-window-strobe` — A subway train thunders across, lit windows and pillars strobing past, and locks the next station view in place (click).
+- [x] `transition.cover-ticket-stub-tear-perforation` — The page tears away along a dashed perforation like a ticket stub, revealing the next page behind.
+- [x] `transition.hot-air-balloon-basket-rise` — A hot air balloon basket rises with the old view tucked inside, drifting up as the new scene settles below (click cast off).
+- [x] `transition.parachute-canopy-deploy` — A parachute canopy unfurls from the top edge and drifts the incoming view gently down into place (click drop).
+- [x] `transition.slide-tray-advance-project` — A carousel slide tray clicks forward, drops the next slide into the gate, and the lamp projects it full-screen (click the remote).
+- [x] `transition.shadow-puppet-hand-grow` — A hand's shadow puppet grows across the lit screen until its silhouette covers everything, then the light pops to the next view (click).
+- [x] `transition.polaroid-develop-eject` — A polaroid ejects from the camera, develops from white with a soft bloom, then slides away as the page (click the shutter).
+- [x] `transition.cover-deck-cut-shuffle-redeal` — The old page is cut and riffle-shuffled like a card deck, the new page dealt on top card by card.
 
 </details>
 
-## 6. canvas — 77 to do of 600
+## 6. canvas — 70 to do of 600
 
-- [>] `canvas.gapminder-bubbles-drift` — Sized data bubbles drift across log axes tracing decades of change, decadal ticks stepping the scatter forward in time.
-- [>] `canvas.treemap-squarify-shift` — A squarified treemap re-tiles its rectangles smoothly as weights shuffle, each block easing to its new partitioned footprint.
-- [>] `canvas.abacus-bead-arithmetic` — Abacus beads slide along rods with satisfying clacks as digits accumulate, computing a running sum driven by typed numbers.
-- [>] `canvas.sorting-bars-compare-swap` — Vertical bars shuffle through bubble sort, flashing comparisons and swapping heights until ordered, then reshuffling to race again.
-- [>] `canvas.hanoi-tower-solve-recursion` — Discs lift and drop between three pegs in recursive Tower of Hanoi order, glowing as each legal move plays.
-- [>] `canvas.atwood-pulley-masses` — Two hanging masses accelerate over a spinning pulley, rope unwinding under gravity until the heavier weight bottoms out.
-- [>] `canvas.trebuchet-counterweight-launch` — A trebuchet arm snaps upright as its counterweight drops, hurling a projectile in a parabola, reloaded on click.
-- [>] `canvas.ferris-wheel-swing-gondolas` — A ferris wheel rotates steadily while hanging gondolas swing and counter-rotate beneath it, cabins swaying with each revolution.
-- [>] `canvas.pneumatic-tube-capsules` — Felt-wrapped capsules whoosh through looping pneumatic tubes between desks, routed by switching junctions on a busy office schedule.
-- [>] `canvas.slinky-stair-tumble` — A slinky arcs down a staircase step by step, its coils stretching and springing as it tumbles forever.
-- [>] `canvas.claw-machine-grab-click` — A coin-op claw swings over plush prizes, descends on click, grips or slips, and drops its catch below.
-- [>] `canvas.vinyl-turntable-tonearm` — A vinyl record spins under a tonearm that cues in, its grooves shimmering concentrically while the platter strobes.
-- [>] `canvas.pin-screen-pointer-impression` — A pin-art screen pushes thousands of shaded pins inward beneath the pointer, forming a moving 3D relief impression.
-- [>] `canvas.whack-a-mole-pop-click` — Moles pop from burrows at random tempo and duck away; clicks whack them for blinking score puffs.
-- [>] `canvas.simon-sequence-memory-click` — Four colored quadrants flash an ever-growing sequence; clicks echo the pattern back with correct-or-fail glow on each pad.
-- [>] `canvas.frogger-lane-hop-click` — A frog hops lane by lane on clicks, dodging streaming cars and logs across a scrolling multi-lane road.
-- [>] `canvas.lights-out-cross-toggle` — Clicking a cell toggles its plus-shaped neighborhood across a grid, chasing the all-dark state as scrambles grow harder.
-- [>] `canvas.rubik-face-turns-scramble` — A 2D-projected Rubik's cube scrambles through cascading face turns, then reverses the move history to solve itself again.
-- [>] `canvas.tower-stack-crane-click` — A crane swings a block that drops on click; overhang trims fall away as the tower wobbles higher.
-- [>] `canvas.artillery-banana-arc-click` — Click-drag sets angle and power, launching a banana in a dotted parabola that detonates terrain into flying debris.
-- [>] `canvas.bell-rope-swing-ringing` — Church bells swing on ropes pulled in change-ringing patterns, clappers striking as each bell nods through its arc.
-- [>] `canvas.kite-tail-wind-string` — A diamond kite pitches and swoops in gusting wind while its long tail ripples and the string sags.
-- [>] `canvas.fluid-dye-pointer-stir` — Pointer motion injects dye and velocity into a grid fluid solver; swirling colors advect and diffuse in real time.
-- [>] `canvas.paper-marbling-comb-drag` — Floating pigment bands are combed into marbled chevrons and peacock curls as the pointer drags rakes across the tray.
-- [>] `canvas.engine-fourstroke-piston-cycle` — A cutaway engine runs its four-stroke cycle: pistons pump, valves snap, crankshaft spins, and spark flashes on compression.
-- [>] `canvas.ice-cube-melt-pool` — An ice cube slowly melts, edges rounding and shrinking, its meltwater pooling and spreading across a warm tabletop.
-- [>] `canvas.lava-flow-crust-cooling` — Glowing lava creeps down a slope, its surface cracking into dark crust plates that break apart as it advances.
-- [>] `canvas.popcorn-kernel-pop-heat` — Kernels jitter on a hot plate, heat building until each bursts into an inflated flake that tumbles aside.
-- [>] `canvas.mitosis-cell-cleavage-cycle` — A cell swells, chromosomes align and split, and the membrane pinches into two daughters that mature and divide again.
-- [>] `canvas.neuron-spike-propagation` — Action potentials race along branching axons as glowing spikes, triggering synapse flashes that fire downstream neurons on random timers.
-- [>] `canvas.dna-helix-replication-zip` — A rotating DNA double helix unzips at a moving fork, free nucleotides pairing up to build two fresh strands.
-- [>] `canvas.stalactite-drip-growth` — Drips fall from growing cave stalactites, each falling bead feeding slow mineral accretion while stalagmites rise to meet them.
-- [>] `canvas.spider-web-spin-orb` — An orb spider web weaves itself radially then spirally, silk threads glinting and trembling as breezes pass through.
-- [>] `canvas.forest-fire-spread-cycle` — Trees ignite and fire spreads cell by cell across a forest, burning out to ash as saplings regrow behind.
-- [>] `canvas.cave-drunkard-walk-carve` — Random-walk miners carve winding tunnels through solid rock, smoothing rounds widening chambers into a connected cave system over time.
-- [>] `canvas.sheepdog-herding-pen` — A sheepdog circles and dashes to steer a flock of skittish sheep through a gate into a penned cluster.
-- [>] `canvas.anglerfish-lure-glow-dark` — An anglerfish hovers in blackness, its lure pulsing faint bioluminescence that occasionally flares to reveal teeth and surrounding plankton.
-- [>] `canvas.self-avoiding-walk-grow` — A line grows across a grid, always turning onto unvisited cells, backing up at dead ends before restarting fresh.
-- [>] `canvas.seashell-ca-stripes-spiral` — A one-dimensional cellular automaton maps onto a coiling seashell cone, growing pigment stripes and bands along the spiral whorl.
-- [>] `canvas.tenprint-c64-maze` — Diagonal strokes print randomly at each lattice node, weaving an endless 10 PRINT maze that scrolls and redraws forever.
-- [>] `canvas.penrose-tile-inflation` — Penrose rhombs subdivide and inflate through substitution steps, thin ribbons and five-fold symmetry emerging as the tiling refines.
-- [>] `canvas.wang-tiles-edge-match` — Edge-colored Wang tiles settle one by one with matching constraints, assembling a coherent pattern grid on a timed cascade.
-- [>] `canvas.quasicrystal-pentagrid-shift` — Five overlapping grid families cut shimmering rhombus quasicrystal tiles whose edges realign as the generating vectors slowly rotate.
-- [>] `canvas.sol-lewitt-wall-draw` — Straight lines in four directions execute a written wall-drawing instruction set, ruling themselves in sequentially on plotted bands.
-- [>] `canvas.superformula-blossom-morph` — A superformula blossom morphs continuously between flower, star, and gear silhouettes as its parameters sweep on a slow cycle.
-- [>] `canvas.butterfly-polar-curve-draw` — The polar butterfly curve draws itself wing by wing, its glowing pen sweeping the radial function as time advances.
-- [>] `canvas.cycloid-rolling-wheel-trace` — A rolling wheel carries a rim point that traces looping cycloid arcs, with slip and speed varied by time.
-- [>] `canvas.pursuit-curves-mice-chase` — Four mice at square corners each chase the next, carving shrinking pursuit spirals that converge to the center.
-- [>] `canvas.mobius-strip-rotate-3d` — A shaded Mobius strip rotates in 2D projection, its single twisted surface flowing endlessly as the camera orbits.
-- [>] `canvas.fraser-spiral-twisted-cord` — Concentric rings of twisted-cord elements read as one descending spiral, the illusion breathing as ring phase slowly shifts.
-- [>] `canvas.cafe-wall-mortar-illusion` — Rows of offset bricks slide along a cafe wall, gray mortar lines appearing to wedge despite being perfectly straight.
-- [>] `canvas.lensball-refraction-sphere` — A crystal lensball held by the pointer refracts an inverted miniature of an abstract photo inside its glass sphere.
-- [>] `canvas.compare-wipe-divider` — Two treatments of an abstract photo sit stacked; a draggable divider wipes between before and after with precise edge.
-- [>] `canvas.frame-sequence-echo` — A 48-frame image sequence plays while past frames linger as additive echo ghosts, trailing motion into soft phosphor smears.
-- [>] `canvas.slitscan-row-shear` — Each pixel row of an abstract photo samples a progressively delayed sequence frame, smearing time into liquid slitscan streaks.
-- [>] `canvas.risograph-misregistration-print` — A two-ink riso print repeatedly stamps an abstract image, its color layers drifting in and out of misregistered overlap.
-- [>] `canvas.eclipse-corona-streamers` — The moon slides across the sun, revealing streaming corona plumes and diamond-ring beads at second contact, fully time-driven.
-- [>] `canvas.moon-phase-terminator-cycle` — A cratered moon cycles through its phases as the terminator sweeps the disc, earthshine glowing on the dark limb.
-- [>] `canvas.sun-halo-sundogs` — A 22-degree ice halo circles the sun while bright sundogs flare at its sides, drifting slowly with cirrus time.
-- [>] `canvas.valley-fog-mountain-drift` — Layered mountain silhouettes recede while thick valley fog rolls and thins between ridges, slow dawn light seeping over time.
-- [>] `canvas.fallstreak-hole-punch-cloud` — A circular fallstreak hole punches through a cloud deck and widens, ice crystals dangling and falling from its rim.
-- [>] `canvas.neon-puddle-reflection-wobble` — Neon sign colors reflect in a dark puddle as vertical wobbling streaks, rippling whenever raindrops strike the water surface.
-- [>] `canvas.lighthouse-beam-sweep-fog` — A lighthouse beam rotates through drifting fog, its volumetric cone sweeping headlands and flashing over rocky waves on cycle.
-- [>] `canvas.comet-ion-dust-tails` — A comet rounds the sun, its straight ion tail pushed one way while the curved dust tail lags behind.
-- [>] `canvas.pulsar-radio-beams-spin` — A spinning pulsar flings twin radio beams across the frame, sweeping field lines and strobing a lighthouse pulse on beat.
-- [>] `canvas.blackhole-accretion-lensing` — An accretion disk swirls around a black hole, its light bending into a photon ring while debris spirals inward.
-- [>] `canvas.solar-sail-unfurl-tack` — A gossamer solar sail unfurls quadrant by quadrant, then tacks across the frame as radiation pressure slowly accelerates it.
-- [>] `canvas.ferrofluid-spikes-magnet` — A pool of ferrofluid grows corrugated spike crowns that lean and migrate toward the pointer acting as a magnet.
-- [>] `canvas.plasma-globe-filaments` — Bright plasma filaments leap from a central electrode to the glass, bending toward the pointer's touching fingertip at all times.
-- [>] `canvas.locomotive-driving-rods-steam` — Driving wheels and coupled rods pump in perfect phase while steam puffs sync to each rotation, track scrolling past.
-- [>] `canvas.paper-cut-shadowbox-tilt` — Layered paper-cut scenery tilts with the pointer, each depth plane shifting behind soft drop shadows in a lit shadowbox.
-- [>] `canvas.scroll-sunrise-mountain-scrub` — Scrolling scrubs a sunrise over mountain layers, sky gradients warming, mist burning off, and birds crossing as the sun lifts.
-- [>] `canvas.slalom-carve-gates-scroll` — Scroll speed drives a skier carving between slalom gates, spraying snow arcs as the slope winds downhill past.
-- [>] `canvas.blueprint-drafting-annotations` — A technical blueprint drafts itself: outlines stroke in, dimension lines extend, and callout labels type on through timed stages.
-- [>] `canvas.exploded-axonometric-assembly` — An axonometric machine explodes into labeled layers and reassembles part by part as scroll reverses the assembly sequence.
-- [>] `canvas.sheet-music-playhead-scroll` — A scrolling score runs under a steady playhead, notes lighting up as they pass and stems ticking the beat.
-- [>] `canvas.piano-roll-falling-notes` — Colored notes fall onto an 88-key keyboard, pressing keys that depress and glow as each note lands on beat.
+- [~] `canvas.ferris-wheel-swing-gondolas` — A ferris wheel rotates steadily while hanging gondolas swing and counter-rotate beneath it, cabins swaying with each revolution.
+- [ ] `canvas.pneumatic-tube-capsules` — Felt-wrapped capsules whoosh through looping pneumatic tubes between desks, routed by switching junctions on a busy office schedule.
+- [~] `canvas.slinky-stair-tumble` — A slinky arcs down a staircase step by step, its coils stretching and springing as it tumbles forever.
+- [ ] `canvas.claw-machine-grab-click` — A coin-op claw swings over plush prizes, descends on click, grips or slips, and drops its catch below.
+- [ ] `canvas.vinyl-turntable-tonearm` — A vinyl record spins under a tonearm that cues in, its grooves shimmering concentrically while the platter strobes.
+- [ ] `canvas.pin-screen-pointer-impression` — A pin-art screen pushes thousands of shaded pins inward beneath the pointer, forming a moving 3D relief impression.
+- [ ] `canvas.whack-a-mole-pop-click` — Moles pop from burrows at random tempo and duck away; clicks whack them for blinking score puffs.
+- [ ] `canvas.simon-sequence-memory-click` — Four colored quadrants flash an ever-growing sequence; clicks echo the pattern back with correct-or-fail glow on each pad.
+- [ ] `canvas.frogger-lane-hop-click` — A frog hops lane by lane on clicks, dodging streaming cars and logs across a scrolling multi-lane road.
+- [ ] `canvas.lights-out-cross-toggle` — Clicking a cell toggles its plus-shaped neighborhood across a grid, chasing the all-dark state as scrambles grow harder.
+- [ ] `canvas.rubik-face-turns-scramble` — A 2D-projected Rubik's cube scrambles through cascading face turns, then reverses the move history to solve itself again.
+- [ ] `canvas.tower-stack-crane-click` — A crane swings a block that drops on click; overhang trims fall away as the tower wobbles higher.
+- [ ] `canvas.artillery-banana-arc-click` — Click-drag sets angle and power, launching a banana in a dotted parabola that detonates terrain into flying debris.
+- [ ] `canvas.bell-rope-swing-ringing` — Church bells swing on ropes pulled in change-ringing patterns, clappers striking as each bell nods through its arc.
+- [ ] `canvas.kite-tail-wind-string` — A diamond kite pitches and swoops in gusting wind while its long tail ripples and the string sags.
+- [ ] `canvas.fluid-dye-pointer-stir` — Pointer motion injects dye and velocity into a grid fluid solver; swirling colors advect and diffuse in real time.
+- [ ] `canvas.paper-marbling-comb-drag` — Floating pigment bands are combed into marbled chevrons and peacock curls as the pointer drags rakes across the tray.
+- [ ] `canvas.engine-fourstroke-piston-cycle` — A cutaway engine runs its four-stroke cycle: pistons pump, valves snap, crankshaft spins, and spark flashes on compression.
+- [ ] `canvas.ice-cube-melt-pool` — An ice cube slowly melts, edges rounding and shrinking, its meltwater pooling and spreading across a warm tabletop.
+- [ ] `canvas.lava-flow-crust-cooling` — Glowing lava creeps down a slope, its surface cracking into dark crust plates that break apart as it advances.
+- [ ] `canvas.popcorn-kernel-pop-heat` — Kernels jitter on a hot plate, heat building until each bursts into an inflated flake that tumbles aside.
+- [ ] `canvas.mitosis-cell-cleavage-cycle` — A cell swells, chromosomes align and split, and the membrane pinches into two daughters that mature and divide again.
+- [ ] `canvas.neuron-spike-propagation` — Action potentials race along branching axons as glowing spikes, triggering synapse flashes that fire downstream neurons on random timers.
+- [ ] `canvas.dna-helix-replication-zip` — A rotating DNA double helix unzips at a moving fork, free nucleotides pairing up to build two fresh strands.
+- [ ] `canvas.stalactite-drip-growth` — Drips fall from growing cave stalactites, each falling bead feeding slow mineral accretion while stalagmites rise to meet them.
+- [ ] `canvas.spider-web-spin-orb` — An orb spider web weaves itself radially then spirally, silk threads glinting and trembling as breezes pass through.
+- [ ] `canvas.forest-fire-spread-cycle` — Trees ignite and fire spreads cell by cell across a forest, burning out to ash as saplings regrow behind.
+- [ ] `canvas.cave-drunkard-walk-carve` — Random-walk miners carve winding tunnels through solid rock, smoothing rounds widening chambers into a connected cave system over time.
+- [ ] `canvas.sheepdog-herding-pen` — A sheepdog circles and dashes to steer a flock of skittish sheep through a gate into a penned cluster.
+- [ ] `canvas.anglerfish-lure-glow-dark` — An anglerfish hovers in blackness, its lure pulsing faint bioluminescence that occasionally flares to reveal teeth and surrounding plankton.
+- [ ] `canvas.self-avoiding-walk-grow` — A line grows across a grid, always turning onto unvisited cells, backing up at dead ends before restarting fresh.
+- [ ] `canvas.seashell-ca-stripes-spiral` — A one-dimensional cellular automaton maps onto a coiling seashell cone, growing pigment stripes and bands along the spiral whorl.
+- [ ] `canvas.tenprint-c64-maze` — Diagonal strokes print randomly at each lattice node, weaving an endless 10 PRINT maze that scrolls and redraws forever.
+- [ ] `canvas.penrose-tile-inflation` — Penrose rhombs subdivide and inflate through substitution steps, thin ribbons and five-fold symmetry emerging as the tiling refines.
+- [ ] `canvas.wang-tiles-edge-match` — Edge-colored Wang tiles settle one by one with matching constraints, assembling a coherent pattern grid on a timed cascade.
+- [ ] `canvas.quasicrystal-pentagrid-shift` — Five overlapping grid families cut shimmering rhombus quasicrystal tiles whose edges realign as the generating vectors slowly rotate.
+- [ ] `canvas.sol-lewitt-wall-draw` — Straight lines in four directions execute a written wall-drawing instruction set, ruling themselves in sequentially on plotted bands.
+- [ ] `canvas.superformula-blossom-morph` — A superformula blossom morphs continuously between flower, star, and gear silhouettes as its parameters sweep on a slow cycle.
+- [ ] `canvas.butterfly-polar-curve-draw` — The polar butterfly curve draws itself wing by wing, its glowing pen sweeping the radial function as time advances.
+- [ ] `canvas.cycloid-rolling-wheel-trace` — A rolling wheel carries a rim point that traces looping cycloid arcs, with slip and speed varied by time.
+- [ ] `canvas.pursuit-curves-mice-chase` — Four mice at square corners each chase the next, carving shrinking pursuit spirals that converge to the center.
+- [ ] `canvas.mobius-strip-rotate-3d` — A shaded Mobius strip rotates in 2D projection, its single twisted surface flowing endlessly as the camera orbits.
+- [ ] `canvas.fraser-spiral-twisted-cord` — Concentric rings of twisted-cord elements read as one descending spiral, the illusion breathing as ring phase slowly shifts.
+- [ ] `canvas.cafe-wall-mortar-illusion` — Rows of offset bricks slide along a cafe wall, gray mortar lines appearing to wedge despite being perfectly straight.
+- [ ] `canvas.lensball-refraction-sphere` — A crystal lensball held by the pointer refracts an inverted miniature of an abstract photo inside its glass sphere.
+- [ ] `canvas.compare-wipe-divider` — Two treatments of an abstract photo sit stacked; a draggable divider wipes between before and after with precise edge.
+- [ ] `canvas.frame-sequence-echo` — A 48-frame image sequence plays while past frames linger as additive echo ghosts, trailing motion into soft phosphor smears.
+- [ ] `canvas.slitscan-row-shear` — Each pixel row of an abstract photo samples a progressively delayed sequence frame, smearing time into liquid slitscan streaks.
+- [ ] `canvas.risograph-misregistration-print` — A two-ink riso print repeatedly stamps an abstract image, its color layers drifting in and out of misregistered overlap.
+- [ ] `canvas.eclipse-corona-streamers` — The moon slides across the sun, revealing streaming corona plumes and diamond-ring beads at second contact, fully time-driven.
+- [ ] `canvas.moon-phase-terminator-cycle` — A cratered moon cycles through its phases as the terminator sweeps the disc, earthshine glowing on the dark limb.
+- [ ] `canvas.sun-halo-sundogs` — A 22-degree ice halo circles the sun while bright sundogs flare at its sides, drifting slowly with cirrus time.
+- [ ] `canvas.valley-fog-mountain-drift` — Layered mountain silhouettes recede while thick valley fog rolls and thins between ridges, slow dawn light seeping over time.
+- [ ] `canvas.fallstreak-hole-punch-cloud` — A circular fallstreak hole punches through a cloud deck and widens, ice crystals dangling and falling from its rim.
+- [ ] `canvas.neon-puddle-reflection-wobble` — Neon sign colors reflect in a dark puddle as vertical wobbling streaks, rippling whenever raindrops strike the water surface.
+- [ ] `canvas.lighthouse-beam-sweep-fog` — A lighthouse beam rotates through drifting fog, its volumetric cone sweeping headlands and flashing over rocky waves on cycle.
+- [ ] `canvas.comet-ion-dust-tails` — A comet rounds the sun, its straight ion tail pushed one way while the curved dust tail lags behind.
+- [ ] `canvas.pulsar-radio-beams-spin` — A spinning pulsar flings twin radio beams across the frame, sweeping field lines and strobing a lighthouse pulse on beat.
+- [ ] `canvas.blackhole-accretion-lensing` — An accretion disk swirls around a black hole, its light bending into a photon ring while debris spirals inward.
+- [ ] `canvas.solar-sail-unfurl-tack` — A gossamer solar sail unfurls quadrant by quadrant, then tacks across the frame as radiation pressure slowly accelerates it.
+- [ ] `canvas.ferrofluid-spikes-magnet` — A pool of ferrofluid grows corrugated spike crowns that lean and migrate toward the pointer acting as a magnet.
+- [ ] `canvas.plasma-globe-filaments` — Bright plasma filaments leap from a central electrode to the glass, bending toward the pointer's touching fingertip at all times.
+- [ ] `canvas.locomotive-driving-rods-steam` — Driving wheels and coupled rods pump in perfect phase while steam puffs sync to each rotation, track scrolling past.
+- [ ] `canvas.paper-cut-shadowbox-tilt` — Layered paper-cut scenery tilts with the pointer, each depth plane shifting behind soft drop shadows in a lit shadowbox.
+- [ ] `canvas.scroll-sunrise-mountain-scrub` — Scrolling scrubs a sunrise over mountain layers, sky gradients warming, mist burning off, and birds crossing as the sun lifts.
+- [ ] `canvas.slalom-carve-gates-scroll` — Scroll speed drives a skier carving between slalom gates, spraying snow arcs as the slope winds downhill past.
+- [ ] `canvas.blueprint-drafting-annotations` — A technical blueprint drafts itself: outlines stroke in, dimension lines extend, and callout labels type on through timed stages.
+- [ ] `canvas.exploded-axonometric-assembly` — An axonometric machine explodes into labeled layers and reassembles part by part as scroll reverses the assembly sequence.
+- [ ] `canvas.sheet-music-playhead-scroll` — A scrolling score runs under a steady playhead, notes lighting up as they pass and stems ticking the beat.
+- [ ] `canvas.piano-roll-falling-notes` — Colored notes fall onto an 88-key keyboard, pressing keys that depress and glow as each note lands on beat.
 
-<details><summary>Done (523)</summary>
+<details><summary>Done (530)</summary>
 
 - [x] `canvas.flow-field-particles` — 2D canvas particles following a noise flow field, bending toward the pointer.
 - [x] `canvas.image-particles` — An image dissolves into particles and reforms from canvas pixel sampling (click to trigger).
@@ -3663,99 +3656,87 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `canvas.chord-diagram-ribbons` — Curved ribbons arc between nodes around a circle, thickening and pulsing as traffic values flow on a time cycle.
 - [x] `canvas.sunburst-drilldown-click` — A radial sunburst partition zooms inward level by level as clicks drill into arcs, easing between hierarchy depths.
 - [x] `canvas.parallel-coordinates-flow` — Many translucent polylines sweep across parallel axes, crossing and re-sorting as values drift, brushed by pointer hovers.
+- [x] `canvas.gapminder-bubbles-drift` — Sized data bubbles drift across log axes tracing decades of change, decadal ticks stepping the scatter forward in time.
+- [x] `canvas.treemap-squarify-shift` — A squarified treemap re-tiles its rectangles smoothly as weights shuffle, each block easing to its new partitioned footprint.
+- [x] `canvas.abacus-bead-arithmetic` — Abacus beads slide along rods with satisfying clacks as digits accumulate, computing a running sum driven by typed numbers.
+- [x] `canvas.sorting-bars-compare-swap` — Vertical bars shuffle through bubble sort, flashing comparisons and swapping heights until ordered, then reshuffling to race again.
+- [x] `canvas.hanoi-tower-solve-recursion` — Discs lift and drop between three pegs in recursive Tower of Hanoi order, glowing as each legal move plays.
+- [x] `canvas.atwood-pulley-masses` — Two hanging masses accelerate over a spinning pulley, rope unwinding under gravity until the heavier weight bottoms out.
+- [x] `canvas.trebuchet-counterweight-launch` — A trebuchet arm snaps upright as its counterweight drops, hurling a projectile in a parabola, reloaded on click.
 
 </details>
 
-## 7. pointer — 86 to do of 600
+## 7. pointer — 67 to do of 600
 
-- [~] `pointer.webgl-heat-haze-shimmer` — Hot air shimmer rises above the pointer, warping the image beneath with a subtle refraction haze in WebGL.
-- [!] `pointer.webgl-fluid-image-smear` — A displacement feedback loop smears the image like wet paint along the pointer trail, relaxing back as it slows. _(interaction did not visibly change the frame (0.000% changed))_
-- [>] `pointer.webgl-gravity-lens-warp` — The pointer bends spacetime over a starfield, lensing the image inward with a glowing Einstein ring at the cursor.
-- [>] `pointer.webgl-oil-film-iridescence` — Moving the pointer spreads an iridescent oil film across dark water, its rainbow bands swirling where you touch.
-- [>] `pointer.webgl-water-droplet-refract` — Clicks drop water droplets onto glass that refract the image beneath them, shrinking and drying out over time.
-- [>] `pointer.webgl-warp-tunnel-cursor` — An endless shader tunnel bends toward the pointer offset, its rings and texture streaming with velocity.
-- [>] `pointer.webgl-swirl-spin-lens` — A circular lens spins the image into a spiral vortex around the cursor, unwinding smoothly when it stops.
-- [>] `pointer.lens-ascii-mosaic-view` — Everything inside the cursor circle renders as live ASCII characters, while the page outside stays photographic.
-- [>] `pointer.lens-blueprint-xray-view` — An x-ray lens over the pointer reveals a blueprint wireframe version of the scene with measurement marks.
-- [>] `pointer.lens-colorize-saturation-spot` — The page reads as grayscale except inside the cursor spot, which restores full color with a soft feathered edge.
-- [>] `pointer.click-firework-shell-launch` — Clicking launches a rising firework shell from the ground that bursts into a glittering chrysanthemum at the click point.
-- [>] `pointer.click-lightning-bolt-strike` — A click calls down a jagged lightning bolt from the top edge, flashing the sky and scattering sparks.
-- [>] `pointer.click-portal-swirl-open` — Clicking tears open a glowing portal with swirling particles that stays anchored, and a second click collapses it.
-- [>] `pointer.click-holepunch-canvas` — Each click punches a clean hole through the page, stacking permanent cutouts that reveal the layer beneath.
-- [>] `pointer.click-type-explode-reassemble` — Clicking a headline blasts its letters outward as physical fragments that regroup and reassemble the word.
-- [>] `pointer.click-shutter-polaroid-print` — Clicking snaps a photo with closing shutter blades, a white flash, and a polaroid print sliding out.
-- [>] `pointer.click-ice-crack-fissures` — Clicking freezes and cracks the surface, jagged fissures racing outward from the impact with frosty glints.
-- [>] `pointer.click-newtons-cradle-kick` — Clicking kicks an end ball of a Newton's cradle, sending crisp momentum pulses clicking through the row.
-- [>] `pointer.drag-balance-scale-tips` — Drag weights onto either pan of a balance scale and watch the beam tip with damped oscillation.
-- [>] `pointer.drag-slot-reel-snap` — Pull down and release to spin three slot reels that decelerate with inertia and snap into place with overshoot.
-- [>] `pointer.drag-unlock-pattern-nodes` — Drag through a grid of nodes to trace an unlock pattern that lights up links and validates with a pulse.
-- [>] `pointer.drag-cable-unplug-spark` — Drag the plug out of its socket while the coiled cable stretches and dangles, sparking at the moment of release.
-- [>] `pointer.hover-pinwheel-gust-spin` — Pinwheels spin faster the quicker the pointer sweeps past them, then coast slowly to a stop.
-- [>] `pointer.drag-marionette-limbs` — Drag the marionette's control bar and its jointed limbs dangle and swing on rope physics with springy recovery.
-- [>] `pointer.click-pinboard-string-art` — Each click plants a pin and stretches a taut thread from the previous one, building a string-art figure.
-- [>] `pointer.drag-geoboard-bands-pegs` — Drag rubber bands between pegs on a geoboard, stretching them taut until they snap back when released.
-- [>] `pointer.draw-etch-sketch-shake` — Draw stepped etch-a-sketch lines with the pointer, then shake the frame to erode the drawing into drifting filings.
-- [>] `pointer.draw-spirograph-gear-pattern` — Drag a gear around a ring to draw intricate hypotrochoid spirograph patterns in glowing ink.
-- [>] `pointer.draw-floodfill-region-click` — Clicking any region flood-fills it with color that spreads organically across boundaries like liquid paint.
-- [>] `pointer.draw-invisible-ink-heat` — Draw invisible strokes that stay hidden until you press and hold, heating the paper to develop them brown.
-- [>] `pointer.draw-smudge-image-smear` — The pointer smears the photograph beneath it like a wet thumb, dragging pixels with it and blending as it goes.
-- [>] `pointer.draw-weave-threads-loom` — Sweeping the pointer across a loom weaves weft threads over and under the warp, building patterned cloth.
-- [>] `pointer.draw-pencil-crosshatch-shade` — Scrubbing the pointer lays down pencil crosshatch strokes that darken areas denser the longer you work them.
-- [>] `pointer.draw-path-motion-ride` — Draw any freehand path and a small rocket launches to ride along it with MotionPath easing.
-- [>] `pointer.sticky-notes-toss-wall` — Clicks toss sticky notes that flutter through the air, slap onto the wall with squash, and stick tilted.
-- [>] `pointer.physics-sand-dig-granular` — Digging the pointer into a sand pile displaces granular grains that flow, avalanche, and pile up realistically.
-- [>] `pointer.physics-pong-paddle-rally` — A pong paddle tracks the pointer y and rallies the ball against a wall, with score on every return.
-- [>] `pointer.physics-paper-plane-glide` — Throw a paper plane that glides with aerodynamic drift, gently steering toward the pointer as it circles.
-- [>] `pointer.physics-cat-pounce-laser` — A cat chases the laser-dot cursor with agile steering and pounces when the dot slows to a stop.
-- [>] `pointer.physics-gravity-flip-press` — Pressing and holding flips gravity so floating cards rain upward and pile on the ceiling until release.
-- [>] `pointer.gooey-nav-blobs-merge` — Nav icons are gooey blobs that stretch, drip, and merge through an SVG filter as the pointer travels between them.
-- [>] `pointer.physics-hanging-mobile-sway` — Grab any element of a hanging kinetic mobile and the whole balanced structure rotates and sways.
-- [>] `pointer.field-boids-flock-flee` — A flock of boids wheels and regroups with cohesion and alignment, scattering away whenever the pointer nears.
-- [>] `pointer.field-vacuum-suck-blow` — The pointer inhales nearby particles into a swirling vacuum; clicking blows them back out in a gust.
-- [>] `pointer.field-ants-pheromone-forage` — Clicks drop food crumbs that ants carry home, laying fading pheromone trails others follow across the canvas.
-- [>] `pointer.field-dandelion-blow-seeds` — Sweep quickly across a dandelion to blow its seeds loose, drifting away on the wind of your gesture.
-- [>] `pointer.field-leaves-stir-settle` — The pointer stirs fallen autumn leaves into swirling eddies that flutter and settle back to the ground.
-- [>] `pointer.mirror-panes-reflected-trail` — The page splits into mirrored panes, each reflecting the cursor and its trail flipped in a different axis.
-- [>] `pointer.field-fountain-plume-hold` — Press and hold to spray a fountain plume of droplets that arcs up and rains down with gravity.
-- [>] `pointer.magnetic-crane-lift-scrap` — An electromagnet trolley follows the pointer; pressing energizes it to hoist metal scraps that dangle, clump, and drop on release.
-- [>] `pointer.magnetic-gears-mesh-spin` — A train of meshed gears spins as the pointer sweeps past, alternating direction with realistic mesh ratios.
-- [>] `pointer.magnetic-abacus-beads-slide` — Beads on abacus rods slide magnetically toward the pointer's column and click softly into counted groups.
-- [>] `pointer.magnetic-puzzle-slide-gap` — Tiles near the pointer slide into its gap like a living sliding puzzle, reshuffling as the cursor roams.
-- [>] `pointer.type-clothesline-letters-swing` — Headline letters hang from a clothesline, swinging on their pins when the pointer brushes past them.
-- [>] `pointer.text-zipper-part-reveal` — Letters above and below the pointer's x part like an unzipping seam, revealing an image behind the headline.
-- [>] `pointer.text-sweep-type-cascade` — Sweeping the pointer across a line types letters forward with a caret and deletes them on the way back.
-- [>] `pointer.eraser-rub-text-letters` — An eraser cursor rubs out headline letters with graphite smudge particles; they ghost back after a moment.
-- [>] `pointer.tilt-page-curl-corner` — The poster's corner curls up toward the pointer like a lifted page, showing its paper backface and a shadow.
-- [>] `pointer.tilt-keycap-3d-press` — A keyboard of chunky keycaps tilts in 3D toward the pointer and travels down with a click press.
-- [>] `pointer.hover-aperture-blades-open` — Hovering a camera lens opens its mechanical aperture blades outward, widening the light circle beneath the pointer.
-- [>] `pointer.hover-cabinet-doors-open` — Cabinet doors swing open toward the pointer as it approaches each one, revealing shelves and closing on leave.
-- [>] `pointer.hover-book-pages-fan-flip` — Hovering a book fans its pages open toward the pointer, flipping several over with staggered paper easing.
-- [>] `pointer.hover-blinds-light-tilt` — Venetian blind slats rotate with the pointer's y, opening gaps that let streaks of light sweep the wall.
-- [>] `pointer.hover-flap-lift-reveal` — Hovering lifts paper flaps like a lift-the-flap book, each hinged cover peeling up to reveal an illustration.
-- [>] `pointer.hover-card-frost-melt-clear` — A frosted glass card melts clear wherever the pointer touches, fogging back over slowly after it leaves.
-- [>] `pointer.velocity-warp-stars-hyperspace` — Pointer velocity stretches the starfield into hyperspace streaks that relax back to calm drifting stars.
-- [>] `pointer.velocity-leave-fling-nudge` — Elements inherit the pointer's exit velocity, flinging slightly in its departure direction before easing home.
-- [>] `pointer.velocity-liquid-slosh-acceleration` — A glass of liquid sloshes with pointer acceleration, its surface tilting and ringing with damped waves.
-- [>] `pointer.hover-frame-sequence-scrub` — Horizontal pointer position scrubs through a 48-frame image sequence, playing the motion forward and backward.
-- [>] `pointer.proximity-metal-detector-sweep` — Sweeping the pointer over buried targets pulses stronger rings and readouts the closer each hidden object lies.
-- [>] `pointer.proximity-cards-straighten-tidy` — Scattered crooked cards straighten upright as the pointer approaches each one, relaxing back to tilt when far.
-- [>] `pointer.proximity-flowers-bloom-open` — Flowers bloom open petal by petal as the pointer nears, closing gently once it wanders away.
-- [>] `pointer.fog-part-regrow-cursor` — The cursor parts a drifting fog layer, revealing the scene in its wake while the fog slowly regrows.
-- [>] `pointer.fishing-line-cast-bobber` — Press to cast a fishing line whose bobber splashes down, bobs on ripples, and twitches when fish circle.
-- [>] `pointer.trail-snail-silver-slime` — The pointer glides like a snail, leaving a glossy silver slime trail that slowly evaporates behind it.
-- [>] `pointer.pinata-swing-whack-burst` — A hanging pinata swings from pointer brushes, and a click whacks it until it bursts confetti and candy.
-- [>] `pointer.frog-tongue-snap-catch` — Clicking shoots a frog's sticky tongue to the cursor, snagging a fly and retracting with a wobble.
-- [>] `pointer.gesture-shake-scatter-reassemble` — Shaking the pointer rapidly scatters a pile of icons outward; they regroup neatly when the gesture stops.
-- [>] `pointer.gooey-slime-press-squash` — Pressing squashes a slime blob flat with gooey bulges around the contact point, slowly recovering its dome.
-- [>] `pointer.touch-joystick-virtual-nub` — Touch or press spawns a virtual joystick at the contact point, its nub dragging within the base ring.
-- [>] `pointer.gesture-conductor-baton-ribbons` — The pointer becomes a conductor's baton trailing ribbons of flowing lines whose tempo follows your gesture speed.
-- [>] `pointer.splitflap-flip-proximity` — Split-flap display letters near the pointer flip through the alphabet, settling on a message with mechanical clatter.
-- [>] `pointer.stage-beam-dust-motes` — A theatrical spotlight follows the pointer from above, its volumetric beam glittering with drifting dust motes.
-- [>] `pointer.weather-cloud-rain-follow` — A small cloud drifts above the pointer, raining harder the faster it moves and slanting drops with velocity.
-- [>] `pointer.drag-bellows-ember-flare` — Dragging a bellows handle pumps air into embers that flare brighter and spark with each stroke.
-- [>] `pointer.garland-lights-sag-push` — A sagging garland of bulbs deforms physically when the pointer pushes through it, bulbs glinting on movement.
+- [ ] `pointer.drag-slot-reel-snap` — Pull down and release to spin three slot reels that decelerate with inertia and snap into place with overshoot.
+- [ ] `pointer.drag-unlock-pattern-nodes` — Drag through a grid of nodes to trace an unlock pattern that lights up links and validates with a pulse.
+- [ ] `pointer.drag-cable-unplug-spark` — Drag the plug out of its socket while the coiled cable stretches and dangles, sparking at the moment of release.
+- [ ] `pointer.hover-pinwheel-gust-spin` — Pinwheels spin faster the quicker the pointer sweeps past them, then coast slowly to a stop.
+- [ ] `pointer.drag-marionette-limbs` — Drag the marionette's control bar and its jointed limbs dangle and swing on rope physics with springy recovery.
+- [ ] `pointer.click-pinboard-string-art` — Each click plants a pin and stretches a taut thread from the previous one, building a string-art figure.
+- [ ] `pointer.drag-geoboard-bands-pegs` — Drag rubber bands between pegs on a geoboard, stretching them taut until they snap back when released.
+- [ ] `pointer.draw-etch-sketch-shake` — Draw stepped etch-a-sketch lines with the pointer, then shake the frame to erode the drawing into drifting filings.
+- [ ] `pointer.draw-spirograph-gear-pattern` — Drag a gear around a ring to draw intricate hypotrochoid spirograph patterns in glowing ink.
+- [ ] `pointer.draw-floodfill-region-click` — Clicking any region flood-fills it with color that spreads organically across boundaries like liquid paint.
+- [ ] `pointer.draw-invisible-ink-heat` — Draw invisible strokes that stay hidden until you press and hold, heating the paper to develop them brown.
+- [ ] `pointer.draw-smudge-image-smear` — The pointer smears the photograph beneath it like a wet thumb, dragging pixels with it and blending as it goes.
+- [ ] `pointer.draw-weave-threads-loom` — Sweeping the pointer across a loom weaves weft threads over and under the warp, building patterned cloth.
+- [ ] `pointer.draw-pencil-crosshatch-shade` — Scrubbing the pointer lays down pencil crosshatch strokes that darken areas denser the longer you work them.
+- [ ] `pointer.draw-path-motion-ride` — Draw any freehand path and a small rocket launches to ride along it with MotionPath easing.
+- [ ] `pointer.sticky-notes-toss-wall` — Clicks toss sticky notes that flutter through the air, slap onto the wall with squash, and stick tilted.
+- [ ] `pointer.physics-sand-dig-granular` — Digging the pointer into a sand pile displaces granular grains that flow, avalanche, and pile up realistically.
+- [ ] `pointer.physics-pong-paddle-rally` — A pong paddle tracks the pointer y and rallies the ball against a wall, with score on every return.
+- [ ] `pointer.physics-paper-plane-glide` — Throw a paper plane that glides with aerodynamic drift, gently steering toward the pointer as it circles.
+- [ ] `pointer.physics-cat-pounce-laser` — A cat chases the laser-dot cursor with agile steering and pounces when the dot slows to a stop.
+- [ ] `pointer.physics-gravity-flip-press` — Pressing and holding flips gravity so floating cards rain upward and pile on the ceiling until release.
+- [ ] `pointer.gooey-nav-blobs-merge` — Nav icons are gooey blobs that stretch, drip, and merge through an SVG filter as the pointer travels between them.
+- [ ] `pointer.physics-hanging-mobile-sway` — Grab any element of a hanging kinetic mobile and the whole balanced structure rotates and sways.
+- [ ] `pointer.field-boids-flock-flee` — A flock of boids wheels and regroups with cohesion and alignment, scattering away whenever the pointer nears.
+- [ ] `pointer.field-vacuum-suck-blow` — The pointer inhales nearby particles into a swirling vacuum; clicking blows them back out in a gust.
+- [ ] `pointer.field-ants-pheromone-forage` — Clicks drop food crumbs that ants carry home, laying fading pheromone trails others follow across the canvas.
+- [ ] `pointer.field-dandelion-blow-seeds` — Sweep quickly across a dandelion to blow its seeds loose, drifting away on the wind of your gesture.
+- [ ] `pointer.field-leaves-stir-settle` — The pointer stirs fallen autumn leaves into swirling eddies that flutter and settle back to the ground.
+- [ ] `pointer.mirror-panes-reflected-trail` — The page splits into mirrored panes, each reflecting the cursor and its trail flipped in a different axis.
+- [ ] `pointer.field-fountain-plume-hold` — Press and hold to spray a fountain plume of droplets that arcs up and rains down with gravity.
+- [ ] `pointer.magnetic-crane-lift-scrap` — An electromagnet trolley follows the pointer; pressing energizes it to hoist metal scraps that dangle, clump, and drop on release.
+- [ ] `pointer.magnetic-gears-mesh-spin` — A train of meshed gears spins as the pointer sweeps past, alternating direction with realistic mesh ratios.
+- [ ] `pointer.magnetic-abacus-beads-slide` — Beads on abacus rods slide magnetically toward the pointer's column and click softly into counted groups.
+- [ ] `pointer.magnetic-puzzle-slide-gap` — Tiles near the pointer slide into its gap like a living sliding puzzle, reshuffling as the cursor roams.
+- [ ] `pointer.type-clothesline-letters-swing` — Headline letters hang from a clothesline, swinging on their pins when the pointer brushes past them.
+- [ ] `pointer.text-zipper-part-reveal` — Letters above and below the pointer's x part like an unzipping seam, revealing an image behind the headline.
+- [ ] `pointer.text-sweep-type-cascade` — Sweeping the pointer across a line types letters forward with a caret and deletes them on the way back.
+- [ ] `pointer.eraser-rub-text-letters` — An eraser cursor rubs out headline letters with graphite smudge particles; they ghost back after a moment.
+- [ ] `pointer.tilt-page-curl-corner` — The poster's corner curls up toward the pointer like a lifted page, showing its paper backface and a shadow.
+- [ ] `pointer.tilt-keycap-3d-press` — A keyboard of chunky keycaps tilts in 3D toward the pointer and travels down with a click press.
+- [ ] `pointer.hover-aperture-blades-open` — Hovering a camera lens opens its mechanical aperture blades outward, widening the light circle beneath the pointer.
+- [ ] `pointer.hover-cabinet-doors-open` — Cabinet doors swing open toward the pointer as it approaches each one, revealing shelves and closing on leave.
+- [ ] `pointer.hover-book-pages-fan-flip` — Hovering a book fans its pages open toward the pointer, flipping several over with staggered paper easing.
+- [ ] `pointer.hover-blinds-light-tilt` — Venetian blind slats rotate with the pointer's y, opening gaps that let streaks of light sweep the wall.
+- [ ] `pointer.hover-flap-lift-reveal` — Hovering lifts paper flaps like a lift-the-flap book, each hinged cover peeling up to reveal an illustration.
+- [ ] `pointer.hover-card-frost-melt-clear` — A frosted glass card melts clear wherever the pointer touches, fogging back over slowly after it leaves.
+- [ ] `pointer.velocity-warp-stars-hyperspace` — Pointer velocity stretches the starfield into hyperspace streaks that relax back to calm drifting stars.
+- [ ] `pointer.velocity-leave-fling-nudge` — Elements inherit the pointer's exit velocity, flinging slightly in its departure direction before easing home.
+- [ ] `pointer.velocity-liquid-slosh-acceleration` — A glass of liquid sloshes with pointer acceleration, its surface tilting and ringing with damped waves.
+- [ ] `pointer.hover-frame-sequence-scrub` — Horizontal pointer position scrubs through a 48-frame image sequence, playing the motion forward and backward.
+- [ ] `pointer.proximity-metal-detector-sweep` — Sweeping the pointer over buried targets pulses stronger rings and readouts the closer each hidden object lies.
+- [ ] `pointer.proximity-cards-straighten-tidy` — Scattered crooked cards straighten upright as the pointer approaches each one, relaxing back to tilt when far.
+- [ ] `pointer.proximity-flowers-bloom-open` — Flowers bloom open petal by petal as the pointer nears, closing gently once it wanders away.
+- [ ] `pointer.fog-part-regrow-cursor` — The cursor parts a drifting fog layer, revealing the scene in its wake while the fog slowly regrows.
+- [ ] `pointer.fishing-line-cast-bobber` — Press to cast a fishing line whose bobber splashes down, bobs on ripples, and twitches when fish circle.
+- [ ] `pointer.trail-snail-silver-slime` — The pointer glides like a snail, leaving a glossy silver slime trail that slowly evaporates behind it.
+- [ ] `pointer.pinata-swing-whack-burst` — A hanging pinata swings from pointer brushes, and a click whacks it until it bursts confetti and candy.
+- [ ] `pointer.frog-tongue-snap-catch` — Clicking shoots a frog's sticky tongue to the cursor, snagging a fly and retracting with a wobble.
+- [ ] `pointer.gesture-shake-scatter-reassemble` — Shaking the pointer rapidly scatters a pile of icons outward; they regroup neatly when the gesture stops.
+- [ ] `pointer.gooey-slime-press-squash` — Pressing squashes a slime blob flat with gooey bulges around the contact point, slowly recovering its dome.
+- [ ] `pointer.touch-joystick-virtual-nub` — Touch or press spawns a virtual joystick at the contact point, its nub dragging within the base ring.
+- [ ] `pointer.gesture-conductor-baton-ribbons` — The pointer becomes a conductor's baton trailing ribbons of flowing lines whose tempo follows your gesture speed.
+- [ ] `pointer.splitflap-flip-proximity` — Split-flap display letters near the pointer flip through the alphabet, settling on a message with mechanical clatter.
+- [ ] `pointer.stage-beam-dust-motes` — A theatrical spotlight follows the pointer from above, its volumetric beam glittering with drifting dust motes.
+- [ ] `pointer.weather-cloud-rain-follow` — A small cloud drifts above the pointer, raining harder the faster it moves and slanting drops with velocity.
+- [ ] `pointer.drag-bellows-ember-flare` — Dragging a bellows handle pumps air into embers that flare brighter and spark with each stroke.
+- [ ] `pointer.garland-lights-sag-push` — A sagging garland of bulbs deforms physically when the pointer pushes through it, bulbs glinting on movement.
 
-<details><summary>Done (514)</summary>
+<details><summary>Done (533)</summary>
 
 - [x] `pointer.magnetic-button` — A button is attracted to the pointer within a radius and springs back on leave.
 - [x] `pointer.custom-cursor` — A lerped cursor follower that scales and blends over interactive targets and shows a label near hover targets.
@@ -4270,26 +4251,32 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `pointer.proximity-venus-flytrap-snap` — Flytrap heads turn toward the pointer and snap shut when it lingers, reopening slowly as it leaves.
 - [x] `pointer.trail-music-notes-float` — Musical notes spawn along the pointer path, swaying upward with gentle rotation before fading away.
 - [x] `pointer.trail-yarn-unroll-thread` — A ball of yarn follows the pointer, unspooling a thread along its exact route that rewinds on double-click.
+- [x] `pointer.webgl-heat-haze-shimmer` — Hot air shimmer rises above the pointer, warping the image beneath with a subtle refraction haze in WebGL.
 - [x] `pointer.webgl-dissolve-particles-cursor` — The image disintegrates into drifting particles wherever the pointer passes, blowing away like sand and healing behind it.
+- [x] `pointer.webgl-fluid-image-smear` — A displacement feedback loop smears the image like wet paint along the pointer trail, relaxing back as it slows.
+- [x] `pointer.webgl-gravity-lens-warp` — The pointer bends spacetime over a starfield, lensing the image inward with a glowing Einstein ring at the cursor.
+- [x] `pointer.webgl-oil-film-iridescence` — Moving the pointer spreads an iridescent oil film across dark water, its rainbow bands swirling where you touch.
+- [x] `pointer.webgl-water-droplet-refract` — Clicks drop water droplets onto glass that refract the image beneath them, shrinking and drying out over time.
+- [x] `pointer.webgl-warp-tunnel-cursor` — An endless shader tunnel bends toward the pointer offset, its rings and texture streaming with velocity.
+- [x] `pointer.webgl-swirl-spin-lens` — A circular lens spins the image into a spiral vortex around the cursor, unwinding smoothly when it stops.
+- [x] `pointer.lens-ascii-mosaic-view` — Everything inside the cursor circle renders as live ASCII characters, while the page outside stays photographic.
+- [x] `pointer.lens-blueprint-xray-view` — An x-ray lens over the pointer reveals a blueprint wireframe version of the scene with measurement marks.
+- [x] `pointer.lens-colorize-saturation-spot` — The page reads as grayscale except inside the cursor spot, which restores full color with a soft feathered edge.
+- [x] `pointer.click-firework-shell-launch` — Clicking launches a rising firework shell from the ground that bursts into a glittering chrysanthemum at the click point.
+- [x] `pointer.click-lightning-bolt-strike` — A click calls down a jagged lightning bolt from the top edge, flashing the sky and scattering sparks.
+- [x] `pointer.click-portal-swirl-open` — Clicking tears open a glowing portal with swirling particles that stays anchored, and a second click collapses it.
+- [x] `pointer.click-holepunch-canvas` — Each click punches a clean hole through the page, stacking permanent cutouts that reveal the layer beneath.
+- [x] `pointer.click-type-explode-reassemble` — Clicking a headline blasts its letters outward as physical fragments that regroup and reassemble the word.
+- [x] `pointer.click-shutter-polaroid-print` — Clicking snaps a photo with closing shutter blades, a white flash, and a polaroid print sliding out.
+- [x] `pointer.click-ice-crack-fissures` — Clicking freezes and cracks the surface, jagged fissures racing outward from the impact with frosty glints.
+- [x] `pointer.click-newtons-cradle-kick` — Clicking kicks an end ball of a Newton's cradle, sending crisp momentum pulses clicking through the row.
+- [x] `pointer.drag-balance-scale-tips` — Drag weights onto either pan of a balance scale and watch the beam tip with damped oscillation.
 
 </details>
 
-## 8. ui — 77 to do of 600
+## 8. ui — 64 to do of 600
 
-- [>] `ui.input-voice-record-wave` — Press and hold the mic button: a ring fills around it while level bars pulse; releasing confirms with a pop.
-- [>] `ui.input-mask-format-groups` — Typing a card number auto-groups the digits into blocks of four, each new digit sliding into its slot.
-- [>] `ui.slider-thumb-particle-trail` — Dragging the slider thumb sheds glowing particles behind it, their density and spread rising with the drag speed.
-- [>] `ui.slider-rubber-band-overshoot` — Dragging past either end stretches the slider track elastically; releasing springs it back with a soft wobble.
-- [>] `ui.checkbox-select-all-cascade` — Toggling the header checkbox cascades checks down the rows with stagger while a rolling counter updates the total.
-- [>] `ui.checkbox-indeterminate-cycle` — A tri-state checkbox cycles empty, dash, and check on each click, the dash morphing into the drawn checkmark.
-- [>] `ui.checkbox-drag-trace-toggle` — Dragging the pointer across a column of checkboxes toggles every row it passes over with quick sequential pops.
-- [>] `ui.switch-pull-chain-snap` — Dragging the pull-chain handle down past a threshold snaps the toggle on with a bounce, like a light cord.
-- [>] `ui.stepper-hold-repeat-accel` — Holding a stepper button repeats with accelerating ticks that roll the value faster, easing out when released.
-- [>] `ui.theme-time-scrub-slider` — Dragging a time-of-day slider morphs the whole page palette continuously through dawn, noon, dusk, and night.
-- [>] `ui.emoji-picker-grid-glide` — Category tabs glide the emoji grid sideways while hovering scales cells and clicking bursts one into the input.
-- [>] `ui.color-canvas-picker-drag` — Dragging inside a saturation square and along the hue strip updates a live preview swatch and hex readout.
-- [>] `ui.loader-liquid-text-fill` — The word LOADING fills from below with a wobbling liquid surface that rises in sync with the percentage.
-- [>] `ui.loader-blocks-stack` — Blocks drop from above and stack into a wall, clearing a row each time a loading stage completes.
+- [!] `ui.switch-pull-chain-snap` — Dragging the pull-chain handle down past a threshold snaps the toggle on with a bounce, like a light cord. _(interaction did not visibly change the frame (0.039% changed))_
 - [>] `ui.switcher-cmdtab-cycle-overlay` — Holding the shortcut opens an overlay whose highlight cycles across app tiles; releasing selects the focused one.
 - [>] `ui.weather-condition-morph-swap` — Switching cities morphs the weather icon between sun, clouds, and rain while the temperature digits roll over.
 - [>] `ui.tabs-direction-aware-slide` — Tab panels slide in from the direction you traveled, so moving back reverses the slide with matched easing.
@@ -4354,7 +4341,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [>] `ui.keypad-numeric-display-roll` — Tapping a custom keypad depresses each key and feeds a display whose digits roll into place with springs.
 - [>] `ui.habit-grid-streak-fill` — Clicking habit cells fills them with stagger while a streak counter ticks up and a flame flickers.
 
-<details><summary>Done (523)</summary>
+<details><summary>Done (536)</summary>
 
 - [x] `ui.menu-overlay-stagger` — A fullscreen menu: links rise inside masks with stagger; exit reverses with reversed easing; closes on Esc (click the menu button).
 - [x] `ui.dialog-scale-blur` — A modal dialog with a blurred backdrop: scale and fade entrance, spring-like exit; closes from the backdrop and Esc (click the open button).
@@ -4879,5 +4866,18 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `ui.captcha-puzzle-slide-fit` — Dragging the puzzle piece along its track until it aligns with the cutout, which then glows success.
 - [x] `ui.form-card-preview-type` — Typing payment details live-renders an embossed mini card above the form, digits and name appearing as they are typed.
 - [x] `ui.input-mention-autocomplete` — Typing @ in a note pops an inline mention menu; picking one inserts a highlighted token with a pop.
+- [x] `ui.input-voice-record-wave` — Press and hold the mic button: a ring fills around it while level bars pulse; releasing confirms with a pop.
+- [x] `ui.input-mask-format-groups` — Typing a card number auto-groups the digits into blocks of four, each new digit sliding into its slot.
+- [x] `ui.slider-thumb-particle-trail` — Dragging the slider thumb sheds glowing particles behind it, their density and spread rising with the drag speed.
+- [x] `ui.slider-rubber-band-overshoot` — Dragging past either end stretches the slider track elastically; releasing springs it back with a soft wobble.
+- [x] `ui.checkbox-select-all-cascade` — Toggling the header checkbox cascades checks down the rows with stagger while a rolling counter updates the total.
+- [x] `ui.checkbox-indeterminate-cycle` — A tri-state checkbox cycles empty, dash, and check on each click, the dash morphing into the drawn checkmark.
+- [x] `ui.checkbox-drag-trace-toggle` — Dragging the pointer across a column of checkboxes toggles every row it passes over with quick sequential pops.
+- [x] `ui.stepper-hold-repeat-accel` — Holding a stepper button repeats with accelerating ticks that roll the value faster, easing out when released.
+- [x] `ui.theme-time-scrub-slider` — Dragging a time-of-day slider morphs the whole page palette continuously through dawn, noon, dusk, and night.
+- [x] `ui.emoji-picker-grid-glide` — Category tabs glide the emoji grid sideways while hovering scales cells and clicking bursts one into the input.
+- [x] `ui.color-canvas-picker-drag` — Dragging inside a saturation square and along the hue strip updates a live preview swatch and hex readout.
+- [x] `ui.loader-liquid-text-fill` — The word LOADING fills from below with a wobbling liquid surface that rises in sync with the percentage.
+- [x] `ui.loader-blocks-stack` — Blocks drop from above and stack into a wall, clearing a row each time a loading stage completes.
 
 </details>

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Two Layer Parallax Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f4f0e7;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        color: #211d15;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .layers {
+        position: absolute;
+        inset: 0;
+      }
+      .group {
+        position: absolute;
+        inset: 0;
+        visibility: hidden;
+      }
+      .plate {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      .plate img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 50% 42%;
+        will-change: transform;
+        pointer-events: none;
+        -webkit-user-drag: none;
+      }
+      .plate .tint {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(112deg, rgba(244, 240, 231, 0.5) 0%, rgba(244, 240, 231, 0) 44%);
+      }
+      .cutout {
+        position: absolute;
+        right: 9vw;
+        top: 50%;
+        width: min(30vw, 360px);
+        aspect-ratio: 3 / 4;
+        transform: translateY(-50%);
+        overflow: hidden;
+        border-radius: 999px 999px 14px 14px;
+        border: 6px solid #f4f0e7;
+        box-shadow: 0 34px 70px rgba(33, 29, 21, 0.3);
+        will-change: transform;
+      }
+      .cutout img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 38% 34%;
+        will-change: transform;
+        pointer-events: none;
+        -webkit-user-drag: none;
+      }
+      .cutout .tag {
+        position: absolute;
+        left: 12px;
+        bottom: 12px;
+        padding: 5px 9px;
+        background: rgba(33, 29, 21, 0.72);
+        color: #f4f0e7;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        border-radius: 3px;
+      }
+      .cap {
+        position: absolute;
+        left: 6vw;
+        bottom: 7vh;
+        margin: 0;
+        max-width: 30rem;
+        font: italic 400 1.15rem / 1.4 var(--serif);
+        color: #3a3527;
+      }
+      .mast {
+        position: absolute;
+        z-index: 3;
+        left: 6vw;
+        top: 8vh;
+        pointer-events: none;
+      }
+      .mast .kicker {
+        margin: 0 0 0.9rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8b8271;
+      }
+      .mast h1 {
+        margin: 0;
+        max-width: 16ch;
+        font: 300 clamp(2.4rem, 5vw, 4.8rem) / 0.97 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+        color: #211d15;
+      }
+      .mast h1 em {
+        font: italic 400 0.85em / 0.97 var(--serif);
+        letter-spacing: -0.02em;
+        color: #b4551d;
+      }
+      .foot {
+        position: absolute;
+        z-index: 4;
+        right: 6vw;
+        bottom: 7vh;
+        display: flex;
+        align-items: center;
+        gap: 1.4rem;
+      }
+      .foot button {
+        padding: 0.7rem 1.15rem;
+        border: 1px solid #211d15;
+        border-radius: 999px;
+        background: transparent;
+        color: #211d15;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.25s ease, color 0.25s ease;
+      }
+      .foot button:hover {
+        background: #211d15;
+        color: #f4f0e7;
+      }
+      .foot .counter {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #6d6553;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-stage>
+      <div class="layers">
+        <div class="group" data-group>
+          <div class="plate"><img data-plate src="/assets/depth-color.jpg" alt="" draggable="false" /><div class="tint"></div></div>
+          <div class="cutout"><img data-cutout src="/assets/depth-color.jpg" alt="" draggable="false" /><span class="tag">detail · 1.5×</span></div>
+          <p class="cap" data-cap></p>
+        </div>
+        <div class="group" data-group>
+          <div class="plate"><img data-plate src="/assets/abstract-03.jpg" alt="" draggable="false" /><div class="tint"></div></div>
+          <div class="cutout"><img data-cutout src="/assets/abstract-03.jpg" alt="" draggable="false" /><span class="tag">detail · 1.5×</span></div>
+          <p class="cap" data-cap></p>
+        </div>
+      </div>
+
+      <header class="mast">
+        <p class="kicker">Split register · gallery swap</p>
+        <h1>Two layers, <em>opposite ways</em></h1>
+      </header>
+
+      <div class="foot">
+        <button data-next>Next spread</button>
+        <span class="counter" data-counter>01 / 03</span>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

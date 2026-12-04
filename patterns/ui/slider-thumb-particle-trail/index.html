@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reverb fader</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #08090d;
+      }
+      body {
+        color: #e7ecf3;
+      }
+      .wrap {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+      }
+      .console {
+        position: relative;
+        width: min(920px, 95vw);
+        padding: 34px 40px 32px;
+        background: linear-gradient(180deg, #141922, #10141c);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 22px;
+        box-shadow: 0 34px 90px rgba(0, 0, 0, 0.55);
+      }
+      .fx {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 26px;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 500 11px var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #5fc4b0;
+      }
+      .kicker::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #40e2c3;
+        box-shadow: 0 0 12px rgba(64, 226, 195, 0.8);
+      }
+      h1 {
+        margin: 10px 0 6px;
+        font: 300 clamp(26px, 3vw, 34px) / 1 var(--wide);
+        letter-spacing: -0.02em;
+        color: #edf1f7;
+      }
+      .desc {
+        margin: 0;
+        max-width: 44ch;
+        font: 400 13.5px / 1.6 var(--sans);
+        color: #8d97a8;
+      }
+      .readout {
+        text-align: right;
+      }
+      .readout b {
+        display: block;
+        font: 600 44px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #eaf7f4;
+        font-variant-numeric: tabular-nums;
+      }
+      .readout span {
+        font: 500 11px var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #5f9d92;
+      }
+      .slider {
+        position: relative;
+        height: 74px;
+        cursor: ew-resize;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      .rail {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 8px;
+        margin-top: -4px;
+        border-radius: 999px;
+        background: #1d2430;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+      .fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #127a68, #40e2c3);
+      }
+      .thumb {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        width: 54px;
+        height: 54px;
+        margin: -27px 0 0 -27px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(circle at 32% 30%, #243244, #121a26 68%);
+        border: 1px solid rgba(84, 226, 195, 0.45);
+        box-shadow: 0 6px 22px rgba(0, 0, 0, 0.5), 0 0 0 6px rgba(64, 226, 195, 0.07), 0 0 24px rgba(64, 226, 195, 0.22);
+      }
+      .thumb::after {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #40e2c3;
+        box-shadow: 0 0 10px rgba(64, 226, 195, 0.9);
+      }
+      .slider.is-pressed .thumb {
+        border-color: #40e2c3;
+        box-shadow: 0 6px 26px rgba(0, 0, 0, 0.55), 0 0 0 8px rgba(64, 226, 195, 0.12), 0 0 34px rgba(64, 226, 195, 0.4);
+      }
+      .ticks {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 8px;
+        font: 500 10.5px ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #4d5a6e;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 24px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .presets {
+        display: flex;
+        gap: 8px;
+      }
+      .preset {
+        padding: 7px 14px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 999px;
+        font: 500 12px var(--sans);
+        color: #91a0b4;
+      }
+      .preset.on {
+        background: rgba(64, 226, 195, 0.12);
+        border-color: rgba(64, 226, 195, 0.4);
+        color: #7ce8d2;
+      }
+      .hint {
+        font: 400 12px var(--sans);
+        color: #5b6678;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <section class="console">
+        <canvas class="fx" data-fx aria-hidden="true"></canvas>
+
+        <div class="head">
+          <div>
+            <p class="kicker">Mix bus · Hall preset</p>
+            <h1>Reverb tail</h1>
+            <p class="desc">Length of the decay after the source stops. Sweep it and listen for the point where the room swallows the transient.</p>
+          </div>
+          <div class="readout">
+            <b data-value>32</b>
+            <span>percent · 0–100</span>
+          </div>
+        </div>
+
+        <div class="slider" data-slider>
+          <div class="rail"><div class="fill" data-fill></div></div>
+          <div class="thumb" data-thumb></div>
+        </div>
+        <div class="ticks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+
+        <div class="foot">
+          <div class="presets">
+            <span class="preset on">Hall</span>
+            <span class="preset">Plate</span>
+            <span class="preset">Room</span>
+            <span class="preset">Chamber</span>
+          </div>
+          <span class="hint">Drag the fader — faster strokes shed a denser trail.</span>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -168,7 +168,7 @@ function contour(field, gw, gh, level, cellPx) {
     map.get(kB).push(i);
   });
   const used = new Uint8Array(segs.length);
-  const paths = [];
+  const path = new Path2D();
   for (let i = 0; i < segs.length; i++) {
     if (used[i]) continue;
     used[i] = 1;
@@ -185,13 +185,11 @@ function contour(field, gw, gh, level, cellPx) {
       if (key(s[0], s[1]) === tailK) pts.push(s[2], s[3]);
       else pts.push(s[0], s[1]);
     }
-    const path = new Path2D();
     path.moveTo(pts[0], pts[1]);
     for (let p = 2; p < pts.length; p += 2) path.lineTo(pts[p], pts[p + 1]);
     path.closePath();
-    paths.push(path);
   }
-  return paths;
+  return path;
 }
 
 function updateCaptions(p) {
@@ -234,24 +232,24 @@ function draw(p) {
   }
 
   // Drop shadow, then the ink body, its lighter core, and a coral outline.
-  // Even-odd fill so the ring chapter keeps its hole: the hole contour is a separate loop.
+  // Each contour is one Path2D holding every loop, so even-odd subtracts the ring's hole.
   ctx.save();
   ctx.translate(0, 7);
   ctx.globalAlpha = 0.1;
   ctx.fillStyle = '#1d1810';
-  for (const path of body) ctx.fill(path, 'evenodd');
+  ctx.fill(body, 'evenodd');
   ctx.restore();
 
   ctx.fillStyle = '#221b10';
-  for (const path of body) ctx.fill(path, 'evenodd');
+  ctx.fill(body, 'evenodd');
   ctx.fillStyle = '#453a26';
   ctx.globalAlpha = 0.9;
-  for (const path of inner) ctx.fill(path, 'evenodd');
+  ctx.fill(inner, 'evenodd');
   ctx.globalAlpha = 1;
 
   ctx.strokeStyle = 'rgba(228, 87, 46, 0.85)';
   ctx.lineWidth = 1.5;
-  for (const path of body) ctx.stroke(path);
+  ctx.stroke(body);
 }
 
 function layout() {

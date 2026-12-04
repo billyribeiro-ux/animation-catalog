@@ -105,6 +105,7 @@ function clearThrough() {
   });
 
   if (toNight) {
+    band.classList.remove('settled');
     tl.fromTo(
       band,
       { width: 0, opacity: 0.55 },
@@ -113,11 +114,13 @@ function clearThrough() {
     );
     tl.to(band, { opacity: 1, duration: 0.7, ease: 'power1.out' }, 0.5);
     tl.call(() => {
+      band.classList.add('settled');
       nightFront = true;
       feedEl.textContent = 'Old Quay · 19:48';
     }, null, CLEAR_T * 0.72);
     gsap.to(tint, { v: 1, duration: 1.1, delay: 1.1 });
   } else {
+    band.classList.remove('settled');
     tl.to(band, { opacity: 0.55, duration: 0.45, ease: 'power1.in' }, 0);
     tl.to(band, { width: 0, duration: CLEAR_T * 0.85, ease: 'power2.inOut' }, 0.25);
     tl.to(band, { opacity: 0, duration: 0.35 }, CLEAR_T * 0.85 + 0.2);

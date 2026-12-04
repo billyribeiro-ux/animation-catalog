@@ -11,7 +11,7 @@ const STEPS = 6; // how many escalator steps the page is sliced into
 const STAGGER = 0.105; // seconds between successive steps
 const EXIT_SECONDS = 0.85; // seconds a step takes to ride out
 const FOLD_SECONDS = 0.34; // seconds a step takes to fold flat at the landing
-const ENTER_AT = 0.7; // timeline moment the incoming page starts descending
+const ENTER_AT = 0.6; // timeline moment the incoming page starts descending
 const ENTER_SECONDS = 0.9; // seconds an incoming step takes to settle flat
 // ---------------------------------------------------------------------------------------------
 
@@ -97,11 +97,12 @@ function run(direction) {
   inRows.forEach((row, i) => {
     const at = ENTER_AT + i * STAGGER;
     // Incoming rows are already positioned one viewport above (or below) via their top
-    // offset, so the travel itself is the extra step down to their natural place.
+    // offset, so the travel itself is the extra step down to their natural place. They
+    // stay unrotated: rotated image slices rasterise torn under software rendering.
     tl.fromTo(
       row,
-      { y: 0, rotationX: direction > 0 ? 46 : -46, transformOrigin: foldOrigin },
-      { y: direction > 0 ? vh : -vh, rotationX: 0, duration: ENTER_SECONDS, ease: 'power3.out' },
+      { y: 0 },
+      { y: direction > 0 ? vh : -vh, duration: ENTER_SECONDS, ease: 'power3.out' },
       at
     );
   });

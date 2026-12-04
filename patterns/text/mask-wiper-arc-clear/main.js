@@ -18,8 +18,8 @@ const SWEEP_MAX = 1.62; // left wiper's highest angle
 const PASS_ALPHA = 0.52; // share of fog each pass removes
 const BLADE_W = 14; // blade body height in px — sets how wide one crossing's swath is
 const SUBSTEP = 0.005; // seconds per integration sub-step — fine enough that slivers overlap
-const FOG_RGB = '219, 228, 236';
-const FOG_MAX = 0.88; // peak opacity of the fog layer — the type ghosts through faintly
+const FOG_RGB = '60, 74, 86';
+const FOG_MAX = 0.9; // peak opacity of the rain veil — the type ghosts through faintly
 const REFOG_FROM = 8.6; // cycle second the squall starts rolling back in
 const WARM_START = 2.4; // cycle seconds already elapsed on load, so the page opens mid-wipe
 // ---------------------------------------------------------------------------------------------
@@ -52,9 +52,9 @@ function resize() {
   fog.height = canvas.height;
   fctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-  bgGrad.addColorStop(0, '#101a22');
-  bgGrad.addColorStop(0.55, '#0c141b');
-  bgGrad.addColorStop(1, '#090f15');
+  bgGrad.addColorStop(0, '#e9eff3');
+  bgGrad.addColorStop(0.55, '#dfe9ef');
+  bgGrad.addColorStop(1, '#d4e1e9');
   fctx.fillStyle = `rgba(${FOG_RGB}, ${FOG_MAX})`;
   fctx.fillRect(0, 0, W, H);
 }
@@ -131,20 +131,20 @@ function drawCopy() {
   const hs = Math.round(H * 0.155);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#eef3f7';
+  ctx.fillStyle = '#1d2a36';
   ctx.font = `800 ${hs}px "Mona Sans Var", "Inter Var", system-ui, sans-serif`;
   ctx.fillText(HEADLINE, W / 2, H * 0.45);
   const ss = Math.max(12, Math.round(H * 0.024));
-  ctx.fillStyle = 'rgba(214, 226, 234, 0.85)';
+  ctx.fillStyle = 'rgba(29, 42, 54, 0.8)';
   ctx.font = `500 ${ss}px "Inter Var", system-ui, sans-serif`;
   ctx.fillText(SUB, W / 2, H * 0.45 + hs * 0.42);
-  ctx.fillStyle = 'rgba(214, 226, 234, 0.35)';
+  ctx.fillStyle = 'rgba(29, 42, 54, 0.3)';
   const ruleW = Math.min(W * 0.3, 320);
   ctx.fillRect(W / 2 - ruleW / 2, H * 0.45 + hs * 0.72, ruleW, 1);
 }
 
 function drawStreaks(t) {
-  ctx.strokeStyle = 'rgba(206, 222, 233, 0.2)';
+  ctx.strokeStyle = 'rgba(235, 242, 247, 0.25)'; // light rain lines, visible on the dark veil
   ctx.lineWidth = 1.4;
   ctx.beginPath();
   for (let i = 0; i < 26; i++) {
@@ -162,7 +162,7 @@ function drawSheen(t) {
   ctx.save();
   ctx.translate(W / 2, H / 2);
   ctx.rotate(-0.24);
-  ctx.fillStyle = 'rgba(255,255,255,0.045)';
+  ctx.fillStyle = 'rgba(255,255,255,0.09)';
   ctx.fillRect(x, -H, 130, H * 2);
   ctx.restore();
 }
