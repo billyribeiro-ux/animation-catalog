@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Assembly Line Station Build</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #ece5d6;
+        color: #221e16;
+      }
+      .track {
+        height: 640vh;
+      }
+      .stage {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .bar {
+        position: absolute;
+        top: 3.5vh;
+        left: 5vw;
+        right: 5vw;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6e675a;
+      }
+      .bar .live {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+      .bar .live i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #d95d1e;
+        box-shadow: 0 0 0 4px rgba(217, 93, 30, 0.16);
+      }
+      .headline {
+        position: absolute;
+        left: 5vw;
+        top: 13vh;
+        width: 21vw;
+        min-width: 220px;
+      }
+      .headline h1 {
+        margin: 0;
+        font: 300 clamp(2rem, 3.4vw, 3.4rem) / 1.02 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      .headline h1 em {
+        font: italic 400 0.86em / 1.02 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #d95d1e;
+      }
+      .headline p {
+        margin: 1.1rem 0 0;
+        font: 400 0.86rem / 1.55 var(--sans);
+        color: #6e675a;
+      }
+      .line {
+        position: absolute;
+        left: 27vw;
+        right: 22vw;
+        top: 17vh;
+        bottom: 15vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .stations {
+        display: flex;
+        justify-content: space-between;
+        padding-bottom: 1.1rem;
+        border-bottom: 1px dashed #b5ab95;
+      }
+      .station {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8d8574;
+      }
+      .station .s-num {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #b1a890;
+      }
+      .station .led {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #d4cab4;
+        transition: background 0.3s, box-shadow 0.3s;
+      }
+      .station.is-active {
+        color: #221e16;
+      }
+      .station.is-active .s-num {
+        color: #d95d1e;
+      }
+      .station.is-active .led {
+        background: #d95d1e;
+        box-shadow: 0 0 0 4px rgba(217, 93, 30, 0.18);
+      }
+      .station.is-done {
+        color: #4d4636;
+      }
+      .station.is-done .led {
+        background: #4d4636;
+      }
+      .product-wrap {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .product-wrap svg {
+        width: min(560px, 100%);
+        overflow: visible;
+      }
+      .belt {
+        position: relative;
+      }
+      .belt-surface {
+        position: relative;
+        z-index: 1;
+        height: 24px;
+        border-top: 2px solid #3a352c;
+        background: repeating-linear-gradient(90deg, #2b2620 0 34px, #38322a 34px 68px);
+      }
+      .rollers {
+        display: flex;
+        justify-content: space-between;
+        margin-top: -13px;
+        padding: 0 4%;
+      }
+      .rollers span {
+        position: relative;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #8f887a;
+        box-shadow: inset 0 0 0 3px #6f695c;
+      }
+      .rollers span::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 2px;
+        width: 2px;
+        height: 10px;
+        margin-left: -1px;
+        background: #ece5d6;
+      }
+      .stamp {
+        position: absolute;
+        top: 20%;
+        right: 2%;
+        padding: 0.5em 0.9em;
+        border: 2px solid #d95d1e;
+        border-radius: 6px;
+        color: #d95d1e;
+        font: 700 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        background: rgba(236, 229, 214, 0.85);
+        transform: rotate(-8deg);
+      }
+      .milestones {
+        position: absolute;
+        right: 4vw;
+        top: 26vh;
+        width: 210px;
+      }
+      .m-head {
+        margin: 0 0 1.2rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6e675a;
+      }
+      .milestones ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1.15rem;
+      }
+      .milestones li {
+        display: flex;
+        gap: 0.7rem;
+        color: #8d8574;
+        transition: color 0.3s;
+      }
+      .milestones li i {
+        flex: none;
+        width: 14px;
+        height: 14px;
+        margin-top: 1px;
+        border: 1.5px solid #b1a890;
+        border-radius: 50%;
+        transition: background 0.3s, border-color 0.3s;
+      }
+      .milestones li b {
+        display: block;
+        font: 600 12.5px / 1.3 var(--sans);
+        letter-spacing: 0.02em;
+      }
+      .milestones li span {
+        display: block;
+        margin-top: 0.2rem;
+        font: 400 11px / 1.45 var(--sans);
+        color: #8d8574;
+      }
+      .milestones li.is-active {
+        color: #221e16;
+      }
+      .milestones li.is-active i {
+        border-color: #d95d1e;
+        background: rgba(217, 93, 30, 0.18);
+      }
+      .milestones li.is-done {
+        color: #4d4636;
+      }
+      .milestones li.is-done i {
+        border-color: #4d4636;
+        background: #4d4636;
+      }
+      .readout {
+        position: absolute;
+        left: 5vw;
+        bottom: 9vh;
+      }
+      .r-label {
+        margin: 0 0 0.5rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6e675a;
+      }
+      .r-big {
+        margin: 0;
+        font: 200 clamp(2.2rem, 3.6vw, 3.6rem) / 1 var(--wide);
+        font-stretch: 108%;
+      }
+      .r-big b {
+        font-weight: 300;
+        color: #d95d1e;
+      }
+      .r-big span {
+        font: 400 0.95rem / 1 var(--sans);
+        color: #4d4636;
+        margin-left: 0.6rem;
+      }
+      .progress {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background: rgba(34, 30, 22, 0.1);
+      }
+      .progress div {
+        width: 100%;
+        height: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #d95d1e;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track">
+      <section class="stage">
+        <header class="bar">
+          <p>Atlas Works · Assembly line 03</p>
+          <p class="live"><i></i>Line live — takt 42 s</p>
+        </header>
+
+        <div class="headline">
+          <h1>Built while<br /><em>you scroll</em></h1>
+          <p>
+            Four stations bolt the courier van together as the belt carries it
+            past. Keep scrolling — the line only moves when you do.
+          </p>
+        </div>
+
+        <div class="line">
+          <div class="stations">
+            <div class="station" data-station><span class="s-num">01</span>Rolling gear<i class="led"></i></div>
+            <div class="station" data-station><span class="s-num">02</span>Body shell<i class="led"></i></div>
+            <div class="station" data-station><span class="s-num">03</span>Driver cab<i class="led"></i></div>
+            <div class="station" data-station><span class="s-num">04</span>Paint &amp; trim<i class="led"></i></div>
+          </div>
+
+          <div class="product-wrap">
+            <svg viewBox="0 0 560 320" fill="none" aria-hidden="true">
+              <defs>
+                <clipPath id="paint-clip">
+                  <rect id="paint-clip-rect" x="0" y="88" width="0" height="176" />
+                </clipPath>
+                <radialGradient id="flash-grad">
+                  <stop offset="0" stop-color="#fff6dd" stop-opacity="0.9" />
+                  <stop offset="1" stop-color="#fff6dd" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+
+              <ellipse cx="280" cy="292" rx="216" ry="12" fill="rgba(34,30,22,0.12)" />
+
+              <!-- ghost of the finished van -->
+              <g stroke="#b3ab99" stroke-dasharray="7 9" stroke-width="1.5">
+                <rect x="52" y="104" width="456" height="172" rx="22" />
+                <circle cx="150" cy="252" r="36" />
+                <circle cx="430" cy="252" r="36" />
+              </g>
+
+              <!-- impact rings -->
+              <circle data-ring="wheels" cx="150" cy="252" r="6" stroke="#d95d1e" stroke-width="2" opacity="0" />
+              <circle data-ring="body" cx="222" cy="118" r="6" stroke="#d95d1e" stroke-width="2" opacity="0" />
+              <circle data-ring="cab" cx="430" cy="166" r="6" stroke="#d95d1e" stroke-width="2" opacity="0" />
+
+              <!-- station 01: rolling gear -->
+              <g data-part="wheel-a">
+                <circle cx="150" cy="252" r="32" fill="#23201a" />
+                <circle cx="150" cy="252" r="19" fill="#cfc8b8" />
+                <circle cx="150" cy="252" r="6" fill="#d95d1e" />
+              </g>
+              <g data-part="wheel-b">
+                <circle cx="430" cy="252" r="32" fill="#23201a" />
+                <circle cx="430" cy="252" r="19" fill="#cfc8b8" />
+                <circle cx="430" cy="252" r="6" fill="#d95d1e" />
+              </g>
+              <g data-part="chassis">
+                <rect x="64" y="226" width="432" height="20" rx="8" fill="#4a453b" />
+                <circle cx="96" cy="236" r="3" fill="#2a2620" />
+                <circle cx="220" cy="236" r="3" fill="#2a2620" />
+                <circle cx="344" cy="236" r="3" fill="#2a2620" />
+                <circle cx="464" cy="236" r="3" fill="#2a2620" />
+              </g>
+
+              <!-- station 02: body shell (bare steel) -->
+              <g data-part="body">
+                <rect x="72" y="118" width="302" height="112" rx="16" fill="#b9b4a8" stroke="#2a2620" stroke-width="2" />
+              </g>
+
+              <!-- station 03: driver cab -->
+              <g data-part="cab">
+                <rect x="376" y="134" width="112" height="96" rx="16" fill="#b9b4a8" stroke="#2a2620" stroke-width="2" />
+                <rect x="392" y="152" width="42" height="40" rx="6" fill="#b8ccd4" stroke="#2a2620" stroke-width="1.5" />
+                <path d="M448 156 L466 198 L432 198 L432 156 Z" fill="#b8ccd4" stroke="#2a2620" stroke-width="1.5" />
+              </g>
+
+              <!-- station 04: paint, wiped on left to right -->
+              <g data-paint clip-path="url(#paint-clip)">
+                <rect x="72" y="118" width="302" height="112" rx="16" fill="#d95d1e" />
+                <rect x="376" y="134" width="112" height="96" rx="16" fill="#d95d1e" />
+                <rect x="72" y="176" width="302" height="18" fill="#f4ecd9" />
+                <rect x="392" y="152" width="42" height="40" rx="6" fill="#b8ccd4" stroke="#2a2620" stroke-width="1.5" />
+                <path d="M448 156 L466 198 L432 198 L432 156 Z" fill="#b8ccd4" stroke="#2a2620" stroke-width="1.5" />
+                <line x1="374" y1="130" x2="374" y2="228" stroke="#2a2620" stroke-width="2" />
+              </g>
+
+              <!-- trim -->
+              <g data-part="details">
+                <circle cx="479" cy="182" r="8" fill="#ffd977" stroke="#2a2620" stroke-width="2" />
+                <rect x="446" y="222" width="58" height="12" rx="6" fill="#8f887a" stroke="#2a2620" stroke-width="1.5" />
+                <circle cx="118" cy="146" r="7" fill="#f4ecd9" stroke="#2a2620" stroke-width="1.5" />
+                <path d="M114 146 l4 4 l8 -8" stroke="#d95d1e" stroke-width="2.5" />
+                <rect x="398" y="206" width="26" height="4" rx="2" fill="#2a2620" opacity="0.6" />
+              </g>
+
+              <rect data-flash x="40" y="88" width="480" height="206" fill="url(#flash-grad)" opacity="0" />
+            </svg>
+          </div>
+
+          <div class="belt">
+            <div class="belt-surface" data-belt></div>
+            <div class="rollers" data-rollers>
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+
+          <div class="stamp" data-stamp>QC passed</div>
+        </div>
+
+        <aside class="milestones">
+          <p class="m-head">Build order</p>
+          <ol>
+            <li data-milestone><i></i><div><b>Rolling gear</b><span>Wheels, axle, chassis plate</span></div></li>
+            <li data-milestone><i></i><div><b>Body shell</b><span>Cargo shell lowered and bolted</span></div></li>
+            <li data-milestone><i></i><div><b>Driver cab</b><span>Cab bonded, glass set</span></div></li>
+            <li data-milestone><i></i><div><b>Paint &amp; trim</b><span>Signal-orange coat, QC stamp</span></div></li>
+          </ol>
+        </aside>
+
+        <footer class="readout">
+          <p class="r-label">Station</p>
+          <p class="r-big"><b data-stage-num>01</b><span data-stage-name>Rolling gear</span></p>
+        </footer>
+
+        <div class="progress"><div data-fill></div></div>
+      </section>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

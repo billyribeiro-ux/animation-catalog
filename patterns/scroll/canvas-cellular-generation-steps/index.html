@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cellular Generation Steps</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #edf2f7;
+        color: #14293f;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .panel {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        top: 13vh;
+        max-width: 22rem;
+      }
+      .panel .kicker {
+        margin: 0 0 1.1rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #5b7691;
+      }
+      .panel h1 {
+        margin: 0;
+        font: 400 clamp(2.4rem, 4.6vw, 4.4rem) / 1.02 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .panel h1 em {
+        font-style: italic;
+        color: #d94f30;
+      }
+      .stats {
+        margin-top: 2.4rem;
+        display: grid;
+        gap: 1.3rem;
+      }
+      .stats span {
+        display: block;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #5b7691;
+        margin-bottom: 0.45rem;
+      }
+      .stats b {
+        font: 500 clamp(1.4rem, 2.2vw, 1.9rem) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-weight: 500;
+        color: #14293f;
+        font-variant-numeric: tabular-nums;
+      }
+      .legend {
+        margin-top: 2.2rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+        font: 400 11px / 1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #5b7691;
+      }
+      .legend i {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin-right: 9px;
+        vertical-align: -1px;
+      }
+      .legend .alive {
+        background: #1d4e89;
+      }
+      .legend .born {
+        background: #d94f30;
+      }
+      .legend .dying {
+        background: rgba(29, 78, 137, 0.3);
+      }
+      .ticks {
+        position: fixed;
+        z-index: 3;
+        right: 4.5vw;
+        top: 50%;
+        transform: translateY(-50%);
+        display: grid;
+        gap: 10px;
+        justify-items: end;
+      }
+      .ticks span {
+        width: 18px;
+        height: 2px;
+        background: rgba(29, 78, 137, 0.22);
+        transition: background 0.2s, width 0.2s;
+      }
+      .ticks span.on {
+        width: 30px;
+        background: #d94f30;
+      }
+      .foot {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        bottom: 7vh;
+        font: 400 11px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        color: #5b7691;
+      }
+      .scrolltrack {
+        position: relative;
+        z-index: 4;
+        height: 620vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true">
+      <canvas data-canvas></canvas>
+    </div>
+
+    <div class="panel">
+      <p class="kicker">Cellular automata · rule B3/S23</p>
+      <h1>The Great <em>Fleet</em></h1>
+      <div class="stats">
+        <div><span>Generation</span><b data-gen>000 / 240</b></div>
+        <div><span>Population</span><b data-pop>000</b></div>
+        <div><span>Board</span><b>96 × 54 · torus</b></div>
+      </div>
+      <div class="legend">
+        <div><i class="alive"></i>surviving cell</div>
+        <div><i class="born"></i>newborn this step</div>
+        <div><i class="dying"></i>lost this step</div>
+      </div>
+    </div>
+
+    <div class="ticks" data-ticks aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+
+    <div class="foot">one generation per scroll step — the pinned track holds 240 of them</div>
+
+    <div class="scrolltrack" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

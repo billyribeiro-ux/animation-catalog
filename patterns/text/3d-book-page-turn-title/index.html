@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Book Page Turn Title</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #221d16;
+      }
+      .room {
+        position: relative;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.3rem;
+        padding: 6vh 5vw;
+        background: radial-gradient(130% 110% at 50% 0%, #332b21 0%, #221d16 55%, #15110c 100%);
+      }
+      .head {
+        position: absolute;
+        top: 4.5vh;
+        left: 5vw;
+        right: 5vw;
+        display: flex;
+        justify-content: space-between;
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #8d7f66;
+      }
+      .book {
+        position: relative;
+        width: min(920px, 90vw);
+        height: min(560px, 64vh);
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        perspective: 1500px;
+        border-radius: 6px 14px 14px 6px;
+        box-shadow: 0 44px 90px rgba(0, 0, 0, 0.6);
+        cursor: pointer;
+      }
+      .page {
+        position: relative;
+        overflow: hidden;
+      }
+      .page.left {
+        border-radius: 14px 2px 2px 14px;
+        background: linear-gradient(90deg, #e6dfcb, #f3edde 20%);
+      }
+      .page.right {
+        border-radius: 2px 14px 14px 2px;
+        background: linear-gradient(270deg, #e6dfcb, #f3edde 20%);
+      }
+      .book::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 0;
+        bottom: 0;
+        width: 46px;
+        transform: translateX(-50%);
+        background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.13) 45%, rgba(0, 0, 0, 0.2) 50%, rgba(0, 0, 0, 0.13) 55%, rgba(0, 0, 0, 0) 100%);
+        z-index: 5;
+        pointer-events: none;
+      }
+      .running {
+        position: absolute;
+        top: 1.1rem;
+        left: 0;
+        right: 0;
+        margin: 0;
+        text-align: center;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.28em;
+        color: #9a8c6e;
+      }
+      .inner {
+        position: absolute;
+        inset: 2.8rem 1.9rem 2.2rem;
+      }
+      .prose {
+        margin: 0 0 0.85em;
+        font: 400 clamp(0.72rem, 1.02vw, 0.9rem) / 1.75 var(--serif);
+        color: #3a3428;
+        text-align: justify;
+        hyphens: auto;
+      }
+      .dropcap {
+        float: left;
+        font: 600 2.7em / 0.85 var(--serif);
+        padding: 0.04em 0.09em 0 0;
+        color: #8a4a1e;
+      }
+      .folio {
+        position: absolute;
+        bottom: 1.2rem;
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        color: #8a7c62;
+      }
+      .folio.center {
+        left: 0;
+        right: 0;
+        text-align: center;
+      }
+      .folio.right {
+        right: 1.6rem;
+      }
+      .reveal {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 2rem;
+      }
+      .chap-num {
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #8a7c62;
+      }
+      .rule {
+        width: 56px;
+        height: 1px;
+        background: #b9a97f;
+        margin: 1.2rem 0;
+      }
+      .chap-title {
+        margin: 0;
+        font: 600 clamp(1.7rem, 3.1vw, 2.6rem) / 1.15 var(--serif);
+        color: #241f16;
+        max-width: 17ch;
+      }
+      .chap-title em {
+        font-style: italic;
+        color: #8a4a1e;
+      }
+      .lede {
+        margin: 1.3rem 0 0;
+        font: italic 400 clamp(0.95rem, 1.4vw, 1.15rem) / 1.55 var(--serif);
+        color: #5c5342;
+        max-width: 30ch;
+      }
+      .sweep {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(20, 14, 6, 0.5), rgba(20, 14, 6, 0) 70%);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .turner {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        width: 50%;
+        height: 100%;
+        transform-style: preserve-3d;
+      }
+      .turner .wrap {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        transform-origin: left center;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .face {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        overflow: hidden;
+        backface-visibility: hidden;
+        background: #f3edde;
+      }
+      .face.back {
+        transform: rotateY(180deg);
+      }
+      .copy {
+        position: absolute;
+        top: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+      .shade {
+        position: absolute;
+        inset: 0;
+        background: #1a150d;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .diamond {
+        display: block;
+        width: 9px;
+        height: 9px;
+        margin: 0 auto;
+        background: #b9a97f;
+        transform: rotate(45deg);
+      }
+      .verso {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.4rem;
+      }
+      .bleed {
+        width: 46%;
+        height: 7px;
+        margin: 0 auto 10px;
+        border-radius: 3px;
+        background: rgba(58, 52, 40, 0.1);
+      }
+      .hint {
+        margin: 0;
+        font: 400 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8d7f66;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="room">
+      <header class="head">
+        <span>Errata Editions</span>
+        <span>Folio 12 · the river chapters</span>
+      </header>
+      <div class="book" data-book role="button" tabindex="0" aria-label="Turn the page">
+        <div class="page left" aria-hidden="true">
+          <p class="running">RIVER PAGES · 22</p>
+          <div class="inner">
+            <p class="prose"><span class="dropcap">T</span>he river kept two ledgers, and only one of them was made of water. The other was ink: soundings, sandbars, the slow argument between the current and the clay. My father wrote in both.</p>
+            <p class="prose">By the third morning the water had dropped a full hand below the willow roots, and the mud had begun to remember itself in cracks. He read the cracks the way other men read headlines.</p>
+            <p class="prose">We were mapping a river that refused to hold still for its portrait, and he was glad of it. A map that finished, he liked to say, was a map already lying.</p>
+          </div>
+          <p class="folio right">22</p>
+        </div>
+        <div class="page right">
+          <div class="reveal">
+            <p class="chap-num">Chapter Three</p>
+            <div class="rule"></div>
+            <h1 class="chap-title">The Cartographer&rsquo;s <em>Daughter</em></h1>
+            <p class="lede">In which the river changes its mind, and the map must follow.</p>
+            <p class="folio right">25</p>
+          </div>
+          <div class="sweep" data-sweep></div>
+        </div>
+        <div class="turner" data-turner></div>
+      </div>
+      <p class="hint">Click the spread to turn the page — click again to send it back</p>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

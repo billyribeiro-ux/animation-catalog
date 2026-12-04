@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Magnifier Cursor Lens</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --paper: #f4f0e6;
+        --ink: #1c1a15;
+        --brass: #8a6b3a;
+      }
+      html,
+      body {
+        background: var(--paper);
+      }
+      body {
+        color: var(--ink);
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: var(--paper);
+        cursor: crosshair;
+      }
+      .content {
+        position: absolute;
+        inset: 0;
+        padding: 6vh 6vw;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .content header {
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #8d8672;
+      }
+      .content h1 {
+        margin: 0;
+        max-width: 16ch;
+        font: 400 clamp(2.8rem, 6.4vw, 5.6rem) / 1.1 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .content h1 em {
+        color: var(--brass);
+      }
+      .content .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 3vw;
+        max-width: 62vw;
+      }
+      .content .grid h2 {
+        margin: 0 0 0.7rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8d8672;
+      }
+      .content .grid p {
+        margin: 0;
+        font: 400 0.95rem / 1.62 var(--sans);
+        color: #4c4739;
+      }
+      .content footer {
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8d8672;
+      }
+      /* Demagnified base copy */
+      .base {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        transform: scale(var(--demag));
+        transform-origin: 50% 50%;
+        opacity: 0.8;
+        filter: grayscale(0.45);
+        pointer-events: none;
+      }
+      /* The loupe */
+      .lens-assembly {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 2;
+        width: calc(var(--lens-r) * 2);
+        height: calc(var(--lens-r) * 2);
+        will-change: transform;
+        pointer-events: none;
+      }
+      .handle {
+        position: absolute;
+        left: calc(100% - 58px);
+        top: calc(100% - 58px);
+        width: 96px;
+        height: 16px;
+        border-radius: 9px;
+        background: linear-gradient(#4a4033, #2e2719);
+        transform: rotate(45deg);
+        box-shadow: 0 10px 24px rgba(28, 23, 14, 0.35);
+      }
+      .lens {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: calc(var(--lens-r) * 2);
+        height: calc(var(--lens-r) * 2);
+        border-radius: 50%;
+        overflow: hidden;
+        background: var(--paper);
+        box-shadow:
+          0 0 0 1.5px #241f15,
+          0 0 0 9px rgba(36, 31, 21, 0.07),
+          0 24px 60px rgba(28, 23, 14, 0.35);
+      }
+      .lens::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background:
+          radial-gradient(120% 120% at 30% 22%, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 38%),
+          radial-gradient(100% 100% at 50% 50%, rgba(255, 255, 255, 0) 72%, rgba(28, 23, 14, 0.14) 100%);
+      }
+      .lens-inner {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100vw;
+        height: 100vh;
+        transform-origin: 0 0;
+        background: var(--paper);
+        will-change: transform;
+      }
+      .hint {
+        position: absolute;
+        z-index: 3;
+        left: 50%;
+        bottom: 2.4vh;
+        transform: translateX(-50%);
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #a29a83;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" data-stage>
+      <div class="base" data-base>
+        <div class="content">
+          <header><span>Specimen — Serif No. 3</span><span>Loupe 2.8×</span></header>
+          <h1>Truth lives in the <em>fine print</em></h1>
+          <div class="grid">
+            <div>
+              <h2>Optics</h2>
+              <p>A circular clip holds a full-size copy of the page; a transform keeps the point under the pointer pinned to the centre of the glass.</p>
+            </div>
+            <div>
+              <h2>Lag</h2>
+              <p>The lens trails the pointer on an exponential ease, so it is still travelling half a second after the pointer stops — a slow, deliberate read.</p>
+            </div>
+            <div>
+              <h2>Use it for</h2>
+              <p>Colophons, print-shop pages, archival documents — anywhere the surrounding type should recede while one detail comes forward.</p>
+            </div>
+          </div>
+          <footer><span>Foundry inquiries</span><span>Set in Lora &amp; Inter</span></footer>
+        </div>
+      </div>
+      <div class="lens-assembly" data-lens aria-hidden="true">
+        <div class="handle"></div>
+        <div class="lens"><div class="lens-inner" data-lens-inner></div></div>
+      </div>
+      <span class="hint">Move the pointer — the loupe restores the type</span>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

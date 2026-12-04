@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Snowglobe Shake</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0d1524;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background: radial-gradient(120% 95% at 50% 55%, transparent 45%, rgba(6, 10, 19, 0.8));
+      }
+      .grain {
+        position: fixed;
+        inset: -50%;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.12;
+        background: url('/assets/noise.png') repeat;
+        background-size: 340px;
+        mix-blend-mode: overlay;
+        animation: grain 0.9s steps(4) infinite;
+      }
+      @keyframes grain {
+        to {
+          transform: translate(5%, -4%);
+        }
+      }
+      .globe-area {
+        position: fixed;
+        z-index: 1;
+        left: 50%;
+        top: 54%;
+        width: min(60vh, 500px);
+        height: min(60vh, 500px);
+        transform: translate(-50%, -50%);
+        cursor: grab;
+      }
+      .globe-area:active {
+        cursor: grabbing;
+      }
+      .copy {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        top: 13vh;
+        max-width: 30rem;
+        pointer-events: none;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin: 0 0 1.4rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #66738c;
+      }
+      .kicker::before {
+        content: '';
+        width: 22px;
+        height: 1px;
+        background: #bcd6ff;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.6rem, 5.4vw, 5rem) / 1 var(--serif);
+        letter-spacing: -0.02em;
+        color: #edf1fa;
+      }
+      h1 em {
+        font: 300 0.9em / 1 var(--wide);
+        font-stretch: 112%;
+        font-style: normal;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+        color: #bcd6ff;
+      }
+      .lede {
+        margin: 1.4rem 0 0;
+        max-width: 32ch;
+        font: 400 1.02rem / 1.62 var(--sans);
+        color: #93a1bb;
+      }
+      .foot {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        bottom: 6vh;
+        pointer-events: none;
+        width: 220px;
+      }
+      .foot .k {
+        display: flex;
+        justify-content: space-between;
+        margin: 0 0 8px;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #66738c;
+      }
+      .foot .k b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #edf1fa;
+      }
+      .meter {
+        height: 2px;
+        background: rgba(188, 214, 255, 0.16);
+        overflow: hidden;
+      }
+      .meter i {
+        display: block;
+        height: 100%;
+        width: 100%;
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+        background: #bcd6ff;
+      }
+      .hint {
+        position: fixed;
+        z-index: 3;
+        right: 6vw;
+        bottom: 6vh;
+        margin: 0;
+        font: 400 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #55627b;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <div class="globe-area" data-shake></div>
+
+    <header class="copy">
+      <p class="kicker">Winterworks · hand-blown no. 7</p>
+      <h1>Shake the <em>weather</em></h1>
+      <p class="lede">
+        Nine thousand flakes settle inside the glass. Grab the dome and drag it fast: the vortex
+        you leave behind whirls the storm, then the snow forgets and settles again.
+      </p>
+    </header>
+
+    <div class="foot" aria-hidden="true">
+      <p class="k"><span>Agitation</span><b data-energy>0.00</b></p>
+      <div class="meter"><i data-meter></i></div>
+    </div>
+    <p class="hint" aria-hidden="true">Press and drag across the globe</p>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

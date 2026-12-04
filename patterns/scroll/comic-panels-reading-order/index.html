@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Comic Panels Reading Order</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #121014;
+        color: #f5efe2;
+      }
+      .track {
+        height: 560vh;
+      }
+      .stage {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      .page {
+        position: relative;
+        width: min(86vw, 1040px);
+        height: 88vh;
+        background: #f5efe2;
+        color: #23201a;
+        border-radius: 6px;
+        padding: 16px 18px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+      }
+      .page::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        border-radius: 6px;
+        background: url('/assets/noise.png') repeat;
+        background-size: 280px;
+        opacity: 0.07;
+        mix-blend-mode: multiply;
+      }
+      .masthead {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        border-bottom: 3px solid #23201a;
+        padding-bottom: 10px;
+      }
+      .masthead h1 {
+        margin: 0;
+        font: 700 clamp(1.1rem, 2vw, 1.7rem) / 1 var(--wide);
+        font-stretch: 116%;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+      }
+      .masthead span {
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8b8371;
+      }
+      .panels {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1.1fr 1.3fr 1.1fr 1.3fr;
+        grid-template-areas: 'one one' 'two three' 'four four' 'five six';
+        gap: 12px;
+        min-height: 0;
+      }
+      .panel {
+        position: relative;
+        margin: 0;
+        overflow: hidden;
+        border: 3px solid #23201a;
+        border-radius: 3px;
+        background: #dcd5c2;
+        transition: filter 0.5s ease, transform 0.5s ease, box-shadow 0.5s ease;
+        filter: brightness(0.32) saturate(0.5);
+        transform: scale(0.985);
+      }
+      .panel img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .panel .num {
+        position: absolute;
+        left: 10px;
+        top: 10px;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 2px solid #23201a;
+        background: #f5efe2;
+        color: #23201a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font: 700 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        transition: background 0.5s, color 0.5s;
+      }
+      .panel .caption {
+        position: absolute;
+        right: 10px;
+        bottom: 10px;
+        max-width: 62%;
+        padding: 6px 9px;
+        background: #f5efe2;
+        border: 2px solid #23201a;
+        font: italic 400 clamp(0.68rem, 1vw, 0.85rem) / 1.35 var(--serif);
+        color: #23201a;
+      }
+      .panel.one { grid-area: one; }
+      .panel.two { grid-area: two; }
+      .panel.three { grid-area: three; }
+      .panel.four { grid-area: four; }
+      .panel.five { grid-area: five; }
+      .panel.six { grid-area: six; }
+      .panel.is-active {
+        filter: none;
+        transform: scale(1.045);
+        z-index: 2;
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+      }
+      .panel.is-active .num {
+        background: #c2452e;
+        border-color: #c2452e;
+        color: #f5efe2;
+      }
+      .strip {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 3px solid #23201a;
+        padding-top: 10px;
+      }
+      .strip p {
+        margin: 0;
+        font: 400 0.85rem / 1.3 var(--sans);
+        color: #4d4636;
+      }
+      .strip p b {
+        font: 700 0.85rem / 1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #c2452e;
+      }
+      .dots {
+        display: flex;
+        gap: 7px;
+      }
+      .dots i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        border: 1.5px solid #8b8371;
+        transition: background 0.4s, border-color 0.4s;
+      }
+      .dots i.is-on {
+        background: #c2452e;
+        border-color: #c2452e;
+      }
+      .dots i.is-now {
+        background: #23201a;
+        border-color: #23201a;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track">
+      <section class="stage">
+        <div class="page">
+          <header class="masthead">
+            <h1>The 7:42</h1>
+            <span>A strip in six panels · read in order</span>
+          </header>
+
+          <div class="panels">
+            <figure class="panel one" data-panel>
+              <img src="/assets/abstract-03.jpg" alt="" />
+              <span class="num">1</span>
+              <figcaption class="caption">The alarm gives up at six.</figcaption>
+            </figure>
+            <figure class="panel two" data-panel>
+              <img src="/assets/abstract-06.jpg" alt="" />
+              <span class="num">2</span>
+              <figcaption class="caption">Platform 2, still dark.</figcaption>
+            </figure>
+            <figure class="panel three" data-panel>
+              <img src="/assets/abstract-02.jpg" alt="" />
+              <span class="num">3</span>
+              <figcaption class="caption">The 7:42 arrives, on time, as always.</figcaption>
+            </figure>
+            <figure class="panel four" data-panel>
+              <img src="/assets/abstract-05.jpg" alt="" />
+              <span class="num">4</span>
+              <figcaption class="caption">Coffee steam and a folded paper.</figcaption>
+            </figure>
+            <figure class="panel five" data-panel>
+              <img src="/assets/abstract-08.jpg" alt="" />
+              <span class="num">5</span>
+              <figcaption class="caption">The city unwinds past the glass.</figcaption>
+            </figure>
+            <figure class="panel six" data-panel>
+              <img src="/assets/abstract-01.jpg" alt="" />
+              <span class="num">6</span>
+              <figcaption class="caption">Doors open. The day begins.</figcaption>
+            </figure>
+          </div>
+
+          <footer class="strip">
+            <p><b data-counter>01 / 06</b> — <span data-caption>The alarm gives up at six.</span></p>
+            <div class="dots" data-dots><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </footer>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

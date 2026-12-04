@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bridge Span Construction</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0f1420;
+        color: #ece8dd;
+      }
+      .track {
+        height: 640vh;
+      }
+      .stage {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .vignette {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(15, 20, 32, 0.6), transparent 26%, transparent 66%, rgba(15, 20, 32, 0.75)),
+          radial-gradient(120% 90% at 50% 45%, transparent 58%, rgba(15, 20, 32, 0.55));
+      }
+      .hud-top {
+        position: absolute;
+        top: 6vh;
+        right: 5vw;
+        text-align: right;
+      }
+      .kicker {
+        margin: 0 0 0.9rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #96a0b4;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.2rem, 4.4vw, 4.4rem) / 1 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.84em / 1 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #ffb26b;
+      }
+      .milestones {
+        position: absolute;
+        left: 4vw;
+        top: 22vh;
+        width: 256px;
+      }
+      .m-title {
+        margin: 0 0 1.3rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #96a0b4;
+      }
+      .milestones ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+        color: #5f6a80;
+      }
+      .milestones li {
+        display: flex;
+        gap: 0.8rem;
+        transition: color 0.35s;
+      }
+      .milestones li i {
+        flex: none;
+        width: 9px;
+        height: 9px;
+        margin-top: 4px;
+        border-radius: 50%;
+        border: 1.5px solid #46516a;
+        transition: background 0.35s, border-color 0.35s, box-shadow 0.35s;
+      }
+      .milestones li b {
+        display: block;
+        font: 600 13px / 1.3 var(--sans);
+        letter-spacing: 0.02em;
+      }
+      .milestones li span {
+        display: block;
+        margin-top: 0.18rem;
+        font: 400 11.5px / 1.45 var(--sans);
+        color: #7c869c;
+      }
+      .milestones li.is-active {
+        color: #ece8dd;
+      }
+      .milestones li.is-active i {
+        border-color: #ffb26b;
+        background: rgba(255, 178, 107, 0.25);
+        box-shadow: 0 0 0 4px rgba(255, 178, 107, 0.12);
+      }
+      .milestones li.is-done {
+        color: #aab3c4;
+      }
+      .milestones li.is-done i {
+        border-color: #ffb26b;
+        background: #ffb26b;
+      }
+      .readout {
+        position: absolute;
+        right: 5vw;
+        bottom: 8vh;
+        text-align: right;
+      }
+      .r-kicker {
+        margin: 0 0 0.5rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #96a0b4;
+      }
+      .r-big {
+        margin: 0;
+        font: 200 clamp(2.6rem, 4.6vw, 4.6rem) / 1 var(--wide);
+        font-stretch: 108%;
+        color: #ffb26b;
+      }
+      .r-big span {
+        font: 400 1rem / 1 var(--sans);
+        color: #96a0b4;
+        margin-left: 0.2rem;
+      }
+      .r-note {
+        margin: 0.6rem 0 0;
+        font: 400 0.85rem / 1.4 var(--sans);
+        color: #aab3c4;
+      }
+      .progress {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background: rgba(236, 232, 221, 0.12);
+      }
+      .progress div {
+        width: 100%;
+        height: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #ffb26b;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track">
+      <section class="stage">
+        <svg class="scene" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="sky-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#1a2133" />
+              <stop offset="0.62" stop-color="#4e3230" />
+              <stop offset="0.8" stop-color="#8a4c2e" />
+              <stop offset="1" stop-color="#a35c31" />
+            </linearGradient>
+            <linearGradient id="water-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#2c2026" />
+              <stop offset="1" stop-color="#120e16" />
+            </linearGradient>
+            <radialGradient id="moon-glow">
+              <stop offset="0" stop-color="#f2e7cf" stop-opacity="0.5" />
+              <stop offset="1" stop-color="#f2e7cf" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <rect x="0" y="0" width="1280" height="720" fill="url(#sky-grad)" />
+          <circle cx="1046" cy="112" r="92" fill="url(#moon-glow)" />
+          <circle cx="1046" cy="112" r="30" fill="#f2e7cf" />
+          <g fill="#e8ded0" opacity="0.5" data-stars></g>
+
+          <path d="M0 470 L120 430 L260 452 L400 424 L560 448 L720 428 L880 452 L1020 426 L1160 450 L1280 432 L1280 720 L0 720 Z" fill="#161b29" opacity="0.85" />
+
+          <rect x="0" y="566" width="1280" height="154" fill="url(#water-grad)" />
+          <g stroke="#8a93a8" stroke-width="1.5" opacity="0.16" fill="none">
+            <path d="M80 610 q40 -8 80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0" />
+            <path d="M180 650 q40 -8 80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0" />
+            <path d="M60 690 q40 -8 80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0" />
+          </g>
+
+          <!-- gorge cliffs -->
+          <path d="M0 720 L0 380 L204 380 L236 398 L244 432 L254 560 L272 720 Z" fill="#0e1119" />
+          <path d="M1280 720 L1280 380 L1076 380 L1044 398 L1036 432 L1026 560 L1008 720 Z" fill="#0e1119" />
+
+          <!-- dashed plan of the finished bridge -->
+          <g stroke="#55617e" stroke-dasharray="6 10" stroke-width="1.5" opacity="0.55" fill="none">
+            <path d="M120 396 L190 152 C400 210 520 268 640 268 C760 268 880 210 1090 152 L1160 396" />
+            <line x1="60" y1="394" x2="1220" y2="394" />
+            <rect x="176" y="150" width="28" height="230" />
+            <rect x="1076" y="150" width="28" height="230" />
+          </g>
+
+          <!-- towers -->
+          <g data-tower>
+            <rect x="178" y="150" width="11" height="230" fill="#1d2434" />
+            <rect x="191" y="150" width="11" height="230" fill="#151a28" />
+            <rect x="170" y="150" width="40" height="9" fill="#232b3d" />
+            <rect x="170" y="226" width="40" height="8" fill="#1d2434" />
+            <rect x="170" y="304" width="40" height="8" fill="#1d2434" />
+            <circle data-beacon cx="195" cy="144" r="4" fill="#ff6a4d" opacity="0" />
+          </g>
+          <g data-tower>
+            <rect x="1078" y="150" width="11" height="230" fill="#1d2434" />
+            <rect x="1091" y="150" width="11" height="230" fill="#151a28" />
+            <rect x="1070" y="150" width="40" height="9" fill="#232b3d" />
+            <rect x="1070" y="226" width="40" height="8" fill="#1d2434" />
+            <rect x="1070" y="304" width="40" height="8" fill="#1d2434" />
+            <circle data-beacon cx="1095" cy="144" r="4" fill="#ff6a4d" opacity="0" />
+          </g>
+
+          <!-- main cables -->
+          <path data-cable d="M120 396 L190 152 C400 210 520 268 640 268 C760 268 880 210 1090 152 L1160 396" stroke="#c7d0e0" stroke-width="3.5" fill="none" />
+          <path data-cable d="M120 403 L190 159 C400 217 520 275 640 275 C760 275 880 217 1090 159 L1160 403" stroke="#7c869c" stroke-width="2" fill="none" opacity="0.7" />
+
+          <g data-hangers stroke="#9aa4b8" stroke-width="1.5"></g>
+          <g data-lights fill="#ffcf8a" opacity="0"></g>
+
+          <!-- deck, grown from both cliffs -->
+          <g data-deck-half>
+            <rect x="56" y="388" width="584" height="13" fill="#1c2230" />
+            <rect x="56" y="388" width="584" height="3" fill="#7f8aa2" />
+          </g>
+          <g data-deck-half>
+            <rect x="640" y="388" width="584" height="13" fill="#1c2230" />
+            <rect x="640" y="388" width="584" height="3" fill="#7f8aa2" />
+          </g>
+
+          <!-- first crossing -->
+          <g data-car>
+            <polygon points="58,4 156,0 156,17 58,11" fill="#ffdf9e" opacity="0.28" />
+            <rect x="0" y="0" width="58" height="14" rx="5" fill="#d8dee9" />
+            <path d="M12 1 L22 -9 L40 -9 L46 1 Z" fill="#d8dee9" />
+            <rect x="21" y="-7" width="15" height="7" rx="2" fill="#2c3244" />
+            <circle cx="14" cy="15" r="4.5" fill="#0e1119" />
+            <circle cx="44" cy="15" r="4.5" fill="#0e1119" />
+            <circle cx="56" cy="7" r="2.4" fill="#ffdf9e" />
+          </g>
+        </svg>
+
+        <div class="vignette" aria-hidden="true"></div>
+
+        <header class="hud-top">
+          <p class="kicker">Gorge Line · Span 4</p>
+          <h1>The <em>Kestrel</em><br />crossing</h1>
+        </header>
+
+        <aside class="milestones">
+          <p class="m-title">Engineering record</p>
+          <ol>
+            <li data-milestone><i></i><div><b>Towers raised</b><span>Day 12 · both piers to height</span></div></li>
+            <li data-milestone><i></i><div><b>Cables spun</b><span>Day 31 · pilot rope to full strands</span></div></li>
+            <li data-milestone><i></i><div><b>Deck joined</b><span>Day 58 · halves meet at midspan</span></div></li>
+            <li data-milestone><i></i><div><b>Span open</b><span>Day 90 · load test passed</span></div></li>
+          </ol>
+        </aside>
+
+        <footer class="readout">
+          <p class="r-kicker">Span completion</p>
+          <p class="r-big"><b data-pct>000</b><span>%</span></p>
+          <p class="r-note" data-note>Survey complete — works begin</p>
+        </footer>
+
+        <div class="progress"><div data-fill></div></div>
+      </section>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
