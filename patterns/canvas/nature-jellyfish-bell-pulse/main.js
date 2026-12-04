@@ -341,7 +341,7 @@ function frame(nowMs) {
   let dt = frame.last === undefined ? STEP : (nowMs - frame.last) / 1000;
   frame.last = nowMs;
   dt = Math.min(0.12, dt);
-  frame.acc = Math.min(frame.acc + dt, STEP * MAX_STEPS);
+  frame.acc = Math.min((frame.acc || 0) + dt, STEP * MAX_STEPS);
   while (frame.acc >= STEP) {
     for (const j of jellies) updateJelly(j, t, STEP);
     frame.acc -= STEP;

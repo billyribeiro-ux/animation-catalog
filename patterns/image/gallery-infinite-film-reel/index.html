@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Infinite Film Reel</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0b0b0e;
+        --film: #1a1a21;
+        --amber: #e8a04c;
+        --glide-duration: 44s;
+        --strip-tilt: -1.6deg;
+      }
+      html,
+      body {
+        background: var(--bg);
+      }
+      body {
+        color: #ece8de;
+        overflow: hidden;
+      }
+      .hero {
+        position: relative;
+        height: 100vh;
+      }
+      header {
+        position: absolute;
+        z-index: 3;
+        left: 5vw;
+        right: 5vw;
+        top: 6.5vh;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 2rem;
+        pointer-events: none;
+      }
+      .kicker {
+        margin: 0 0 1.3rem;
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        font: 500 11px/1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #8f897c;
+      }
+      .kicker::before {
+        content: '';
+        width: 26px;
+        height: 1px;
+        background: var(--amber);
+      }
+      h1 {
+        margin: 0;
+        max-width: 15ch;
+        font: 300 clamp(2.3rem, 4.4vw, 4.2rem) / 1.02 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.9em / 1.02 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.01em;
+        color: var(--amber);
+      }
+      .reel-meta {
+        text-align: right;
+        font: 400 11px/2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #777164;
+      }
+      .stage {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+      }
+      .band {
+        width: 120vw;
+        transform: rotate(var(--strip-tilt));
+        filter: drop-shadow(0 34px 54px rgba(0, 0, 0, 0.55));
+      }
+      .strip {
+        display: flex;
+        width: max-content;
+        animation: glide var(--glide-duration) linear infinite;
+      }
+      .run {
+        display: flex;
+      }
+      .frame {
+        margin: 0;
+        width: 320px;
+        background: var(--film);
+      }
+      .sprockets {
+        height: 18px;
+        background: repeating-linear-gradient(90deg, var(--bg) 0 9px, var(--film) 9px 22px);
+      }
+      .frame img {
+        display: block;
+        width: 100%;
+        height: 196px;
+        object-fit: cover;
+        border-block: 5px solid var(--film);
+      }
+      .frame .meta {
+        height: 26px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 10px;
+        font: 500 9px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #6d6d7a;
+      }
+      .frame .meta b {
+        color: #c98d4b;
+        font-weight: 500;
+      }
+      .vignette {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        background:
+          radial-gradient(120% 90% at 50% 46%, transparent 55%, rgba(6, 6, 9, 0.5)),
+          linear-gradient(to bottom, rgba(6, 6, 9, 0.55), transparent 26%, transparent 74%, rgba(6, 6, 9, 0.6));
+      }
+      .grain {
+        position: absolute;
+        inset: -40%;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.13;
+        background: url('/assets/noise.png') repeat;
+        background-size: 340px;
+        mix-blend-mode: overlay;
+        animation: grain 0.8s steps(4) infinite;
+      }
+      footer {
+        position: absolute;
+        z-index: 3;
+        left: 5vw;
+        right: 5vw;
+        bottom: 6vh;
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px/1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #777164;
+      }
+      @keyframes glide {
+        to {
+          transform: translate3d(-50%, 0, 0);
+        }
+      }
+      @keyframes grain {
+        to {
+          transform: translate(5%, -4%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .strip,
+        .grain {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="hero">
+      <header>
+        <div>
+          <p class="kicker">Meridian Photo Archive</p>
+          <h1>Every frame <em>in circulation</em></h1>
+        </div>
+        <div class="reel-meta">
+          Reel 04 — 35 mm<br />
+          Contact sheet · continuous<br />
+          Meridian Archive, Preston St.
+        </div>
+      </header>
+
+      <div class="stage" aria-hidden="true">
+        <div class="band">
+          <div class="strip">
+            <div class="run">
+              <figure class="frame">
+                <div class="sprockets"></div>
+                <img src="/assets/abstract-01.jpg" alt="" />
+                <div class="meta"><b>MER 0231</b><span>400 DX</span></div>
+                <div class="sprockets"></div>
+              </figure>
+              <figure class="frame">
+                <div class="sprockets"></div>
+                <img src="/assets/abstract-02.jpg" alt="" />
+                <div class="meta"><b>MER 0232</b><span>200 GA</span></div>
+                <div class="sprockets"></div>
+              </figure>
+              <figure class="frame">
+                <div class="sprockets"></div>
+                <img src="/assets/abstract-03.jpg" alt="" />
+                <div class="meta"><b>MER 0233</b><span>64 T</span></div>
+                <div class="sprockets"></div>
+              </figure>
+              <figure class="frame">
+                <div class="sprockets"></div>
+                <img src="/assets/abstract-04.jpg" alt="" />
+                <div class="meta"><b>MER 0234</b><span>500 PR</span></div>
+                <div class="sprockets"></div>
+              </figure>
+              <figure class="frame">
+                <div class="sprockets"></div>
+                <img src="/assets/abstract-05.jpg" alt="" />
+                <div class="meta"><b>MER 0235</b><span>100 AZ</span></div>
+                <div class="sprockets"></div>
+              </figure>
+              <figure class="frame">
+                <div class="sprockets"></div>
+                <img src="/assets/abstract-06.jpg" alt="" />
+                <div class="meta"><b>MER 0236</b><span>400 DX</span></div>
+                <div class="sprockets"></div>
+              </figure>
+              <figure class="frame">
+                <div class="sprockets"></div>
+                <img src="/assets/abstract-07.jpg" alt="" />
+                <div class="meta"><b>MER 0237</b><span>200 GA</span></div>
+                <div class="sprockets"></div>
+              </figure>
+              <figure class="frame">
+                <div class="sprockets"></div>
+                <img src="/assets/abstract-08.jpg" alt="" />
+                <div class="meta"><b>MER 0238</b><span>64 T</span></div>
+                <div class="sprockets"></div>
+              </figure>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="vignette" aria-hidden="true"></div>
+      <div class="grain" aria-hidden="true"></div>
+
+      <footer>
+        <span>Archive — contact sheet 04</span>
+        <span>8 frames · endless loop</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

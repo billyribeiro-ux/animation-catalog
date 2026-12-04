@@ -15,15 +15,17 @@ const FEED_EVERY = 1.1;  // seconds between activity rows
 
 const drawer = document.querySelector('[data-drawer]');
 const backdrop = document.querySelector('[data-backdrop]');
-const feedEl = document.querySelector('[data-feed]');
-const idEl = document.querySelector('[data-d-id]');
-const routeEl = document.querySelector('[data-d-route]');
-const vesselEl = document.querySelector('[data-d-vessel]');
-const steps = [...document.querySelectorAll('[data-step]')];
-const s1 = document.querySelector('[data-s1]');
-const s2 = document.querySelector('[data-s2]');
-const s3 = document.querySelector('[data-s3]');
-const reveals = gsap.utils.toArray('[data-reveal]');
+// The shipment rows carry data-s1/s2/s3 too, so every drawer query is scoped to the drawer.
+const within = (sel) => drawer.querySelector(sel);
+const feedEl = within('[data-feed]');
+const idEl = within('[data-d-id]');
+const routeEl = within('[data-d-route]');
+const vesselEl = within('[data-d-vessel]');
+const steps = [...drawer.querySelectorAll('[data-step]')];
+const s1 = within('[data-s1]');
+const s2 = within('[data-s2]');
+const s3 = within('[data-s3]');
+const reveals = gsap.utils.toArray(drawer.querySelectorAll('[data-reveal]'));
 
 const EVENTS = [
   'Container sealed at origin terminal',
@@ -102,5 +104,6 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeDrawer();
 });
 
-// Keep the starting state explicit even if a stylesheet change removes the CSS transform.
-gsap.set(drawer, { xPercent: 106 });
+// Starting state lives only in JS: a stylesheet translateX would be parsed by GSAP into a
+// pixel x that xPercent tweens never undo, parking the drawer offscreen for good.
+gsap.set(drawer, { xPercent: 106, autoAlpha: 1 });

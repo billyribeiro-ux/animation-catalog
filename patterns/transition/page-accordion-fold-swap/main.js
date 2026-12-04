@@ -39,8 +39,10 @@ const panels = columns.map((col, index) => {
   };
   const out = build('out', templateA, -index * (100 / N));
   const inn = build('in', templateB, -index * (100 / N));
-  gsap.set(inn.half, { rotationY: FOLD_ANGLE });
+  // Incoming panels start folded (edge-on) and hidden; outgoing shades start clear.
+  gsap.set(inn.half, { rotationY: FOLD_ANGLE, display: 'none' });
   gsap.set(inn.shade, { opacity: SHADE_MAX });
+  gsap.set(out.shade, { opacity: 0 });
   return { out: out.half, outShade: out.shade, inn: inn.half, inShade: inn.shade };
 });
 
@@ -51,6 +53,7 @@ panels.forEach((panel, index) => {
   tl.to(panel.out, { rotationY: FOLD_ANGLE, duration: FOLD_DURATION, ease: FOLD_EASE }, foldAt)
     .to(panel.outShade, { opacity: SHADE_MAX, duration: FOLD_DURATION, ease: 'power1.in' }, foldAt)
     .set(panel.out, { display: 'none' }, unfoldAt)
+    .set(panel.inn, { display: 'block' }, unfoldAt)
     .to(panel.inn, { rotationY: 0, duration: UNFOLD_DURATION, ease: UNFOLD_EASE }, unfoldAt)
     .to(panel.inShade, { opacity: 0, duration: UNFOLD_DURATION, ease: 'power1.out' }, unfoldAt);
 });

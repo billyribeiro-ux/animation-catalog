@@ -11,9 +11,9 @@ const A = 0.2;
 const B = 0.2;
 const C = 5.7;
 const DT = 0.008; // simulated seconds per RK4 step
-const PLOT_RATE = 360; // RK4 steps per second
-const PLOT_CAP = 400; // steps per frame, hard cap for the software renderer
-const DECAY = 0.75; // per-second fade toward the background
+const PLOT_RATE = 700; // RK4 steps per second
+const PLOT_CAP = 720; // steps per frame, hard cap for the software renderer
+const DECAY = 0.4; // per-second fade toward the background
 const BG = '#04090d';
 const LOW = [56, 199, 255]; // cyan in the flat part of the band
 const MID = [232, 238, 214]; // almost white where the band lifts
@@ -21,13 +21,13 @@ const HIGH = [255, 176, 64]; // amber on the z spikes
 const Z_SPAN = 14; // world height that spans the colour ramp
 const TILT = 1.18; // rad, how far the camera looks down on the spiral
 const YAW_RATE = 0.16; // rad/s, slow turn of the whole plane
-const CENTER = [0.2, -0.9, 2.4]; // recentred so the band fills the frame
+const CENTER = [0.2, -0.9, 1.8]; // recentred so the band fills the frame
 const INK_SCALE = 0.5; // canvas backing resolution vs CSS size
 const CX_FRAC = 0.62; // attractor centre as a share of the stage width
 const CY_FRAC = 0.54;
-const FIT = 0.46; // band radius as a share of the short stage side
-const WORLD_R = 11.5; // spiral radius in world units
-const WARM_FRAMES = 80;
+const FIT = 0.52; // band radius as a share of the short stage side
+const WORLD_R = 9.5; // spiral radius in world units
+const WARM_FRAMES = 300;
 // ---------------------------------------------------------------------------------------------
 
 const stage = document.querySelector('[data-stage]');
@@ -75,7 +75,7 @@ for (let k = 0; k < RAMP_N; k++) {
   const g = Math.round(lo[1] + (hi[1] - lo[1]) * f);
   const b = Math.round(lo[2] + (hi[2] - lo[2]) * f);
   RAMP_C[k] = 'rgb(' + r + ', ' + g + ', ' + b + ')';
-  RAMP_A[k] = 0.24 + 0.22 * u;
+  RAMP_A[k] = 0.3 + 0.25 * u;
 }
 
 // Orbit state, integrated in place.
@@ -140,7 +140,7 @@ function plot(dt) {
     const k = (t * (RAMP_N - 1)) | 0;
     ctx.globalAlpha = RAMP_A[k];
     ctx.fillStyle = RAMP_C[k];
-    ctx.fillRect(cx + x1 * SC, cy - y2 * SC, 1.4, 1.4);
+    ctx.fillRect(cx + x1 * SC, cy - y2 * SC, 1.6, 1.6);
   }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
@@ -157,7 +157,7 @@ let frames = 0;
 let last = performance.now();
 
 function frame(now) {
-  const dt = Math.min(0.5, Math.max(0.001, (now - last) / 1000));
+  const dt = Math.min(1, Math.max(0.001, (now - last) / 1000));
   last = now;
   simT += dt;
   fade(dt);

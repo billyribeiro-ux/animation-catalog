@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prism Sessions — Glass Player</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #14101e;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        color: #f3eefc;
+        font-family: var(--sans);
+      }
+      .backdrop {
+        position: absolute;
+        inset: 0;
+        background: url('/assets/abstract-05.jpg') center / cover no-repeat;
+        opacity: 0.85;
+      }
+      .backdrop::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(120deg, rgba(16, 10, 26, 0.92), rgba(16, 10, 26, 0.42) 55%, rgba(16, 10, 26, 0.85));
+      }
+      .blob {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(70px);
+        will-change: transform;
+      }
+      .blob-a {
+        width: 520px;
+        height: 520px;
+        left: 6%;
+        top: 10%;
+        background: rgba(64, 220, 255, 0.3);
+      }
+      .blob-b {
+        width: 460px;
+        height: 460px;
+        right: 2%;
+        bottom: -10%;
+        background: rgba(255, 92, 178, 0.26);
+      }
+      .blob-c {
+        width: 380px;
+        height: 380px;
+        left: 40%;
+        bottom: 4%;
+        background: rgba(255, 196, 90, 0.2);
+      }
+      .copy {
+        position: absolute;
+        z-index: 3;
+        left: 6vw;
+        top: 50%;
+        transform: translateY(-50%);
+        max-width: 430px;
+      }
+      .copy .kicker {
+        margin: 0 0 18px;
+        font: 500 11.5px / 1 var(--sans);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #9d92bd;
+      }
+      .copy h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 5.4vw, 4.8rem) / 1.04 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .copy h1 em {
+        font: italic 400 0.92em / 1.04 var(--serif);
+        color: #ffc46a;
+      }
+      .copy p.lede {
+        margin: 22px 0 0;
+        max-width: 38ch;
+        font: 400 15px / 1.7 var(--sans);
+        color: #b5adc6;
+      }
+      .anchor {
+        position: absolute;
+        z-index: 2;
+        right: 11vw;
+        top: 50%;
+        transform: translateY(-50%);
+        perspective: 1100px;
+      }
+      .glass {
+        position: relative;
+        width: 400px;
+        height: 520px;
+        border-radius: 26px;
+        overflow: hidden;
+        background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow: 0 40px 90px rgba(5, 2, 12, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+        will-change: transform;
+      }
+      .refract {
+        position: absolute;
+        inset: 0;
+      }
+      .refract canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        will-change: transform;
+      }
+      .frost {
+        position: absolute;
+        inset: 0;
+        background: rgba(20, 16, 30, 0.24);
+      }
+      .streak {
+        position: absolute;
+        top: -30%;
+        left: -45%;
+        width: 190%;
+        height: 65%;
+        background: linear-gradient(100deg, transparent 34%, rgba(255, 255, 255, 0.13) 46%, rgba(255, 214, 170, 0.1) 52%, transparent 66%);
+        will-change: transform;
+      }
+      .edge {
+        position: absolute;
+        pointer-events: none;
+      }
+      .edge-top {
+        left: 8%;
+        right: 8%;
+        top: 0;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, rgba(140, 235, 255, 0.9), rgba(255, 255, 255, 0.95), rgba(140, 235, 255, 0.9), transparent);
+      }
+      .edge-bottom {
+        left: 8%;
+        right: 8%;
+        bottom: 0;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, rgba(255, 140, 200, 0.85), rgba(255, 255, 255, 0.9), rgba(255, 140, 200, 0.85), transparent);
+      }
+      .edge-left {
+        top: 8%;
+        bottom: 8%;
+        left: 0;
+        width: 2px;
+        background: linear-gradient(180deg, transparent, rgba(160, 240, 255, 0.9), transparent);
+      }
+      .edge-right {
+        top: 8%;
+        bottom: 8%;
+        right: 0;
+        width: 2px;
+        background: linear-gradient(180deg, transparent, rgba(255, 205, 150, 0.9), transparent);
+      }
+      .ui {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        padding: 30px 28px;
+        display: flex;
+        flex-direction: column;
+        background: linear-gradient(to top, rgba(14, 10, 22, 0.42), transparent 46%);
+      }
+      .ui .kicker {
+        margin: 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: rgba(243, 238, 252, 0.66);
+      }
+      .ui h2 {
+        margin: 12px 0 auto;
+        font: 300 36px / 1.06 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .art-row {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        margin-bottom: 24px;
+      }
+      .art-row img {
+        width: 62px;
+        height: 62px;
+        border-radius: 12px;
+        object-fit: cover;
+      }
+      .art-row .meta {
+        flex: 1;
+        min-width: 0;
+      }
+      .art-row .meta b {
+        display: block;
+        font: 600 14.5px / 1.3 var(--sans);
+      }
+      .art-row .meta span {
+        display: block;
+        margin-top: 2px;
+        font: 400 12.5px / 1.4 var(--sans);
+        color: rgba(243, 238, 252, 0.62);
+      }
+      .bar {
+        height: 3px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.18);
+        position: relative;
+        margin-top: 12px;
+      }
+      .bar i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 46%;
+        border-radius: 2px;
+        background: linear-gradient(90deg, #6ee7ff, #ff8cc6);
+      }
+      .times {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 7px;
+        font: 500 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: rgba(243, 238, 252, 0.55);
+      }
+      .controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: rgba(243, 238, 252, 0.85);
+      }
+      .controls .glyph {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+      }
+      .play {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: #f3eefc;
+        color: #171219;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 12px 26px rgba(5, 2, 12, 0.4);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-stage>
+      <div class="backdrop" aria-hidden="true"></div>
+      <div class="blob blob-a" aria-hidden="true"></div>
+      <div class="blob blob-b" aria-hidden="true"></div>
+      <div class="blob blob-c" aria-hidden="true"></div>
+
+      <section class="copy">
+        <p class="kicker">Prism Sessions · Vol. 7</p>
+        <h1>Frosted glass, <em>lit</em> from within</h1>
+        <p class="lede">
+          Move the pointer across the card: the tilt slides the refracted colour inside the
+          glass and swings chromatic fringes along its edges, the way thick glass splits a beam.
+        </p>
+      </section>
+
+      <div class="anchor">
+        <div class="glass" data-glass>
+          <div class="refract"><canvas data-refract></canvas></div>
+          <div class="frost" aria-hidden="true"></div>
+          <div class="streak" data-streak aria-hidden="true"></div>
+          <div class="edge edge-top" data-edge="top" aria-hidden="true"></div>
+          <div class="edge edge-bottom" data-edge="bottom" aria-hidden="true"></div>
+          <div class="edge edge-left" data-edge="left" aria-hidden="true"></div>
+          <div class="edge edge-right" data-edge="right" aria-hidden="true"></div>
+          <div class="ui">
+            <p class="kicker">Live from EartH Hackney</p>
+            <h2>Prism Sessions</h2>
+            <div class="art-row">
+              <img src="/assets/abstract-03.jpg" alt="Album artwork" />
+              <div class="meta">
+                <b>Glasshouse — Minor Sky</b>
+                <span>Field recording · 42 min</span>
+                <div class="bar"><i></i></div>
+                <div class="times"><span>19:22</span><span>42:00</span></div>
+              </div>
+            </div>
+            <div class="controls">
+              <span class="glyph">
+                <svg viewBox="0 0 24 24" width="20" height="20"><path d="M18 5v14L8 12l10-7Z" fill="currentColor" /><rect x="5" y="5" width="2.4" height="14" fill="currentColor" /></svg>
+              </span>
+              <span class="play">
+                <svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 5.5v13l11-6.5Z" fill="currentColor" /></svg>
+              </span>
+              <span class="glyph">
+                <svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 5v14l10-7L6 5Z" fill="currentColor" /><rect x="16.6" y="5" width="2.4" height="14" fill="currentColor" /></svg>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

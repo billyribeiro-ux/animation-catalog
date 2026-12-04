@@ -11,7 +11,7 @@
 const MU = 0.9; // cavity coupling; 0.9 gives the nested spiral arms
 const PLOT_RATE = 420; // map iterations per second
 const PLOT_CAP = 440; // iterations per frame, hard cap for the software renderer
-const DECAY = 0.7; // per-second fade of old light
+const DECAY = 0.55; // per-second fade of old light
 const RESEED = 5.5; // seconds between fresh inward-spiralling rays
 const INNER = [255, 227, 174]; // pale gold at the core
 const MIDG = [216, 154, 78]; // amber arms
@@ -19,13 +19,14 @@ const OUTER = [122, 74, 32]; // dim rim
 const SPARK_EVERY = 37; // one brighter grain every N passes
 const SPARK = [255, 244, 214];
 const RAMP_N = 24;
+const PLOT_ROT_RATE = 0.06; // rad/s, slow drift of the whole galaxy field
 const RADIUS_SPAN = 1.62; // world units from the centre that span the ramp
 const CENTER = [0.68, -0.66]; // attractor centroid
 const INK_SCALE = 0.5; // canvas backing resolution vs CSS size
 const CX_FRAC = 0.56; // attractor centre as a share of the stage width
 const CY_FRAC = 0.52;
-const FIT = 0.45; // attractor span as a share of the short stage side
-const WARM_FRAMES = 90;
+const FIT = 0.52; // attractor span as a share of the short stage side
+const WARM_FRAMES = 500;
 // ---------------------------------------------------------------------------------------------
 
 const stage = document.querySelector('[data-stage]');
@@ -70,7 +71,7 @@ for (let k = 0; k < RAMP_N; k++) {
   const g = Math.round(lo[1] + (hi[1] - lo[1]) * f);
   const b = Math.round(lo[2] + (hi[2] - lo[2]) * f);
   RAMP_C[k] = 'rgb(' + r + ', ' + g + ', ' + b + ')';
-  RAMP_A[k] = 0.34 - 0.18 * u;
+  RAMP_A[k] = 0.17 + 0.05 * u;
 }
 
 // One soft glow sprite, drawn once and blitted every frame.
@@ -136,11 +137,16 @@ function fade(dt) {
 
 function plot(dt) {
   const n = Math.max(6, Math.min(PLOT_CAP, Math.round(dt * PLOT_RATE)));
+  const rot = simT * PLOT_ROT_RATE;
+  const cr = Math.cos(rot);
+  const sr = Math.sin(rot);
   ctx.globalCompositeOperation = 'lighter';
   for (let s = 0; s < n; s++) {
     step();
     const dx = U - CENTER[0];
     const dy = V - CENTER[1];
+    const rx = dx * cr - dy * sr;
+    const ry = dx * sr + dy * cr;
     let t = Math.sqrt(dx * dx + dy * dy) / RADIUS_SPAN;
     if (t < 0) t = 0;
     else if (t > 1) t = 1;
@@ -148,15 +154,15 @@ function plot(dt) {
     ctx.globalAlpha = RAMP_A[k];
     if (iterTotal % SPARK_EVERY === 0) {
       ctx.fillStyle = 'rgb(' + SPARK[0] + ', ' + SPARK[1] + ', ' + SPARK[2] + ')';
-      ctx.globalAlpha = 0.5;
+      ctx.globalAlpha = 0.4;
     } else {
       ctx.fillStyle = RAMP_C[k];
     }
-    ctx.fillRect(cx + dx * SC, cy - dy * SC, 1, 1);
+    ctx.fillRect(cx + rx * SC, cy - ry * SC, 1, 1);
   }
   // soft core glow behind the arms
-  const size = (0.34 + 0.05 * Math.sin(simT * 0.8)) * H;
-  ctx.globalAlpha = 0.55 + 0.2 * Math.sin(simT * 0.5);
+  const size = (0.2 + 0.03 * Math.sin(simT * 0.8)) * H;
+  ctx.globalAlpha = 0.1 + 0.04 * Math.sin(simT * 0.5);
   ctx.drawImage(SPRITE, cx - size / 2, cy - size / 2, size, size);
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
@@ -173,7 +179,7 @@ let last = performance.now();
 let lastCycle = 0;
 
 function frame(now) {
-  const dt = Math.min(0.5, Math.max(0.001, (now - last) / 1000));
+  const dt = Math.min(1, Math.max(0.001, (now - last) / 1000));
   last = now;
   simT += dt;
   const cycle = Math.floor(simT / RESEED);
@@ -189,10 +195,11 @@ function frame(now) {
 }
 
 function warm() {
+  // six times the live plot rate, so the full attractor is on screen before first paint
   for (let i = 0; i < WARM_FRAMES; i++) {
     simT += 1 / 60;
     fade(1 / 60);
-    plot(1 / 60);
+    plot(1 / 6);
   }
   hudUpdate();
 }

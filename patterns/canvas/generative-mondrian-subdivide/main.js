@@ -131,9 +131,9 @@ function render(now) {
   ctx.fillStyle = WALL;
   ctx.fillRect(0, 0, width, height);
 
-  // soft drop shadow, kept inside the composition's footprint
-  ctx.fillStyle = 'rgba(23, 19, 16, 0.14)';
-  ctx.fillRect(cx0 + 8, cy0 + 8, cw - 8, ch - 8);
+  // the blank canvas ground, slightly deeper than the wall
+  ctx.fillStyle = '#dcd5c3';
+  ctx.fillRect(cx0, cy0, cw, ch);
 
   // fills, each new half unfolding from its divide
   for (const c of cells) {

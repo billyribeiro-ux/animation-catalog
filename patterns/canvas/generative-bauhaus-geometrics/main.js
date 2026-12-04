@@ -9,8 +9,8 @@
 
 // --- Tunables ---------------------------------------------------------------------------------
 const GRID = 4; // modules per side
-const ENTER = 0.62; // seconds one figure takes to slide in
-const STAGGER = 0.09; // seconds between figures starting
+const ENTER = 0.52; // seconds one figure takes to slide in
+const STAGGER = 0.07; // seconds between figures starting
 const HOLD = 2.0; // seconds the held poster breathes
 const EXIT = 0.7; // seconds one figure takes to slide out
 const EXIT_STAGGER = 0.07; // seconds between figures leaving

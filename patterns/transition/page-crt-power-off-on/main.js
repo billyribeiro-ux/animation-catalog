@@ -7,11 +7,11 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const COLLAPSE_Y = 0.6; // seconds to squash the picture into a line
-const COLLAPSE_X = 0.22; // seconds to snap the line shut into a dot
-const DARK_BEAT = 0.16; // seconds of darkness between off and on
-const OPEN_X = 0.26; // seconds for the new line to strike open
-const OPEN_Y = 0.62; // seconds for the picture to bloom back vertically
+const COLLAPSE_Y = 0.9; // seconds to squash the picture into a line
+const COLLAPSE_X = 0.25; // seconds to snap the line shut into a dot
+const DARK_BEAT = 0.2; // seconds of darkness between off and on
+const OPEN_X = 0.3; // seconds for the new line to strike open
+const OPEN_Y = 1.2; // seconds for the picture to bloom back vertically
 const GLOW = 0.75; // brightness of the white boost as the picture collapses
 // ---------------------------------------------------------------------------------------------
 
@@ -55,7 +55,7 @@ function go(dir) {
     .to(beam, { opacity: 1, duration: 0.1, ease: 'power1.out' }, onAt)
     .to(beam, { scaleX: 1, duration: OPEN_X, ease: 'power2.out' }, onAt + 0.08)
     .to(tube, { scaleX: 1, duration: OPEN_X, ease: 'power2.out' }, onAt + 0.08)
-    .to(tube, { scaleY: 1, duration: OPEN_Y, ease: 'power3.out' }, onAt + 0.08 + OPEN_X)
+    .to(tube, { scaleY: 1, duration: OPEN_Y, ease: 'power2.inOut' }, onAt + 0.08 + OPEN_X)
     .to(beam, { opacity: 0, duration: 0.35, ease: 'power1.out' }, onAt + 0.08 + OPEN_X + OPEN_Y * 0.4);
 }
 

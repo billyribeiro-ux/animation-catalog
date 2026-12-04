@@ -9,7 +9,7 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const INSET = 16; // px between the photo edge and the hairline
-const DRAW = 2.0; // seconds to draw the frame
+const DRAW = 1.5; // seconds to draw the frame
 const UNDRAW = 0.55; // how much faster the frame retracts on leave (timescale)
 // ---------------------------------------------------------------------------------------------
 

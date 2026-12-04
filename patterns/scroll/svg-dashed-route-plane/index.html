@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashed Route Plane</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #eef0ea;
+      }
+      body {
+        color: #1c2430;
+      }
+      .stage {
+        position: relative;
+        height: 100vh;
+        overflow: hidden;
+        border-bottom: 1px solid rgba(28, 36, 48, 0.18);
+      }
+      .stage svg.chart {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .grid-lines {
+        stroke: #26303c;
+        opacity: 0.07;
+      }
+      .route {
+        fill: none;
+        stroke: #26303c;
+        stroke-opacity: 0.45;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-dasharray: 2 10;
+      }
+      .trail {
+        fill: none;
+        stroke: #d4452c;
+        stroke-width: 2.5;
+        stroke-linecap: round;
+      }
+      .wp .ring {
+        fill: none;
+        stroke: #26303c;
+        stroke-opacity: 0.25;
+        transition: stroke-opacity 0.3s ease;
+      }
+      .wp .dot {
+        fill: #eef0ea;
+        stroke: #26303c;
+        stroke-width: 2;
+        transition: fill 0.3s ease, stroke 0.3s ease;
+      }
+      .wp text {
+        font-family: var(--sans);
+        font-size: 15px;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        fill: #6b7684;
+        transition: fill 0.3s ease;
+      }
+      .wp.on .dot {
+        fill: #d4452c;
+        stroke: #d4452c;
+      }
+      .wp.on .ring {
+        stroke-opacity: 0.45;
+      }
+      .wp.on text {
+        fill: #1c2430;
+      }
+      .head {
+        position: absolute;
+        top: 5vh;
+        left: 5vw;
+      }
+      .head .kick {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6b7684;
+      }
+      .head h1 {
+        margin: 1.2rem 0 0;
+        font: 300 clamp(2rem, 4.2vw, 3.8rem) / 1 var(--serif);
+        letter-spacing: -0.03em;
+      }
+      .readout {
+        position: absolute;
+        left: 5vw;
+        bottom: 5vh;
+        display: flex;
+        align-items: baseline;
+        gap: 1rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6b7684;
+      }
+      .readout b,
+      .readout span {
+        font: 400 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.06em;
+        color: #1c2430;
+      }
+      .scale {
+        position: absolute;
+        right: 5vw;
+        bottom: 5vh;
+        font: 400 11px / 1.6 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6b7684;
+        text-align: right;
+      }
+      .after {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 5vh;
+        background: #f6f4ec;
+        padding: 10vh 5vw 6vh;
+      }
+      .after .cols {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5vw;
+        align-items: end;
+      }
+      .after h2 {
+        margin: 0;
+        font: 300 clamp(2rem, 4.4vw, 4rem) / 1.04 var(--serif);
+        letter-spacing: -0.03em;
+      }
+      .after .cols > div > p {
+        margin: 0 0 1rem;
+        max-width: 52ch;
+        font: 400 1.02rem / 1.65 var(--sans);
+        color: #4d5665;
+      }
+      .after figure {
+        margin: 0;
+      }
+      .after img {
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+      }
+      .after figcaption {
+        margin-top: 0.8rem;
+        font: 400 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #6b7684;
+      }
+      .after .foot {
+        display: flex;
+        justify-content: space-between;
+        gap: 2rem;
+        border-top: 1px solid rgba(28, 36, 48, 0.18);
+        padding-top: 1.2rem;
+        font: 400 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #6b7684;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage" data-stage>
+      <svg class="chart" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <g class="grid-lines">
+          <line x1="0" y1="180" x2="1280" y2="180" />
+          <line x1="0" y1="360" x2="1280" y2="360" />
+          <line x1="0" y1="540" x2="1280" y2="540" />
+          <line x1="256" y1="0" x2="256" y2="720" />
+          <line x1="512" y1="0" x2="512" y2="720" />
+          <line x1="768" y1="0" x2="768" y2="720" />
+          <line x1="1024" y1="0" x2="1024" y2="720" />
+        </g>
+
+        <path class="route" data-route d="M 96 566 C 210 640 330 648 428 584 C 540 512 506 366 604 302 C 700 240 806 262 862 348 C 924 442 1014 468 1108 414 C 1180 372 1210 300 1218 228" />
+        <path class="trail" data-trail d="M 96 566 C 210 640 330 648 428 584 C 540 512 506 366 604 302 C 700 240 806 262 862 348 C 924 442 1014 468 1108 414 C 1180 372 1210 300 1218 228" />
+
+        <g class="wp"><circle class="ring" r="11" /><circle class="dot" r="5" /><text></text></g>
+        <g class="wp"><circle class="ring" r="11" /><circle class="dot" r="5" /><text></text></g>
+        <g class="wp"><circle class="ring" r="11" /><circle class="dot" r="5" /><text></text></g>
+        <g class="wp"><circle class="ring" r="11" /><circle class="dot" r="5" /><text></text></g>
+
+        <g class="plane" data-plane>
+          <polygon points="-30,-17 34,0 -30,17 -14,0" fill="#f6f3ea" stroke="#1c2430" stroke-width="2" stroke-linejoin="round" />
+          <polyline points="-30,-17 -14,0 -30,17" fill="none" stroke="#1c2430" stroke-width="1.5" />
+        </g>
+      </svg>
+
+      <header class="head">
+        <span class="kick">Pilot’s atlas — sheet 7</span>
+        <h1>One route, four landfalls</h1>
+      </header>
+      <div class="readout">
+        <b data-leg>LEG 01 / 04</b>
+        <span data-pct>000% · 0.0 NM</span>
+      </div>
+      <div class="scale">46.2 nautical miles<br />Contour interval 20 m</div>
+    </section>
+
+    <section class="after">
+      <div class="cols">
+        <div>
+          <h2>Landfall — Tórshavn</h2>
+          <p>
+            The last leg crosses the sound against the tide. The harbour is small and the
+            approach is visual: keep the church spire on the red warehouse until the breakwater
+            opens, then come in slow.
+          </p>
+          <p>
+            Four landfalls, forty-six miles, one line drawn behind you. The atlas keeps the
+            dashed line where you have not yet been and paints the route you have.
+          </p>
+        </div>
+        <figure>
+          <img src="/assets/abstract-07.jpg" alt="The harbour at Tórshavn" />
+          <figcaption>The harbour at Tórshavn, quarter flood</figcaption>
+        </figure>
+      </div>
+      <div class="foot">
+        <span>Pilot’s atlas — sheet 7</span>
+        <span>North Atlantic</span>
+        <span> corrections 2026/03</span>
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -9,15 +9,15 @@
 // --- Tunables ---------------------------------------------------------------------------------
 const B = 0.19; // sub-critical damping; smaller b means a looser weave
 const DT = 0.02; // simulated seconds per RK4 step
-const PLOT_RATE = 320; // RK4 steps per second
-const PLOT_CAP = 380; // steps per frame, hard cap for the software renderer
-const RIB_N = 420; // weave length in points
-const DECAY = 0.55; // per-second fade of old thread
+const PLOT_RATE = 420; // RK4 steps per second
+const PLOT_CAP = 460; // steps per frame, hard cap for the software renderer
+const RIB_N = 700; // weave length in points
+const DECAY = 0.45; // per-second fade of old thread
 const THREAD = [
-  'rgba(138, 148, 85, 0.1)', // far depth bucket
-  'rgba(107, 117, 55, 0.2)',
-  'rgba(72, 84, 30, 0.34)',
-  'rgba(47, 58, 18, 0.5)', // nearest
+  'rgba(138, 148, 85, 0.16)', // far depth bucket
+  'rgba(107, 117, 55, 0.3)',
+  'rgba(72, 84, 30, 0.45)',
+  'rgba(52, 62, 18, 0.62)', // nearest
 ];
 const DEPTH_SPAN = 4.6; // world units of depth that span the buckets
 const YAW_RATE = 0.24; // rad/s
@@ -27,9 +27,9 @@ const PITCH_WOBBLE = 0.17; // rad/s
 const INK_SCALE = 0.5; // canvas backing resolution vs CSS size
 const CX_FRAC = 0.62; // attractor centre as a share of the stage width
 const CY_FRAC = 0.5;
-const FIT = 0.45; // attractor span as a share of the short stage side
+const FIT = 0.62; // attractor span as a share of the short stage side
 const WORLD_R = 4.5; // attractor radius in world units
-const WARM_FRAMES = 80;
+const WARM_FRAMES = 220;
 // ---------------------------------------------------------------------------------------------
 
 const stage = document.querySelector('[data-stage]');
@@ -144,7 +144,7 @@ function drawWeave() {
     PR[idx * 3 + 1] = cy - y2 * SC;
     PR[idx * 3 + 2] = bkt;
   }
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 1.3;
   ctx.lineJoin = 'round';
   for (let b = 0; b < THREAD.length; b++) {
     ctx.beginPath();
@@ -180,7 +180,7 @@ let frames = 0;
 let last = performance.now();
 
 function frame(now) {
-  const dt = Math.min(0.5, Math.max(0.001, (now - last) / 1000));
+  const dt = Math.min(1, Math.max(0.001, (now - last) / 1000));
   last = now;
   simT += dt;
   fade(dt);

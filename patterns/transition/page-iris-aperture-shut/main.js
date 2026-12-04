@@ -1,8 +1,9 @@
 /**
  * Iris aperture page transition. The hole is a transparent circle; the ink that floods the
- * screen is one enormous box-shadow around it, so shutting and reopening the aperture is a
- * single scale tween on two elements (the hole and its thin amber ring). The view swaps
- * while the aperture is shut and a wordmark holds the covered beat.
+ * screen is one enormous box-shadow around it. A coverage value drives the whole move: 0 is
+ * an open aperture sized to the viewport (no ink on screen), 1 is the shut aperture, so ink
+ * pours in from the corners the moment the close begins. The view swaps while the aperture
+ * is shut and a wordmark holds the covered beat.
  */
 import gsap from 'gsap';
 
@@ -11,6 +12,8 @@ const CLOSE_SECONDS = 1.15; // aperture shut
 const OPEN_SECONDS = 1.2; // aperture reopens on the next page
 const HOLD = 0.4; // covered beat while the wordmark shows
 const MIN_SCALE = 0.02; // smallest hole, as a fraction of its full size
+const HOLE_RADIUS = 1800; // px; half the 3600px circle
+const REST_MARGIN = 30; // px of slack so the open aperture clears the viewport corners
 // ---------------------------------------------------------------------------------------------
 
 const viewA = document.querySelector('[data-view-a]');
@@ -24,6 +27,16 @@ const button = document.querySelector('[data-next]');
 
 let onA = true;
 let busy = false;
+const move = { coverage: 0 }; // 0 = open, 1 = shut
+
+// The open aperture is only just larger than the viewport diagonal, so the very first
+// frames of the move already show ink coming in from the corners.
+const restScale = () => (Math.hypot(window.innerWidth / 2, window.innerHeight / 2) + REST_MARGIN) / HOLE_RADIUS;
+
+function apply() {
+  const scale = restScale() + (MIN_SCALE - restScale()) * move.coverage;
+  gsap.set([iris, ring], { scale });
+}
 
 function swap() {
   onA = !onA;
@@ -39,9 +52,11 @@ function play() {
   const tl = gsap.timeline({
     onComplete() {
       busy = false;
+      move.coverage = 0;
+      apply();
     },
   });
-  tl.to([iris, ring], { scale: MIN_SCALE, duration: CLOSE_SECONDS, ease: 'power3.in' }, 0)
+  tl.to(move, { coverage: 1, duration: CLOSE_SECONDS, ease: 'power2.in', onUpdate: apply }, 0)
     .fromTo(
       mark,
       { autoAlpha: 0, letterSpacing: '0.2em' },
@@ -55,10 +70,15 @@ function play() {
       CLOSE_SECONDS + 0.2 + HOLD * 0.5
     )
     .to(
-      [iris, ring],
-      { scale: 1, duration: OPEN_SECONDS, ease: 'power3.out' },
+      move,
+      { coverage: 0, duration: OPEN_SECONDS, ease: 'power2.out', onUpdate: apply },
       CLOSE_SECONDS + 0.2 + HOLD * 0.5
     );
 }
 
+window.addEventListener('resize', () => {
+  if (!busy) apply();
+});
+
+apply();
 button.addEventListener('click', play);

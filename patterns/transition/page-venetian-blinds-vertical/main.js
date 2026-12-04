@@ -22,7 +22,6 @@ const arrow = document.querySelector('[data-arrow]');
 const button = document.querySelector('[data-next]');
 
 const flips = [];
-const backs = []; // the back sheets, whose mirror origin depends on the column
 
 for (let i = 0; i < COLUMNS; i++) {
   const col = document.createElement('div');
@@ -40,7 +39,6 @@ for (let i = 0; i < COLUMNS; i++) {
     sheet.appendChild(template.content.cloneNode(true));
     face.appendChild(sheet);
     flip.appendChild(face);
-    if (side === 'back') backs.push(sheet);
   }
   col.appendChild(flip);
   blinds.appendChild(col);
@@ -52,12 +50,12 @@ function layout() {
   const colW = width / COLUMNS;
   flips.forEach((_, i) => {
     const [front, back] = blinds.children[i].querySelectorAll('.sheet');
+    // The back face's own rotateY(180°) cancels the flip's rotation at 180°, so both sheets
+    // only need the offset that shows this column's slice of the full page.
     for (const sheet of [front, back]) {
       sheet.style.width = `${width}px`;
       sheet.style.left = `${-i * colW}px`;
     }
-    // Mirror the back sheet around the column's centre line so the back face reads upright.
-    back.style.transformOrigin = `${i * colW + colW / 2}px 50%`;
   });
 }
 

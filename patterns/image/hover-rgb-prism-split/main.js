@@ -8,8 +8,8 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const MAX_X = 16; // px the red ghost travels horizontally at full separation
-const MAX_Y = 11; // px the red ghost travels vertically at full separation
+const MAX_X = 26; // px the red ghost travels horizontally at full separation
+const MAX_Y = 17; // px the red ghost travels vertically at full separation
 const PULSE = 1.9; // rad/s of the separation pulse while hovered
 const FOLLOW = 0.12; // per-frame easing toward the pointer's direction
 const SCALE_UP = 1.035; // plate scale while hovered
