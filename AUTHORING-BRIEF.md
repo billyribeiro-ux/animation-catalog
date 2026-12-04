@@ -170,7 +170,9 @@ loop: `sheet.mjs --wait` does the waiting. Work in batches of six.
 - OGL is not three.js. It adds nothing to a shader, so declare what a shader uses yourself
   (`attribute vec3 position; attribute vec2 uv; uniform mat4 modelViewMatrix;
   uniform mat4 projectionMatrix;`), attach objects with `setParent()` (there is no
-  `scene.add`), and set the clear colour with `gl.clearColor(r, g, b, a)`. A camera placed on
+  `scene.add`), drive frames with `requestAnimationFrame` (there is no
+  `renderer.setAnimationLoop`), and set the clear colour with `gl.clearColor(r, g, b, a)`. A
+  camera placed on
   the positive z axis already faces the origin; `camera.lookAt()` on it pointed the wrong way
   in one pattern. OGL reports a shader that fails to compile as a console warning, which the
   gate does not show: a page with no errors and an empty canvas means a broken shader.
@@ -243,7 +245,7 @@ loop: `sheet.mjs --wait` does the waiting. Work in batches of six.
 | `time` | The effect plays by itself | Captures 0.25 s after load (`firstMs` to hold that back; up to about 2 s later on a busy gate), then about 0.9 s and 1.6 s — the frames must still differ, so loop or last ≥ 4 s |
 | `hover` | The pointer drives it | Moves to the center of the first `"target"` element in 12 steps, captures, moves on to a second point inside it (30% across, 70% down), waits, captures again |
 | `click` | A control triggers it | Clicks the first `"target"` element, captures, waits, captures again |
-| `drag` | Pressing and moving drives it | Presses at the center of the first `"target"` element, drags halfway toward `"drag"` (`left` by default, or `right`, `up`, `down`), captures, drags to the end (`"dragPx"`, else 40% of the target across that axis), captures, then releases |
+| `drag` | Pressing and moving drives it | Presses at the center of the first `"target"` element, drags halfway toward `"drag"` (`left` by default, or `right`, `up`, `down`), captures, drags to the end (`"dragPx"`, else 40% of the target across that axis), captures, then releases. Both frames are taken during the drag, so a result that appears only on release is never captured: seat or solve it live while the pointer moves |
 | `type` | Typing into a field drives it | Clicks the first `"target"` element (name the input or textarea), types half of `"text"`, captures, types the rest, captures |
 
 - Hover, click, drag and type targets must be visible in the first viewport at 1280×720.
