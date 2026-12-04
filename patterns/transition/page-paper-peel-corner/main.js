@@ -63,18 +63,19 @@ function geometry(e, W, H) {
   };
 }
 
-const state = { e: 0 };
+const state = { p: 0 }; // peel progress; the crease position derives from live viewport size
 let W = window.innerWidth;
 let H = window.innerHeight;
 
 function apply() {
   W = window.innerWidth;
   H = window.innerHeight;
-  const g = geometry(state.e, W, H);
+  const e = W - state.p * (W + H);
+  const g = geometry(e, W, H);
   sheet.style.clipPath = g.kept ? toPoly(g.kept) : EMPTY;
   flap.style.clipPath = g.flap ? toPoly(g.flap) : EMPTY;
   // matrix(0,1,1,0,e,-e) is the reflection (x, y) -> (y + e, x - e).
-  flapPaper.style.transform = `matrix(0, 1, 1, 0, ${state.e}, ${-state.e})`;
+  flapPaper.style.transform = `matrix(0, 1, 1, 0, ${e}, ${-e})`;
   const length = Math.hypot(g.b[0] - g.a[0], g.b[1] - g.a[1]);
   crease.style.opacity = length > 4 ? 1 : 0;
   if (length > 4) {
@@ -84,7 +85,7 @@ function apply() {
 }
 
 const tl = gsap.timeline({ paused: true, onUpdate: apply });
-tl.fromTo(state, { e: () => window.innerWidth }, { e: () => -window.innerHeight, duration: DURATION, ease: EASE }, 0);
+tl.fromTo(state, { p: 0 }, { p: 1, duration: DURATION, ease: EASE }, 0);
 
 tl.eventCallback('onComplete', () => {
   count.textContent = '15';

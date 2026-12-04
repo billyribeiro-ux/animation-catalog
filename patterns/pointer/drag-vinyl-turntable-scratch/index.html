@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vinyl Turntable Scratch</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0e0c0d;
+      }
+      body {
+        color: #efe9e2;
+        overflow: hidden;
+        user-select: none;
+      }
+      .stage {
+        position: relative;
+        height: 100vh;
+        display: grid;
+        place-items: center;
+      }
+      .deck-unit {
+        display: grid;
+        grid-template-columns: minmax(0, 24rem) auto;
+        align-items: center;
+        gap: 6vw;
+      }
+      .masthead {
+        pointer-events: none;
+      }
+      .kicker {
+        margin: 0;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #776c66;
+      }
+      h1 {
+        margin: 1rem 0 0;
+        font: 350 clamp(2.4rem, 4.4vw, 4rem) / 1.02 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      h1 em {
+        font: italic 400 0.92em / 1 var(--serif);
+        letter-spacing: -0.02em;
+        color: #d97e4a;
+      }
+      .sub {
+        margin: 1rem 0 0;
+        max-width: 30ch;
+        font: 400 0.95rem / 1.6 var(--sans);
+        color: #a89e97;
+      }
+      .playing {
+        display: inline-block;
+        margin: 1.6rem 0 0;
+        padding: 8px 12px;
+        border: 1px solid rgba(239, 233, 226, 0.14);
+        border-radius: 6px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #b3a89f;
+      }
+      .telemetry {
+        position: absolute;
+        left: 5vw;
+        bottom: 6vh;
+        margin: 0;
+        font: 500 12px / 1.8 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.06em;
+        color: #6f6660;
+        pointer-events: none;
+      }
+      .telemetry b {
+        color: #efe9e2;
+        font-weight: 600;
+      }
+      .turntable {
+        position: relative;
+        width: 430px;
+        height: 430px;
+      }
+      .platter {
+        position: absolute;
+        inset: 15px;
+        border-radius: 50%;
+        cursor: grab;
+        touch-action: none;
+        background:
+          radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 0 62%, rgba(0, 0, 0, 0.35) 78%, rgba(0, 0, 0, 0.55) 100%),
+          repeating-radial-gradient(circle at 50% 50%, #1b191a 0 1.5px, #110f10 1.5px 3.2px);
+        box-shadow:
+          0 24px 60px rgba(0, 0, 0, 0.6),
+          inset 0 0 40px rgba(0, 0, 0, 0.7);
+      }
+      .platter.is-held {
+        cursor: grabbing;
+      }
+      .spin {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        will-change: transform;
+      }
+      .label {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 150px;
+        height: 150px;
+        margin: -75px 0 0 -75px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 40% 34%, #d97e4a, #c8552e 70%, #a83f1e);
+      }
+      .label svg {
+        width: 100%;
+        height: 100%;
+      }
+      .ring-text {
+        font: 600 9px ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        fill: rgba(43, 20, 10, 0.75);
+      }
+      .label-title {
+        font: 800 17px var(--wide);
+        letter-spacing: 0.06em;
+        fill: #2b140a;
+      }
+      .label-sub {
+        font: italic 500 11px var(--serif);
+        fill: rgba(43, 20, 10, 0.7);
+      }
+      .marker {
+        position: absolute;
+        left: 50%;
+        width: 10px;
+        height: 10px;
+        margin-left: -5px;
+        border-radius: 50%;
+        background: rgba(240, 233, 226, 0.82);
+        box-shadow: 0 0 6px rgba(240, 233, 226, 0.4);
+      }
+      .marker.top {
+        top: 7%;
+      }
+      .marker.bottom {
+        bottom: 7%;
+      }
+      .spindle {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 14px;
+        height: 14px;
+        margin: -7px 0 0 -7px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 36% 32%, #d9d9df, #8a8a92 70%);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+        z-index: 3;
+        pointer-events: none;
+      }
+      .sheen {
+        position: absolute;
+        inset: 15px;
+        border-radius: 50%;
+        pointer-events: none;
+        background: conic-gradient(
+          from 210deg,
+          rgba(255, 255, 255, 0.13),
+          transparent 22%,
+          rgba(255, 255, 255, 0.05) 38%,
+          transparent 55%,
+          rgba(255, 255, 255, 0.11) 74%,
+          transparent 92%
+        );
+        z-index: 2;
+      }
+      .strobes {
+        position: absolute;
+        top: -26px;
+        right: 34px;
+        display: flex;
+        gap: 7px;
+      }
+      .strobes i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #d97e4a;
+        box-shadow: 0 0 6px rgba(217, 126, 74, 0.6);
+      }
+      .tonearm {
+        position: absolute;
+        right: 6px;
+        top: -6px;
+        width: 120px;
+        height: 420px;
+        transform-origin: 14px 20px;
+        transform: rotate(-13deg);
+        transition: transform 0.9s cubic-bezier(0.3, 0.7, 0.3, 1);
+        pointer-events: none;
+        z-index: 4;
+      }
+      .tonearm.is-down {
+        transform: rotate(-4deg);
+      }
+      .arm-pivot {
+        position: absolute;
+        left: 0;
+        top: 6px;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 36% 32%, #34383f, #1e2126 70%);
+        box-shadow:
+          inset 0 1px 1px rgba(255, 255, 255, 0.12),
+          0 2px 6px rgba(0, 0, 0, 0.5);
+      }
+      .arm-tube {
+        position: absolute;
+        left: 12px;
+        top: 22px;
+        width: 4px;
+        height: 300px;
+        border-radius: 2px;
+        background: linear-gradient(#3a3e46, #26292f);
+        transform: rotate(3deg);
+        transform-origin: top;
+      }
+      .arm-head {
+        position: absolute;
+        left: 6px;
+        top: 316px;
+        width: 34px;
+        height: 24px;
+        border-radius: 4px;
+        background: #1d1f24;
+        border: 1px solid rgba(239, 233, 226, 0.12);
+        transform: rotate(3deg);
+      }
+      @media (max-width: 1100px) {
+        .deck-unit {
+          grid-template-columns: 1fr;
+          gap: 40px;
+          justify-items: center;
+        }
+        .turntable {
+          width: 360px;
+          height: 360px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="deck-unit">
+        <header class="masthead">
+          <p class="kicker">Side B — Midnight Pressings</p>
+          <h1>Scratch the <em>record</em>.</h1>
+          <p class="sub">
+            Grab the vinyl and drag — the platter follows your hand forward or backward, then
+            spools back up to 33⅓ when you let go. The first grab drops the tonearm.
+          </p>
+          <span class="playing">NOW PLAYING — “MERIDIAN” · 06:12</span>
+        </header>
+
+        <div class="turntable">
+          <div class="strobes" aria-hidden="true">
+            <i data-strobe></i><i data-strobe></i><i data-strobe></i><i data-strobe></i>
+          </div>
+          <div class="platter" data-platter>
+            <div class="spin" data-spin>
+              <div class="label">
+                <svg viewBox="0 0 150 150" aria-hidden="true">
+                  <defs>
+                    <path
+                      id="label-ring"
+                      d="M 75 75 m -50 0 a 50 50 0 1 1 100 0 a 50 50 0 1 1 -100 0"
+                    />
+                  </defs>
+                  <text class="ring-text">
+                    <textPath href="#label-ring">MIDNIGHT PRESSINGS · SIDE B · 33 RPM ·</textPath>
+                  </text>
+                  <text x="75" y="72" text-anchor="middle" class="label-title">MERIDIAN</text>
+                  <text x="75" y="90" text-anchor="middle" class="label-sub">Long Play</text>
+                </svg>
+              </div>
+              <span class="marker top" aria-hidden="true"></span>
+              <span class="marker bottom" aria-hidden="true"></span>
+            </div>
+            <div class="sheen" aria-hidden="true"></div>
+            <div class="spindle" aria-hidden="true"></div>
+          </div>
+          <div class="tonearm" data-arm aria-hidden="true">
+            <div class="arm-pivot"></div>
+            <div class="arm-tube"></div>
+            <div class="arm-head"></div>
+          </div>
+        </div>
+      </div>
+
+      <p class="telemetry">
+        <b data-rpm>0.0</b> RPM · mode <b data-mode>cued</b>
+      </p>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

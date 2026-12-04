@@ -30,7 +30,7 @@ const timeline = gsap.timeline({
 
 timeline
   .to(image, { scale: 1, yPercent: 0, ease: 'none', duration: 1 }, 0)
-  .to('[data-hero]', { autoAlpha: 0, yPercent: -14, ease: 'power1.in', duration: 0.24 }, 0);
+  .to('[data-hero]', { autoAlpha: 0, yPercent: -14, ease: 'power1.in', duration: 0.18 }, 0);
 
 window.addEventListener('resize', () => {
   ScrollTrigger.refresh();

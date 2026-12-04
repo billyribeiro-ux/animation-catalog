@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rotary Dial Knob</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101216;
+      }
+      body {
+        color: #e6e4dd;
+        overflow: hidden;
+        user-select: none;
+      }
+      .stage {
+        position: relative;
+        height: 100vh;
+        display: grid;
+        place-items: center;
+      }
+      .panel {
+        width: min(640px, 88vw);
+        padding: 30px 42px 36px;
+        border: 1px solid rgba(230, 228, 221, 0.1);
+        border-radius: 20px;
+        background: linear-gradient(180deg, #16181d, #121419);
+        box-shadow:
+          0 30px 80px rgba(0, 0, 0, 0.5),
+          inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      }
+      .panel header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 18px;
+        border-bottom: 1px solid rgba(230, 228, 221, 0.08);
+      }
+      .brand {
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        color: #8f95a1;
+      }
+      .live {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6f7683;
+      }
+      .live i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #5eea7a;
+        box-shadow: 0 0 0 3px rgba(94, 234, 122, 0.15);
+        animation: breathe 2.4s ease-in-out infinite;
+      }
+      @keyframes breathe {
+        50% {
+          opacity: 0.45;
+        }
+      }
+      .knob-row {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        gap: 48px;
+        margin-top: 34px;
+      }
+      .knob-wrap {
+        position: relative;
+        width: 220px;
+        height: 220px;
+      }
+      .ring {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .track {
+        fill: none;
+        stroke: rgba(230, 228, 221, 0.1);
+        stroke-width: 3;
+        stroke-linecap: round;
+      }
+      .fill {
+        fill: none;
+        stroke: #ffb454;
+        stroke-width: 3;
+        stroke-linecap: round;
+      }
+      .tick {
+        stroke: rgba(230, 228, 221, 0.22);
+        stroke-width: 1.5;
+      }
+      .tick.det {
+        stroke: rgba(230, 228, 221, 0.38);
+        stroke-width: 2;
+      }
+      .tick.det.is-hot {
+        stroke: #ffb454;
+      }
+      .knob {
+        position: absolute;
+        inset: 34px;
+        border-radius: 50%;
+        cursor: grab;
+        touch-action: none;
+        background: radial-gradient(circle at 34% 30%, #3a3f47, #23262c 58%, #17191e 100%);
+        box-shadow:
+          0 10px 24px rgba(0, 0, 0, 0.55),
+          inset 0 1px 1px rgba(255, 255, 255, 0.14),
+          inset 0 -8px 14px rgba(0, 0, 0, 0.5);
+      }
+      .knob.is-held {
+        cursor: grabbing;
+        transform: scale(0.985);
+      }
+      .cap {
+        position: absolute;
+        inset: 6px;
+        border-radius: 50%;
+        will-change: transform;
+      }
+      .cap::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: repeating-conic-gradient(
+          rgba(255, 255, 255, 0.09) 0deg 4deg,
+          rgba(0, 0, 0, 0) 4deg 10deg
+        );
+        -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%);
+        mask: radial-gradient(circle, transparent 58%, #000 60%);
+      }
+      .ind {
+        position: absolute;
+        left: calc(50% - 2px);
+        top: 9px;
+        width: 4px;
+        height: 32%;
+        border-radius: 2px;
+        background: #ffb454;
+        box-shadow: 0 0 8px rgba(255, 180, 84, 0.65);
+      }
+      .hub {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 42px;
+        height: 42px;
+        margin: -21px 0 0 -21px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 36% 32%, #2e3238, #1a1c21 70%);
+        box-shadow:
+          inset 0 1px 1px rgba(255, 255, 255, 0.12),
+          0 2px 6px rgba(0, 0, 0, 0.5);
+      }
+      .hub::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 2px;
+        height: 16px;
+        margin: -8px 0 0 -1px;
+        border-radius: 1px;
+        background: rgba(230, 228, 221, 0.2);
+      }
+      .scale {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -28px;
+        display: flex;
+        justify-content: space-between;
+        padding: 0 10px;
+        margin: 0;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6f7683;
+      }
+      .read .label {
+        margin: 0;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8f95a1;
+      }
+      .value {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin: 14px 0 0;
+        font: 600 46px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #e6e4dd;
+        font-variant-numeric: tabular-nums;
+      }
+      .value small {
+        font: 500 14px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6f7683;
+      }
+      .ladder {
+        display: flex;
+        gap: 6px;
+        margin-top: 22px;
+      }
+      .ladder i {
+        width: 12px;
+        height: 24px;
+        border-radius: 3px;
+        background: #23262d;
+        box-shadow: inset 0 0 0 1px rgba(230, 228, 221, 0.06);
+      }
+      .ladder i.on {
+        background: #ffb454;
+        box-shadow: 0 0 10px rgba(255, 180, 84, 0.5);
+      }
+      .ladder i.on.clip {
+        background: #ff5a3c;
+        box-shadow: 0 0 10px rgba(255, 90, 60, 0.55);
+      }
+      .hint {
+        margin: 26px 0 0;
+        font: 500 11px / 1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        color: #5d6370;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <section class="panel">
+        <header>
+          <span class="brand">HELIOS · CHANNEL 07</span>
+          <span class="live"><i></i>active</span>
+        </header>
+        <div class="knob-row">
+          <div class="knob-wrap">
+            <svg class="ring" viewBox="0 0 220 220" aria-hidden="true">
+              <path class="track" data-track d="M 45 175 A 92 92 0 1 1 175 175" />
+              <path class="fill" data-fill d="M 45 175 A 92 92 0 1 1 175 175" pathLength="100" />
+              <g data-ticks></g>
+            </svg>
+            <div class="knob" data-knob>
+              <div class="cap" data-cap><span class="ind"></span></div>
+              <div class="hub" aria-hidden="true"></div>
+            </div>
+            <p class="scale"><span>−12</span><span>−6</span><span>0</span><span>+6</span><span>+12</span></p>
+          </div>
+          <div class="read">
+            <p class="label">Drive — input saturation</p>
+            <p class="value"><span data-num>+0.0</span><small>dB</small></p>
+            <div class="ladder" data-ladder>
+              <i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <p class="hint">drag to turn · detents every 30°</p>
+          </div>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

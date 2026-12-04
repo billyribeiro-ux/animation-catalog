@@ -110,16 +110,17 @@ function buildSweep() {
   const r = (radius + 22) * DPR;
   const mid = size / 2;
   const wedge = (WEDGE_DEG * Math.PI) / 180;
-  const steps = 46;
+  const steps = 110;
+  const slice = wedge / steps;
   for (let i = 0; i < steps; i++) {
     const f = i / steps;
-    const a0 = -wedge * f - 0.014;
-    const a1 = -wedge * (f + 1 / steps);
+    const a0 = -slice * i - slice * 0.9;
+    const a1 = -slice * (i + 1);
     c.beginPath();
     c.moveTo(mid, mid);
     c.arc(mid, mid, r, a0, a1, true);
     c.closePath();
-    c.fillStyle = `rgba(89, 231, 154, ${(1 - f) * (1 - f) * 0.5})`;
+    c.fillStyle = `rgba(89, 231, 154, ${Math.pow(1 - f, 1.7) * 0.42})`;
     c.fill();
   }
   c.strokeStyle = 'rgba(184, 255, 212, 0.9)';
@@ -149,9 +150,9 @@ function layout() {
   canvas.width = Math.round(width * DPR);
   canvas.height = Math.round(height * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  const side = Math.min(width - (width >= 960 ? 460 : 60), height - 120);
-  radius = Math.max(140, side / 2);
-  center.x = Math.min(width * 0.62, width - radius - 60);
+  const side = Math.min(width - (width >= 960 ? 430 : 60), height - 80);
+  radius = Math.max(150, side / 2);
+  center.x = Math.min(width * 0.64, width - radius - 50);
   center.y = height * 0.5;
   buildStatic();
   buildSweep();

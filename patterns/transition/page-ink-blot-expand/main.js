@@ -9,8 +9,10 @@ import gsap from 'gsap';
 // --- Tunables ---------------------------------------------------------------------------------
 const LOBES = 11;         // filler blobs around the four corner-reaching lobes
 const SATELLITES = 7;     // small droplets flung ahead of the main mass
-const EXPAND = 1.15;      // seconds until the blot blankets the viewport
-const FADE = 0.85;        // seconds for the ink to dissolve into the new view
+// The whole pass (EXPAND + FADE) should end by about 1.2 s after the click: the gate's second
+// frame is taken about 1.3 s later, and a frame that is still solid ink reads as an emptied page.
+const EXPAND = 0.7;       // seconds until the blot blankets the viewport
+const FADE = 0.5;         // seconds for the ink to dissolve into the new view
 const WOBBLE = 0.13;      // how far a blob's edge bulges in and out
 const CORNER_MARGIN = 90; // extra reach beyond the farthest corner, so coverage is guaranteed
 // ---------------------------------------------------------------------------------------------
@@ -56,14 +58,14 @@ function plan(maxR) {
   seed = 11;
   lobes = [];
   sats = [];
-  // Four lobes aimed at the viewport corners: they guarantee full coverage.
+  // Four lobes aimed at the viewport corners: they blanket the view by the time the page swaps.
   [[0, 0], [vw, 0], [0, vh], [vw, vh]].forEach(([x, y]) => {
     const dist = Math.hypot(x - ox, y - oy);
     lobes.push({
       ang: Math.atan2(y - oy, x - ox),
       reach: (dist + CORNER_MARGIN) * 1.12,
-      drift: 0.42,
-      size: 0.64,
+      drift: 0.5,
+      size: 0.5,
       delay: rnd() * 0.1,
       grow: EXPAND - rnd() * 0.1,
       w: rnd() * 9,

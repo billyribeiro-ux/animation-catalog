@@ -12,7 +12,7 @@ gsap.registerPlugin(ScrollTrigger);
 const SCRUB = 1.2; // seconds the separation lags behind the scroll
 const TILE_W = 60; // projected width of one grid tile, px
 const TILE_H = 30; // projected height of one grid tile (TILE_W / 2 for a 2:1 iso)
-const ORIGIN = [600, 440]; // screen point where grid (0, 0, 0) projects
+const ORIGIN = [600, 475]; // screen point where grid (0, 0, 0) projects
 const LIFT_SCALE = 1; // multiplier on each layer's data-lift distance
 const PALETTES = {
   ground: { top: '#e2d5b4', left: '#cdbb92', right: '#b2a177' },
@@ -39,8 +39,8 @@ const CITY = {
   top: {
     z: 140,
     blocks: [
-      [-2, -1, 1, 1, 0, 120], [0, -1, 1, 1, 0, 150], [2, -1, 1, 1, 0, 96],
-      [-2, 1, 1, 1, 0, 132], [0, 1, 1, 1, 0, 168], [2, 1, 1, 1, 0, 108],
+      [-2, -1, 1, 1, 0, 96], [0, -1, 1, 1, 0, 120], [2, -1, 1, 1, 0, 76],
+      [-2, 1, 1, 1, 0, 104], [0, 1, 1, 1, 0, 134], [2, 1, 1, 1, 0, 86],
     ],
   },
 };
@@ -82,8 +82,9 @@ for (const name of Object.keys(CITY)) {
     .sort((a, b) => a[0] + a[1] + (a[2] + a[3]) / 2 - (b[0] + b[1] + (b[2] + b[3]) / 2))
     .forEach((spec) => block(g, spec, pal));
   const label = document.createElementNS(SVG_NS, 'text');
-  label.setAttribute('x', '72');
-  label.setAttribute('y', name === 'ground' ? 640 : name === 'mid' ? 470 : 300);
+  const spot = name === 'ground' ? [72, 640] : name === 'mid' ? [72, 470] : [1046, 548];
+  label.setAttribute('x', String(spot[0]));
+  label.setAttribute('y', String(spot[1]));
   label.setAttribute('font-size', '14');
   label.setAttribute('fill', 'rgba(42, 37, 27, 0.62)');
   label.textContent = LABELS[name].toUpperCase();

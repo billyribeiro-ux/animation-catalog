@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scanline CRT Hum</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #080502;
+      }
+      .crt {
+        position: relative;
+        min-height: 100vh;
+        overflow: hidden;
+      }
+      .screen {
+        position: absolute;
+        inset: 0;
+        padding: 5vh 6vw;
+        display: flex;
+        flex-direction: column;
+        color: #ffb454;
+        will-change: transform;
+      }
+      .boot {
+        margin: 0 0 4vh;
+        font: 500 12px / 2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: rgba(255, 180, 84, 0.62);
+      }
+      .brandbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+        margin-bottom: 1.4vh;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: rgba(255, 180, 84, 0.75);
+      }
+      h1 {
+        margin: 0;
+        font: 800 clamp(4rem, 11.5vw, 11rem) / 0.9 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.02em;
+        text-transform: uppercase;
+        text-shadow:
+          0 0 2px rgba(255, 190, 100, 0.9),
+          0 0 22px rgba(255, 170, 60, 0.38),
+          0 0 60px rgba(255, 150, 40, 0.22);
+      }
+      .lede {
+        margin: 3vh 0 0;
+        max-width: 52ch;
+        font: 400 1.02rem / 1.65 var(--sans);
+        color: rgba(255, 196, 120, 0.72);
+      }
+      .status {
+        position: absolute;
+        left: 6vw;
+        right: 6vw;
+        bottom: 4vh;
+        display: flex;
+        justify-content: space-between;
+        gap: 1.5rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: rgba(255, 180, 84, 0.55);
+      }
+      /* The rolling bright band the beam paints down the tube. */
+      .roll {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -18%;
+        height: 16%;
+        pointer-events: none;
+        background: linear-gradient(
+          to bottom,
+          rgba(255, 180, 84, 0) 0%,
+          rgba(255, 180, 84, 0.09) 45%,
+          rgba(20, 8, 0, 0.28) 70%,
+          rgba(255, 180, 84, 0) 100%
+        );
+        animation: roll 3.1s linear infinite;
+      }
+      @keyframes roll {
+        to {
+          top: 118%;
+        }
+      }
+      /* Tube-level artifacts: fine raster lines and vignette, above the jittering image. */
+      .scan,
+      .vig {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .scan {
+        z-index: 3;
+        background: repeating-linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0) 0 2px,
+          rgba(0, 0, 0, 0.26) 2px 3.5px
+        );
+      }
+      .vig {
+        z-index: 4;
+        background: radial-gradient(
+          115% 100% at 50% 46%,
+          rgba(0, 0, 0, 0) 58%,
+          rgba(10, 4, 0, 0.55) 88%
+        );
+        box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.5);
+      }
+    </style>
+  </head>
+  <body>
+    <section class="crt">
+      <div class="screen" data-screen>
+        <div class="boot" aria-hidden="true">
+          &gt; MEM CHECK ........ 64K OK<br />
+          &gt; PHOSPHOR ......... P3 AMBER<br />
+          &gt; SYNC LOCK ........ 60 HZ
+        </div>
+        <div class="brandbar">
+          <span>Halcyon Systems</span>
+          <span>Series 4 · Cabinet Display</span>
+        </div>
+        <h1>Halcyon-4</h1>
+        <p class="lede">
+          A display that hums. The beam rolls a bright band down the tube, the raster
+          jitters a pixel at a time, and the phosphor breathes between the scanlines.
+        </p>
+        <div class="status" aria-hidden="true">
+          <span>VSYNC 60 HZ</span>
+          <span data-roll>ROLL 0x0000</span>
+          <span>BRIGHT 82%</span>
+        </div>
+      </div>
+      <div class="roll" aria-hidden="true"></div>
+      <div class="scan" aria-hidden="true"></div>
+      <div class="vig" aria-hidden="true"></div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

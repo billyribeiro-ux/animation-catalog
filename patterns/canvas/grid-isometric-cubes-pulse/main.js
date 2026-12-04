@@ -8,10 +8,10 @@
 
 // --- Tunables ---------------------------------------------------------------------------------
 const HALF_W = 34; // half width of a cube top face, px
-const WAVE_A = 9; // amplitude of the wave along i
-const WAVE_B = 7; // amplitude of the wave along j
-const BREATH = 3; // amplitude of the slow global breath
-const BASE_HEIGHT = 12; // resting column height, px
+const WAVE_A = 13; // amplitude of the wave along i
+const WAVE_B = 11; // amplitude of the wave along j
+const BREATH = 5; // amplitude of the slow global breath
+const BASE_HEIGHT = 20; // resting column height, px
 // ---------------------------------------------------------------------------------------------
 
 const hero = document.querySelector('.hero');
@@ -23,8 +23,8 @@ const SCALE = 0.62; // render buffer scale; CSS scales the canvas back up
 
 const HALF_H = HALF_W / 2;
 const TOP = '#f7f3e9';
-const LEFT = '#c9c2b2';
-const RIGHT = '#a1977f';
+const LEFT = '#bcb4a0';
+const RIGHT = '#968c74';
 const CREST = '#cf4a2b';
 const CREST_LIT = '#e7b08f';
 
@@ -87,7 +87,7 @@ function render(now) {
     ctx.closePath();
     ctx.fill();
     // top face; crests warm to terracotta
-    ctx.fillStyle = e > 12 ? CREST : e > 7 ? CREST_LIT : TOP;
+    ctx.fillStyle = e > 16 ? CREST : e > 9 ? CREST_LIT : TOP;
     ctx.beginPath();
     ctx.moveTo(x, topY - HALF_H);
     ctx.lineTo(x + HALF_W, topY);

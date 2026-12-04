@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Facade Fold Study</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #ece7dd;
+        color: #191713;
+      }
+      .track {
+        position: relative;
+        height: 420vh;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          linear-gradient(rgba(25, 21, 17, 0.05) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(25, 21, 17, 0.05) 1px, transparent 1px),
+          radial-gradient(90% 70% at 50% 42%, #f4f0e6, #e4ded1);
+        background-size:
+          120px 120px,
+          120px 120px,
+          100% 100%;
+      }
+      .kicker {
+        position: absolute;
+        left: 42px;
+        right: 42px;
+        top: 28px;
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8a8172;
+      }
+      .kicker b {
+        color: #191713;
+        font-weight: 600;
+      }
+      .slab-wrap {
+        position: absolute;
+        left: 50%;
+        top: 47%;
+        transform: translate(-50%, -50%);
+        perspective: 1500px;
+      }
+      .slab-shadow {
+        position: absolute;
+        left: 50%;
+        top: 68%;
+        width: 700px;
+        height: 100px;
+        transform: translate(-50%, 0);
+        background: radial-gradient(50% 50% at 50% 50%, rgba(25, 21, 17, 0.32), transparent 70%);
+        filter: blur(8px);
+        pointer-events: none;
+      }
+      .slab {
+        position: relative;
+        width: min(470px, 38vw);
+        height: min(300px, 40vh);
+        transform-style: preserve-3d;
+        transform: rotateY(16deg);
+        will-change: transform;
+      }
+      .wing {
+        position: absolute;
+        inset: 0;
+        backface-visibility: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 24px 28px 26px;
+      }
+      .wing-a {
+        background: linear-gradient(180deg, #f8f3e9, #efe9db);
+        border: 1px solid rgba(25, 21, 17, 0.2);
+        border-right: 5px solid #b8451a;
+        color: #191713;
+      }
+      .wing-b {
+        left: 100%;
+        transform-origin: left center;
+        transform: rotateY(90deg);
+        background: linear-gradient(180deg, #211c15, #17130e);
+        border-left: 5px solid #b8451a;
+        color: #f2ead8;
+      }
+      .wing .no {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.3em;
+        color: #b8451a;
+      }
+      .wing .word {
+        margin: 0;
+        font: 800 min(112px, 9vw) / 0.95 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.015em;
+        text-transform: uppercase;
+      }
+      .wing .note {
+        margin: 0;
+        font: 400 13px / 1.5 var(--sans);
+        opacity: 0.72;
+        max-width: 30ch;
+      }
+      .caption {
+        position: absolute;
+        left: 42px;
+        bottom: 96px;
+        max-width: 300px;
+        visibility: hidden;
+        opacity: 0;
+      }
+      .caption h3 {
+        margin: 0 0 8px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #b8451a;
+      }
+      .caption p {
+        margin: 0;
+        font: 400 14px / 1.6 var(--sans);
+        color: #4c463a;
+      }
+      .rail {
+        position: absolute;
+        right: 42px;
+        bottom: 30px;
+        width: 210px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8a8172;
+      }
+      .rail .label b {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #191713;
+      }
+      .rail .track-line {
+        position: relative;
+        height: 2px;
+        background: rgba(25, 21, 17, 0.16);
+      }
+      .rail .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #b8451a;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" data-track></div>
+    <section class="stage">
+      <header class="kicker">
+        <span>Monad Works</span>
+        <b>Facade study 02</b>
+      </header>
+      <div class="slab-shadow" aria-hidden="true"></div>
+      <div class="slab-wrap">
+        <div class="slab" data-slab>
+          <div class="wing wing-a">
+            <span class="no">Face A — street</span>
+            <h2 class="word">Solid</h2>
+            <p class="note">The outer face carries the load: full-width display type, flat to the pavement.</p>
+          </div>
+          <div class="wing wing-b">
+            <span class="no">Face B — return</span>
+            <h2 class="word">Void</h2>
+            <p class="note">Around the bend the sentence continues on the shaded return face.</p>
+          </div>
+        </div>
+      </div>
+      <section class="caption" data-caption="a">
+        <h3>01 — Street face</h3>
+        <p>The band lies flat to the pavement and carries the first half of the sentence.</p>
+      </section>
+      <section class="caption" data-caption="b">
+        <h3>02 — The corner</h3>
+        <p>At the bend the line folds through ninety degrees and the type turns with it.</p>
+      </section>
+      <section class="caption" data-caption="c">
+        <h3>03 — Return face</h3>
+        <p>The sentence arrives on the return face, set in shadow but whole.</p>
+      </section>
+      <div class="rail" aria-hidden="true">
+        <div class="label"><span>Fold angle</span><b data-angle>+16.0°</b></div>
+        <div class="track-line"><div class="fill" data-fill></div></div>
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

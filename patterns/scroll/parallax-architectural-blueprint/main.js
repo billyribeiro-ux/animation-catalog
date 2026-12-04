@@ -11,8 +11,8 @@ gsap.registerPlugin(ScrollTrigger);
 
 // --- Tunables ---------------------------------------------------------------------------------
 const SCRUB = 1.2; // seconds the layers lag behind the scroll
-const SHIFT = 230; // px the deepest layer travels by the end of the scroll
-const SCALE_GAIN = 0.14; // extra scale per unit of depth; 1 is the near layer
+const SHIFT = 180; // px the deepest layer travels by the end of the scroll
+const SCALE_GAIN = 0.1; // extra scale per unit of depth; 1 is the near layer
 // ---------------------------------------------------------------------------------------------
 
 const layers = [...document.querySelectorAll('[data-depth]')];

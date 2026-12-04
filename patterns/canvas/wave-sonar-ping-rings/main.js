@@ -89,7 +89,7 @@ function buildContours() {
         data[index] = 96;
         data[index + 1] = 178;
         data[index + 2] = 198;
-        data[index + 3] = bright ? 235 : 150;
+        data[index + 3] = bright ? 135 : 78;
       }
     }
   }
@@ -144,13 +144,13 @@ function render(now) {
     ctx.restore();
     ctx.globalAlpha = 1;
     // the front itself
-    ctx.strokeStyle = `rgba(217, 246, 255, ${0.5 * fade})`;
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = `rgba(226, 250, 255, ${0.9 * fade})`;
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(source.x, source.y, r, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.strokeStyle = `rgba(143, 227, 242, ${0.14 * fade})`;
-    ctx.lineWidth = 6;
+    ctx.strokeStyle = `rgba(143, 227, 242, ${0.24 * fade})`;
+    ctx.lineWidth = 9;
     ctx.beginPath();
     ctx.arc(source.x, source.y, Math.max(1, r - 4), 0, Math.PI * 2);
     ctx.stroke();

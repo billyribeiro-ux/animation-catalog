@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Infinite Canvas</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101216;
+      }
+      body {
+        color: #e8eaee;
+        overflow: hidden;
+        font-family: var(--sans);
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+      }
+      .stage.is-panning {
+        cursor: grabbing;
+      }
+      .dots {
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(rgba(232, 234, 238, 0.17) 1.2px, transparent 1.7px);
+        will-change: background-position, background-size;
+      }
+      .world {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 0;
+        height: 0;
+        will-change: transform;
+        transform-origin: 0 0;
+      }
+      .ghost {
+        position: absolute;
+        left: -560px;
+        top: -330px;
+        font: 300 68px / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.03em;
+        color: rgba(241, 239, 232, 0.13);
+        white-space: nowrap;
+      }
+      .ghost small {
+        display: block;
+        margin-top: 10px;
+        font: 400 13px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(241, 239, 232, 0.22);
+      }
+      .origin {
+        position: absolute;
+        left: -14px;
+        top: -14px;
+        width: 28px;
+        height: 28px;
+      }
+      .origin::before,
+      .origin::after {
+        content: '';
+        position: absolute;
+        background: rgba(232, 234, 238, 0.45);
+      }
+      .origin::before {
+        left: 50%;
+        top: 0;
+        bottom: 0;
+        width: 1px;
+      }
+      .origin::after {
+        top: 50%;
+        left: 0;
+        right: 0;
+        height: 1px;
+      }
+      .origin b {
+        position: absolute;
+        left: 20px;
+        top: 12px;
+        font: 400 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: rgba(232, 234, 238, 0.4);
+      }
+      .note {
+        position: absolute;
+        width: 196px;
+        padding: 14px 16px 16px;
+        border-radius: 3px;
+        box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.55);
+      }
+      .note h3 {
+        margin: 0 0 8px;
+        font: 600 13px / 1.25 var(--sans);
+        color: #2e2a20;
+      }
+      .note p {
+        margin: 0;
+        font: 400 11.5px / 1.5 var(--sans);
+        color: #4a4436;
+      }
+      .note.yellow {
+        background: #ffd66b;
+        transform: rotate(-1.6deg);
+      }
+      .note.blue {
+        background: #9ec4ff;
+        transform: rotate(1.3deg);
+      }
+      .note.pink {
+        background: #ffb3c0;
+        transform: rotate(-2.2deg);
+      }
+      .pic {
+        position: absolute;
+        left: -80px;
+        top: 130px;
+        width: 296px;
+        background: #f4f2ec;
+        padding: 10px 10px 8px;
+        border-radius: 3px;
+        box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.6);
+      }
+      .pic img {
+        display: block;
+        width: 100%;
+        height: 178px;
+        object-fit: cover;
+      }
+      .pic figcaption {
+        padding-top: 7px;
+        font: 400 10.5px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #565046;
+      }
+      .zone {
+        position: absolute;
+        left: 330px;
+        top: 30px;
+        width: 270px;
+        height: 190px;
+        border: 1.5px dashed rgba(232, 234, 238, 0.4);
+        border-radius: 6px;
+        padding: 12px 14px;
+      }
+      .zone h4 {
+        margin: 0 0 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(232, 234, 238, 0.75);
+      }
+      .zone span {
+        display: inline-block;
+        margin: 0 6px 6px 0;
+        padding: 5px 9px;
+        border-radius: 999px;
+        background: rgba(232, 234, 238, 0.1);
+        font: 400 11px / 1 var(--sans);
+        color: rgba(232, 234, 238, 0.8);
+      }
+      .hud {
+        position: fixed;
+        z-index: 10;
+        pointer-events: none;
+      }
+      .hud .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        border-radius: 8px;
+        background: rgba(16, 18, 22, 0.82);
+        border: 1px solid rgba(232, 234, 238, 0.14);
+        backdrop-filter: blur(6px);
+      }
+      .hud.title {
+        left: 22px;
+        top: 22px;
+      }
+      .hud.title .mark {
+        width: 20px;
+        height: 20px;
+        border-radius: 6px;
+        background: #e0a45e;
+      }
+      .hud.title b {
+        font: 600 13px / 1 var(--sans);
+        color: #f1efe8;
+      }
+      .hud.title span {
+        font: 400 11.5px / 1 var(--sans);
+        color: #8d919b;
+      }
+      .hud.stats {
+        right: 22px;
+        top: 22px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        pointer-events: auto;
+      }
+      .hud.stats .chip {
+        font: 500 11.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #b9bdc6;
+      }
+      .hud.stats .chip b {
+        color: #f1efe8;
+        font-weight: 500;
+      }
+      .zbtn {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        border: 1px solid rgba(232, 234, 238, 0.14);
+        background: rgba(16, 18, 22, 0.82);
+        color: #e8eaee;
+        font: 400 17px / 1 var(--sans);
+        cursor: pointer;
+      }
+      .hud.hint {
+        right: 22px;
+        bottom: 20px;
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(232, 234, 238, 0.4);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" data-stage>
+      <div class="dots" data-dots></div>
+      <div class="world" data-world>
+        <div class="ghost">Research wall<small>Autumn cohort — week 9</small></div>
+        <span class="origin" aria-hidden="true"><b>0,0</b></span>
+
+        <div class="note yellow" style="left: -420px; top: -130px">
+          <h3>Interview takeaways</h3>
+          <p>Five of seven buyers sketched the same two-pane layout unprompted.</p>
+        </div>
+        <div class="note blue" style="left: 40px; top: -220px">
+          <h3>Open questions</h3>
+          <p>Does the board need its own undo stack, or does the document's cover it?</p>
+        </div>
+        <div class="note pink" style="left: 430px; top: 250px">
+          <h3>Risk</h3>
+          <p>Pan inertia fights trackpad momentum on Safari — damp harder there.</p>
+        </div>
+
+        <figure class="pic">
+          <img src="/assets/abstract-02.jpg" alt="" draggable="false" />
+          <figcaption>fig. 2 — reference gradient, printed A3</figcaption>
+        </figure>
+
+        <div class="zone">
+          <h4>Hypotheses</h4>
+          <span>direct manipulation</span><span>spatial memory</span><span>shared cursor</span><span>offline first</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud title">
+      <span class="chip"><span class="mark"></span><b>Atlas</b><span>research board</span></span>
+    </div>
+    <div class="hud stats">
+      <span class="chip"><b data-coords>x 0 · y 0</b></span>
+      <span class="chip"><b data-zoom>100%</b></span>
+      <button class="zbtn" data-zout aria-label="Zoom out">−</button>
+      <button class="zbtn" data-zin aria-label="Zoom in">+</button>
+    </div>
+    <div class="hud hint">Drag to pan · scroll to zoom</div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

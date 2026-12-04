@@ -11,6 +11,7 @@ const STEPS_PER_SEC = 620; // ant steps per second
 const WARM_START = 10600; // steps pre-run before the first paint
 const GRID_W = 320; // lattice width
 const GRID_H = 180; // lattice height
+const VIEW_CELL = 8; // px per cell on screen (the camera follows the ant)
 const MAX_STEPS_PER_FRAME = 2600; // catch-up cap so a slow frame never stalls the page
 // ---------------------------------------------------------------------------------------------
 
@@ -24,9 +25,9 @@ const HEADING_NAMES = ['N', 'E', 'S', 'W'];
 
 let width = 1;
 let height = 1;
-let cell = 4;
-let offX = 0;
-let offY = 0;
+let cellPx = VIEW_CELL;
+let winW = 160; // visible window in lattice cells
+let winH = 90;
 const grid = new Uint8Array(GRID_W * GRID_H);
 const board = document.createElement('canvas');
 board.width = GRID_W;
@@ -40,6 +41,8 @@ let steps = 0;
 let blackCells = 0;
 let acc = 0;
 let lastNow = 0;
+let camX = antX;
+let camY = antY;
 
 const idx = (x, y) => y * GRID_W + x;
 
@@ -67,9 +70,9 @@ function layout() {
   canvas.width = Math.round(width * DPR);
   canvas.height = Math.round(height * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  cell = Math.max(2, Math.min(width / GRID_W, height / GRID_H));
-  offX = (width - cell * GRID_W) / 2;
-  offY = (height - cell * GRID_H) / 2;
+  cellPx = Math.max(VIEW_CELL, width / GRID_W, height / GRID_H);
+  winW = Math.min(GRID_W, width / cellPx);
+  winH = Math.min(GRID_H, height / cellPx);
 }
 
 // warm start: rebuild the board offscreen from the settled lattice
@@ -77,6 +80,8 @@ for (let k = 0; k < WARM_START; k++) advance();
 for (let y = 0; y < GRID_H; y++) {
   for (let x = 0; x < GRID_W; x++) if (grid[idx(x, y)]) bctx.fillRect(x, y, 1, 1);
 }
+camX = antX;
+camY = antY;
 
 function render(now) {
   if (lastNow === 0) lastNow = now;
@@ -86,19 +91,25 @@ function render(now) {
   acc -= n;
   while (n-- > 0) advance();
 
+  // camera drifts after the ant, clamped to the lattice
+  camX += (antX - camX) * 0.14;
+  camY += (antY - camY) * 0.14;
+  const sx = Math.max(0, Math.min(GRID_W - winW, camX - winW / 2));
+  const sy = Math.max(0, Math.min(GRID_H - winH, camY - winH / 2));
+
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.clearRect(0, 0, width, height);
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(board, offX, offY, cell * GRID_W, cell * GRID_H);
+  ctx.drawImage(board, sx, sy, winW, winH, 0, 0, width, height);
   ctx.imageSmoothingEnabled = true;
   // the ant itself
-  const ax = offX + (antX + 0.5) * cell;
-  const ay = offY + (antY + 0.5) * cell;
+  const ax = (antX + 0.5 - sx) * cellPx;
+  const ay = (antY + 0.5 - sy) * cellPx;
   ctx.fillStyle = '#cf4a2b';
-  ctx.fillRect(ax - cell * 0.7, ay - cell * 0.7, cell * 1.4, cell * 1.4);
+  ctx.fillRect(ax - cellPx * 0.7, ay - cellPx * 0.7, cellPx * 1.4, cellPx * 1.4);
   ctx.strokeStyle = 'rgba(207, 74, 43, 0.45)';
   ctx.lineWidth = 1;
-  ctx.strokeRect(ax - cell * 1.6, ay - cell * 1.6, cell * 3.2, cell * 3.2);
+  ctx.strokeRect(ax - cellPx * 1.6, ay - cellPx * 1.6, cellPx * 3.2, cellPx * 3.2);
 
   stepsEl.textContent = String(steps).padStart(6, '0');
   headingEl.textContent = HEADING_NAMES[dir];
