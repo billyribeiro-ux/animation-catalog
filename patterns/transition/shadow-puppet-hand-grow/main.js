@@ -9,7 +9,7 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const GROW_TIME = 1.9;    // seconds for the puppet to reach the lamp
-const GROW_SCALE = 2.7;   // final puppet scale at the blackout
+const GROW_SCALE = 2.9;   // final puppet scale at the blackout
 const BLACKOUT = 0.45;    // seconds the veil takes to complete the coverage
 const IDLE_SWAY = 4;      // degrees of idle sway while waiting
 // ---------------------------------------------------------------------------------------------
@@ -25,9 +25,11 @@ const btn = document.querySelector('[data-cast]');
 const vw = () => window.innerWidth;
 const vh = () => window.innerHeight;
 
+// The puppet box is anchored at the viewport origin, so these are absolute on-screen
+// positions: idle in the lower-left corner of the lit wall, grown across the centre.
 gsap.set(puppet, {
-  x: -vw() * 0.3,
-  y: vh() * 0.16,
+  x: vw() * 0.13,
+  y: vh() * 0.98,
   scale: 0.5,
   rotation: -14,
   transformOrigin: '50% 86%',
@@ -49,8 +51,8 @@ const tl = gsap.timeline({
 tl
   .to(glow, { opacity: 1, duration: 0.3, ease: 'power1.out' }, 0)
   .to(puppet, {
-    x: -vw() * 0.04,
-    y: -vh() * 0.06,
+    x: vw() * 0.4,
+    y: vh() * 0.48,
     scale: GROW_SCALE,
     rotation: 3,
     duration: GROW_TIME,

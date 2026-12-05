@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Descent — R/V Pelagia</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #03101a;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(3, 14, 22, 0.55), transparent 30%, transparent 68%, rgba(3, 14, 22, 0.75)),
+          radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(3, 14, 22, 0.6));
+      }
+      .grain {
+        position: fixed;
+        inset: -50%;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.14;
+        background: url('/assets/noise.png') repeat;
+        background-size: 360px;
+        mix-blend-mode: overlay;
+        animation: grain 0.9s steps(4) infinite;
+      }
+      @keyframes grain {
+        to {
+          transform: translate(6%, -4%);
+        }
+      }
+      .hud {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        top: 8vh;
+        color: #dff3f8;
+      }
+      .kicker {
+        margin: 0 0 1.2rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #7fb5c4;
+      }
+      .depth {
+        margin: 0;
+        display: flex;
+        align-items: baseline;
+        gap: 0.55rem;
+        font: 300 clamp(2.6rem, 4.6vw, 4.4rem) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #eaf7fa;
+      }
+      .depth .unit {
+        font: 500 0.85rem / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7fb5c4;
+      }
+      .zone {
+        display: inline-block;
+        margin: 1.2rem 0 0;
+        padding: 0.5rem 0.85rem;
+        border: 1px solid rgba(159, 211, 222, 0.35);
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        color: #9fd3de;
+      }
+      .caption {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        bottom: 17vh;
+        max-width: 30rem;
+        opacity: 0;
+        visibility: hidden;
+        text-shadow: 0 2px 24px rgba(3, 14, 22, 0.8);
+      }
+      .caption h2 {
+        margin: 0;
+        font: 300 clamp(2.4rem, 5.6vw, 5.4rem) / 0.95 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+        color: #eaf7fa;
+      }
+      .caption h2 em {
+        font: italic 400 0.8em / 0.95 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.01em;
+        color: #9fd3de;
+      }
+      .caption p {
+        margin: 1rem 0 0;
+        font: 400 1rem / 1.55 var(--sans);
+        color: #b6d3da;
+        max-width: 26rem;
+      }
+      .rail {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        bottom: 6vh;
+        width: 220px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6f9aa6;
+      }
+      .rail .label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #eaf7fa;
+      }
+      .rail .bar {
+        position: relative;
+        height: 1px;
+        background: rgba(234, 247, 250, 0.18);
+      }
+      .rail .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #9fd3de;
+      }
+      .track {
+        position: relative;
+        z-index: 4;
+        height: 700vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="hud">
+      <p class="kicker">R/V Pelagia · Dive 22 · strictly down</p>
+      <p class="depth"><b data-depth>−000</b><span class="unit">metres</span></p>
+      <p class="zone" data-zone>SUNLIGHT ZONE</p>
+    </header>
+
+    <section class="caption" data-caption>
+      <h2>Into the <em>blue</em></h2>
+      <p>The hull slips under the sunlit layer. Forty metres of warm, bright water still hold the daylight.</p>
+    </section>
+    <section class="caption" data-caption>
+      <h2>The <em>twilight</em> zone</h2>
+      <p>Colour drains out of the water column. Whatever still glows down here makes its own light.</p>
+    </section>
+    <section class="caption" data-caption>
+      <h2>The <em>midnight</em> zone</h2>
+      <p>No sunlight has ever reached this depth. The lamps come on, and the dark answers with its own.</p>
+    </section>
+
+    <div class="rail" aria-hidden="true">
+      <div class="label"><span>Dive progress</span><b data-readout>000</b></div>
+      <div class="bar"><div class="fill" data-fill></div></div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

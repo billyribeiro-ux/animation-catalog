@@ -10,8 +10,8 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const STRIPS = 8; // vertical slats in the blind
-const FLIP = 0.85; // seconds for one slat to flip open
-const STAGGER = 0.11; // seconds between slats
+const FLIP = 1.15; // seconds for one slat to flip open
+const STAGGER = 0.17; // seconds between slats
 // ---------------------------------------------------------------------------------------------
 
 const SLIDES = [
@@ -80,7 +80,7 @@ function goTo(dir) {
     .to(slats, {
       rotateX: 0,
       duration: FLIP,
-      ease: 'power3.out',
+      ease: 'power2.inOut',
       stagger: { each: STAGGER, from: dir > 0 ? 0 : STRIPS - 1 },
     })
     .to(meta, { autoAlpha: 0, y: -12, duration: 0.26, ease: 'power2.in' }, 0.2)

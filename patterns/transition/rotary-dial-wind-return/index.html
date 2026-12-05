@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rotary Dial Wind Return</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #efe6d4;
+      }
+      .view {
+        position: fixed;
+        inset: 0;
+        padding: 9vh 6vw;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4vw;
+        align-items: center;
+      }
+      .view--exchange {
+        z-index: 1;
+        background: #efe6d4;
+        color: #22180f;
+      }
+      .view--party {
+        z-index: 0;
+        background: #14251c;
+        color: #f0e9d8;
+        visibility: hidden;
+        opacity: 0;
+      }
+      .kicker {
+        display: flex;
+        gap: 0.9rem;
+        align-items: center;
+        margin: 0 0 2.2rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8d7d62;
+      }
+      .view--party .kicker {
+        color: #7d9a86;
+      }
+      .kicker::before {
+        content: '';
+        width: 26px;
+        height: 1px;
+        background: currentColor;
+      }
+      h1 {
+        margin: 0;
+        max-width: 15ch;
+        font: 300 clamp(2.7rem, 5.6vw, 5.4rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      h1 em {
+        font: italic 400 0.94em / 0.98 var(--serif);
+        letter-spacing: -0.02em;
+        color: #8a3324;
+      }
+      .view--party h1 em {
+        color: #9fd8b0;
+      }
+      .lede {
+        margin: 1.6rem 0 0;
+        max-width: 44ch;
+        font: 400 1.06rem / 1.65 var(--sans);
+        color: #5c5240;
+      }
+      .view--party .lede {
+        color: #a8bfae;
+      }
+      .hint {
+        margin: 2rem 0 0;
+        font: 400 12px / 1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8d7d62;
+      }
+      .view--party .hint {
+        color: #7d9a86;
+      }
+      .ring-btn,
+      .hang-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin-top: 2.2rem;
+        padding: 0.9rem 1.4rem;
+        border: 1px solid #22180f;
+        border-radius: 999px;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #22180f;
+      }
+      .ring-btn:hover,
+      .hang-btn:hover {
+        background: #22180f;
+        color: #efe6d4;
+      }
+      .view--party .ring-btn,
+      .view--party .hang-btn {
+        border-color: #f0e9d8;
+        color: #f0e9d8;
+      }
+      .view--party .ring-btn:hover,
+      .view--party .hang-btn:hover {
+        background: #f0e9d8;
+        color: #14251c;
+      }
+      figure {
+        margin: 0;
+        position: relative;
+      }
+      figure img {
+        width: 100%;
+        height: 56vh;
+        object-fit: cover;
+        border-radius: 3px;
+      }
+      figure::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 3px;
+        box-shadow: inset 0 0 0 1px rgba(34, 24, 15, 0.18);
+        pointer-events: none;
+      }
+      .view--party figure::after {
+        box-shadow: inset 0 0 0 1px rgba(240, 233, 216, 0.2);
+      }
+      figcaption {
+        margin-top: 0.8rem;
+        font: 400 12px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8d7d62;
+      }
+      .view--party figcaption {
+        color: #7d9a86;
+      }
+      .dial-unit {
+        position: relative;
+        width: min(52vh, 440px);
+        aspect-ratio: 1;
+        justify-self: center;
+      }
+      .dial-plate {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: radial-gradient(circle at 38% 32%, #2c241a, #17130d 70%);
+        box-shadow: 0 24px 50px rgba(34, 24, 15, 0.4), inset 0 2px 3px rgba(255, 240, 210, 0.14);
+      }
+      .rotor {
+        position: absolute;
+        inset: 7%;
+        border-radius: 50%;
+        background: radial-gradient(circle at 40% 34%, #faf5e6, #e4dbc4 78%);
+        box-shadow: inset 0 3px 8px rgba(34, 24, 15, 0.28);
+        will-change: transform;
+      }
+      .slot {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 17%;
+        height: 17%;
+        margin: -8.5% 0 0 -8.5%;
+      }
+      .index-line {
+        position: absolute;
+        left: calc(50% - 2px);
+        top: 50%;
+        width: 4px;
+        height: 44%;
+        border-radius: 2px;
+        background: linear-gradient(to bottom, rgba(138, 51, 36, 0.95), rgba(138, 51, 36, 0.25));
+        transform: rotate(225deg);
+        transform-origin: 50% 0%;
+        pointer-events: none;
+      }
+      .hole {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: radial-gradient(circle at 42% 36%, #241d13, #100d08 72%);
+        box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 245, 220, 0.5);
+        cursor: pointer;
+      }
+      .hole:hover {
+        box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 245, 220, 0.5), 0 0 0 3px rgba(138, 51, 36, 0.35);
+      }
+      .digit {
+        position: absolute;
+        left: 50%;
+        bottom: -30%;
+        transform: translateX(-50%);
+        font: 600 clamp(13px, 2vh, 17px) / 1 var(--sans);
+        color: #22180f;
+        pointer-events: none;
+      }
+      .finger-stop {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 7%;
+        height: 26%;
+        margin: -13% 0 0 -3.5%;
+        transform: rotate(100deg) translateY(-165%);
+      }
+      .finger-stop::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 6px;
+        background: linear-gradient(90deg, #3a3024, #191410);
+        box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4);
+      }
+      .dial-cap {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 34%;
+        height: 34%;
+        margin: -17% 0 0 -17%;
+        border-radius: 50%;
+        background: radial-gradient(circle at 38% 32%, #3d3226, #1a1510 72%);
+        display: grid;
+        place-content: center;
+        text-align: center;
+        gap: 0.3rem;
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45), inset 0 2px 2px rgba(255, 240, 210, 0.12);
+      }
+      .cap-brand {
+        font: 600 clamp(10px, 1.6vh, 13px) / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #d9cba8;
+      }
+      .cap-sub {
+        font: 400 clamp(9px, 1.4vh, 11px) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8d7d62;
+      }
+      .dial-readout {
+        position: absolute;
+        left: 50%;
+        bottom: -3.4rem;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        color: #5c5240;
+      }
+      .line-lamp {
+        position: absolute;
+        right: 4%;
+        top: 4%;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #463a2c;
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+      }
+      .lamp-on {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: #ffcf6b;
+        box-shadow: 0 0 10px rgba(255, 207, 107, 0.9);
+        opacity: 0;
+      }
+      .badge-ring {
+        position: absolute;
+        right: 8vw;
+        top: 14vh;
+        padding: 0.8rem 1.2rem;
+        border: 1px solid rgba(159, 216, 176, 0.6);
+        border-radius: 10px;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #9fd8b0;
+        animation: ring-pulse 1.8s ease-in-out infinite;
+      }
+      @keyframes ring-pulse {
+        50% {
+          box-shadow: 0 0 0 8px rgba(159, 216, 176, 0.12);
+          opacity: 0.75;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="view view--exchange">
+      <div>
+        <p class="kicker">Grand Standard Telephone Co. · Est. 1924</p>
+        <h1>Dial your party, <em>direct</em></h1>
+        <p class="lede">
+          No operators, no waiting. Put your finger in a hole, wind to the stop, and let
+          the dial click home — the line does the rest and the exchange opens ahead of you.
+        </p>
+        <button class="ring-btn" type="button" data-dial-any>Ring the exchange</button>
+        <p class="hint">click a finger hole to dial its digit</p>
+      </div>
+      <div class="dial-unit">
+        <div class="dial-plate">
+          <div class="line-lamp" aria-hidden="true"><span class="lamp-on" data-lamp></span></div>
+        </div>
+        <div class="rotor" data-rotor></div>
+        <div class="finger-stop" aria-hidden="true"></div>
+        <div class="dial-cap" aria-hidden="true">
+          <span class="cap-brand">Grand Standard</span>
+          <span class="cap-sub">10 · auto</span>
+        </div>
+        <div class="dial-readout" data-readout>lift · dial · connect</div>
+      </div>
+    </section>
+
+    <section class="view view--party">
+      <div class="badge-ring" aria-hidden="true">line 5 · connected</div>
+      <div>
+        <p class="kicker">Party Line 5 · Evening Circle</p>
+        <h1>You're through to the <em>circle</em></h1>
+        <p class="lede">
+          Nine households, one wire, perfect manners — nobody speaks over the vicar
+          twice. Tonight's topic: whether the new dial tones are music or noise.
+        </p>
+        <button class="hang-btn back-btn" type="button">Hang up</button>
+        <p class="hint">the line holds until you hang up</p>
+      </div>
+      <figure>
+        <img src="/assets/abstract-01.jpg" alt="Mesh gradient abstract artwork" />
+        <figcaption>the exchange at dusk, switchboard lit</figcaption>
+      </figure>
+    </section>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

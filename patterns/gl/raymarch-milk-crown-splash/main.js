@@ -59,11 +59,11 @@ const fragment = /* glsl */ `
     float d = p.y - rippleField(p.xz, ti);
     float id = 1.0;
 
-    if (ti > 0.0 && ti < 4.1) {
+    if (ti > 0.0 && ti < 4.4) {
       // Crown wall: a sinking torus at the rim of the splash.
-      float wallShrink = 1.0 - smoothstep(2.5, 3.9, ti);
+      float wallShrink = 1.0 - smoothstep(3.0, 4.3, ti);
       float rr = 0.55 + 0.06 * smoothstep(0.0, 1.0, ti);
-      float wall = length(vec2(length(p.xz) - rr, p.y - 0.07 * smoothstep(2.1, 3.6, ti))) - 0.09 * wallShrink;
+      float wall = length(vec2(length(p.xz) - rr, p.y - 0.07 * smoothstep(2.6, 4.2, ti))) - 0.09 * wallShrink;
 
       // Spikes: capsules from the rim to a tip that rises, leans out, then droops under.
       float seg = 6.2831853 / ${SPIKES.toFixed(3)};
@@ -71,24 +71,24 @@ const fragment = /* glsl */ `
       float kn = ang / seg;
       float fi = floor(kn + 0.5);
       float h01 = spikeHash(fi + 3.7);
-      float droopD = 0.85 + 0.5 * h01;
-      float droop = smoothstep(droopD, droopD + 1.5, ti);
-      float rise = smoothstep(0.02, 0.5, ti);
-      float lean = 0.42 * smoothstep(0.18, 1.1, ti);
+      float droopD = 1.1 + 0.6 * h01;
+      float droop = smoothstep(droopD, droopD + 2.0, ti);
+      float rise = smoothstep(0.02, 0.42, ti);
+      float lean = 0.42 * smoothstep(0.12, 0.9, ti);
       float tipY = (0.8 + 0.26 * h01) * rise - (1.15 + 0.26 * h01 + 0.3) * droop * droop;
       vec2 tip = vec2(0.5 + lean + 0.35 * droop * droop, tipY);
-      float rad = (0.055 + 0.02 * h01) * (1.0 - smoothstep(3.1, 3.9, ti));
+      float rad = (0.055 + 0.02 * h01) * (1.0 - smoothstep(3.3, 4.1, ti));
       float spike = cap2(vec2(length(p.xz), p.y), vec2(0.5, 0.0), tip, rad);
       float crown = min(wall, spike);
       if (crown < d) { d = crown; id = 2.0; }
 
-      // Satellite droplets on ballistic arcs.
+      // Satellite droplets on ballistic arcs, launched in a spread across the droop.
       for (int i = 0; i < 5; i++) {
-        float tt = ti - (0.08 + 0.1 * float(i));
+        float tt = ti - (0.5 + 0.22 * float(i));
         if (tt > 0.0) {
           float hsh = spikeHash(float(i) + 11.3);
           float a2 = 1.2566 * float(i) + 0.5 + 0.6 * hsh;
-          float y2 = (1.5 + 0.3 * hsh) * tt - 5.0 * tt * tt;
+          float y2 = (1.5 + 0.3 * hsh) * tt - 2.5 * tt * tt;
           float r2 = 0.55 + (0.6 + 0.25 * hsh) * tt;
           float ds = length(p - vec3(cos(a2) * r2, y2, sin(a2) * r2)) - (0.03 + 0.012 * hsh);
           if (y2 > -0.04 && ds < d) { d = ds; id = 2.0; }

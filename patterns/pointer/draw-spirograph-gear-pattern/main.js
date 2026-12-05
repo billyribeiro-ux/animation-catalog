@@ -266,10 +266,9 @@ function render(now, dt) {
 
 let last = performance.now();
 function frame(nowMs) {
-  const now = nowMs / 1000;
-  const dt = Math.min(0.05, nowMs - last ? Math.min(0.05, (nowMs - last) / 1000) : 0.016);
+  const dt = Math.max(0.001, Math.min(0.05, (nowMs - last) / 1000));
   last = nowMs;
-  render(now, Math.max(0.001, dt));
+  render(nowMs / 1000, dt);
   requestAnimationFrame(frame);
 }
 

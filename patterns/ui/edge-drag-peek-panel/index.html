@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Edge Drag Peek Panel</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #eceff4;
+        color: #171a20;
+      }
+      .app {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 13px 28px;
+        background: #ffffff;
+        border-bottom: 1px solid #dde2ea;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 700 17px / 1 var(--wide);
+        letter-spacing: -0.01em;
+      }
+      .brand-mark {
+        width: 12px;
+        height: 12px;
+        border-radius: 4px;
+        background: #e4572e;
+      }
+      .search {
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 14px;
+        width: min(360px, 40vw);
+        border: 1px solid #dde2ea;
+        border-radius: 10px;
+        background: #f4f6f9;
+        color: #7a828e;
+        font: 400 13px / 1 var(--sans);
+      }
+      .search kbd {
+        margin-left: auto;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9aa2ae;
+        border: 1px solid #d7dce4;
+        border-radius: 5px;
+        padding: 3px 5px;
+        background: #ffffff;
+      }
+      .avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #1d2430;
+        color: #f2f4f8;
+        display: grid;
+        place-items: center;
+        font: 600 12px / 1 var(--sans);
+      }
+      .board {
+        flex: 1;
+        width: 100%;
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 40px 48px 48px;
+      }
+      .board-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+      }
+      .board-head h1 {
+        margin: 0;
+        font: 300 clamp(2.1rem, 3.8vw, 3.2rem) / 1.02 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .board-head h1 em {
+        font: italic 400 0.86em / 1.02 var(--serif);
+        color: #e4572e;
+      }
+      .board-head p {
+        margin: 10px 0 0;
+        font: 400 14px / 1.5 var(--sans);
+        color: #6a7280;
+      }
+      .new-btn {
+        border: none;
+        border-radius: 10px;
+        padding: 11px 18px;
+        background: #1d2430;
+        color: #f2f4f8;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.02em;
+        flex: none;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+        margin-top: 28px;
+      }
+      .proj {
+        background: #ffffff;
+        border: 1px solid #e2e6ee;
+        border-radius: 14px;
+        padding: 18px 18px 20px;
+        box-shadow: 0 1px 2px rgba(23, 26, 32, 0.04);
+      }
+      .proj-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+      }
+      .proj h2 {
+        margin: 0;
+        font: 600 15px / 1.2 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .proj .tag {
+        font: 500 10.5px / 1 var(--sans);
+        color: #8a93a1;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        flex: none;
+      }
+      .proj > p {
+        margin: 8px 0 0;
+        font: 400 13px / 1.55 var(--sans);
+        color: #5f6875;
+      }
+      .meta-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 14px;
+      }
+      .crew {
+        display: flex;
+      }
+      .crew i {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 2px solid #ffffff;
+        margin-left: -6px;
+        font: 600 9px / 1 var(--sans);
+        font-style: normal;
+        color: #ffffff;
+        display: grid;
+        place-items: center;
+      }
+      .crew i:first-child {
+        margin-left: 0;
+      }
+      .pct {
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #444c58;
+      }
+      .bar {
+        height: 5px;
+        border-radius: 3px;
+        background: #e8ebf1;
+        overflow: hidden;
+        margin-top: 14px;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        border-radius: 3px;
+        background: #e4572e;
+      }
+
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        background: #101623;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .panel {
+        position: fixed;
+        z-index: 25;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 344px;
+        background: #ffffff;
+        border-right: 1px solid #e2e6ee;
+        box-shadow: 30px 0 70px rgba(16, 22, 35, 0.18);
+        transform: translateX(-344px);
+        display: flex;
+        flex-direction: column;
+        will-change: transform;
+      }
+      .panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 22px 24px 16px;
+        border-bottom: 1px solid #eef1f6;
+      }
+      .panel-head h2 {
+        margin: 0;
+        font: 600 16px / 1 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .panel-close {
+        width: 30px;
+        height: 30px;
+        border: 1px solid #e2e6ee;
+        border-radius: 9px;
+        background: #ffffff;
+        color: #6a7280;
+        font: 400 15px / 1 var(--sans);
+        cursor: pointer;
+      }
+      .panel-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 4px 24px 28px;
+      }
+      .p-label {
+        margin: 22px 0 10px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #98a0ad;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .chip {
+        border: 1px solid #dbe0e9;
+        border-radius: 999px;
+        padding: 7px 13px;
+        background: #ffffff;
+        font: 500 12.5px / 1 var(--sans);
+        color: #454e5b;
+      }
+      .chip.on {
+        background: #1d2430;
+        border-color: #1d2430;
+        color: #f2f4f8;
+      }
+      .member {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 0;
+      }
+      .member i {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font: 600 11px / 1 var(--sans);
+        font-style: normal;
+        color: #ffffff;
+        flex: none;
+      }
+      .member b {
+        font: 600 13.5px / 1.2 var(--sans);
+      }
+      .member span {
+        display: block;
+        font: 400 12px / 1.2 var(--sans);
+        color: #8a93a1;
+      }
+      .jump {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 12px;
+        border: 1px solid #e6eaf1;
+        border-radius: 10px;
+        margin-bottom: 8px;
+        font: 500 13px / 1.3 var(--sans);
+        color: #37404d;
+        background: #fbfcfe;
+      }
+      .jump svg {
+        flex: none;
+      }
+      .jump time {
+        margin-left: auto;
+        font: 400 11.5px / 1 var(--sans);
+        color: #9aa2ae;
+      }
+
+      .edge-handle {
+        position: fixed;
+        z-index: 22;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 36px;
+        height: 108px;
+        border: 1px solid #d6dbe4;
+        border-left: none;
+        border-radius: 0 12px 12px 0;
+        background: #ffffff;
+        box-shadow: 4px 0 14px rgba(16, 22, 35, 0.12);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: ew-resize;
+        touch-action: none;
+        padding: 0;
+      }
+      .edge-handle .grip {
+        width: 4px;
+        height: 26px;
+        border-radius: 2px;
+        background: repeating-linear-gradient(to bottom, #b9c1cd 0 3px, transparent 3px 6px);
+      }
+      .edge-handle .label {
+        writing-mode: vertical-rl;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7c8593;
+      }
+      .edge-handle .nub {
+        position: absolute;
+        top: 9px;
+        left: 50%;
+        margin-left: -2px;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: #e4572e;
+        animation: nub 2.2s ease-in-out infinite;
+      }
+      @keyframes nub {
+        0%,
+        100% {
+          opacity: 0.3;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand"><span class="brand-mark"></span>Lumen</div>
+        <div class="search">Search projects…<kbd>⌘K</kbd></div>
+        <div class="avatar">WO</div>
+      </header>
+      <main class="board">
+        <div class="board-head">
+          <div>
+            <h1>Spring release <em>board</em></h1>
+            <p>Twelve workstreams · last sync 4 minutes ago</p>
+          </div>
+          <button class="new-btn" type="button">New workstream</button>
+        </div>
+        <div class="cards">
+          <article class="proj">
+            <div class="proj-top"><h2>Aurora redesign</h2><span class="tag">Design</span></div>
+            <p>Marketing site refresh: new type scale, motion pass, and a rebuilt pricing page.</p>
+            <div class="meta-row"><div class="crew"><i style="background:#5b79c9">MC</i><i style="background:#3f8f6f">DP</i><i style="background:#e8a04c">AR</i></div><span class="pct">62%</span></div>
+            <div class="bar"><i style="width:62%"></i></div>
+          </article>
+          <article class="proj">
+            <div class="proj-top"><h2>Mobile 2.0</h2><span class="tag">Platform</span></div>
+            <p>SwiftUI rewrite of the shell, offline queue, and push notification triage.</p>
+            <div class="meta-row"><div class="crew"><i style="background:#a45bb9">TO</i><i style="background:#4fa3a5">PN</i></div><span class="pct">38%</span></div>
+            <div class="bar"><i style="width:38%; background:#e8a04c"></i></div>
+          </article>
+          <article class="proj">
+            <div class="proj-top"><h2>Design tokens</h2><span class="tag">Systems</span></div>
+            <p>Single source of truth for color, spacing, and radius shipped to web and app.</p>
+            <div class="meta-row"><div class="crew"><i style="background:#e4572e">AR</i><i style="background:#5b79c9">MC</i><i style="background:#c9b03f">KV</i></div><span class="pct">81%</span></div>
+            <div class="bar"><i style="width:81%; background:#3f8f6f"></i></div>
+          </article>
+          <article class="proj">
+            <div class="proj-top"><h2>Billing revamp</h2><span class="tag">Growth</span></div>
+            <p>Usage-based pricing, proration edge cases, and a self-serve plan switcher.</p>
+            <div class="meta-row"><div class="crew"><i style="background:#d96a8f">PN</i><i style="background:#8a6fc9">TO</i></div><span class="pct">24%</span></div>
+            <div class="bar"><i style="width:24%"></i></div>
+          </article>
+          <article class="proj">
+            <div class="proj-top"><h2>Search relevance</h2><span class="tag">Core</span></div>
+            <p>Query understanding, typo tolerance, and a freshness boost for recent docs.</p>
+            <div class="meta-row"><div class="crew"><i style="background:#3f8f6f">KV</i><i style="background:#e8a04c">DP</i><i style="background:#5b79c9">AR</i></div><span class="pct">57%</span></div>
+            <div class="bar"><i style="width:57%"></i></div>
+          </article>
+          <article class="proj">
+            <div class="proj-top"><h2>Edge cache</h2><span class="tag">Infra</span></div>
+            <p>Stale-while-revalidate at twelve regions; purge API behind a feature flag.</p>
+            <div class="meta-row"><div class="crew"><i style="background:#4fa3a5">MC</i><i style="background:#a45bb9">PN</i></div><span class="pct">43%</span></div>
+            <div class="bar"><i style="width:43%"></i></div>
+          </article>
+        </div>
+      </main>
+    </div>
+
+    <div class="scrim" data-scrim></div>
+
+    <aside class="panel" data-panel aria-label="Quick filters">
+      <div class="panel-head">
+        <h2>Quick filters</h2>
+        <button class="panel-close" type="button" data-close aria-label="Close panel">✕</button>
+      </div>
+      <div class="panel-body">
+        <p class="p-label">Status</p>
+        <div class="chips">
+          <span class="chip on">On track</span><span class="chip">At risk</span><span class="chip">Blocked</span><span class="chip">Shipped</span>
+        </div>
+        <p class="p-label">Team</p>
+        <div class="member"><i style="background:#5b79c9">MC</i><div><b>Maya Chen</b><span>Product · 4 workstreams</span></div></div>
+        <div class="member"><i style="background:#3f8f6f">DP</i><div><b>Dev Patel</b><span>Platform · 2 workstreams</span></div></div>
+        <div class="member"><i style="background:#e8a04c">AR</i><div><b>Ana Ríos</b><span>Design · 5 workstreams</span></div></div>
+        <div class="member"><i style="background:#a45bb9">TO</i><div><b>Tom Okafor</b><span>Mobile · 3 workstreams</span></div></div>
+        <p class="p-label">Jump back in</p>
+        <div class="jump"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e4572e" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Billing revamp — plan switcher<time>12m</time></div>
+        <div class="jump"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e4572e" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Aurora — pricing page copy<time>1h</time></div>
+        <div class="jump"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e4572e" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Tokens — radius audit<time>3h</time></div>
+      </div>
+    </aside>
+
+    <button class="edge-handle" data-handle type="button" aria-label="Drag right to peek the quick filters panel">
+      <span class="nub"></span><span class="grip"></span><span class="label">Filters</span>
+    </button>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

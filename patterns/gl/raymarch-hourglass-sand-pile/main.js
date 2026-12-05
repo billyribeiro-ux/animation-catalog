@@ -221,7 +221,7 @@ void main() {
     float dif = max(dot(n, KEY), 0.0);
     vec3 shaded;
 
-    if (idSeg < 0.5) {
+    if (idSeg < 1.5) {
       // sand (interior: no occlusion taps, the glass shell would darken every grain)
       float grain = hash13(floor(pos * 26.0));
       vec3 alb = vec3(0.8, 0.55, 0.18) * (0.78 + 0.42 * grain);
@@ -256,7 +256,6 @@ void main() {
   }
 
   if (t > MAX_DIST) col = background(rd);
-  col = col * thr + (1.0 - thr) * 0.0;
   col *= 1.0 - 0.28 * smoothstep(0.45, 1.25, length(uv * vec2(0.8, 1.0)));
   gl_FragColor = vec4(col, 1.0);
 }

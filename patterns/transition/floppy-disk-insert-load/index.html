@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Floppy Disk Insert Load</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e7e2d5;
+      }
+      .view {
+        position: fixed;
+        inset: 0;
+        padding: 9vh 6vw;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4vw;
+        align-items: center;
+      }
+      .view--library {
+        z-index: 1;
+        background: #e7e2d5;
+        color: #26221a;
+      }
+      .view--archive {
+        z-index: 0;
+        background: #101a14;
+        color: #dfe9dd;
+        visibility: hidden;
+        opacity: 0;
+      }
+      .kicker {
+        display: flex;
+        gap: 0.9rem;
+        align-items: center;
+        margin: 0 0 2.2rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8d8570;
+      }
+      .view--archive .kicker {
+        color: #6f9a7d;
+      }
+      .kicker::before {
+        content: '';
+        width: 26px;
+        height: 1px;
+        background: currentColor;
+      }
+      h1 {
+        margin: 0;
+        max-width: 15ch;
+        font: 300 clamp(2.6rem, 5.4vw, 5.2rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      h1 em {
+        font: italic 400 0.94em / 0.98 var(--serif);
+        letter-spacing: -0.02em;
+        color: #2f5d8a;
+      }
+      .view--archive h1 em {
+        color: #7ee29a;
+      }
+      .lede {
+        margin: 1.6rem 0 0;
+        max-width: 44ch;
+        font: 400 1.06rem / 1.65 var(--sans);
+        color: #5c5748;
+      }
+      .view--archive .lede {
+        color: #9db8a2;
+      }
+      .hint {
+        margin: 2rem 0 0;
+        font: 400 12px / 1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8d8570;
+      }
+      .view--archive .hint {
+        color: #6f9a7d;
+      }
+      .desk {
+        position: relative;
+        height: 58vh;
+        min-height: 380px;
+      }
+      .tower {
+        position: absolute;
+        right: 2%;
+        top: 0;
+        bottom: 0;
+        width: min(210px, 52%);
+        border-radius: 10px;
+        background: linear-gradient(160deg, #d9d3c2, #bcb4a0 70%);
+        box-shadow: 0 26px 46px rgba(38, 34, 26, 0.35), inset 0 2px 2px rgba(255, 252, 244, 0.6);
+        z-index: 2;
+      }
+      .slot-groove {
+        position: absolute;
+        left: 10%;
+        top: 12%;
+        bottom: 16%;
+        width: 16px;
+        border-radius: 8px;
+        background: linear-gradient(90deg, #4a4536, #211d14 55%, #0e0c08);
+        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.75), 1px 0 0 rgba(255, 252, 244, 0.55);
+      }
+      .tower-face {
+        position: absolute;
+        left: 30%;
+        right: 8%;
+        top: 10%;
+        bottom: 12%;
+        display: grid;
+        grid-template-rows: auto auto 1fr auto;
+        gap: 0.9rem;
+        align-content: start;
+      }
+      .tower-brand {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6b6350;
+      }
+      .readout {
+        padding: 0.55rem 0.7rem;
+        border-radius: 5px;
+        background: #131b15;
+        border: 1px solid #0c110d;
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.06em;
+        color: #7ee29a;
+        text-shadow: 0 0 6px rgba(126, 226, 154, 0.5);
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .track {
+        align-self: end;
+        height: 10px;
+        border-radius: 5px;
+        background: #131b15;
+        border: 1px solid #0c110d;
+        position: relative;
+        overflow: hidden;
+      }
+      .head {
+        position: absolute;
+        left: 3%;
+        top: 1px;
+        bottom: 1px;
+        width: 14%;
+        border-radius: 3px;
+        background: #e8b45a;
+        box-shadow: 0 0 8px rgba(232, 180, 90, 0.7);
+        opacity: 0;
+      }
+      .leds {
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+        justify-self: end;
+      }
+      .led {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #37332a;
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+      }
+      .led-red {
+        background: #c33b2a;
+        box-shadow: 0 0 9px rgba(195, 59, 42, 0.85);
+        opacity: 0;
+      }
+      .led-green {
+        background: #45c26a;
+        box-shadow: 0 0 9px rgba(69, 194, 106, 0.85);
+        opacity: 0;
+      }
+      .disk {
+        position: absolute;
+        left: 6%;
+        top: 32%;
+        width: 150px;
+        height: 150px;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        background: linear-gradient(155deg, #2c4270, #1e2f55 75%);
+        clip-path: polygon(0 0, 80% 0, 100% 15%, 100% 100%, 0 100%);
+        box-shadow: 0 16px 30px rgba(38, 34, 26, 0.4);
+        z-index: 3;
+      }
+      .disk .shutter {
+        position: absolute;
+        left: 24%;
+        top: 0;
+        width: 52%;
+        height: 32%;
+        background: linear-gradient(180deg, #d7d9dc, #9fa4ab 70%, #7d838c);
+        border-radius: 0 0 4px 4px;
+      }
+      .disk .shutter i {
+        position: absolute;
+        left: 12%;
+        top: 18%;
+        width: 30%;
+        height: 62%;
+        background: #24365e;
+        border-radius: 2px;
+      }
+      .disk .label {
+        position: absolute;
+        right: 8%;
+        bottom: 8%;
+        width: 58%;
+        height: 40%;
+        background: #f4f1e6;
+        border-radius: 2px;
+        display: grid;
+        align-content: end;
+        gap: 6%;
+        padding: 6%;
+      }
+      .disk .label i {
+        height: 2px;
+        background: #c9c3ae;
+      }
+      .disk .label b {
+        font: 700 9px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.04em;
+        color: #26221a;
+        margin-bottom: 4%;
+      }
+      .disk:hover {
+        filter: brightness(1.08);
+      }
+      .badge-mount {
+        position: absolute;
+        right: 8vw;
+        top: 13vh;
+        padding: 0.7rem 1.1rem;
+        border: 1px solid rgba(126, 226, 154, 0.55);
+        border-radius: 8px;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #7ee29a;
+        animation: mounted-pulse 2s ease-in-out infinite;
+      }
+      @keyframes mounted-pulse {
+        50% {
+          box-shadow: 0 0 0 7px rgba(126, 226, 154, 0.1);
+          opacity: 0.8;
+        }
+      }
+      .listing {
+        margin: 2rem 0 0;
+        border: 1px solid rgba(126, 226, 154, 0.28);
+        border-radius: 8px;
+        overflow: hidden;
+        max-width: 46ch;
+        font: 400 13px / 1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .listing .row {
+        display: grid;
+        grid-template-columns: 1.6fr 0.5fr 0.5fr;
+        gap: 1rem;
+        padding: 0.55rem 1rem;
+        border-bottom: 1px solid rgba(126, 226, 154, 0.14);
+      }
+      .listing .row:last-child {
+        border-bottom: 0;
+      }
+      .listing .row.head-row {
+        background: rgba(126, 226, 154, 0.08);
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-size: 11px;
+        color: #6f9a7d;
+      }
+      .listing .row span:first-child {
+        color: #dfe9dd;
+      }
+      .listing .row span {
+        color: #9db8a2;
+      }
+      .eject-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin-top: 2rem;
+        padding: 0.85rem 1.3rem;
+        border: 1px solid #dfe9dd;
+        border-radius: 999px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #dfe9dd;
+      }
+      .eject-btn:hover {
+        background: #dfe9dd;
+        color: #101a14;
+      }
+      figure {
+        margin: 0;
+      }
+      .art {
+        width: min(30vw, 340px);
+        border-radius: 6px;
+        border: 1px solid rgba(126, 226, 154, 0.3);
+      }
+      .art figcaption {
+        margin-top: 0.7rem;
+        font: 400 12px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6f9a7d;
+      }
+      .view--library figure.library-art img {
+        width: 100%;
+        height: 48vh;
+        object-fit: cover;
+        border-radius: 3px;
+      }
+      .view--library figure.library-art figcaption {
+        margin-top: 0.8rem;
+        font: 400 12px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8d8570;
+      }
+      .crt {
+        position: fixed;
+        inset: 0;
+        z-index: 7;
+        pointer-events: none;
+        opacity: 0;
+        background:
+          repeating-linear-gradient(to bottom, rgba(16, 26, 20, 0.5) 0 2px, transparent 2px 5px),
+          rgba(190, 255, 210, 0.22);
+      }
+    </style>
+  </head>
+  <body>
+    <section class="view view--library">
+      <div>
+        <p class="kicker">The Software Library · Shareware Desk</p>
+        <h1>Slide the disk, <em>mount</em> the archive</h1>
+        <p class="lede">
+          Card catalogue optional; the tower takes anything 1.44 MB and under. Insert a
+          disk, listen for the read head step through the tracks, and the volume mounts
+          itself onto the shelf.
+        </p>
+        <p class="hint">click the disk to insert it</p>
+        <figure class="library-art">
+          <img src="/assets/abstract-05.jpg" alt="Dune-like abstract artwork" />
+          <figcaption>the reading room, end of the micro era</figcaption>
+        </figure>
+      </div>
+      <div class="desk">
+        <button class="disk" type="button" data-disk aria-label="Insert the disk">
+          <span class="shutter"><i></i></span>
+          <span class="label"><b>NIGHTSHIFT.DSK</b><i></i><i></i></span>
+        </button>
+        <div class="tower" data-tower>
+          <div class="slot-groove" data-slot></div>
+          <div class="tower-face">
+            <span class="tower-brand">Mitek FD-35</span>
+            <span class="readout" data-readout>NO DISK</span>
+            <div class="track"><span class="head" data-head></span></div>
+            <div class="leds">
+              <span class="led led-red" data-led-red></span>
+              <span class="led led-green" data-led-green></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view view--archive">
+      <div class="badge-mount" data-boot>MOUNTED · /volumes/nightshift</div>
+      <div>
+        <p class="kicker">Nightshift Software Archive · Volume 4</p>
+        <h1>Read the directory, pull a <em>title</em></h1>
+        <p class="lede">
+          Everything the desk preserved from the last floppy season: shareware games,
+          type-in utilities, and one very ambitious desktop database.
+        </p>
+        <div class="listing" data-boot>
+          <div class="row head-row"><span>title</span><span>size</span><span>year</span></div>
+          <div class="row"><span>MOONMINER.EXE</span><span>212K</span><span>1991</span></div>
+          <div class="row"><span>LEDGER.DB</span><span>88K</span><span>1990</span></div>
+          <div class="row"><span>TYPEWILD.TXT</span><span>14K</span><span>1992</span></div>
+        </div>
+        <button class="eject-btn back-btn" type="button">Eject the disk</button>
+      </div>
+      <figure class="art" data-boot>
+        <img src="/assets/abstract-02.jpg" alt="Arcs of abstract artwork" />
+        <figcaption>cover art of the month</figcaption>
+      </figure>
+    </section>
+
+    <div class="crt" data-crt aria-hidden="true"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

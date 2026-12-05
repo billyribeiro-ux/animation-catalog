@@ -12,7 +12,7 @@ import * as THREE from 'three';
 const SPURT = 0.42; // seconds one internode takes to snap out
 const PAUSE = 0.14; // rest between two nodes
 const LEAF_DELAY = 0.55; // seconds after its node before a leaf pops
-const SHEATH_LIFE = 1.0; // seconds a sheath clings before it peels
+const SHEATH_LIFE = 0.7; // seconds a sheath clings before it peels
 const HOLD_END = 6.6; // when the paper veil starts closing
 const LOOP = 7.3; // seconds of the whole grow / hold / fade cycle
 const HEIGHT_CM = 46; // world units to centimetres for the readout
@@ -114,9 +114,9 @@ scene.add(grass);
 
 const stoneGeo = new THREE.DodecahedronGeometry(0.3, 0);
 const stoneMat = new THREE.MeshStandardMaterial({ color: '#9aa287', roughness: 0.95 });
-[[3.6, 0.5, -2.4, 0.9], [-4.2, -0.4, -1.2, 0.6], [2.2, -0.9, 2.8, 0.45]].forEach(([x, z, y, s], i) => {
+[[3.6, -2.4, 0.9], [-4.2, -1.2, 0.6], [2.2, 2.8, 0.45]].forEach(([x, z, s], i) => {
   const stone = new THREE.Mesh(stoneGeo, stoneMat);
-  stone.position.set(x, y + 0.05, z);
+  stone.position.set(x, 0.1 + s * 0.12, z);
   stone.scale.setScalar(s);
   stone.rotation.set(rnd(i) * 2, rnd(i + 2) * 3, rnd(i + 4) * 2);
   scene.add(stone);
@@ -153,7 +153,7 @@ internodes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 
 const sheaths = new THREE.InstancedMesh(
   new THREE.ConeGeometry(1, 1, 8, 1, true, 0, Math.PI),
-  new THREE.MeshStandardMaterial({ color: '#c8a86a', roughness: 0.8, side: THREE.DoubleSide }),
+  new THREE.MeshStandardMaterial({ color: '#b39a66', roughness: 0.9, side: THREE.DoubleSide }),
   schedule.reduce((n, s) => n + s.nodes * 2, 0)
 );
 sheaths.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -215,6 +215,7 @@ function tallestTop(t) {
 
 function update(t) {
   let k = 0;
+  let sk = 0; // running instance offset for sheaths, global across stalks
   schedule.forEach((stalk, s) => {
     const sway = Math.sin(t * 0.85 + s * 1.7) * 0.02;
     for (let j = 0; j < stalk.nodes; j++, k++) {
@@ -234,9 +235,8 @@ function update(t) {
       // Two half-cones cling to the joint, then peel apart and fall away.
       const at = clamp((t - nodeStart(stalk, j)) / 0.25, 0, 1);
       const peel = clamp((t - nodeStart(stalk, j) - SPURT - SHEATH_LIFE) / 0.55, 0, 1);
-      const halfIdx = j * 2;
       for (let half = 0; half < 2; half++) {
-        const inst = halfIdx + half;
+        const inst = sk + j * 2 + half;
         if (at <= 0 || peel >= 1) {
           sheaths.setMatrixAt(inst, zero);
           continue;
@@ -250,12 +250,13 @@ function update(t) {
           stalk.z + Math.cos(yaw) * fall * 0.08
         );
         dummy.rotation.set(0, yaw, dir * fall * 1.35);
-        dummy.scale.setScalar(Math.max(0.001, (0.5 + 0.5 * easeOutBack(at)) * CULM_R * 2.6 * stalk.scale * (1 - peel)));
-        dummy.scale.y *= 0.6;
+        dummy.scale.setScalar(Math.max(0.001, (0.5 + 0.5 * easeOutBack(at)) * CULM_R * 1.5 * stalk.scale * (1 - peel)));
+        dummy.scale.y *= 0.45;
         dummy.updateMatrix();
         sheaths.setMatrixAt(inst, dummy.matrix);
       }
     }
+    sk += stalk.nodes * 2;
   });
   internodes.instanceMatrix.needsUpdate = true;
   sheaths.instanceMatrix.needsUpdate = true;

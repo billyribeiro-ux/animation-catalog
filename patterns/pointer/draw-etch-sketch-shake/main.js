@@ -65,6 +65,8 @@ function buildGrain() {
 }
 
 function buildLayers() {
+  screen.width = Math.round(W * DPR);
+  screen.height = Math.round(H * DPR);
   buildGrain();
   drawing = document.createElement('canvas');
   drawing.width = Math.round(W * DPR);
@@ -179,16 +181,20 @@ function spawnFilings() {
   device.classList.add('shaking');
 }
 
-shakeBtn.addEventListener('click', () => {
-  if (!shaking && segs.length) spawnFilings();
-  else if (!shaking) {
+function shake() {
+  if (shaking) return;
+  if (segs.length) {
+    shaking = true;
+    spawnFilings();
+  } else {
     // nothing drawn yet: give the empty frame a playful rattle anyway
     device.classList.add('shaking');
   }
-});
+}
+shakeBtn.addEventListener('click', shake);
 device.addEventListener('animationend', () => device.classList.remove('shaking'));
 
-function render(now) {
+function render(now, dt) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.clearRect(0, 0, W, H);
   ctx.drawImage(grain, 0, 0, W, H);
@@ -214,9 +220,9 @@ function render(now) {
       }
       if (age > FILING_LIFE) continue;
       alive++;
-      f.vy += FILING_GRAVITY * 0.016;
-      f.x += f.vx * 0.016;
-      f.y += f.vy * 0.016;
+      f.vy += FILING_GRAVITY * dt;
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
       f.vx *= 0.99;
       if (f.y > H - 12) {
         f.y = H - 12;
@@ -249,18 +255,13 @@ function render(now) {
   }
 }
 
-let prev = performance.now();
+let lastMs = performance.now();
 function frame(nowMs) {
-  const now = nowMs / 1000;
-  if (shaking && !prevShakeCheck) shaking = true;
-  render(now);
-  prev = nowMs;
+  const dt = Math.min(0.04, (nowMs - lastMs) / 1000);
+  lastMs = nowMs;
+  render(nowMs / 1000, Math.max(0.001, dt));
   requestAnimationFrame(frame);
 }
-let prevShakeCheck = null;
 
 buildLayers();
-shakeBtn.addEventListener('click', () => {
-  if (segs.length) shaking = true;
-});
 requestAnimationFrame(frame);

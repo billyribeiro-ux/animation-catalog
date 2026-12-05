@@ -12,8 +12,8 @@ import gsap from 'gsap';
 const DURATION = 0.9; // seconds for the width exchange
 const CAP_DURATION = 0.55; // seconds for the caption unroll
 const EASE = 'power3.inOut';
-const ACTIVE_GROW = 2.7; // flex-grow of the hovered column
-const REST_GROW = 0.62; // flex-grow of every sibling while one is hovered
+const ACTIVE_GROW = 1.7; // flex-grow of the hovered column
+const REST_GROW = 0.85; // flex-grow of every sibling while one is hovered
 // ---------------------------------------------------------------------------------------------
 
 const gallery = document.querySelector('[data-gallery]');

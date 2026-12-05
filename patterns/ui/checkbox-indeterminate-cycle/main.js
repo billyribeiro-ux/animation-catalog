@@ -93,30 +93,37 @@ const swapChip = (style) => {
   gsap.to(chip, { backgroundColor: style.chipBg, color: style.chipFg, duration: BOX_TIME, ease: 'power2.out' });
 };
 
-const applyStyle = (style) => {
-  gsap.to(tri, { backgroundColor: style.boxBg, borderColor: style.boxBorder, duration: BOX_TIME, ease: 'power2.out' });
-  gsap.to(path, { stroke: style.stroke, duration: BOX_TIME, ease: 'power2.out' });
+const applyStyle = (style, duration = BOX_TIME) => {
+  gsap.to(tri, { backgroundColor: style.boxBg, borderColor: style.boxBorder, duration, ease: 'power1.inOut' });
+  gsap.to(path, { stroke: style.stroke, duration, ease: 'power1.inOut' });
 };
 
-const pingRing = () => {
-  gsap.fromTo(ping, { scale: 1, opacity: 0.55 }, { scale: 1.3, opacity: 0, duration: PING.duration, ease: PING.ease });
+const pingRing = (delay = 0) => {
+  gsap.fromTo(ping, { scale: 1, opacity: 0.55 }, { scale: 1.45, opacity: 0, duration: PING.duration, delay, ease: PING.ease });
 };
 
 const transition = (from, to) => {
   const target = STYLE[to];
-  applyStyle(target);
-  swapChip(target);
   const wasEmpty = from === 'empty';
   const toEmpty = to === 'empty';
   if (toEmpty) {
+    applyStyle(target, BOX_TIME);
+    swapChip(target);
     gsap.to(path, { strokeDashoffset: len, duration: DRAW_TIME, ease: 'power2.in' });
   } else if (wasEmpty) {
+    applyStyle(target, BOX_TIME);
+    swapChip(target);
     cur = (to === 'check' ? CHECK_PTS : DASH_PTS).slice();
     setPath(cur);
     gsap.to(path, { strokeDashoffset: 0, duration: DRAW_TIME, ease: 'power2.out' });
   } else {
+    // The morph: box fill, stroke colour, chip roll and two ring pings all travel with the
+    // bending path, so the state change unfolds over the same two and a half seconds.
+    applyStyle(target, MORPH.duration);
     morphTween(to === 'check' ? CHECK_PTS : DASH_PTS, MORPH.duration, MORPH.ease);
-    pingRing();
+    gsap.delayedCall(MORPH.duration * 0.45, () => swapChip(target));
+    pingRing(0.05);
+    pingRing(MORPH.duration * 0.42);
   }
 };
 

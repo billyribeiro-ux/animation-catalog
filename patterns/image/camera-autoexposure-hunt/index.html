@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Autoexposure Hunt</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #eceeea;
+        color: #161d24;
+      }
+      .studio {
+        position: relative;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 6vh 6vw;
+        overflow: hidden;
+      }
+      .head {
+        position: absolute;
+        top: 6vh;
+        left: 6vw;
+        z-index: 2;
+      }
+      .kicker {
+        display: flex;
+        justify-content: space-between;
+        gap: 2rem;
+        margin: 0 0 1.1rem;
+        width: min(540px, 60vw);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7d8791;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.2rem, 4.6vw, 4.2rem) / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+        color: #1b232b;
+      }
+      h1 em {
+        font: italic 400 0.9em / 1 var(--serif);
+        color: #d4491f;
+      }
+      .rig {
+        width: min(700px, 84vw);
+        margin-top: 10vh;
+        background: #f7f8f6;
+        border: 1px solid rgba(22, 29, 36, 0.12);
+        box-shadow: 0 30px 60px rgba(22, 29, 36, 0.16);
+        padding: 14px;
+      }
+      .viewfinder {
+        position: relative;
+        overflow: hidden;
+        background: #0a0d10;
+      }
+      .viewfinder img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+      }
+      .grain {
+        position: absolute;
+        inset: 0;
+        background: url('/assets/noise.png') repeat;
+        background-size: 220px;
+        mix-blend-mode: overlay;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .corners i {
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        border: 2px solid rgba(240, 246, 240, 0.75);
+      }
+      .corners i:nth-child(1) {
+        top: 10px;
+        left: 10px;
+        border-right: 0;
+        border-bottom: 0;
+      }
+      .corners i:nth-child(2) {
+        top: 10px;
+        right: 10px;
+        border-left: 0;
+        border-bottom: 0;
+      }
+      .corners i:nth-child(3) {
+        bottom: 10px;
+        left: 10px;
+        border-right: 0;
+        border-top: 0;
+      }
+      .corners i:nth-child(4) {
+        bottom: 10px;
+        right: 10px;
+        border-left: 0;
+        border-top: 0;
+      }
+      .lock {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        padding: 4px 8px;
+        font: 700 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        color: #0d1512;
+        background: #57d977;
+        opacity: 0;
+      }
+      .meter {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.9rem 1rem;
+        align-items: center;
+        padding: 1.1rem 0.2rem 0.2rem;
+      }
+      .tag {
+        font: 700 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        color: #5a6570;
+      }
+      .scale {
+        position: relative;
+        height: 30px;
+        border: 1px solid rgba(22, 29, 36, 0.2);
+        background:
+          linear-gradient(90deg, rgba(90, 140, 220, 0.28), rgba(90, 140, 220, 0) 30%, transparent 70%, rgba(212, 73, 31, 0.28)),
+          repeating-linear-gradient(90deg, rgba(22, 29, 36, 0.35) 0 1px, transparent 1px 8.3333%);
+      }
+      .scale::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 1px;
+        background: rgba(22, 29, 36, 0.55);
+      }
+      .needle {
+        position: absolute;
+        top: -3px;
+        bottom: -3px;
+        left: 50%;
+        width: 3px;
+        margin-left: -1.5px;
+        background: #d4491f;
+        box-shadow: 0 0 8px rgba(212, 73, 31, 0.5);
+      }
+      .digits {
+        grid-column: 2;
+        display: flex;
+        gap: 1.6rem;
+        font: 600 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #22303a;
+      }
+      .digits span {
+        min-width: 7ch;
+      }
+      .foot {
+        position: absolute;
+        bottom: 5vh;
+        left: 6vw;
+        max-width: 44ch;
+        font: 400 0.92rem / 1.5 var(--sans);
+        color: #6a747d;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="studio">
+      <header class="head">
+        <p class="kicker"><span>Camera dept.</span><span>Body M · 35mm ƒ2</span></p>
+        <h1>The meter hunts, <em>then locks</em></h1>
+      </header>
+
+      <div class="rig" data-rig>
+        <div class="viewfinder">
+          <img src="/assets/depth-color.jpg" alt="Landscape test frame" data-photo draggable="false" />
+          <div class="grain" data-grain aria-hidden="true"></div>
+          <div class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <span class="lock" data-lock>AE-LOCK</span>
+        </div>
+        <div class="meter" aria-hidden="true">
+          <span class="tag">EV</span>
+          <div class="scale" data-scale>
+            <div class="needle" data-needle></div>
+          </div>
+          <div class="digits">
+            <span data-ev>+0.0</span>
+            <span data-iso>ISO 100</span>
+            <span data-fstop>ƒ5.6</span>
+          </div>
+        </div>
+      </div>
+
+      <footer class="foot">
+        <p>Half-press metering: stepped corrections, one overshoot, lock — then the light changes and it hunts again.</p>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

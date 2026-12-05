@@ -334,6 +334,7 @@ function render(t) {
   ctx.fillStyle = '#e0bd90';
   ctx.beginPath();
   ctx.arc(haL.x, haL.y, 5.5, 0, Math.PI * 2);
+  ctx.moveTo(haR.x + 5.5, haR.y);
   ctx.arc(haR.x, haR.y, 5.5, 0, Math.PI * 2);
   ctx.fill();
 
@@ -349,6 +350,7 @@ function render(t) {
   ctx.fillStyle = '#2c2016';
   ctx.beginPath();
   ctx.arc(head.x - 5.5, head.y - 2, 1.8, 0, Math.PI * 2);
+  ctx.moveTo(head.x + 7.3, head.y - 2);
   ctx.arc(head.x + 5.5, head.y - 2, 1.8, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = 'rgba(150, 60, 50, 0.9)';
@@ -368,11 +370,13 @@ function render(t) {
   ctx.fillStyle = '#d9a94c';
   ctx.beginPath();
   ctx.arc(barL.x, barL.y, 7, 0, Math.PI * 2);
+  ctx.moveTo(barR.x + 7, barR.y);
   ctx.arc(barR.x, barR.y, 7, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = 'rgba(70, 40, 15, 0.55)';
   ctx.beginPath();
   ctx.arc(barL.x, barL.y, 2.6, 0, Math.PI * 2);
+  ctx.moveTo(barR.x + 2.6, barR.y);
   ctx.arc(barR.x, barR.y, 2.6, 0, Math.PI * 2);
   ctx.fill();
 }

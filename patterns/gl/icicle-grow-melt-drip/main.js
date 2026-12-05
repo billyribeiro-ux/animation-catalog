@@ -136,20 +136,20 @@ const ground = new THREE.Mesh(
 );
 scene.add(ground);
 
-[[1.8, -0.4, -6.5], [-3.2, -1.6, -8.2], [4.6, -1.1, -9.4], [-1.6, -2.2, -10.6]].forEach(([x, z, y], i) => {
+[[2.2, -8.5], [-3.4, -10.2], [5.0, -12.0], [-1.8, -12.8], [3.8, -14.2]].forEach(([x, z], i) => {
+  const height = 1.7 + rnd(i + 5) * 1.2;
   const spruce = new THREE.Mesh(
-    new THREE.ConeGeometry(0.9 + rnd(i) * 0.3, 2.6 + rnd(i + 5) * 1.8, 9),
+    new THREE.ConeGeometry(0.5 + rnd(i) * 0.2, height, 9),
     new THREE.MeshStandardMaterial({ color: '#1d2b33', roughness: 1 })
   );
-  spruce.position.set(x, 1.3 + z * 0, z);
-  spruce.position.y = (2.6 + rnd(i + 5) * 1.8) / 2 - 0.1;
+  spruce.position.set(x, height / 2 - 0.1, z);
   spruce.rotation.y = rnd(i + 2) * 3;
   scene.add(spruce);
   const cap = new THREE.Mesh(
-    new THREE.ConeGeometry(0.32, 0.6, 8),
+    new THREE.ConeGeometry(0.2, 0.4, 8),
     new THREE.MeshStandardMaterial({ color: '#eef4fa', roughness: 1 })
   );
-  cap.position.set(x, spruce.position.y + (2.6 + rnd(i + 5) * 1.8) / 2 - 0.25, z);
+  cap.position.set(x, height - 0.32, z);
   scene.add(cap);
 });
 

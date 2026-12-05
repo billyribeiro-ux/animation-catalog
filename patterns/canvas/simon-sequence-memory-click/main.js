@@ -164,7 +164,7 @@ function render() {
   ];
   for (let p = 0; p < 4; p++) {
     const rect = rects[p];
-    const breathe = 0.05 + 0.02 * Math.sin(now * 1.4 + p * 1.7);
+    const breathe = 0.17 + 0.05 * Math.sin(now * 1.4 + p * 1.7);
     const g = Math.max(glow(p), clear * 0.45);
     ctx.beginPath();
     ctx.roundRect(rect[0], rect[1], q, q, rect[2]);

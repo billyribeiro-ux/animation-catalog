@@ -151,9 +151,9 @@ function spawnBurst() {
 let lastEmit = 0;
 function emitTrail(now) {
   if (trace.t <= 0 || trace.t >= 1) return;
-  if (now - lastEmit < 0.012) return;
+  if (now - lastEmit < 0.01) return;
   lastEmit = now;
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     const jx = (Math.random() - 0.5) * 14;
     const jy = (Math.random() - 0.5) * 14;
     spawn(
@@ -174,11 +174,12 @@ function draw(now) {
   if (trace.t <= 0 && grains.length === 0) return;
   ctx.globalCompositeOperation = 'lighter';
 
-  // The sigil line, drawn up to the wand tip.
+  // The sigil line, drawn up to the wand tip; it dims as the wand exits after the burst.
   if (trace.t > 0) {
     const steps = 90;
+    const dim = 1 - 0.72 * exit.e;
     ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(255, 200, 110, 0.16)';
+    ctx.strokeStyle = `rgba(255, 200, 110, ${(0.16 * dim).toFixed(3)})`;
     ctx.lineWidth = 12;
     ctx.beginPath();
     for (let i = 0; i <= steps; i++) {
@@ -187,7 +188,7 @@ function draw(now) {
       else ctx.lineTo(tip.x, tip.y);
     }
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(255, 236, 190, 0.85)';
+    ctx.strokeStyle = `rgba(255, 236, 190, ${(0.85 * dim).toFixed(3)})`;
     ctx.lineWidth = 2.2;
     ctx.stroke();
     pointAt(trace.t, tip);

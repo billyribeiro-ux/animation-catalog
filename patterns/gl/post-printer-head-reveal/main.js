@@ -73,8 +73,8 @@ const DotMatrixShader = {
       vec3 paper = vec3(0.020, 0.024, 0.028) + paperN * 0.010;
       vec3 ghost = paper + sceneCol * 0.055;
 
-      // Printed region: every row above the head, plus the head row up to uHeadX.
-      float isPast = step(row + 0.5, headRow - 0.5);
+      // Printed region: every screen row above the head line, plus the head row up to uHeadX.
+      float isPast = step(headRow + 1.0, row);
       float isCur = 1.0 - min(1.0, abs(row - headRow));
       float printed = max(isPast, isCur * step(uv.x, uHeadX));
 
@@ -85,8 +85,8 @@ const DotMatrixShader = {
       vec3 printedCol = sceneCol * (0.45 + 0.75 * dot_) * lineNoise;
       vec3 col = mix(ghost, printedCol, printed);
 
-      // The head: a phosphor bar riding the current line, plus its bright nozzle.
-      float head = isCur * (1.0 - smoothstep(0.0, 0.02, uHeadX - uv.x));
+      // The head: a phosphor trail just behind the head, plus its bright nozzle.
+      float head = isCur * step(uv.x, uHeadX) * (1.0 - smoothstep(0.0, 0.02, uHeadX - uv.x));
       col += vec3(0.55, 1.0, 0.75) * head * 1.4;
       vec2 hp = vec2(uHeadX, (headRow + 0.5) / uRows);
       float nozzle = 1.0 - smoothstep(0.0, 0.012, length((uv - hp) * vec2(uAspect, 1.0)));

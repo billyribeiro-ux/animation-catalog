@@ -74,6 +74,7 @@ function pip(u, v) {
 }
 
 buildTiles();
+park();
 window.addEventListener('resize', () => {
   buildTiles();
   park();

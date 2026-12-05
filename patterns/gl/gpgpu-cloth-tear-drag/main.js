@@ -19,10 +19,10 @@ const GRID_H = 40; // particles down
 const CLOTH_W = 2.9; // world width of the cloth
 const CLOTH_H = 1.85; // world height of the cloth
 const LINKS = 8; // links per particle: 4 structural, 4 shear
-const SIM_DT = 1 / 120; // seconds per verlet step
-const SUBSTEPS = 2; // verlet steps per rendered frame
+const SIM_DT = 1 / 180; // seconds per verlet step
+const SUBSTEPS = 3; // verlet steps per rendered frame
 const DAMPING = 0.985; // velocity kept per step
-const SPRING_K = 2600.0; // link stiffness
+const SPRING_K = 900.0; // link stiffness (kept low: explicit springs sum over 8 links)
 const GRAVITY = -7.2; // world units per sim second squared
 const TEAR_STRETCH = 1.55; // stretch at which a link snaps
 const GRAB_R = 0.055; // grab radius, in cloth uv
@@ -422,6 +422,7 @@ const frame = () => {
   // verlet-and-spring integration.
   posTexUniform.value = clothGpu.getCurrentRenderTarget(posVar).texture;
   linkGpu.compute();
+  posUniforms.uLinks.value = linkGpu.getCurrentRenderTarget(linksVar).texture;
   for (let i = 0; i < SUBSTEPS; i++) clothGpu.compute();
 
   posUniform.value = clothGpu.getCurrentRenderTarget(posVar).texture;

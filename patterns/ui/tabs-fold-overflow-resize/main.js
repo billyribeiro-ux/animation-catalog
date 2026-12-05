@@ -10,10 +10,13 @@
 import gsap from 'gsap';
 import { Flip } from 'gsap/Flip';
 
+gsap.registerPlugin(Flip);
+
 // --- Tunables ---------------------------------------------------------------------------------
 const FOLD_TIME = 0.5; // seconds one fold/unfold step takes
 const MIN_WIDTH = 540; // narrowest the shell may get while dragging
 const GAP = 6; // gap between tab items, must match CSS
+const BAR_PAD = 28; // horizontal padding of the tab bar, must match CSS
 // ---------------------------------------------------------------------------------------------
 
 const shell = document.querySelector('[data-shell]');
@@ -47,6 +50,7 @@ function fits(count, avail) {
 }
 
 function computeFold(avail) {
+  avail -= BAR_PAD; // clientWidth includes the bar's horizontal padding
   let visible = items.length;
   while (visible > 1 && !fits(visible, avail)) visible--;
   return items.length - visible;
@@ -145,6 +149,10 @@ window.addEventListener('resize', () => {
   setFold(computeFold(bar.clientWidth));
 });
 
+// Measure right away so a drag that starts before the fonts settle still folds correctly,
+// then re-measure once the real text metrics are in.
+measure();
+naturalWidth = shell.offsetWidth;
 document.fonts.ready.then(() => {
   measure();
   naturalWidth = shell.offsetWidth;
