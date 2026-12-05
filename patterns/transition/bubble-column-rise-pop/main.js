@@ -12,8 +12,8 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const COLUMN_COUNT = 9; // vertical bubble columns
-const RISE_TIME = 1.3; // seconds one column takes to reach the surface
-const STAGGER = 0.14; // seconds between columns starting
+const RISE_TIME = 0.65; // seconds one column takes to reach the surface
+const STAGGER = 0.05; // seconds between columns starting
 const SURFACE_Y = 0.1; // surface line as a fraction of the viewport height
 const BUBBLES_PER_COLUMN = 18; // live bubbles per column
 const POUR_START = 0.1; // timeline second the first column starts climbing
@@ -216,8 +216,10 @@ function pour() {
 
   tl = gsap.timeline();
   tl.to(pourBtn, { autoAlpha: 0, duration: 0.2 }, 0);
-  tl.to(risers, { autoAlpha: 1, y: 0, duration: 0.55, ease: 'power2.out', stagger: 0.12 }, POUR_START + 1.5);
-  tl.to(pourAgain, { autoAlpha: 1, duration: 0.3 }, POUR_START + STAGGER * (COLUMN_COUNT - 1) + RISE_TIME + 0.5);
+  // The next view's copy waits until the fronts have washed past the text zone: rising
+  // it in while the old page is still erasing overprints the two headlines band by band.
+  tl.to(risers, { autoAlpha: 1, y: 0, duration: 0.4, ease: 'power2.out', stagger: 0.05 }, POUR_START + 1.05);
+  tl.to(pourAgain, { autoAlpha: 1, duration: 0.25 }, POUR_START + 1.35);
 }
 
 pourBtn.addEventListener('click', pour);

@@ -9,10 +9,10 @@
 import * as THREE from 'three';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const BRUSH = 34; // wipe brush radius in mask pixels
+const BRUSH = 58; // wipe brush radius in mask pixels
 const HAZE = 0.5; // opacity of the milky condensation layer
 const REFRACT = 0.06; // scene distortion along the wipe edge
-const CLEAR_SHARP = 0.55; // mask level at which the scene reads fully sharp
+const CLEAR_SHARP = 0.45; // mask level at which the scene reads fully sharp
 const SCENE_W = 1536;
 const SCENE_H = 864;
 const MASK_W = 640;
@@ -151,16 +151,16 @@ const material = new THREE.ShaderMaterial({
 
       vec3 sharp = texture2D(uScene, uv + grad * uRefract).rgb;
       float r = 1.0 - m;
-      vec3 bl = blurScene(uv, 7.0 + 26.0 * r);
+      vec3 bl = blurScene(uv, 10.0 + 70.0 * r);
       float speck = vhash(floor(uv * vec2(760.0, 428.0)) + floor(uTime * 2.0) * 0.617);
       float blob = vnoise(uv * vec2(5.0, 3.0) + uTime * 0.015);
       vec3 fogged = mix(bl, vec3(0.84, 0.86, 0.88), uHaze * r);
       fogged += (speck - 0.5) * 0.09 * r;
       fogged = mix(fogged, vec3(0.9, 0.91, 0.92), blob * 0.22 * r);
-      float cleared = smoothstep(0.08, uClear, m);
+      float cleared = smoothstep(0.05, uClear, m);
       vec3 col = mix(fogged, sharp, cleared);
-      float rim = smoothstep(0.03, 0.22, m) * (1.0 - smoothstep(0.25, 0.6, m));
-      col += vec3(0.75, 0.85, 0.95) * rim * 0.12;
+      float rim = smoothstep(0.02, 0.18, m) * (1.0 - smoothstep(0.3, 0.62, m));
+      col += vec3(0.75, 0.85, 0.95) * rim * 0.22;
       gl_FragColor = vec4(col, 1.0);
     }
   `,
@@ -171,12 +171,14 @@ scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
 let last = null;
 window.addEventListener('pointermove', (e) => {
   const x = (e.clientX / window.innerWidth) * MASK_W;
-  const y = (1 - e.clientY / window.innerHeight) * MASK_H;
+  // The mask canvas shares the scene's orientation (drawing y 0 = top of the glass);
+  // the texture upload flips v, so the stamp must use screen-down y, not flipped y.
+  const y = (e.clientY / window.innerHeight) * MASK_H;
   if (!last) last = [x, y];
   const dx = x - last[0];
   const dy = y - last[1];
   const dist = Math.hypot(dx, dy);
-  const steps = Math.max(1, Math.ceil(dist / 10));
+  const steps = Math.max(1, Math.ceil(dist / 8));
   const speed = Math.min(2.4, dist / 12);
   const ang = Math.atan2(dy, dx);
   for (let i = 1; i <= steps; i++) {
@@ -187,8 +189,8 @@ window.addEventListener('pointermove', (e) => {
     mg.rotate(ang);
     mg.scale(1 + speed * 0.55, Math.max(0.6, 1 - speed * 0.12));
     const rg = mg.createRadialGradient(0, 0, 0, 0, 0, BRUSH);
-    rg.addColorStop(0, 'rgba(255,255,255,0.92)');
-    rg.addColorStop(0.65, 'rgba(255,255,255,0.5)');
+    rg.addColorStop(0, 'rgba(255,255,255,1)');
+    rg.addColorStop(0.6, 'rgba(255,255,255,0.95)');
     rg.addColorStop(1, 'rgba(255,255,255,0)');
     mg.fillStyle = rg;
     mg.beginPath();

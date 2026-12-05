@@ -1,8 +1,8 @@
 /**
  * A 22-degree ice halo over a snowfield. The halo is a stack of ring strokes with a warm
  * inner edge and a cool outer tinge around the sun; two sundogs — elongated bright patches
- * with red-inner, blue-outer fringes — sit on the halo at the sun's altitude and flare on
- * their own slow clocks. Cirrus streaks drift across the sky and snow sparkles below.
+ * with red-inner, blue-outer fringes — ride the halo, sliding slowly along the ring with
+ * the cloud while flaring on their own clocks. Cirrus streaks drift and snow sparkles below.
  */
 
 // --- Tunables ---------------------------------------------------------------------------------
@@ -185,21 +185,26 @@ function draw(nowMs) {
     const grow = 0.55 + 0.65 * flare;
     if (side === -1) flareL = flare;
     else flareR = flare;
-    const sx = sun.x + side * HR;
-    const sy = sun.y + Math.sin(wall * 0.12 + side * 1.4) * 5;
+    // The dogs ride the halo: each slides a few degrees along the ring, keeping its
+    // fringes pointed along the radius, so the drift reads across any two frames.
+    const ride = Math.sin(wall * 0.5 + side * 1.9) * 0.34;
+    ctx.save();
+    ctx.translate(sun.x + side * HR * Math.cos(ride), sun.y - HR * Math.sin(ride));
+    ctx.rotate(-side * ride);
     ctx.globalAlpha = 0.6 * flare;
-    ctx.drawImage(GLOW_SUN, sx - HR * 0.34 * grow, sy - HR * 0.3 * grow, HR * 0.68 * grow, HR * 0.6 * grow);
+    ctx.drawImage(GLOW_SUN, -HR * 0.34 * grow, -HR * 0.3 * grow, HR * 0.68 * grow, HR * 0.6 * grow);
     ctx.globalAlpha = 0.9 * flare;
-    ctx.drawImage(GLOW_BEAD, sx - HR * 0.09 * grow, sy - HR * 0.09 * grow, HR * 0.18 * grow, HR * 0.18 * grow);
+    ctx.drawImage(GLOW_BEAD, -HR * 0.09 * grow, -HR * 0.09 * grow, HR * 0.18 * grow, HR * 0.18 * grow);
     ctx.globalAlpha = 0.55 * flare;
     ctx.fillStyle = '#ff8a5f';
     ctx.beginPath();
-    ctx.ellipse(sx - side * HR * 0.085, sy, HR * 0.06, HR * 0.34, 0, 0, TAU);
+    ctx.ellipse(-side * HR * 0.085, 0, HR * 0.06, HR * 0.34, 0, 0, TAU);
     ctx.fill();
     ctx.fillStyle = '#6ea8ff';
     ctx.beginPath();
-    ctx.ellipse(sx + side * HR * 0.11, sy, HR * 0.06, HR * 0.36, 0, 0, TAU);
+    ctx.ellipse(side * HR * 0.11, 0, HR * 0.06, HR * 0.36, 0, 0, TAU);
     ctx.fill();
+    ctx.restore();
   }
 
   ctx.globalAlpha = 0.08 + 0.14 * Math.sin(wall * 1.3);

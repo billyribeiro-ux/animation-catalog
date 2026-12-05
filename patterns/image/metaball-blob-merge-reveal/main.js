@@ -10,10 +10,10 @@
 
 // --- Tunables ---------------------------------------------------------------------------------
 const SOURCE = '/assets/abstract-08.jpg';
-const GROW = 5.6; // seconds of swelling until the blob covers the frame
+const GROW = 3.0; // seconds of swelling until the blob covers the frame
 const HOLD = 2.2; // seconds the unmasked photograph holds
 const RELEASE = 1.6; // seconds the blob melts away before restarting
-const MIN_R = 0.1; // resting radius as a fraction of the small frame side
+const MIN_R = 0.07; // resting radius as a fraction of the small frame side
 const MAX_R = 0.66; // swollen radius fraction for the largest body
 const MASK_SCALE = 0.34; // mask canvas resolution relative to the stage
 const GOO_BLUR = 7; // px of blur feeding the threshold
@@ -38,7 +38,7 @@ const BODIES = [
   { cx: 0.87, cy: 0.16, ox: 0.05, oy: 0.05, fx: 0.19, fy: 0.12, share: 0.9 },
   { cx: 0.13, cy: 0.83, ox: 0.06, oy: 0.04, fx: 0.16, fy: 0.2, share: 0.94 },
   { cx: 0.86, cy: 0.85, ox: 0.05, oy: 0.06, fx: 0.11, fy: 0.15, share: 0.9 },
-  { cx: 0.51, cy: 0.17, ox: 0.09, oy: 0.08, fx: 0.24, fy: 0.19, share: 0.8 },
+  { cx: 0.51, cy: 0.17, ox: 0.09, oy: 0.05, fx: 0.24, fy: 0.19, share: 0.8 },
 ].map((body, index) => ({ ...body, phase: index * 1.9 }));
 
 let width = 1;
@@ -110,7 +110,7 @@ function render(now) {
   for (const body of BODIES) {
     const bx = (body.cx + body.ox * Math.sin(t * body.fx * Math.PI * 2 + body.phase)) * mw;
     const by = (body.cy + body.oy * Math.cos(t * body.fy * Math.PI * 2 + body.phase * 1.7)) * mh;
-    const base = MIN_R + (MAX_R * body.share - MIN_R) * cov;
+    const base = MIN_R + (MAX_R * body.share - MIN_R) * cov * cov;
     const r = (base * (1 + 0.07 * Math.sin(t * 2.1 + body.phase)) * minWH) / 2;
     maskCtx.beginPath();
     maskCtx.arc(bx, by, Math.max(0, r * MASK_SCALE), 0, Math.PI * 2);

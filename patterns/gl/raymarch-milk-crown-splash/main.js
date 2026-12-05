@@ -11,8 +11,8 @@ import * as THREE from 'three';
 // --- Tunables ---------------------------------------------------------------------------------
 const LOOP = 5.2; // seconds for the whole splash to play before it restarts
 const IMPACT = 0.78; // seconds after loop start when the droplet strikes the milk
-const RES_SCALE = 0.6; // internal render scale (software WebGL budget)
-const MAX_STEPS = 64; // raymarch step budget
+const RES_SCALE = 0.75; // internal render scale (software WebGL budget)
+const MAX_STEPS = 80; // raymarch step budget
 const SPIKES = 12.0; // spikes in the crown
 const CROWN_H = 1.15; // peak spike height above the milk
 const DROP_R = 0.17; // falling droplet radius
@@ -78,7 +78,14 @@ const fragment = /* glsl */ `
       float tipY = (0.8 + 0.26 * h01) * rise - (1.15 + 0.26 * h01 + 0.3) * droop * droop;
       vec2 tip = vec2(0.5 + lean + 0.35 * droop * droop, tipY);
       float rad = (0.055 + 0.02 * h01) * (1.0 - smoothstep(3.3, 4.1, ti));
-      float spike = cap2(vec2(length(p.xz), p.y), vec2(0.5, 0.0), tip, rad);
+      // exact 3D capsule for each spike: a segment in the spike's own radial plane,
+      // so a ray drifting between sectors cannot phantom-hit the 2D profile
+      float sn = fi * seg;
+      vec3 sr = vec3(cos(sn), 0.0, sin(sn));
+      vec3 pa3 = p - sr * 0.5;
+      vec3 ba3 = sr * (tip.x - 0.5) + vec3(0.0, tip.y, 0.0);
+      float h3 = clamp(dot(pa3, ba3) / max(dot(ba3, ba3), 1e-5), 0.0, 1.0);
+      float spike = length(pa3 - ba3 * h3) - rad;
       float crown = min(wall, spike);
       if (crown < d) { d = crown; id = 2.0; }
 
@@ -116,12 +123,29 @@ const fragment = /* glsl */ `
 
   vec2 trace(vec3 ro, vec3 rd) {
     float tt = 0.02;
+    float lastD = 1e9;
+    float lastId = 1.0;
+    float nearT = 0.0;
+    float nearD = 1e9;
+    float nearId = 1.0;
     for (int i = 0; i < ${MAX_STEPS.toFixed(0)}; i++) {
       vec2 h = mapScene(ro + rd * tt);
-      if (h.x < 0.0012 * tt) return vec2(tt, h.y);
+      // hit once the surface is inside roughly one pixel's footprint at this depth,
+      // so silhouettes and the horizon stay smooth at reduced internal resolution
+      if (h.x < 0.0035 * tt) return vec2(tt, h.y);
+      if (h.x < nearD) { nearD = h.x; nearT = tt; nearId = h.y; }
+      lastD = h.x;
+      lastId = h.y;
       tt += h.x * 0.75;
       if (tt > 9.0) break;
     }
+    // a ray that flew past the thin crown wall between samples still belongs to the
+    // surface — shade it at its closest approach so the silhouette stays continuous
+    if (nearD < 0.012) return vec2(nearT, nearId);
+    // a ray that spent its step budget skimming the surface — along the milk horizon or
+    // grazing the crown wall — still counts as a hit on whatever it was skimming,
+    // so the rim and silhouette read as calm edges instead of jagged speckle
+    if (tt <= 9.0 && lastD < 0.045) return vec2(tt, lastId);
     return vec2(-1.0, 0.0);
   }
 

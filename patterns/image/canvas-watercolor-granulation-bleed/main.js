@@ -1,12 +1,13 @@
 /**
  * Watercolor granulation bleed. The photograph bleeds in as a wet watercolour wash: a
  * noise-thresholded front advances over the paper, pigment pools dark along its edge,
- * procedural granulation grits the coverage, and once the wash sets, the granulation and
- * the paper tooth drift gently so the sheet never quite dries still.
+ * procedural granulation grits the coverage, and once the wash sets, the pigment density
+ * breathes over soft patches while the granulation and the paper tooth drift gently, so
+ * the sheet never quite dries still.
  */
 
 // --- Tunables ---------------------------------------------------------------------------------
-const IMAGE_URL = '/assets/abstract-03.jpg';
+const IMAGE_URL = '/assets/abstract-05.jpg';
 const NOISE_URL = '/assets/noise.png';
 const FIELD_W = 216; // wash field resolution across the canvas
 const DEVELOP = 5.2; // seconds for the wash to bleed fully in
@@ -130,7 +131,12 @@ function paint(t) {
       const y2 = (y + dy + LH) % LH;
       const gran = (n2[y2 * LW + x2] - 0.5) * GRAN * appear;
       const pool = appear * (1 - appear) * 4 * POOL_GAIN * poolBreath;
-      const cov = Math.max(0, Math.min(1, appear * (0.62 + pool * 0.45 + gran)));
+      // slow tide: pigment density swells and eases over soft organic patches
+      const tide = Math.sin(t * 0.5 + n1[p] * 6.3);
+      const cov = Math.max(
+        0,
+        Math.min(1, appear * (0.62 + pool * 0.45 + gran) * (0.9 + 0.14 * tide))
+      );
       const c = p * 3;
       const sink = 1 - Math.min(0.6, pool * 0.5);
       d[i] = Math.round((PAPER[0] * 0.18 + cols[c] * 0.82) * sink);

@@ -80,7 +80,17 @@ function render(time) {
     // undelayed edge bands read a warm tint as a scan hint
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(buffer, 0, 0, BUF_W, BUF_H, 0, 0, w, h);
+    // the pour lives on the right of the stage so the copy column stays clear
+    const sceneW = Math.round(w * 0.46);
+    const sceneX = w - sceneW;
+    ctx.drawImage(buffer, 0, 0, BUF_W, BUF_H, sceneX, 0, sceneW, h);
+    // feather the seam into the page ground
+    const fadeW = Math.round(w * 0.1);
+    const fade = ctx.createLinearGradient(sceneX, 0, sceneX + fadeW, 0);
+    fade.addColorStop(0, '#131215');
+    fade.addColorStop(1, 'rgba(19, 18, 21, 0)');
+    ctx.fillStyle = fade;
+    ctx.fillRect(sceneX, 0, fadeW, h);
   }
 
   if (delayLabel) delayLabel.textContent = `${((BANDS - 1) * ROW_DELAY).toFixed(2)} s`;

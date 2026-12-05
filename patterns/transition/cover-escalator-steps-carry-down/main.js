@@ -8,11 +8,11 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const STEPS = 6; // how many escalator steps the page is sliced into
-const STAGGER = 0.09; // seconds between successive steps
-const EXIT_SECONDS = 0.72; // seconds a step takes to ride out
-const FOLD_SECONDS = 0.3; // seconds a step takes to fold flat at the landing
-const ENTER_AT = 0.55; // timeline moment the incoming page starts descending
-const ENTER_SECONDS = 0.8; // seconds an incoming step takes to settle flat
+const STAGGER = 0.06; // seconds between successive steps
+const EXIT_SECONDS = 0.9; // seconds a step takes to ride out
+const FOLD_SECONDS = 0.22; // seconds a step takes to fold flat at the landing
+const ENTER_AT = 0.25; // timeline moment the incoming page starts descending
+const ENTER_SECONDS = 0.6; // seconds an incoming step takes to settle flat
 // ---------------------------------------------------------------------------------------------
 
 // The slice clones re-use the view's image URLs; decode them up front so the arriving page
@@ -87,7 +87,9 @@ function run(direction) {
     tl.fromTo(
       row,
       { y: 0, rotationX: 0 },
-      { y: direction > 0 ? vh : -vh, duration: EXIT_SECONDS, ease: 'power2.in' },
+      // Constant speed: an escalator rides at a steady rate, and a strongly eased
+      // exit hides the outgoing steps below the viewport within the first moment.
+      { y: direction > 0 ? vh : -vh, duration: EXIT_SECONDS, ease: 'none' },
       at
     ).to(
       row,
@@ -108,10 +110,14 @@ function run(direction) {
     tl.fromTo(
       row,
       { y: 0 },
-      { y: direction > 0 ? vh : -vh, duration: ENTER_SECONDS, ease: 'power3.out' },
+      { y: direction > 0 ? vh : -vh, duration: ENTER_SECONDS, ease: 'power2.out' },
       at
     );
   });
+  // Show the real incoming view beneath the steps while they ride, so its paint is long
+  // done before the rows are cleared — a view revealed only at the end rasterises torn
+  // under software rendering.
+  tl.add(() => to.classList.add('is-live'), ENTER_AT + 0.5);
 }
 
 button.addEventListener('click', () => run(current === 'a' ? 1 : -1));

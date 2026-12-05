@@ -10,12 +10,12 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const TYPE_CPS = 62;        // characters per second while the command types
-const SCAN_AT = 0.8;        // second the scan starts
-const SCAN_DUR = 0.35;      // seconds for the scan to cross the screen
-const BOOT_AT = 1.0;        // second the overview starts booting in
-const BOOT_STAGGER = 0.03;  // seconds between booting elements
-const BOOT_DUR = 0.3;       // seconds for one element to boot in
+const TYPE_CPS = 45;        // characters per second while the command types
+const SCAN_AT = 0.5;        // second the scan starts
+const SCAN_DUR = 0.6;       // seconds for the scan to cross the screen
+const BOOT_AT = 1.05;       // second the overview starts booting in
+const BOOT_STAGGER = 0.06;  // seconds between booting elements
+const BOOT_DUR = 0.4;       // seconds for one element to boot in
 const CMD = 'pulse deploy --prod';
 const OUT1 = 'building 42 modules … ok (2.1s)';
 const OUT2 = 'pushing to 12 edge regions … ok (0.8s)';
@@ -24,6 +24,7 @@ const OUT2 = 'pushing to 12 edge regions … ok (0.8s)';
 const consoleView = document.querySelector('.view--console');
 const overviewView = document.querySelector('.view--overview');
 const cmdTxt = document.querySelector('[data-cmd-txt]');
+const cmdLine = document.querySelector('[data-cmd]');
 const out1 = document.querySelector('[data-out1]');
 const out2 = document.querySelector('[data-out2]');
 const scanBar = document.querySelector('[data-scan]');
@@ -34,6 +35,8 @@ const scan = { p: 0 };
 function renderCmd() {
   const count = Math.max(0, Math.min(CMD.length, Math.floor(type.n)));
   cmdTxt.textContent = CMD.slice(0, count);
+  // the line starts hidden in CSS so the idle console shows no empty prompt
+  cmdLine.style.visibility = count > 0 ? 'visible' : 'hidden';
 }
 
 // The scan bar sweeps down while the overview unclips right above it.
@@ -81,7 +84,7 @@ tl.to(type, { n: CMD.length, duration: CMD.length / TYPE_CPS, ease: 'none', onUp
   .fromTo(
     '.bars i',
     { scaleY: 0 },
-    { scaleY: 1, duration: 0.3, ease: 'power2.out', stagger: 0.02, immediateRender: false },
+    { scaleY: 1, duration: 0.4, ease: 'power2.out', stagger: 0.04, immediateRender: false },
     BOOT_AT + 0.1
   );
 

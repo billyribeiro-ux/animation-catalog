@@ -65,8 +65,10 @@ float sceneMap(vec3 p, out float id) {
   id = 0.0;
   vec2 c = pathCenter(p.z);
   float r = tunnelRadius(p.z);
-  float wall = length(p.xy - c) - r;
-  wall -= 0.12 + 0.11 * rockBump(p * 1.4);
+  // The camera marches inside the cavity, so the field must be positive in open
+  // air and fall to zero at the rock (distance to the wall measured from within);
+  // a negative-inside SDF would break the march on its first step at t = 0.
+  float wall = r + 0.12 + 0.11 * rockBump(p * 1.4) - length(p.xy - c);
 
   float cellZ = floor(p.z / 4.4 + 0.5);
   float zc = cellZ * 4.4;
@@ -148,7 +150,7 @@ void main() {
 
     vec3 ld = torchPos - pos;
     float dist2 = max(dot(ld, ld), 0.02);
-    float att = flick * 70.0 / (1.0 + dist2 * 0.55);
+    float att = flick * 26.0 / (1.0 + dist2 * 0.55);
     ld *= inversesqrt(dist2);
     float dif = max(dot(n, ld), 0.0);
     vec3 hv = normalize(ld - rd);

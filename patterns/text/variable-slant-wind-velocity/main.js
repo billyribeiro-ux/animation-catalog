@@ -12,9 +12,9 @@ gsap.registerPlugin(SplitText);
 
 // --- Tunables ---------------------------------------------------------------------------------
 const MAX_LEAN = 16; // degrees of skew at full gust
-const MAX_GUST = 1400; // pointer velocity, px/s, that counts as a full gust
-const RADIUS = 240; // px of gaussian falloff around the pointer
-const GUST_TAU = 0.45; // seconds for the gust reading to decay toward calm
+const MAX_GUST = 900; // pointer velocity, px/s, that counts as a full gust
+const RADIUS = 420; // px of gaussian falloff around the pointer
+const GUST_TAU = 1.5; // seconds for the gust reading to decay toward calm
 const ATTACK_TAU = 0.1; // seconds a character takes to bend into a gust
 const RELEASE_TAU = 0.6; // seconds a character takes to stand back up
 const AMBIENT = 1; // multiplier on the ambient breeze, degrees

@@ -7,8 +7,8 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const SWEEP = 3.4; // seconds for the wedge to travel the full circle
-const EASE = 'power1.inOut';
+const SWEEP = 2.2; // seconds for the wedge to travel the full circle
+const EASE = 'power1.in'; // accelerating hand: most of the arc lands inside the first two seconds
 const RING_VMIN = 34; // radius of the tick ring, in vmin
 const CENTER = { x: 50, y: 46 }; // wedge and ring pivot, in percent of the viewport
 const SECOND_PERIOD = 9; // seconds per revolution of the decorative second hand

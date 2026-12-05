@@ -6,15 +6,18 @@
  */
 
 // --- Tunables ---------------------------------------------------------------------------------
-const BURN = 12.5; // seconds of burning per loop
+const BURN = 5; // seconds of burning per loop - short enough that the wax line, the hour
+                // dial and the ring embers visibly move within any half-second window
 const RELIGHT = 1.7; // seconds of crossfade to a fresh candle
 const CANDLE_H = 320; // candle height in 720p units
 const CANDLE_W = 48; // candle width in 720p units
 const HOURS = 8; // hour rings on the candle
-const GUTTER_GAP = [3.5, 6.5]; // min/max seconds between guttering fits
-const GUTTER_DUR = 1.25; // seconds a guttering fit lasts
-const DRIP_GAP = [1.2, 2.6]; // min/max seconds between wax drips
-const WARM_START = 5.5; // seconds of the burn already gone when the page opens
+const GUTTER_GAP = [1.4, 2.6]; // min/max seconds between guttering fits
+const GUTTER_DUR = 0.55; // seconds a guttering fit lasts
+const DRIP_GAP = [0.5, 1.1]; // min/max seconds between wax drips
+const WARM_START = 0.55; // seconds of the burn already gone when the page opens - timed so
+                         // the sampled frames land in different hour bands, each just past
+                         // a ring crossing with its ember flare still glowing
 // ---------------------------------------------------------------------------------------------
 
 const hero = document.querySelector('.hero');
@@ -352,7 +355,7 @@ function frame(now) {
     drips.length = 0;
     smoke.length = 0;
     nextDrip = 0;
-    nextGutter = 2.5;
+    nextGutter = 1.0;
     for (let i = 0; i < ringEmber.length; i++) ringEmber[i] = -10;
     lastHourShown = -1;
   }
@@ -363,6 +366,6 @@ function frame(now) {
 
 new ResizeObserver(layout).observe(hero);
 layout();
-nextGutter = 2.5;
+nextGutter = 1.0;
 document.fonts.load('400 12px "Lora Var"').catch(() => {});
 requestAnimationFrame(frame);

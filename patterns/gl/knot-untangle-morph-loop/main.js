@@ -100,7 +100,9 @@ const tube = new THREE.Mesh(
   tubeGeometry,
   new THREE.MeshStandardMaterial({ color: 0x5a3d22, metalness: 1, roughness: 0.28, envMapIntensity: 1.1 }),
 );
-scene.add(tube);
+// The knot lives in a rig shifted right and sized down so the tangle never sweeps across the copy column.
+const rig = new THREE.Group();
+rig.add(tube);
 
 const shadowMat = new THREE.ShaderMaterial({
   transparent: true,
@@ -123,7 +125,10 @@ const shadowMat = new THREE.ShaderMaterial({
 const shadow = new THREE.Mesh(new THREE.CircleGeometry(3.4, 40), shadowMat);
 shadow.rotation.x = -Math.PI / 2;
 shadow.position.y = -2.6;
-scene.add(shadow);
+rig.add(shadow);
+rig.position.x = 1.55;
+rig.scale.setScalar(0.8);
+scene.add(rig);
 
 // --- Morph and frames -------------------------------------------------------------------------
 const centers = new Array(SEGMENTS)

@@ -164,7 +164,7 @@ void main() {
   vec2 uv = (gl_FragCoord.xy * 2.0 - uResolution) / uResolution.y;
   buildSpine();
 
-  vec3 target = vec3(0.0, 1.2, 0.0);
+  vec3 target = vec3(0.0, 1.75, 0.0);
   vec3 ro = vec3(0.0 + sin(uTime * 0.16) * 0.14, 1.85 + sin(uTime * 0.23) * 0.05, 5.3);
   vec3 fwd = normalize(target - ro);
   vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), fwd));

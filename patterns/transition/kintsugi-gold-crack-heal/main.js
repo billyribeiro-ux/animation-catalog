@@ -8,9 +8,9 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const CRACK_TIME = 0.9; // seconds for the cracks to vein across the view
-const GOLD_TIME = 0.75; // seconds for the gold to rise into the seams
-const HEAL_TIME = 0.9; // seconds for the healed page to emerge
+const CRACK_TIME = 0.7; // seconds for the cracks to vein across the view
+const GOLD_TIME = 0.5; // seconds for the gold to rise into the seams
+const HEAL_TIME = 0.5; // seconds for the healed page to emerge
 const CRACKS = 7; // main cracks radiating from the origin
 const SEAM_WIDTH = 4.6; // full width of a gold-filled seam, px
 const SEED = 4; // deterministic crack pattern
@@ -148,31 +148,65 @@ function draw() {
   }
 }
 
+let crackOrigin = null; // [ox, oy, R] in px of the last forward run, for the reverse trip
+
 trigger.addEventListener('click', () => {
   if (busy) return;
   busy = true;
   const r = trigger.getBoundingClientRect();
-  buildCracks(r.left + r.width / 2, r.top + r.height / 2);
-  gsap.set(viewB, { autoAlpha: 0, scale: 1.045 });
+  const ox = r.left + r.width / 2;
+  const oy = r.top + r.height / 2;
+  buildCracks(ox, oy);
+  const R = Math.hypot(Math.max(ox, W - ox), Math.max(oy, H - oy)) + 40;
+  crackOrigin = [ox, oy, R];
+  // The healed page is revealed fully opaque through an expanding island of repair
+  // spreading from the break. Never fade it in: a crossfade overprints the two pages
+  // into an unreadable blend.
+  const closed = `ellipse(0px 0px at ${ox}px ${oy}px)`;
+  const open = `ellipse(${R}px ${R}px at ${ox}px ${oy}px)`;
+  gsap.set(viewB, {
+    autoAlpha: 1,
+    scale: 1.045,
+    transformOrigin: `${ox}px ${oy}px`,
+    clipPath: closed,
+  });
   const tl = gsap.timeline({
     onComplete: () => {
+      gsap.set(viewB, { clearProps: 'clipPath' });
       busy = false;
     },
   });
   tl.to(prog, { crack: 1, duration: CRACK_TIME, ease: 'power2.out', onUpdate: draw })
-    .to(prog, { gold: 1, duration: GOLD_TIME, ease: 'power1.inOut', onUpdate: draw }, '-=0.08')
-    .to(viewB, { autoAlpha: 1, scale: 1, duration: HEAL_TIME, ease: 'power2.inOut' }, '-=0.3');
+    .to(prog, { gold: 1, duration: GOLD_TIME, ease: 'power1.inOut', onUpdate: draw }, '-=0.1')
+    .fromTo(
+      viewB,
+      { clipPath: closed, scale: 1.045 },
+      { clipPath: open, scale: 1, duration: HEAL_TIME, ease: 'power2.inOut' },
+      '-=0.2'
+    );
 });
 
 back.addEventListener('click', () => {
   if (busy) return;
   busy = true;
+  const [ox, oy, R] = crackOrigin || [W / 2, H / 2, Math.hypot(W, H) / 2 + 40];
   const tl = gsap.timeline({
     onComplete: () => {
       busy = false;
     },
   });
-  tl.to(viewB, { autoAlpha: 0, scale: 1.045, duration: 0.55, ease: 'power2.in' }, 0)
+  tl.fromTo(
+    viewB,
+    { clipPath: `ellipse(${R}px ${R}px at ${ox}px ${oy}px)`, scale: 1 },
+    {
+      clipPath: `ellipse(0px 0px at ${ox}px ${oy}px)`,
+      scale: 1.045,
+      duration: 0.55,
+      ease: 'power2.in',
+    },
+    0
+  )
+    .set(viewB, { autoAlpha: 0, clearProps: 'clipPath' }, 0.56)
     .to(prog, { gold: 0, duration: 0.5, ease: 'power1.in', onUpdate: draw }, 0.15)
     .to(prog, { crack: 0, duration: 0.65, ease: 'power2.in', onUpdate: draw }, 0.4);
 });

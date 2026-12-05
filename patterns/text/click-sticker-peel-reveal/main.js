@@ -9,8 +9,8 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const SLICES = 14;      // vertical slices the label is cut into
-const STAGGER = 0.085;  // seconds between the folds of neighbouring slices
-const FOLD_TIME = 0.95; // seconds one slice takes to fold over
+const STAGGER = 0.06;   // seconds between the folds of neighbouring slices
+const FOLD_TIME = 0.8;  // seconds one slice takes to fold over
 const FOLD_ANGLE = 172; // degrees each slice turns (180 lies perfectly flat)
 const LIFT = -14;       // px the peeled label rises as it comes off
 // ---------------------------------------------------------------------------------------------
@@ -59,10 +59,13 @@ tl.to(shadow, { opacity: 0.55, duration: 0.35, ease: 'power1.out' }, 0)
 
 slices.forEach((item, index) => {
   // index 0 is the leftmost slice; the fold starts at the right edge and travels left, and
-  // each folded slice is raised in stacking order so the last one folded sits on top.
+  // each folded slice is raised in stacking order so the last one folded sits on top. Each
+  // slice also slides index strip-widths toward the sticker's left edge while it folds, so
+  // the folded strips pile into one narrow curl there instead of tiling the old footprint
+  // and keeping the stamped word covered.
   const at = (SLICES - 1 - index) * STAGGER;
   tl.set(item.slice, { zIndex: SLICES - index }, at);
-  tl.to(item.slice, { rotationY: FOLD_ANGLE, duration: FOLD_TIME, ease: 'power2.in' }, at);
+  tl.to(item.slice, { rotationY: FOLD_ANGLE, xPercent: -index * 100, duration: FOLD_TIME, ease: 'power2.in' }, at);
   tl.to(item.shade, { opacity: 0.55, duration: FOLD_TIME * 0.45, ease: 'power1.in' }, at);
   tl.to(item.shade, { opacity: 0.16, duration: FOLD_TIME * 0.55, ease: 'power1.out' }, at + FOLD_TIME * 0.45);
 });

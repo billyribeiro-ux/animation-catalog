@@ -71,7 +71,7 @@ const DotMatrixShader = {
       // Blank paper keeps a faint carbon ghost of the scene.
       float paperN = hash11(dot(floor(uv * vec2(420.0, 236.0)), vec2(1.0, 57.0)));
       vec3 paper = vec3(0.020, 0.024, 0.028) + paperN * 0.010;
-      vec3 ghost = paper + sceneCol * 0.055;
+      vec3 ghost = paper + sceneCol * 0.17;
 
       // Printed region: every screen row above the head line, plus the head row up to uHeadX.
       float isPast = step(headRow + 1.0, row);
@@ -82,7 +82,7 @@ const DotMatrixShader = {
       float lineNoise = 0.72 + 0.28 * hash11(row * 7.31 + 2.7);
       lineNoise *= 1.0 - isCur * 0.14 * hash11(row + floor(uTime * 20.0) * 0.61);
 
-      vec3 printedCol = sceneCol * (0.45 + 0.75 * dot_) * lineNoise;
+      vec3 printedCol = sceneCol * (0.62 + 0.78 * dot_) * lineNoise;
       vec3 col = mix(ghost, printedCol, printed);
 
       // The head: a phosphor trail just behind the head, plus its bright nozzle.
@@ -116,25 +116,25 @@ const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerH
 camera.position.set(0, 2.7, 8.4);
 camera.lookAt(0, 2.5, 0);
 
-scene.add(new THREE.AmbientLight(0x22303a, 0.6));
-const key = new THREE.DirectionalLight(0xffe3c0, 2.2);
+scene.add(new THREE.AmbientLight(0x2e3f4d, 1.1));
+const key = new THREE.DirectionalLight(0xffe3c0, 3.4);
 key.position.set(5, 7, 4);
 scene.add(key);
-const rim = new THREE.PointLight(0x6fd8ff, 40, 40, 2);
+const rim = new THREE.PointLight(0x6fd8ff, 160, 40, 2);
 rim.position.set(-6, 3.5, -5);
 scene.add(rim);
 
 // The printed subject: a ringed planet on a dark stage.
 const planet = new THREE.Mesh(
   new THREE.SphereGeometry(2.3, 48, 32),
-  new THREE.MeshStandardMaterial({ color: '#4d7d8a', metalness: 0.35, roughness: 0.42 })
+  new THREE.MeshStandardMaterial({ color: '#6d9dab', metalness: 0.2, roughness: 0.5 })
 );
 planet.position.set(0, 2.7, -0.5);
 scene.add(planet);
 
 const ring = new THREE.Mesh(
   new THREE.TorusGeometry(3.5, 0.17, 10, 96),
-  new THREE.MeshStandardMaterial({ color: '#d8cdb4', metalness: 0.6, roughness: 0.3 })
+  new THREE.MeshStandardMaterial({ color: '#e8dcc2', metalness: 0.4, roughness: 0.35 })
 );
 ring.position.copy(planet.position);
 ring.rotation.set(1.35, 0, 0.18);
@@ -145,21 +145,21 @@ moonPivot.position.copy(planet.position);
 scene.add(moonPivot);
 const moon = new THREE.Mesh(
   new THREE.SphereGeometry(0.55, 24, 18),
-  new THREE.MeshStandardMaterial({ color: '#b9b2a4', metalness: 0.15, roughness: 0.7 })
+  new THREE.MeshStandardMaterial({ color: '#cfc8b8', metalness: 0.1, roughness: 0.7 })
 );
 moon.position.set(4.1, 1.0, 0);
 moonPivot.add(moon);
 
 const floor = new THREE.Mesh(
   new THREE.CircleGeometry(22, 40).rotateX(-Math.PI / 2),
-  new THREE.MeshStandardMaterial({ color: '#10151b', roughness: 0.9 })
+  new THREE.MeshStandardMaterial({ color: '#1c242e', roughness: 0.9 })
 );
 scene.add(floor);
 
 [[4.6, 1.4, -2.4, 0.5], [-4.9, 0.9, -3.6, 0.7], [3.2, 0.6, 3.4, 0.35]].forEach(([x, y, z, s], i) => {
   const rock = new THREE.Mesh(
     new THREE.DodecahedronGeometry(0.4, 0),
-    new THREE.MeshStandardMaterial({ color: '#2a333c', roughness: 0.85 })
+    new THREE.MeshStandardMaterial({ color: '#3c4854', roughness: 0.85 })
   );
   rock.position.set(x, y, z);
   rock.scale.setScalar(s);

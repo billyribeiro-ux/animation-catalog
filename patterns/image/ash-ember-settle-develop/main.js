@@ -61,8 +61,11 @@ function layout() {
   canvas.width = Math.round(W * CANVAS_SCALE);
   canvas.height = Math.round(H * CANVAS_SCALE);
   ctx.setTransform(CANVAS_SCALE, 0, 0, CANVAS_SCALE, 0, 0);
-  const w = Math.min(W * 0.58, H * 0.72 * 1.6);
-  rect = { x: (W - w) / 2, y: (H - w / 1.6) / 2, w, h: w / 1.6 };
+  // Anchor the plate to the right of the copy column so the developed print
+  // never slides underneath the headline or lede.
+  const leftEdge = W * 0.06 + 448; // copy column ends around here
+  const w = Math.min(W * 0.52, H * 0.72 * 1.6, W - leftEdge - W * 0.05);
+  rect = { x: W - W * 0.05 - w, y: (H - w / 1.6) / 2, w, h: w / 1.6 };
   if (!glow) makeGlow();
 }
 

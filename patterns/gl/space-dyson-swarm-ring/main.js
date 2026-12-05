@@ -259,6 +259,8 @@ function frame(now) {
   const ang = t * 0.05 + 0.6;
   camera.position.set(Math.cos(ang) * 13.5, 4.6 + Math.sin(t * 0.11) * 0.5, Math.sin(ang) * 13.5);
   camera.lookAt(0, 0, 0);
+  // slide the rig right in frame so the star clears the copy column on the left
+  camera.translateX(-2.8);
 
   updateTelemetry(t);
   renderer.render(scene, camera);

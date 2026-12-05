@@ -7,12 +7,12 @@
 import * as THREE from 'three';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const WOBBLE = 0.09;     // peak displacement in UV
-const PLUME_X = 0.085;   // horizontal falloff radius of the plume
+const WOBBLE = 0.12;     // peak displacement in UV
+const PLUME_X = 0.11;   // horizontal falloff radius of the plume
 const PLUME_UP = 0.3;    // how far the heat reaches above the pointer
-const PLUME_DOWN = 0.075; // tight falloff below the pointer
+const PLUME_DOWN = 0.09; // tight falloff below the pointer
 const RISE = 1.5;        // upward scroll speed of the shimmer noise
-const WARMTH = 0.18;     // warm tint added inside the plume
+const WARMTH = 0.26;     // warm tint added inside the plume
 const ATTACK = 2.2;      // how fast the shimmer ramps in, 1/s
 const DECAY = 0.55;      // how fast it fades after the pointer leaves, 1/s
 const EASE = 7;          // pointer easing rate
@@ -86,7 +86,7 @@ const material = new THREE.ShaderMaterial({
       float sy = d.y > 0.0 ? d.y / ${PLUME_UP.toFixed(3)} : d.y / ${PLUME_DOWN.toFixed(3)};
       float plume = exp(-(sx * sx + sy * sy)) * uStrength;
 
-      vec2 np = vec2(vUv.x * 7.0, vUv.y * 9.0 - uTime * ${RISE.toFixed(2)});
+      vec2 np = vec2(vUv.x * 20.0, vUv.y * 26.0 - uTime * ${RISE.toFixed(2)});
       vec2 warp = vec2(fbm2(np), fbm2(np + vec2(4.1, 2.7))) - 0.5;
       vec2 off = warp * plume * ${WOBBLE.toFixed(3)};
       off.y += plume * 0.012 * sin(uTime * 2.2 + vUv.y * 26.0);

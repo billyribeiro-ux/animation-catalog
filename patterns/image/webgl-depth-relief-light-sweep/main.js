@@ -11,10 +11,10 @@ import * as THREE from 'three';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const SWEEP_SECONDS = 14; // seconds for the light to circle the plate once
-const RELIEF = 30; // depth-gradient strength: higher digs deeper valleys
-const SPEC_POW = 38; // tightness of the specular sheen on ridges
-const SPEC_GAIN = 0.6; // brightness of the specular sheen
-const LIGHT_Z = 0.62; // elevation of the sweeping light (0 horizon, 1 overhead)
+const RELIEF = 85; // depth-gradient strength: higher digs deeper valleys
+const SPEC_POW = 22; // tightness of the specular sheen on ridges
+const SPEC_GAIN = 1.2; // brightness of the specular sheen
+const LIGHT_Z = 0.4; // elevation of the sweeping light (0 horizon, 1 overhead)
 // ---------------------------------------------------------------------------------------------
 
 const stage = document.querySelector('[data-stage]');
@@ -74,7 +74,8 @@ const material = new THREE.ShaderMaterial({
       vec2 cuv = clamp((vUv - 0.5) * uCover + 0.5, 0.0, 1.0);
 
       // Central differences of the depth map give the surface normal.
-      vec2 e = uTexel * 1.6;
+      // A wide footprint turns the band edges into readable lit slopes.
+      vec2 e = uTexel * 5.0;
       float hx = depthAt(cuv + vec2(e.x, 0.0)) - depthAt(cuv - vec2(e.x, 0.0));
       float hy = depthAt(cuv + vec2(0.0, e.y)) - depthAt(cuv - vec2(0.0, e.y));
       vec3 n = normalize(vec3(-hx * uRelief, -hy * uRelief, 1.0));
@@ -85,7 +86,7 @@ const material = new THREE.ShaderMaterial({
       float spec = pow(clamp(dot(n, h), 0.0, 1.0), uSpecPow) * uSpecGain;
 
       vec3 img = texture2D(uColor, cuv).rgb;
-      vec3 col = img * (0.38 + 1.05 * diff) + vec3(1.0, 0.93, 0.8) * spec;
+      vec3 col = img * (0.32 + 1.35 * diff) + vec3(1.0, 0.93, 0.8) * spec;
 
       // Cool fill on slopes facing away from the light keeps the valleys readable.
       float rim = pow(1.0 - n.z, 1.6);

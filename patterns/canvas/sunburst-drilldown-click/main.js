@@ -11,7 +11,7 @@
  */
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DRILL_SECONDS = 2.2; // duration of one drill or step-back morph
+const DRILL_SECONDS = 1.0; // duration of one drill or step-back morph
 const R_HUB = 64; // hub radius, units
 const R1_IN = 72; // first ring inner radius
 const R1_OUT = 126; // first ring outer radius
@@ -73,12 +73,12 @@ CAT_DEFS.forEach(([name, value, subs], i) => {
   const cat = makeNode(name, value, 1, root, CAT_COLORS[i]);
   root.children.push(cat);
   subs.forEach(([subName, share]) => {
-    const sub = makeNode(subName, value * share, 2, cat, mixHex(CAT_COLORS[i], PAPER, 0.38));
+    const sub = makeNode(subName, value * share, 2, cat, mixHex(CAT_COLORS[i], PAPER, 0.22));
     cat.children.push(sub);
     const raw = REGIONS.map(() => 0.35 + rnd());
     const sum = raw.reduce((a, b) => a + b, 0);
     REGIONS.forEach((region, ri) => {
-      const leaf = makeNode(region, (value * share * raw[ri]) / sum, 3, sub, mixHex(CAT_COLORS[i], PAPER, 0.62));
+      const leaf = makeNode(region, (value * share * raw[ri]) / sum, 3, sub, mixHex(CAT_COLORS[i], PAPER, 0.42));
       sub.children.push(leaf);
     });
   });

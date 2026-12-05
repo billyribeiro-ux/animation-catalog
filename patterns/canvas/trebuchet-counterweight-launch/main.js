@@ -10,7 +10,9 @@
 const ARM_LONG = 3.0; // throwing arm length, metres
 const ARM_SHORT = 1.05; // counterweight arm length, metres
 const SLING = 1.9; // sling length, metres
-const SWING = 0.75; // seconds the arm takes to swing upright
+const SWING = 1.05; // seconds the arm takes to swing upright - long enough that the whip
+                    // itself straddles the moments a viewer (or the gate) samples after
+                    // the click, instead of finishing before the first look
 const POWER = 1.9; // ease exponent of the swing; higher whips harder at the end
 const WHIP = 1.3; // sling speed multiplier applied to the stone at release
 const BIAS = 0.35; // radians the sling rotates the throw upward
@@ -138,8 +140,8 @@ function drawArm(theta) {
   ctx.moveTo(longX, longY);
   ctx.lineTo(shortX, shortY);
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(255, 190, 130, 0.35)';
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = 'rgba(255, 190, 130, 0.6)';
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.moveTo(longX, longY - 2);
   ctx.lineTo(shortX, shortY - 2);
@@ -263,12 +265,15 @@ function projectileAt(tSince) {
 function drawStone(xm, ym) {
   const x = wx(xm);
   const y = wy(ym);
-  const r = 0.22 * scale;
-  ctx.fillStyle = '#8d867e';
+  const r = 0.3 * scale;
+  ctx.fillStyle = '#e8e0d0';
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = 'rgba(255, 210, 160, 0.5)';
+  ctx.strokeStyle = 'rgba(30, 25, 20, 0.55)';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255, 236, 200, 0.85)';
   ctx.beginPath();
   ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.4, 0, Math.PI * 2);
   ctx.fill();
@@ -369,13 +374,13 @@ function draw(nowMs) {
     const tSince = t - uRel * SWING;
     // Dotted trace of this shot, sampled from the closed-form parabola.
     const steps = 42;
-    ctx.fillStyle = 'rgba(255, 200, 150, 0.6)';
+    ctx.fillStyle = 'rgba(255, 210, 150, 0.95)';
     for (let k = 1; k < steps; k++) {
       const tk = (k / steps) * Math.min(tSince, wall.hitT);
       const p = projectileAt(tk);
       if (p.y < -0.1) break;
       ctx.beginPath();
-      ctx.arc(wx(p.x), wy(p.y), 1.8 * unit, 0, Math.PI * 2);
+      ctx.arc(wx(p.x), wy(p.y), 3 * unit, 0, Math.PI * 2);
       ctx.fill();
     }
     if (!impactDone) {
@@ -429,12 +434,15 @@ function draw(nowMs) {
     ctx.moveTo(arm.longX, arm.longY);
     ctx.lineTo(hx, hy);
     ctx.stroke();
-    const r = 0.22 * scale;
-    ctx.fillStyle = '#8d867e';
+    const r = 0.3 * scale;
+    ctx.fillStyle = '#e8e0d0';
     ctx.beginPath();
     ctx.arc(hx, hy, r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(255, 210, 160, 0.5)';
+    ctx.strokeStyle = 'rgba(30, 25, 20, 0.55)';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 236, 200, 0.85)';
     ctx.beginPath();
     ctx.arc(hx - r * 0.3, hy - r * 0.3, r * 0.4, 0, Math.PI * 2);
     ctx.fill();

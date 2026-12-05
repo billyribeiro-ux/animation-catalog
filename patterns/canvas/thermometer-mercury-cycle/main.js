@@ -170,15 +170,15 @@ function render(now, dt) {
   const shown = dispTemp + BREATH_AMP * Math.sin(TWO_PI * BREATH_HZ * t);
   const dayN = Math.floor(t / DAY_LENGTH) + 1;
 
-  if (!night && m < 0.38) {
+  if (!night && m < 0.48) {
     night = true;
     hero.classList.add('night');
-  } else if (night && m > 0.62) {
+  } else if (night && m > 0.52) {
     night = false;
     hero.classList.remove('night');
   }
 
-  const ink = mix(C.inkDay, C.inkNight, m);
+  const ink = mix(C.inkDay, C.inkNight, 1 - m); // dark ink by day, pale ink by night
 
   // Sky
   ctx.globalAlpha = 1;

@@ -141,8 +141,8 @@ function draw(p) {
   ectx.beginPath();
   ectx.moveTo(xf(0), 0);
   ectx.lineTo(xf(H), H);
-  ectx.lineTo(W + 90, H);
-  ectx.lineTo(W + 90, 0);
+  ectx.lineTo(-90, H);
+  ectx.lineTo(-90, 0);
   ectx.closePath();
   ectx.fill();
   ectx.save();

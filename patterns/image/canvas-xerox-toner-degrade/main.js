@@ -8,12 +8,12 @@
 
 // --- Tunables ---------------------------------------------------------------------------------
 const LOW_W = 320; // width of the thresholded bitmap
-const PERIOD = 2.6; // seconds between degrade bursts
-const BURST_FRAC = 0.38; // share of the cycle the burst occupies
+const PERIOD = 1.25; // seconds between degrade bursts
+const BURST_FRAC = 0.96; // share of the cycle the burst occupies
 const THRESHOLD = 0.6; // luminance below which a pixel prints ink
-const BURST_THICKEN = 0.08; // how much the burst lowers the threshold
+const BURST_THICKEN = 0.1; // how much the burst lowers the threshold
 const NOISE = 0.05; // base speckle amplitude
-const JITTER = 1.7; // low-res px of misregistration at burst peak
+const JITTER = 2.4; // low-res px of misregistration at burst peak
 const SPECK_BASE = 26; // idle stray-toner dots per frame
 const SPECK_BURST = 240; // extra stray-toner dots at burst peak
 const INK = [30, 28, 26];
@@ -72,7 +72,13 @@ let lastCycle = 0;
 
 function render(t) {
   const cycle = (t % PERIOD) / PERIOD;
-  const burst = cycle < BURST_FRAC ? Math.sin((cycle / BURST_FRAC) * Math.PI) ** 2 : 0;
+  // Plateau envelope: quick rise, full-strength middle, quick fall, so every
+  // moment of the cycle sits inside a readable burst except a brief clean print.
+  const ph = cycle < BURST_FRAC ? cycle / BURST_FRAC : 1;
+  const burst =
+    ph >= 1
+      ? 0
+      : Math.sin(Math.PI / 2 * Math.min(ph / 0.12, (1 - ph) / 0.12, 1)) ** 2;
   const breath = 0.5 + 0.5 * Math.sin(t * 0.55);
   const fi = Math.floor(t * 24);
 
@@ -124,7 +130,7 @@ function render(t) {
   ctx.fillStyle = 'rgb(246, 242, 232)';
   ctx.fillRect(0, 0, cw, ch);
   if (burst > 0.02) {
-    ctx.globalAlpha = 0.26;
+    ctx.globalAlpha = 0.34;
     ctx.drawImage(low, -jx * scale * 1.7, -jy * scale * 1.7, LOW_W * scale, LOW_H * scale);
     ctx.globalAlpha = 1;
   }

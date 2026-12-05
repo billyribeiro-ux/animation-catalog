@@ -16,7 +16,7 @@ const DESCEND_END = 0.3;   // cycle fraction when the platen reaches the ball
 const CREEP_END = 0.44;    // cycle fraction when the hold ends
 const SPRING_DECAY = 3.1;  // how fast the rebound oscillation dies out
 const SPRING_FREQ = 10.5;  // rebound oscillation angular speed
-// Shader consts: BALL_R = 0.95, BALL_X = 0.75.
+// Shader consts: BALL_R = 0.95, BALL_X = -0.45 (keeps the rig clear of the copy column).
 // ---------------------------------------------------------------------------------------------
 
 const FRAG = /* glsl */ `
@@ -32,7 +32,7 @@ const float SURF = 0.0016;
 
 const float PERIOD = 3.6;
 const float BALL_R = 0.95;
-const float BALL_X = 0.75;
+const float BALL_X = -0.45;
 const float SQUISH = 0.42;
 const float DESCEND_END = 0.30;
 const float CREEP_END = 0.44;

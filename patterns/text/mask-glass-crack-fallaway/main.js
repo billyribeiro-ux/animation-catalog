@@ -69,43 +69,47 @@ function buildGlass() {
   }
   rays.sort((p, q) => p.a - q.a);
 
-  // Exit points: corner rays land exactly on their corner so the shard fan covers the frame.
-  const exits = rays.map((ray) => {
-    const e = rayExit(ix, iy, ray.a, w, h);
-    if (!ray.corner) {
-      const vertical = e.x < 1 || e.x > w - 1;
-      const slide = (rng() - 0.5) * (vertical ? h : w) * 0.07;
-      if (vertical) e.y = Math.min(h, Math.max(0, e.y + slide));
-      else e.x = Math.min(w, Math.max(0, e.x + slide));
-    }
-    return e;
-  });
+  // Exit points along each ray; corner rays land exactly on their corner.
+  const exits = rays.map((ray) => rayExit(ix, iy, ray.a, w, h));
 
   const px = (v) => +(((v / w) * 100).toFixed(3));
   const py = (v) => +(((v / h) * 100).toFixed(3));
 
-  // Dust cap over the impact, then the fan of shards.
+  // Unclipped base pane under the fan so subpixel seams between shard triangles
+  // never read as cracks; it is faded out the moment the shards release.
+  const base = document.createElement('div');
+  base.className = 'shard pane-base';
+  shardsWrap.appendChild(base);
+
+  // Dust cap over the impact, then the fan of shards. Every triangle shares the exact
+  // impact apex and reaches OVERLAP_DEG past both of its shared edges, so adjacent
+  // shards overlap instead of abutting — every shard shows the same full-viewport
+  // gradient, so the overlap is invisible and no dark seam can bleed through.
+  const OVERLAP_DEG = 0.4;
+  const overlapRad = (OVERLAP_DEG * Math.PI) / 180;
   const dust = document.createElement('div');
   dust.className = 'shard';
   dust.style.clipPath = `circle(5vmin at ${IMPACT.x * 100}% ${IMPACT.y * 100}%)`;
   shardsWrap.appendChild(dust);
   const shards = [{ el: dust, fallY: 0.4, fallX: 0.2, rot: -5 }];
 
-  exits.forEach((a, i) => {
-    const b = exits[(i + 1) % exits.length];
-    const jx = ix + (rng() - 0.5) * 28;
-    const jy = iy + (rng() - 0.5) * 28;
+  const n = rays.length;
+  for (let i = 0; i < n; i++) {
+    const a0 = rays[i].a - overlapRad;
+    const a1 = rays[(i + 1) % n].a + overlapRad + (i === n - 1 ? Math.PI * 2 : 0);
+    const p0 = rayExit(ix, iy, a0, w, h);
+    const p1 = rayExit(ix, iy, a1, w, h);
     const el = document.createElement('div');
     el.className = 'shard';
-    el.style.clipPath = `polygon(${px(jx)}% ${py(jy)}%, ${px(a.x)}% ${py(a.y)}%, ${px(b.x)}% ${py(b.y)}%)`;
+    el.style.clipPath = `polygon(${px(ix)}% ${py(iy)}%, ${px(p0.x)}% ${py(p0.y)}%, ${px(p1.x)}% ${py(p1.y)}%)`;
     shardsWrap.appendChild(el);
     shards.push({
       el,
       fallY: 0.7 + rng() * 0.5,
-      fallX: Math.sign((jx + a.x + b.x) / 3 - ix) || 1,
+      fallX: Math.sign((exits[i].x + exits[(i + 1) % n].x) / 2 - ix) || 1,
       rot: (rng() < 0.5 ? -1 : 1) * (7 + rng() * 13),
     });
-  });
+  }
 
   // Crack polylines along the same rays, with two kinks each.
   const dList = exits.map((e) => {
@@ -118,7 +122,7 @@ function buildGlass() {
   svg.innerHTML = dList
     .map(
       (d) =>
-        `<path d="${d}" fill="none" stroke="#e6eef5" stroke-opacity="0.85" stroke-width="1.3" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>`
+        `<path d="${d}" fill="none" stroke="#eef4f9" stroke-opacity="0.95" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>`
     )
     .join('');
   return shards;
@@ -145,6 +149,9 @@ tl.fromTo(paths, { drawSVG: '0%' }, { drawSVG: '100%', duration: CRACK_DRAW, eas
 tl.fromTo('.ringlet.one', { scale: 0.2, autoAlpha: 0.9 }, { scale: 1, autoAlpha: 0, duration: 0.2, ease: 'power1.out' }, 0.02);
 tl.fromTo('.ringlet.two', { scale: 0.2, autoAlpha: 0.8 }, { scale: 1, autoAlpha: 0, duration: 0.3, ease: 'power1.out' }, 0.1);
 tl.to('.pane-print', { autoAlpha: 0, duration: 0.08 }, SHARD_START);
+// The base pane stays behind the falling shards and clears once they are well
+// into their tumble, so the cracked pane still reads whole at the mid-scrub stop.
+tl.to('.pane-base', { autoAlpha: 0, duration: 0.15 }, SHARD_START + 0.13);
 tl.to(paths, { autoAlpha: 0, duration: 0.1 }, 0.6);
 shards.forEach((shard, i) => {
   tl.to(

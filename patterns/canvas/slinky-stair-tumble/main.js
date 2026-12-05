@@ -56,8 +56,8 @@ function drawSteps() {
   wash.addColorStop(1, 'rgba(120, 96, 60, 0.12)');
   ctx.fillStyle = wash;
   ctx.fillRect(0, 0, W, H);
-  // framed picture on the wall
-  const fx = W * 0.8;
+  // framed picture on the wall, left of the copy block so it never covers the headline
+  const fx = W * 0.56;
   const fy = H * 0.14;
   const fw = Math.min(W * 0.09, 96);
   ctx.fillStyle = '#b09a72';

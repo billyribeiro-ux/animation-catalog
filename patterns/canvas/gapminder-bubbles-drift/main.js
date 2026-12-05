@@ -91,6 +91,7 @@ let width = 1;
 let height = 1;
 let unit = 1;
 let rScale = 1;
+let axisLabelY = 0;
 const labelW = new Float64Array(count);
 let lastShownYear = -1;
 
@@ -109,6 +110,11 @@ function layout() {
   plot.w = width - plot.x - Math.round(width * 0.07);
   plot.h = height - plot.y - Math.round(height * 0.14);
   rScale = Math.max(0.8, Math.min(plot.w, plot.h) / 420);
+  // Keep the y-axis note clear of the intro copy, which owns the plot's top-left corner.
+  axisLabelY = plot.y + 18;
+  const copyRect = document.querySelector('.copy').getBoundingClientRect();
+  const copyBottom = copyRect.bottom - hero.getBoundingClientRect().top;
+  if (copyBottom + 22 > axisLabelY) axisLabelY = Math.round(copyBottom + 22);
   ctx.font = `600 ${Math.round(11 * unit)}px "Inter Var"`;
   for (let i = 0; i < count; i++) labelW[i] = ctx.measureText(nations[i].name).width;
 }
@@ -185,7 +191,7 @@ function draw(nowMs) {
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#6f7890';
   ctx.font = `500 ${Math.round(11.5 * unit)}px "Inter Var"`;
-  ctx.fillText('Life expectancy at birth ↑', plot.x + 12, plot.y + 18);
+  ctx.fillText('Life expectancy at birth ↑', plot.x + 12, axisLabelY);
   ctx.textAlign = 'right';
   ctx.fillText('Income per person, log scale →', plot.x + plot.w - 12, plot.y + plot.h - 12);
 

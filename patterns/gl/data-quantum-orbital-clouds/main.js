@@ -15,6 +15,7 @@ const MORPH = 1.6; // seconds one morph takes
 const SWIRL = 0.85; // scatter amplitude while a morph is in flight
 const SPIN = 0.22; // radians per second the whole cloud turns
 const RADIUS_MAX = 3.2; // clamp on sampled radii
+const STAGE_X = 1.5; // world offset pushing the cloud right, clear of the copy column
 // ---------------------------------------------------------------------------------------------
 
 let seed = 42;
@@ -157,6 +158,7 @@ const material = new THREE.ShaderMaterial({
 });
 const cloud = new THREE.Points(geometry, material);
 cloud.frustumCulled = false;
+cloud.position.x = STAGE_X;
 scene.add(cloud);
 
 // Faint axes the lobes organise around
@@ -169,12 +171,12 @@ axisGeometry.setAttribute(
     3,
   ),
 );
-scene.add(
-  new THREE.LineSegments(
-    axisGeometry,
-    new THREE.LineBasicMaterial({ color: 0x7f8aa8, transparent: true, opacity: 0.14 }),
-  ),
+const axes = new THREE.LineSegments(
+  axisGeometry,
+  new THREE.LineBasicMaterial({ color: 0x7f8aa8, transparent: true, opacity: 0.14 }),
 );
+axes.position.x = STAGE_X;
+scene.add(axes);
 
 // --- State machine ---------------------------------------------------------------------------
 const SHAPES = [

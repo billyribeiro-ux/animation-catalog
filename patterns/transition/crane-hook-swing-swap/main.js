@@ -8,12 +8,12 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const APPROACH = 0.6; // seconds for the trolley to run in and drop the hook
-const LIFT = 0.7; // seconds to lift the old panel away
-const LIFT_AT = 0.6; // timeline second the lift starts
-const LOWER = 0.9; // seconds to lower the new panel
-const LOWER_AT = 1.25; // timeline second the lower starts
-const SETTLE_AT = 2.15; // timeline second the panel lands
+const APPROACH = 0.4; // seconds for the trolley to run in and drop the hook
+const LIFT = 0.55; // seconds to lift the old panel away
+const LIFT_AT = 0.35; // timeline second the lift starts
+const LOWER = 0.75; // seconds to lower the new panel
+const LOWER_AT = 0.9; // timeline second the lower starts (as the lift ends)
+const SETTLE_AT = 1.65; // timeline second the panel lands
 const SWAY_DEG = 2.4; // load sway at the widest point
 const REBOUND = 9; // px of rebound after landing
 // ---------------------------------------------------------------------------------------------

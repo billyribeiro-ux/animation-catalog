@@ -123,7 +123,7 @@ for (let i = 0; i < PLUME; i++) {
 plumeGeo.setAttribute('position', new THREE.BufferAttribute(plumePos, 3));
 const plume = new THREE.Points(
   plumeGeo,
-  new THREE.PointsMaterial({ color: 0xbfe9f5, size: 0.07, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true })
+    new THREE.PointsMaterial({ color: 0xd6f2fc, size: 0.09, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true })
 );
 scene.add(plume);
 
@@ -204,7 +204,7 @@ for (let i = 0; i < DUST_COUNT; i++) {
 dustGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(dustBase), 3));
 const dust = new THREE.Points(
   dustGeo,
-  new THREE.PointsMaterial({ color: 0xcfe4ee, size: 0.03, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false })
+    new THREE.PointsMaterial({ color: 0xcfe4ee, size: 0.04, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })
 );
 scene.add(dust);
 
@@ -218,6 +218,10 @@ window.addEventListener('pointermove', (event) => {
   raycaster.setFromCamera(ndc, camera);
   const t = -camera.position.z / raycaster.ray.direction.z;
   aimTarget.copy(raycaster.ray.origin).addScaledVector(raycaster.ray.direction, t);
+  // The fan never blows into its own desk: keep the aim ahead of the head and never
+  // steeply below it, so the stream stays visible instead of diving under the desk.
+  aimTarget.y = Math.max(aimTarget.y, -0.75);
+  aimTarget.x = Math.max(aimTarget.x, FAN_POS.x + 0.55);
 });
 
 const mouth = new THREE.Vector3();
@@ -269,7 +273,7 @@ renderer.setAnimationLoop((timeMs) => {
   streamCone.position.copy(mouth);
   streamCone.quaternion.setFromUnitVectors(DOWN, streamDir);
   streamCone.scale.set(0.34 + len * 0.16, len, 0.34 + len * 0.16);
-  coneMat.opacity = 0.05 + 0.015 * Math.sin(elapsed * 7);
+  coneMat.opacity = 0.085 + 0.025 * Math.sin(elapsed * 7);
 
   // Plume: pure function of the clock and the current direction.
   for (let i = 0; i < PLUME; i++) {
@@ -278,7 +282,9 @@ renderer.setAnimationLoop((timeMs) => {
     const d = age * plumeSeed[i * 3 + 2];
     const spread = 0.06 + d * 0.11;
     plumePos[i * 3] = mouth.x + streamDir.x * d + perp1.x * Math.sin(elapsed * 3.1 + plumeSeed[i * 3 + 1]) * spread + perp2.x * Math.cos(elapsed * 2.3 + plumeSeed[i * 3 + 1] * 1.7) * spread;
-    plumePos[i * 3 + 1] = mouth.y + streamDir.y * d - d * d * 0.012 + perp1.y * Math.sin(elapsed * 3.1 + plumeSeed[i * 3 + 1]) * spread;
+    const py = mouth.y + streamDir.y * d - d * d * 0.012 + perp1.y * Math.sin(elapsed * 3.1 + plumeSeed[i * 3 + 1]) * spread;
+    // A downward aim deflects off the desk and skims its surface instead of diving through it.
+    plumePos[i * 3 + 1] = Math.max(py, DESK_TOP + 0.07);
     plumePos[i * 3 + 2] = mouth.z + streamDir.z * d + perp2.z * Math.cos(elapsed * 2.3 + plumeSeed[i * 3 + 1] * 1.7) * spread;
   }
   plumeGeo.attributes.position.needsUpdate = true;
@@ -354,7 +360,7 @@ renderer.setAnimationLoop((timeMs) => {
     const bz = dustBase[i3 + 2] + Math.cos(elapsed * 0.26 + dustSeed[i]) * 0.4;
     const f = influence(bx, by, bz) * 2.2;
     dustAttr.array[i3] = bx + streamDir.x * f;
-    dustAttr.array[i3 + 1] = by + streamDir.y * f + Math.sin(elapsed * 0.4 + i) * 0.1;
+    dustAttr.array[i3 + 1] = Math.max(by + streamDir.y * f + Math.sin(elapsed * 0.4 + i) * 0.1, -1.55);
     dustAttr.array[i3 + 2] = bz + streamDir.z * f;
   }
   dustAttr.needsUpdate = true;

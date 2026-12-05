@@ -82,7 +82,9 @@ function layout() {
   canvas.height = Math.round(height * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   unit = Math.max(0.62, Math.min(1.3, Math.min(width / 1280, height / 720)));
-  axX0 = width * 0.3;
+  // Start the first axis past the intro copy so the tracks never run under the text.
+  const copyRight = document.querySelector('.copy').getBoundingClientRect().right;
+  axX0 = Math.min(Math.max(width * 0.3, copyRight + 40 * unit), width * 0.55);
   axGap = (width * 0.93 - axX0) / (K - 1);
   axTop = height * 0.26;
   axBot = height * 0.84;

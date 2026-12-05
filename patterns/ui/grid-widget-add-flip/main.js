@@ -10,7 +10,7 @@ import { Flip } from 'gsap/Flip';
 gsap.registerPlugin(Flip);
 
 // --- Tunables ---------------------------------------------------------------------------------
-const ADD_DURATION = 2.0; // seconds the reflow takes
+const ADD_DURATION = 1.2; // seconds the reflow takes
 const INSERT_AT = 2; // grid slot the new widget is dropped into
 // ---------------------------------------------------------------------------------------------
 
@@ -22,14 +22,14 @@ const barChart = (values) => `
 
 const TEMPLATES = [
   () => `
-    <article class="tile">
+    <article class="tile wide">
       <header><h3>Weekly revenue</h3><span class="kebab">···</span></header>
       <div class="big">$11,240</div>
       <div class="delta up">▲ 6.2% vs last week</div>
       ${barChart([46, 58, 39, 64, 72, 52, 81])}
     </article>`,
   () => `
-    <article class="tile">
+    <article class="tile wide">
       <header><h3>Regions</h3><span class="kebab">···</span></header>
       <div class="rows">
         <div class="crow"><span>N. America</span><span class="track"><i style="--v: 86%"></i></span><span class="pct">46%</span></div>
@@ -38,7 +38,7 @@ const TEMPLATES = [
       </div>
     </article>`,
   () => `
-    <article class="tile">
+    <article class="tile wide">
       <header><h3>Alerts</h3><span class="kebab">···</span></header>
       <div class="rows">
         <div class="alert"><i></i><span>Checkout latency above 400 ms for 12 minutes</span></div>
@@ -59,15 +59,16 @@ addBtn.addEventListener('click', () => {
 
   grid.insertBefore(widget, grid.children[INSERT_AT] || null);
 
+  // The newcomer fades and rises into its slot while Flip flies the displaced
+  // tiles to theirs; tiles stay in the flow so the grid settles without overlaps.
+  gsap.fromTo(
+    widget,
+    { autoAlpha: 0, scale: 0.85, y: 16 },
+    { autoAlpha: 1, scale: 1, y: 0, duration: ADD_DURATION * 0.75, ease: 'power2.out' }
+  );
+
   Flip.from(state, {
     duration: ADD_DURATION,
     ease: 'power2.inOut',
-    absolute: true,
-    onEnter: (targets) =>
-      gsap.fromTo(
-        targets,
-        { autoAlpha: 0, scale: 0.85, y: 16 },
-        { autoAlpha: 1, scale: 1, y: 0, duration: ADD_DURATION * 0.75, ease: 'power2.out' }
-      ),
   });
 });

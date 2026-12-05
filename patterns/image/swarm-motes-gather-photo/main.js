@@ -66,7 +66,9 @@ function layout() {
   canvas.height = Math.round(H * CANVAS_SCALE);
   ctx.setTransform(CANVAS_SCALE, 0, 0, CANVAS_SCALE, 0, 0);
   const w = Math.min(W * 0.56, H * 0.72 * 1.6);
-  rect = { x: (W - w) / 2, y: (H - w / 1.6) / 2, w, h: w / 1.6 };
+  // keep the print clear of the copy column on the left
+  const x = Math.min(Math.max((W - w) / 2, W * 0.375), W - w - W * 0.05);
+  rect = { x, y: (H - w / 1.6) / 2, w, h: w / 1.6 };
   if (!glow) makeGlow();
 }
 

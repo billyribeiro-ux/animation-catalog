@@ -20,7 +20,9 @@ const FADE = 0.7; // seconds of crossfade between levels
 const RESTART_FADE = 1.15; // seconds of crossfade back to the seed wheel
 const FIRST_FADE_AT = 0.7; // seconds until the first subdivision starts
 const SPIN = 0.05; // rotation speed, rad/s
-const FIT = 0.47; // share of min(viewport) the wheel radius spans
+const FIT = 0.42; // share of min(viewport) the wheel radius spans
+const CENTER_X = 0.6; // wheel centre, share of width - kept up-right of the copy block so the
+const CENTER_Y = 0.44; // rotating tips never sweep across the headline
 // ---------------------------------------------------------------------------------------------
 
 const PHI = 1.6180339887498949;
@@ -205,7 +207,7 @@ function frame() {
   ctx.fillStyle = BG;
   ctx.fillRect(0, 0, W, H);
   ctx.save();
-  ctx.translate(W / 2, H / 2);
+  ctx.translate(W * CENTER_X, H * CENTER_Y);
   ctx.rotate(rot);
   ctx.drawImage(frontCv, -W / 2, -H / 2, W, H);
   if (fading) {

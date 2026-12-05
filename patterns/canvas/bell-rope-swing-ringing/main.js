@@ -88,7 +88,8 @@ function advance() {
 }
 
 function bellX(i) {
-  return W * (0.5 + (i - (BELLS - 1) / 2) * 0.13);
+  // the row hangs on the right of the stage so bells and ropes never cross the copy column
+  return W * (0.6625 + (i - (BELLS - 1) / 2) * 0.097);
 }
 
 function swing(bell) {

@@ -19,6 +19,7 @@ const CUBE = 0.17; // cube edge (grid pitch is PLANE_W / GRID_W)
 const BREAK_IN = 0.26; // scroll progress where the plate starts to break
 const BREAK_OUT = 0.52; // where it is fully scattered
 const ASSEMBLE_IN = 0.76; // where reassembly starts
+const TARGET_X = 3.8; // world offset of the reassembled plate so it clears the headline
 const SWIRL = 3.4; // radians the cloud turns while scattered
 const RELIEF = 1.1; // how far bright cubes push toward the camera
 // ---------------------------------------------------------------------------------------------
@@ -119,7 +120,7 @@ async function build() {
         ax: fx * PLANE_W,
         ay: -fy * PLANE_H,
         az: lum * RELIEF,
-        bx: (dataB ? (gx / (GRID_W - 1) - 0.5) : fx) * PLANE_W + (rand() - 0.5) * 0.05,
+        bx: (dataB ? (gx / (GRID_W - 1) - 0.5) : fx) * PLANE_W + (rand() - 0.5) * 0.05 + TARGET_X,
         by: -((dataB ? gy / (GRID_H - 1) - 0.5 : fy) * PLANE_H) + (rand() - 0.5) * 0.05,
         cx: cloudDir.x * (2.4 + rand() * 5.2),
         cy: cloudDir.y * (1.7 + rand() * 3.8),

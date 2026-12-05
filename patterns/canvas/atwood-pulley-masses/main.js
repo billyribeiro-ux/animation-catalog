@@ -237,13 +237,15 @@ function draw(nowMs) {
     ctx.globalAlpha = 1;
   }
 
-  chalkSubFormula(geo.cx, geo.cy + geo.R + 44 * unit);
+  // Formula sits below the floor line: the band between pulley and floor is swept
+  // by the rising mass's label, which would print over the formula mid-run.
+  chalkSubFormula(geo.cx, height * 0.96);
 
   // Readout box.
   const bx = geo.boxX;
   const by = geo.boxY;
   const bw = 220 * unit;
-  const bh = 132 * unit;
+  const bh = 160 * unit;
   ctx.strokeStyle = CHALK_DIM;
   ctx.lineWidth = 1.4 * unit;
   ctx.beginPath();
@@ -262,7 +264,7 @@ function draw(nowMs) {
   if (impact) {
     ctx.globalAlpha = 0.55 + 0.45 * Math.sin(nowMs / 1000 * 7);
     ctx.fillStyle = YELLOW;
-    ctx.fillText(`floor \u00b7 v = ${vmax.toFixed(2)} m/s`, bx + 20 * unit, by + bh - 12 * unit);
+    ctx.fillText(`floor \u00b7 v = ${vmax.toFixed(2)} m/s`, bx + 20 * unit, by + 30 * unit + 4 * 26 * unit);
     ctx.globalAlpha = 1;
   }
 

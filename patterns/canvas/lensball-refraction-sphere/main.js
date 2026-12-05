@@ -18,6 +18,7 @@ const SCENE_SCALE = 0.5; // offscreen scene buffer scale
 
 const stage = document.querySelector('.stage');
 const canvas = document.querySelector('[data-canvas]');
+const copyEl = document.querySelector('.copy');
 const posLabel = document.querySelector('[data-pos]');
 const ctx = canvas.getContext('2d');
 const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -137,6 +138,11 @@ function render(time, dt) {
   const k = 1 - Math.exp(-dt * FOLLOW);
   ballX += (pointerX * DPR - ballX) * k;
   ballY += (pointerY * DPR - ballY) * k;
+  // Keep-out: the ball rolls with the pointer but never parks over the copy column.
+  if (copyEl) {
+    const keepOut = (copyEl.offsetLeft + copyEl.offsetWidth + 26) * DPR + r;
+    if (ballX < keepOut) ballX = keepOut;
+  }
   const bob = Math.sin(time * 1.1) * BOB * DPR;
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);

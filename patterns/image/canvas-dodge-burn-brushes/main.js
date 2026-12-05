@@ -8,11 +8,11 @@
 const IMAGE_URL = '/assets/abstract-01.jpg';
 const CONTRAST = 'contrast(0.76) brightness(0.86) saturate(0.9)'; // the unworked print
 const BRUSHES = [
-  { kind: 'dodge', r: 0.34, ax: 0.36, ay: 0.2, sx: 0.09, sy: 0.16, phase: 0.0, peak: 0.42, period: 9.5, tint: [255, 238, 214] },
-  { kind: 'dodge', r: 0.26, ax: 0.3, ay: 0.28, sx: 0.13, sy: 0.06, phase: 2.1, peak: 0.34, period: 12.5, tint: [255, 224, 200] },
-  { kind: 'dodge', r: 0.2, ax: 0.42, ay: 0.34, sx: 0.05, sy: 0.12, phase: 4.4, peak: 0.3, period: 8.2, tint: [255, 245, 230] },
-  { kind: 'burn', r: 0.38, ax: 0.3, ay: 0.24, sx: 0.07, sy: 0.1, phase: 1.2, peak: 0.5, period: 13.5, tint: [26, 10, 6] },
-  { kind: 'burn', r: 0.3, ax: 0.38, ay: 0.3, sx: 0.11, sy: 0.05, phase: 3.6, peak: 0.44, period: 10.8, tint: [16, 8, 8] },
+  { kind: 'dodge', r: 0.34, ax: 0.38, ay: 0.3, sx: 0.11, sy: 0.21, phase: 0.0, peak: 0.85, period: 4.6, tint: [255, 238, 214] },
+  { kind: 'dodge', r: 0.26, ax: 0.3, ay: 0.26, sx: 0.19, sy: 0.09, phase: 2.1, peak: 0.7, period: 5.8, tint: [255, 224, 200] },
+  { kind: 'dodge', r: 0.2, ax: 0.34, ay: 0.3, sx: 0.14, sy: 0.17, phase: 4.4, peak: 0.6, period: 3.8, tint: [255, 245, 230] },
+  { kind: 'burn', r: 0.38, ax: 0.3, ay: 0.24, sx: 0.1, sy: 0.14, phase: 1.2, peak: 0.8, period: 5.2, tint: [26, 10, 6] },
+  { kind: 'burn', r: 0.3, ax: 0.32, ay: 0.26, sx: 0.16, sy: 0.08, phase: 3.6, peak: 0.7, period: 4.2, tint: [16, 8, 8] },
 ];
 // ---------------------------------------------------------------------------------------------
 

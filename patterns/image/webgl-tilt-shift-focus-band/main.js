@@ -12,8 +12,8 @@ import * as THREE from 'three';
 // --- Tunables ---------------------------------------------------------------------------------
 const BAND_HALF = 0.17; // half-height of the sharp band, in viewport fraction
 const FEATHER = 0.17; // how far the blur ramps in past the band edge
-const MAX_BLUR_PX = 26; // blur radius in pixels at full defocus
-const EASE = 0.11; // band easing per frame toward the pointer
+const MAX_BLUR_PX = 44; // blur radius in pixels at full defocus
+const EASE = 6.0; // band easing rate toward the pointer, per second (frame-rate independent)
 // ---------------------------------------------------------------------------------------------
 
 const stage = document.querySelector('[data-stage]');
@@ -61,6 +61,11 @@ const material = new THREE.ShaderMaterial({
     uniform float uPx;
     uniform float uMaxBlur;
 
+    // Fine film grain: lives in the sharp band, smoothed away by the defocus outside it.
+    float grain(vec2 p) {
+      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+    }
+
     // Two rings of eight taps approximate a disc blur; uCover keeps it round on screen.
     vec3 discBlur(vec2 uv, float r) {
       vec3 s = vec3(0.0);
@@ -76,6 +81,7 @@ const material = new THREE.ShaderMaterial({
     void main() {
       vec2 cuv = clamp((vUv - 0.5) * uCover + 0.5, 0.0, 1.0);
       vec3 sharp = texture2D(uTex, cuv).rgb;
+      sharp += (grain(vUv * vec2(1440.0, 810.0)) - 0.5) * 0.16; // dune grain, visible only in focus
 
       float d = abs(vUv.y - uBand);
       float b = smoothstep(uHalf, uHalf + uFeather, d);
@@ -83,7 +89,8 @@ const material = new THREE.ShaderMaterial({
       if (b > 0.001) {
         vec3 blurred = discBlur(cuv, uPx * uMaxBlur * b);
         float l = dot(blurred, vec3(0.2126, 0.7152, 0.0722));
-        blurred = mix(blurred, vec3(l), 0.16);
+        blurred = mix(blurred, vec3(l), 0.45);
+        blurred += vec3(0.07, 0.05, 0.03) * b; // haze lifts the blacks out of focus
         col = mix(sharp, blurred, b);
       }
 
@@ -133,7 +140,8 @@ window.addEventListener('pointermove', (event) => {
 const clock = new THREE.Clock();
 
 function frame() {
-  band += (target - band) * EASE;
+  const dt = Math.min(0.1, clock.getDelta());
+  band += (target - band) * (1 - Math.exp(-EASE * dt));
   uniforms.uBand.value = band;
   bandEl.style.top = ((band - BAND_HALF) * 100).toFixed(2) + '%';
   bandEl.style.height = (BAND_HALF * 2 * 100).toFixed(2) + '%';

@@ -39,16 +39,17 @@ camera.position.set(0, 2.1, 8.2);
 // The still life: dark ceramic pieces on a light cyclorama, plus mid-grey pieces so the
 // copier has midtones to dissolve into speckle.
 const still = new THREE.Group();
+still.position.x = 1.35; // keep the dark pieces right of the copy column
 const dark = new THREE.MeshStandardMaterial({ color: 0x23201b, roughness: 0.45, metalness: 0.05 });
 const mid = new THREE.MeshStandardMaterial({ color: 0x8d8a82, roughness: 0.62 });
 const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 2.6, 48), dark);
-shell.position.set(-1.7, 1.3, 0);
+shell.position.set(0.5, 1.3, 0);
 const orb = new THREE.Mesh(new THREE.SphereGeometry(1.05, 48, 32), mid);
-orb.position.set(1.2, 1.05, 0.6);
+orb.position.set(1.9, 1.05, 0.6);
 const cone = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.4, 40), dark);
-cone.position.set(3.4, 1.2, -0.8);
+cone.position.set(3.15, 1.2, -0.8);
 const slab = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.9, 1.2), mid);
-slab.position.set(-4.5, 0.45, -1.4);
+slab.position.set(0.2, 0.45, -2.4);
 slab.rotation.y = 0.5;
 still.add(shell, orb, cone, slab);
 scene.add(still);
@@ -162,8 +163,8 @@ timeline.to(move, { progress: 1, ease: 'none', duration: 1 }, 0);
 
 renderer.setAnimationLoop(() => {
   const p = move.progress;
-  still.rotation.y = p * 0.5;
-  camera.position.z = 8.2 - p * 0.9;
+  still.rotation.y = p * 0.3;
+  camera.position.z = 9.0 - p * 0.7;
   camera.lookAt(0, 1.2, 0);
   uniforms.uProgress.value = p;
   uniforms.uScanY.value = 1.18 - Math.min(1, p * 1.08) * 1.4;

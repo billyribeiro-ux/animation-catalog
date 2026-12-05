@@ -45,8 +45,13 @@ function tearOff(event) {
   gsap.fromTo(card, { autoAlpha: 0, scale: 0.72 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'back.out(1.6)' });
 }
 
+function cardMaxY() {
+  // Lowest y that keeps the whole card inside the viewport with a gap below it.
+  return Math.max(60, window.innerHeight - card.offsetHeight - 20);
+}
+
 function moveCard(event) {
-  gsap.set(card, { x: event.clientX - CARD_W / 2, y: event.clientY - 22 });
+  gsap.set(card, { x: event.clientX - CARD_W / 2, y: Math.min(event.clientY - 22, cardMaxY()) });
   tiltTo(clamp(-6, 6, (event.clientX - lastX) * 0.8));
   lastX = event.clientX;
   const stripBottom = strip.getBoundingClientRect().bottom;
@@ -80,7 +85,13 @@ function dock() {
 function settle() {
   tiltTo(0);
   card.classList.add('is-settled');
-  gsap.to(card, { y: '+=10', duration: 0.14, yoyo: true, repeat: 1, ease: 'power1.out' });
+  gsap.to(card, {
+    y: Math.min(parseFloat(gsap.getProperty(card, 'y')) + 10, cardMaxY()),
+    duration: 0.14,
+    yoyo: true,
+    repeat: 1,
+    ease: 'power1.out',
+  });
 }
 
 paletteTab.addEventListener('pointerdown', (event) => {

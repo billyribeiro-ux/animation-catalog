@@ -125,8 +125,8 @@ function drawFish(t, g) {
   ctx.rotate(sway);
   ctx.scale(S, S);
 
-  const body = mix('#131a26', '#31445a', 0.25 + 0.75 * g);
-  const rim = mix('#1b2534', '#516c86', g);
+  const body = mix('#1d2737', '#3c516b', 0.45 + 0.55 * g);
+  const rim = mix('#33435c', '#6b8ca9', 0.3 + 0.7 * g);
 
   // Body: huge head, tapering trunk, ragged tail, open jaw.
   ctx.fillStyle = body;
@@ -160,7 +160,7 @@ function drawFish(t, g) {
   ctx.fill();
 
   // Teeth: needle rows along both jaws.
-  const teeth = 0.12 + 0.85 * g;
+  const teeth = 0.22 + 0.75 * g;
   ctx.fillStyle = `rgba(222, 236, 240, ${teeth.toFixed(3)})`;
   for (let i = 0; i < 7; i++) {
     const k = i / 6;
@@ -186,7 +186,7 @@ function drawFish(t, g) {
   }
 
   // Dorsal spines.
-  ctx.strokeStyle = `rgba(140, 170, 190, ${(0.15 + 0.55 * g).toFixed(3)})`;
+  ctx.strokeStyle = `rgba(140, 170, 190, ${(0.3 + 0.4 * g).toFixed(3)})`;
   ctx.lineWidth = 0.008;
   ctx.beginPath();
   for (let i = 0; i < 5; i++) {
@@ -198,7 +198,7 @@ function drawFish(t, g) {
   ctx.stroke();
 
   // Pectoral fin.
-  ctx.fillStyle = `rgba(120, 156, 178, ${(0.12 + 0.5 * g).toFixed(3)})`;
+  ctx.fillStyle = `rgba(120, 156, 178, ${(0.22 + 0.4 * g).toFixed(3)})`;
   ctx.beginPath();
   ctx.moveTo(0.02, 0.1);
   ctx.lineTo(-0.08, 0.2);
@@ -212,7 +212,7 @@ function drawFish(t, g) {
   ctx.beginPath();
   ctx.arc(0.27, -0.12, eyeR, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = `rgba(160, 200, 220, ${(0.2 + 0.6 * g).toFixed(3)})`;
+  ctx.strokeStyle = `rgba(160, 200, 220, ${(0.35 + 0.45 * g).toFixed(3)})`;
   ctx.lineWidth = 0.005;
   ctx.stroke();
   ctx.fillStyle = `rgba(200, 238, 248, ${g.toFixed(3)})`;
@@ -281,7 +281,7 @@ function frame() {
     const tw = 0.5 + 0.5 * Math.sin(now * (0.6 + ps[i] * 1.4) + ps[i] * 90);
     const d = Math.hypot(x - lure.tipX, y - lure.tipY);
     const boost = g * Math.max(0, 1 - d / reach);
-    const a = 0.05 + 0.12 * tw + 0.6 * boost;
+    const a = 0.09 + 0.13 * tw + 0.6 * boost;
     if (boost > 0.15) lit++;
     ctx.globalAlpha = Math.min(0.9, a);
     ctx.fillRect(x, y, 2, 2);
@@ -304,7 +304,7 @@ function frame() {
   ctx.globalAlpha = Math.min(1, 0.22 + 0.26 * p + 0.75 * g);
   ctx.drawImage(glowSprite, lure.tipX - haloSize / 2, lure.tipY - haloSize / 2, haloSize, haloSize);
   const poolSize = Math.max(W, H) * (0.4 + 0.35 * g);
-  ctx.globalAlpha = 0.05 + 0.14 * g;
+  ctx.globalAlpha = 0.09 + 0.12 * g;
   ctx.drawImage(glowSprite, lure.tipX - poolSize / 2, lure.tipY - poolSize / 2, poolSize, poolSize);
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;

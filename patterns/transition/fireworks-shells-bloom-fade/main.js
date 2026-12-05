@@ -9,18 +9,18 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const SHELLS = [
-  { at: 0.06, x: 0.3, y: 0.3, hue: '#ffd27a', size: 1.0 },
-  { at: 0.55, x: 0.63, y: 0.2, hue: '#ff8fb8', size: 0.9 },
-  { at: 1.05, x: 0.47, y: 0.32, hue: '#eef7ff', size: 1.45 },
+  { at: 0.0, x: 0.3, y: 0.3, hue: '#ffd27a', size: 1.0 },
+  { at: 0.42, x: 0.63, y: 0.2, hue: '#ff8fb8', size: 0.95 },
+  { at: 0.6, x: 0.47, y: 0.32, hue: '#eef7ff', size: 1.5 },
 ];
-const RISE_TIME = 0.62; // seconds a shell climbs before bursting
-const PARTICLES = 170; // sparks per unit of shell size
-const BURST_SPEED = 470; // px/s at the bloom's rim
+const RISE_TIME = 0.55; // seconds a shell climbs before bursting
+const PARTICLES = 240; // sparks per unit of shell size
+const BURST_SPEED = 640; // px/s at the bloom's rim
 const GRAVITY = 100; // px/s^2 on the sparks
 const DRAG = 1.15; // exponential drag per second
 const LIFE_MIN = 1.5; // spark lifetime range
 const LIFE_MAX = 2.4;
-const SWAP_AT = 1.5; // show-clock second the views swap under the big bloom
+const SWAP_AT = 1.2; // show-clock second the views swap under the big bloom
 // ---------------------------------------------------------------------------------------------
 
 const viewA = document.querySelector('[data-view="a"]');
@@ -82,7 +82,7 @@ function explode(f) {
       age: 0,
       life: LIFE_MIN + Math.random() * (LIFE_MAX - LIFE_MIN),
       hue: f.hue,
-      size: 1.2 + Math.random() * 1.6,
+      size: 1.5 + Math.random() * 1.9,
     });
   }
 }
@@ -141,14 +141,14 @@ function drawSpark(s) {
   const [r, g, b] = s.hue;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alpha * 0.6})`;
-  ctx.lineWidth = s.size;
+  ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alpha * 0.9})`;
+  ctx.lineWidth = s.size * 1.25;
   ctx.beginPath();
   ctx.moveTo(s.x - s.vx * 0.05, s.y - s.vy * 0.05);
   ctx.lineTo(s.x, s.y);
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(s.x, s.y, s.size * 0.9, 0, TAU);
+  ctx.arc(s.x, s.y, s.size * 1.1, 0, TAU);
   ctx.fillStyle = `rgba(${Math.min(255, r + 60)}, ${Math.min(255, g + 60)}, ${Math.min(255, b + 60)}, ${alpha})`;
   ctx.fill();
   ctx.restore();

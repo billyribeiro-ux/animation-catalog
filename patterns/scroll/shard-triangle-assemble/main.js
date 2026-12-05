@@ -52,7 +52,7 @@ function build() {
   state = SEED;
 
   R = Math.min(W, H) * 0.36;
-  cx = W * 0.54;
+  cx = W * 0.585; // right of centre so the whole plate clears the headline copy
   cy = H * 0.5;
   const hub = [R * (random() - 0.5) * 0.6, R * (random() - 0.5) * 0.6];
   rim = [];

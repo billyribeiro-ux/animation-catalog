@@ -121,17 +121,19 @@ function makeTargets() {
   const options = { type: THREE.HalfFloatType, depthBuffer: false, stencilBuffer: false };
   rtA = new THREE.WebGLRenderTarget(w, h, options);
   rtB = new THREE.WebGLRenderTarget(w, h, options);
-  // Prime both buffers so the first display frame never samples garbage.
+  // Zero both buffers: rendering the state pass into a target while sampling it would be a
+  // feedback loop (undefined data), so clear instead and let the loop stamp real splats.
+  renderer.setClearColor(0x000000, 0);
   for (const rt of [rtA, rtB]) {
-    stateUniforms.uPrev.value = rt.texture;
     renderer.setRenderTarget(rt);
-    renderer.render(stateScene, camera);
+    renderer.clearColor();
   }
   renderer.setRenderTarget(null);
+  renderer.setClearColor(0xded5c4, 1);
 }
 makeTargets();
 
-new THREE.TextureLoader().load('/assets/abstract-06.jpg', (texture) => {
+new THREE.TextureLoader().load('/assets/abstract-02.jpg', (texture) => {
   texture.colorSpace = THREE.SRGBColorSpace;
   displayUniforms.uTex.value = texture;
   computeCover();

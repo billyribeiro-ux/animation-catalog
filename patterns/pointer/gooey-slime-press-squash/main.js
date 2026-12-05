@@ -3,7 +3,9 @@
  * squash value on a spring. Pressing snaps it flat — wide, low, with gooey bulges
  * welling up around the contact point and a few drips popping loose. Releasing lets a
  * slow, underdamped spring pull the dome back up, so it wobbles slightly taller than
- * it was and settles. Hold the press and it stays melted; the pupils track the pointer.
+ * it was and settles. Hold the press and it stays melted. The dome also flinches partway
+ * flat as the pointer closes in on it, so the squash shows on a hover; the pupils track
+ * the pointer.
  */
 
 // --- Tunables ---------------------------------------------------------------------------------
@@ -47,6 +49,14 @@ let pressed = false;
 let pressX = 0;
 let pressAge = 0;
 
+// Hover proximity: the slime flinches as the pointer closes in, before any press.
+let pointerX = -1e4;
+let pointerY = -1e4;
+hero.addEventListener('pointermove', (event) => {
+  pointerX = event.clientX;
+  pointerY = event.clientY;
+});
+
 // Face state
 let blinkAt = 2.8;
 let blinking = 0;
@@ -78,9 +88,13 @@ hero.addEventListener('pointercancel', release);
 hero.addEventListener('pointerleave', release);
 
 function update(dt, t) {
-  const K = pressed ? PRESS_K : RELEASE_K;
-  const D = pressed ? PRESS_D : RELEASE_D;
-  const target = pressed ? 1 : 0;
+  // Proximity squash: hovering near the dome melts it partway (a flinch), pressing melts
+  // it fully. It snaps flat fast and recovers slowly, so a passing pointer leaves a wobble.
+  const hoverD = Math.hypot(pointerX - bx, pointerY - (by - R * 0.8));
+  const near = Math.max(0, 1 - hoverD / (R * 2.5));
+  const target = pressed ? 1 : 0.85 * near;
+  const K = pressed || target > s ? PRESS_K : RELEASE_K;
+  const D = pressed || target > s ? PRESS_D : RELEASE_D;
   const steps = Math.max(1, Math.ceil(dt / 0.016));
   const h = dt / steps;
   for (let i = 0; i < steps; i++) {
@@ -204,8 +218,8 @@ function render(t) {
   // Face: pupils track the pointer, eyes squint under pressure
   const eyeY = by - h * 0.62;
   const eyeDX = R * 0.4;
-  const squint = pressed ? Math.max(0.32, 1 - sc * 0.65) : 1;
-  const lookX = Math.max(-4, Math.min(4, (pressX - bx) * 0.05));
+  const squint = Math.max(0.32, 1 - sc * 0.65);
+  const lookX = Math.max(-4, Math.min(4, (pointerX - bx) * 0.05));
   const lookY = pressed ? 3 : Math.max(-3, Math.min(3, sv * -0.004));
   for (const side of [-1, 1]) {
     const ex = bx + side * eyeDX;
@@ -236,7 +250,7 @@ function render(t) {
   // Mouth: smile at rest, a squeezed 'o' under pressure, a wobble on the way back
   ctx.strokeStyle = '#22301f';
   ctx.lineWidth = 2.6;
-  if (pressed) {
+  if (pressed || sc > 0.3) {
     ctx.fillStyle = '#33502c';
     ctx.beginPath();
     ctx.ellipse(bx + lookX * 0.5, by - h * 0.32, R * 0.08, R * 0.1 * (1 - sc * 0.35), 0, 0, Math.PI * 2);

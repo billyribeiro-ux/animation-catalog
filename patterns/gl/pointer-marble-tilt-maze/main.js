@@ -51,8 +51,8 @@ scene.background = new THREE.Color('#14161a');
 scene.fog = new THREE.Fog('#14161a', 12, 22);
 
 const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 60);
-camera.position.set(0, 6.3, 5.5);
-camera.lookAt(0, 0, -0.15);
+camera.position.set(0, 9.0, 7.5);
+camera.lookAt(0, 0, -0.35);
 
 scene.add(new THREE.HemisphereLight(0xf6ead2, 0x231a12, 0.85));
 const key = new THREE.DirectionalLight(0xffe9c4, 1.5);

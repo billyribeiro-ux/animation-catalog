@@ -110,8 +110,11 @@ const material = new THREE.ShaderMaterial({
       vec3 etch = mix(paper, inkc, ink * 0.92);
       etch *= 0.965 + 0.05 * hash(vUv * 820.0); // static paper grain
 
-      // Flat photograph where the press has not yet printed.
-      vec3 plain = vec3(lum) * vec3(0.98, 0.97, 0.94);
+      // Flat photograph where the press has not yet printed, held toward paper so its
+      // deep shadows read as a pale ghost print and never pool into a black blotch
+      // under the copy before the etching arrives.
+      float pl = mix(0.72, 1.0, pow(lum, 0.8));
+      vec3 plain = vec3(pl) * vec3(0.98, 0.97, 0.94);
       plain *= 0.9 + 0.1 * hash(vUv * 820.0 + 3.7);
 
       // The impression sweeps in from the left past a soft wet edge.

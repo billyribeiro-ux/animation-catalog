@@ -11,7 +11,10 @@ const COLS = 96;
 const ROWS = 14;
 const SPEED = 15;         // dots per second of scroll
 const RISE = 20;          // brightness approach rate when a dot lights
-const FALL = 8;           // brightness decay rate when a dot goes dark (the ghost)
+const FALL = 8;           // brightness decay rate when a dot goes dark but the strip is still
+const GHOST_HALF = 0.4;   // dots of scroll for the ghost to halve. Decay follows scroll
+                          // distance, not wall time: a time-based ghost stretches over many
+                          // dots and lets neighbouring letters overlap into a smear
 const SCALE_PX = 8;       // offscreen px per dot when rasterising the text
 const MSG = 'LATE EDITION · GLOW THAT LINGERS · PHOSPHOR GHOSTS INCLUDED · CANVAS MARQUEE · NO PIXELS WERE HARMED · ';
 // -----------------------------------------------------------------------------------------------
@@ -123,7 +126,14 @@ let lastSecond = -1;
 
 function draw(dt, t) {
   if (!bits) return;
-  const off = Math.floor(t * SPEED) % stripW;
+  const pos = t * SPEED;
+  const off = Math.floor(pos) % stripW;
+  // Dots scrolled since the previous frame. The ghost decays with scroll distance (half
+  // brightness every GHOST_HALF dots), so the trail stays about one dot long whatever the
+  // frame rate; the wall-clock rate only cleans cells while nothing scrolls.
+  const moved = lastPos === null ? 0 : pos - lastPos;
+  lastPos = pos;
+  const fall = Math.max(Math.min(1, FALL * dt), 1 - Math.pow(0.5, moved / GHOST_HALF));
   fx.clearRect(0, 0, innerW, innerH);
   fx.globalCompositeOperation = 'lighter';
   for (let c = 0; c < COLS; c++) {
@@ -133,7 +143,7 @@ function draw(dt, t) {
       const i = c * ROWS + r;
       const target = bits[base + r];
       let b = buf[i];
-      b += (target - b) * Math.min(1, (target ? RISE : FALL) * dt);
+      b += (target - b) * (target ? Math.min(1, RISE * dt) : fall);
       buf[i] = b;
       if (b <= 0.12) continue;
       const py = (r + 0.5) * pitch;
@@ -157,6 +167,7 @@ function tickClock() {
 }
 
 let last = null;
+let lastPos = null;
 function frame(now) {
   const t = now / 1000;
   if (last === null) last = now;

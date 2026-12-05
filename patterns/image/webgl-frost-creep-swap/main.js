@@ -75,6 +75,8 @@ void main() {
   vec3 ice = mix(vec3(0.44, 0.57, 0.74), vec3(0.93, 0.96, 1.0), ridge);
   float sparkle = pow(ridge, 8.0) * (0.55 + 0.45 * sin(uTime * 2.6 + frostN * 37.0));
   ice += sparkle * 0.4;
+  // As the frost seals the frame, deepen it towards ice-blue so the page never whites out.
+  ice *= mix(vec3(1.0), vec3(0.40, 0.50, 0.66), smoothstep(0.35, 0.8, grow));
   vec3 col = mix(photo, ice, mask * 0.95);
   col = mix(col, col * vec3(0.9, 0.95, 1.08), mask * 0.35);
   gl_FragColor = vec4(col, 1.0);

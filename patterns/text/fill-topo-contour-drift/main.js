@@ -22,7 +22,7 @@ const WARP = 64; // px of domain warp, gives the lines their organic wobble
 const ELEV_MIN = 204; // metres at the lowest contour
 const ELEV_MAX = 1108; // metres at the highest contour
 const PAPER = '#ece5d4';
-const TINT = '#ddd1b4'; // the slightly darker paper inside the letterforms
+const TINT = '#d8caa8'; // the slightly darker paper inside the letterforms
 const FAINT = 'rgba(122, 108, 84, 0.18)';
 const EDGE = 'rgba(87, 80, 63, 0.45)';
 const RAMP = ['#8d7d60', '#96794f', '#a37a41', '#ad7836', '#b57a2e', '#bb7c28', '#c07f24', '#c48422', '#c78923', '#ca8f27', '#cc962e', '#ce9e38', '#d0a644', '#d2ad52', '#d4b462'];
@@ -232,7 +232,7 @@ function draw() {
 
   strongCtx.clearRect(0, 0, width, height);
   for (let li = 0; li < LEVELS; li++) {
-    strongCtx.lineWidth = li % INDEX_EVERY === 2 ? 2.4 : 1.2;
+    strongCtx.lineWidth = li % INDEX_EVERY === 2 ? 3.2 : 1.7;
     strongCtx.strokeStyle = RAMP[li];
     strongCtx.stroke(paths[li]);
   }
@@ -264,13 +264,17 @@ function frame() {
 gsap.to(state, {
   progress: 1,
   ease: 'none',
+  // The scrubbed value keeps easing for SCRUB seconds after the scroll event, so the
+  // redraw flag must be raised from the tween itself on every tick the value moves.
+  onUpdate() {
+    dirty = true;
+  },
   scrollTrigger: {
     trigger: '[data-track]',
     start: 'top top',
     end: 'bottom bottom',
     scrub: SCRUB,
     onUpdate(self) {
-      dirty = true;
       elevEl.textContent = String(Math.round(ELEV_MIN + self.progress * (ELEV_MAX - ELEV_MIN))).padStart(4, '0');
       gsap.set(fillEl, { scaleX: self.progress });
     },

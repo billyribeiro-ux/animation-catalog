@@ -10,14 +10,15 @@
 
 // --- Tunables ---------------------------------------------------------------------------------
 const SHEEP = 42; // sheep in the flock
-const DOG_CRUISE = 240; // speed the dog flanks at, px/s
+const DOG_CRUISE = 330; // speed the dog flanks at, px/s
 const DOG_DASH = 435; // speed of the dash into the flock, px/s
-const FLEE_RADIUS = 125; // distance at which a sheep panics, px
+const FLEE_RADIUS = 145; // distance at which a sheep panics, px
 const FLEE_FORCE = 1650; // panic acceleration inside that radius
 const FLANK_DISTANCE = 155; // how far behind the flock the dog sets up, px
 const DASH_TIME = 0.95; // seconds each dash lasts
 const REGROUP_TIME = 0.6; // seconds between dashes
-const PEN_PULL = 0.12; // gentle homing pull toward the pen for loose sheep
+const GATE_STEER = 0.85; // panicked sheep stream gate-ward on top of the flee push
+const PEN_PULL = 0.22; // gentle homing pull toward the pen for loose sheep
 const PENNED_PULL = 2.2; // pull that keeps penned sheep clustered
 const SHEEP_MAX = 120; // grazing speed cap, px/s
 const PANIC_MAX = 250; // speed cap while panicking, px/s
@@ -292,6 +293,14 @@ function step(h) {
       panic[i] = 1;
     } else {
       panic[i] = Math.max(0, panic[i] - h / PANIC_DECAY);
+    }
+
+    // The dash sets the panic; the panic points gate-ward, so fleeing sheep
+    // stream toward the pen instead of scattering radially around the dog.
+    if (!pennedNow && panic[i] > 0) {
+      const g = panic[i] * panic[i];
+      accX += (pen.gx - x) * GATE_STEER * g;
+      accY += (pen.gy - y) * GATE_STEER * g;
     }
 
     // Flocking: cohesion, alignment, separation.

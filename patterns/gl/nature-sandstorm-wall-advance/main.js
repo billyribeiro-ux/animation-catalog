@@ -254,6 +254,28 @@ renderer.render(scene, camera);
 const fogClear = new THREE.Color(0xe8d5ae);
 const fogStorm = new THREE.Color(0x8a5f2e);
 
+/* Ink that flips to storm ivory as the front swallows the page, so the copy keeps
+   its contrast through the brownout instead of vanishing into it. */
+const INK = {
+  h1: [[63, 39, 14], [248, 236, 208]],
+  em: [[163, 77, 20], [255, 171, 94]],
+  lede: [[90, 61, 24], [238, 219, 178]],
+  dim: [[109, 74, 30], [217, 189, 144]],
+};
+const INK_SHADOW = [[250, 240, 214, 0.35], [46, 24, 6, 0.55]];
+const INK_TRACK = [[63, 39, 14, 0.25], [238, 219, 178, 0.4]];
+let inkK = -1;
+function applyInk(k) {
+  const mix = ([from, to]) =>
+    `rgba(${from.map((v, i) => Math.round(v + (to[i] - v) * k)).join(' ')})`;
+  const rootStyle = document.documentElement.style;
+  for (const [name, pair] of Object.entries(INK)) {
+    rootStyle.setProperty(`--ink-${name}`, mix(pair));
+  }
+  rootStyle.setProperty('--copy-shadow', mix(INK_SHADOW));
+  rootStyle.setProperty('--ink-track', mix(INK_TRACK));
+}
+
 function frame(now) {
   const t = now / 1000;
   const p = state.p;
@@ -273,6 +295,14 @@ function frame(now) {
   scene.fog.color.copy(fogClear).lerp(fogStorm, p);
   sun.intensity = 1.5 - 1.25 * p;
   skyUniforms.uDust.value = p;
+
+  // The copy keeps its contrast: ink warms to ivory once the front is actually on the
+  // camera — late and fast, so mid-scroll keeps the dark ink instead of a muddy in-between.
+  const k = Math.min(1, Math.max(0, (p - 0.62) / 0.3));
+  if (Math.abs(k - inkK) > 0.004) {
+    inkK = k;
+    applyInk(k);
+  }
 
   camera.lookAt(0, 7, -30);
   renderer.render(scene, camera);

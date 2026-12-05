@@ -15,8 +15,8 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 // --- Tunables ---------------------------------------------------------------------------------
 const CELL_SCALE = 8.5; // voronoi cells across the frame height
 const TREMOR = 0.16; // per-shard tremble amplitude
-const REACH_SPEED = 1.4; // uv units per second the crack web races outward
-const FADE = 1.1; // seconds the previous shatter takes to dissolve
+const REACH_SPEED = 0.45; // uv units per second the crack web races outward
+const FADE = 0.45; // seconds the previous shatter takes to dissolve
 const START_IMPACT = [0.66, 0.45]; // where the pane was already hit on load
 // ---------------------------------------------------------------------------------------------
 
@@ -94,7 +94,7 @@ const CrackShader = {
       line = edge * presence * weight;
       vec2 rnd = hash2(vec2(cid, cid * 1.7)) - 0.5;
       vec2 radial = (uv - imp.xy) / max(0.05, dist);
-      float fall = 0.35 + 0.65 * exp(-dist * 2.6);
+      float fall = 0.5 + 0.5 * exp(-dist * 1.5);
       float tremble = 1.0 + ${TREMOR.toFixed(2)} * sin(uTime * 9.0 + cid * 41.0);
       return (rnd * 0.8 + radial * 1.3) * presence * weight * fall * tremble;
     }
@@ -105,11 +105,11 @@ const CrackShader = {
       float lineB;
       vec2 offA = shard(uImpactA, 1.0, uv, lineA);
       vec2 offB = shard(uImpactB, uWeightB, uv, lineB);
-      vec2 off = (offA + offB) * 0.05;
+      vec2 off = (offA + offB) * 0.1;
       float line = clamp(max(lineA, lineB), 0.0, 1.0);
 
       // Refract with a chromatic pull that tightens near the cracks.
-      float pull = 1.0 + 0.35 * line;
+      float pull = 1.0 + 0.55 * line;
       vec3 col;
       col.r = texture2D(tDiffuse, uv + off * pull).r;
       col.g = texture2D(tDiffuse, uv + off).g;

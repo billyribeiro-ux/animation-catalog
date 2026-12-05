@@ -8,7 +8,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DEVELOP = 1.6; // seconds from overexposed to fully developed
+const DEVELOP = 2.2; // seconds from overexposed to fully developed
 const OVER = 'brightness(2.6) contrast(0.5) saturate(0.15) blur(1.5px)'; // exposed state
 const FULL = 'brightness(1) contrast(1) saturate(1) blur(0px)'; // developed state
 const BUMP = 8; // px the strip jolts down when a frame is printed
@@ -86,7 +86,7 @@ function expose() {
   slot.appendChild(mark);
   slot.classList.add('paper');
 
-  gsap.fromTo(shot, { filter: OVER }, { filter: FULL, duration: DEVELOP, ease: 'power2.out' });
+  gsap.fromTo(shot, { filter: OVER }, { filter: FULL, duration: DEVELOP, ease: 'power1.inOut' });
   gsap.fromTo(strip, { y: -BUMP }, { y: 0, duration: 0.7, ease: 'elastic.out(1, 0.55)' });
 
   counter.textContent = taken < 4 ? `DEVELOPING · ${taken} / 4` : 'STRIP COMPLETE · 4 / 4';

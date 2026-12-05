@@ -130,8 +130,8 @@ function buildFlight() {
     }
   };
 
-  const top = height * 0.34;
-  push(-170 * unit, height * 0.54, false); // entry glide from offstage
+  const top = height * 0.55; // mid-sky row, below the copy block
+  push(-170 * unit, height * 0.62, false); // entry glide from offstage, under the copy
   let x = (width - total) / 2;
   let prevCh = '';
   for (const ch of MESSAGE) {
