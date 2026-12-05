@@ -193,6 +193,10 @@ function frame(nowMs) {
   while (da > Math.PI) da -= TAU;
   while (da < -Math.PI) da += TAU;
   da = Math.max(-AIM_MAX, Math.min(AIM_MAX, da)) + Math.sin(t * 0.7) * WOBBLE;
+  // The glass only opens the fan for beams that land mid-face: outside this band the
+  // ray grazes a vertex (local wedge thins, spectrum folds back into white) or misses
+  // the prism entirely, so hold the aim inside the band that keeps seven rays out.
+  da = Math.max(-0.155, Math.min(0.028, da));
   const dirA = nomAng + da;
   let dx = Math.cos(dirA);
   let dy = Math.sin(dirA);
@@ -217,10 +221,10 @@ function frame(nowMs) {
   ctx.lineTo(verts[1].x, verts[1].y);
   ctx.lineTo(verts[2].x, verts[2].y);
   ctx.closePath();
-  ctx.fillStyle = 'rgba(120, 160, 220, 0.07)';
+  ctx.fillStyle = 'rgba(120, 160, 220, 0.09)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(170, 200, 240, 0.55)';
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = 'rgba(190, 215, 250, 0.85)';
+  ctx.lineWidth = 1.6;
   ctx.stroke();
 
   ctx.globalCompositeOperation = 'lighter';

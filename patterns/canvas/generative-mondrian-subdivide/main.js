@@ -21,6 +21,7 @@ const WALL = '#e8e2d3';
 // ---------------------------------------------------------------------------------------------
 
 const hero = document.querySelector('.hero');
+const copy = document.querySelector('.copy');
 const canvas = document.querySelector('[data-canvas]');
 const ctx = canvas.getContext('2d');
 const readCells = document.querySelector('[data-read-cells]');
@@ -210,8 +211,10 @@ function layout() {
   const size = Math.min(width, height) * 0.62;
   cw = Math.max(200, size);
   ch = Math.max(150, size * 0.72);
-  if (cw > width - 120) cw = width - 120;
-  cx0 = (width - cw) / 2;
+  // park the composition in the right-hand zone, clear of the copy column
+  const copyRight = copy.offsetLeft + copy.offsetWidth;
+  cx0 = Math.max((width - cw) / 2, copyRight + 48);
+  if (cx0 + cw > width - width * 0.05) cw = Math.max(220, width - width * 0.05 - cx0);
   cy0 = (height - ch) / 2;
 }
 

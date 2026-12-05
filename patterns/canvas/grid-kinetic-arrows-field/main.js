@@ -21,6 +21,8 @@ const FOCI = [
 const hero = document.querySelector('.hero');
 const canvas = document.querySelector('[data-canvas]');
 const ctx = canvas.getContext('2d');
+const copy = document.querySelector('.copy');
+const readout = document.querySelector('.readout');
 const readArrows = document.querySelector('[data-read-arrows]');
 const readSpin = document.querySelector('[data-read-spin]');
 const readPhase = document.querySelector('[data-read-phase]');
@@ -37,6 +39,16 @@ const focusY = new Float32Array(FOCI.length);
 let width = 1, height = 1, cell = 14, ox = 0, oy = 0;
 let spin = 0;
 let lastSpin = '', lastArrows = '';
+// quiet zones kept clear of arrows so the type stays legible
+const zones = [];
+
+function inZone(x, y) {
+  for (let z = 0; z < zones.length; z++) {
+    const q = zones[z];
+    if (x >= q[0] && x <= q[0] + q[2] && y >= q[1] && y <= q[1] + q[3]) return true;
+  }
+  return false;
+}
 
 const BUCKETS = [0.1, 0.26, 0.5];
 const STYLES = [
@@ -62,6 +74,11 @@ function layout() {
       pyArr[y * COLS + x] = oy + (y + 0.5) * cell;
     }
   }
+  zones.length = 0;
+  zones.push(
+    [copy.offsetLeft - 20, copy.offsetTop - 14, copy.offsetWidth + 40, copy.offsetHeight + 28],
+    [readout.offsetLeft - 14, readout.offsetTop - 12, readout.offsetWidth + 28, readout.offsetHeight + 24],
+  );
 }
 
 function aimsAt(index, x, y) {
@@ -128,6 +145,7 @@ function render(now) {
       const bucket = w < BUCKETS[0] ? 0 : w < BUCKETS[1] ? 1 : w < BUCKETS[2] ? 2 : 3;
       if (bucket !== b) continue;
       const x = pxArr[i], y = pyArr[i];
+      if (inZone(x, y)) continue;
       const a = angle[i];
       const ca = Math.cos(a), sa = Math.sin(a);
       const tx = x + ca * hl, ty = y + sa * hl;
@@ -145,6 +163,7 @@ function render(now) {
   // focal points: a ring, a tick cross and a slow pulse
   for (let f = 0; f < FOCI.length; f++) {
     const fx = focusX[f], fy = focusY[f];
+    if (inZone(fx, fy)) continue;
     const pulse = cell * (0.3 + 0.05 * Math.sin(now * 2.2 + f * 2.4));
     ctx.strokeStyle = 'rgba(28, 25, 19, 0.55)';
     ctx.lineWidth = 1.5;

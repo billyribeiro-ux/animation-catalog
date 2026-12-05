@@ -7,8 +7,8 @@
 
 // --- Tunables ---------------------------------------------------------------------------------
 const COUNT = 300; // petals in the air
-const TINTS = ['#ffc4d0', '#ff9fb7', '#ffe1e7']; // petal colours
-const FALL = [26, 62]; // px/s a small petal and a large one fall
+const TINTS = ['#ff8fae', '#f96890', '#ffb7cb']; // petal colours
+const FALL = [36, 84]; // px/s a small petal and a large one fall
 const SWAY = [18, 52]; // px of sideways swing, smallest to largest
 const BREEZE = 22; // px/s the wind pushes every petal to the left
 const SPIN = [-1.6, 1.6]; // rad/s range of each petal's turn
@@ -54,7 +54,7 @@ const petal = (tint, pale) => {
   g.bezierCurveTo(25, 3, 29, 1, 32, 4);
   g.bezierCurveTo(46, 19, 39, 38, 24, 43);
   g.fill();
-  g.strokeStyle = 'rgba(190, 70, 105, 0.28)';
+  g.strokeStyle = 'rgba(186, 48, 92, 0.45)';
   g.lineWidth = 1;
   g.beginPath();
   g.moveTo(24, 40);
@@ -62,7 +62,7 @@ const petal = (tint, pale) => {
   g.stroke();
   return sprite;
 };
-const SPRITES = TINTS.map((tint) => petal(tint, '#fff3f5'));
+const SPRITES = TINTS.map((tint) => petal(tint, '#ffdbe4'));
 
 // A blossom: five petals around a ring of stamens.
 const blossom = () => {
@@ -200,8 +200,8 @@ function layout() {
       spin[i] = SPIN[0] + random() * (SPIN[1] - SPIN[0]);
       flip[i] = random() * TAU;
       pace[i] = FLIP[0] + random() * (FLIP[1] - FLIP[0]);
-      size[i] = (11 + scale * 9) * unit;
-      tone[i] = 0.6 + random() * 0.4;
+      size[i] = (14 + scale * 12) * unit;
+      tone[i] = 0.72 + random() * 0.28;
       tint[i] = (random() * TINTS.length) | 0;
       x[i] = -40 + random() * (width + 80); // the air is already full on frame one
       y[i] = -30 + random() * (height + 30);
@@ -236,7 +236,7 @@ function frame(now) {
     const f = Math.cos(flip[i]);
     const c = Math.cos(rot[i]);
     const s = Math.sin(rot[i]);
-    ctx.globalAlpha = tone[i] * (0.6 + 0.4 * Math.abs(f));
+    ctx.globalAlpha = tone[i] * (0.72 + 0.28 * Math.abs(f));
     ctx.setTransform(DPR * c * f, DPR * s * f, -DPR * s, DPR * c, x[i] * DPR, y[i] * DPR);
     ctx.drawImage(SPRITES[tint[i]], -size[i] / 2, -size[i] / 2, size[i], size[i]);
   }

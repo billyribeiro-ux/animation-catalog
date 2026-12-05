@@ -9,9 +9,9 @@
 import * as THREE from 'three';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const THRESHOLD = 0.5; // linear luminance where the bright pass starts
-const STRENGTH = 1.5; // how strongly the dirt plate is exposed by the glow
-const HALO = 16.0; // radius of the glow blur, in bright-target texels
+const THRESHOLD = 0.22; // linear luminance where the bright pass starts
+const STRENGTH = 3.4; // how strongly the dirt plate is exposed by the glow
+const HALO = 30.0; // radius of the glow blur, in bright-target texels
 const FOV = 46;
 const WALK = 94; // metres the camera travels from scroll 0 to 1
 const SWAY = 2.0; // metres the path sways sideways
@@ -34,7 +34,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.35;
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -76,7 +76,7 @@ const poolMat = new THREE.MeshBasicMaterial({
   map: poolTex,
   color: 0xffb35c,
   transparent: true,
-  opacity: 0.34,
+  opacity: 0.5,
   blending: THREE.AdditiveBlending,
   depthWrite: false,
 });
@@ -89,12 +89,12 @@ for (const [x, y, z] of LAMPS) {
   const pool = new THREE.Mesh(poolGeo, poolMat);
   pool.rotation.x = -Math.PI / 2;
   pool.position.set(x, 0.02, z);
-  pool.scale.setScalar(4.5);
+  pool.scale.setScalar(5.5);
   scene.add(pool);
 }
 
-scene.add(new THREE.HemisphereLight(0x3a3230, 0x14100c, 0.7));
-const key = new THREE.DirectionalLight(0xffd9b0, 0.5);
+scene.add(new THREE.HemisphereLight(0x3a3230, 0x14100c, 1.3));
+const key = new THREE.DirectionalLight(0xffd9b0, 1.3);
 key.position.set(6, 10, 8);
 scene.add(key);
 
@@ -112,7 +112,7 @@ function makeDirtTexture() {
     const y = Math.random() * s;
     const r = 18 + Math.random() * 80;
     const g = c.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, `rgba(255, 255, 255, ${0.03 + Math.random() * 0.08})`);
+    g.addColorStop(0, `rgba(255, 255, 255, ${0.1 + Math.random() * 0.16})`);
     g.addColorStop(1, 'rgba(255, 255, 255, 0)');
     c.fillStyle = g;
     c.beginPath();
@@ -120,14 +120,14 @@ function makeDirtTexture() {
     c.fill();
   }
   for (let i = 0; i < 1100; i++) {
-    c.fillStyle = `rgba(255, 255, 255, ${0.06 + Math.random() * 0.5})`;
+    c.fillStyle = `rgba(255, 255, 255, ${0.1 + Math.random() * 0.55})`;
     c.beginPath();
     c.arc(Math.random() * s, Math.random() * s, 0.4 + Math.random() * 1.6, 0, Math.PI * 2);
     c.fill();
   }
   c.lineWidth = 1;
   for (let i = 0; i < 16; i++) {
-    c.strokeStyle = `rgba(255, 255, 255, ${0.05 + Math.random() * 0.16})`;
+    c.strokeStyle = `rgba(255, 255, 255, ${0.14 + Math.random() * 0.28})`;
     const x = Math.random() * s;
     const y = Math.random() * s;
     const a = Math.random() * Math.PI * 2;

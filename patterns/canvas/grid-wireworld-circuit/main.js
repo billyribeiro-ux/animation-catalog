@@ -9,7 +9,7 @@
  */
 
 // --- Tunables ---------------------------------------------------------------------------------
-const GEN_MS = 62; // milliseconds per generation
+const GEN_MS = 46; // milliseconds per generation
 const GRID_W = 176; // lattice width in cells
 const GRID_H = 100; // lattice height in cells
 const CELL = 7; // display size of one cell, px
@@ -39,6 +39,7 @@ board.width = GRID_W;
 board.height = GRID_H;
 const bctx = board.getContext('2d');
 let labels = null;
+let fitScale = 1; // device-independent px per cell, from the circuit's bounding box
 let gen = 0;
 let electrons = 0;
 let nextGenAt = 0;
@@ -160,9 +161,9 @@ function step() {
   }
 }
 
-const WIRE_COLOR = '#4a3d26';
+const WIRE_COLOR = '#8f723a';
 const HEAD_COLOR = '#a5ecff';
-const TAIL_COLOR = '#e8893c';
+const TAIL_COLOR = '#f0923c';
 
 function redraw() {
   bctx.clearRect(0, 0, GRID_W, GRID_H);
@@ -182,15 +183,14 @@ function redraw() {
 }
 
 function buildLabels() {
-  const fit = Math.min(width / (GRID_W * CELL), height / (GRID_H * CELL));
-  const px = CELL * fit; // device-independent px per lattice cell
+  const px = CELL * fitScale; // device-independent px per lattice cell
   labels = document.createElement('canvas');
   labels.width = Math.round(boardW * DPR);
   labels.height = Math.round(boardH * DPR);
   const c = labels.getContext('2d');
   c.setTransform(DPR, 0, 0, DPR, 0, 0);
   c.font = '500 9px ui-monospace, SFMono-Regular, Menlo, monospace';
-  c.fillStyle = 'rgba(214, 200, 160, 0.4)';
+  c.fillStyle = 'rgba(214, 200, 160, 0.55)';
   const tag = (text, x, y) => c.fillText(text, x * px, y * px);
   tag('GEN A', 11, 10);
   tag('GEN B', 11, 38);
@@ -208,11 +208,27 @@ function layout() {
   canvas.width = Math.round(width * DPR);
   canvas.height = Math.round(height * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  const scale = Math.min(width / (GRID_W * CELL), height / (GRID_H * CELL));
-  boardW = GRID_W * CELL * scale;
-  boardH = GRID_H * CELL * scale;
-  offX = (width - boardW) / 2;
-  offY = (height - boardH) / 2;
+  // fit the circuit's own bounding box, not the whole lattice: the lattice's empty
+  // right and bottom fringes would otherwise read as dead frame
+  let x0 = GRID_W;
+  let x1 = 0;
+  let y0 = GRID_H;
+  let y1 = 0;
+  for (let y = 0; y < GRID_H; y++) {
+    for (let x = 0; x < GRID_W; x++) {
+      if (grid[idx(x, y)] !== EMPTY) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  fitScale = Math.min(width / ((x1 - x0 + 1) * CELL), height / ((y1 - y0 + 1) * CELL));
+  boardW = GRID_W * CELL * fitScale;
+  boardH = GRID_H * CELL * fitScale;
+  offX = width / 2 - ((x0 + x1 + 1) / 2) * CELL * fitScale;
+  offY = height / 2 - ((y0 + y1 + 1) / 2) * CELL * fitScale;
   buildLabels();
 }
 
@@ -235,7 +251,7 @@ function render(now) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(labels, offX, offY, boardW, boardH);
   ctx.drawImage(board, offX, offY, boardW, boardH);
-  ctx.globalAlpha = 0.28;
+  ctx.globalAlpha = 0.38;
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(board, offX, offY, boardW, boardH);
   ctx.globalAlpha = 1;

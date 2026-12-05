@@ -46,7 +46,7 @@ const rand = () => {
 const blobs = [];
 for (let i = 0; i < BLOB_COUNT; i++) {
   blobs.push({
-    x: 0.14 + rand() * 0.72, // fraction of width
+    x: 0.4 + rand() * 0.48, // fraction of width; kept right of the copy block
     y: rand(),               // fraction of height
     r: 0.05 + rand() * 0.036, // fraction of height
     vy: 0,

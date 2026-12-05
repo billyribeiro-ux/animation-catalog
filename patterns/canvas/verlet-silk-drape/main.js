@@ -12,7 +12,7 @@
 const COLS = 30; // cloth columns across the span
 const ROWS = 22; // cloth rows from top rail to hem
 const GRAVITY = 820; // downward acceleration in px/s^2
-const DAMPING = 0.986; // velocity retention per physics step
+const DAMPING = 0.978; // velocity retention per physics step
 const WIND_BASE = 85; // gentle ambient horizontal breeze sway
 const WIND_GUST = 340; // traveling wave gust amplitude creating lush diagonal folds
 const POINTER_FORCE = 2900; // gust impulse applied around the cursor
@@ -51,17 +51,20 @@ const vB = new Uint8Array(count);
 const conA = [];
 const conB = [];
 const conL = [];
+const conK = [];
 
-function addConstraint(a, b, len) {
+function addConstraint(a, b, len, k = 1) {
   conA.push(a);
   conB.push(b);
   conL.push(len);
+  conK.push(k);
 }
 
 function buildCloth() {
   conA.length = 0;
   conB.length = 0;
   conL.length = 0;
+  conK.length = 0;
 
   railLeft = Math.max(width * 0.30, 340);
   railWidth = Math.min(width * 0.62, width - railLeft - 56);
@@ -94,6 +97,11 @@ function buildCloth() {
         addConstraint(idx, idx + COLS + 1, diag);
         addConstraint(idx + 1, idx + COLS, diag);
       }
+      // Soft bend constraints (skip-two neighbours) keep the free left and
+      // right edge columns from collapsing into an every-other-vertex zigzag
+      // when a fast pointer sweep kicks them.
+      if (c < COLS - 2) addConstraint(idx, idx + 2, spacingX * 2, 0.5);
+      if (r < ROWS - 2) addConstraint(idx, idx + 2 * COLS, spacingY * 2, 0.5);
     }
   }
 }
@@ -158,7 +166,7 @@ function stepPhysics(dt, clock) {
 
     let fx = (WIND_BASE * (0.4 + 0.8 * sway) + WIND_GUST * 0.55 * wave1 + WIND_GUST * 0.32 * wave2) * (0.25 + rowFactor * 0.9);
     let fy = GRAVITY + wave2 * 85 * rowFactor;
-    let fz = (wave1 * 640 + wave2 * 390 + wave3 * 240) * (0.25 + rowFactor * 0.95) - pz[i] * 7.2;
+    let fz = (wave1 * 640 + wave2 * 390 + wave3 * 240) * (0.25 + rowFactor * 0.95) - pz[i] * 9.5;
 
     if (pointer.active) {
       const dx = px[i] - pointer.sx;
@@ -168,8 +176,12 @@ function stepPhysics(dt, clock) {
         const dist = Math.sqrt(d2) + 0.001;
         const falloff = 1 - dist / POINTER_RADIUS;
         const f2 = falloff * falloff;
-        fx += (dx / dist) * POINTER_FORCE * f2 * 0.52 + pointer.vx * 6.0 * f2;
-        fy += (dy / dist) * POINTER_FORCE * f2 * 0.36 + pointer.vy * 4.5 * f2;
+        // Clamp the pointer wind: a fast synthetic sweep must not inject an
+        // impulse violent enough to kick edge vertices into a zigzag.
+        const pvx = Math.max(-1100, Math.min(1100, pointer.vx));
+        const pvy = Math.max(-900, Math.min(900, pointer.vy));
+        fx += (dx / dist) * POINTER_FORCE * f2 * 0.52 + pvx * 6.0 * f2;
+        fy += (dy / dist) * POINTER_FORCE * f2 * 0.36 + pvy * 4.5 * f2;
         fz += POINTER_FORCE * 1.65 * f2;
       }
     }
@@ -188,7 +200,7 @@ function stepPhysics(dt, clock) {
       const dy = py[b] - py[a];
       const dz = pz[b] - pz[a];
       const dist = Math.sqrt(dx * dx + dy * dy + dz * dz) + 0.0001;
-      const diff = (dist - conL[k]) / dist;
+      const diff = ((dist - conL[k]) / dist) * conK[k];
       const pinA = pinned[a];
       const pinB = pinned[b];
       if (pinA && pinB) continue;
@@ -446,8 +458,12 @@ function frame(now) {
     steps++;
   }
   if (steps === 0) {
-    simClock += dt;
-    stepPhysics(dt, simClock);
+    // Never take one giant variable-dt step: force terms scale with dt^2, so a
+    // single 0.12 s step kicks the free edges hard enough to buckle them into
+    // a sawtooth. Advance the fixed step instead; the sim simply slows a touch
+    // on slow frames.
+    simClock += FIXED_DT;
+    stepPhysics(FIXED_DT, simClock);
   }
   render();
   requestAnimationFrame(frame);

@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const SCALE = 0.74;           // letter height in world units
+const SCALE = 0.6;            // letter height in world units
 const ADVANCE = 1.5;          // distance between letter origins, unscaled
 const TUBE_RADIUS = 0.05;
 const HALO_RADIUS = 0.15;
@@ -20,7 +20,7 @@ const P_STUTTER_LEN = 0.55;   // how long the P misbehaves each cycle
 const PINK = '#ff3d7d';
 const CYAN = '#3fd8ff';
 const GLOW = 1.8;             // overdrive on tube colors so tone mapping keeps a hot core
-const SIGN = { x: 1.15, y: 0.4 };
+const SIGN = { x: 1.8, y: 0.4 }; // right of the copy block, clear of the paragraph
 // -----------------------------------------------------------------------------------------------
 
 const stage = document.querySelector('[data-stage]');
@@ -116,7 +116,7 @@ const letters = [];
 const underlinePts = [];
 for (let i = 0; i <= 14; i++) {
   const u = i / 14;
-  underlinePts.push(new THREE.Vector3(-2.3 + u * 4.6, -0.62 + Math.sin(u * Math.PI) * 0.1, 0));
+  underlinePts.push(new THREE.Vector3((-2.3 + u * 4.6) * SCALE, (-0.62 + Math.sin(u * Math.PI) * 0.1) * SCALE, 0));
 }
 const underlineCurve = new THREE.CatmullRomCurve3(underlinePts, false);
 const underlineMat = new THREE.MeshBasicMaterial({ color: CYAN });
@@ -129,8 +129,8 @@ const underlineSpriteMat = new THREE.SpriteMaterial({
   map: glowTex, color: CYAN, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false,
 });
 const underlineSprite = new THREE.Sprite(underlineSpriteMat);
-underlineSprite.scale.set(5.6, 1.3, 1);
-underlineSprite.position.set(0, -0.6, -0.1);
+underlineSprite.scale.set(5.6 * SCALE, 1.3 * SCALE, 1);
+underlineSprite.position.set(0, -0.6 * SCALE, -0.1);
 signGroup.add(underlineSprite);
 
 // Mounting cabinet and the wall it drinks light onto.
@@ -138,7 +138,8 @@ const cabinet = new THREE.Mesh(
   new THREE.BoxGeometry(5.1, 2.1, 0.16),
   new THREE.MeshStandardMaterial({ color: '#101218', roughness: 0.55, metalness: 0.35 })
 );
-cabinet.position.set(0, -0.08, -0.32);
+cabinet.scale.setScalar(SCALE);
+cabinet.position.set(0, -0.08 * SCALE, -0.32);
 signGroup.add(cabinet);
 const wall = new THREE.Mesh(
   new THREE.PlaneGeometry(70, 40),
@@ -196,7 +197,7 @@ renderer.setAnimationLoop((ms) => {
   pool.position.x = SIGN.x + Math.sin(t * 0.5) * 0.6;
   fill.position.x = -4.5 + Math.sin(t * 0.23 + 1.0) * 0.8;
   camera.position.set(0.4 + Math.sin(t * 0.13) * 0.14, 0.15 + Math.sin(t * 0.17) * 0.09, 5.6);
-  camera.lookAt(1.0, 0.28, 0);
+  camera.lookAt(1.3, 0.3, 0);
   mainsOut.textContent = `${Math.round(master * 100)}%`;
   renderer.render(scene, camera);
 });

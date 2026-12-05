@@ -91,7 +91,7 @@ function frame(nowMs) {
   // Ripples: iterate the drop schedule over the last RIPPLE_LIFE seconds.
   const kEnd = Math.floor(t / DROP_EVERY);
   const kStart = Math.max(0, kEnd - Math.ceil(RIPPLE_LIFE / DROP_EVERY));
-  ctx.strokeStyle = '#bcdff5';
+  ctx.strokeStyle = '#dceeff';
   for (let k = kStart; k <= kEnd; k++) {
     const t0 = k * DROP_EVERY + rnd(k, 1) * DROP_EVERY * 0.6;
     const a = t - t0;
@@ -114,18 +114,18 @@ function frame(nowMs) {
       ctx.fill();
     }
     // crest and echo
-    ctx.globalAlpha = crest * (big ? 0.55 : 0.4);
-    ctx.lineWidth = big ? 2 : 1.4;
+    ctx.globalAlpha = crest * (big ? 0.95 : 0.8);
+    ctx.lineWidth = big ? 2.8 : 2.2;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, TAU);
     ctx.stroke();
-    ctx.globalAlpha = crest * ECHO_FADE * (big ? 0.55 : 0.4);
-    ctx.lineWidth = 1;
+    ctx.globalAlpha = crest * ECHO_FADE * (big ? 0.95 : 0.8);
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(cx, cy, r * 0.7, 0, TAU);
     ctx.stroke();
     if (big) {
-      ctx.globalAlpha = crest * 0.2;
+      ctx.globalAlpha = crest * 0.35;
       ctx.beginPath();
       ctx.arc(cx, cy, r * 0.42, 0, TAU);
       ctx.stroke();

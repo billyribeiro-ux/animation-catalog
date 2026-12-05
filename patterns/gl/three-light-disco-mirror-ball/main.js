@@ -93,7 +93,7 @@ for (let i = 0; i < positions.count; i += 3) {
   va.fromBufferAttribute(positions, i);
   vb.fromBufferAttribute(positions, i + 1);
   vc.fromBufferAttribute(positions, i + 2);
-  facets.push(va.add(vb).add(vc).normalize()); // centroid direction serves as the facet normal
+  facets.push(va.clone().add(vb).add(vc).normalize()); // centroid direction serves as the facet normal (cloned: va is reused by the loop)
 }
 const stride = Math.max(1, Math.floor(facets.length / MAX_SPOTS));
 const sampled = facets.filter((_, i) => i % stride === 0);

@@ -123,7 +123,9 @@ windowMesh.frustumCulled = false;
 scene.add(windowMesh);
 
 // Street lamps: pole, glowing head, and a real point light that the wet ground can catch.
-[[-3.2, 2], [3.2, -4], [-3.2, -11], [3.2, -18]].forEach(([x, z]) => {
+// Placed so no pole crosses the caption columns on screen (left captions ~x 77-530,
+// right caption ~x 800-1200): the near pole stands right of centre, the rest recede.
+[[3.2, 2], [-3.2, -12], [3.2, -16], [-3.2, -22]].forEach(([x, z]) => {
   const pole = new THREE.Mesh(
     new THREE.CylinderGeometry(0.09, 0.13, 5.4, 8),
     new THREE.MeshStandardMaterial({ color: '#1c2028', roughness: 0.7 })

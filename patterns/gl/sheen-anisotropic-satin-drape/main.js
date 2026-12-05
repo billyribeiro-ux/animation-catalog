@@ -19,11 +19,11 @@ const BULGE_X = 2.6; // horizontal radius of the hidden ball
 const BULGE_Y = 2.0; // vertical radius of the hidden ball
 const BULGE_H = 1.2; // height of the ball under the cloth
 const FOLD_AMP = 0.34; // depth of the primary folds
-const FOLD_FREQ = 1.9; // fold count across the cloth
+const FOLD_FREQ = 2.5; // fold count across the cloth
 const RIPPLE_AMP = 0.09; // amplitude of the travelling ripple
 const RIPPLE_FREQ = 5.2;
 const RIPPLE_SPEED = 0.85; // rad/s the fold phase drifts
-const SPEC_POW = 160; // tightness of the anisotropic streak
+const SPEC_POW = 36; // tightness of the crest streak
 const SHEEN_SOFT = 18; // broad secondary satin lobe
 const BASE_COLOR = 0xf2e7d3; // ivory cloth in the light
 const SHADOW_COLOR = 0xa9b3b8; // cool bounce in the fold shadows
@@ -98,19 +98,21 @@ const drape = new THREE.Mesh(
         vec3 L = normalize(uLightDir);
         vec3 H = normalize(L + V);
 
-        // Kajiya-Kay: the lobe turns on the fold tangent, not the normal.
+        // Kajiya-Kay: the broad sheen turns on the fold tangent; the tight lobe rides the
+        // crest normals, so the streak breaks per fold instead of washing over the cloth.
         vec3 T = normalize(cross(vec3(1.0, 0.0, 0.0), N));
         float th = clamp(dot(T, H), -1.0, 1.0);
         float sinTH = sqrt(max(0.0, 1.0 - th * th));
-        float streak = pow(sinTH, ${SPEC_POW.toFixed(1)}) * 2.2 + pow(sinTH, ${SHEEN_SOFT.toFixed(1)}) * 0.3;
+        float ndh = clamp(dot(N, H), 0.0, 1.0);
+        float streak = pow(ndh, ${SPEC_POW.toFixed(1)}) * 1.7 + pow(sinTH, ${SHEEN_SOFT.toFixed(1)}) * 0.22;
 
         float diff = clamp(dot(N, L), 0.0, 1.0);
         float wrap = pow(clamp(dot(N, L) * 0.6 + 0.4, 0.0, 1.0), 1.2);
         float fres = pow(1.0 - abs(dot(N, V)), 3.0);
 
         // Ivory in the light, cool bounce in the shadow of each fold.
-        vec3 col = mix(uShadow * 0.62, uBase * 1.04, pow(diff, 0.75));
-        col *= 0.72 + 0.28 * wrap;
+        vec3 col = mix(uShadow * 0.45, uBase * 0.98, pow(diff, 0.85));
+        col *= 0.58 + 0.32 * wrap;
         col += uTint * streak;
         col += uTint * fres * 0.15;
         col *= 0.78 + 0.22 * smoothstep(-4.6, 1.5, vWorldPos.y);

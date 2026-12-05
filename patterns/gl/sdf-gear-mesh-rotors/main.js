@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DRIVE_RATE = 0.55; // rad/s of the 12-tooth pinion
+const DRIVE_RATE = 1.0; // rad/s of the 12-tooth pinion
 const RES_SCALE = 0.45; // internal render scale; CSS scales the canvas back up
 const STEPS = 56; // sphere-tracing steps along the primary ray
 const SHADOW_STEPS = 10; // steps of the soft contact-shadow march
@@ -141,7 +141,9 @@ const material = new THREE.ShaderMaterial({
 
     vec3 envLight(vec3 d) {
       float up = smoothstep(-0.9, 0.9, d.y);
-      vec3 c = mix(vec3(0.055, 0.06, 0.075), vec3(0.17, 0.18, 0.21), up);
+      vec3 c = mix(vec3(0.085, 0.09, 0.11), vec3(0.24, 0.25, 0.28), up);
+      // softbox behind the viewer so camera-facing metal reads bright metal
+      c += vec3(0.34, 0.36, 0.4) * smoothstep(-0.25, 0.85, d.z);
       float strip = smoothstep(0.4, 0.5, d.y) * smoothstep(0.78, 0.66, d.y);
       strip *= smoothstep(-1.0, -0.1, d.x) * smoothstep(1.0, 0.15, d.x);
       c += vec3(1.0, 0.96, 0.9) * strip * 2.1;

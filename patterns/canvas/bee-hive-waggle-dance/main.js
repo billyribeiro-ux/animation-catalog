@@ -129,7 +129,7 @@ function renderComb(w, h) {
   g.fillRect(0, 0, w, h);
   // dance floor: a soft dark pool so the dancer reads against the comb
   const floor = g.createRadialGradient(cx, cy, 0, cx, cy, RUN_LEN * unit * 2.4);
-  floor.addColorStop(0, 'rgba(24, 13, 4, 0.6)');
+  floor.addColorStop(0, 'rgba(24, 13, 4, 0.42)');
   floor.addColorStop(1, 'rgba(24, 13, 4, 0)');
   g.fillStyle = floor;
   g.fillRect(cx - RUN_LEN * unit * 2.4, cy - RUN_LEN * unit * 2.4, RUN_LEN * unit * 4.8, RUN_LEN * unit * 4.8);
@@ -260,8 +260,8 @@ function drawBee(x, y, ang, s, bodyColor, now, alpha) {
 }
 
 function followerSlot(i, out) {
-  out[0] = cx + (i - (FOLLOWERS - 1) / 2) * 13 * unit;
-  out[1] = cy + (30 + (i % 2) * 9) * unit;
+  out[0] = cx + (i - (FOLLOWERS - 1) / 2) * 18 * unit;
+  out[1] = cy + (34 + (i % 2) * 10) * unit;
 }
 
 function step(h, now) {
@@ -348,10 +348,10 @@ function render(now) {
   if (trailLen < TRAIL_MAX) trailLen++;
   ctx.lineCap = 'round';
   const half = Math.floor(trailLen / 2);
-  const passes = [[trailLen - 1, 0.12], [half, 0.45]];
+  const passes = [[trailLen - 1, 0.3], [half, 0.85]];
   for (const [kStart, alpha] of passes) {
     ctx.strokeStyle = `rgba(255, 233, 180, ${alpha})`;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
     ctx.beginPath();
     for (let k = kStart; k >= 0; k--) {
       const idx = (trailHead - 1 - k + TRAIL_MAX * 2) % TRAIL_MAX;
@@ -365,35 +365,35 @@ function render(now) {
   // Bright dashed track along the waggle run while it happens.
   if (seg === 0) {
     const th = (thetaDeg * Math.PI) / 180;
-    ctx.setLineDash([4, 7]);
-    ctx.strokeStyle = 'rgba(255, 214, 140, 0.55)';
-    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 7]);
+    ctx.strokeStyle = 'rgba(255, 214, 140, 0.9)';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(cx - Math.sin(th) * RUN_LEN * 0.5 * unit, cy + Math.cos(th) * RUN_LEN * 0.5 * unit);
     ctx.lineTo(cx + Math.sin(th) * RUN_LEN * 0.5 * unit, cy - Math.cos(th) * RUN_LEN * 0.5 * unit);
     ctx.stroke();
     ctx.setLineDash([]);
     for (let k = -1; k <= 1; k++) {
-      drawBee(pos[0] + Math.cos(th) * k * 3.5, pos[1] + Math.sin(th) * k * 3.5, heading, 1.5, '#ffce74', now, 0.35);
+      drawBee(pos[0] + Math.cos(th) * k * 3.5, pos[1] + Math.sin(th) * k * 3.5, heading, 2.1, '#ffce74', now, 0.45);
     }
   }
   // Followers and travellers.
   for (const f of followers) {
     if (f.mode === 1 && f.p < 0.25) continue;
-    drawBee(f.x, f.y, f.ang + Math.sin(now * 3 + f.idx) * 0.2, 0.95, '#c8893a', now, 0.95);
+    drawBee(f.x, f.y, f.ang + Math.sin(now * 3 + f.idx) * 0.2, 1.2, '#e2a852', now, 0.95);
   }
   for (const tv of travellers) {
     if (!tv.on) continue;
     const va = Math.atan2(tv.vy, tv.vx);
-    ctx.strokeStyle = 'rgba(232, 169, 79, 0.35)';
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(232, 169, 79, 0.5)';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(tv.x - Math.cos(va) * 18, tv.y - Math.sin(va) * 18);
+    ctx.moveTo(tv.x - Math.cos(va) * 20, tv.y - Math.sin(va) * 20);
     ctx.lineTo(tv.x - Math.cos(va) * 6, tv.y - Math.sin(va) * 6);
     ctx.stroke();
-    drawBee(tv.x, tv.y, va, 0.8, '#e8a94f', now, 0.95);
+    drawBee(tv.x, tv.y, va, 1, '#e8a94f', now, 0.95);
   }
-  drawBee(pos[0], pos[1], heading, 1.5, '#ffce74', now, 1);
+  drawBee(pos[0], pos[1], heading, 2.1, '#ffce74', now, 1);
   // Compass needle.
   const dcx = W - 128;
   const dcy = 128;

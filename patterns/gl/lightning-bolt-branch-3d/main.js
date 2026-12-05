@@ -24,7 +24,7 @@ const STRIKE_GAP = [0.55, 0.8]; // seconds between flashes — a fast, repeating
 const DECAY = 1.7; // per-second decay of the flash envelope
 const CORE_WIDTH = 3.0; // px of the bright core
 const HALO_WIDTH = 10.0; // px of the wide halo under the core
-const BLOOM_STRENGTH = 0.9;
+const BLOOM_STRENGTH = 0.55;
 const BLOOM_THRESHOLD = 0.42;
 // ---------------------------------------------------------------------------------------------
 
@@ -250,8 +250,8 @@ function frame(now) {
   const env = Math.min(energy, 1);
   coreMat.opacity = env;
   haloMat.opacity = env * 0.32;
-  flashLight.intensity = env * 90;
-  skyMat.uniforms.uFlash.value = env * 0.7;
+  flashLight.intensity = env * 55;
+  skyMat.uniforms.uFlash.value = env * 0.38;
   chargeEl.textContent = env > 0.05 ? `${Math.round(env * 100)}%` : 'idle';
 
   // Ambient life between strikes.

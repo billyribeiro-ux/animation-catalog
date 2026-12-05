@@ -222,8 +222,10 @@ const waypoints = [];
 const startC = [cx(cells[0][0]), cz(cells[0][1])];
 const endC = [cx(cells[cells.length - 1][0]), cz(cells[cells.length - 1][1])];
 waypoints.push(new THREE.Vector3(startC[0] - firstDir[0] * CELL * 1.4, 0, startC[1] - firstDir[1] * CELL * 1.4));
-route.forEach(([x, y]) => waypoints.push(new THREE.Vector3(cx(x), 0, cz(y))));
-waypoints.push(new THREE.Vector3(endC[0] + lastDir[0] * CELL * 1.4, 0, endC[1] + lastDir[1] * CELL * 1.4));
+route.slice(0, -1).forEach(([x, y]) => waypoints.push(new THREE.Vector3(cx(x), 0, cz(y))));
+// Stop one cell short of the exit so the closing frame keeps the corridor walls
+// and the glowing gap ahead instead of drifting out onto open floor.
+waypoints.push(new THREE.Vector3(endC[0] - lastDir[0] * CELL * 0.9, 0, endC[1] - lastDir[1] * CELL * 0.9));
 const curve = new THREE.CatmullRomCurve3(waypoints, false, 'centripetal');
 const curveLen = curve.getLength();
 

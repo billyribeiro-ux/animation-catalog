@@ -69,6 +69,7 @@ geo.instanceCount = COUNT;
 
 const uniforms = {
   uProgress: { value: 0 },
+  uRest: { value: new THREE.Color(0.26, 0.3, 0.44) },
   uDeep: { value: new THREE.Color(0.055, 0.07, 0.13) },
   uCrest: { value: new THREE.Color(1.0, 0.416, 0.239) },
   uTip: { value: new THREE.Color(1.0, 0.914, 0.824) },
@@ -82,6 +83,7 @@ const fieldMaterial = new THREE.ShaderMaterial({
     attribute float iRnd;
     uniform float uProgress;
     varying float vN;
+    varying float vShade;
     varying float vFog;
 
     float ridgeBand(vec2 p, vec2 c, float angle, float width) {
@@ -97,24 +99,29 @@ const fieldMaterial = new THREE.ShaderMaterial({
       float r2 = ridgeBand(iOffset, vec2(58.0 - travel * 0.9, 8.0), -0.42, RIDGE_W * 0.8) * CREST_H * CREST2;
       float wave = r1 + r2;
       float h = max(0.0, wave - 0.08) * (0.88 + 0.24 * iRnd);
+      float rest = 0.45 + 0.75 * iRnd; // resting stubble keeps the field findable
       vec3 transformed = position;
-      transformed.y *= h;
+      transformed.y *= max(h, rest);
       vec3 world = vec3(iOffset.x, 0.0, iOffset.y) + transformed;
       vec4 mv = modelViewMatrix * vec4(world, 1.0);
       gl_Position = projectionMatrix * mv;
       vN = clamp(wave / 2.6, 0.0, 1.0);
+      vShade = 0.62 + 0.55 * iRnd;
       vFog = smoothstep(42.0, 104.0, length(world - cameraPosition));
     }
   `,
   fragmentShader: /* glsl */ `
+    uniform vec3 uRest;
     uniform vec3 uDeep;
     uniform vec3 uCrest;
     uniform vec3 uTip;
     uniform vec3 uBg;
     varying float vN;
+    varying float vShade;
     varying float vFog;
     void main() {
-      vec3 col = mix(uDeep, uCrest, smoothstep(0.04, 0.85, vN));
+      vec3 col = uRest * vShade;
+      col = mix(col, uCrest, smoothstep(0.04, 0.85, vN));
       col = mix(col, uTip, smoothstep(0.72, 1.0, vN));
       col = mix(col, uBg, vFog);
       gl_FragColor = vec4(col, 1.0);

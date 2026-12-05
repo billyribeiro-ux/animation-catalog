@@ -12,14 +12,14 @@ import * as THREE from 'three';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const COUNT = 24000; // sampled points
-const IMAGE = '/assets/abstract-01.jpg';
+const IMAGE = '/assets/depth-color.jpg';
 const SAMPLE_W = 220; // px width of the luminance grid read from the image
 const LUM_GAMMA = 1.35; // luminance exponent; higher pushes points into the highlights
-const PLANE_W = 17; // world width of the image plane
+const PLANE_W = 11.5; // world width of the image plane
 const DEPTH = 3.6; // z relief driven by luminance
 const FORM_TIME = 1.2; // seconds the cloud takes to assemble from the scatter sphere
 const SHIMMER = 0.15; // amplitude of the idle breathing wave
-const POINT_SCALE = 0.027; // point size factor against the drawing-buffer height
+const POINT_SCALE = 0.033; // point size factor against the drawing-buffer height
 // ---------------------------------------------------------------------------------------------
 
 const stage = document.querySelector('[data-stage]');
@@ -171,8 +171,8 @@ renderer.setAnimationLoop((ms) => {
   const form = Math.min(1, t / FORM_TIME);
   material.uniforms.uTime.value = t;
   material.uniforms.uForm.value = form;
-  cloud.rotation.y = Math.sin(t * 0.16) * 0.26 + 0.14;
-  cloud.rotation.x = Math.sin(t * 0.1) * 0.08;
+  cloud.rotation.y = Math.sin(t * 0.16) * 0.09 + 0.05;
+  cloud.rotation.x = Math.sin(t * 0.1) * 0.04;
   formed.textContent = `${String(Math.round(form * 100)).padStart(3, '0')}%`;
   renderer.render(scene, camera);
 });

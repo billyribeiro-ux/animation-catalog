@@ -12,9 +12,9 @@ import * as THREE from 'three';
 const GRID = 220; // segments per side
 const SIZE = 280; // world units per side
 const WIND_DEG = 34; // wind heading, degrees from +x around +z
-const CELERITY = 2.6; // m/s the ripples migrate downwind
+const CELERITY = 4.2; // m/s the ripples migrate downwind
 const RIPPLE_K = 0.85; // ripple spatial frequency, rad/m
-const RIPPLE_AMP = 1.35; // ripple crest height
+const RIPPLE_AMP = 2.0; // ripple crest height
 const DUNE_BIG = 11.0; // large dune amplitude
 const DUNE_MID = 3.6; // medium dune amplitude
 const FOG_RATE = 0.0075; // haze falloff with distance
@@ -71,7 +71,7 @@ const NOISE_GLSL = /* glsl */ `
 const uniforms = {
   uTime: { value: 0 },
   uWind: { value: new THREE.Vector2(Math.cos((WIND_DEG * Math.PI) / 180), Math.sin((WIND_DEG * Math.PI) / 180)) },
-  uSunDir: { value: new THREE.Vector3(-0.3, 0.42, 0.5).normalize() },
+  uSunDir: { value: new THREE.Vector3(-0.3, 0.24, 0.5).normalize() },
   uFog: { value: new THREE.Vector3(...FOG_COLOR) },
 };
 
@@ -115,9 +115,9 @@ const terrain = new THREE.Mesh(
         vec3 n = normalize(vN);
         vec3 V = normalize(cameraPosition - vW);
         vec3 lit = vec3(0.95, 0.79, 0.56);
-        vec3 shadeC = vec3(0.45, 0.31, 0.19);
+        vec3 shadeC = vec3(0.4, 0.27, 0.16);
         float diff = max(dot(n, uSunDir), 0.0);
-        vec3 col = mix(shadeC, lit, pow(diff, 0.8));
+        vec3 col = mix(shadeC, lit, pow(diff, 1.25));
         vec3 hv = normalize(uSunDir + V);
         col += vec3(1.0, 0.93, 0.8) * pow(max(dot(n, hv), 0.0), 36.0) * 0.42;
         float fogF = 1.0 - exp(-pow(vDist * ${FOG_RATE.toFixed(4)}, 1.6));

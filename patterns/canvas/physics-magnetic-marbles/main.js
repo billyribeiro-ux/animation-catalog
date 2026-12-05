@@ -10,7 +10,7 @@
 
 // --- Tunables ---------------------------------------------------------------------------------
 const MARBLES = 88;
-const RADIUS = 9;         // marble radius at unit scale, px
+const RADIUS = 16;        // marble radius at unit scale, px
 const COHERE = 6.0;       // seconds of attraction per cycle
 const DISCHARGE = 1.9;    // seconds of repulsion per cycle
 const ATTRACT = 720;      // constant pair attraction, px/s^2
@@ -18,7 +18,7 @@ const REPULSE = 1500;     // pair push during discharge, px/s^2
 const CORE_K = 26000;     // contact repulsion stiffness, px/s^2 per contact fraction
 const RANGE = 14;         // attraction reach, in contacts (multiples of 2R)
 const DRAG = 3.4;         // linear drag, 1/s
-const KICK = 320;         // outward impulse at the instant of discharge, px/s
+const KICK = 700;         // outward impulse at the instant of discharge, px/s
 const DT = 1 / 120;       // physics substep, seconds
 const MAX_DT = 0.08;      // at most this much wall-clock time integrated per frame
 const WALL_BOUNCE = 0.55; // normal restitution at the arena wall
@@ -122,10 +122,13 @@ function layout() {
   canvas.height = Math.round(h * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   unit = Math.max(0.72, Math.min(1.2, Math.min(w / 1280, h / 720)));
-  R = RADIUS * unit;
+  const rUnit = RADIUS * unit;
   arenaX = w * 0.6;
   arenaY = h * 0.52;
-  arenaR = Math.max(130, Math.min(w, h) * 0.4 - R);
+  arenaR = Math.max(130, Math.min(w, h) * 0.4 - rUnit);
+  // 88 hex-packed marbles form a cluster of ~9.9 R in radius; cap R so the
+  // crystal always fits well inside the arena even at small viewports.
+  R = Math.min(rUnit, arenaR / 10.2);
   sprites = MARBLE_COLORS.map((color) => marbleSprite(color, R));
   shadow = makeShadow(R);
   buildStatic();
@@ -322,8 +325,10 @@ function render() {
 
 layout();
 for (let i = 0; i < 90; i++) substep();
-// Start the cycle clock just before a discharge, so the burst lands a moment after load.
-simT = COHERE - 1.1;
+// Start the cycle clock mid-cohesion so the gate's early captures land on the
+// settled, readable crystal; the discharge burst fires just after them and the
+// swarm re-forms for the rest of the cycle.
+simT = COHERE - 3.2;
 computeOrder();
 render();
 

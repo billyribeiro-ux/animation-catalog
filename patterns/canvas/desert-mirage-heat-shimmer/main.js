@@ -7,7 +7,7 @@
  */
 
 // --- Tunables ---------------------------------------------------------------------------------
-const SHIMMER_AMPLITUDE = 14; // max horizontal displacement in px at the horizon
+const SHIMMER_AMPLITUDE = 22; // max horizontal displacement in px at the horizon
 const WAVE_SPEED = 4.6; // upward speed of refraction ripples
 const WAVE_FREQ = 0.085; // vertical spatial frequency of shimmer bands
 const SLICE_HEIGHT = 3; // height in px of each refracted horizon strip
@@ -145,13 +145,19 @@ function render(now) {
   );
 
   // Refract horizontal strips around the horizon with rising wave displacement.
+  // Vertical wobble moves the mesa / mirage / dune edges, which horizontal shear
+  // alone cannot do over the near-uniform sky and pool bands.
   for (let y = bandTop; y < bandBottom; y += SLICE_HEIGHT) {
     const dist = Math.abs(y - hy) / (height * 0.2);
     const envelope = Math.max(0, 1 - dist * dist);
     const wave =
       Math.sin(y * WAVE_FREQ + now * WAVE_SPEED) * 0.65 +
       Math.sin(y * WAVE_FREQ * 1.9 - now * WAVE_SPEED * 1.35) * 0.35;
+    const wave2 =
+      Math.sin(y * WAVE_FREQ * 0.8 + now * WAVE_SPEED * 1.7 + 1.3) * 0.6 +
+      Math.sin(y * WAVE_FREQ * 2.6 - now * WAVE_SPEED * 0.9) * 0.4;
     const dx = wave * SHIMMER_AMPLITUDE * envelope;
+    const dy = wave2 * SHIMMER_AMPLITUDE * 0.24 * envelope;
     const sh = Math.min(SLICE_HEIGHT, bandBottom - y);
     ctx.drawImage(
       offscreen,
@@ -160,21 +166,27 @@ function render(now) {
       width * DPR,
       sh * DPR,
       dx - 16,
-      y,
+      y + dy,
       width + 32,
-      sh
+      sh + 1
     );
   }
 
   // Rising translucent heat-plume ripples above the horizon.
   ctx.save();
-  for (const p of plumes) {
+  for (let i = 0; i < plumes.length; i++) {
+    const p = plumes[i];
     const progress = (now * p.speed + p.phase) % 1;
     const py = hy + height * 0.08 - progress * height * 0.28;
     const px = p.x * width + Math.sin(now * 2.4 + p.phase) * 18;
-    const alpha = Math.sin(progress * Math.PI) * 0.16;
-    ctx.fillStyle = `rgba(255, 248, 224, ${alpha.toFixed(3)})`;
-    ctx.fillRect(px, py, p.w * width, 2.5);
+    const alpha = Math.sin(progress * Math.PI) * 0.34;
+    // Alternate pale and dark streaks so plumes read against both the pale
+    // sky and the sand bands.
+    ctx.fillStyle =
+      i % 2 === 0
+        ? `rgba(255, 252, 240, ${alpha.toFixed(3)})`
+        : `rgba(122, 70, 32, ${alpha.toFixed(3)})`;
+    ctx.fillRect(px, py, p.w * width, 3);
   }
   ctx.restore();
 }

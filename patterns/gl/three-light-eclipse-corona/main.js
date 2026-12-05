@@ -12,7 +12,7 @@ const SUN_RIM = 2.2; // corona limb radius in plane units
 const PLANE = { w: 64, h: 36, z: -8 }; // corona plane size and depth
 const MOON_R = 1.18; // moon disc radius, tuned to sit just inside the blazing limb
 const CAMERA_DIST = 10; // camera distance from the moon
-const FLOW_SPEED = 0.4; // how fast filaments stream outward
+const FLOW_SPEED = 1.2; // how fast filaments stream outward
 const PROMINENCES = [
   { angle: -0.9, span: 0.34, height: 1.05 },
   { angle: 0.55, span: 0.26, height: 0.7 },
@@ -43,6 +43,7 @@ const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerH
 const coronaMat = new THREE.ShaderMaterial({
   uniforms: {
     uTime: { value: 0 },
+    uFlow: { value: FLOW_SPEED },
     uRim: { value: SUN_RIM },
     uSpan: { value: new THREE.Vector2(PLANE.w, PLANE.h) },
   },
@@ -56,6 +57,7 @@ const coronaMat = new THREE.ShaderMaterial({
   `,
   fragmentShader: /* glsl */ `
     uniform float uTime;
+    uniform float uFlow;
     uniform float uRim;
     uniform vec2 uSpan;
     varying vec2 vUv;
@@ -92,8 +94,8 @@ const coronaMat = new THREE.ShaderMaterial({
       float ang = atan(p.y, p.x);
       vec2 cir = vec2(cos(ang), sin(ang));
       // radial filaments: slide the sample along r while the angle feeds a circle embedding
-      float streamers = fbmC(cir * 2.6 + vec2(r * 1.15 - uTime * 0.32, 0.0));
-      float fine = fbmC(cir * 5.4 + vec2(r * 2.6 - uTime * 0.85, 7.7));
+      float streamers = fbmC(cir * 2.6 + vec2(r * 1.15 - uTime * uFlow * 0.8, 0.0));
+      float fine = fbmC(cir * 5.4 + vec2(r * 2.6 - uTime * uFlow * 1.4, 7.7));
       float fil = 0.45 + 0.75 * streamers + 0.4 * fine;
       float fall = exp(-max(r - uRim, 0.0) * 1.5);
       float core = smoothstep(uRim + 0.015, uRim - 0.015, r) * (1.35 + 0.5 * fil);
@@ -177,9 +179,9 @@ function frame(ms) {
   camera.position.set(Math.sin(time * 0.09) * 0.5, Math.sin(time * 0.13) * 0.35, CAMERA_DIST);
   camera.lookAt(lookAt);
   arcs.forEach((arc, i) => {
-    const pulse = 0.55 + 0.45 * Math.sin(time * (0.7 + arc.i * 0.31) + arc.i * 2.2);
-    arc.mesh.material.opacity = 0.25 + 0.6 * pulse;
-    const grow = 1 + 0.18 * pulse;
+    const pulse = 0.55 + 0.45 * Math.sin(time * (1.6 + arc.i * 0.5) + arc.i * 2.2);
+    arc.mesh.material.opacity = 0.2 + 0.65 * pulse;
+    const grow = 1 + 0.3 * pulse;
     arc.mesh.scale.set(1, grow, 1);
   });
   stars.rotation.z = time * 0.005;

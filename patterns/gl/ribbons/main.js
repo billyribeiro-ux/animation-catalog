@@ -15,7 +15,7 @@ const TRAIL = 14.0;         // field-distance each ribbon spans head to tail
 const SPEED = 2.2;          // how fast heads advance through the field
 const WIDTH = 0.12;         // half-width at the head, world units
 const SPREAD = 4.2;         // world extent the flock occupies; keeps ribbons apart
-const Y_BIAS = -1.35;       // sits the flock below the headline copy
+const Y_BIAS = -2.1;        // sits the flock below the headline copy
 const CAM_Z = 12.5;         // camera distance
 const DRIFT = 1.4;          // camera sway amplitude
 // ---------------------------------------------------------------------------------------------

@@ -13,10 +13,10 @@ gsap.registerPlugin(ScrollTrigger);
 
 // --- Tunables ---------------------------------------------------------------------------------
 const SCRUB = 1.1;   // seconds the camera lags behind the scroll
-const RES = 0.5;     // internal render scale (software WebGL budget)
+const RES = 0.7;     // internal render scale (software WebGL budget)
 const TRAVEL = 22;   // world units flown over the full scroll
 const SWAY = 0.5;    // amplitude of the camera sway across the channel
-const MARGIN = 0.3;  // how far the field gradient pushes the camera off the walls
+const MARGIN = 0.6;  // how far the field gradient pushes the camera off the walls
 // ---------------------------------------------------------------------------------------------
 
 const stage = document.querySelector('.stage');
@@ -55,11 +55,11 @@ const material = new THREE.ShaderMaterial({
     uniform float uProg;
     varying vec2 vUv;
 
-    const float LSCALE = 1.0;     // spatial frequency of the gyroid
-    const float THICK = 0.34;     // wall half-thickness
+    const float LSCALE = 2.0;     // spatial frequency of the gyroid
+    const float THICK = 0.28;     // wall half-thickness
     const int STEPS = 72;
     const float MAX_DIST = 26.0;
-    const float FOG = 0.004;      // squared depth-fog falloff
+    const float FOG = 0.002;      // squared depth-fog falloff
 
     float gyroid(vec3 p) {
       return dot(sin(p), cos(p.zxy));
@@ -86,7 +86,7 @@ const material = new THREE.ShaderMaterial({
       vec3 fw = normalize(vec3(sin(t * 1.35) * 0.38, sin(t * 0.95) * 0.3 - 0.18, 1.0));
       vec3 rt = normalize(cross(vec3(0.0, 1.0, 0.0), fw));
       vec3 up = cross(fw, rt);
-      vec3 rd = normalize(fw * 1.5 + rt * uv.x + up * uv.y);
+      vec3 rd = normalize(fw * 1.35 + rt * uv.x + up * uv.y);
 
       vec3 bg = vec3(0.043, 0.047, 0.06);
       float travel = 0.02;
@@ -117,12 +117,19 @@ const material = new THREE.ShaderMaterial({
         float spe2 = pow(clamp(dot(reflect(rd, n), lfill), 0.0, 1.0), 26.0);
         float fre = pow(1.0 - clamp(dot(n, -rd), 0.0, 1.0), 3.5);
         vec3 albedo = vec3(0.52, 0.49, 0.44);
+        // A finer gyroid banding on the wall itself: the repeating pattern is what
+        // lets the eye read the lattice instead of an unstructured haze.
+        float fine = gyroid(sp * (LSCALE * 3.0));
+        albedo *= 0.6 + 0.42 * smoothstep(-1.0, 1.0, fine);
         vec3 keyCol = vec3(1.25, 0.85, 0.52);
         vec3 filCol = vec3(0.36, 0.45, 0.62);
-        vec3 shade = albedo * (0.3 * ao + 0.34 * head + dif * keyCol * 1.35 + bnc * filCol * 0.3);
+        vec3 shade = albedo * (0.42 * ao + 0.34 * head + dif * keyCol * 1.5 + bnc * filCol * 0.3);
+        // Cheap cavity term: crevices of the field go dark, ridges stay lit.
+        float cav = clamp(mapScene(sp + n * 0.55) / 0.55, 0.0, 1.0);
+        shade *= 0.3 + 0.7 * cav;
         shade += spe * keyCol * 0.9 * (0.35 + 0.65 * ao);
         shade += spe2 * filCol * 0.5;
-        shade += fre * vec3(0.9, 0.5, 0.3) * 0.3;
+        shade += fre * vec3(0.9, 0.5, 0.3) * 0.42;
         float fogv = exp(-travel * travel * FOG);
         col = mix(bg + vec3(0.02, 0.012, 0.006), shade, fogv);
       }
@@ -136,8 +143,8 @@ scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
 
 // JS mirror of the shader's gyroid field: keeps the camera in the void channels by pushing
 // it along the gradient whenever the planned path would clip a wall.
-const LS = 1.0;
-const TH = 0.34;
+const LS = 2.0;
+const TH = 0.28;
 const gyroidAt = (x, y, z) =>
   Math.sin(x * LS) * Math.cos(z * LS) +
   Math.sin(y * LS) * Math.cos(x * LS) +

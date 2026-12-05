@@ -158,9 +158,9 @@ const fragmentShader = /* glsl */ `
     float tEntry = (apothem - dot(rayO, nLeft)) / min(denomIn, -1e-4);
     vec2 pEntry = rayO + rayD * tEntry;
 
-    // Animated fine atmospheric dust / Tyndall shimmer.
-    float dust1 = valueNoise(uv * 11.0 + vec2(uTime * 0.14, -uTime * 0.08));
-    float dust2 = valueNoise(uv * 26.0 - vec2(uTime * 0.22, uTime * 0.11));
+  // Animated fine atmospheric dust / Tyndall shimmer.
+  float dust1 = valueNoise(uv * 11.0 + vec2(uTime * 0.5, -uTime * 0.3));
+  float dust2 = valueNoise(uv * 26.0 - vec2(uTime * 0.7, uTime * 0.35));
     float mist = 0.72 + 0.28 * (dust1 * 0.65 + dust2 * 0.35);
 
     // 1. Incident white light beam (from offscreen left to pEntry).
@@ -331,7 +331,12 @@ function computeSpreadDeg(prismAngle, beamPitch) {
 function renderFrame(seconds) {
   uniforms.uTime.value = seconds;
   uniforms.uPointer.value.lerp(pointerTarget, 0.08);
-  const angle = 0.02 + Math.sin(seconds * SWEEP_SPEED) * SWEEP_AMP + uniforms.uPointer.value.x * 0.08;
+  // Two incommensurate sines give a long non-repeating beat, so no three stops
+  // of the capture ever land on the same prism pose.
+  const angle = 0.02
+    + Math.sin(seconds * SWEEP_SPEED) * SWEEP_AMP
+    + Math.sin(seconds * SWEEP_SPEED * 0.445 + 1.7) * SWEEP_AMP * 0.8
+    + uniforms.uPointer.value.x * 0.08;
   uniforms.uPrismAngle.value = angle;
 
   const { incDeg, spreadDeg } = computeSpreadDeg(angle, 0.34 + uniforms.uPointer.value.y * 0.06);

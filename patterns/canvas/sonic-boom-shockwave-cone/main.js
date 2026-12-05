@@ -141,7 +141,7 @@ function layout() {
   canvas.height = Math.round(H * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   unit = Math.max(0.72, Math.min(1.25, Math.min(W / 1280, H / 720)));
-  jetY = H * 0.38;
+  jetY = H * 0.2;
   groundY = H * 0.8;
   buildBackdrop();
 }

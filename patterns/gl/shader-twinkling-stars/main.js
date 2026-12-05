@@ -56,7 +56,7 @@ for (let i = 0; i < STAR_COUNT; i++) {
   positions[i * 3 + 1] = direction.y * DOME_RADIUS;
   positions[i * 3 + 2] = direction.z * DOME_RADIUS;
   const bright = random() < 0.035;
-  sizes[i] = (2.1 + Math.pow(random(), 3) * 5.0) * (bright ? 2 : 1);
+  sizes[i] = (3.0 + Math.pow(random(), 3) * 6.0) * (bright ? 2.2 : 1);
   phases[i] = random() * Math.PI * 2;
   temps[i] = random();
   alphas[i] = bright ? 1 : 0.55 + random() * 0.45;
@@ -99,9 +99,10 @@ const material = new THREE.ShaderMaterial({
       float freq = mix(uTwinkleLo, uTwinkleHi, fract(aPhase * 7.13));
       float slow = sin(uTime * freq + aPhase);
       float fast = sin(uTime * freq * 3.7 + aPhase * 5.0);
-      vGlow = clamp(0.42 + 0.58 * slow * (0.8 + 0.2 * fast), 0.06, 1.0);
+      float sparkle = slow * (0.78 + 0.22 * fast);
+      vGlow = clamp(0.46 + 0.72 * sparkle, 0.03, 1.0);
       vec4 mv = modelViewMatrix * vec4(position, 1.0);
-      gl_PointSize = aSize * uDpr;
+      gl_PointSize = aSize * uDpr * (0.7 + 0.6 * max(sparkle, 0.0));
       gl_Position = projectionMatrix * mv;
     }
   `,
@@ -112,15 +113,15 @@ const material = new THREE.ShaderMaterial({
     void main() {
       vec2 d = gl_PointCoord - vec2(0.5);
       float r = length(d) * 2.0;
-      float core = exp(-(r * r) * 7.0);
-      float halo = exp(-(r * r) * 2.4) * 0.3;
+      float core = exp(-(r * r) * 4.5);
+      float halo = exp(-(r * r) * 1.8) * 0.35;
       float a = (core + halo) * vGlow * vAlpha;
       if (a < 0.02) discard;
       vec3 cool = vec3(0.62, 0.74, 1.0);
       vec3 warm = vec3(1.0, 0.85, 0.66);
       vec3 col = mix(cool, warm, vTemp);
       col = mix(col, vec3(0.93, 0.96, 1.0), 0.4);
-      gl_FragColor = vec4(col * (a * 1.4), a * 1.4);
+      gl_FragColor = vec4(col * (a * 1.5), a * 1.5);
     }
   `,
 });

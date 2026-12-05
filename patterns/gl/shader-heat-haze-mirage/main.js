@@ -8,8 +8,8 @@
 import * as THREE from 'three';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const HAZE_STRENGTH = 0.022; // convective UV distortion amplitude near the hot horizon
-const RISE_SPEED = 0.72; // upward speed of rising thermal plumes
+const HAZE_STRENGTH = 0.05; // convective UV distortion amplitude near the hot horizon
+const RISE_SPEED = 1.0; // upward speed of rising thermal plumes
 const TURBULENCE_SCALE = 11.5; // spatial frequency of shimmering heat columns
 const MIRAGE_INTENSITY = 0.85; // visibility of the inverted sky mirage on the desert floor
 const SUN_ELEVATION = 0.60; // vertical screen coordinate of the desert sun
@@ -139,7 +139,7 @@ const material = new THREE.ShaderMaterial({
 
       float n1 = fbm(p1) - 0.5;
       float n2 = vnoise(p2) - 0.5;
-      float shimmerWave = sin(uv.y * 65.0 - uTime * 9.5 + n1 * 8.0) * 0.28;
+      float shimmerWave = sin(uv.y * 65.0 - uTime * 9.5 + n1 * 8.0) * 0.45;
 
       vec2 warp = vec2(
         (n1 * 0.95 + n2 * 0.65 + shimmerWave * 0.35) * uHaze * heatBand * 1.45,

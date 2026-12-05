@@ -127,7 +127,6 @@ const applyStencil = (mat) => Object.assign(mat, behindStencil);
 
 // --- The other world (violet side, stencil-tested) --------------------------------------------
 const altGroup = new THREE.Group();
-altGroup.renderOrder = -5;
 scene.add(altGroup);
 
 // Sky dome: vertical gradient on a canvas, inside-out sphere.
@@ -246,6 +245,13 @@ const altStars = new THREE.Points(
   applyStencil(new THREE.PointsMaterial({ color: 0xd8c8ff, size: 1.6, sizeAttenuation: false, toneMapped: false }))
 );
 altGroup.add(altStars);
+
+// renderOrder does not inherit from a group: a Group's renderOrder only becomes the sort's
+// groupOrder, which ranked the whole subtree ahead of the stencil punch. Tag every other-world
+// object directly, so the order is punch (-10) -> other world (-5) -> warm gallery (0).
+altGroup.traverse((o) => {
+  if (o.material) o.renderOrder = -5;
+});
 
 const lookTarget = new THREE.Vector3(0, APERTURE.cy, 0);
 let azimuth = 0;

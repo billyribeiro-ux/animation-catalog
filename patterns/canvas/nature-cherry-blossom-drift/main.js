@@ -6,14 +6,14 @@
  */
 
 // --- Tunables ---------------------------------------------------------------------------------
-const PETAL_COUNT = 110;
+const PETAL_COUNT = 150;
 const FALL = 36;       // px/s a petal sinks on its own
 const SWAY = 14;       // px/s of wander added to the fall
 const SWIRL_R = 200;   // px radius of the travelling eddy
 const SWIRL_PUSH = 95; // tangential px/s at the eddy core
 const EDDY_CYCLE = 12; // seconds for the eddy to cross the sky
-const TINTS = ['#f3a7c1', '#ef9ab8', '#f6bdd1', '#ec8cae'];
-const TINT_BACK = '#f9d7e2';
+const TINTS = ['#e2799f', '#db6794', '#ee9cbd', '#d45a8c'];
+const TINT_BACK = '#f3bcca';
 // ---------------------------------------------------------------------------------------------
 
 const TAU = Math.PI * 2;
@@ -159,7 +159,7 @@ function layout() {
     petals.spin[i] = (rand2() - 0.5) * 2.4;
     petals.flip[i] = rand2() * TAU;
     petals.flipSpd[i] = 0.7 + rand2() * 1.5;
-    petals.size[i] = (6.5 + rand2() * 5.5) * unit;
+    petals.size[i] = (8 + rand2() * 6) * unit;
     petals.tint[i] = Math.floor(rand2() * TINTS.length);
     petals.phase[i] = rand2() * TAU;
   }
@@ -216,7 +216,7 @@ function render(now) {
     ctx.translate(px, py);
     ctx.rotate(petals.rot[i]);
     ctx.scale(Math.max(0.22, Math.abs(c)), 1);
-    ctx.globalAlpha = 0.92;
+    ctx.globalAlpha = 0.96;
     ctx.fillStyle = c >= 0 ? TINTS[petals.tint[i]] : TINT_BACK;
     ctx.beginPath();
     petalPath(ctx, petals.size[i]);

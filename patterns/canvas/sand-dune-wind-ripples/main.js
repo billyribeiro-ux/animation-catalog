@@ -7,9 +7,9 @@
 
 // --- Tunables ---------------------------------------------------------------------------------
 const LAYER_COUNT = 6; // atmospheric depth layers of sand dunes
-const DRIFT_SPEED = 52; // base foreground horizontal drift speed in px/s
+const DRIFT_SPEED = 120; // base foreground horizontal drift speed in px/s
 const GRAIN_COUNT = 220; // fine wind-blown sand streaks
-const WIND_SPEED = 360; // average horizontal grain speed in px/s
+const WIND_SPEED = 420; // average horizontal grain speed in px/s
 const RIPPLE_LINES = 5; // subtle wind-carved contour lines per dune slope
 const SKY_COLORS = ['#f8ebd2', '#f2d4a2', '#e4ab6a'];
 // ---------------------------------------------------------------------------------------------
@@ -47,21 +47,21 @@ const LAYERS = Array.from({ length: LAYER_COUNT }, (_, i) => {
     speed: DRIFT_SPEED * (0.18 + depth * 0.92),
     phase: i * 1.9 + 0.7,
     fill: `rgb(${r}, ${g}, ${b})`,
-    crest: `rgba(${hiR}, ${hiG}, ${hiB}, ${(0.48 + depth * 0.32).toFixed(2)})`,
-    shadow: `rgba(62, 26, 8, ${(0.08 + depth * 0.14).toFixed(2)})`,
+    crest: `rgba(${hiR}, ${hiG}, ${hiB}, ${(0.62 + depth * 0.33).toFixed(2)})`,
+    shadow: `rgba(62, 26, 8, ${(0.12 + depth * 0.18).toFixed(2)})`,
   };
 });
 
 const grains = Array.from({ length: GRAIN_COUNT }, () => ({
   x: rand(),
   y: 0.36 + rand() * 0.64,
-  len: 14 + rand() * 44,
+  len: 20 + rand() * 48,
   speed: 0.65 + rand() * 0.85,
   amp: 4 + rand() * 14,
   freq: 1.5 + rand() * 2.4,
   phase: rand() * Math.PI * 2,
-  alpha: 0.16 + rand() * 0.42,
-  width: 0.8 + rand() * 1.1,
+  alpha: 0.3 + rand() * 0.5,
+  width: 1.2 + rand() * 1.2,
 }));
 
 function duneHeight(layer, x, t) {
@@ -128,12 +128,12 @@ function render(now) {
       else ctx.lineTo(x, y);
     }
     ctx.strokeStyle = layer.crest;
-    ctx.lineWidth = 1.6 + layer.depth * 1.4;
+    ctx.lineWidth = 2 + layer.depth * 1.6;
     ctx.stroke();
 
     // Wind-carved horizontal sand ripples on the lee slope.
     ctx.strokeStyle = layer.shadow;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 1.5;
     for (let r = 1; r <= RIPPLE_LINES; r++) {
       const yOff = r * (11 + layer.depth * 9);
       ctx.beginPath();
@@ -157,7 +157,7 @@ function render(now) {
         const px = ((g.x * width + now * WIND_SPEED * g.speed) % (width + 120)) - 60;
         const py = g.y * height + Math.sin(now * g.freq + g.phase + px * 0.008) * g.amp;
         const slope = Math.cos(now * g.freq + g.phase + px * 0.008) * 0.14;
-        ctx.strokeStyle = `rgba(255, 241, 206, ${g.alpha.toFixed(2)})`;
+        ctx.strokeStyle = `rgba(255, 248, 222, ${g.alpha.toFixed(2)})`;
         ctx.lineWidth = g.width;
         ctx.beginPath();
         ctx.moveTo(px, py);

@@ -12,11 +12,11 @@ const PRESETS = [
   { k: [1.173, 1.497, -1.541, 1.345], ink: [18, 54, 49] }, // fine full-frame web, teal
   { k: [1.4, -2.3, 2.4, -2.1], ink: [57, 41, 15] }, // loops with a dense core, sepia
 ];
-const MORPH_CYCLE = 48; // seconds for one full pass across all presets
-const PLOT_RATE = 1300; // dots added per second
+const MORPH_CYCLE = 20; // seconds for one full pass across all presets
+const PLOT_RATE = 2400; // dots added per second
 const PLOT_CAP = 1400; // dots per frame, hard cap for the software renderer
-const DOT_ALPHA = 0.14; // opacity of one ink dot; lower is silkier
-const DECAY = 0.3; // per-second rate old ink sinks back into the paper
+const DOT_ALPHA = 0.28; // opacity of one ink dot; lower is silkier
+const DECAY = 0.16; // per-second rate old ink sinks back into the paper
 const PAPER = '#f5f1e8';
 const INK_SCALE = 0.5; // canvas backing resolution vs CSS size; lower is softer
 const CX_FRAC = 0.585; // attractor centre as a share of the stage width

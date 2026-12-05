@@ -60,7 +60,7 @@ function ss(a, b, x) {
 }
 
 function rampAt(p) {
-  return ss(0.14, 0.5, p) * (1 - ss(0.8, 0.96, p));
+  return ss(0.02, 0.4, p) * (1 - ss(0.8, 0.96, p));
 }
 
 function respawnStar(i, rand) {

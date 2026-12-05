@@ -10,7 +10,7 @@ import * as THREE from 'three';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const POINTS = 14000; // points on the sphere
-const RADIUS = 1.5; // resting sphere radius
+const RADIUS = 1.1; // resting sphere radius
 const SEGMENT = 3.2; // seconds per mode (crossfade inside it)
 const MORPH = 1.9; // seconds of each segment spent crossfading
 const PULSE_AMP = 0.95; // mean amplitude multiplier
@@ -126,6 +126,9 @@ const material = new THREE.ShaderMaterial({
 });
 const cloud = new THREE.Points(geometry, material);
 cloud.frustumCulled = false;
+// Park the sphere right of the 41vw copy rule so even peak mode bulges never
+// swing back across the headline and body copy.
+cloud.position.x = 1.45;
 scene.add(cloud);
 
 const LOOP = MODES.length * SEGMENT;

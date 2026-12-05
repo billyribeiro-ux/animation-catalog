@@ -9,8 +9,9 @@ const BOID_COUNT = 120; // number of agents in the flock
 const PERCEPTION = 76; // neighbor sensing radius in px
 const SEPARATION_DIST = 26; // minimum comfortable spacing in px
 const MAX_SPEED = 240; // pixels per second
-const MAX_FORCE = 420; // steering acceleration limit
-const TRAIL_FADE = 0.16; // canvas fade alpha per frame for soft trails
+const MAX_FORCE = 560; // steering acceleration limit
+const CENTER_PULL = 0.55; // spring toward the roost, keeps the flock framed
+const TRAIL_FADE = 0.12; // canvas fade alpha per frame for soft trails
 const WARMUP_STEPS = 90; // simulation ticks before first paint
 // ---------------------------------------------------------------------------------------------
 
@@ -40,15 +41,15 @@ function initBoids() {
   const cy = height * 0.46;
   for (let i = 0; i < BOID_COUNT; i++) {
     const a = rand() * Math.PI * 2;
-    const r = 40 + rand() * Math.min(width, height) * 0.34;
+    const r = Math.sqrt(rand()) * Math.min(width, height) * 0.3;
     x[i] = cx + Math.cos(a) * r;
     y[i] = cy + Math.sin(a) * r;
-    const dir = a + Math.PI * 0.5 + (rand() - 0.5) * 0.6;
+    const dir = rand() * Math.PI * 2;
     const spd = MAX_SPEED * (0.65 + rand() * 0.35);
     vx[i] = Math.cos(dir) * spd;
     vy[i] = Math.sin(dir) * spd;
     hue[i] = 198 + rand() * 28;
-    size[i] = 5.5 + rand() * 3.5;
+    size[i] = 6.5 + rand() * 4.5;
   }
 }
 
@@ -109,6 +110,10 @@ function step(dt) {
       ax += (sepX / sepCount) * 320;
       ay += (sepY / sepCount) * 320;
     }
+
+    // Gentle roost spring keeps the murmuration centered on the stage
+    ax += (width * 0.56 - xi) * CENTER_PULL;
+    ay += (height * 0.46 - yi) * CENTER_PULL;
 
     // Soft boundary turn-back so the flock stays framed
     if (xi < margin) ax += (margin - xi) * 4.5;

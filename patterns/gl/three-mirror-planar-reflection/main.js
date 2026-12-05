@@ -7,11 +7,12 @@
  */
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const FLOOR_SIZE = 44; // reflective floor extent
 const REFLECT_RES = 768; // reflection render target resolution, kept small for software GL
-const REFLECT_TINT = 0x353535; // darker tint = obsidian instead of chrome
+const REFLECT_TINT = 0x8c8c8c; // mid tint: the dark scene keeps the floor obsidian, not chrome
 const ORBIT = { radius: 10.5, height: 2.9, speed: 0.09 };
 const MONOLITHS = [
   { x: -2.6, z: -1.2, w: 1.1, h: 4.6, d: 1.1, slant: 0.06, spin: 0.12, glow: '#d8a04c' },
@@ -40,6 +41,8 @@ stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#0a0908');
 scene.fog = new THREE.Fog('#0a0908', 14, 34);
+// The monolith bodies are high-metalness: without an environment map they render almost black.
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 80);
 
@@ -67,7 +70,7 @@ scene.add(floor);
 
 // Floating monoliths: dark polished prisms, each with one glowing slit facing the camera side.
 const monoliths = [];
-const bodyMat = new THREE.MeshStandardMaterial({ color: 0x18161a, roughness: 0.16, metalness: 0.9 });
+const bodyMat = new THREE.MeshStandardMaterial({ color: 0x18161a, roughness: 0.16, metalness: 0.9, envMapIntensity: 0.5 });
 const group = new THREE.Group();
 scene.add(group);
 MONOLITHS.forEach((cfg, i) => {

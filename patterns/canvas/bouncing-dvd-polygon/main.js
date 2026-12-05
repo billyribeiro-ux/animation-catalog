@@ -6,12 +6,12 @@
 
 // --- Tunables ---------------------------------------------------------------------------------
 const SIDES = 7; // number of polygon vertices
-const RADIUS = 74; // outer circumradius in pixels
-const SPEED_X = 390; // initial horizontal velocity (px/s)
-const SPEED_Y = 365; // initial vertical velocity (px/s)
+const RADIUS = 112; // outer circumradius in pixels
+const SPEED_X = 300; // initial horizontal velocity (px/s)
+const SPEED_Y = 235; // initial vertical velocity (px/s)
 const SPIN = 1.25; // polygon angular velocity (rad/s)
 const FRAME_PAD = 30; // inset frame margin in pixels
-const TRAIL_COUNT = 18; // trailing ghost outlines retained behind the polygon
+const TRAIL_COUNT = 26; // trailing ghost outlines retained behind the polygon
 const FIXED_DT = 1 / 120; // substep size for crisp wall collision timing
 const PALETTES = [
   { name: 'Cyan Volt', stroke: '#3cf0ff', glow: 'rgba(60, 240, 255, 0.26)', core: '#dffcff', fill: 'rgba(60, 240, 255, 0.12)' },
@@ -95,12 +95,12 @@ function layout() {
 }
 
 function seedTrail() {
-  // Position polygon so first bounce occurs ~0.5s in and second bounce ~1.15s in.
-  px = width * 0.56;
-  py = height * 0.58;
+  // Centered launch so the polygon drifts through open space before the first wall kiss (~1.3s in).
+  px = width * 0.5;
+  py = height * 0.45;
   angle = 0.25;
   for (let i = 0; i < TRAIL_COUNT; i++) {
-    const back = (TRAIL_COUNT - 1 - i) * 0.022;
+    const back = (TRAIL_COUNT - 1 - i) * 0.03;
     trailX[i] = px - vx * back;
     trailY[i] = py - vy * back;
     trailA[i] = angle - spin * back;
@@ -188,8 +188,8 @@ function stepPhysics(dt) {
 
   // Record smooth motion trail snapshot.
   trailTimer += dt;
-  if (trailTimer >= 0.022) {
-    trailTimer -= 0.022;
+  if (trailTimer >= 0.03) {
+    trailTimer -= 0.03;
     trailHead = (trailHead + 1) % TRAIL_COUNT;
     trailX[trailHead] = px;
     trailY[trailHead] = py;
@@ -274,7 +274,7 @@ function draw() {
     const t = (i + 1) / TRAIL_COUNT;
     const pal = PALETTES[trailP[idx]];
     ctx.save();
-    ctx.globalAlpha = t * t * 0.34;
+    ctx.globalAlpha = t * t * 0.42;
     tracePoly(trailX[idx], trailY[idx], trailA[idx], RADIUS * (0.88 + 0.12 * t));
     ctx.strokeStyle = pal.stroke;
     ctx.lineWidth = 1.6;

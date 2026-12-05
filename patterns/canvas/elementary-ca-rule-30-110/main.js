@@ -9,8 +9,8 @@ const LEFT_RULE = 30; // chaotic aperiodic rule (00011110)
 const RIGHT_RULE = 110; // Turing-complete glider rule (01101110)
 const COLS = 115; // cells across each automaton panel
 const MAX_ROWS = 96; // generations grown before holding and cycling
-const ROWS_PER_SEC = 24; // downward growth speed in generations per second
-const WARMUP_ROWS = 26; // generations already grown at load so structure reads immediately
+const ROWS_PER_SEC = 10; // downward growth speed in generations per second
+const WARMUP_ROWS = 34; // generations already grown at load so structure reads immediately
 const HOLD_SECONDS = 1.6; // pause at full height before resetting
 // ---------------------------------------------------------------------------------------------
 

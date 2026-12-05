@@ -9,17 +9,18 @@
 
 // --- Tunables ---------------------------------------------------------------------------------
 const MU = 0.9; // cavity coupling; 0.9 gives the nested spiral arms
-const PLOT_RATE = 420; // map iterations per second
-const PLOT_CAP = 440; // iterations per frame, hard cap for the software renderer
-const DECAY = 0.55; // per-second fade of old light
-const RESEED = 5.5; // seconds between fresh inward-spiralling rays
+const PLOT_RATE = 1300; // map iterations per second
+const PLOT_CAP = 1350; // iterations per frame, hard cap for the software renderer
+const DECAY = 0.7; // per-second fade of old light
+const RESEED = 3.2; // seconds between fresh inward-spiralling rays
+const BURST_FRAMES = 66; // frames a fresh ray stays bright while it spirals in
 const INNER = [255, 227, 174]; // pale gold at the core
 const MIDG = [216, 154, 78]; // amber arms
 const OUTER = [122, 74, 32]; // dim rim
 const SPARK_EVERY = 37; // one brighter grain every N passes
 const SPARK = [255, 244, 214];
 const RAMP_N = 24;
-const PLOT_ROT_RATE = 0.06; // rad/s, slow drift of the whole galaxy field
+const PLOT_ROT_RATE = 0.2; // rad/s, drift of the whole galaxy field
 const RADIUS_SPAN = 1.62; // world units from the centre that span the ramp
 const CENTER = [0.68, -0.66]; // attractor centroid
 const INK_SCALE = 0.5; // canvas backing resolution vs CSS size
@@ -71,7 +72,7 @@ for (let k = 0; k < RAMP_N; k++) {
   const g = Math.round(lo[1] + (hi[1] - lo[1]) * f);
   const b = Math.round(lo[2] + (hi[2] - lo[2]) * f);
   RAMP_C[k] = 'rgb(' + r + ', ' + g + ', ' + b + ')';
-  RAMP_A[k] = 0.17 + 0.05 * u;
+  RAMP_A[k] = 0.22 + 0.07 * u;
 }
 
 // One soft glow sprite, drawn once and blitted every frame.
@@ -92,6 +93,7 @@ let V = 0.2;
 let prevU = 0;
 let prevV = 0;
 let stuck = 0;
+let burst = 0; // frames remaining in the bright inward-spiralling ray
 let iterTotal = 0;
 let simT = 0;
 
@@ -101,6 +103,7 @@ function reseed() {
   U = CENTER[0] + RADIUS_SPAN * 0.72 * r * Math.cos(th);
   V = CENTER[1] + RADIUS_SPAN * 0.72 * r * Math.sin(th);
   stuck = 0;
+  burst = BURST_FRAMES;
 }
 let cycles = 0;
 
@@ -140,6 +143,8 @@ function plot(dt) {
   const rot = simT * PLOT_ROT_RATE;
   const cr = Math.cos(rot);
   const sr = Math.sin(rot);
+  const ray = burst > 0;
+  const d = ray ? 2 : 1; // the fresh ray lands as 2x2 grains so it reads over the dust
   ctx.globalCompositeOperation = 'lighter';
   for (let s = 0; s < n; s++) {
     step();
@@ -151,18 +156,18 @@ function plot(dt) {
     if (t < 0) t = 0;
     else if (t > 1) t = 1;
     const k = (t * (RAMP_N - 1)) | 0;
-    ctx.globalAlpha = RAMP_A[k];
+    ctx.globalAlpha = Math.min(1, RAMP_A[k] + (ray ? 0.22 : 0));
     if (iterTotal % SPARK_EVERY === 0) {
       ctx.fillStyle = 'rgb(' + SPARK[0] + ', ' + SPARK[1] + ', ' + SPARK[2] + ')';
-      ctx.globalAlpha = 0.4;
+      ctx.globalAlpha = ray ? 0.65 : 0.5;
     } else {
       ctx.fillStyle = RAMP_C[k];
     }
-    ctx.fillRect(cx + rx * SC, cy - ry * SC, 1, 1);
+    ctx.fillRect(cx + rx * SC, cy - ry * SC, d, d);
   }
   // soft core glow behind the arms
   const size = (0.2 + 0.03 * Math.sin(simT * 0.8)) * H;
-  ctx.globalAlpha = 0.1 + 0.04 * Math.sin(simT * 0.5);
+  ctx.globalAlpha = (0.15 + 0.04 * Math.sin(simT * 0.5)) * (ray ? 1.6 : 1);
   ctx.drawImage(SPRITE, cx - size / 2, cy - size / 2, size, size);
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
@@ -189,6 +194,7 @@ function frame(now) {
     reseed();
   }
   fade(dt);
+  if (burst > 0) burst--;
   plot(dt);
   if ((frames++ & 3) === 0) hudUpdate();
   requestAnimationFrame(frame);

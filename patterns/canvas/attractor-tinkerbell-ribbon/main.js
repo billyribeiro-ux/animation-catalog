@@ -12,12 +12,14 @@ const B = -0.6013; // map constant b
 const C = 2.0; // map constant c
 const D = 0.5; // map constant d
 const ORBITS = 3; // concurrent trajectories
-const POINTS_PER_FRAME = 1800; // pixels plotted per frame across all orbits
+const POINTS_PER_FRAME = 2600; // pixels plotted per frame across all orbits
 const FADE_TAU = 7; // seconds for plotted ink to decay to 1/e
-const TURN_SPEED = 0.06; // rad/s of the whole drawing
-const BREATHE = 0.04; // peak scale breathing, as a fraction
+const TURN_SPEED = 0.12; // rad/s of the whole drawing
+const BREATHE = 0.09; // peak scale breathing, as a fraction
 const BREATHE_SPEED = 0.55; // rad/s of the breathing
 const FIT = 0.42; // attractor radius as a share of the min dimension
+const CX_FRAC = 0.58; // attractor centre as a share of the stage width, right of the copy
+const CY_FRAC = 0.5;
 const RESET_RADIUS = 12; // orbits that wander past this are reseeded
 const WARM_POINTS = 12000; // points plotted once before the first frame
 const PALETTE = ['#f2a9c4', '#c7b8f5', '#a9e8cd', '#f5e3b3', '#a9c9f5', '#f6b8a8', '#d9f2b8'];
@@ -32,8 +34,11 @@ const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
 const BG_FILL = 'rgba(18, 13, 23, ';
 
 const orbits = [];
+// start every orbit inside the attractor's basin: starts like (0.27, 0.2) fall off it and
+// spend a quarter of their time on far excursions, which both stray over the page and
+// inflate the measured radius that fits the ribbon
 for (let i = 0; i < ORBITS; i++) {
-  orbits.push({ x: 0.1 + i * 0.17, y: 0.1 * (i + 1), tick: i * 11, seed: i + 1 });
+  orbits.push({ x: 0.1 + i * 0.02, y: 0.1 + i * 0.015, tick: i * 11, seed: i + 1 });
 }
 
 let width = 2;
@@ -54,8 +59,8 @@ function layout() {
   canvas.width = Math.round(width * DPR);
   canvas.height = Math.round(height * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  cx = width / 2;
-  cy = height / 2;
+  cx = width * CX_FRAC;
+  cy = height * CY_FRAC;
   ctx.fillStyle = '#120d17';
   ctx.fillRect(0, 0, width, height);
 }
@@ -67,8 +72,8 @@ function step(p) {
   p.y = ny;
   p.tick++;
   if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || Math.abs(p.x) > RESET_RADIUS || Math.abs(p.y) > RESET_RADIUS) {
-    p.x = 0.1 + p.seed * 0.17;
-    p.y = 0.1 * p.seed;
+    p.x = 0.1 + p.seed * 0.02;
+    p.y = 0.1 + p.seed * 0.015;
   }
 }
 

@@ -23,7 +23,7 @@ const ARC = [
 const SHIMMER = 0.16; // share of alpha the breathing modulates
 const SHIMMER_RATE = 2.3; // rad/s
 const INK_SCALE = 0.5; // canvas backing resolution vs CSS size
-const CX_FRAC = 0.6; // attractor centre as a share of the stage width
+const CX_FRAC = 0.65; // attractor centre as a share of the stage width
 const CY_FRAC = 0.5;
 const CENTER = [0.25, 0.05]; // the attractor's rough centroid
 const WARM_FRAMES = 80;
@@ -54,7 +54,7 @@ function layout() {
   cx = W * CX_FRAC;
   cy = H * CY_FRAC;
   // fit the attractor's known extent: x spans about [-1.6, 1.6], y about [-0.6, 0.6]
-  SC = Math.min(W * 0.25, H * 0.5);
+  SC = Math.min(W * 0.21, H * 0.5);
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
   ctx.clearRect(0, 0, W, H);

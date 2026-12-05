@@ -4,7 +4,7 @@
  * An AfterimagePass blends the previous composited frame into the current one with weight
  * `damp`. Anything bright that moves — here five flat-coloured spheres on inclined orbits —
  * therefore drags a decaying wake behind it. Flat MeshBasicMaterial colours give the pass a
- * clean signal to smear, and the wake decays over roughly half a second.
+ * clean signal to smear, and the wake decays over roughly a second.
  */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -13,16 +13,16 @@ import { AfterimagePass } from 'three/addons/postprocessing/AfterimagePass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const TRAIL_PERSIST = 0.92; // how much of the previous frame each frame keeps
+const TRAIL_PERSIST = 0.96; // how much of the previous frame each frame keeps
 const ORBIT_SPEED = 0.4; // base orbital speed, radians per second
 const CAMERA_DRIFT = 0.07; // camera sway speed, radians per second
 const PIXEL_RATIO = 1; // software WebGL budget: feedback runs at 1x
 const ORBITS = [
-  { radius: 3.2, speed: 1.35, tilt: 0.5, size: 0.42, color: '#ffd166' },
-  { radius: 4.4, speed: -1.05, tilt: -0.9, size: 0.5, color: '#ef476f' },
-  { radius: 5.6, speed: 0.85, tilt: 0.2, size: 0.46, color: '#06d6a0' },
-  { radius: 6.8, speed: -0.7, tilt: 1.1, size: 0.55, color: '#4cc9f0' },
-  { radius: 8.0, speed: 0.55, tilt: -0.4, size: 0.5, color: '#9b5de5' },
+  { radius: 3.2, speed: 1.35, tilt: 0.5, size: 0.68, color: '#ffd166' },
+  { radius: 4.4, speed: -1.05, tilt: -0.9, size: 0.8, color: '#ef476f' },
+  { radius: 5.6, speed: 0.85, tilt: 0.2, size: 0.74, color: '#06d6a0' },
+  { radius: 6.8, speed: -0.7, tilt: 1.1, size: 0.88, color: '#4cc9f0' },
+  { radius: 8.0, speed: 0.55, tilt: -0.4, size: 0.8, color: '#9b5de5' },
 ];
 // ---------------------------------------------------------------------------------------------
 

@@ -39,11 +39,14 @@ let rtB = makeTarget();
 // Seed multiple asymmetric Orbium-like ring organisms so they glide in different directions.
 const initData = new Uint8Array(SIM_W * SIM_H * 4);
 const organisms = [
-  { cx: 0.62, cy: 0.52, r: 10, angle: 0.4 },
-  { cx: 0.34, cy: 0.32, r: 9.5, angle: 2.2 },
-  { cx: 0.78, cy: 0.28, r: 9, angle: 4.1 },
-  { cx: 0.50, cy: 0.78, r: 10, angle: 5.3 },
-  { cx: 0.22, cy: 0.72, r: 9, angle: 1.1 },
+  { cx: 0.40, cy: 0.42, r: 10, angle: 0.4 },
+  { cx: 0.30, cy: 0.33, r: 9.5, angle: 2.2 },
+  { cx: 0.60, cy: 0.32, r: 9, angle: 4.1 },
+  { cx: 0.52, cy: 0.60, r: 10, angle: 5.3 },
+  { cx: 0.28, cy: 0.60, r: 9, angle: 1.1 },
+  { cx: 0.66, cy: 0.50, r: 10, angle: 3.6 },
+  { cx: 0.10, cy: 0.20, r: 9, angle: 0.2 },
+  { cx: 0.85, cy: 0.75, r: 9, angle: 3.0 },
 ];
 
 for (let y = 0; y < SIM_H; y++) {
@@ -141,7 +144,9 @@ const displayMat = new THREE.ShaderMaterial({
     uniform float uTime;
 
     void main() {
-      vec4 st = texture2D(uState, vUv);
+      // Zoom onto the central region of the field so the organisms carry the frame.
+      vec2 suv = (vUv - 0.5) * 0.45 + 0.5;
+      vec4 st = texture2D(uState, suv);
       float d = st.r;
       float trail = st.g;
       float pot = st.b;
@@ -153,11 +158,11 @@ const displayMat = new THREE.ShaderMaterial({
       vec3 violetHalo = vec3(0.45, 0.24, 0.85);
 
       vec3 col = abyss;
-      col += violetHalo * pow(trail, 2.2) * 0.42;
-      col = mix(col, deepIndigo, smoothstep(0.02, 0.22, d));
-      col = mix(col, cyan, smoothstep(0.18, 0.62, d));
-      col = mix(col, coreGlow, smoothstep(0.60, 0.96, d));
-      col += vec3(0.12, 0.45, 0.72) * smoothstep(0.05, 0.35, pot) * 0.25;
+      col += violetHalo * pow(trail, 1.8) * 0.7;
+      col = mix(col, deepIndigo, smoothstep(0.01, 0.16, d));
+      col = mix(col, cyan, smoothstep(0.10, 0.50, d));
+      col = mix(col, coreGlow, smoothstep(0.45, 0.90, d));
+      col += vec3(0.12, 0.45, 0.72) * smoothstep(0.05, 0.35, pot) * 0.4;
 
       // Subtle shimmer along organism membrane.
       float rim = smoothstep(0.12, 0.38, d) * (1.0 - smoothstep(0.38, 0.72, d));

@@ -320,9 +320,10 @@ function render(t) {
   ctx.drawImage(bg, 0, 0, W, H);
   const tt = t % CYCLE;
   buildSpine(tt);
-  // underwater silhouette, dimmed by the water overlay drawn next
-  ctx.globalAlpha = 0.55;
-  ctx.fillStyle = '#14333e';
+  // underwater silhouette, dimmed by the water overlay drawn next; kept dark
+  // and opaque enough to read as a mass through the sunlit surface band
+  ctx.globalAlpha = 0.8;
+  ctx.fillStyle = '#071a21';
   whalePath();
   ctx.fill();
   ctx.globalAlpha = 1;
