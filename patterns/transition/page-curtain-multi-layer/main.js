@@ -7,8 +7,8 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const COLORS = ['#e85d3f', '#f2c14e', '#2b50aa', '#121624'];
-const SWEEP_DURATION = 0.65;
-const STAGGER = 0.11;
+const SWEEP_DURATION = 0.4;
+const STAGGER = 0.06;
 const EASE = 'power3.inOut';
 // ---------------------------------------------------------------------------------------------
 

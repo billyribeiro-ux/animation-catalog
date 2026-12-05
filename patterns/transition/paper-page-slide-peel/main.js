@@ -6,7 +6,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 2.45; // seconds for the outgoing page to peel cleanly off the left edge
+const DURATION = 1.1; // seconds for the outgoing page to peel cleanly off the left edge
 const LIFT_ROTATE_Y = -9; // subtle 3D Y-axis curl angle in degrees while sliding
 const UNDER_SCALE = 0.965; // starting scale of the underlying page before settling to 1
 const UNDER_SHADOW = 0.38; // initial darkness cast over the underlying page

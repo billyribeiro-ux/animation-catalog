@@ -9,10 +9,10 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const SLICES = 5; // horizontal viewport slices
-const DURATION = 2.85; // total seconds for split, swap and snap-back
+const DURATION = 1.1; // total seconds for split, swap and snap-back
 const MAX_JITTER = 185; // max horizontal displacement in px at peak glitch
 const CHROMA_SHIFT = 44; // horizontal RGB chromatic ghost separation in px
-const STAGGER = 0.08; // seconds between adjacent slices
+const STAGGER = 0.03; // seconds between adjacent slices
 // ---------------------------------------------------------------------------------------------
 
 const stage = document.querySelector('[data-stage]');

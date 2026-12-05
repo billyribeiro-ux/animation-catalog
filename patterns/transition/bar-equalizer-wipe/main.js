@@ -7,10 +7,10 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const BAR_COUNT = 16; // number of vertical equalizer columns across the viewport
-const RISE_DURATION = 0.82; // seconds each bar takes to rise to full height
-const DROP_DURATION = 0.82; // seconds each bar takes to drop back to zero
-const MAX_STAGGER = 0.62; // seconds spread across the staggered equalizer wave
-const HOLD_BEAT = 0.08; // short pause at peak coverage while the view swaps
+const RISE_DURATION = 0.32; // seconds each bar takes to rise to full height
+const DROP_DURATION = 0.32; // seconds each bar takes to drop back to zero
+const MAX_STAGGER = 0.24; // seconds spread across the staggered equalizer wave
+const HOLD_BEAT = 0.03; // short pause at peak coverage while the view swaps
 const RISE_EASE = 'power2.inOut'; // bar rise easing
 const DROP_EASE = 'power2.inOut'; // bar drop easing
 // ---------------------------------------------------------------------------------------------

@@ -14,8 +14,8 @@ gsap.ticker.lagSmoothing(0);
 // --- Tunables ---------------------------------------------------------------------------------
 const ROWS = 9; // bands stacked from top to bottom
 const HIGHLIGHT = 5; // the one band drawn in the accent colour (1-based)
-const GROW = 0.8; // seconds for one band to cross the screen
-const WAVE = 0.65; // seconds from the middle band starting to the top and bottom ones
+const GROW = 0.32; // seconds for one band to cross the screen
+const WAVE = 0.22; // seconds from the middle band starting to the top and bottom ones
 const EASE = 'power3.inOut'; // crossing curve, shared by the way in and the way out
 const DRIFT = 5; // percent the covered page slides away while the bands close over it
 // ---------------------------------------------------------------------------------------------
@@ -50,19 +50,19 @@ function enter(page) {
   const frame = page.querySelector('[data-frame]');
   return gsap
     .timeline()
-    .fromTo(frame, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 1.1, ease: 'power3.inOut' }, 0)
-    .fromTo(frame.querySelector('img'), { scale: 1.24 }, { scale: 1, duration: 1.5, ease: 'power3.out' }, 0)
+    .fromTo(frame, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 0.5, ease: 'power3.inOut' }, 0)
+    .fromTo(frame.querySelector('img'), { scale: 1.24 }, { scale: 1, duration: 0.7, ease: 'power3.out' }, 0)
     .fromTo(
       page.querySelectorAll('[data-line]'),
       { yPercent: 110, autoAlpha: 0 },
-      { yPercent: 0, autoAlpha: 1, duration: 1, ease: 'power4.out', stagger: 0.09 },
+      { yPercent: 0, autoAlpha: 1, duration: 0.45, ease: 'power4.out', stagger: 0.05 },
       0.02,
     )
     .fromTo(
       page.querySelectorAll('[data-in]'),
       { y: 22, autoAlpha: 0 },
-      { y: 0, autoAlpha: 1, duration: 0.9, ease: 'power3.out', stagger: 0.05 },
-      0.18,
+      { y: 0, autoAlpha: 1, duration: 0.45, ease: 'power3.out', stagger: 0.04 },
+      0.12,
     );
 }
 

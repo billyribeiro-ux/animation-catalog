@@ -8,10 +8,10 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const SEAM = 0.36; // seconds the seam takes to run across the centre line
-const PART = 1.0; // seconds for each half to leave
-const LEAD = 0.08; // seconds by which the top half leads the bottom one
-const EASE = 'power4.inOut';
+const SEAM = 0.3; // seconds the seam takes to run across the centre line
+const PART = 0.78; // seconds for each half to leave
+const LEAD = 0.12; // seconds by which the top half leads the bottom one
+const EASE = 'power3.inOut';
 const PUSHED = 1.12; // scale of the next view while it waits behind
 const DIM = 0.55; // opacity of the veil over the next view while it waits
 const SLIDE = 46; // pixels the next view's content settles by as it comes forward
@@ -68,9 +68,10 @@ function goTo(name) {
     .to(seam, { autoAlpha: 0, duration: 0.25, ease: 'power1.out' }, start + SEAM * 0.1)
     .to(top, { yPercent: -101, duration, ease: EASE }, start)
     .to(bottom, { yPercent: 101, duration, ease: EASE }, start + duration * LEAD)
-    .to(to, { scale: 1, duration: duration * 1.15, ease: 'power2.out' }, start)
+    .to(to, { scale: 1, duration: duration * 1.25, ease: 'power2.out' }, start)
     .to(to.querySelector('.veil'), { opacity: 0, duration, ease: 'power2.out' }, start)
-    .fromTo(to.querySelectorAll('[data-slide]'), { y: SLIDE }, { y: 0, duration: duration * 1.2, ease: 'power3.out' }, start);
+    // The content keeps settling after the halves have gone, so the reveal still reads late.
+    .fromTo(to.querySelectorAll('[data-slide]'), { y: SLIDE }, { y: 0, duration: 0.55, ease: 'power3.out' }, start + duration * 0.55);
   current = name;
 }
 

@@ -9,8 +9,8 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const STRIPS = 10; // number of interlocking horizontal bands
-const STRIP_DURATION = 1.15; // seconds for each band to cross the viewport
-const STAGGER = 0.095; // seconds between consecutive strips
+const STRIP_DURATION = 0.7; // seconds for each band to cross the viewport
+const STAGGER = 0.05; // seconds between consecutive strips
 const EASE = 'power3.inOut';
 // ---------------------------------------------------------------------------------------------
 

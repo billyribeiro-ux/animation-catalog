@@ -6,7 +6,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const SWEEP_SECONDS = 2.4; // seconds for one full 360° turn
+const SWEEP_SECONDS = 1.0; // seconds for one full 360° turn
 const EASE = 'power1.inOut'; // near-linear, like a mechanical hand
 const TICKS = 12;
 const TICK_RADIUS = 96; // px from centre

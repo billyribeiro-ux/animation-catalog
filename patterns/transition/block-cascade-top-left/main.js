@@ -8,9 +8,9 @@ import gsap from 'gsap';
 // --- Tunables ---------------------------------------------------------------------------------
 const COLS = 8; // horizontal tile count
 const ROWS = 5; // vertical tile count
-const CELL_DURATION = 0.44; // seconds for each block to drop in or clear out
-const WAVE_SPAN = 0.72; // seconds across the diagonal from top-left to bottom-right
-const SWAP_HOLD = 0.08; // overlap beat before the top-left exit wave starts clearing
+const CELL_DURATION = 0.22; // seconds for each block to drop in or clear out
+const WAVE_SPAN = 0.3; // seconds across the diagonal from top-left to bottom-right
+const SWAP_HOLD = 0.05; // overlap beat before the top-left exit wave starts clearing
 const PALETTE = ['#1e45d4', '#ff5a36', '#e2b02c', '#18212e', '#0f7b5f'];
 // ---------------------------------------------------------------------------------------------
 
@@ -51,7 +51,7 @@ function runTransition() {
   if (busy) return;
   busy = true;
   const nextIndex = (activeIndex + 1) % scenes.length;
-  const exitBase = 0.96 + SWAP_HOLD;
+  const exitBase = 0.58 + SWAP_HOLD;
 
   const tl = gsap.timeline({
     onComplete() {
@@ -95,7 +95,7 @@ function runTransition() {
     );
   });
 
-  tl.call(() => swapScene(nextIndex), null, 1.04);
+  tl.call(() => swapScene(nextIndex), null, 0.6);
 }
 
 triggers.forEach((button) => {

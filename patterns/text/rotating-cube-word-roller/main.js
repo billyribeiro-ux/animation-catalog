@@ -6,7 +6,8 @@
 // --- Tunables ---------------------------------------------------------------------------------
 const TERMS = ['effortless', 'tactile', 'luminous', 'resilient'];
 const FACE_SEC = 1.25; // seconds per 90-degree face step
-const DWELL = 0.24; // fraction of each step resting flush before rotating
+const DWELL = 0.14; // fraction of each step resting flush before rotating
+const TILT = 14; // constant degrees the prism leans, so neighbour faces stay visible at rest
 const WARMUP = 0.22; // initial time offset in seconds
 // ---------------------------------------------------------------------------------------------
 
@@ -35,16 +36,19 @@ function render(nowMs) {
   const move = local < DWELL ? 0 : easeInOutCubic((local - DWELL) / (1 - DWELL));
   const angleDeg = (stepIndex + move) * 90;
 
-  cubeEl.style.transform = `rotateX(${angleDeg.toFixed(2)}deg)`;
+  // The constant lean keeps the prism reading as a 3D drum even in a still frame.
+  cubeEl.style.transform = `rotateX(${(angleDeg + TILT).toFixed(2)}deg)`;
 
-  // Shade each face by its cosine alignment with the viewer for convincing 3D lighting.
+  // Shade each face by its cosine alignment with the viewer for convincing 3D lighting;
+  // its label fades with the same alignment, so leaning faces read as plain shaded bands.
   for (let i = 0; i < 4; i++) {
     const faceDeg = i * 90;
     const rad = ((angleDeg - faceDeg) * Math.PI) / 180;
     const facing = Math.max(0, Math.cos(rad));
-    const lightness = 17 + facing * 10; // deep forest green turning bright emerald facing front
-    const sat = 66 + facing * 12;
+    const lightness = 14 + facing * 17; // deep forest green turning bright emerald facing front
+    const sat = 62 + facing * 14;
     faceEls[i].style.backgroundColor = `hsl(161, ${sat.toFixed(0)}%, ${lightness.toFixed(1)}%)`;
+    faceEls[i].style.color = `rgba(246, 248, 244, ${(0.08 + facing * 0.92).toFixed(2)})`;
   }
 
   const activeIndex = Math.round(stepIndex + move) % 4;

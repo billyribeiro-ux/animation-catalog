@@ -6,7 +6,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 2.1; // total seconds for wind-in and unwind-out
+const DURATION = 1.1; // total seconds for wind-in and unwind-out
 const BAND_COLORS = ['#1d3557', '#e86842', '#f2b84b', '#f5f0e6'];
 const STAGGER = 0.08; // normalized progress offset between nested bands
 const ROTATION_TURNS = 0.65; // angular sweep in full turns

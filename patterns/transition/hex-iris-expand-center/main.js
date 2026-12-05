@@ -6,7 +6,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 2.65; // seconds for the hexagonal iris to expand across the viewport
+const DURATION = 1.1; // seconds for the hexagonal iris to expand across the viewport
 const ROTATION_DEG = 30; // degrees the hexagon rotates while opening
 const START_ANGLE_DEG = -30; // initial orientation in degrees before expansion
 const INCOMING_SCALE = 1.07; // gentle zoom-out settle on the revealed view

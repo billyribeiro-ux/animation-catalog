@@ -6,7 +6,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 2.05; // seconds for the tabbed dossier to glide across the viewport
+const DURATION = 1.15; // seconds for the tabbed dossier to glide across the viewport
 const RECEDE_SHIFT = -11; // percentage the outgoing dossier shifts left as it recedes
 const RECEDE_SCALE = 0.965; // subtle depth scale applied to the receding outgoing dossier
 const VEIL_OPACITY = 0.28; // shadow veil darkening the outgoing dossier behind the gliding edge

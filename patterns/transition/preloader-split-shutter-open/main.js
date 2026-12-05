@@ -7,10 +7,10 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const COUNT_DURATION = 2.5; // seconds for the counter to reach 100
+const COUNT_DURATION = 0.55; // seconds for the counter to reach 100
 const COUNT_EASE = 'power2.inOut';
-const HOLD = 0.42; // seconds the finished counter holds before the split
-const SPLIT = 1.15; // seconds for the two halves to leave
+const HOLD = 0.1; // seconds the finished counter holds before the split
+const SPLIT = 0.45; // seconds for the two halves to leave
 const SPLIT_EASE = 'power4.inOut';
 const TASKS = ['Preparing plate 04', 'Inking separations', 'Aligning the grid', 'Plate ready'];
 const MARQUEE_SECONDS = 26;
@@ -68,7 +68,7 @@ function play(firstTime) {
     });
     return;
   }
-  tl.to(center, { autoAlpha: 0, y: -26, duration: 0.3, ease: 'power2.in' }, COUNT_DURATION + 0.08)
+  tl.to(center, { autoAlpha: 0, y: -26, duration: 0.25, ease: 'power2.in' }, COUNT_DURATION + 0.08)
     .to(top, { yPercent: -100.5, duration: SPLIT, ease: SPLIT_EASE }, splitAt)
     .to(bottom, { yPercent: 100.5, duration: SPLIT, ease: SPLIT_EASE }, splitAt)
     .add(() => {
@@ -76,8 +76,8 @@ function play(firstTime) {
       replay.hidden = false;
     }, splitAt + SPLIT);
   if (firstTime) {
-    tl.to(inEls, { autoAlpha: 1, y: 0, stagger: 0.09, duration: 0.9, ease: 'power3.out' }, splitAt + 0.15)
-      .to(media, { autoAlpha: 1, duration: 1.2, ease: 'power2.out' }, splitAt + 0.1);
+    tl.to(inEls, { autoAlpha: 1, y: 0, stagger: 0.05, duration: 0.45, ease: 'power3.out' }, splitAt + 0.1)
+      .to(media, { autoAlpha: 1, duration: 0.55, ease: 'power2.out' }, splitAt + 0.05);
   }
 }
 

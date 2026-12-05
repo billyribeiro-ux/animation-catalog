@@ -8,12 +8,12 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const START_SIZE = '0.6% 0.6%'; // mask size before the splash begins
-const STAIN_SIZE = '132% 132%'; // final mask size of the cobalt stain
+const STAIN_SIZE = '54% 54%'; // final mask size of the cobalt stain
 const STAIN_OPACITY = 0.26; // how strongly the stain tints the paper
-const HEAD_SIZE = '340% 340%'; // final mask size of the headline mask
+const HEAD_SIZE = '280% 280%'; // final mask size of the headline mask; must exceed the headline box
 const STAIN_TIME = 0.55; // seconds for the stain to stamp in
-const REVEAL_AT = 0.45; // timeline position where the headline mask starts growing
-const REVEAL_TIME = 2.2; // seconds for the headline mask to expand fully
+const REVEAL_AT = 0.3; // timeline position where the headline mask starts growing
+const REVEAL_TIME = 1.1; // seconds for the headline mask to expand fully
 const DRIP_DELAY = 3.4; // seconds before the first drip falls
 const DROPS = [
   { x: '10%', y: '16%', dx: -80, dy: -52 },
@@ -68,11 +68,11 @@ if (reduced) {
   });
 
   // The same splash mask expands through the headline until the type is uncovered;
-  // a strong out-ease front-loads the growth, like a real splash breaking open.
+  // an in-out ease keeps the middle of the growth visible, like a splash breaking open.
   tl.fromTo(
     head,
     { maskSize: START_SIZE, webkitMaskSize: START_SIZE },
-    { maskSize: HEAD_SIZE, webkitMaskSize: HEAD_SIZE, duration: REVEAL_TIME, ease: 'power2.out' },
+    { maskSize: HEAD_SIZE, webkitMaskSize: HEAD_SIZE, duration: REVEAL_TIME, ease: 'power2.inOut' },
     REVEAL_AT
   );
 

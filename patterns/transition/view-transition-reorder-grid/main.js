@@ -8,7 +8,7 @@
  */
 
 // --- Tunables ---------------------------------------------------------------------------------
-const MOVE_DURATION = 2.2; // seconds a plate takes to reach its new slot
+const MOVE_DURATION = 1.2; // seconds a plate takes to reach its new slot
 const MOVE_EASE = 'cubic-bezier(0.68, 0, 0.26, 1)'; // travel curve of every plate
 // ---------------------------------------------------------------------------------------------
 

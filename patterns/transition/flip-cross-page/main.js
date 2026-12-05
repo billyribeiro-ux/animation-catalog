@@ -10,11 +10,12 @@ import { Flip } from 'gsap/Flip';
 gsap.registerPlugin(Flip);
 
 // --- Tunables ---------------------------------------------------------------------------------
-const FLIP_DURATION = 1.35; // seconds for the shared picture and title to travel
-const FLIP_EASE = 'power2.inOut'; // travel curve for the shared elements
-const LEAVE_DURATION = 0.45; // seconds for the outgoing view's other content to clear
-const ENTER_DELAY = 0.4; // seconds before the incoming view's other content starts arriving
-const ENTER_STAGGER = 0.07; // seconds between incoming blocks
+const FLIP_DELAY = 0.35; // seconds of leave before the shared pieces lift off
+const FLIP_DURATION = 0.85; // seconds for the shared picture and title to travel
+const FLIP_EASE = 'power1.in'; // slow lift-off, decisive landing
+const LEAVE_DURATION = 0.4; // seconds for the outgoing view's other content to clear
+const ENTER_DELAY = 0.5; // seconds before the incoming view's other content starts arriving
+const ENTER_STAGGER = 0.04; // seconds between incoming blocks
 // ---------------------------------------------------------------------------------------------
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -58,6 +59,7 @@ const goTo = (to) => {
   inn.view.hidden = false;
   Flip.from(state, {
     duration: FLIP_DURATION,
+    delay: FLIP_DELAY,
     ease: FLIP_EASE,
     absolute: true,
     props: 'fontSize',
@@ -73,7 +75,7 @@ const goTo = (to) => {
   gsap.fromTo(
     inn.fading,
     { autoAlpha: 0, y: 26 },
-    { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power3.out', stagger: ENTER_STAGGER, delay: ENTER_DELAY },
+    { autoAlpha: 1, y: 0, duration: 0.45, ease: 'power3.out', stagger: ENTER_STAGGER, delay: ENTER_DELAY },
   );
 };
 

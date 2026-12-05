@@ -8,8 +8,8 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DISSOLVE_IN = 0.95; // seconds for the noise grain mask to cover the screen
-const DISSOLVE_OUT = 1.05; // seconds for the noise grain mask to dissolve away
+const DISSOLVE_IN = 0.55; // seconds for the noise grain mask to cover the screen
+const DISSOLVE_OUT = 0.6; // seconds for the noise grain mask to dissolve away
 const GRID_W = 320; // offscreen noise canvas width (scaled up via CSS for crisp film grain)
 const GRID_H = 180; // offscreen noise canvas height
 const GRAIN_MIX = 0.42; // blend between smooth organic noise clusters and fine stochastic grain

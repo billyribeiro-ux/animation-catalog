@@ -10,9 +10,9 @@ import { Flip } from 'gsap/Flip';
 gsap.registerPlugin(Flip);
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 2.2; // seconds for the morph between grid and rows
+const DURATION = 0.75; // seconds for the morph between grid and rows
 const EASE = 'power2.inOut';
-const STAGGER = 0.04; // seconds between neighbouring cards' moves
+const STAGGER = 0.035; // seconds between neighbouring cards' moves
 // ---------------------------------------------------------------------------------------------
 
 const gallery = document.querySelector('[data-gallery]');

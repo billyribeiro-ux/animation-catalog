@@ -6,7 +6,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 1.9; // seconds for the curtains to part or close
+const DURATION = 1.15; // seconds for the curtains to part or close
 const UNDERLAY_SCALE = 0.92; // starting scale of the centered incoming view
 const EASE = 'power2.inOut';
 // ---------------------------------------------------------------------------------------------

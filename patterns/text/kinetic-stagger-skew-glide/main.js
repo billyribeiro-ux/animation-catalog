@@ -8,7 +8,8 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const SKEW = -10; // degrees of forward shear at the height of a beat
-const GLIDE = [110, 140, 90, 130]; // px each line travels, in the beat direction
+const GLIDE = [80, 80, 78, 76]; // px each line travels, in the beat direction — kept under the
+// 7vw side padding so a full beat never pushes a line past the viewport edge
 const STAGGER = 0.09; // seconds between lines starting a move
 const OUT = 0.85; // seconds to shear and glide out
 const BACK = 1.0; // seconds to glide home again

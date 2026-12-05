@@ -9,8 +9,8 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const STRIP_COUNT = 8; // number of alternating horizontal strips
-const DURATION = 1.45; // seconds for each strip to travel from offscreen to locked
-const STAGGER = 0.08; // seconds between successive strips
+const DURATION = 0.7; // seconds for each strip to travel from offscreen to locked
+const STAGGER = 0.05; // seconds between successive strips
 const OVERLAP_PX = 1; // tiny vertical overlap to prevent hairline subpixel seams
 const EASE = 'power2.inOut';
 // ---------------------------------------------------------------------------------------------

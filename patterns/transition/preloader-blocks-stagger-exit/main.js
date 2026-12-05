@@ -9,9 +9,9 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const COUNT_SECONDS = 0.9;  // counter 000 -> 100
-const EXIT_STAGGER = 0.12;  // seconds between columns starting their exit
-const EXIT_SECONDS = 1.0;   // seconds for one column to clear the viewport
+const COUNT_SECONDS = 0.65; // counter 000 -> 100
+const EXIT_STAGGER = 0.08;  // seconds between columns starting their exit
+const EXIT_SECONDS = 0.6;   // seconds for one column to clear the viewport
 const HOLD_SECONDS = 2.6;   // seconds the page rests fully revealed
 const REENTER_SECONDS = 0.85; // seconds for one column to descend back in
 const STATUS_LINES = ['Indexing plates', 'Weighing type', 'Cutting stencils', 'Ready'];

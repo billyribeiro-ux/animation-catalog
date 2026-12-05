@@ -11,8 +11,8 @@ import gsap from 'gsap';
 const TILE = 56; // px cell of the halftone screen
 const HOLE_START = 7; // aperture radius in px while the plate is closed
 const HOLE_END = 44; // radius that covers a cell corner (28 * sqrt(2)) and clears the plate
-const HOLD = 0.4; // seconds the closed plate sits before dissolving
-const DISSOLVE = 2.6; // seconds the dissolve takes
+const HOLD = 0.3; // seconds the closed plate sits before dissolving
+const DISSOLVE = 0.85; // seconds the dissolve takes
 // ---------------------------------------------------------------------------------------------
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

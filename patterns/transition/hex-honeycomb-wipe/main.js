@@ -8,7 +8,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 2.25; // total transition seconds (cover + swap + uncover)
+const DURATION = 1.15; // total transition seconds (cover + swap + uncover)
 const HEX_RADIUS = 56; // px radius of each hexagon cell at 1280x720
 const WAVE_SPREAD = 0.42; // share of each phase spent sweeping left to right
 const OVERLAP_SCALE = 1.07; // slight overscale so neighbouring hexes seal cleanly

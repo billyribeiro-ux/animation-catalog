@@ -13,10 +13,10 @@ const COLUMN_HEIGHTS = [
   [28, 36, 36], // column 4
   [34, 32, 34], // column 5
 ];
-const STACK_DURATION = 0.52; // seconds one brick takes to drop into its stacked slot
-const UNSTACK_DURATION = 0.54; // seconds one brick takes to lift off when unstacking
-const COURSE_STAGGER = 0.036; // seconds between bricks in masonry stacking order
-const HOLD = 0.03; // seconds the completed masonry wall holds before unstacking
+const STACK_DURATION = 0.32; // seconds one brick takes to drop into its stacked slot
+const UNSTACK_DURATION = 0.32; // seconds one brick takes to lift off when unstacking
+const COURSE_STAGGER = 0.018; // seconds between bricks in masonry stacking order
+const HOLD = 0.02; // seconds the completed masonry wall holds before unstacking
 const EASE_STACK = 'power3.out';
 const EASE_UNSTACK = 'power2.out';
 // ---------------------------------------------------------------------------------------------
@@ -116,13 +116,13 @@ function runTransition() {
   tl.fromTo(
     incomingCopy,
     { y: 24, opacity: 0.35 },
-    { y: 0, opacity: 1, duration: 0.72, ease: 'power3.out', immediateRender: false },
+    { y: 0, opacity: 1, duration: 0.4, ease: 'power3.out', immediateRender: false },
     unstackStart + 0.16
   );
   tl.fromTo(
     incomingImg,
     { scale: 1.08 },
-    { scale: 1, duration: 0.85, ease: 'power3.out', immediateRender: false },
+    { scale: 1, duration: 0.45, ease: 'power3.out', immediateRender: false },
     unstackStart + 0.1
   );
 }

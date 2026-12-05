@@ -6,10 +6,10 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const PANEL_IN_DURATION = 0.72; // seconds each panel takes to slam into the grid
-const PANEL_OUT_DURATION = 0.68; // seconds each panel takes to clear the viewport
-const PANEL_STAGGER = 0.085; // seconds between successive panels entering or leaving
-const HOLD_DURATION = 0.16; // brief beat at full comic-spread coverage before swapping
+const PANEL_IN_DURATION = 0.5; // seconds each panel takes to slam into the grid
+const PANEL_OUT_DURATION = 0.3; // seconds each panel takes to clear the viewport
+const PANEL_STAGGER = 0.05; // seconds between successive panels entering or leaving
+const HOLD_DURATION = 0.1; // brief beat at full comic-spread coverage before swapping
 const EASE_IN = 'power3.out'; // crisp landing curve for panels locking into the gutters
 const EASE_OUT = 'power3.in'; // snappy departure curve as panels pull away
 // ---------------------------------------------------------------------------------------------

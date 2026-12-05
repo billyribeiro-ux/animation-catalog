@@ -8,8 +8,8 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const BLADES = 6; // number of geometric shutter blades
-const CLOSE_DURATION = 1.05; // seconds for the iris to contract to center
-const OPEN_DURATION = 1.1; // seconds for the iris to reopen onto the next view
+const CLOSE_DURATION = 0.45; // seconds for the iris to contract to center
+const OPEN_DURATION = 0.6; // seconds for the iris to reopen onto the next view
 const OPEN_RADIUS = 820; // inradius in SVG units when blades clear the viewport corners
 const TWIST_DEG = 36; // degrees the shutter wheel rotates while closing and opening
 // ---------------------------------------------------------------------------------------------
@@ -98,13 +98,13 @@ function triggerShutter() {
     document.body.classList.toggle('is-light', next === 1);
     readoutEl.textContent = next === 1 ? 'f/8.0 · Frame 02 / 02' : 'f/1.4 · Frame 01 / 02';
     labelEl.textContent = next === 1 ? 'Return to Noctilux' : 'Release Shutter';
-  }, null, CLOSE_DURATION + 0.05);
+  }, null, CLOSE_DURATION + 0.04);
 
   // Reopen the six blades smoothly onto the incoming frame.
   tl.to(
     state,
     { open: 1, twist: TWIST_DEG * 2, duration: OPEN_DURATION, ease: 'power3.inOut' },
-    CLOSE_DURATION + 0.12
+    CLOSE_DURATION + 0.07
   );
 }
 

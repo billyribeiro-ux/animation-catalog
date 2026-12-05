@@ -10,7 +10,7 @@ import { Flip } from 'gsap/Flip';
 gsap.registerPlugin(Flip);
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 2.15; // seconds for the table to glide into its new order
+const DURATION = 0.85; // seconds for the table to glide into its new order
 const EASE = 'power2.inOut';
 const STAGGER = 0.05;  // seconds between rows starting their move
 // ---------------------------------------------------------------------------------------------

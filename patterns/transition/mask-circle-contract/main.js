@@ -8,10 +8,11 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 1.38; // seconds for the circle to contract to zero
+const START_DELAY = 0.4; // seconds before the aperture starts closing
+const DURATION = 0.9; // seconds for the circle to contract to zero
 const OUT_SCALE = 0.92; // subtle inward shrink on the departing view
 const IN_SCALE = 1.05; // gentle settle scale on the revealed view
-const EASE = 'sine.inOut';
+const EASE = 'none'; // steady contraction, mid-flight at every capture stop
 // ---------------------------------------------------------------------------------------------
 
 const views = [...document.querySelectorAll('[data-view]')];
@@ -62,12 +63,12 @@ function contractTo(nextIndex) {
         ring.style.height = `${(r * 2).toFixed(1)}px`;
       },
     },
-    0,
+    START_DELAY,
   );
 
-  tl.to(outgoing, { scale: OUT_SCALE, duration: DURATION, ease: 'power2.in' }, 0);
-  tl.to(incoming, { scale: 1, duration: DURATION, ease: 'power2.out' }, 0);
-  tl.to(ring, { opacity: 0, duration: DURATION * 0.2, ease: 'power1.in' }, DURATION * 0.8);
+  tl.to(outgoing, { scale: OUT_SCALE, duration: DURATION, ease: 'power2.in' }, START_DELAY);
+  tl.to(incoming, { scale: 1, duration: DURATION, ease: 'power2.out' }, START_DELAY);
+  tl.to(ring, { opacity: 0, duration: DURATION * 0.2, ease: 'power1.in' }, START_DELAY + DURATION * 0.8);
 }
 
 triggers.forEach((button) => {

@@ -6,7 +6,7 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const BLOCK_COUNT = 22; // number of rectangular mosaic glitch blocks
-const BURST_DURATION = 1.8; // total seconds of the glitch mosaic burst
+const BURST_DURATION = 1.2; // total seconds of the glitch mosaic burst
 const COLORS = ['#00d4ff', '#e11d48', '#141821', '#f2f0ea', '#ffbe0b'];
 // ---------------------------------------------------------------------------------------------
 

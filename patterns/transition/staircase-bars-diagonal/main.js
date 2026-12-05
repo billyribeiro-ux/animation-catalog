@@ -5,9 +5,9 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const SWEEP_IN = 0.78; // seconds for each bar to sweep across to full cover
-const SWEEP_OUT = 0.85; // seconds for each bar to clear the viewport
-const STAGGER = 0.075; // seconds between adjacent bars
+const SWEEP_IN = 0.34; // seconds for each bar to sweep across to full cover
+const SWEEP_OUT = 0.36; // seconds for each bar to clear the viewport
+const STAGGER = 0.035; // seconds between adjacent bars
 const EASE_IN = 'power2.inOut';
 const EASE_OUT = 'power2.inOut';
 // ---------------------------------------------------------------------------------------------
@@ -54,7 +54,7 @@ function transition() {
       duration: SWEEP_OUT,
       stagger: STAGGER,
       ease: EASE_OUT,
-    }, '+=0.05');
+    }, '+=0.02');
 }
 
 trigger.addEventListener('click', transition);

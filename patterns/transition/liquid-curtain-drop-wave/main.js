@@ -6,8 +6,8 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DROP_DURATION = 1.15; // seconds for the wave curtain to sweep down across the viewport
-const LIFT_DURATION = 1.15; // seconds for the curtain to lift back off and reveal the next view
+const DROP_DURATION = 0.65; // seconds for the wave curtain to sweep down across the viewport
+const LIFT_DURATION = 0.5; // seconds for the curtain to lift back off and reveal the next view
 const WAVE_DEPTH = 30; // percentage of viewport height the curved crest bows during travel
 const TRAIL_OFFSET = 7; // extra wave height for the translucent coral leading edge
 const EASE = 'power2.inOut';

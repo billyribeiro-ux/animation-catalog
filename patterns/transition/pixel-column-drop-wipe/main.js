@@ -7,8 +7,8 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const COLUMN_COUNT = 16; // number of narrow vertical columns dropping out of frame
-const DROP_DURATION = 0.94; // seconds for a single column to fall out of the viewport
-const MAX_OFFSET = 0.88; // maximum stagger offset in seconds across the 16 columns
+const DROP_DURATION = 0.55; // seconds for a single column to fall out of the viewport
+const MAX_OFFSET = 0.5; // maximum stagger offset in seconds across the 16 columns
 const DROP_EASE = 'power2.in';
 // Deterministic staggered waterfall fractions (0..1) for crisp visual rhythm
 const OFFSETS = [

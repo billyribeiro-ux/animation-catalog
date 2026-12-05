@@ -6,8 +6,8 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 1.9; // seconds for the circular mask to cross the half-diagonal
-const RING_LAG = 0.16; // seconds the inner scene trails behind the colored ring
+const DURATION = 0.95; // seconds for the circular mask to cross the half-diagonal
+const RING_LAG = 0.2; // seconds the inner scene trails behind the colored ring
 const EASE = 'power2.inOut';
 // ---------------------------------------------------------------------------------------------
 

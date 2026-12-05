@@ -5,8 +5,8 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const CLOSE_DURATION = 1.0; // seconds for the octagon iris to contract to center
-const OPEN_DURATION = 1.05; // seconds for the octagon iris to expand wide
+const CLOSE_DURATION = 0.45; // seconds for the octagon iris to contract to center
+const OPEN_DURATION = 0.48; // seconds for the octagon iris to expand wide
 const SIDES = 8; // geometric blade count
 const TWIST_RAD = 0.42; // radians the octagon rotates while closing and opening
 const EASE = 'power2.inOut';
@@ -78,7 +78,7 @@ function run() {
       angle: Math.PI / SIDES,
       duration: OPEN_DURATION,
       ease: EASE,
-    }, '+=0.06');
+    }, '+=0.03');
 }
 
 trigger.addEventListener('click', run);

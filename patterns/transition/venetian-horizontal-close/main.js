@@ -7,9 +7,9 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const SLAT_COUNT = 10; // number of horizontal Venetian blinds
-const CLOSE_DURATION = 0.56; // seconds for one slat to rotate from open to shut
-const OPEN_DURATION = 0.56; // seconds for one slat to rotate from shut to open
-const STAGGER = 0.056; // seconds between consecutive slats top-to-bottom
+const CLOSE_DURATION = 0.3; // seconds for one slat to rotate from open to shut
+const OPEN_DURATION = 0.3; // seconds for one slat to rotate from shut to open
+const STAGGER = 0.03; // seconds between consecutive slats top-to-bottom
 const HOLD_BEAT = 0.05; // brief pause before the slats begin opening
 const PERSPECTIVE = 1100; // px CSS 3D perspective depth
 // ---------------------------------------------------------------------------------------------

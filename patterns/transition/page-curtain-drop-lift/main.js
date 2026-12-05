@@ -6,9 +6,9 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DROP_DURATION = 0.85;
-const HOLD_DURATION = 0.22;
-const LIFT_DURATION = 0.85;
+const DROP_DURATION = 0.45;
+const HOLD_DURATION = 0.15;
+const LIFT_DURATION = 0.5;
 const EASE = 'power3.inOut';
 // ---------------------------------------------------------------------------------------------
 

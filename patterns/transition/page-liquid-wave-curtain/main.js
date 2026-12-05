@@ -7,9 +7,9 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const RISE = 1.0;         // seconds for the wave to climb the viewport
-const HOLD = 0.22;        // seconds the flattened peak blankets the page while the view swaps
-const RECEDE = 1.3;       // seconds for the wave to drain back down
+const RISE = 0.45;        // seconds for the wave to climb the viewport
+const HOLD = 0.12;        // seconds the flattened peak blankets the page while the view swaps
+const RECEDE = 0.6;       // seconds for the wave to drain back down
 const AMPLITUDE = 36;     // crest height in viewBox units while travelling
 const PEAK_RIPPLE = 12;   // crest height the wave flattens to at the peak
 const WAVELENGTHS = 1.55; // wave humps across the viewport width

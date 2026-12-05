@@ -7,7 +7,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 1.85; // seconds for the full pixelate-and-resolve transition
+const DURATION = 1.05; // seconds for the full pixelate-and-resolve transition
 const MAX_BLOCK = 24; // peak mosaic cell size in 480px-wide buffer pixels
 const BUFFER_WIDTH = 480; // low-res offscreen buffer width scaled cleanly to viewport
 const DISSOLVE_START = 0.16; // progress where blocks begin flipping to the incoming view

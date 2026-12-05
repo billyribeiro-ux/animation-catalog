@@ -11,11 +11,11 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const PANELS = [1.3, 0.8, 1, 1.35, 0.75, 1.1]; // relative column widths, left to right
-const COVER = 0.5; // seconds for one column to cover the page
-const HOLD = 0.5; // seconds the page stays covered
-const REVEAL = 0.7; // seconds for one column to leave
-const STAGGER = 0.04; // seconds between neighbouring columns
-const LEAD = 0.06; // seconds by which the accent colour runs ahead of the ink
+const COVER = 0.3; // seconds for one column to cover the page
+const HOLD = 0.1; // seconds the page stays covered
+const REVEAL = 0.38; // seconds for one column to leave
+const STAGGER = 0.025; // seconds between neighbouring columns
+const LEAD = 0.05; // seconds by which the accent colour runs ahead of the ink
 const LAG = 22; // percent the title trails its column, which makes the carry visible
 const EASE_IN = 'power4.out'; // columns arrive fast and settle softly
 const EASE_OUT = 'power3.inOut'; // columns leave with a steady sweep

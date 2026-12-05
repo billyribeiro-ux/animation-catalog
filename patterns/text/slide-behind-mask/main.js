@@ -10,8 +10,9 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
 
 // --- Tunables ---------------------------------------------------------------------------------
 const SCRUB = 0.5; // seconds the lines lag behind the scroll
-const START = 'top 90%'; // a block starts sliding when its top crosses 90% of the viewport
-const END = 'top 48%'; // ...and has settled by the time it reaches 48%
+const START = 'top 96%'; // a block starts sliding as its top enters the viewport
+const END = 'top 82%'; // ...and has settled before it climbs past 82% — reachable even for
+// the last row at full scroll, so every line lands settled instead of freezing mid-mask
 const STAGGER = 0.12; // timeline time between the lines of one block
 const OFFSET = 105; // percent of the mask width the lines start beyond its edge
 const SIDE = -1; // -1 slides in from the left, 1 from the right

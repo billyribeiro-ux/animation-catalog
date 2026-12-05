@@ -7,7 +7,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 2.25; // total seconds for anticipation, horizontal whip and mechanical lock-in
+const DURATION = 1.15; // total seconds for anticipation, horizontal whip and mechanical lock-in
 const SKEW_X = -10; // horizontal motion-skew angle in degrees during peak whip speed
 const STRETCH_X = 1.12; // horizontal anamorphic smear stretch at peak speed
 const GATE_SCALE = 0.94; // subtle pull-back scale while the film gate moves

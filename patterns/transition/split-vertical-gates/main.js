@@ -8,10 +8,10 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const CLOSE_DURATION = 1.15; // seconds for the twin gates to swing shut
-const OPEN_DURATION = 1.3; // seconds for the twin gates to swing open
+const CLOSE_DURATION = 0.45; // seconds for the twin gates to swing shut
+const OPEN_DURATION = 0.6; // seconds for the twin gates to swing open
 const OPEN_ANGLE = 96; // degrees rotated outward when parked off-edge
-const HOLD = 0.1; // pause in seconds with both gates sealed
+const HOLD = 0.08; // pause in seconds with both gates sealed
 const SCENE_RECEDE = 0.93; // subtle scale-down on the view behind the closing gates
 const EASE_CLOSE = 'power2.inOut';
 const EASE_OPEN = 'power2.inOut';

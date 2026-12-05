@@ -6,7 +6,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 2.25; // total seconds for pixelate-down, palette crossfade and resolve-up
+const DURATION = 1.15; // total seconds for pixelate-down, palette crossfade and resolve-up
 const MAX_BLOCK = 46; // coarsest mosaic block size in CSS pixels at transition midpoint
 const BUFFER_WIDTH = 640; // internal canvas width scaled crisply to viewport
 const DISSOLVE_SPREAD = 0.24; // staggered threshold spread for per-block palette crossfade

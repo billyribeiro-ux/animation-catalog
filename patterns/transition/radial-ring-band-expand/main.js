@@ -5,9 +5,9 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 1.65; // seconds for each ring band to expand to full viewport coverage
-const STAGGER = 0.24; // seconds between the three concentric bands
-const EASE = 'power2.inOut';
+const DURATION = 0.85; // seconds for each ring band to expand to full viewport coverage
+const STAGGER = 0.15; // seconds between the three concentric bands
+const EASE = 'power2.in';
 // ---------------------------------------------------------------------------------------------
 
 const bands = [...document.querySelectorAll('[data-band]')];

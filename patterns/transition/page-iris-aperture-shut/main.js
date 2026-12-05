@@ -8,9 +8,9 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const CLOSE_SECONDS = 1.15; // aperture shut
-const OPEN_SECONDS = 1.2; // aperture reopens on the next page
-const HOLD = 0.4; // covered beat while the wordmark shows
+const CLOSE_SECONDS = 0.42; // aperture shut
+const OPEN_SECONDS = 0.4; // aperture reopens on the next page
+const HOLD = 0.3; // covered beat while the wordmark shows
 const MIN_SCALE = 0.02; // smallest hole, as a fraction of its full size
 const HOLE_RADIUS = 1800; // px; half the 3600px circle
 const REST_MARGIN = 30; // px of slack so the open aperture clears the viewport corners
@@ -61,7 +61,7 @@ function play() {
       mark,
       { autoAlpha: 0, letterSpacing: '0.2em' },
       { autoAlpha: 1, letterSpacing: '0.52em', duration: 0.42, ease: 'power1.out' },
-      CLOSE_SECONDS - 0.45
+      Math.max(0, CLOSE_SECONDS - 0.45)
     )
     .call(swap, null, CLOSE_SECONDS + 0.2)
     .to(

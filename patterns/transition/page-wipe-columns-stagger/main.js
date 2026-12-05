@@ -7,9 +7,9 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const COLUMNS = 7;
-const COVER_DURATION = 0.55;
-const REVEAL_DURATION = 0.65;
-const STAGGER = 0.05;
+const COVER_DURATION = 0.34;
+const REVEAL_DURATION = 0.4;
+const STAGGER = 0.03;
 const EASE = 'power3.inOut';
 // ---------------------------------------------------------------------------------------------
 

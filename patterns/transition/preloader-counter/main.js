@@ -9,11 +9,11 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const COUNT = 1.0; // seconds the counter takes to reach 100 once the page is ready
+const COUNT = 0.45; // seconds the counter takes to reach 100 once the page is ready
 const WORDS = ['Typography', 'Installations', 'Sound', 'Film', 'Light']; // one per slice of the count
-const EXIT = 0.4; // seconds for the counter and word to leave
-const LIFT = 0.95; // seconds for one column to rise
-const STAGGER = 0.06; // seconds between columns, left to right
+const EXIT = 0.18; // seconds for the counter and word to leave
+const LIFT = 0.36; // seconds for one column to rise
+const STAGGER = 0.024; // seconds between columns, left to right
 const EASE = 'power4.inOut'; // lift curve
 // ---------------------------------------------------------------------------------------------
 
@@ -71,18 +71,18 @@ function reveal() {
     // Then the field itself splits into columns and lifts.
     .to(columns, { yPercent: -101, duration: LIFT, ease: EASE, stagger: STAGGER }, lift)
     // The page's headline arrives under the columns, before they are gone.
-    .fromTo(frame, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 1.2, ease: 'power3.inOut' }, lift + LIFT * 0.35)
-    .fromTo(frame.querySelector('img'), { scale: 1.24 }, { scale: 1, duration: 1.6, ease: 'power3.out' }, lift + LIFT * 0.35)
+    .fromTo(frame, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 0.45, ease: 'power3.inOut' }, lift + LIFT * 0.35)
+    .fromTo(frame.querySelector('img'), { scale: 1.24 }, { scale: 1, duration: 0.55, ease: 'power3.out' }, lift + LIFT * 0.35)
     .fromTo(
       page.querySelectorAll('[data-line]'),
       { yPercent: 115, autoAlpha: 0 },
-      { yPercent: 0, autoAlpha: 1, duration: 1.1, ease: 'power4.out', stagger: 0.09 },
+      { yPercent: 0, autoAlpha: 1, duration: 0.42, ease: 'power4.out', stagger: 0.025 },
       lift + LIFT * 0.45,
     )
     .fromTo(
       page.querySelectorAll('[data-in]'),
       { y: 24, autoAlpha: 0 },
-      { y: 0, autoAlpha: 1, duration: 0.9, ease: 'power3.out', stagger: 0.06 },
+      { y: 0, autoAlpha: 1, duration: 0.38, ease: 'power3.out', stagger: 0.02 },
       lift + LIFT * 0.65,
     )
     .add(finish);

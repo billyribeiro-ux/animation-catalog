@@ -6,8 +6,8 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const SLAT_COUNT = 10; // number of vertical slats spanning the viewport
-const SLAT_DURATION = 0.95; // seconds each slat takes to crossfade in
-const STAGGER = 0.12; // seconds between consecutive slats from left to right
+const SLAT_DURATION = 0.6; // seconds each slat takes to crossfade in
+const STAGGER = 0.05; // seconds between consecutive slats from left to right
 const EASE = 'power2.inOut';
 const SEAM_OPACITY = 0.35; // visibility of thin architectural louver seams mid-wipe
 // ---------------------------------------------------------------------------------------------

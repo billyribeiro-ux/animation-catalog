@@ -6,8 +6,8 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const STRIPS = 10; // number of alternating vertical strips
-const DURATION = 1.35; // seconds for each strip to travel into alignment
-const STAGGER = 0.065; // seconds between adjacent strips
+const DURATION = 0.6; // seconds for each strip to travel into alignment
+const STAGGER = 0.03; // seconds between adjacent strips
 const EASE = 'power2.inOut';
 // ---------------------------------------------------------------------------------------------
 

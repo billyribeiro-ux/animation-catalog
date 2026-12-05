@@ -10,10 +10,10 @@ import gsap from 'gsap';
 // --- Tunables ---------------------------------------------------------------------------------
 const COLS = 10; // columns in the checkerboard grid
 const ROWS = 6; // rows in the checkerboard grid
-const TILE_FADE = 0.34; // seconds for an individual tile to fade in or out
-const DIAG_STEP = 0.052; // stagger delay in seconds per diagonal band (col + row)
-const PARITY_OFFSET = 0.07; // extra beat offset between alternating checkerboard tiles
-const HOLD_BEAT = 0.08; // pause at full cover before the dissolve-out ripple begins
+const TILE_FADE = 0.16; // seconds for an individual tile to fade in or out
+const DIAG_STEP = 0.023; // stagger delay in seconds per diagonal band (col + row)
+const PARITY_OFFSET = 0.03; // extra beat offset between alternating checkerboard tiles
+const HOLD_BEAT = 0.04; // pause at full cover before the dissolve-out ripple begins
 // ---------------------------------------------------------------------------------------------
 
 const palettes = [...document.querySelectorAll('[data-palette]')];

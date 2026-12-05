@@ -9,7 +9,7 @@
  */
 
 // --- Tunables ---------------------------------------------------------------------------------
-const WIPE_DURATION = 2.4; // seconds the circle takes to cover the viewport
+const WIPE_DURATION = 1.2; // seconds the circle takes to cover the viewport
 const WIPE_EASE = 'cubic-bezier(0.6, 0, 0.28, 1)'; // growth curve of the circle
 // ---------------------------------------------------------------------------------------------
 

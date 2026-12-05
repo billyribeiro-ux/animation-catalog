@@ -10,10 +10,10 @@ import gsap from 'gsap';
 // --- Tunables ---------------------------------------------------------------------------------
 const COLS = 6; // horizontal diamond matrix count
 const ROWS = 4; // vertical diamond matrix count
-const FLIP_IN = 0.56; // seconds for each diamond tile to scale in and flip 180deg
-const FLIP_OUT = 0.58; // seconds for each diamond tile to flip away onto the next view
-const DIAGONAL_STEP = 0.055; // seconds between each diagonal wave rank (col + row)
-const HOLD = 0.06; // pause in seconds at peak coverage while views swap
+const FLIP_IN = 0.32; // seconds for each diamond tile to scale in and flip 180deg
+const FLIP_OUT = 0.34; // seconds for each diamond tile to flip away onto the next view
+const DIAGONAL_STEP = 0.03; // seconds between each diagonal wave rank (col + row)
+const HOLD = 0.04; // pause in seconds at peak coverage while views swap
 const DIAMOND_ANGLE = 45; // rotation in degrees forming the diamond grid
 const EASE = 'power2.inOut';
 // ---------------------------------------------------------------------------------------------

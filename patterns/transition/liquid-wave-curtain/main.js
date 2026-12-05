@@ -7,7 +7,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 2.25; // total seconds for rise, swap and exit wash
+const DURATION = 1.15; // total seconds for rise, swap and exit wash
 const WAVE_AMPLITUDE = 78; // peak sine crest height in SVG units (720 tall)
 const WAVE_CYCLES = 2.2; // wave cycles across the viewport width
 const SAMPLES = 32; // horizontal path points per wave edge

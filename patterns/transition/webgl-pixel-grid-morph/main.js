@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const MORPH_SECONDS = 2.3;   // travel time of one morph
+const MORPH_SECONDS = 1.2;   // travel time of one morph
 const FINE_CELLS = 240;      // cells across the screen at rest (invisible pixelation)
 const COARSE_CELLS = 26;     // cells across the screen at the deepest point of the morph
 const SWITCH_WINDOW = 0.4;   // span of progress over which cells flip from A to B

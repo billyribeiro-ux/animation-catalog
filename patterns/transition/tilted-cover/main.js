@@ -10,17 +10,17 @@ import { SplitText } from 'gsap/SplitText';
 gsap.registerPlugin(SplitText);
 
 // --- Tunables ---------------------------------------------------------------------------------
-const ENTER = 0.8; // seconds for a sheet to sweep in
-const LEAVE = 0.9; // seconds for a sheet to sweep out
+const ENTER = 0.45; // seconds for a sheet to sweep in
+const LEAVE = 0.45; // seconds for a sheet to sweep out
 const SHEET_EASE = 'power2.inOut'; // travel curve of the sheets
 const HOLD = 0.05; // seconds the full cover is held before it leaves
-const LEAD = 0.1; // seconds by which the dark sheet leads in and trails out
+const LEAD = 0.08; // seconds by which the dark sheet leads in and trails out
 const TILT = -12; // degrees the sheets are rotated
 const TRAVEL = 1760; // px a sheet starts away from the centre; enough to clear any viewport up to about 1500px wide
-const EXIT_TEXT = 0.28; // seconds in which the covered view's text leaves
-const ENTER_TEXT = 0.25; // seconds after the cover starts leaving that the incoming text rises
-const TEXT_DURATION = 0.85; // seconds for one incoming title line to arrive
-const STAGGER = 0.09; // seconds between incoming lines
+const EXIT_TEXT = 0.22; // seconds in which the covered view's text leaves
+const ENTER_TEXT = 0.15; // seconds after the cover starts leaving that the incoming text rises
+const TEXT_DURATION = 0.4; // seconds for one incoming title line to arrive
+const STAGGER = 0.05; // seconds between incoming lines
 // ---------------------------------------------------------------------------------------------
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -55,7 +55,7 @@ const enterText = (part, timeline, at) => {
   timeline
     .fromTo(part.split.lines, { yPercent: 115 }, { yPercent: 0, duration: TEXT_DURATION, ease: 'power3.out', stagger: STAGGER }, at)
     .fromTo(part.rest, { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: TEXT_DURATION * 0.8, ease: 'power3.out', stagger: 0.05 }, at + 0.1)
-    .fromTo(part.media, { clipPath: 'inset(0% 0% 100% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.1, ease: 'power3.out' }, at - 0.1);
+    .fromTo(part.media, { clipPath: 'inset(0% 0% 100% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.55, ease: 'power3.out' }, at - 0.1);
 };
 
 const sweep = (timeline, sheet, enterAt, leaveAt) => {
@@ -110,8 +110,8 @@ const cover = (to) => {
     .set(out.view, { autoAlpha: 0 }, covered)
     .set(inn.view, { autoAlpha: 1 }, covered)
     // The next chapter's name shows only while the cover is fully down.
-    .to(mark.el, { autoAlpha: 1, y: 0, duration: 0.16, ease: 'power2.out' }, covered - 0.1)
-    .to(mark.el, { autoAlpha: 0, y: -12, duration: 0.16, ease: 'power2.in' }, leave - 0.04);
+    .to(mark.el, { autoAlpha: 1, y: 0, duration: 0.12, ease: 'power2.out' }, covered - 0.28)
+    .to(mark.el, { autoAlpha: 0, y: -12, duration: 0.14, ease: 'power2.in' }, leave - 0.05);
 
   timeline
     .to(out.rest, { autoAlpha: 0, y: -16, duration: EXIT_TEXT, ease: 'power2.in' }, 0)

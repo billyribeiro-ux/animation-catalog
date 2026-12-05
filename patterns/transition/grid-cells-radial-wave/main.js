@@ -10,9 +10,9 @@ import gsap from 'gsap';
 // --- Tunables ---------------------------------------------------------------------------------
 const COLS = 10; // horizontal tile count
 const ROWS = 6; // vertical tile count
-const TILE_DURATION = 0.52; // seconds for an individual cell to scale in or out
-const WAVE_SPREAD = 0.52; // total seconds across the radial center-outward stagger
-const HOLD = 0.08; // brief beat at full grid coverage while scenes swap
+const TILE_DURATION = 0.28; // seconds for an individual cell to scale in or out
+const WAVE_SPREAD = 0.28; // total seconds across the radial center-outward stagger
+const HOLD = 0.04; // brief beat at full grid coverage while scenes swap
 const OVERLAP_SCALE = 1.04; // slight overscale to seal subpixel seams between cells
 const EASE_IN = 'power3.inOut';
 const EASE_OUT = 'power3.inOut';

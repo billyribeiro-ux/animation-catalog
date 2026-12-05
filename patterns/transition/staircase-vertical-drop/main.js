@@ -6,8 +6,8 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const COLUMN_COUNT = 8; // vertical columns forming the staircase cascade
-const PHASE_DURATION = 0.62; // seconds for each column to enter or exit
-const STAGGER = 0.085; // seconds between adjacent columns
+const PHASE_DURATION = 0.3; // seconds for each column to enter or exit
+const STAGGER = 0.04; // seconds between adjacent columns
 const EASE_IN = 'power3.inOut'; // arrival curve for the drop from top
 const EASE_OUT = 'power3.inOut'; // departure curve exiting downward
 // ---------------------------------------------------------------------------------------------
@@ -97,9 +97,9 @@ function runCascade() {
   tl.to(nextCopy, {
     y: 0,
     opacity: 1,
-    duration: 0.75,
+    duration: 0.5,
     ease: 'power3.out',
-  }, swapAt + 0.14);
+  }, swapAt + 0.08);
 }
 
 trigger.addEventListener('click', runCascade);

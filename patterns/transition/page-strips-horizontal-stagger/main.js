@@ -7,10 +7,10 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const STRIP_COUNT = 7; // number of horizontal louver strips
-const COVER_DURATION = 0.66; // seconds each band takes to slide in across the viewport
-const EXIT_DURATION = 0.68; // seconds each band takes to slide out to reveal
-const STAGGER = 0.055; // seconds between successive horizontal bands
-const HOLD = 0.03; // pause at full cover before sweeping out
+const COVER_DURATION = 0.38; // seconds each band takes to slide in across the viewport
+const EXIT_DURATION = 0.38; // seconds each band takes to slide out to reveal
+const STAGGER = 0.028; // seconds between successive horizontal bands
+const HOLD = 0.02; // pause at full cover before sweeping out
 const EASE_IN = 'power3.inOut';
 const EASE_OUT = 'power2.out';
 // ---------------------------------------------------------------------------------------------
@@ -106,13 +106,13 @@ function runTransition() {
   tl.fromTo(
     incomingCopy,
     { x: goingForward ? -32 : 32, opacity: 0.35 },
-    { x: 0, opacity: 1, duration: 0.72, ease: 'power3.out', immediateRender: false },
+    { x: 0, opacity: 1, duration: 0.45, ease: 'power3.out', immediateRender: false },
     exitStart + 0.14
   );
   tl.fromTo(
     incomingImg,
     { scale: 1.08 },
-    { scale: 1, duration: 0.85, ease: 'power3.out', immediateRender: false },
+    { scale: 1, duration: 0.5, ease: 'power3.out', immediateRender: false },
     exitStart + 0.08
   );
 }

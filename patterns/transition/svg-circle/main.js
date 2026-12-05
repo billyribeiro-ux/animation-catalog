@@ -10,16 +10,16 @@ import { SplitText } from 'gsap/SplitText';
 gsap.registerPlugin(SplitText);
 
 // --- Tunables ---------------------------------------------------------------------------------
-const EXPAND = 1.1; // seconds for the circle to cover the viewport
+const EXPAND = 0.45; // seconds for the circle to cover the viewport
 const EXPAND_EASE = 'power3.inOut'; // growth curve of the cover
-const HOLD = 0.1; // seconds the full cover is held before it rolls away
-const ROLL = 0.8; // seconds for the circle to roll off the top of the screen
+const HOLD = 0.06; // seconds the full cover is held before it rolls away
+const ROLL = 0.42; // seconds for the circle to roll off the top of the screen
 const ROLL_EASE = 'power2.inOut'; // travel curve of the reveal
 const ROLL_SCALE = 1.15; // how much larger the circle grows while it rolls, relative to its cover size
-const EXIT_TEXT = 0.3; // seconds in which the covered view's text leaves
-const ENTER_TEXT = 0.3; // seconds after the roll begins that the incoming text starts rising
-const TEXT_DURATION = 0.85; // seconds for one incoming title line to arrive
-const STAGGER = 0.09; // seconds between incoming lines
+const EXIT_TEXT = 0.2; // seconds in which the covered view's text leaves
+const ENTER_TEXT = 0.12; // seconds after the roll begins that the incoming text starts rising
+const TEXT_DURATION = 0.45; // seconds for one incoming title line to arrive
+const STAGGER = 0.05; // seconds between incoming lines
 // ---------------------------------------------------------------------------------------------
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -55,7 +55,7 @@ const enterText = (part, timeline, at) => {
   timeline
     .fromTo(part.split.lines, { yPercent: 115 }, { yPercent: 0, duration: TEXT_DURATION, ease: 'power3.out', stagger: STAGGER }, at)
     .fromTo(part.rest, { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: TEXT_DURATION * 0.8, ease: 'power3.out', stagger: 0.05 }, at + 0.1)
-    .fromTo(part.image, { scale: 1.08 }, { scale: 1, duration: 1.2, ease: 'power3.out' }, at);
+    .fromTo(part.image, { scale: 1.08 }, { scale: 1, duration: 0.6, ease: 'power3.out' }, at);
 };
 
 const cover = (to, event) => {

@@ -8,8 +8,8 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const SEAM_SECONDS = 0.4; // red seam zipping across
-const DOOR_SECONDS = 1.95; // the halves sliding apart or shut
-const DOOR_DELAY = 0.3; // the seam leads the doors by this much
+const DOOR_SECONDS = 0.85; // the halves sliding apart or shut
+const DOOR_DELAY = 0.2; // the seam leads the doors by this much
 const OVERLAP_PX = 2; // the two halves overlap by this much to kill the centre hairline
 const EASE = 'power3.inOut';
 // ---------------------------------------------------------------------------------------------

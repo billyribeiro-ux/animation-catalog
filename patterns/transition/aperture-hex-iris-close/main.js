@@ -6,9 +6,9 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const CLOSE_DURATION = 1.05; // seconds for the hexagonal iris to close to center
-const HOLD_DURATION = 0.1; // brief shutter-lock beat while the frame advances
-const OPEN_DURATION = 1.1; // seconds for the hexagonal iris to open wide
+const CLOSE_DURATION = 0.5; // seconds for the hexagonal iris to close to center
+const HOLD_DURATION = 0.08; // brief shutter-lock beat while the frame advances
+const OPEN_DURATION = 0.55; // seconds for the hexagonal iris to open wide
 const BLADES = 6; // number of interlocking aperture leaves
 const TWIST_RAD = 0.58; // radians the iris ring rotates while closing
 const EASE = 'power2.inOut'; // mechanical iris opening/closing curve

@@ -8,8 +8,8 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const WASH_IN = 1.08; // seconds for the liquid wave to wash down from the top edge
-const WASH_OUT = 0.7; // seconds for the wave to drain downward off the bottom edge
+const WASH_IN = 0.6; // seconds for the liquid wave to wash down from the top edge
+const WASH_OUT = 0.45; // seconds for the wave to drain downward off the bottom edge
 const WAVE_AMPLITUDE = 165; // peak vertical organic wave curvature in SVG units
 const LOBES = 3; // number of liquid wave lobes across the viewport width
 const TRAIL_LAG = 0.08; // phase lag for the translucent seafoam trailing crest

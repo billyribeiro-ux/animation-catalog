@@ -9,10 +9,10 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const BAR_COUNT = 12; // total alternating horizontal strips
-const SLIDE_IN = 0.62; // seconds for a bar to slide into the interlaced lock
-const SLIDE_OUT = 0.64; // seconds for a bar to pull apart and reveal the next view
-const STAGGER = 0.028; // seconds between consecutive strips
-const HOLD = 0.08; // beat at full interlace while scenes swap
+const SLIDE_IN = 0.38; // seconds for a bar to slide into the interlaced lock
+const SLIDE_OUT = 0.4; // seconds for a bar to pull apart and reveal the next view
+const STAGGER = 0.016; // seconds between consecutive strips
+const HOLD = 0.05; // beat at full interlace while scenes swap
 const EASE = 'power2.inOut';
 // ---------------------------------------------------------------------------------------------
 

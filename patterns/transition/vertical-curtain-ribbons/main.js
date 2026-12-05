@@ -18,10 +18,10 @@ const RIBBON_COLORS = [
   '#253844',
   '#171c26',
 ];
-const DROP_DURATION = 0.62; // seconds for each ribbon to drop down
-const LIFT_DURATION = 0.66; // seconds for each ribbon to lift back up
-const STAGGER = 0.068; // seconds between consecutive ribbons
-const HOLD = 0.1; // brief beat at full cover before lifting
+const DROP_DURATION = 0.3; // seconds for each ribbon to drop down
+const LIFT_DURATION = 0.32; // seconds for each ribbon to lift back up
+const STAGGER = 0.032; // seconds between consecutive ribbons
+const HOLD = 0.05; // brief beat at full cover before lifting
 // ---------------------------------------------------------------------------------------------
 
 const acts = [...document.querySelectorAll('[data-act]')];

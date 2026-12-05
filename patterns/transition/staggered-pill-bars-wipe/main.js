@@ -7,7 +7,7 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const BAR_COUNT = 7;
-const BASE_DURATION = 1.65; // seconds for a pill bar to cross the viewport
+const BASE_DURATION = 0.72; // seconds for a pill bar to cross the viewport
 const STAGGER = 0.06; // seconds between successive pill bars
 const COLORS = ['#1a2232', '#e05a33', '#1a2232', '#26344b', '#e05a33', '#1a2232', '#26344b'];
 // ---------------------------------------------------------------------------------------------

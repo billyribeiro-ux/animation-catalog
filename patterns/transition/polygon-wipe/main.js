@@ -13,7 +13,7 @@ import gsap from 'gsap';
 gsap.ticker.lagSmoothing(0);
 
 // --- Tunables ---------------------------------------------------------------------------------
-const WIPE = 1.7; // seconds for the chevron to travel from edge to edge
+const WIPE = 1.1; // seconds for the chevron to travel from edge to edge
 const EASE = 'power2.inOut'; // travel curve of the wipe
 const DEPTH = 18; // height of the chevron's point, in percent of the viewport
 const BAND = 14; // height of the coloured band that leads the page, in percent
@@ -41,19 +41,19 @@ function enter(page) {
   const frame = page.querySelector('[data-frame]');
   return gsap
     .timeline()
-    .fromTo(frame, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 1.1, ease: 'power3.inOut' }, 0)
-    .fromTo(frame.querySelector('img'), { scale: 1.24 }, { scale: 1, duration: 1.5, ease: 'power3.out' }, 0)
+    .fromTo(frame, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 0.5, ease: 'power3.inOut' }, 0)
+    .fromTo(frame.querySelector('img'), { scale: 1.24 }, { scale: 1, duration: 0.7, ease: 'power3.out' }, 0)
     .fromTo(
       page.querySelectorAll('[data-line]'),
       { yPercent: 110, autoAlpha: 0 },
-      { yPercent: 0, autoAlpha: 1, duration: 1, ease: 'power4.out', stagger: 0.09 },
+      { yPercent: 0, autoAlpha: 1, duration: 0.45, ease: 'power4.out', stagger: 0.05 },
       0.02,
     )
     .fromTo(
       page.querySelectorAll('[data-in]'),
       { y: 22, autoAlpha: 0 },
-      { y: 0, autoAlpha: 1, duration: 0.9, ease: 'power3.out', stagger: 0.05 },
-      0.18,
+      { y: 0, autoAlpha: 1, duration: 0.45, ease: 'power3.out', stagger: 0.04 },
+      0.12,
     );
 }
 

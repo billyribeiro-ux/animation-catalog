@@ -10,17 +10,17 @@ import { SplitText } from 'gsap/SplitText';
 gsap.registerPlugin(SplitText);
 
 // --- Tunables ---------------------------------------------------------------------------------
-const ENTER = 0.7; // seconds for a path to sweep in
-const SETTLE = 0.25; // seconds for its leading edge to straighten against the screen edge
-const HOLD = 0.1; // seconds the full cover is held before it leaves
-const LEAVE = 0.35; // seconds for a path's trailing edge to start moving
-const FINISH = 0.55; // seconds for it to sweep out
-const LAG = 0.1; // seconds by which the pale path leads in and trails out
+const ENTER = 0.35; // seconds for a path to sweep in
+const SETTLE = 0.15; // seconds for its leading edge to straighten against the screen edge
+const HOLD = 0.06; // seconds the full cover is held before it leaves
+const LEAVE = 0.2; // seconds for a path's trailing edge to start moving
+const FINISH = 0.3; // seconds for it to sweep out
+const LAG = 0.06; // seconds by which the pale path leads in and trails out
 const BOW = 24; // units (of 100) each edge bows at the height of its travel
-const EXIT_TEXT = 0.3; // seconds in which the covered view's text leaves
-const ENTER_TEXT = 0.3; // seconds after the cover starts leaving that the incoming text rises
-const TEXT_DURATION = 0.85; // seconds for one incoming title line to arrive
-const STAGGER = 0.09; // seconds between incoming lines
+const EXIT_TEXT = 0.2; // seconds in which the covered view's text leaves
+const ENTER_TEXT = 0.12; // seconds after the cover starts leaving that the incoming text rises
+const TEXT_DURATION = 0.45; // seconds for one incoming title line to arrive
+const STAGGER = 0.05; // seconds between incoming lines
 // ---------------------------------------------------------------------------------------------
 
 // Every shape uses the same commands so the path data can be tweened number by number:

@@ -9,8 +9,8 @@ import gsap from 'gsap';
 const HOLD = 1.0; // seconds each word rests before it leaves
 const SWAP = 0.5; // seconds the roll from one word to the next takes
 const EASE = 'power4.inOut'; // roll curve
-const ENTER = 112; // % of its own height the incoming word starts below the window
-const EXIT = -112; // % of its own height the outgoing word ends above the window
+const ENTER = 145; // % of its own height the incoming word starts below the window
+const EXIT = -145; // % of its own height the outgoing word ends above the window
 // ---------------------------------------------------------------------------------------------
 
 const rotator = document.querySelector('[data-rotator]');

@@ -7,7 +7,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 2.0; // seconds for split buildup, snap cut, and RGB convergence
+const DURATION = 1.1; // seconds for split buildup, snap cut, and RGB convergence
 const MAX_SPLIT = 64; // peak horizontal R/B separation in 640px buffer pixels
 const SNAP_POINT = 0.56; // normalized progress where the view hard-snaps to the incoming page
 const BAND_TEARS = 4; // number of subtle horizontal glitch bands with extra RGB offset

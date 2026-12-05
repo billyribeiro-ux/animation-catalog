@@ -8,8 +8,8 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const PAINT_DURATION = 1.0; // seconds for brush strokes to paint across the screen
-const WIPE_DURATION = 1.1; // seconds for destination-out strokes to wipe away the paint
+const PAINT_DURATION = 0.55; // seconds for brush strokes to paint across the screen
+const WIPE_DURATION = 0.6; // seconds for destination-out strokes to wipe away the paint
 const STROKE_COUNT = 7; // number of wide overlapping diagonal brush bands
 const BRISTLES = 5; // parallel bristle sub-strokes per band for a painterly edge
 const INK_COLORS = ['#b54524', '#1d222b']; // paint color per destination view

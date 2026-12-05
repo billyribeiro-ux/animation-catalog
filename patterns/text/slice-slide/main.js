@@ -11,8 +11,8 @@ gsap.registerPlugin(ScrollTrigger);
 
 // --- Tunables ---------------------------------------------------------------------------------
 const SCRUB = 1; // seconds the tear lags behind the scroll
-const SLIDE_TOP = -34; // xPercent the top half travels
-const SLIDE_BOTTOM = 26; // xPercent the bottom half travels
+const SLIDE_TOP = -3; // xPercent the top half travels
+const SLIDE_BOTTOM = 2.5; // xPercent the bottom half travels
 const TRACK_VH = 420; // scroll track height, in viewport heights
 const WINDOWS = [
   // [start, span] on the 0-1 timeline for each slice, line by line

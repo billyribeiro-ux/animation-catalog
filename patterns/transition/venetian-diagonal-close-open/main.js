@@ -10,9 +10,9 @@ import gsap from 'gsap';
 // --- Tunables ---------------------------------------------------------------------------------
 const SLAT_COUNT = 10; // number of angled Venetian slats
 const SLAT_ANGLE = -22; // diagonal pitch angle of the louver bank in degrees
-const CLOSE_DURATION = 0.48; // seconds for each slat to rotate from edge-on to closed
-const OPEN_DURATION = 0.5; // seconds for each slat to rotate back open
-const STAGGER = 0.045; // seconds between successive slats in the wave
+const CLOSE_DURATION = 0.34; // seconds for each slat to rotate from edge-on to closed
+const OPEN_DURATION = 0.3; // seconds for each slat to rotate back open
+const STAGGER = 0.025; // seconds between successive slats in the wave
 const EASE_CLOSE = 'power2.inOut';
 const EASE_OPEN = 'power2.inOut';
 // ---------------------------------------------------------------------------------------------

@@ -5,9 +5,9 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const COVER_DURATION = 0.85; // seconds for each band to sweep across and cover the viewport
-const CLEAR_DURATION = 0.85; // seconds for each band to sweep off the right edge
-const STAGGER = 0.14; // seconds between the three editorial accent bands
+const COVER_DURATION = 0.22; // seconds for each band to sweep across and cover the viewport
+const CLEAR_DURATION = 0.24; // seconds for each band to sweep off the right edge
+const STAGGER = 0.04; // seconds between the three editorial accent bands
 const EASE = 'power2.inOut';
 // ---------------------------------------------------------------------------------------------
 

@@ -6,7 +6,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 2.25; // total seconds for the pinwheel sweep and settle
+const DURATION = 1.15; // total seconds for the pinwheel sweep and settle
 const WEDGES = 8; // pie wedges around the center
 const WEDGE_OVERLAP = 2.5; // degrees each sector overlaps its neighbour at full open
 const WEDGE_LAG = 0.024; // progress delay between adjacent wedges expanding
@@ -141,7 +141,7 @@ function runPinwheel() {
   gsap.to(state, {
     p: 1,
     duration: DURATION,
-    ease: 'power1.inOut',
+    ease: 'power1.in',
     onUpdate() {
       const p = state.p;
       drawFrame(p);

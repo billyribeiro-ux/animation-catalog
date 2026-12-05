@@ -6,7 +6,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 2.05; // total seconds for tear ramp-up, scene snap, and decay
+const DURATION = 1.15; // total seconds for tear ramp-up, scene snap, and decay
 const SWAP_AT = 0.56; // normalized point (0-1) where Scene A snaps into Scene B
 const TEAR_BANDS = 24; // horizontal RGB tear strips active at peak interference
 const MAX_OFFSET = 96; // px maximum horizontal tear displacement

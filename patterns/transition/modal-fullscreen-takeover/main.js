@@ -7,7 +7,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 2.4; // seconds for the expansion; long enough to stay mid-flight in captures
+const DURATION = 1.0; // seconds for the expansion; the takeover must be settled by ~1.2s
 const EASE = 'power4.inOut';
 const CLOSE_TIME = 1.0; // seconds for the collapse back onto the button
 // ---------------------------------------------------------------------------------------------

@@ -7,9 +7,9 @@ import gsap from 'gsap';
 // --- Tunables ---------------------------------------------------------------------------------
 const COLS = 5; // horizontal tile count
 const ROWS = 3; // vertical tile count
-const TILE_DURATION = 1.15; // seconds for each tile to rotate 180 degrees
-const ROW_STAGGER = 0.28; // seconds between successive rows in the wave
-const COL_STAGGER = 0.06; // subtle left-to-right offset within each row
+const TILE_DURATION = 0.72; // seconds for each tile to rotate 180 degrees
+const ROW_STAGGER = 0.12; // seconds between successive rows in the wave
+const COL_STAGGER = 0.025; // subtle left-to-right offset within each row
 const EASE = 'power2.inOut';
 // ---------------------------------------------------------------------------------------------
 

@@ -8,9 +8,9 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const CONTRACT_DURATION = 0.96; // seconds for the iris to close toward the focal point
-const HOLD_DURATION = 0.12; // brief aperture dwell before opening from the opposite corner
-const EXPAND_DURATION = 1.24; // seconds for the new iris to open from the opposite corner
+const CONTRACT_DURATION = 0.48; // seconds for the iris to close toward the focal point
+const HOLD_DURATION = 0.08; // brief aperture dwell before opening from the opposite corner
+const EXPAND_DURATION = 0.6; // seconds for the new iris to open from the opposite corner
 const CLOSE_ORIGIN = [0.24, 0.28]; // normalized [x, y] focal point for contraction
 const OPEN_ORIGIN = [0.78, 0.74]; // normalized [x, y] opposite corner for expansion
 // ---------------------------------------------------------------------------------------------

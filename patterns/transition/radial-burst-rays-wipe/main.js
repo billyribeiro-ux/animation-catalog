@@ -6,7 +6,7 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const RAY_COUNT = 16; // number of radial wedges widening simultaneously around 360 degrees
-const DURATION = 2.1; // seconds for all sixteen wedges to widen from 0 to a full sector
+const DURATION = 1.15; // seconds for all sixteen wedges to widen from 0 to a full sector
 const TWIST_DEG = 18; // subtle rotational sweep in degrees as the rays widen
 const EASE = 'power2.inOut';
 // ---------------------------------------------------------------------------------------------

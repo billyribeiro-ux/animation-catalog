@@ -10,8 +10,8 @@ import gsap from 'gsap';
 // --- Tunables ---------------------------------------------------------------------------------
 const STRIP_COUNT = 8; // number of alternating diagonal strips
 const ANGLE_DEG = -32; // diagonal orientation in degrees (bottom-left to top-right)
-const DURATION = 1.45; // seconds for each strip to slide from offscreen corner into place
-const STAGGER = 0.08; // seconds between successive diagonal strips
+const DURATION = 0.66; // seconds for each strip to slide from offscreen corner into place
+const STAGGER = 0.055; // seconds between successive diagonal strips
 const OVERLAP_PX = 2; // small normal bleed to eliminate hairline gaps once interleaved
 const EASE = 'power2.inOut';
 // ---------------------------------------------------------------------------------------------

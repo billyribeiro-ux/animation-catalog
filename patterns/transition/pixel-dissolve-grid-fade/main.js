@@ -8,10 +8,10 @@ import gsap from 'gsap';
 // --- Tunables ---------------------------------------------------------------------------------
 const COLS = 12; // horizontal pixel cell count
 const ROWS = 8; // vertical pixel cell count
-const COVER_DURATION = 0.24; // quick pixelation sweep covering the outgoing view
-const DISSOLVE_DURATION = 0.62; // seconds each pixel cell takes to fade out
-const WAVE_SPREAD = 1.05; // seconds from first dissolving wave to last trailing wave
-const WAVE_JITTER = 0.22; // subtle organic ripple amplitude inside each diagonal wave
+const COVER_DURATION = 0.2; // quick pixelation sweep covering the outgoing view
+const DISSOLVE_DURATION = 0.4; // seconds each pixel cell takes to fade out
+const WAVE_SPREAD = 0.32; // seconds from first dissolving wave to last trailing wave
+const WAVE_JITTER = 0.06; // subtle organic ripple amplitude inside each diagonal wave
 const EASE = 'power2.inOut';
 // ---------------------------------------------------------------------------------------------
 

@@ -6,7 +6,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 2.75; // total seconds for ink bloom-in, view swap, and reveal
+const DURATION = 1.15; // total seconds for ink bloom-in, view swap, and reveal
 const BLOB_COUNT = 12; // primary organic ink blooms across the viewport
 const DROPLET_COUNT = 48; // smaller satellite ink splatter droplets
 const LOBES = 52; // angular samples per organic ink polygon

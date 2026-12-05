@@ -7,9 +7,9 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const BAR_COUNT = 12; // number of vertical bars spanning the viewport width
-const BAR_DURATION = 0.5; // seconds for a single bar to scale from 0 to 1 (or 1 to 0)
-const STAGGER = 0.042; // seconds between successive bars starting their motion
-const HOLD = 0.04; // brief beat at full coverage while views swap
+const BAR_DURATION = 0.3; // seconds for a single bar to scale from 0 to 1 (or 1 to 0)
+const STAGGER = 0.025; // seconds between successive bars starting their motion
+const HOLD = 0.025; // brief beat at full coverage while views swap
 const EASE = 'power2.inOut';
 // ---------------------------------------------------------------------------------------------
 

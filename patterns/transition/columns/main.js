@@ -9,14 +9,14 @@ import { SplitText } from 'gsap/SplitText';
 gsap.registerPlugin(SplitText);
 
 // --- Tunables ---------------------------------------------------------------------------------
-const COLUMN_DURATION = 0.6; // seconds for one column to rise, or to lift away
-const COLUMN_STAGGER = 0.1; // seconds between columns, left to right
+const COLUMN_DURATION = 0.35; // seconds for one column to rise, or to lift away
+const COLUMN_STAGGER = 0.06; // seconds between columns, left to right
 const COLUMN_EASE = 'power3.inOut'; // travel curve of each column
-const HOLD = 0.08; // seconds the full cover is held before it starts lifting
-const EXIT_TEXT = 0.3; // seconds in which the covered view's text leaves
-const ENTER_TEXT = 0.3; // seconds after the lift begins that the incoming text starts rising
-const TEXT_DURATION = 0.85; // seconds for one incoming title line to arrive
-const STAGGER = 0.09; // seconds between incoming lines
+const HOLD = 0.06; // seconds the full cover is held before it starts lifting
+const EXIT_TEXT = 0.2; // seconds in which the covered view's text leaves
+const ENTER_TEXT = 0.12; // seconds after the lift begins that the incoming text starts rising
+const TEXT_DURATION = 0.45; // seconds for one incoming title line to arrive
+const STAGGER = 0.05; // seconds between incoming lines
 // ---------------------------------------------------------------------------------------------
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -50,7 +50,7 @@ const enterText = (part, timeline, at) => {
   timeline
     .fromTo(part.split.lines, { yPercent: 115 }, { yPercent: 0, duration: TEXT_DURATION, ease: 'power3.out', stagger: STAGGER }, at)
     .fromTo(part.rest, { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: TEXT_DURATION * 0.8, ease: 'power3.out', stagger: 0.05 }, at + 0.1)
-    .fromTo(part.image, { scale: 1.08 }, { scale: 1, duration: 1.2, ease: 'power3.out' }, at);
+    .fromTo(part.image, { scale: 1.08 }, { scale: 1, duration: 0.6, ease: 'power3.out' }, at);
 };
 
 const cross = (to) => {

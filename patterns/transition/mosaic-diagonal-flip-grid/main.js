@@ -7,8 +7,8 @@ import gsap from 'gsap';
 // --- Tunables ---------------------------------------------------------------------------------
 const COLS = 6; // horizontal tile columns
 const ROWS = 4; // vertical tile rows
-const TILE_DURATION = 0.92; // seconds for a single tile to rotate 180 degrees
-const BEAT_STAGGER = 0.14; // seconds between successive anti-diagonal waves
+const TILE_DURATION = 0.6; // seconds for a single tile to rotate 180 degrees
+const BEAT_STAGGER = 0.065; // seconds between successive anti-diagonal waves
 const LIFT_Z = 48; // peak 3D forward lift in px while a tile passes through 90 degrees
 const EASE = 'power2.inOut';
 // ---------------------------------------------------------------------------------------------

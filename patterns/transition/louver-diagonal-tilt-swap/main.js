@@ -10,8 +10,8 @@ import gsap from 'gsap';
 // --- Tunables ---------------------------------------------------------------------------------
 const LOUVER_COUNT = 6; // number of wide diagonal louvers spanning the viewport
 const TILT_DEG = -18; // diagonal tilt angle of the louver axis in degrees
-const BLADE_DURATION = 1.25; // seconds for one louver blade to flip 180 degrees
-const STAGGER = 0.16; // seconds between successive louver blades
+const BLADE_DURATION = 0.8; // seconds for one louver blade to flip 180 degrees
+const STAGGER = 0.07; // seconds between successive louver blades
 const EASE = 'power3.inOut';
 // ---------------------------------------------------------------------------------------------
 

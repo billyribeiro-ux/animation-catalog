@@ -10,9 +10,9 @@ import { Flip } from 'gsap/Flip';
 gsap.registerPlugin(Flip);
 
 // --- Tunables ---------------------------------------------------------------------------------
-const DURATION = 2.1;     // seconds for the reflow to travel
+const DURATION = 0.85;    // seconds for the reflow to travel
 const EASE = 'power2.inOut';
-const STAGGER = 0.045;    // seconds between neighbouring cards' moves
+const STAGGER = 0.035;    // seconds between neighbouring cards' moves
 const LEAVE_SHARE = 0.4;  // share of DURATION a leaving card takes to shrink away
 const ENTER_SHARE = 0.65; // share of DURATION a returning card takes to scale in
 // ---------------------------------------------------------------------------------------------

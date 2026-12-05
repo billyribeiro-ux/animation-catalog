@@ -12,15 +12,15 @@ gsap.registerPlugin(SplitText);
 // --- Tunables ---------------------------------------------------------------------------------
 const MASK_OPEN = 'inset(0% 0% 0% 0%)'; // the photograph filling the viewport
 const MASK_SHUT = 'inset(50% 50% 50% 50%)'; // the photograph closed to a point in its centre
-const SHRINK = 1.4; // seconds for the mask to close
+const SHRINK = 0.7; // seconds for the mask to close
 const GROW = 1.25; // seconds for the mask to open again on the way back
 const MASK_EASE = 'power3.inOut'; // curve of the mask
 const IMAGE_END = 0.86; // scale the photograph reaches as its mask closes
 const IMAGE_START = 1.06; // scale the photograph starts from when its mask opens
-const EXIT_TEXT = 0.3; // seconds in which the caption leaves
-const ENTER_TEXT = 0.95; // seconds after the click that the next view's text starts rising
-const TEXT_DURATION = 0.85; // seconds for one incoming title line to arrive
-const STAGGER = 0.09; // seconds between incoming lines
+const EXIT_TEXT = 0.25; // seconds in which the caption leaves
+const ENTER_TEXT = 0.5; // seconds after the click that the next view's text starts rising
+const TEXT_DURATION = 0.45; // seconds for one incoming title line to arrive
+const STAGGER = 0.05; // seconds between incoming lines
 // ---------------------------------------------------------------------------------------------
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -7,11 +7,11 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const CELL = 128; // target cell size in px
-const FOLD_SECONDS = 0.45; // one cell folding flat
-const BEAT_GAP = 0.5; // seconds between the two beats
-const STAGGER = 0.007; // seconds between cells within a beat
-const SWAP_AT = 1.4; // swap under the flat board
-const OUT_FIRST_AT = 1.75; // second beat folds away first
+const FOLD_SECONDS = 0.28; // one cell folding flat
+const BEAT_GAP = 0.22; // seconds between the two beats
+const STAGGER = 0.004; // seconds between cells within a beat
+const SWAP_AT = 0.65; // swap under the flat board
+const OUT_FIRST_AT = 0.72; // second beat folds away first
 // ---------------------------------------------------------------------------------------------
 
 const viewA = document.querySelector('[data-view-a]');
@@ -76,7 +76,7 @@ function play() {
     .to(beatB, { rotationX: 0, ...fold }, BEAT_GAP)
     .call(swap, null, SWAP_AT)
     .to(beatB, { rotationX: 90, ...fold }, OUT_FIRST_AT)
-    .to(beatA, { rotationX: -90, ...fold }, OUT_FIRST_AT + BEAT_GAP - 0.25);
+    .to(beatA, { rotationX: -90, ...fold }, OUT_FIRST_AT + BEAT_GAP - 0.1);
 }
 
 window.addEventListener('resize', () => {

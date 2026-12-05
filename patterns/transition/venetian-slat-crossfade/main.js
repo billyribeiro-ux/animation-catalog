@@ -6,8 +6,8 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const SLAT_COUNT = 10; // number of horizontal slats across the viewport
-const DURATION = 1.95; // seconds for each slat pair to travel across
-const STAGGER = 0.045; // seconds between successive slats from top to bottom
+const DURATION = 0.95; // seconds for each slat pair to travel across
+const STAGGER = 0.03; // seconds between successive slats from top to bottom
 const EASE = 'power2.inOut'; // slide easing curve
 // ---------------------------------------------------------------------------------------------
 

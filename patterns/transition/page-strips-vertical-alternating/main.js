@@ -7,10 +7,10 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const STRIP_COUNT = 8; // number of vertical shutter columns
-const COVER_DURATION = 0.68; // seconds each strip takes to enter and cover
-const EXIT_DURATION = 0.68; // seconds each strip takes to leave and reveal
-const STAGGER = 0.045; // seconds between successive strips
-const HOLD = 0.03; // brief beat at full cover before revealing the next view
+const COVER_DURATION = 0.38; // seconds each strip takes to enter and cover
+const EXIT_DURATION = 0.38; // seconds each strip takes to leave and reveal
+const STAGGER = 0.025; // seconds between successive strips
+const HOLD = 0.02; // brief beat at full cover before revealing the next view
 const EASE_IN = 'power3.inOut';
 const EASE_OUT = 'power3.out';
 // ---------------------------------------------------------------------------------------------
@@ -91,13 +91,13 @@ function runTransition() {
   tl.fromTo(
     incomingCopy,
     { y: 26, opacity: 0.4 },
-    { y: 0, opacity: 1, duration: 0.75, ease: 'power3.out', immediateRender: false },
+    { y: 0, opacity: 1, duration: 0.5, ease: 'power3.out', immediateRender: false },
     exitStart + 0.1
   );
   tl.fromTo(
     incomingImg,
     { scale: 1.09 },
-    { scale: 1, duration: 0.9, ease: 'power3.out', immediateRender: false },
+    { scale: 1, duration: 0.55, ease: 'power3.out', immediateRender: false },
     exitStart + 0.05
   );
 }

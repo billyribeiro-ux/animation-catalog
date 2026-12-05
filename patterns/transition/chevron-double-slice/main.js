@@ -6,9 +6,9 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const CLOSE_DURATION = 0.95; // seconds for opposing chevrons to sweep inward and meet
-const HOLD_DURATION = 0.14; // brief locked-seam beat while the view swaps underneath
-const OPEN_DURATION = 1.05; // seconds for the chevrons to pull back out
+const CLOSE_DURATION = 0.5; // seconds for opposing chevrons to sweep inward and meet
+const HOLD_DURATION = 0.1; // brief locked-seam beat while the view swaps underneath
+const OPEN_DURATION = 0.55; // seconds for the chevrons to pull back out
 const CLOSE_EASE = 'power3.inOut'; // inward slice curve
 const OPEN_EASE = 'power3.inOut'; // outward retract curve
 // ---------------------------------------------------------------------------------------------

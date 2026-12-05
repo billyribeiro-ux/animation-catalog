@@ -7,9 +7,9 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const RIBBON_COUNT = 9; // number of vertical color ribbons across the viewport
-const RISE_DURATION = 0.62; // seconds for one ribbon to rise from bottom to cover
-const EXIT_DURATION = 0.62; // seconds for one ribbon to continue upward out of view
-const STAGGER = 0.068; // seconds between adjacent ribbons in the wave
+const RISE_DURATION = 0.3; // seconds for one ribbon to rise from bottom to cover
+const EXIT_DURATION = 0.3; // seconds for one ribbon to continue upward out of view
+const STAGGER = 0.035; // seconds between adjacent ribbons in the wave
 const HOLD_BEAT = 0.04; // short overlap beat before the exit wave lifts away
 const COLORS = [
   '#b83b28',
