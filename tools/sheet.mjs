@@ -111,6 +111,15 @@ const changeHint = (pattern, report) => {
   const bar = pattern.minChange ?? 0.0015;
   return `  (something moves, at most ${(largest * 100).toFixed(2)}% of the frame against a bar of ${(bar * 100).toFixed(2)}%: make the effect unmistakable, or, if it is meant to be small, see "minChange" in the brief)`;
 };
+// A pass that sits just over the bar can fail on a busier gate round: name it while the author
+// is still there to make the effect clearer, or to set the bar deliberately.
+const marginNote = (pattern, report) => {
+  const changed = report?.changed ?? [];
+  if (report?.ok !== true || !changed.length || (pattern.interaction ?? 'scroll') === 'none' || pattern.expectChange === false) return '';
+  const bar = pattern.minChange ?? 0.0015;
+  const largest = Math.max(...changed);
+  return largest < bar * 1.5 ? `  ⚠ close to the bar: largest change ${(largest * 100).toFixed(2)}% against ${(bar * 100).toFixed(2)}%` : '';
+};
 const rows = [];
 const labels = new Map();
 for (const pattern of selected) {
@@ -131,7 +140,7 @@ for (const pattern of selected) {
           : '✓';
   const notes = (report?.warnings ?? []).length ? `  ⚠ ${report.warnings.join('; ')}` : '';
   const label = labelOf(pattern, report);
-  console.log(`${pattern.id}  ${status}${status === '✓' ? notes : changeHint(pattern, report)}  [${label}]`);
+  console.log(`${pattern.id}  ${status}${status === '✓' ? notes + marginNote(pattern, report) : changeHint(pattern, report)}  [${label}]`);
   if (fs.existsSync(path.join(ROOT, pattern.dir, 'thumb-0.png'))) {
     rows.push(pattern);
     labels.set(pattern.id, label);
