@@ -10,7 +10,6 @@ const STRIPS = 26; // vertical slices of the photograph
 const TWIST = 5.2; // radians of accumulated twist across the row at scroll 0
 const PHOTO_W = 7.6; // assembled image width, world units
 const PHOTO_H = 4.75; // assembled image height, world units
-const LIFT = 0.5; // how far the twist pushes strip centres off the axis
 const YAW = 0.3; // extra group yaw at full twist, so the helix reads in depth
 const SCRUB = 1.1; // seconds the motion lags behind the scroll
 // -----------------------------------------------------------------------------------------------
@@ -44,6 +43,11 @@ scene.add(group);
 const material = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.06, side: THREE.DoubleSide });
 const strips = [];
 
+scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+const key = new THREE.DirectionalLight(0xffffff, 2);
+key.position.set(4, 6, 7);
+scene.add(key);
+
 new THREE.TextureLoader().load('/assets/abstract-02.jpg', (texture) => {
   texture.colorSpace = THREE.SRGBColorSpace;
   material.map = texture;
@@ -68,9 +72,7 @@ const state = { p: 0 };
 function applyTwist(p) {
   const spread = (1 - p) * TWIST;
   strips.forEach((strip, i) => {
-    const along = i / (STRIPS - 1) - 0.5; // -0.5 .. 0.5 across the row
-    strip.rotation.x = spread * along;
-    strip.position.z = (1 - p) * LIFT * Math.sin(along * Math.PI * 1.4);
+    strip.rotation.x = spread * (i / (STRIPS - 1) - 0.5); // -0.5 .. 0.5 across the row
   });
   group.rotation.y = -(1 - p) * YAW;
   group.rotation.x = (1 - p) * 0.1;

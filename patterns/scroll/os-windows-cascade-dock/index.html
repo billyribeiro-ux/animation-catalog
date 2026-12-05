@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OS Windows Cascade Dock</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #b9b3a6;
+        color: #26201a;
+      }
+      .track {
+        height: 540vh;
+      }
+      .desktop {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        overflow: hidden;
+        background: #b9b3a6;
+      }
+      .wall {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(46vmin 46vmin at 62% 46%, rgba(38, 32, 25, 0.1) 0 47%, transparent 48%),
+          repeating-linear-gradient(90deg, rgba(38, 32, 25, 0.05) 0 1px, transparent 1px 7px);
+        pointer-events: none;
+      }
+      .menubar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        gap: 1.4rem;
+        padding: 0 14px;
+        background: #f4efe4;
+        border-bottom: 1px solid #26201a;
+        font: 600 12px / 1 var(--wide);
+        letter-spacing: 0.04em;
+      }
+      .menubar .menus {
+        display: flex;
+        gap: 1.1rem;
+        font-weight: 500;
+        color: #4d4438;
+      }
+      .menubar .right {
+        margin-left: auto;
+        font-weight: 500;
+        color: #4d4438;
+      }
+      .chapters {
+        position: absolute;
+        left: 5vw;
+        top: 62px;
+        width: min(340px, 29vw);
+      }
+      .chap {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        visibility: hidden;
+        opacity: 0;
+      }
+      .chap .kick {
+        margin: 0 0 0.7rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #a54a12;
+      }
+      .chap h2 {
+        margin: 0;
+        font: 300 clamp(2rem, 3.8vw, 3.6rem) / 1 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+      }
+      .chap p {
+        margin: 0.8rem 0 0;
+        font: 400 0.98rem / 1.6 var(--sans);
+        color: #4d4438;
+      }
+      .desk-icons {
+        position: absolute;
+        right: 3vw;
+        top: 56px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        align-items: center;
+        font: 500 11px / 1 var(--sans);
+        color: #33291d;
+      }
+      .dicon svg {
+        width: 40px;
+        height: 40px;
+        margin-bottom: 5px;
+      }
+      .win {
+        position: absolute;
+        width: min(440px, 38vw);
+        background: #f4efe4;
+        border: 1px solid #26201a;
+        box-shadow: 7px 7px 0 rgba(24, 20, 14, 0.35);
+        visibility: hidden;
+      }
+      .win1 {
+        left: 36%;
+        top: 17%;
+        z-index: 11;
+      }
+      .win2 {
+        left: 42%;
+        top: 23%;
+        z-index: 12;
+      }
+      .win3 {
+        left: 48%;
+        top: 28%;
+        z-index: 13;
+      }
+      .win4 {
+        left: 54%;
+        top: 30%;
+        z-index: 14;
+      }
+      .tbar {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 30px;
+        padding: 0 10px;
+        background: repeating-linear-gradient(180deg, #efe8d8 0 2px, #d9d0bc 2px 4px);
+        border-bottom: 1px solid #26201a;
+      }
+      .tbar .close {
+        width: 13px;
+        height: 13px;
+        flex: none;
+        border: 1px solid #26201a;
+        background: #f4efe4;
+        box-shadow: 2px 2px 0 rgba(24, 20, 14, 0.3);
+      }
+      .tbar h3 {
+        margin: 0;
+        font: 700 12px / 1 var(--wide);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .wbody {
+        padding: 18px 20px 20px;
+      }
+      .wbody .intro {
+        margin: 0 0 14px;
+        font: 400 0.95rem / 1.6 var(--sans);
+        color: #3d352b;
+      }
+      .meter {
+        margin-top: 12px;
+      }
+      .meter label {
+        display: flex;
+        justify-content: space-between;
+        font: 500 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #6b5f4e;
+        margin-bottom: 6px;
+      }
+      .meter .rail {
+        height: 12px;
+        border: 1px solid #26201a;
+        background: #e6dfcd;
+      }
+      .meter .fill {
+        height: 100%;
+        background: repeating-linear-gradient(90deg, #a54a12 0 8px, #d97b33 8px 12px);
+      }
+      .files {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .files li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 8px;
+        border-bottom: 1px solid rgba(38, 32, 25, 0.15);
+        font: 400 13px / 1 var(--sans);
+        color: #3d352b;
+      }
+      .files li:last-child {
+        border-bottom: 0;
+      }
+      .files svg {
+        width: 16px;
+        height: 16px;
+        flex: none;
+      }
+      .files .size {
+        margin-left: auto;
+        font: 400 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6b5f4e;
+      }
+      .gallery img {
+        width: 100%;
+        height: 150px;
+        object-fit: cover;
+        border: 1px solid #26201a;
+      }
+      .swatches {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .swatches i {
+        width: 26px;
+        height: 26px;
+        border: 1px solid #26201a;
+      }
+      .shut p {
+        margin: 0 0 16px;
+        font: 400 1rem / 1.55 var(--sans);
+        color: #3d352b;
+      }
+      .btnrow {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+      }
+      .btn {
+        padding: 7px 14px;
+        border: 1px solid #26201a;
+        background: #e6dfcd;
+        box-shadow: 2px 2px 0 rgba(24, 20, 14, 0.3);
+        font: 600 12px / 1 var(--wide);
+        letter-spacing: 0.06em;
+      }
+      .btn.primary {
+        background: #a54a12;
+        color: #f4efe4;
+      }
+      .dialog {
+        position: absolute;
+        left: 56%;
+        top: 43%;
+        z-index: 22;
+        width: min(300px, 26vw);
+        background: #f4efe4;
+        border: 1px solid #26201a;
+        box-shadow: 6px 6px 0 rgba(24, 20, 14, 0.35);
+        visibility: hidden;
+      }
+      .dialog .wbody {
+        padding: 16px 18px 16px;
+      }
+      .dialog p {
+        margin: 0 0 12px;
+        font: 400 0.88rem / 1.5 var(--sans);
+        color: #3d352b;
+      }
+      .dock {
+        position: absolute;
+        left: 50%;
+        bottom: 18px;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 9px 14px;
+        background: #f4efe4;
+        border: 1px solid #26201a;
+        box-shadow: 5px 5px 0 rgba(24, 20, 14, 0.3);
+      }
+      .dock .divider {
+        width: 1px;
+        height: 34px;
+        background: rgba(38, 32, 25, 0.35);
+      }
+      .dockapp {
+        position: relative;
+        width: 46px;
+        height: 46px;
+        display: grid;
+        place-items: center;
+        background: #e6dfcd;
+        border: 1px solid #26201a;
+        border-radius: 9px;
+      }
+      .dockapp svg {
+        width: 24px;
+        height: 24px;
+      }
+      .dockapp .glow {
+        position: absolute;
+        inset: -5px;
+        border: 2px solid #a54a12;
+        border-radius: 12px;
+        opacity: 0;
+      }
+      .dockapp.lit .glow {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" aria-hidden="true"></div>
+    <div class="desktop">
+      <div class="wall" aria-hidden="true"></div>
+
+      <header class="menubar">
+        <span>PortalOS 7</span>
+        <nav class="menus"><span>File</span><span>Edit</span><span>View</span><span>Special</span></nav>
+        <span class="right">09:41 · Finder</span>
+      </header>
+
+      <div class="chapters">
+        <div class="chap" data-chap>
+          <p class="kick">Chapter 01 · Boot</p>
+          <h2>System starts here</h2>
+          <p>The welcome window is up before the chime fades.</p>
+        </div>
+        <div class="chap" data-chap>
+          <p class="kick">Chapter 02 · Desktop</p>
+          <h2>A desk of windows</h2>
+          <p>Files cascade into the stack, one launch at a time.</p>
+        </div>
+        <div class="chap" data-chap>
+          <p class="kick">Chapter 03 · Media</p>
+          <h2>Pictures, in colour</h2>
+          <p>The gallery window slides over the last of the pile.</p>
+        </div>
+        <div class="chap" data-chap>
+          <p class="kick">Chapter 04 · Shutdown</p>
+          <h2>End of session</h2>
+          <p>One dialog left open, asking the only question that matters.</p>
+        </div>
+      </div>
+
+      <div class="desk-icons" aria-hidden="true">
+        <div class="dicon">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="8" width="32" height="26" fill="#f4efe4" stroke="#26201a" stroke-width="2"/><rect x="4" y="8" width="32" height="8" fill="#a54a12" stroke="#26201a" stroke-width="2"/></svg>
+          <span>Disk</span>
+        </div>
+        <div class="dicon">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="7" width="26" height="26" fill="#f4efe4" stroke="#26201a" stroke-width="2"/><path d="M7 15h26M7 23h26M15 7v26M23 7v26" stroke="#26201a" stroke-width="2" fill="none"/></svg>
+          <span>Notes</span>
+        </div>
+        <div class="dicon">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 12h16l3 20H9z" fill="#f4efe4" stroke="#26201a" stroke-width="2"/><path d="M16 12v-3h8v3" fill="none" stroke="#26201a" stroke-width="2"/></svg>
+          <span>Trash</span>
+        </div>
+      </div>
+
+      <section class="win win1" data-win>
+        <header class="tbar"><span class="close"></span><h3>Welcome</h3></header>
+        <div class="wbody">
+          <p class="intro">
+            PortalOS 7 greets you with a single window and a tidy desk. Everything that opens
+            next will stack itself one cascade step down and to the right.
+          </p>
+          <div class="meter">
+            <label><span>startup tasks</span><span>17 / 22</span></label>
+            <div class="rail"><div class="fill" style="width: 77%"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="win win2" data-win>
+        <header class="tbar"><span class="close"></span><h3>Files</h3></header>
+        <div class="wbody">
+          <ul class="files">
+            <li>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h4l2 2h6v7H2z" fill="#a54a12" stroke="#26201a"/></svg>
+              Read me first <span class="size">4 KB</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h4l2 2h6v7H2z" fill="#a54a12" stroke="#26201a"/></svg>
+              Budget autumn <span class="size">112 KB</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h4l2 2h6v7H2z" fill="#a54a12" stroke="#26201a"/></svg>
+              Letters 1994 <span class="size">2.1 MB</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="10" height="12" fill="#f4efe4" stroke="#26201a"/><path d="M5 6h6M5 9h6M5 12h4" stroke="#26201a" fill="none"/></svg>
+              shelf.inventory <span class="size">18 KB</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="win win3" data-win>
+        <header class="tbar"><span class="close"></span><h3>Gallery</h3></header>
+        <div class="wbody gallery">
+          <img src="/assets/abstract-07.jpg" alt="Overlapping colour ellipses" />
+          <div class="swatches" aria-hidden="true">
+            <i style="background: #2a4a3a"></i>
+            <i style="background: #14344e"></i>
+            <i style="background: #d97b33"></i>
+            <i style="background: #f4efe4"></i>
+          </div>
+        </div>
+      </section>
+
+      <section class="win win4" data-win>
+        <header class="tbar"><span class="close"></span><h3>Shut down</h3></header>
+        <div class="wbody shut">
+          <p>Are you sure you want to shut down your PortalOS?</p>
+          <div class="btnrow">
+            <span class="btn">Cancel</span>
+            <span class="btn primary">Shut down</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="dialog" data-dialog>
+        <header class="tbar"><span class="close"></span><h3>Save changes?</h3></header>
+        <div class="wbody">
+          <p>Save the changes to the document "Read me first" before quitting?</p>
+          <div class="btnrow">
+            <span class="btn">Discard</span>
+            <span class="btn primary">Save…</span>
+          </div>
+        </div>
+      </div>
+
+      <footer class="dock" aria-hidden="true">
+        <span class="dockapp" data-app="0"><span class="glow"></span>
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#a54a12" stroke="#26201a" stroke-width="1.5"/><circle cx="12" cy="12" r="3" fill="#f4efe4" stroke="#26201a"/></svg>
+        </span>
+        <span class="dockapp" data-app="1"><span class="glow"></span>
+          <svg viewBox="0 0 24 24"><path d="M3 6h6l2 3h10v10H3z" fill="#d97b33" stroke="#26201a" stroke-width="1.5"/></svg>
+        </span>
+        <span class="dockapp" data-app="2"><span class="glow"></span>
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" fill="#f4efe4" stroke="#26201a" stroke-width="1.5"/><path d="M5 17l5-6 3 3 3-4 3 5z" fill="#2a4a3a" stroke="#26201a"/></svg>
+        </span>
+        <span class="dockapp" data-app="3"><span class="glow"></span>
+          <svg viewBox="0 0 24 24"><path d="M12 3v8" stroke="#a54a12" stroke-width="3" fill="none"/><path d="M6 8a8 8 0 1 0 12 0" fill="none" stroke="#26201a" stroke-width="2.5"/></svg>
+        </span>
+        <span class="divider"></span>
+        <span class="dockapp">
+          <svg viewBox="0 0 24 24"><path d="M7 7h10l-1.5 13h-7z" fill="#e6dfcd" stroke="#26201a" stroke-width="1.5"/><path d="M10 7V5h4v2" fill="none" stroke="#26201a" stroke-width="1.5"/></svg>
+        </span>
+      </footer>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

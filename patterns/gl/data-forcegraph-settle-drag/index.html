@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Force Graph Settle</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101216;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        touch-action: none;
+        cursor: grab;
+      }
+      .stage:active {
+        cursor: grabbing;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(16, 18, 22, 0.75), transparent 32%, transparent 66%, rgba(16, 18, 22, 0.8)),
+          radial-gradient(120% 90% at 50% 45%, transparent 52%, rgba(16, 18, 22, 0.6));
+      }
+      .grain {
+        position: fixed;
+        inset: -50%;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.12;
+        background: url('/assets/noise.png') repeat;
+        background-size: 340px;
+        mix-blend-mode: overlay;
+        animation: grain 0.9s steps(4) infinite;
+      }
+      @keyframes grain {
+        to {
+          transform: translate(6%, -4%);
+        }
+      }
+      .kicker {
+        position: fixed;
+        z-index: 3;
+        left: 5vw;
+        top: 7vh;
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #6d7684;
+      }
+      .kicker::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        background: #b8e986;
+      }
+      .copy {
+        position: fixed;
+        z-index: 3;
+        left: 5vw;
+        bottom: 9vh;
+        max-width: 30rem;
+      }
+      .copy h1 {
+        margin: 0;
+        font: 300 clamp(2.5rem, 5.4vw, 5.2rem) / 0.98 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+        color: #eef1f4;
+      }
+      .copy h1 em {
+        font: italic 400 0.82em / 0.98 var(--serif);
+        color: #b8e986;
+      }
+      .copy p {
+        margin: 1rem 0 0;
+        max-width: 27rem;
+        font: 400 0.98rem / 1.6 var(--sans);
+        color: #9aa2ae;
+      }
+      .panel {
+        position: fixed;
+        z-index: 3;
+        right: 5vw;
+        top: 13vh;
+        width: 16rem;
+        padding: 1.1rem 1.2rem 1.2rem;
+        border: 1px solid rgba(184, 233, 134, 0.2);
+        background: rgba(15, 17, 21, 0.62);
+      }
+      .panel h2 {
+        margin: 0 0 0.7rem;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #7d8794;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.3rem 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7d8794;
+      }
+      .row b {
+        font-weight: 500;
+        color: #d9ecc2;
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" data-stage aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <p class="kicker">Structure lab · 64 nodes · 3 communities</p>
+
+    <section class="copy">
+      <h1>Equilibrium,<br /><em>interrupted</em></h1>
+      <p>A force-directed web relaxes on repulsion and spring forces until it settles. Press any node and drag — the whole web comes with you, then finds its way back.</p>
+    </section>
+
+    <aside class="panel">
+      <h2>Solver state</h2>
+      <div class="row"><span>kinetic</span><b data-energy>—</b></div>
+      <div class="row"><span>state</span><b data-state>settling</b></div>
+      <div class="row"><span>edges</span><b data-edges>—</b></div>
+      <div class="row"><span>grabbed</span><b data-grabbed>—</b></div>
+    </aside>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

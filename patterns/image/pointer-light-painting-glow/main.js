@@ -6,9 +6,9 @@
  */
 
 // --- Tunables ---------------------------------------------------------------------------------
-const BRUSH_WIDTH = 30; // diameter of the outer glow pass, CSS px
+const BRUSH_WIDTH = 46; // diameter of the outer glow pass, CSS px
 const FADE_RATE = 0.2; // per-second exponential decay of the trail
-const HUE_SPEED = 90; // hue degrees the brush drifts per 1000 px painted
+const HUE_SPEED = 120; // hue degrees the brush drifts per 1000 px painted
 const WOBBLE = 6; // px of hand jitter woven into the pointer path
 const STEP = 12; // px between glow segments along a fast drag
 // -----------------------------------------------------------------------------------------------
@@ -67,11 +67,11 @@ function drawSegment(from, to) {
   const midX = (from.x + to.x) / 2 - (dy / (len || 1)) * Math.sin(distance * 0.05 + to.y * 0.02) * WOBBLE;
   const midY = (from.y + to.y) / 2 + (dx / (len || 1)) * Math.sin(distance * 0.05 + to.y * 0.02) * WOBBLE;
 
-  const hue = (196 + (distance * HUE_SPEED) / 1000) % 360;
+  const hue = (32 + (distance * HUE_SPEED) / 1000) % 360;
   const passes = [
-    { w: BRUSH_WIDTH, a: 0.1, l: 55 },
-    { w: BRUSH_WIDTH * 0.45, a: 0.32, l: 62 },
-    { w: Math.max(2.5, BRUSH_WIDTH * 0.15), a: 0.9, l: 84 },
+    { w: BRUSH_WIDTH, a: 0.14, l: 55 },
+    { w: BRUSH_WIDTH * 0.45, a: 0.34, l: 62 },
+    { w: Math.max(3, BRUSH_WIDTH * 0.15), a: 0.9, l: 84 },
   ];
   for (const p of passes) {
     ctx.strokeStyle = `hsla(${hue}, 92%, ${p.l}%, ${p.a})`;

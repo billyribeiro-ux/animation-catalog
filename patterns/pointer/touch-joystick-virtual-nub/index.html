@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Virtual Joystick</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0c1118;
+      }
+      .console {
+        position: relative;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .stage {
+        position: absolute;
+        inset: 0;
+        touch-action: none;
+        cursor: crosshair;
+        background:
+          radial-gradient(110% 80% at 50% 0%, rgba(122, 167, 255, 0.07), transparent 55%),
+          repeating-linear-gradient(0deg, rgba(148, 173, 205, 0.055) 0 1px, transparent 1px 56px),
+          repeating-linear-gradient(90deg, rgba(148, 173, 205, 0.055) 0 1px, transparent 1px 56px),
+          #0c1118;
+      }
+      .intro {
+        position: absolute;
+        z-index: 2;
+        left: 6vw;
+        top: 12vh;
+        max-width: 30rem;
+        pointer-events: none;
+      }
+      .kicker {
+        margin: 0 0 1.1rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #86c24a;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 5.2vw, 5rem) / 0.98 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+        color: #eef3f8;
+      }
+      h1 em {
+        font: italic 400 0.9em / 0.98 var(--serif);
+        color: #b7f36b;
+      }
+      .lede {
+        margin: 1.2rem 0 0;
+        font: 400 1.02rem / 1.6 var(--sans);
+        color: #96a2b0;
+        max-width: 34ch;
+      }
+      .rover {
+        position: absolute;
+        z-index: 1;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(183, 243, 107, 0.85);
+        background: rgba(183, 243, 107, 0.1);
+        box-shadow: 0 0 18px rgba(183, 243, 107, 0.2);
+      }
+      .rover i {
+        position: absolute;
+        left: 50%;
+        top: -8px;
+        width: 2px;
+        height: 10px;
+        margin-left: -1px;
+        border-radius: 1px;
+        background: #b7f36b;
+      }
+      .rover b {
+        position: absolute;
+        right: 3px;
+        top: 3px;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #ff6a3d;
+        animation: beacon 1.6s ease-in-out infinite;
+      }
+      @keyframes beacon {
+        0%,
+        100% {
+          opacity: 0.25;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+      .stick {
+        position: absolute;
+        z-index: 3;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .stick.is-live {
+        opacity: 1;
+        transition: opacity 0.12s ease-out;
+      }
+      .stick.is-live .ring {
+        animation: pop 0.16s ease-out;
+      }
+      .stick.is-gone {
+        transition: opacity 0.4s ease-in;
+      }
+      @keyframes pop {
+        from {
+          transform: translate(-50%, -50%) scale(0.55);
+        }
+      }
+      .ring {
+        position: absolute;
+        width: 156px;
+        height: 156px;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        border: 1.5px solid rgba(183, 243, 107, 0.4);
+        background:
+          linear-gradient(rgba(183, 243, 107, 0.55), rgba(183, 243, 107, 0.55)) 50% 0 / 1.5px 10px no-repeat,
+          linear-gradient(rgba(183, 243, 107, 0.55), rgba(183, 243, 107, 0.55)) 50% 100% / 1.5px 10px no-repeat,
+          linear-gradient(rgba(183, 243, 107, 0.55), rgba(183, 243, 107, 0.55)) 0 50% / 10px 1.5px no-repeat,
+          linear-gradient(rgba(183, 243, 107, 0.55), rgba(183, 243, 107, 0.55)) 100% 50% / 10px 1.5px no-repeat,
+          radial-gradient(closest-side, rgba(183, 243, 107, 0.07), transparent);
+        box-shadow: 0 0 24px rgba(183, 243, 107, 0.12), inset 0 0 18px rgba(183, 243, 107, 0.05);
+      }
+      .nub {
+        position: absolute;
+        width: 62px;
+        height: 62px;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        background: radial-gradient(circle at 35% 30%, #d9f7a8, #b7f36b 55%, #86c24a);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), 0 0 20px rgba(183, 243, 107, 0.35);
+      }
+      .readout {
+        position: absolute;
+        z-index: 2;
+        left: 6vw;
+        bottom: 6vh;
+        display: flex;
+        gap: 1.6rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #5e6a78;
+      }
+      .readout b {
+        color: #b7f36b;
+        font-weight: 600;
+      }
+      .readout .ok {
+        color: #7dd0ff;
+      }
+      .hint {
+        position: absolute;
+        z-index: 2;
+        right: 6vw;
+        bottom: 6vh;
+        margin: 0;
+        font: 400 12px / 1.5 var(--sans);
+        color: #556270;
+        text-align: right;
+        max-width: 24ch;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="console">
+      <div class="stage">
+        <div class="rover" aria-hidden="true"><i></i><b></b></div>
+        <div class="stick" aria-hidden="true"><span class="ring"></span><span class="nub"></span></div>
+        <div class="readout" aria-hidden="true">
+          <span>HDG <b data-angle>270&deg;</b></span>
+          <span>DEF <b data-mag>0.00</b></span>
+          <span>LINK <b class="ok">LIVE</b></span>
+        </div>
+        <p class="hint" aria-hidden="true">Press anywhere &mdash; the stick spawns under your thumb. Hold and drag to steer.</p>
+      </div>
+      <header class="intro">
+        <p class="kicker">Rover Ops &middot; unit K2</p>
+        <h1>Drive it with a <em>thumb</em></h1>
+        <p class="lede">
+          A joystick that only exists while you hold the surface: the base ring spawns at the
+          contact point, the nub rides your press inside it, and the rover steers by the vector.
+        </p>
+      </header>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

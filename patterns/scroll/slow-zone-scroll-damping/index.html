@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Slow Zone Scroll Damping</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f5f1e8;
+        color: #16181a;
+      }
+      .hero {
+        height: 88vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 0 6vw;
+        border-bottom: 1px solid rgba(22, 24, 26, 0.35);
+      }
+      .kicker {
+        margin: 0 0 1.6rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #a1541a;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 7vw, 6.6rem) / 0.95 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.88em / 0.95 var(--serif);
+        color: #a1541a;
+      }
+      .lede {
+        margin: 1.8rem 0 0;
+        max-width: 52ch;
+        font: 400 1.08rem / 1.65 var(--sans);
+        color: #45484d;
+      }
+      .chips {
+        display: flex;
+        gap: 10px;
+        margin-top: 2.4rem;
+        flex-wrap: wrap;
+      }
+      .chip {
+        padding: 8px 13px;
+        border: 1px solid #16181a;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+      }
+      .chip b {
+        color: #a1541a;
+      }
+      .zone {
+        position: relative;
+        height: 340vh;
+      }
+      .pin {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: hidden;
+        background: #f5f1e8;
+      }
+      .rail {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 78px;
+        pointer-events: none;
+        background: repeating-linear-gradient(45deg, rgba(22, 24, 26, 0.16) 0 1px, transparent 1px 9px);
+        border-top: 1px solid rgba(22, 24, 26, 0.5);
+        border-bottom: 1px solid rgba(22, 24, 26, 0.5);
+        visibility: hidden;
+        opacity: 0;
+      }
+      .rail .label {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        padding: 8px 16px;
+        background: #f5f1e8;
+        border: 1px solid #16181a;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .rail-top {
+        top: 0;
+      }
+      .rail-bot {
+        bottom: 0;
+      }
+      .ruler {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 24vh;
+        height: 52px;
+        overflow: hidden;
+      }
+      .ruler-strip {
+        position: absolute;
+        left: 0;
+        top: 0;
+        display: flex;
+        align-items: flex-end;
+        height: 100%;
+      }
+      .tick {
+        flex: none;
+        width: 1px;
+        background: rgba(22, 24, 26, 0.4);
+        margin-right: 24px;
+        position: relative;
+      }
+      .tick.minor {
+        height: 14px;
+      }
+      .tick.mid {
+        height: 24px;
+        background: rgba(22, 24, 26, 0.6);
+      }
+      .tick.major {
+        height: 36px;
+        background: #16181a;
+      }
+      .tick.major::after {
+        content: attr(data-n);
+        position: absolute;
+        left: -14px;
+        top: -20px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #45484d;
+      }
+      .ruler .rlabel {
+        position: absolute;
+        left: 6vw;
+        top: -30px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #a1541a;
+      }
+      .lane {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 46vh;
+        overflow: hidden;
+      }
+      .lane .llabel {
+        position: absolute;
+        left: 6vw;
+        top: -30px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #45484d;
+      }
+      .cards {
+        display: flex;
+        gap: 24px;
+        padding-left: 8vw;
+        padding-bottom: 10px;
+        width: max-content;
+      }
+      .card {
+        flex: none;
+        width: 300px;
+        padding: 22px 22px 18px;
+        border: 1px solid #16181a;
+        background: #fbf8f1;
+        box-shadow: 5px 5px 0 rgba(22, 24, 26, 0.14);
+      }
+      .card .no {
+        font: 700 2.6rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #16181a;
+      }
+      .card h3 {
+        margin: 12px 0 6px;
+        font: 600 1.05rem / 1.2 var(--wide);
+        letter-spacing: -0.01em;
+      }
+      .card p {
+        margin: 0;
+        font: 400 0.88rem / 1.55 var(--sans);
+        color: #5a5e63;
+      }
+      .pace {
+        position: absolute;
+        left: 6vw;
+        bottom: 108px;
+        pointer-events: none;
+      }
+      .pace .big {
+        font: 500 clamp(2rem, 4vw, 3.2rem) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #a1541a;
+      }
+      .pace .sub {
+        margin-top: 8px;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #45484d;
+      }
+      .outro {
+        min-height: 92vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 8vh 6vw;
+        border-top: 1px solid rgba(22, 24, 26, 0.35);
+      }
+      .outro h2 {
+        margin: 0;
+        font: 300 clamp(2.2rem, 4.6vw, 4.2rem) / 1 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .outro p {
+        margin: 1.4rem 0 0;
+        max-width: 46ch;
+        font: 400 1.02rem / 1.65 var(--sans);
+        color: #45484d;
+      }
+      .spring {
+        margin-top: 3.4rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        visibility: hidden;
+        opacity: 0;
+      }
+      .badge {
+        width: 128px;
+        height: 128px;
+        border-radius: 50%;
+        border: 1px solid #16181a;
+        display: grid;
+        place-items: center;
+        background: #fbf8f1;
+        box-shadow: 0 0 0 8px rgba(161, 84, 26, 0.12);
+        font: 500 1.5rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #a1541a;
+      }
+      .spring figcaption {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #45484d;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="hero">
+      <p class="kicker">Field notes · pace study 03</p>
+      <h1>The <em>slow zone</em></h1>
+      <p class="lede">
+        Some stories breathe. Inside the marked band the page takes your scroll at half pace:
+        the ruler above keeps native speed, the plates below crawl, and leaving the zone ends
+        with a spring instead of a stop.
+      </p>
+      <div class="chips" aria-hidden="true">
+        <span class="chip">input <b>1.00×</b></span>
+        <span class="chip">output <b>0.50×</b></span>
+        <span class="chip">exit <b>resumption spring</b></span>
+      </div>
+    </section>
+
+    <section class="zone">
+      <div class="pin">
+        <div class="rail rail-top" data-rail><span class="label">Slow zone · output 0.50×</span></div>
+        <div class="rail rail-bot" data-rail><span class="label">Pace restored · output 1.00×</span></div>
+
+        <div class="ruler">
+          <span class="rlabel">Input ruler · native pace</span>
+          <div class="ruler-strip" data-ruler></div>
+        </div>
+
+        <div class="lane">
+          <span class="llabel">Damped plates · half pace</span>
+          <div class="cards" data-cards>
+            <article class="card"><div class="no">01</div><h3>Inlet</h3><p>Where the reading enters the channel at full speed.</p></article>
+            <article class="card"><div class="no">02</div><h3>Aperture</h3><p>The narrow mouth of the zone; pace halves here.</p></article>
+            <article class="card"><div class="no">03</div><h3>Valve</h3><p>Half the distance for every turn of the wheel.</p></article>
+            <article class="card"><div class="no">04</div><h3>Gasket</h3><p>Attention seals around a single detail.</p></article>
+            <article class="card"><div class="no">05</div><h3>Manifold</h3><p>Six paths, one reader, plenty of dwell time.</p></article>
+            <article class="card"><div class="no">06</div><h3>Piston</h3><p>Slow compression makes the exit spring harder.</p></article>
+            <article class="card"><div class="no">07</div><h3>Bearing</h3><p>Friction returns; the ruler pulls ahead for good.</p></article>
+            <article class="card"><div class="no">08</div><h3>Outlet</h3><p>The zone releases and full pace resumes below.</p></article>
+          </div>
+        </div>
+
+        <div class="pace">
+          <div class="big">0.50×</div>
+          <div class="sub" data-readout>input 000u · output 000u</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="outro">
+      <h2>Pace restored</h2>
+      <p>
+        Crossing the bottom hatch hands the scroll back: the badge arrives on an elastic spring,
+        overshooting once before it settles at full pace.
+      </p>
+      <figure class="spring" data-spring>
+        <div class="badge">1.00×</div>
+        <figcaption>resumption spring · elastic.out(1, 0.45)</figcaption>
+      </figure>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

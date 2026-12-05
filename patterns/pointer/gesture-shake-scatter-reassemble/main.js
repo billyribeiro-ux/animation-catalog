@@ -14,7 +14,8 @@ const ROWS = 4; // grid rows
 const SHAKE_SPEED = 1050; // px/s of pointer movement that counts as shaking
 const REPEL_RADIUS = 135; // px around the pointer where tiles lean away
 const REPEL_FORCE = 3400; // strength of the lean-away push
-const SCATTER_RADIUS = 380; // px around the pointer that get flung on a shake
+const SCATTER_RADIUS = 300; // px around the pointer that get flung on a shake
+const FLING_CAP = 850; // px/s ceiling on a tile's fling velocity
 const REGROUP_DELAY = 0.05; // seconds of stagger between tiles springing home
 // ---------------------------------------------------------------------------------------------
 
@@ -108,16 +109,17 @@ function update(dt, t) {
     const d = Math.hypot(dx, dy);
 
     if (shaking && d < SCATTER_RADIUS && d > 0.5) {
-      const kick = energy * (520 + Math.random() * 560);
-      tile.vx += (dx / d) * kick * dt * 14;
-      tile.vy += (dy / d) * kick * dt * 14;
-      tile.vy -= energy * 120 * dt * 14;
+      const kick = energy * (300 + Math.random() * 360);
+      tile.vx += (dx / d) * kick * dt * 10;
+      tile.vy += (dy / d) * kick * dt * 10;
+      tile.vx = Math.max(-FLING_CAP, Math.min(FLING_CAP, tile.vx));
+      tile.vy = Math.max(-FLING_CAP, Math.min(FLING_CAP, tile.vy));
     }
 
     // Springs: loose while agitated, firm once the gesture has stopped (staggered).
-    const settled = calmT > 0.35 + tile.delay;
-    const K = settled ? 46 : 2.2;
-    const D = settled ? 8 : 1.4;
+    const settled = calmT > 0.3 + tile.delay;
+    const K = settled ? 60 : 2.2;
+    const D = settled ? 9 : 1.4;
     let ax = (tile.hx - tile.x) * K - tile.vx * D;
     let ay = (tile.hy - tile.y) * K - tile.vy * D;
 

@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Live Type Scale Slider</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f5efe3;
+        height: 100%;
+      }
+      body {
+        overflow: hidden;
+        color: #20190f;
+      }
+      .page {
+        height: 100vh;
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 34px 40px 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .bar {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding-bottom: 18px;
+        border-bottom: 1.5px solid #20190f;
+      }
+      .mark {
+        font: 700 13px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      .mark span {
+        color: #b8451a;
+      }
+      .readout {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .readout b {
+        font: 600 26px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        color: #b8451a;
+        min-width: 108px;
+        text-align: right;
+      }
+      .readout span {
+        font: 600 13px / 1 var(--sans);
+        color: #7d7461;
+      }
+      .readout i {
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-style: normal;
+        font-variant-numeric: tabular-nums;
+        color: #7d7461;
+        min-width: 62px;
+        text-align: right;
+      }
+      .controls {
+        padding: 26px 0 30px;
+      }
+      .slider-zone {
+        position: relative;
+        height: 74px;
+        cursor: ew-resize;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .track {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 34px;
+        height: 4px;
+        border-radius: 2px;
+        background: #ddd2bb;
+      }
+      .fill {
+        position: absolute;
+        inset: 0;
+        border-radius: 2px;
+        background: #b8451a;
+        transform-origin: 0 50%;
+        transform: scaleX(0.333);
+      }
+      .tick {
+        position: absolute;
+        top: 24px;
+        width: 0;
+      }
+      .tick i {
+        position: absolute;
+        left: -1px;
+        top: 4px;
+        width: 2px;
+        height: 16px;
+        background: #c9bd9f;
+        border-radius: 1px;
+      }
+      .tick em {
+        position: absolute;
+        left: 0;
+        top: 26px;
+        transform: translateX(-50%);
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-style: normal;
+        color: #a89a78;
+        white-space: nowrap;
+        transition: color 0.25s ease;
+      }
+      .tick u {
+        position: absolute;
+        left: 0;
+        top: 40px;
+        transform: translateX(-50%);
+        font: 500 9.5px / 1 var(--sans);
+        text-decoration: none;
+        color: #b6ab90;
+        white-space: nowrap;
+        transition: color 0.25s ease;
+      }
+      .tick.near em,
+      .tick.near u {
+        color: #20190f;
+      }
+      .tick.near i {
+        background: #b8451a;
+      }
+      .thumb {
+        position: absolute;
+        top: 36px;
+        left: 0;
+        width: 26px;
+        height: 26px;
+        margin-left: -13px;
+        border-radius: 50%;
+        background: #fdfaf2;
+        border: 2px solid #b8451a;
+        box-shadow: 0 3px 10px rgba(60, 40, 10, 0.3);
+        display: grid;
+        place-items: center;
+        will-change: transform;
+      }
+      .thumb span {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #b8451a;
+      }
+      .zone-label {
+        position: absolute;
+        top: 0;
+        left: 2px;
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #a89a78;
+      }
+      .zone-label b {
+        color: #b8451a;
+      }
+      .hint {
+        position: absolute;
+        top: 0;
+        right: 2px;
+        margin: 0;
+        font: 500 11.5px / 1 var(--sans);
+        color: #a89a78;
+      }
+      .specimen {
+        flex: 1;
+        max-width: 660px;
+        overflow: hidden;
+      }
+      .eyebrow {
+        margin: 4px 0 14px;
+        font: 600 12px / 1.4 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #b8451a;
+      }
+      h1 {
+        margin: 0 0 12px;
+        font: 600 32px / 1.04 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      h1 em {
+        font-style: italic;
+        color: #b8451a;
+      }
+      h2 {
+        margin: 0 0 14px;
+        font: 500 22px / 1.2 var(--serif);
+        font-style: italic;
+        color: #4c4230;
+      }
+      .body {
+        margin: 0 0 16px;
+        font: 400 17px / 1.6 var(--serif);
+        color: #33291a;
+      }
+      .note {
+        margin: 0;
+        font: 500 15px / 1.5 var(--sans);
+        color: #8a7f68;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="bar">
+        <span class="mark">Lora <span>·</span> Variable Specimen</span>
+        <span class="readout"><b data-ratio>1.250</b><span>×</span><i data-px>17 px</i></span>
+      </header>
+
+      <section class="controls">
+        <div class="slider-zone" data-zone>
+          <span class="zone-label">Scale ratio <b>— drag</b></span>
+          <span class="hint">The specimen reflows live as you drag</span>
+          <div class="track" data-track>
+            <div class="fill" data-fill></div>
+            <span class="tick" style="left: 5.5%" data-value="1.125"><i></i><em>1.125</em><u>major 2nd</u></span>
+            <span class="tick" style="left: 22.2%" data-value="1.2"><i></i><em>1.200</em><u>minor 3rd</u></span>
+            <span class="tick" style="left: 33.3%" data-value="1.25"><i></i><em>1.250</em><u>major 3rd</u></span>
+            <span class="tick" style="left: 51.9%" data-value="1.333"><i></i><em>1.333</em><u>perfect 4th</u></span>
+            <span class="tick" style="left: 88.9%" data-value="1.5"><i></i><em>1.500</em><u>perfect 5th</u></span>
+            <div class="thumb" data-thumb><span></span></div>
+          </div>
+        </div>
+      </section>
+
+      <article class="specimen">
+        <p class="eyebrow" data-size="-1">Chapter one</p>
+        <h1 data-size="3">Tide tables &amp; other <em>slow</em> reading</h1>
+        <h2 data-size="1.5">The jetty at low water</h2>
+        <p class="body" data-size="0">
+          The harbour keeps its own kind of clock. Boats lean over on the mud like animals
+          asleep, the water drawing back along the channel, and for six hours the town belongs
+          to the birds. Nothing about it can be hurried; the tide arrives when it arrives, and
+          reading it is a patience learned by walking the same curve of shingle every morning.
+        </p>
+        <p class="note" data-size="-0.5">Set in Lora with Inter for the apparatus. Specimen No. 4 — the working scale, caption to display.</p>
+      </article>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

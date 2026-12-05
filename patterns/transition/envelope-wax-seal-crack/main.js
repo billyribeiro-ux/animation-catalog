@@ -8,7 +8,7 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const FLAP_ANGLE = -168; // degrees the flap unfolds away from the viewer
-const LETTER_TRAVEL = -152; // px the letter rides above the pocket
+const LETTER_TRAVEL = -140; // px the letter rides above the pocket
 const OPEN_HEIGHT = 430; // px height of the fully unfolded letter
 const FOLD_HEIGHT = 258; // px height of the folded letter
 // ---------------------------------------------------------------------------------------------
@@ -26,7 +26,7 @@ const resealBtn = document.querySelector('[data-reseal]');
 let tl = null;
 
 gsap.set(flap, { transformOrigin: '50% 0%' });
-gsap.set(letter, { y: 150 });
+gsap.set(letter, { y: 30 });
 
 function openOut() {
   const r = letter.getBoundingClientRect();
@@ -50,7 +50,7 @@ function reset() {
   gsap.set('.env-front, .env-back', { y: 0, scale: 1, autoAlpha: 1 });
   gsap.set(halves, { x: 0, y: 0, rotation: 0, autoAlpha: 1 });
   gsap.set(shards, { x: 0, y: 0, autoAlpha: 1 });
-  gsap.set(letter, { x: 0, y: 150, scale: 1, height: FOLD_HEIGHT });
+  gsap.set(letter, { x: 0, y: 30, scale: 1, height: FOLD_HEIGHT });
   gsap.set(creases, { autoAlpha: 1 });
   gsap.set(deskCopy, { autoAlpha: 1 });
   gsap.set(scene, { x: 0 });
@@ -74,10 +74,10 @@ function play() {
       0.05
     )
     .fromTo(scene, { x: 0 }, { x: 4, duration: 0.07, yoyo: true, repeat: 5, ease: 'none' }, 0)
-    .to(flap, { rotationX: FLAP_ANGLE, duration: 0.95, ease: 'power2.inOut' }, 0.45)
-    .add(() => gsap.set(flap, { zIndex: 1 }), 1.15)
-    .to(halves, { y: 160, autoAlpha: 0, duration: 0.5, ease: 'power1.in' }, 0.55)
-    .to(letter, { y: LETTER_TRAVEL, duration: 0.95, ease: 'power2.out' }, 1.05)
+    .to(flap, { rotationX: FLAP_ANGLE, duration: 0.85, ease: 'power2.inOut' }, 0.35)
+    .add(() => gsap.set(flap, { zIndex: 1 }), 1.0)
+    .to(halves, { y: 120, autoAlpha: 0, duration: 0.4, ease: 'power1.in' }, 0.55)
+    .to(letter, { y: LETTER_TRAVEL, duration: 0.95, ease: 'power2.out' }, 1.1)
     .to(letter, { height: OPEN_HEIGHT, duration: 0.55, ease: 'power2.inOut' }, 1.8)
     .to(creases, { autoAlpha: 0, duration: 0.3, ease: 'none' }, 1.85)
     .add(openOut, 2.2);

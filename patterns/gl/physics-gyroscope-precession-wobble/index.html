@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gyroscope Precession</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #ece7db;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(236, 231, 219, 0.6), transparent 30%, transparent 70%, rgba(236, 231, 219, 0.7)),
+          radial-gradient(120% 90% at 50% 45%, transparent 58%, rgba(58, 53, 44, 0.14));
+      }
+      .kicker {
+        position: fixed;
+        z-index: 3;
+        left: 5vw;
+        top: 7vh;
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8a8172;
+      }
+      .kicker::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        background: #b8862e;
+      }
+      .copy {
+        position: fixed;
+        z-index: 3;
+        left: 5vw;
+        bottom: 10vh;
+        max-width: 32rem;
+      }
+      .copy h1 {
+        margin: 0;
+        font: 400 clamp(2.8rem, 6vw, 5.6rem) / 1 var(--serif);
+        letter-spacing: -0.02em;
+        color: #2f2b24;
+      }
+      .copy h1 em {
+        font: italic 400 0.9em / 1 var(--serif);
+        color: #b8862e;
+      }
+      .copy p {
+        margin: 1.1rem 0 0;
+        max-width: 28rem;
+        font: 400 0.98rem / 1.65 var(--sans);
+        color: #5d5748;
+      }
+      .plaque {
+        position: fixed;
+        z-index: 3;
+        left: 5vw;
+        top: 13vh;
+        max-width: 15rem;
+        padding: 0.9rem 1rem;
+        border-left: 2px solid #b8862e;
+        background: rgba(255, 255, 255, 0.42);
+        font: 400 11px / 1.6 var(--sans);
+        color: #6a6354;
+      }
+      .plaque b {
+        display: block;
+        margin-bottom: 0.25rem;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #2f2b24;
+      }
+      .panel {
+        position: fixed;
+        z-index: 3;
+        right: 5vw;
+        bottom: 10vh;
+        width: 15.5rem;
+        padding: 1.1rem 1.2rem 1.2rem;
+        border: 1px solid rgba(58, 53, 44, 0.2);
+        background: rgba(255, 255, 255, 0.55);
+      }
+      .panel h2 {
+        margin: 0 0 0.7rem;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8a8172;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.3rem 0;
+        border-top: 1px solid rgba(58, 53, 44, 0.1);
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6a6354;
+      }
+      .row b {
+        font-weight: 500;
+        color: #2f2b24;
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <p class="kicker">Instrument nº 3 · brass &amp; steel</p>
+
+    <aside class="plaque">
+      <b>Gyroscope, 1904</b>
+      Balancing on a single pivot, spun to speed by hand. Gift of the Observatory.
+    </aside>
+
+    <section class="copy">
+      <h1>The slow <em>circle</em></h1>
+      <p>A spinning rotor resists tilting, so gravity only manages to turn it: the axis sweeps a patient circle around the pedestal — precession — carrying a gentle nutation wobble.</p>
+    </section>
+
+    <aside class="panel">
+      <h2>Rotor bench</h2>
+      <div class="row"><span>spin</span><b data-spin>—</b></div>
+      <div class="row"><span>precession</span><b data-prec>—</b></div>
+      <div class="row"><span>azimuth</span><b data-az>—</b></div>
+      <div class="row"><span>tilt</span><b data-tilt>—</b></div>
+    </aside>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

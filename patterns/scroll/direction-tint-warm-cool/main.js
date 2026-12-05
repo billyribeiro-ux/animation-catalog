@@ -14,7 +14,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 
 // --- Tunables ---------------------------------------------------------------------------------
-const GAIN = 1 / 2400; // warmth gained per pixel of signed scroll
+const GAIN = 1 / 1400; // warmth gained per pixel of signed scroll
 const DECAY = 2.4; // seconds; time constant of the drift back to neutral
 const MAXW = 1; // clamp on the warmth value
 const VEIL = 0.38; // veil opacity at full warmth

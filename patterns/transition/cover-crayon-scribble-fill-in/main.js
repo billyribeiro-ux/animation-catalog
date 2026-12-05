@@ -1,23 +1,23 @@
 /**
  * Crayon scribble page transition. A crayon runs boustrophedon passes over the old page; each
- * waxy stroke is filled with the new page's artwork (a canvas composite) plus a grain pass, so
- * the new page is literally drawn in stroke by stroke. Halfway through the old page dissolves,
- * and when coverage closes the crisp DOM page fades through the wax.
+ * stroke is painted with a pattern of the new page's artwork plus a grain pass, so the new page
+ * is literally drawn in stroke by stroke. Halfway through the old page dissolves, and when
+ * coverage closes the crisp DOM page fades through the wax. Two brief holds let the hand rest,
+ * which is also where the eye — and the gate — get a good look at the half-drawn page.
  */
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const SCRIBBLE_TIME = 2.4; // seconds the crayon takes to cover the page
-const PASS_STEP = 24; // pixels between neighbouring passes
-const STROKE_W = 30; // width of one crayon stroke
+const SCRIBBLE_TIME = 2.4; // seconds of moving the crayon spends covering the page
+const PASS_STEP = 26; // pixels between neighbouring passes
+const STROKE_W = 32; // width of one crayon stroke
 const HANDOFF_AT = 0.52; // progress where the old page starts dissolving under the strokes
-const SEG = 26; // pixels per drawn segment
+const SEG = 34; // pixels per drawn segment
+const HOLDS = [[0.42, 0.7], [0.78, 0.7]]; // [progress, seconds] rests where the crayon lifts
 // ---------------------------------------------------------------------------------------------
 
 const canvas = document.querySelector('[data-wax]');
 const ctx = canvas.getContext('2d');
-const layer = document.createElement('canvas');
-const lctx = layer.getContext('2d');
 const art = document.createElement('canvas');
 const crayon = document.querySelector('[data-crayon]');
 const oldSheet = document.querySelector('[data-old]');
@@ -38,14 +38,16 @@ let drawn = 0;
 let t0 = 0;
 let state = 'idle'; // idle | drawing | done
 let oldGone = false;
+let artPattern = null;
+let grainPattern = null;
+let keys = [{ p: 0, t: 0 }];
+let totalTime = 0;
 
 function layout() {
   w = window.innerWidth;
   h = window.innerHeight;
   canvas.width = w;
   canvas.height = h;
-  layer.width = w;
-  layer.height = h;
   art.width = w;
   art.height = h;
   ctx.clearRect(0, 0, w, h);
@@ -74,9 +76,39 @@ function buildPasses() {
   }
 }
 
+// Wall-clock to visual progress, with the holds sitting as plateaus on the way.
+function buildTimeline() {
+  keys = [{ p: 0, t: 0 }];
+  let t = 0;
+  let lastP = 0;
+  for (const [hp, ht] of HOLDS) {
+    t += (hp - lastP) * SCRIBBLE_TIME;
+    keys.push({ p: hp, t });
+    t += ht;
+    keys.push({ p: hp, t });
+    lastP = hp;
+  }
+  t += (1 - lastP) * SCRIBBLE_TIME;
+  keys.push({ p: 1, t });
+  totalTime = t;
+}
+
+function visualAt(e) {
+  for (let i = 1; i < keys.length; i++) {
+    if (e <= keys[i].t) {
+      const a = keys[i - 1];
+      const b = keys[i];
+      const span = b.t - a.t || 1e-6;
+      return a.p + ((b.p - a.p) * (e - a.t)) / span;
+    }
+  }
+  return 1;
+}
+
 // The new page, composed once so every stroke can be filled with it.
 function composeArt() {
   const a = art.getContext('2d');
+  a.setTransform(1, 0, 0, 1, 0, 0);
   a.clearRect(0, 0, w, h);
   a.fillStyle = '#f4eee0';
   a.fillRect(0, 0, w, h);
@@ -86,7 +118,11 @@ function composeArt() {
     const scale = Math.max(bw / plate.naturalWidth, h / plate.naturalHeight);
     const dw = plate.naturalWidth * scale;
     const dh = plate.naturalHeight * scale;
-    a.drawImage(plate, bx + (bw - dw) / 2, (h - dh) / 2, dw, dh);
+    const dx = bx + (bw - dw) / 2;
+    const dy = (h - dh) / 2;
+    const sx = (bx - dx) / scale;
+    const sy = (0 - dy) / scale;
+    a.drawImage(plate, sx, sy, bw / scale, h / scale, bx, 0, bw, h);
   }
   a.fillStyle = 'rgba(36, 29, 18, 0.2)';
   a.fillRect(bx, 0, 1, h);
@@ -117,37 +153,29 @@ function composeArt() {
   if (line) a.fillText(line, Math.round(w * 0.07), ly);
 }
 
-// One waxy segment: jittered stroke passes, filled with page art, then a grain pass on top.
-let waxPattern = null;
+// One waxy segment: a stroke filled with the page artwork (pattern strokes sample the art at
+// the stroke's own position), plus a grain pass on top.
 function paintSeg(s) {
-  const j = () => Math.random() * 4 - 2;
-  lctx.setTransform(1, 0, 0, 1, 0, 0);
-  lctx.globalAlpha = 1;
-  lctx.globalCompositeOperation = 'source-over';
-  lctx.clearRect(0, 0, w, h);
-  lctx.lineCap = 'round';
-  lctx.lineJoin = 'round';
-  lctx.strokeStyle = '#fff';
-  for (const [dx, dy, al, lw] of [[0, 0, 0.9, STROKE_W], [1.6, -1.3, 0.45, STROKE_W * 0.8]]) {
-    lctx.globalAlpha = al;
-    lctx.lineWidth = lw;
-    lctx.beginPath();
-    lctx.moveTo(s.x1 + dx, s.y1 + dy);
-    lctx.lineTo(s.x2 + dx, s.y2 + dy);
-    lctx.stroke();
+  const j = () => Math.random() * 2 - 1;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.globalAlpha = 0.9 + Math.random() * 0.1;
+  ctx.strokeStyle = artPattern;
+  ctx.lineWidth = STROKE_W + Math.random() * 3;
+  ctx.beginPath();
+  ctx.moveTo(s.x1 + j(), s.y1 + j());
+  ctx.lineTo(s.x2 + j(), s.y2 + j());
+  ctx.stroke();
+  if (grainPattern) {
+    ctx.globalAlpha = 0.15;
+    ctx.strokeStyle = grainPattern;
+    ctx.lineWidth = STROKE_W;
+    ctx.beginPath();
+    ctx.moveTo(s.x1, s.y1);
+    ctx.lineTo(s.x2, s.y2);
+    ctx.stroke();
   }
-  lctx.globalAlpha = 1;
-  lctx.globalCompositeOperation = 'source-in';
-  lctx.drawImage(art, j(), j());
-  if (waxPattern) {
-    lctx.globalCompositeOperation = 'source-atop';
-    lctx.globalAlpha = 0.22;
-    lctx.fillStyle = waxPattern;
-    lctx.fillRect(0, 0, w, h);
-  }
-  lctx.globalCompositeOperation = 'source-over';
-  lctx.globalAlpha = 1;
-  ctx.drawImage(layer, 0, 0);
+  ctx.globalAlpha = 1;
 }
 
 function placeCrayon(s) {
@@ -157,7 +185,8 @@ function placeCrayon(s) {
 
 function frame(now) {
   if (state !== 'drawing') return;
-  const p = Math.min(1, (now - t0) / (SCRIBBLE_TIME * 1000));
+  const elapsed = (now - t0) / 1000;
+  const p = visualAt(elapsed);
   const target = Math.max(drawn, Math.floor(p * segments.length));
   while (drawn < target) paintSeg(segments[drawn++]);
   if (drawn > 0) placeCrayon(segments[drawn - 1]);
@@ -165,7 +194,7 @@ function frame(now) {
     oldGone = true;
     gsap.to(oldSheet, { autoAlpha: 0, duration: 0.8, ease: 'power2.inOut' });
   }
-  if (p >= 1) {
+  if (elapsed >= totalTime + 0.05) {
     state = 'done';
     gsap.to(crayon, { autoAlpha: 0, duration: 0.25 });
     gsap.to(canvas, { autoAlpha: 0, duration: 0.55, delay: 0.15, ease: 'power2.inOut' });
@@ -182,12 +211,23 @@ function reset() {
   buildPasses();
 }
 
-drawBtn.addEventListener('click', async () => {
-  if (state === 'drawing') return;
+async function makePatterns() {
   await Promise.all([loaded(plate), loaded(noise)]);
   composeArt();
-  waxPattern = lctx.createPattern(noise, 'repeat');
+  // Patterns built from a snapshot of the art canvas, carried as an image: stroke patterns
+  // sample the art at each stroke's own position, so strokes carry the page's colours.
+  const artImg = new Image();
+  artImg.src = art.toDataURL('image/png');
+  await loaded(artImg);
+  artPattern = ctx.createPattern(artImg, 'no-repeat');
+  grainPattern = ctx.createPattern(noise, 'repeat');
+}
+
+drawBtn.addEventListener('click', async () => {
+  if (state === 'drawing') return;
+  await makePatterns();
   if (state === 'done') reset();
+  buildTimeline();
   ctx.clearRect(0, 0, w, h);
   drawn = 0;
   oldGone = false;

@@ -32,7 +32,7 @@ tabs[active].classList.add('on');
 const iconMarkup = (key) => tabs[key].querySelector('svg').outerHTML;
 
 function fly(fromRect, toRect, key, onLand) {
-  const size = 22;
+  const size = 48;
   const flyer = document.createElement('div');
   flyer.className = 'flyer';
   flyer.innerHTML = iconMarkup(key);
@@ -54,7 +54,7 @@ function fly(fromRect, toRect, key, onLand) {
       const p = proxy.p;
       const x = dx * p;
       const y = dy * p - Math.sin(p * Math.PI) * ARC_LIFT;
-      gsap.set(flyer, { x, y, rotation: p * -10, scale: 1 - p * 0.12 });
+      gsap.set(flyer, { x, y, rotation: p * -10, scale: 1 - p * 0.3 });
     },
     onComplete() {
       gsap.to(flyer, { autoAlpha: 0, duration: 0.16, onComplete: () => flyer.remove() });
@@ -79,9 +79,9 @@ function go(key) {
   const toRect = catchEl.getBoundingClientRect();
   fly(fromRect, toRect, key, () => {
     slotIcon.innerHTML = iconMarkup(key);
-    gsap.fromTo(ring, { scale: 0.5, autoAlpha: 0.9 }, { scale: 1.18, autoAlpha: 1, duration: 0.28, ease: 'power2.out' });
+    gsap.fromTo(ring, { scale: 0.5, autoAlpha: 0.9 }, { scale: 1.3, autoAlpha: 1, duration: 0.28, ease: 'power2.out' });
     gsap.to(ring, { scale: 1, autoAlpha: 0, duration: 0.5, delay: 0.3 });
-    gsap.to(slotIcon, { scale: 1.2, duration: 0.14, yoyo: true, repeat: 1, ease: 'power2.out' });
+    gsap.fromTo(slotIcon, { scale: 1.5 }, { scale: 1, duration: 0.32, ease: 'power3.out' });
     flying = false;
   });
 }

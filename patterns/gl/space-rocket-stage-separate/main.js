@@ -328,8 +328,8 @@ function applyProgress(p, t, dt) {
   for (const cloud of clouds) cloud.material.opacity = cloud.userData.base * cloudFade;
   sun.position.set(6 - 2 * p, 8 - 4 * p, 6 + p);
 
-  // Exhaust spawning. Main plume: ignition ramp, thick through max-Q, cut at meco.
-  const ignition = smooth(0.0, 0.05, p);
+  // Exhaust spawning. Main plume: already lit on the pad, thick through max-Q, cut at meco.
+  const ignition = smooth(-0.04, 0.01, p);
   const atmoThick = 1 - smooth(0.55, 0.85, p);
   const mecoCut = 1 - smooth(0.55, 0.62, p);
   const spread = 0.5 + 1.3 * smooth(0.45, 0.9, p);

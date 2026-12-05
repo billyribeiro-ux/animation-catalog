@@ -7,12 +7,13 @@
 
 // --- Tunables ---------------------------------------------------------------------------------
 const PUFF_COUNT = 320; // fog puffs in the layer
-const PUFF_SIZE = [190, 300]; // min / max puff diameter in px
-const CLEAR_RADIUS = 175; // px around the pointer that get parted
-const THIN_RATE = 9; // how fast a puff at the pointer's centre loses density
-const RECOVER_SECONDS = 4.5; // seconds for a cleared puff to regrow fully
+const PUFF_SIZE = [170, 260]; // min / max puff diameter in px
+const CLEAR_RADIUS = 225; // px around the pointer that get parted
+const THIN_RATE = 12; // how fast a puff at the pointer's centre loses density
+const RECOVER_SECONDS = 5; // seconds for a cleared puff to regrow fully
 const DRIFT_SPEED = 6; // wind carrying the fog sideways, px per second
-const FOG_ALPHA = 0.3; // peak opacity of a single puff
+const FOG_ALPHA = 0.34; // peak opacity of a single puff
+const WAKE_PUSH = 46; // how far puffs are shoved sideways at the pointer's centre
 // ---------------------------------------------------------------------------------------------
 
 const hero = document.querySelector('.hero');
@@ -52,7 +53,7 @@ function build() {
       hy: rand() * (H + 240) - 120,
       size: PUFF_SIZE[0] + rand() * (PUFF_SIZE[1] - PUFF_SIZE[0]),
       phase: rand() * Math.PI * 2,
-      sway: 14 + rand() * 30,
+      sway: 8 + rand() * 18,
       health: 1,
       ox: 0,
       oy: 0,
@@ -118,7 +119,7 @@ function update(dt, t) {
         p.health = Math.max(0, p.health - dt * THIN_RATE * f * f);
         dirx = ddx / d;
         diry = ddy / d;
-        push = f * f * 30;
+        push = f * f * WAKE_PUSH;
       }
     }
     p.ox += (dirx * push - p.ox) * Math.min(1, dt * 7);

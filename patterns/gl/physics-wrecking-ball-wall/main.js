@@ -48,8 +48,8 @@ const CAM_LOOK = new THREE.Vector3(1.5, 2.5, 0);
 camera.position.copy(CAM_BASE);
 camera.lookAt(CAM_LOOK);
 
-scene.add(new THREE.HemisphereLight(0x6a7890, 0x2a2620, 0.5));
-const key = new THREE.DirectionalLight(0xbcd0e8, 1.3);
+scene.add(new THREE.HemisphereLight(0x6a7890, 0x2a2620, 0.6));
+const key = new THREE.DirectionalLight(0xbcd0e8, 1.6);
 key.position.set(-5, 9, 6);
 scene.add(key);
 const hazard = new THREE.PointLight(0xffa04a, 4, 5, 2);
@@ -115,7 +115,7 @@ cable.geometry.translate(0, -0.5, 0); // hang the cable from its top vertex
 scene.add(cable);
 const ball = new THREE.Mesh(
   new THREE.SphereGeometry(BALL_R, 26, 18),
-  new THREE.MeshStandardMaterial({ color: 0x3d4148, roughness: 0.32, metalness: 0.85 })
+  new THREE.MeshStandardMaterial({ color: 0x565b63, roughness: 0.42, metalness: 0.45 })
 );
 scene.add(ball);
 

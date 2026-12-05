@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Split-flap Proximity</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0d12;
+      }
+      .hall {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2.2rem;
+        padding: 6vh 4vw;
+      }
+      .masthead {
+        width: min(1146px, 100%);
+      }
+      .kicker {
+        display: flex;
+        justify-content: space-between;
+        margin: 0;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6d7684;
+      }
+      .kicker b {
+        color: #f2b23e;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+      }
+      h1 {
+        margin: 0.7rem 0 0;
+        font: 300 clamp(2.4rem, 5vw, 4.4rem) / 1 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+        color: #f0ead9;
+      }
+      h1 em {
+        font: italic 400 0.9em / 1 var(--serif);
+        color: #f2b23e;
+      }
+      .board {
+        padding: 20px 22px;
+        background: linear-gradient(#171a20, #101318);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 12px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      }
+      .row {
+        display: flex;
+      }
+      .row + .row {
+        margin-top: 6px;
+      }
+      .cell {
+        position: relative;
+        width: 26px;
+        height: 40px;
+        margin-right: 3px;
+        border-radius: 3px;
+        background: linear-gradient(#262a31, #1e2127);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.5);
+        overflow: hidden;
+      }
+      .cell:last-child {
+        margin-right: 0;
+      }
+      .cell.blank {
+        background: #16191e;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+      }
+      .flip {
+        position: absolute;
+        inset: 0;
+      }
+      .top,
+      .bot {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 50%;
+        overflow: hidden;
+      }
+      .top {
+        top: 0;
+        background: linear-gradient(rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0));
+      }
+      .bot {
+        bottom: 0;
+        background: linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.08));
+      }
+      .top i,
+      .bot i {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 40px;
+        font: 650 20px / 40px var(--wide);
+        font-stretch: 80%;
+        font-style: normal;
+        text-align: center;
+        color: #eae4d3;
+      }
+      .bot i {
+        top: -20px;
+      }
+      .cell::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(50% - 1px);
+        height: 1px;
+        background: rgba(0, 0, 0, 0.6);
+      }
+      .cell.gate i {
+        color: #f2b23e;
+      }
+      .cell.boarding i {
+        color: #93da8c;
+      }
+      .cell.delayed i {
+        color: #ec7361;
+      }
+      .cell.ontime i {
+        color: #ddd8c8;
+      }
+      .hint {
+        margin: 0;
+        font: 400 0.95rem / 1.5 var(--sans);
+        color: #66707e;
+        max-width: 60ch;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="hall">
+      <header class="masthead">
+        <p class="kicker"><span>SFO &middot; International Terminal</span><b data-clock>21:32:07</b></p>
+        <h1>Departures, <em>split-flap</em></h1>
+      </header>
+      <section class="board" data-board aria-label="Departures board"></section>
+      <p class="hint">
+        Run the pointer across the board: letters near your hand clatter through the alphabet,
+        then decelerate and settle back onto the timetable.
+      </p>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

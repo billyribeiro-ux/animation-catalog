@@ -57,6 +57,7 @@ resize();
 let target = START_POS;
 let pos = START_POS;
 let shownIdx = -1;
+let paintedIdx = -1;
 
 viewport.addEventListener('pointermove', (event) => {
   target = Math.max(0, Math.min(1, (event.clientX - rect.left) / Math.max(1, rect.width)));
@@ -75,13 +76,14 @@ function frame(now) {
     ticks[idx].classList.add('on');
     shownIdx = idx;
     frameEl.textContent = String(idx).padStart(3, '0');
-    const img = imgs[idx];
-    if (img.complete && img.naturalWidth > 0) {
-      const scale = Math.max(vw / img.naturalWidth, vh / img.naturalHeight);
-      const dw = img.naturalWidth * scale;
-      const dh = img.naturalHeight * scale;
-      ctx.drawImage(img, (vw - dw) / 2, (vh - dh) / 2, dw, dh);
-    }
+  }
+  const img = imgs[idx];
+  if (img.complete && img.naturalWidth > 0 && paintedIdx !== idx) {
+    const scale = Math.max(vw / img.naturalWidth, vh / img.naturalHeight);
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    ctx.drawImage(img, (vw - dw) / 2, (vh - dh) / 2, dw, dh);
+    paintedIdx = idx;
   }
   dirEl.textContent = drift > 0.003 ? '▶' : drift < -0.003 ? '◀' : '·';
   statusEl.textContent = loaded < FRAMES ? `buffering ${loaded}/${FRAMES}` : 'buffer full · scrub ← →';

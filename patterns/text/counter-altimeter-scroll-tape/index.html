@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Altimeter Scroll Tape</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #10141c;
+      }
+      body {
+        color: #e9e2d2;
+        font-family: var(--sans);
+      }
+      .cockpit-bg {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        background: radial-gradient(120% 90% at 78% 42%, #1a2233 0%, #10141c 58%, #0a0d13 100%);
+      }
+      .cockpit-bg::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: linear-gradient(rgba(233, 226, 210, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(233, 226, 210, 0.04) 1px, transparent 1px);
+        background-size: 56px 56px;
+      }
+      .track {
+        position: relative;
+        z-index: 1;
+      }
+      .page {
+        max-width: 640px;
+        margin-left: 8vw;
+        padding: 14vh 0 10vh;
+      }
+      .kicker-row {
+        display: flex;
+        justify-content: space-between;
+        max-width: 560px;
+        margin-bottom: 7vh;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8d93a1;
+      }
+      h1 {
+        margin: 0 0 4vh;
+        font: 300 clamp(2.8rem, 6vw, 5.4rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.85em / 0.96 var(--serif);
+        color: #ff9c5b;
+        letter-spacing: -0.02em;
+      }
+      .lede {
+        margin: 0;
+        max-width: 44ch;
+        font: 400 clamp(1.15rem, 1.8vw, 1.45rem) / 1.5 var(--serif);
+        color: #c8c3b4;
+      }
+      .block {
+        min-height: 74vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .block h2 {
+        margin: 0 0 1rem;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #ff9c5b;
+      }
+      .block p {
+        margin: 0;
+        max-width: 52ch;
+        font: 400 1.05rem / 1.75 var(--sans);
+        color: #b6bbc6;
+      }
+      .block p strong {
+        color: #e9e2d2;
+        font-weight: 600;
+      }
+      .outro {
+        padding-bottom: 16vh;
+        max-width: 56ch;
+        font: 400 1.05rem / 1.75 var(--sans);
+        color: #b6bbc6;
+      }
+      .instrument {
+        position: fixed;
+        z-index: 2;
+        right: 7vw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 320px;
+      }
+      .plate-label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8d93a1;
+      }
+      .plate-label b {
+        color: #ffb469;
+        font-weight: 600;
+      }
+      .window {
+        position: relative;
+        height: 540px;
+        overflow: hidden;
+        border-radius: 10px;
+        background: linear-gradient(#161d2b, #0d1119);
+        border: 1px solid rgba(233, 226, 210, 0.28);
+      }
+      .window::before,
+      .window::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 74px;
+        z-index: 3;
+        pointer-events: none;
+      }
+      .window::before {
+        top: 0;
+        background: linear-gradient(rgba(13, 17, 25, 0.95), transparent);
+      }
+      .window::after {
+        bottom: 0;
+        background: linear-gradient(transparent, rgba(13, 17, 25, 0.95));
+      }
+      .tape {
+        position: absolute;
+        inset: 0;
+        will-change: transform;
+      }
+      .row {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        height: 0;
+      }
+      .tick {
+        position: absolute;
+        left: 0;
+        top: -1px;
+        width: 16px;
+        height: 2px;
+        background: rgba(233, 226, 210, 0.5);
+      }
+      .major .tick {
+        width: 28px;
+        background: #f2ead8;
+      }
+      .num {
+        position: absolute;
+        left: 38px;
+        top: -9px;
+        font: 500 15px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.06em;
+        color: #f2ead8;
+      }
+      .pointer {
+        position: absolute;
+        z-index: 4;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 2px;
+        margin-top: -1px;
+        background: #ff8a3c;
+      }
+      .pointer::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: -6px;
+        border: 7px solid transparent;
+        border-left: 11px solid #ff8a3c;
+      }
+      .digits {
+        position: absolute;
+        z-index: 5;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        padding: 9px 12px;
+        background: #070a10;
+        border: 1px solid #3c465c;
+        border-radius: 6px;
+        font: 700 21px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        color: #ffb469;
+        font-variant-numeric: tabular-nums;
+      }
+      .subplate {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 10px;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #8d93a1;
+      }
+      .subplate b {
+        color: #d9d2c0;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .rail {
+        position: fixed;
+        z-index: 2;
+        left: 8vw;
+        bottom: 6vh;
+        width: 210px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 9px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8d93a1;
+      }
+      .rail .label b {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ffb469;
+      }
+      .rail .track-line {
+        position: relative;
+        height: 1px;
+        background: rgba(233, 226, 210, 0.2);
+      }
+      .rail .fill {
+        position: absolute;
+        inset: 0;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #ff8a3c;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="cockpit-bg" aria-hidden="true"></div>
+
+    <div class="track">
+      <main class="page">
+        <div class="kicker-row"><span>Flight Log</span><span>Glider ascent · 212</span></div>
+        <h1>Reading the <em>drum</em> on the way up</h1>
+        <p class="lede">
+          Scroll is altitude here. The tape in the window is the same drum a glider pilot
+          watches: hundreds as ticks, thousands as numbers, one fixed pointer doing the
+          judging.
+        </p>
+
+        <div class="block">
+          <h2>The drum</h2>
+          <p>
+            A drum altimeter prints altitude on a moving tape. Every <strong>hundred feet</strong>
+            gets a small tick; every <strong>five hundred</strong> gets a number large enough to
+            read in one glance while the ship is bouncing around in lift. The tape never
+            changes — only your place on it does.
+          </p>
+        </div>
+
+        <div class="block">
+          <h2>The pointer</h2>
+          <p>
+            The orange index line never moves. That is the quiet trick of the instrument: the
+            pilot does not watch a needle wander, they watch <strong>the tape slide past a fixed
+            judgement line</strong>, with the exact figure printed in the digital window beside
+            it when precision matters more than trend.
+          </p>
+        </div>
+
+        <div class="block">
+          <h2>The climb rate</h2>
+          <p>
+            Below the window sits the <strong>vertical speed</strong> block. It reads the same
+            motion the tape shows, expressed as feet per minute, and it decays toward zero
+            whenever the ride goes smooth — exactly like the real variometer going quiet in
+            still air.
+          </p>
+        </div>
+
+        <p class="outro">
+          Level off at twelve thousand. The tape stops, the readout holds, and the variometer
+          settles at zero — the page has run out of sky, which is the only honest way for a
+          scroll-driven instrument to rest.
+        </p>
+      </main>
+    </div>
+
+    <aside class="instrument" aria-label="Altimeter">
+      <div class="plate-label"><span>Altimeter</span><b>FT</b></div>
+      <div class="window" data-window>
+        <div class="tape" data-tape></div>
+        <div class="pointer" aria-hidden="true"></div>
+        <div class="digits" data-digits>00 000</div>
+      </div>
+      <div class="subplate">
+        <span>V/S <b data-vs>+0000 FPM</b></span>
+        <span>BARO 29.92</span>
+      </div>
+    </aside>
+
+    <div class="rail" aria-hidden="true">
+      <div class="label"><span>Ascent</span><b data-readout>000</b></div>
+      <div class="track-line"><div class="fill" data-fill></div></div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

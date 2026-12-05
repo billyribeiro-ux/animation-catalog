@@ -118,7 +118,7 @@ function reset() {
   gsap.set(canvas, { autoAlpha: 1 });
   gsap.set(ball, { x: W * 0.1, y: H - 86, scale: 1, opacity: 1 });
   gsap.set(viewA, { autoAlpha: 1, y: 0 });
-  gsap.set(viewB, { autoAlpha: 0, y: 60 });
+  gsap.set(viewB, { autoAlpha: 0, xPercent: -102, y: 0 });
   displace(0);
   drawNet();
 }
@@ -136,8 +136,8 @@ function play() {
   )
     .to(ball, { scale: 0, opacity: 0, duration: 0.16, ease: 'power2.in' }, 0.56)
     .add(() => impact(MAIN_AMP), 0.62)
-    .to(viewA, { autoAlpha: 0, y: -46, duration: 0.55, ease: 'power2.in' }, 0.66)
-    .to(viewB, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power2.out' }, 0.78)
+    .fromTo(viewB, { xPercent: -102, autoAlpha: 1 }, { xPercent: 0, duration: 0.85, ease: 'power3.out' }, 0.66)
+    .to(viewA, { autoAlpha: 0, duration: 0.01, ease: 'none' }, 1.55)
     .add(() => impact(FOLLOW_AMP), 0.98)
     .to(
       canvas,

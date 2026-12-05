@@ -29,6 +29,7 @@ let angle = REST;
 let frame = -1;
 
 function apply() {
+  dial.style.transform = `rotate(${angle}deg)`;
   wrap.style.setProperty('--sweep', String(angle - REST));
   const next = Math.round(((angle - REST) / SWEEP) * (FRAME_COUNT - 1));
   if (next !== frame) {

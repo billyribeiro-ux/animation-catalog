@@ -12,7 +12,7 @@ const REACH = 300; // px of the straightening field
 const CHASE = 6.5; // how fast a card chases its target pose (1/s)
 const LIFT_SCALE = 0.05; // extra scale when fully straightened
 const CARDS = [
-  { fx: 0.24, fy: 0.44, rot: -7, dx: -14, dy: 10, img: '/assets/abstract-01.jpg', cap: 'harbour fog' },
+  { fx: 0.27, fy: 0.54, rot: -7, dx: -14, dy: 10, img: '/assets/abstract-01.jpg', cap: 'harbour fog' },
   { fx: 0.46, fy: 0.22, rot: 5, dx: 18, dy: -8, img: '/assets/abstract-02.jpg', cap: 'rust study' },
   { fx: 0.66, fy: 0.3, rot: -4, dx: -10, dy: 12, img: '/assets/abstract-03.jpg', cap: 'chalk lines' },
   { fx: 0.86, fy: 0.22, rot: 8, dx: 12, dy: 6, img: '/assets/abstract-04.jpg', cap: 'dot fade' },

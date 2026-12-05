@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Virtualized List Windowing</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #eef0f4;
+        color: #14161c;
+      }
+      .hero {
+        height: 85vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 0 6vw;
+      }
+      .kicker {
+        margin: 0 0 1.5rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #2743e0;
+      }
+      h1 {
+        margin: 0;
+        max-width: 18ch;
+        font: 300 clamp(2.7rem, 6vw, 5.6rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+      h1 em {
+        font: italic 400 0.9em / 0.98 var(--serif);
+        color: #2743e0;
+      }
+      .hero p.lede {
+        margin: 1.7rem 0 0;
+        max-width: 54ch;
+        font: 400 1.05rem / 1.65 var(--sans);
+        color: #4c5058;
+      }
+      .chips {
+        display: flex;
+        gap: 10px;
+        margin-top: 2.2rem;
+        flex-wrap: wrap;
+      }
+      .chip {
+        padding: 8px 13px;
+        border: 1px solid #14161c;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+      }
+      .chip b {
+        color: #2743e0;
+      }
+      .vlist-wrap {
+        position: relative;
+      }
+      .vlist {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        background: #eef0f4;
+        border-top: 1px solid rgba(20, 22, 28, 0.4);
+      }
+      .bar {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        height: 52px;
+        padding: 0 20px;
+        background: #14161c;
+        color: #e8ebf2;
+        font: 500 12.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        position: relative;
+        z-index: 3;
+      }
+      .bar .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #2743e0;
+        flex: none;
+      }
+      .bar .name {
+        letter-spacing: 0.06em;
+      }
+      .readout {
+        margin-left: auto;
+        display: flex;
+        gap: 1.4rem;
+        white-space: nowrap;
+      }
+      .readout span b {
+        color: #9fb0ff;
+        font-weight: 500;
+      }
+      .view {
+        position: relative;
+        flex: 1;
+      }
+      .vhead {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 12px;
+        height: 34px;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 0 20px;
+        border-bottom: 1px solid rgba(20, 22, 28, 0.25);
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7c818c;
+        background: #eef0f4;
+        z-index: 2;
+      }
+      .vhead span:nth-child(1) {
+        width: 52px;
+      }
+      .vhead span:nth-child(2) {
+        flex: 1;
+      }
+      .vhead span:nth-child(3) {
+        width: 110px;
+      }
+      .vhead span:nth-child(4) {
+        width: 130px;
+        text-align: right;
+      }
+      .vhead span:nth-child(5) {
+        width: 190px;
+      }
+      .vrow {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 12px;
+        height: 52px;
+        will-change: transform;
+        background: #ffffff;
+      }
+      .vrow .inner {
+        position: relative;
+        z-index: 1;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 0 20px;
+        border-bottom: 1px solid rgba(20, 22, 28, 0.09);
+        font: 400 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #2c2f38;
+      }
+      .vrow .idx {
+        width: 52px;
+        color: #9298a4;
+        font-size: 12px;
+      }
+      .vrow .who {
+        flex: 1;
+        font-family: var(--sans);
+        font-weight: 500;
+        letter-spacing: -0.01em;
+        color: #14161c;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .vrow .cat {
+        width: 110px;
+      }
+      .vrow .cat i {
+        font-style: normal;
+        padding: 3px 8px;
+        border: 1px solid rgba(20, 22, 28, 0.25);
+        border-radius: 999px;
+        font-size: 10.5px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #4c5058;
+      }
+      .vrow .amt {
+        width: 130px;
+        text-align: right;
+      }
+      .vrow .meter {
+        width: 190px;
+        height: 5px;
+        background: rgba(20, 22, 28, 0.12);
+      }
+      .vrow .meter i {
+        display: block;
+        height: 100%;
+        background: #2743e0;
+      }
+      .vrow.stripe {
+        background: #f7f8fb;
+      }
+      .vrow.milestone .inner {
+        border-left: 3px solid #2743e0;
+      }
+      .vrow.milestone .idx,
+      .vrow.milestone .amt {
+        color: #2743e0;
+        font-weight: 500;
+      }
+      .minimap {
+        position: absolute;
+        top: 34px;
+        bottom: 0;
+        right: 0;
+        width: 12px;
+        background: rgba(20, 22, 28, 0.08);
+        z-index: 2;
+      }
+      .minimap .thumb {
+        position: absolute;
+        left: 0;
+        right: 0;
+        background: #2743e0;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="hero">
+      <p class="kicker">Ledger · windowing study</p>
+      <h1>One thousand rows, <em>sixteen</em> nodes</h1>
+      <p class="lede">
+        This page is 52,000 pixels of ledger, but only sixteen rows ever exist in the DOM. Scroll
+        and watch the pool recycle entries through the window while the readout counts the
+        reassignments.
+      </p>
+      <div class="chips" aria-hidden="true">
+        <span class="chip">virtual rows <b>1,000</b></span>
+        <span class="chip">live nodes <b>16</b></span>
+        <span class="chip">ratio <b>62×</b></span>
+      </div>
+    </section>
+
+    <section class="vlist-wrap" data-wrap>
+      <div class="vlist">
+        <div class="bar">
+          <span class="dot"></span>
+          <span class="name">ledger.dat — 1,000 entries</span>
+          <div class="readout">
+            <span>window <b data-window>0000–0015</b></span>
+            <span>nodes <b data-nodes>16 / 1,000</b></span>
+            <span>swaps <b data-swaps>0</b></span>
+          </div>
+        </div>
+        <div class="view">
+          <div class="vhead"><span>row</span><span>account</span><span>category</span><span>amount</span><span>share of quarter</span></div>
+          <div class="minimap" aria-hidden="true"><div class="thumb" data-thumb></div></div>
+        </div>
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

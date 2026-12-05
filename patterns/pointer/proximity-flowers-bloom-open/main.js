@@ -8,8 +8,8 @@
  */
 
 // --- Tunables ---------------------------------------------------------------------------------
-const BLOOM_REACH = 280; // px of the blooming field around the pointer
-const CHASE = 5; // how fast bloom chases its goal (1/s)
+const BLOOM_REACH = 340; // px of the blooming field around the pointer
+const CHASE = 7; // how fast bloom chases its goal (1/s)
 const PETALS = 8; // petals per ring
 const SWAY = 6; // px of idle head sway
 const FLOWERS = [

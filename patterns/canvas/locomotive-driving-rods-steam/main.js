@@ -47,9 +47,9 @@ function makeGlow(size, stops) {
 }
 
 const PUFF_SPRITE = makeGlow(96, [
-  [0, 'rgba(252, 252, 250, 0.85)'],
-  [0.5, 'rgba(250, 250, 246, 0.38)'],
-  [1, 'rgba(250, 250, 246, 0)'],
+  [0, 'rgba(110, 114, 122, 0.55)'],
+  [0.45, 'rgba(138, 142, 148, 0.26)'],
+  [1, 'rgba(160, 164, 170, 0)'],
 ]);
 
 const PUFF_MAX = 18;
@@ -74,7 +74,7 @@ function spawnPuff(x, y) {
   puffs[k] = x;
   puffs[k + 1] = y;
   puffs[k + 2] = -20 - Math.random() * 30; // own drift, px/s
-  puffs[k + 3] = -(105 + Math.random() * 55); // rise, px/s
+  puffs[k + 3] = -(90 + Math.random() * 45); // rise, px/s
   puffs[k + 4] = 0;
   puffs[k + 5] = Math.random();
   pCur = (pCur + 1) % PUFF_MAX;
@@ -94,7 +94,7 @@ function updateSteam(t, dt, chX, chY, v) {
     age += dt;
     puffs[k + 4] = age >= PUFF_LIFE ? 0 : age;
     // The puff stays with the world, so it drifts back relative to the engine.
-    puffs[k] += (puffs[k + 2] - v * 0.9) * dt + Math.sin(age * 4 + puffs[k + 5] * 10) * 6 * u * dt;
+    puffs[k] += (puffs[k + 2] - v * 0.55) * dt + Math.sin(age * 4 + puffs[k + 5] * 10) * 6 * u * dt;
     puffs[k + 3] -= 26 * u * dt; // buoyancy
     puffs[k + 1] += puffs[k + 3] * dt;
   }
@@ -267,10 +267,9 @@ function draw(t, dt) {
   ctx.lineTo(cylX, cyH + 10 * u);
   ctx.stroke();
 
-  // Driving wheels and the small leading wheel.
+  // Driving wheels.
   drawWheel(x1, wheelY, R, theta, 8);
   drawWheel(x2, wheelY, R, theta, 8);
-  drawWheel(x2 + 190 * u, railY - 0.42 * R, 0.42 * R, theta * (1 / 0.42), 4);
 
   // Coupling rod: both pins, one bar, pure translation.
   ctx.strokeStyle = '#454038';

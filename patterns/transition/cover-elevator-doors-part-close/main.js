@@ -7,9 +7,9 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const CLOSE_TIME = 0.85; // seconds for the doors to close
-const HOLD_TIME = 0.55; // seconds the doors hold closed for the chime
+const HOLD_TIME = 0.75; // seconds the doors hold closed for the chime
 const PART_TIME = 0.95; // seconds for the doors to part
-const CHIME_PULSES = 3; // times the chime lamp pulses while the doors hold
+const CHIME_PULSES = 4; // times the chime lamp pulses while the doors hold
 // ---------------------------------------------------------------------------------------------
 
 const lift = document.querySelector('[data-lift]');
@@ -55,8 +55,8 @@ function ride(toRoof) {
     // The chime: lamp and its warm glow pulse while the cab holds between floors.
     .fromTo(lamp, { scale: 0.75, autoAlpha: 0.5 }, { scale: 1.15, autoAlpha: 1, duration: 0.17, yoyo: true, repeat: CHIME_PULSES * 2 - 1, ease: 'sine.inOut' }, closeAt)
     .fromTo(glow, { autoAlpha: 0.2 }, { autoAlpha: 0.75, duration: 0.17, yoyo: true, repeat: CHIME_PULSES * 2 - 1, ease: 'sine.inOut' }, closeAt)
-    .to(dial, { autoAlpha: 0, y: -10, duration: 0.28, ease: 'power2.in' }, partAt - 0.28)
-    .to(glow, { autoAlpha: 0, duration: 0.28 }, partAt - 0.28)
+    .to(dial, { autoAlpha: 0, y: -10, duration: 0.3, ease: 'power2.in' }, partAt + 0.08)
+    .to(glow, { autoAlpha: 0, duration: 0.3 }, partAt + 0.08)
     .add(() => {
       gsap.set(current, { autoAlpha: 0 });
       gsap.set(arriving, { autoAlpha: 1 });

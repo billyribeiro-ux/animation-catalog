@@ -42,7 +42,8 @@ function apply() {
   disp.setAttribute('scale', amp.toFixed(1));
   turb.setAttribute('baseFrequency', `0.011 ${freqY.toFixed(4)}`);
   turb.setAttribute('seed', String(3 + Math.round(p * 9)));
-  mirror.style.transform = `scaleY(-1) translateX(${(Math.sin(p * Math.PI * 2) * DRIFT).toFixed(2)}px)`;
+  // scaleX overscans the mirror so displacement gaps never expose the water's backdrop.
+  mirror.style.transform = `scaleY(-1) scaleX(1.1) translateX(${(Math.sin(p * Math.PI * 2) * DRIFT).toFixed(2)}px)`;
   shade.style.opacity = (0.2 + DARKEN * p).toFixed(3);
   sceneImg.style.transform = `scale(${(1 + PUSH * p).toFixed(4)})`;
 

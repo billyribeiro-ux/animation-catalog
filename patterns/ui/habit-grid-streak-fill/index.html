@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habit Grid Streak</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f8f3e9;
+        height: 100%;
+      }
+      body {
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        color: #2a2117;
+      }
+      .panel {
+        width: min(880px, 94vw);
+        background: #fffdf8;
+        border: 1px solid #eadfc9;
+        border-radius: 20px;
+        box-shadow: 0 30px 70px rgba(90, 60, 20, 0.14);
+        padding: 26px 26px 20px;
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 20px;
+      }
+      .kicker {
+        margin: 0 0 6px;
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #a89a78;
+      }
+      h1 {
+        margin: 0;
+        font: 650 24px / 1 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .streak {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .flame-wrap {
+        position: relative;
+        width: 52px;
+        height: 56px;
+        will-change: transform;
+      }
+      .glow {
+        position: absolute;
+        inset: -8px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(255, 150, 60, 0.55), rgba(255, 150, 60, 0) 70%);
+        will-change: transform, opacity;
+      }
+      .flame {
+        position: relative;
+        width: 40px;
+        height: 52px;
+        margin: 0 auto;
+        filter: drop-shadow(0 5px 10px rgba(255, 110, 40, 0.45));
+        will-change: transform;
+      }
+      .nums {
+        display: flex;
+        flex-direction: column;
+        position: relative;
+      }
+      .nums b {
+        font: 750 34px / 1 var(--wide);
+        font-stretch: 108%;
+        color: #e8541d;
+        font-variant-numeric: tabular-nums;
+        display: inline-block;
+        transform-origin: 50% 80%;
+      }
+      .nums span {
+        margin-top: 3px;
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #a89a78;
+      }
+      .pop {
+        position: absolute;
+        top: -6px;
+        right: -26px;
+        font: 700 15px / 1 var(--sans);
+        color: #e8541d;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 176px repeat(7, 1fr);
+        gap: 10px 10px;
+        align-items: center;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .day {
+        text-align: center;
+        font: 600 11px / 1.3 var(--sans);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #a89a78;
+        padding-bottom: 4px;
+      }
+      .day span {
+        display: block;
+        font: 500 10px / 1 var(--sans);
+        color: #c2b592;
+        margin-top: 3px;
+      }
+      .day.today {
+        color: #e8541d;
+      }
+      .day.today span {
+        color: #e8541d;
+      }
+      .habit {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-right: 6px;
+      }
+      .habit .hicon {
+        flex: none;
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        display: grid;
+        place-items: center;
+        background: #f4ecdc;
+        color: #8a734d;
+      }
+      .habit .hicon svg {
+        width: 15px;
+        height: 15px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .habit b {
+        display: block;
+        font: 600 13px / 1.2 var(--sans);
+      }
+      .habit span {
+        display: block;
+        font: 500 10.5px / 1.2 var(--sans);
+        color: #a89a78;
+        margin-top: 2px;
+      }
+      .cell {
+        position: relative;
+        height: 46px;
+        border-radius: 12px;
+        background: #f6f0e2;
+        border: 1.5px solid #e9dfc8;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        will-change: transform;
+      }
+      .cell.in-today {
+        background: #f9ecd9;
+        border-color: #eed6ae;
+      }
+      .cell:hover {
+        border-color: #f0a46a;
+        box-shadow: 0 0 0 3px rgba(232, 84, 29, 0.1);
+      }
+      .cell svg {
+        width: 20px;
+        height: 20px;
+        stroke: #fff;
+        fill: none;
+        stroke-width: 2.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        opacity: 0;
+        transform: scale(0.5) rotate(-14deg);
+        transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      .cell.filled {
+        background: linear-gradient(160deg, #ff9a3d, #f4522e);
+        border-color: transparent;
+        box-shadow: 0 5px 14px rgba(232, 84, 29, 0.35);
+      }
+      .cell.filled svg {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid #f0e7d2;
+        font: 500 12px / 1 var(--sans);
+        color: #a89a78;
+      }
+      .foot b {
+        color: #5c4d32;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="panel">
+      <header class="head">
+        <div>
+          <p class="kicker">November · Week 48</p>
+          <h1>Daily habits</h1>
+        </div>
+        <div class="streak">
+          <div class="flame-wrap">
+            <span class="glow" data-glow></span>
+            <svg class="flame" data-flame viewBox="0 0 24 28" aria-hidden="true">
+              <defs>
+                <linearGradient id="ember" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0" stop-color="#f4522e" />
+                  <stop offset="1" stop-color="#ff9a3d" />
+                </linearGradient>
+              </defs>
+              <path d="M12 1.5c1.2 3.4 5.2 5.2 5.2 10a5.4 5.4 0 0 1-10.8 0c0-1.9.9-3.4 2-4.9.4 1.2 1.1 2.2 2.2 2.8C10.2 6.6 10.6 3.9 12 1.5z" fill="url(#ember)" />
+              <path d="M12 14.5c1 1.4 2 2.3 2 3.9a2.3 2.3 0 1 1-4.6 0c0-1.2 1-2.5 2.6-3.9z" fill="#ffe08a" />
+            </svg>
+          </div>
+          <div class="nums">
+            <b data-streak>2</b>
+            <span>Day streak</span>
+            <em class="pop" data-pop>+1</em>
+          </div>
+        </div>
+      </header>
+
+      <div class="grid" data-grid>
+        <div></div>
+        <div class="day">Mon<span>23</span></div>
+        <div class="day">Tue<span>24</span></div>
+        <div class="day today">Wed<span>25</span></div>
+        <div class="day">Thu<span>26</span></div>
+        <div class="day">Fri<span>27</span></div>
+        <div class="day">Sat<span>28</span></div>
+        <div class="day">Sun<span>29</span></div>
+
+        <div class="habit"><span class="hicon"><svg viewBox="0 0 24 24"><path d="M13 3 5.5 13.5H11l-1 7.5L18.5 10H13z" /></svg></span><div><b>Move</b><span>30 min run</span></div></div>
+        <button class="cell filled" data-col="0" data-row="0" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell filled" data-col="1" data-row="0" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell in-today" data-col="2" data-row="0" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell" data-col="3" data-row="0" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell" data-col="4" data-row="0" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell" data-col="5" data-row="0" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell" data-col="6" data-row="0" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+
+        <div class="habit"><span class="hicon"><svg viewBox="0 0 24 24"><path d="M12 6.2C10 4.9 7.3 4.3 4.5 4.3v14.4c2.8 0 5.5.6 7.5 1.9 2-1.3 4.7-1.9 7.5-1.9V4.3c-2.8 0-5.5.6-7.5 1.9z" /><path d="M12 6.2v14.4" /></svg></span><div><b>Read</b><span>20 pages</span></div></div>
+        <button class="cell filled" data-col="0" data-row="1" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell filled" data-col="1" data-row="1" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell in-today" data-col="2" data-row="1" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell" data-col="3" data-row="1" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell" data-col="4" data-row="1" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell" data-col="5" data-row="1" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell" data-col="6" data-row="1" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+
+        <div class="habit"><span class="hicon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M12 7.5V12l2.8 2" /></svg></span><div><b>Meditate</b><span>10 min sit</span></div></div>
+        <button class="cell filled" data-col="0" data-row="2" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell filled" data-col="1" data-row="2" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell in-today" data-col="2" data-row="2" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell" data-col="3" data-row="2" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell" data-col="4" data-row="2" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell" data-col="5" data-row="2" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell" data-col="6" data-row="2" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+
+        <div class="habit"><span class="hicon"><svg viewBox="0 0 24 24"><path d="M12 3.5s6 6.2 6 10.5a6 6 0 0 1-12 0c0-4.3 6-10.5 6-10.5z" /><path d="M9.5 14.5a2.8 2.8 0 0 0 2.5 2.7" /></svg></span><div><b>Water</b><span>2 litres</span></div></div>
+        <button class="cell filled" data-col="0" data-row="3" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell filled" data-col="1" data-row="3" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell in-today" data-col="2" data-row="3" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell" data-col="3" data-row="3" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell" data-col="4" data-row="3" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell" data-col="5" data-row="3" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell" data-col="6" data-row="3" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+
+        <div class="habit"><span class="hicon"><svg viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" /></svg></span><div><b>Sleep</b><span>lights by 23:00</span></div></div>
+        <button class="cell filled" data-col="0" data-row="4" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell filled" data-col="1" data-row="4" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell in-today" data-col="2" data-row="4" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell" data-col="3" data-row="4" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell" data-col="4" data-row="4" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell" data-col="5" data-row="4" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+        <button class="cell" data-col="6" data-row="4" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>
+      </div>
+
+      <footer class="foot">
+        <span>Click a cell to close out that day — <b>Wed</b> is still open.</span>
+        <span>Best run: <b>9 days</b> · October</span>
+      </footer>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
