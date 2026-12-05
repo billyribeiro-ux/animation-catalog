@@ -9,8 +9,9 @@ gsap.registerPlugin(ScrollTrigger);
 
 // --- Tunables ---------------------------------------------------------------------------------
 const Z_SPACING = 680; // depth separation between adjacent frames in px
+const WALL_X = [-16, 16, -16]; // lateral wall position per frame, in vw (alternating corridor walls)
 const MAX_BLUR = 7; // depth-of-field blur in px for distant frames
-const SCRUB = 0.9; // seconds the corridor lags behind scroll
+const SCRUB = 0.9; // seconds the corridor camera lags behind scroll
 // ---------------------------------------------------------------------------------------------
 
 const frames = [...document.querySelectorAll('[data-frame]')];
@@ -33,21 +34,28 @@ function layout() {
   frames.forEach((el, index) => {
     const relZ = camera.z - index * Z_SPACING; // 0 when in focus, negative when recessed, positive when passed
     const dist = Math.abs(relZ) / Z_SPACING;
+    const wallX = WALL_X[index] ?? 0;
+    const side = Math.sign(wallX) || 1;
 
     let opacity = 1;
     if (relZ > 0) {
-      opacity = Math.max(0, 1 - relZ / (Z_SPACING * 0.55));
+      // Plates the camera has passed linger as a large, soft ghost before clearing.
+      opacity = Math.max(0, 1 - relZ / (Z_SPACING * 1.32));
     } else {
       opacity = Math.max(0.18, 1 - dist * 0.42);
     }
 
     const blur = Math.min(MAX_BLUR, dist * 4.5);
     const yOffset = relZ < 0 ? -dist * 18 : 0;
+    // Plates hang on the corridor walls: they swing to face the camera as they come into focus.
+    const swing = Math.min(26, dist * 15) * (relZ < 0 ? 1 : 0.7);
+    const rotY = -side * swing;
 
-    el.style.transform = `translate(-50%, -50%) translate3d(0, ${yOffset}px, ${relZ}px)`;
+    el.style.transform = `translate(-50%, -50%) translate3d(${wallX}vw, ${yOffset}px, ${relZ}px) rotateY(${rotY.toFixed(2)}deg)`;
     el.style.opacity = opacity.toFixed(3);
     el.style.filter = blur > 0.15 ? `blur(${blur.toFixed(2)}px)` : 'none';
-    el.style.zIndex = String(100 - index);
+    // Passed plates sit underneath the plate in focus; recessed plates sit further back still.
+    el.style.zIndex = String((relZ > 0.5 ? 50 : 100) - index);
   });
 
   titleEl.textContent = META[activeIdx].title;

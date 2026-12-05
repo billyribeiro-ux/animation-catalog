@@ -9,9 +9,9 @@ import * as THREE from 'three';
 // --- Tunables ---------------------------------------------------------------------------------
 const IMAGE = '/assets/depth-color.jpg';
 const SPLIT = 0.5; // share of the canvas height given to the picture; the rest mirrors it
-const WAVE = 0.0042; // amplitude of the swell, as a share of the canvas width
+const WAVE = 0.011; // amplitude of the swell, as a share of the canvas width
 const CHOP = 0.3; // share of the displacement given to the fine chop riding on the swell
-const SHIMMER = 0.55; // strength of the glints travelling down the reflection
+const SHIMMER = 0.9; // strength of the glints travelling down the reflection
 const SPEED = 1; // multiplies the whole clock
 const PIXEL_RATIO = 1.5;
 const INK = '#08090d';
@@ -84,7 +84,7 @@ const material = new THREE.ShaderMaterial({
         float grey = dot(color, vec3(0.299, 0.587, 0.114));
         color = mix(color, vec3(grey), d * 0.45) * (0.86 - d * 0.38);
         // Glints ride the crests of the chop and fade out with the reflection.
-        color += vec3(1.0, 0.93, 0.82) * pow(max(0.0, chop), 14.0) * uShimmer * (1.0 - d) * d * 1.4;
+        color += vec3(1.0, 0.93, 0.82) * pow(max(0.0, chop), 7.0) * uShimmer * (1.0 - d) * d * 1.4;
         color = mix(color, uBg, smoothstep(0.08, 0.92, d));
         // A lit waterline.
         color += vec3(1.0, 0.95, 0.86) * smoothstep(0.0025, 0.0, abs(v - uSplit)) * 0.45;

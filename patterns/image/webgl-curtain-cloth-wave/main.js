@@ -12,8 +12,8 @@
 import * as THREE from 'three';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const AMP = 0.085;        // wave amplitude, as a share of the plane's half height
-const SPEED = 1.0;        // multiplies wave time
+const AMP = 0.24;         // wave amplitude, as a share of the plane's half height
+const SPEED = 1.5;        // multiplies wave time
 const SPEC_POWER = 42;    // tightness of the Blinn highlight running along the folds
 const SPEC_GAIN = 0.72;   // strength of that highlight
 const SHEEN = 0.24;       // rim sheen where the silk turns away from the camera
@@ -56,7 +56,7 @@ const material = new THREE.ShaderMaterial({
     void main() {
       vUv = uv;
       vec3 p = position;
-      float hang = mix(1.0, 0.16, uv.y); // pinned at the head rail, free at the hem
+      float hang = mix(0.14, 1.0, uv.y); // pinned at the head rail, free at the hem
       float amp = uAmp * hang;
       float t = uTime;
       float x = p.x;

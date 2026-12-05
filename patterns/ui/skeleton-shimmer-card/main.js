@@ -5,7 +5,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const SHIMMER_SPEED = 1.45; // seconds per diagonal metallic sheen sweep
+const SHIMMER_SPEED = 0.6; // seconds for the sheen to cross the blocks in one direction
 const SKELETON_HOLD = 2.65; // seconds spent showing the shimmering skeleton state
 const CARD_STAGGER = 0.85; // seconds between the primary card and feed card hydrating
 const LIVE_HOLD = 2.5; // seconds spent displaying populated live metrics before recycling
@@ -31,11 +31,12 @@ gsap.set(area, { opacity: 0 });
 gsap.set(liveLayers, { opacity: 0 });
 gsap.set(skeletons, { opacity: 1 });
 
-// Continuous diagonal metallic shimmer across all skeleton placeholders.
+// Continuous diagonal metallic shimmer across all skeleton placeholders. The band yoyos
+// inside a narrow travel so its bright core stays on the blocks at every phase of the loop.
 gsap.fromTo(
   sheens,
-  { xPercent: -65 },
-  { xPercent: 165, duration: SHIMMER_SPEED, ease: 'power1.inOut', repeat: -1 }
+  { xPercent: -18 },
+  { xPercent: 18, duration: SHIMMER_SPEED, ease: 'sine.inOut', yoyo: true, repeat: -1 }
 );
 
 const revenue = { value: 218400 };

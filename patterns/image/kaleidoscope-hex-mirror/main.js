@@ -11,7 +11,7 @@ const SEGMENTS = 12; // 12 mirrored wedges = 6-fold hexagonal symmetry
 const ROTATE_SPEED = 0.24; // radians per second
 const DRIFT_SPEED = 0.28; // speed of source photograph drift
 const ZOOM = 1.25; // source image scale inside each wedge
-const IMAGE_SRC = '/assets/abstract-01.jpg';
+const IMAGE_SRC = '/assets/depth-color.jpg';
 // ---------------------------------------------------------------------------------------------
 
 const hero = document.querySelector('.hero');

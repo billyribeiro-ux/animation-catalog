@@ -6,9 +6,9 @@
 
 // --- Tunables ---------------------------------------------------------------------------------
 const FILM_FPS = 18; // stepped shutter cadence for grain and gate jitter
-const WEAVE_PX = 4.2; // maximum horizontal/vertical gate weave excursion in pixels
-const ROTATE_DEG = 0.42; // subtle frame rotation jitter in degrees
-const GRAIN_ALPHA = 0.24; // opacity of the shifting organic noise layer
+const WEAVE_PX = 6.5; // maximum horizontal/vertical gate weave excursion in pixels
+const ROTATE_DEG = 0.85; // subtle frame rotation jitter in degrees
+const GRAIN_ALPHA = 0.34; // opacity of the shifting organic noise layer
 const DUST_COUNT = 36; // warm drifting emulsion dust motes and micro-hairs
 const FLICKER_AMP = 0.06; // subtle tungsten projector exposure breath
 // ---------------------------------------------------------------------------------------------
@@ -81,6 +81,21 @@ function drawCover(img, pad) {
   ctx.drawImage(img, -dw * 0.5, -dh * 0.5, dw, dh);
 }
 
+// Perforated film edges: crisp sprocket holes riding the same gate weave, jumping forward
+// a few pixels on every shutter step so the weave has hard edges it can visibly move.
+function drawFilmEdges(step) {
+  const pitch = 17;
+  const advance = (step * 3.4) % pitch;
+  ctx.fillStyle = 'rgba(7, 5, 4, 0.88)';
+  ctx.fillRect(-width / 2, -height / 2, width, 24);
+  ctx.fillRect(-width / 2, height / 2 - 24, width, 24);
+  ctx.fillStyle = 'rgba(238, 225, 200, 0.9)';
+  for (let x = -width / 2 - advance; x < width / 2; x += pitch) {
+    ctx.fillRect(x, -height / 2 + 7, 9, 10);
+    ctx.fillRect(x, height / 2 - 17, 9, 10);
+  }
+}
+
 function render(now) {
   const step = Math.floor(now * FILM_FPS);
   const slowX = Math.sin(now * 1.9) * WEAVE_PX * 0.55;
@@ -105,6 +120,7 @@ function render(now) {
     drawCover(photo, 14);
     ctx.filter = 'none';
   }
+  drawFilmEdges(step);
   ctx.restore();
 
   // Warm tungsten edge light-leak drifting gently along the left sprocket margin.

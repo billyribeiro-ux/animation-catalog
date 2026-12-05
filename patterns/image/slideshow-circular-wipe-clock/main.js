@@ -7,7 +7,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const WIPE_DURATION = 2.1; // seconds for the sweep to travel the full circle
+const WIPE_DURATION = 1.35; // seconds for the sweep to travel the full circle
 const WIPE_EASE = 'power2.inOut';
 const CAP_FADE = 0.32; // seconds for the caption to leave
 const TICKS = 12; // tick marks engraved around the photo dial

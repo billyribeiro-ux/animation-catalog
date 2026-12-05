@@ -9,17 +9,17 @@
 
 // --- Tunables ---------------------------------------------------------------------------------
 const IMAGE = '/assets/abstract-06.jpg';
-const COLUMN = 3; // px width of a melting column
+const COLUMN = 7; // px width of a melting column
 const WAVES = [
   { at: 0.3, count: 60 },
   { at: 0.9, count: 50 },
   { at: 1.8, count: 45 },
 ];
 const AMBIENT_EVERY = 0.5; // seconds between ambient strikes after the waves
-const AMBIENT_COUNT = 4; // columns struck per ambient tick
+const AMBIENT_COUNT = 10; // columns struck per ambient tick
 const MAX_ACTIVE = 300; // drips melting at once
-const SPEED_BASE = 40; // slowest run speed, px/s
-const SPEED_LIGHT = 200; // extra speed granted by a fully bright column
+const SPEED_BASE = 90; // slowest run speed, px/s
+const SPEED_LIGHT = 260; // extra speed granted by a fully bright column
 const RUN_MIN = 0.25; // shortest run, as a fraction of the pane height
 const RUN_VAR = 0.65; // extra random run length fraction
 const DT_CAP = 0.25; // longest step a single frame may integrate
@@ -149,12 +149,12 @@ function render(nowMs) {
     // Stretch the colour currently at the head downward — the smear grows in place.
     ctx.drawImage(
       src,
-      d.x * COLUMN * DPR, sampleY * DPR, COLUMN * DPR, 1,
+      d.x * DPR, sampleY * DPR, COLUMN * DPR, 1,
       d.x * COLUMN, y0, COLUMN, y1 - y0 + 1
     );
     // Hot glint at the leading edge.
     ctx.fillStyle = `rgba(255, 214, 170, ${0.2 + 0.45 * d.b})`;
-    ctx.fillRect(d.x * COLUMN, y1 - 2, COLUMN, 2);
+    ctx.fillRect(d.x * COLUMN, y1 - 3, COLUMN, 3);
     melted = Math.max(melted, d.head - 2);
     if (d.head >= d.stop) drips.splice(i, 1);
   }

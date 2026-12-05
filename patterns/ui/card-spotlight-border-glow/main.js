@@ -4,7 +4,7 @@
  * the 1.5px rim shows, and a soft interior wash. The gradient strings are built in JS and
  * written directly each tick, and the glow's strength is a plain opacity, so there are no
  * CSS variables inside gradients to paint. Values ease on a ticker so the glow trails the
- * cursor slightly instead of snapping to it.
+ * cursor slightly instead of snapping to it. The rim is 3px so the glow reads at a glance.
  */
 import gsap from 'gsap';
 
@@ -25,8 +25,8 @@ cards.forEach((card) => {
   const edge = document.createElement('div');
   const cover = document.createElement('div');
   const wash = document.createElement('div');
-  edge.style.cssText = `${LAYER_CSS}padding:1.5px;border-radius:inherit;opacity:0;`;
-  cover.style.cssText = `position:absolute;inset:1.5px;border-radius:14.5px;background:#0d0f14;pointer-events:none;z-index:0;`;
+  edge.style.cssText = `${LAYER_CSS}padding:3px;border-radius:inherit;opacity:0;`;
+  cover.style.cssText = `position:absolute;inset:3px;border-radius:13px;background:#0d0f14;pointer-events:none;z-index:0;`;
   wash.style.cssText = `${LAYER_CSS}border-radius:inherit;opacity:0;`;
   card.prepend(edge, cover, wash);
   layers.push({ edge, wash });
@@ -64,8 +64,8 @@ gsap.ticker.add(() => {
     edge.style.opacity = s.glow.toFixed(3);
     wash.style.opacity = (s.glow * 0.9).toFixed(3);
     edge.style.backgroundImage =
-      `radial-gradient(${REACH}px circle ${at}, rgba(126,231,255,0.95), rgba(139,124,246,0.42) 45%, transparent 72%)`;
+      `radial-gradient(${REACH}px circle ${at}, rgba(126,231,255,0.95), rgba(139,124,246,0.55) 45%, transparent 80%)`;
     wash.style.backgroundImage =
-      `radial-gradient(${WASH_REACH}px circle ${at}, rgba(126,231,255,0.11), transparent 70%)`;
+      `radial-gradient(${WASH_REACH}px circle ${at}, rgba(126,231,255,0.22), transparent 70%)`;
   });
 });

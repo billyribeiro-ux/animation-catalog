@@ -6,13 +6,13 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const PULSE = 1.6; // seconds between beats
+const PULSE = 0.9; // seconds between beats
 const RINGS = 2; // rings in flight, spaced evenly across the period
-const REACH = 4.2; // how far a ring travels, as a multiple of the dot's size
-const RING_OPACITY = 0.75; // opacity of a ring as it leaves the dot
-const BEAT = 1.35; // how far the dot swells on each beat
+const REACH = 5; // how far a ring travels, as a multiple of the dot's size
+const RING_OPACITY = 1; // opacity of a ring as it leaves the dot
+const BEAT = 1.5; // how far the dot swells on each beat
 const BEAT_TIME = 0.22; // seconds for the swell
-const GLOW = 18; // pixels the alert's glow travels outward on each beat
+const GLOW = 34; // pixels the alert's glow travels outward on each beat
 const EASE = 'power2.out';
 // ---------------------------------------------------------------------------------------------
 
@@ -43,7 +43,7 @@ const alert = document.querySelector('[data-alert]');
 if (alert && !reduced) {
   gsap.fromTo(
     alert,
-    { boxShadow: '0 0 0 0 rgba(255, 82, 82, 0.42)', borderColor: 'rgba(255, 82, 82, 0.8)' },
+    { boxShadow: '0 0 24px 0 rgba(255, 82, 82, 0.65)', borderColor: 'rgba(255, 82, 82, 0.9)' },
     {
       boxShadow: `0 0 0 ${GLOW}px rgba(255, 82, 82, 0)`,
       borderColor: 'rgba(255, 82, 82, 0.3)',

@@ -20,7 +20,7 @@ const plates = [...document.querySelectorAll('[data-plate]')];
 // The placeholders carry the pictures, so the page's load event already waits for them.
 await Promise.all(plates.map((plate) => plate.querySelector('img').decode()));
 
-const renderer = new THREE.WebGLRenderer({ canvas: document.querySelector('[data-gl]'), antialias: false });
+const renderer = new THREE.WebGLRenderer({ canvas: document.querySelector('[data-gl]'), antialias: false, alpha: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, PIXEL_RATIO));
 const scene = new THREE.Scene();
 // A camera in CSS pixels: one unit is one pixel of the viewport.
@@ -31,6 +31,7 @@ const meshes = plates.map((plate) => {
   const texture = new THREE.Texture(image);
   texture.minFilter = THREE.LinearFilter;
   texture.generateMipmaps = false;
+  texture.needsUpdate = true;
   const uniforms = {
     uMap: { value: texture },
     uPlaneAspect: { value: 1 },

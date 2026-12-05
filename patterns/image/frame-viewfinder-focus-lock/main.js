@@ -26,8 +26,11 @@ const brackets = gsap.utils.toArray('.bracket');
 const idleWidth = () => Math.min(window.innerWidth * 0.64, 900);
 const idleHeight = () => Math.min(window.innerHeight * 0.6, 540);
 
+const DIM_SHADOW = '0 0 0 9999px rgba(3, 5, 7, 0.58)';
+const CLEAR_SHADOW = '0 0 0 9999px rgba(3, 5, 7, 0)';
+
 function setWide() {
-  gsap.set(region, { width: idleWidth(), height: idleHeight() });
+  gsap.set(region, { width: idleWidth(), height: idleHeight(), boxShadow: CLEAR_SHADOW });
 }
 setWide();
 
@@ -50,9 +53,10 @@ function focusLock() {
     },
   });
 
-  // Snap inward and go green.
+  // Snap inward and go green; spot-metering dims everything outside the region.
   cycle
     .to(region, { width: wideW * LOCK_SCALE, height: wideH * LOCK_SCALE, duration: SNAP_TIME, ease: 'power4.out' }, 0)
+    .to(region, { boxShadow: DIM_SHADOW, duration: 0.4, ease: 'power2.out' }, 0)
     .to(brackets, { borderColor: LOCK_COLOR, duration: 0.26, ease: 'power2.out' }, 0)
     .to(chip, { borderColor: 'rgba(70, 233, 141, 0.55)', color: LOCK_COLOR, duration: 0.26 }, 0)
     .to(hint, { color: LOCK_COLOR, duration: 0.26 }, 0)
@@ -72,9 +76,10 @@ function focusLock() {
   cycle.fromTo(ring, { scale: 0.5, opacity: 0.4 }, { scale: 1.3, opacity: 0, duration: 0.85, ease: 'power2.out' }, 0.95);
   cycle.to(chip, { opacity: 0.45, duration: 0.16, yoyo: true, repeat: 5, ease: 'none' }, 0.62);
 
-  // Recompose: brackets ease back out to the wide framing.
+  // Recompose: brackets ease back out to the wide framing, exposure returns.
   cycle
     .to(region, { width: wideW, height: wideH, duration: RELEASE_TIME, ease: 'power3.inOut' }, release)
+    .to(region, { boxShadow: CLEAR_SHADOW, duration: RELEASE_TIME * 0.8, ease: 'power2.inOut' }, release)
     .to(brackets, { borderColor: IDLE_COLOR, duration: 0.6, ease: 'power2.inOut' }, release)
     .to(chip, { borderColor: 'rgba(236, 243, 238, 0.42)', color: HINT_COLOR, opacity: 1, duration: 0.5 }, release)
     .to(hint, { color: HINT_COLOR, duration: 0.45 }, release);

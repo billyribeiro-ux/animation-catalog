@@ -80,13 +80,15 @@ function build() {
     );
   }
 
-  // Bloom: a blurred, brightened copy of the warped tube.
+  // Bloom: a blurred, brightened copy of the warped tube, built at quarter
+  // resolution — it is heavily blurred anyway, and software compositors only
+  // manage a few full-size frames per second otherwise.
   bloom = document.createElement('canvas');
-  bloom.width = canvas.width;
-  bloom.height = canvas.height;
+  bloom.width = Math.max(2, Math.round(canvas.width / 4));
+  bloom.height = Math.max(2, Math.round(canvas.height / 4));
   const bctx = bloom.getContext('2d');
-  bctx.filter = `blur(${BLOOM_BLUR}px) brightness(1.45) saturate(1.15)`;
-  bctx.drawImage(warped, 0, 0);
+  bctx.filter = `blur(${Math.max(1, BLOOM_BLUR / 4)}px) brightness(1.45) saturate(1.15)`;
+  bctx.drawImage(warped, 0, 0, bloom.width, bloom.height);
   bctx.filter = 'none';
 
   // RGB phosphor triad: three 1px stripes, multiplied over the picture.
@@ -151,10 +153,11 @@ function render(now) {
   ctx.fillRect(-2, -SCAN_PERIOD, width + 4, height + SCAN_PERIOD * 2);
   ctx.restore();
 
-  // Bloom flickering on top.
+  // Bloom flickering on top: a slow surge (period ~1.25 s, so any two frames ~0.65 s
+  // apart catch opposite phases) plus a fast buzz on top of it.
   ctx.globalCompositeOperation = 'lighter';
-  const flicker = BLOOM_BASE + 0.09 * Math.sin(t * 43) + 0.05 * Math.sin(t * 17.3);
-  ctx.globalAlpha = Math.max(0.1, flicker);
+  const flicker = BLOOM_BASE + 0.3 * Math.sin(t * 0.8 * Math.PI * 2) + 0.07 * Math.sin(t * 43) + 0.04 * Math.sin(t * 17.3);
+  ctx.globalAlpha = Math.max(0.06, flicker);
   ctx.drawImage(bloom, xoff * 0.5, 0, width, height);
 
   // Retrace band rolling down the tube.

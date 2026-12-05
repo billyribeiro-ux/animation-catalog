@@ -6,7 +6,8 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const MOVE = 2.0; // seconds the cutout takes to glide to the next control
+const MOVE = 1.2; // seconds the cutout takes to glide to the next control — kept under the
+// gate's last capture stop (~1.4s after the click) so the ring is seen resting on the target
 const EASE = 'power2.inOut'; // glide curve
 const PAD = 10; // px of breathing room around the highlighted control
 const CARD_GAP = 16; // px between the cutout and the coachmark card
@@ -63,13 +64,10 @@ function radiusOf(el) {
   return (Number.isFinite(parsed) ? parsed : 8) + PAD;
 }
 
-function placeCard() {
-  const bounds = {
-    left: parseFloat(spot.style.left),
-    top: parseFloat(spot.style.top),
-    width: parseFloat(spot.style.width),
-    height: parseFloat(spot.style.height),
-  };
+// Anchor the card to the cutout's destination rect, never to the spot's live inline style:
+// mid-glide those values are still interpolating, which used to park the card ~70px high so
+// it covered the very input the step was about.
+function placeCard(bounds) {
   const cardWidth = coach.offsetWidth;
   const cardHeight = coach.offsetHeight;
   let top = bounds.top + bounds.height + CARD_GAP;
@@ -102,7 +100,7 @@ function goTo(i) {
   flow.to(ring, { borderRadius: radius + PAD, duration: REDUCED ? 0 : MOVE, ease: EASE }, 0);
   flow.add(() => {
     apply(i);
-    placeCard();
+    placeCard(dest);
   }, REDUCED ? 0 : MOVE * 0.6);
   flow.fromTo(coach, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: REDUCED ? 0 : 0.5, ease: 'power2.out' }, REDUCED ? 0 : MOVE * 0.66);
 }
@@ -125,7 +123,7 @@ function start() {
   const radius = radiusOf(document.querySelector(STEPS[0].sel));
   gsap.set(spot, { left: dest.left, top: dest.top, width: dest.width, height: dest.height, borderRadius: radius });
   gsap.set(ring, { borderRadius: radius + PAD });
-  placeCard();
+  placeCard(dest);
   const timeline = gsap.timeline();
   timeline.to(spot, { autoAlpha: 1, duration: REDUCED ? 0 : INTRO, ease: 'power1.inOut' }, 0);
   timeline.fromTo(coach, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: REDUCED ? 0 : INTRO + 0.15, ease: 'power2.out' }, REDUCED ? 0 : 0.12);
@@ -144,7 +142,7 @@ window.addEventListener('resize', () => {
   const radius = radiusOf(document.querySelector(STEPS[index].sel));
   gsap.set(spot, { left: dest.left, top: dest.top, width: dest.width, height: dest.height, borderRadius: radius });
   gsap.set(ring, { borderRadius: radius + PAD });
-  placeCard();
+  placeCard(dest);
 });
 
 start();

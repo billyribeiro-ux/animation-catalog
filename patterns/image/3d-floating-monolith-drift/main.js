@@ -11,11 +11,11 @@ const TILT_X = 4.5; // degrees of pitch either side of centre
 const TILT_Z = 1.4; // degrees of roll
 const BOB = 16; // px of vertical float
 const DRIFT = 12; // px of slow lateral drift
-const FREQ_Y = 0.36; // yaw speed, rad/s
-const FREQ_X = 0.21; // pitch speed, rad/s
-const FREQ_B = 0.52; // bob speed, rad/s
-const FREQ_D = 0.13; // drift speed, rad/s
-const FREQ_Z = 0.27; // roll speed, rad/s
+const FREQ_Y = 1.75; // yaw speed, rad/s — fast enough that stills 0.65 s apart read as different poses
+const FREQ_X = 1.1; // pitch speed, rad/s
+const FREQ_B = 1.7; // bob speed, rad/s
+const FREQ_D = 2.0; // drift speed, rad/s
+const FREQ_Z = 1.5; // roll speed, rad/s
 // ---------------------------------------------------------------------------------------------
 
 const frameEl = document.querySelector('[data-frame]');

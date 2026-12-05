@@ -18,6 +18,7 @@ const PANEL_W = 230; // must match .panel width in the CSS
 const STAGGER = 0.12; // share of the scroll each later hinge waits before opening
 const WINDOW = 0.64; // share of the scroll one hinge takes to open
 const SWING = -24; // degrees the assembly yaws while fully closed
+const FIT = 0.78; // scale the open panorama down to so it fits beside the copy column
 // ---------------------------------------------------------------------------------------------
 
 const panels = [...document.querySelectorAll('[data-panel]')];
@@ -49,9 +50,10 @@ const apply = () => {
     const dir = i % 2 === 1 ? -1 : 1; // alternating mountain / valley folds
     panel.style.transform = `rotateY(${(dir * FOLD * (1 - local)).toFixed(3)}deg)`;
   });
+  const fit = FIT + (1 - FIT) * (1 - t); // the open panorama settles smaller so it clears the copy
   tilt.style.transform =
-    `translate(-50%, -50%) translateX(${(COMPENSATE * (1 - t)).toFixed(1)}px) rotateX(9deg) rotateY(${(SWING * (1 - t)).toFixed(3)}deg)`;
-  shadow.style.transform = `translate(-50%, 330px) scaleX(${(0.34 + 0.66 * t).toFixed(3)})`;
+    `translate(-50%, -50%) translateX(${(COMPENSATE * (1 - t)).toFixed(1)}px) scale(${fit.toFixed(3)}) rotateX(9deg) rotateY(${(SWING * (1 - t)).toFixed(3)}deg)`;
+  shadow.style.transform = `translate(-50%, 330px) scaleX(${((0.34 + 0.66 * t) * fit).toFixed(3)})`;
   readout.textContent = `${String(Math.round(t * 100)).padStart(3, '0')}%`;
 };
 

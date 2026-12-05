@@ -7,9 +7,12 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const PARTICLES = 14; // dots in the radial ring
+const PARTICLES = 22; // dots in the radial ring
 const RING_MIN = 52; // px the innermost dots travel
 const RING_VAR = 60; // extra px the outermost dots travel
+const FLIGHT_MIN = 1.6; // seconds a dot stays in flight
+const FLIGHT_VAR = 0.25; // extra seconds the slowest dots take
+const FADE = 0.45; // seconds a dot takes to dissolve at the end of its flight
 const PULSE_SCALE = 1.08; // heartbeat amplitude once liked
 const PULSE_SPEED = 0.62; // seconds per heartbeat beat
 // ---------------------------------------------------------------------------------------------
@@ -94,19 +97,28 @@ document.querySelectorAll('[data-like]').forEach((likeBtn) => {
       burst.appendChild(dot);
       const angle = (i / PARTICLES) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
       const dist = RING_MIN + Math.random() * RING_VAR;
+      const flight = FLIGHT_MIN + Math.random() * FLIGHT_VAR;
       gsap.fromTo(
         dot,
-        { x: 0, y: 0, scale: 0.9 + Math.random() * 0.5, opacity: 1 },
+        { x: 0, y: 0, scale: 1 + Math.random() * 0.4 },
         {
           x: Math.cos(angle) * dist,
           y: Math.sin(angle) * dist - 8,
-          scale: 0.25,
-          opacity: 0,
-          duration: 1.15 + Math.random() * 0.5,
+          scale: 0.75,
+          duration: flight,
           ease: 'power2.out',
           onComplete() { dot.remove(); },
         }
       );
+      // The dots hold full opacity through the flight and dissolve only over the last
+      // stretch, so the ring still reads a second after the click.
+      gsap.to(dot, {
+        opacity: 0,
+        duration: FADE,
+        delay: flight - FADE,
+        ease: 'none',
+        onComplete() { dot.remove(); },
+      });
     }
     const wave = document.createElement('i');
     wave.className = 'ripple';
@@ -114,7 +126,14 @@ document.querySelectorAll('[data-like]').forEach((likeBtn) => {
     gsap.fromTo(
       wave,
       { scale: 0.5, opacity: 0.9 },
-      { scale: 2.3, opacity: 0, duration: 0.75, ease: 'power2.out', onComplete() { wave.remove(); } }
+      { scale: 2.3, duration: 1.05, ease: 'power2.out', onComplete() { wave.remove(); } }
     );
+    gsap.to(wave, {
+      opacity: 0,
+      duration: 0.4,
+      delay: 0.65,
+      ease: 'none',
+      onComplete() { wave.remove(); },
+    });
   }
 });

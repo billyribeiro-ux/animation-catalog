@@ -20,7 +20,7 @@ const IMAGES = [
 const SCRUB = 0.8; // seconds the cubes lag behind the scroll
 const WAVE_SPREAD = 0.5; // share of the timeline the flip wave takes to cross the grid
 const PERSPECTIVE = 1100; // px, shared vanishing distance for the whole grid
-const FACE_SHADE = [1, 0.93, 0.86]; // brightness per facet so the turn reads in 3D
+const FACE_SHADE = [1, 0.86, 0.86]; // brightness per facet so the turn reads in 3D
 // ---------------------------------------------------------------------------------------------
 
 const grid = document.querySelector('[data-grid]');
@@ -41,7 +41,11 @@ for (let row = 0; row < ROWS; row++) {
     const faces = IMAGES.map((src, f) => {
       const face = document.createElement('div');
       face.className = 'face';
-      face.style.backgroundImage = `url(${src})`;
+      // The right facet rests on the cell's left-edge plane once the cube lands on 180°,
+      // where perspective makes it front-facing for off-centre columns. It carries the
+      // resting artwork's slice so those glancing faces blend into the flat end wall.
+      const faceSrc = f === 1 ? IMAGES[2] : src;
+      face.style.backgroundImage = `url(${faceSrc})`;
       face.style.backgroundSize = `${COLS * 100}% ${ROWS * 100}%`;
       face.style.backgroundPosition = `${(col / (COLS - 1)) * 100}% ${(row / (ROWS - 1)) * 100}%`;
       face.style.filter = `brightness(${FACE_SHADE[f]})`;

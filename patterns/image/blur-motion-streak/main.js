@@ -13,7 +13,7 @@ const IMAGES = [
   { src: '/assets/abstract-04.jpg', title: 'Field signal' },
   { src: '/assets/abstract-05.jpg', title: 'Ember pass' },
 ];
-const DURATION = 4.2; // seconds a transition runs
+const DURATION = 2.6; // seconds a transition runs
 const MAX_STREAK = 0.016; // uv units between neighbouring taps at peak streak
 const TAPS = 16; // samples along the streak axis
 const IMAGE_ASPECT = 1.6; // 1600 x 1000 source assets

@@ -2,7 +2,7 @@ import gsap from 'gsap';
 
 // --- Tunables ---
 const MORPH_IN_DURATION = 0.48;
-const SPIN_DURATION = 1.15;
+const SPIN_DURATION = 0.7;
 const MORPH_OUT_DURATION = 0.45;
 const PILL_WIDTH = 228;
 const CIRCLE_SIZE = 52;
@@ -84,11 +84,11 @@ btn.addEventListener('click', () => {
         gsap.fromTo(
           newCards,
           { opacity: 0, y: 20 },
-          { opacity: 1, y: 0, duration: 0.55, stagger: 0.08, ease: 'power3.out' },
+          { opacity: 1, y: 0, duration: 0.38, stagger: 0.06, ease: 'power3.out' },
         );
       },
     },
-    revealAt + 0.1,
+    revealAt + 0.05,
   );
 
   tl.to(label, { opacity: 1, scale: 1, duration: 0.3, ease: 'power2.out' }, revealAt + 0.25);

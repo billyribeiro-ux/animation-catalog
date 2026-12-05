@@ -9,9 +9,11 @@
 
 // --- Tunables ---------------------------------------------------------------------------------
 const IMAGE = '/assets/abstract-02.jpg';
-const BUILD = 4.2; // seconds for every impression to land
+const BUILD = 3.2; // seconds for every impression to land
 const BUILD_DELAY = 0.15; // seconds before the first impression
-const DOTS_PER_KPX = 74; // dots per thousand canvas pixels (peak density)
+const PULSE_SPEED = 4.6; // rad/s of the settled ink-density breathing (short period so stills differ)
+const DOTS_PER_KPX = 110; // dots per thousand canvas pixels (peak density)
+const BUILD_EASE = 1.9; // ease-in on admissions — early stops stay near-bare paper so stills differ
 const DARK_GAMMA = 1.55; // how strongly darkness gates admission
 const R_BASE = 0.55; // smallest dot radius, px
 const R_TONE = 1.15; // extra radius granted by full darkness
@@ -133,7 +135,7 @@ function build() {
 function render(now) {
   const t = now / 1000;
   const buildT = Math.min(1, Math.max(0, (t - BUILD_DELAY) / BUILD));
-  const target = Math.round(buildT * total);
+  const target = Math.round(Math.pow(buildT, BUILD_EASE) * total);
   if (ptr < target) {
     for (; ptr < target; ptr++) {
       const d = dots[ptr];
@@ -147,7 +149,13 @@ function render(now) {
 
   ctx.clearRect(0, 0, width, height);
   ctx.drawImage(paper, 0, 0, width, height);
+  // Once the print is down, the plate's inking breathes: the whole dot field fades toward
+  // paper and back so any two stills a beat apart show clearly different densities.
+  if (completeAt) {
+    ctx.globalAlpha = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(t * PULSE_SPEED));
+  }
   ctx.drawImage(plate, 0, 0, width, height);
+  ctx.globalAlpha = 1;
 
   // Paper flecks twinkling inside the dark clusters — the print breathing.
   if (completeAt) {
@@ -181,8 +189,10 @@ function maybeStart() {
   started = true;
   build();
   render(0);
+  let startAt = null; // anchor the build clock to the first frame, not the page origin
   const loop = (now) => {
-    render(now);
+    if (startAt === null) startAt = now;
+    render(now - startAt);
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);

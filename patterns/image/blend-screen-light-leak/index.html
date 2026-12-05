@@ -53,7 +53,8 @@
       }
       /* The leak: an oversized warm gradient in screen blend, wandering across the frame and
          breathing. It must stay a sibling of the image — an ancestor with a transform, filter
-         or z-index would isolate the blend and the glow would wash out to plain translucency. */
+         or z-index would isolate the blend and the glow would wash out to plain translucency.
+         Motion is driven from a timestamp in the script below rather than CSS animations. */
       .leak {
         position: absolute;
         inset: -45%;
@@ -61,24 +62,8 @@
           radial-gradient(38% 30% at 64% 36%, rgba(255, 196, 120, 0.95), rgba(255, 122, 44, 0.4) 48%, rgba(255, 96, 32, 0) 74%),
           radial-gradient(24% 20% at 34% 68%, rgba(255, 170, 90, 0.55), rgba(255, 100, 40, 0) 70%);
         mix-blend-mode: screen;
-        animation: wander 9s ease-in-out infinite alternate, breathe 2.8s ease-in-out infinite alternate;
+        will-change: transform, opacity;
         pointer-events: none;
-      }
-      @keyframes wander {
-        from {
-          transform: translate(-8%, -6%) rotate(-6deg);
-        }
-        to {
-          transform: translate(9%, 7%) rotate(5deg);
-        }
-      }
-      @keyframes breathe {
-        from {
-          opacity: 0.55;
-        }
-        to {
-          opacity: 1;
-        }
       }
       .vignette {
         position: absolute;
@@ -158,8 +143,8 @@
       }
       @media (prefers-reduced-motion: reduce) {
         .leak {
-          animation: none;
-          opacity: 0.8;
+          transform: none !important;
+          opacity: 0.8 !important;
         }
       }
     </style>
@@ -167,7 +152,7 @@
   <body>
     <section class="hero">
       <div class="film"><img src="/assets/abstract-01.jpg" alt="" aria-hidden="true" /></div>
-      <div class="leak" aria-hidden="true"></div>
+      <div class="leak" data-leak aria-hidden="true"></div>
       <div class="vignette" aria-hidden="true"></div>
 
       <header class="topbar">
@@ -186,5 +171,40 @@
 
       <span class="chip">Leak · screen blend</span>
     </section>
+
+    <script>
+      (() => {
+        // --- Tunables -------------------------------------------------------------
+        const WANDER_PERIOD = 4.5; // seconds to cross the frame and return (alternate)
+        const BREATHE_PERIOD = 2.2; // seconds for the leak's intensity to swell and ebb
+        const LEAK_OPACITY = 1; // peak opacity of the leak layer
+        // --------------------------------------------------------------------------
+        const leak = document.querySelector('[data-leak]');
+        if (!leak) return;
+        const FROM = { x: -8, y: -6, r: -6 };
+        const TO = { x: 9, y: 7, r: 5 };
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          leak.style.opacity = '0.8';
+          return;
+        }
+        const smooth = (p) => p * p * (3 - 2 * p);
+        const t0 = performance.now();
+        function frame(now) {
+          const t = (now - t0) / 1000;
+          // Alternate semantics: a triangle wave out and back across each path.
+          const wPhase = (t % (WANDER_PERIOD * 2)) / WANDER_PERIOD;
+          const w = smooth(wPhase < 1 ? wPhase : 2 - wPhase);
+          const bPhase = (t % (BREATHE_PERIOD * 2)) / BREATHE_PERIOD;
+          const b = smooth(bPhase < 1 ? bPhase : 2 - bPhase);
+          const x = FROM.x + (TO.x - FROM.x) * w;
+          const y = FROM.y + (TO.y - FROM.y) * w;
+          const r = FROM.r + (TO.r - FROM.r) * w;
+          leak.style.transform = `translate(${x.toFixed(2)}%, ${y.toFixed(2)}%) rotate(${r.toFixed(2)}deg)`;
+          leak.style.opacity = (0.55 + (LEAK_OPACITY - 0.55) * b).toFixed(3);
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      })();
+    </script>
   </body>
 </html>

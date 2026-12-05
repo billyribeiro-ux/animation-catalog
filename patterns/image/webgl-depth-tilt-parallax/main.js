@@ -7,10 +7,10 @@
 import * as THREE from 'three';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const SHIFT = 0.095; // parallax strength, in UV units, at full tilt
+const SHIFT = 0.16; // parallax strength, in UV units, at full tilt
 const LERP = 3.2; // how quickly the plate catches the pointer (per second)
-const SWAY = 0.3; // ambient sway amplitude, as a fraction of full tilt
-const PEAK_ZOOM = 0.87; // extra zoom that hides the edges the parallax reveals
+const SWAY = 0.42; // ambient sway amplitude, as a fraction of full tilt
+const PEAK_ZOOM = 0.8; // extra zoom that hides the edges the parallax reveals
 const REFINE = 0.65; // how much of the second depth sample feeds back into the shift
 // ---------------------------------------------------------------------------------------------
 

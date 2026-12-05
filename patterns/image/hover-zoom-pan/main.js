@@ -6,8 +6,8 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const ZOOM = 1.07; // scale reached on hover
-const PUSH = 1.04; // extra zoom reached after six more seconds of hover
+const ZOOM = 1.14; // scale reached on hover
+const PUSH = 1.16; // extra zoom the push adds while the pointer rests
 const ENTER = 1.1; // seconds the zoom-in takes
 const LEAVE = 0.9; // seconds the settle back takes
 const EASE = 'power3.out';
@@ -27,7 +27,7 @@ gsap.utils.toArray('.card').forEach((card) => {
   const push = gsap
     .timeline({ paused: true })
     .to(picture, { scale: ZOOM, ...pan(ZOOM), duration: ENTER, ease: EASE })
-    .to(picture, { scale: ZOOM * PUSH, ...pan(ZOOM * PUSH), duration: 6, ease: 'none' });
+    .to(picture, { scale: ZOOM * PUSH, ...pan(ZOOM * PUSH), duration: 0.8, ease: 'power1.inOut' });
 
   card.addEventListener('pointerenter', () => push.timeScale(1).play());
   // Reverse from wherever the push has got to, stretched so the return always takes LEAVE.

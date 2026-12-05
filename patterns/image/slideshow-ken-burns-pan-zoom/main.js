@@ -7,7 +7,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const HOLD = 5.2; // seconds one slide owns the frame
+const HOLD = 2.9; // seconds one slide owns the frame
 const XFADE = 1.1; // seconds of crossfade into the next slide
 const START = 'power1.inOut'; // ease of the crossfade
 const SLIDES = [

@@ -10,7 +10,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 // --- Tunables ---------------------------------------------------------------------------------
 const MATTE_MIN_PX = 14; // matte width at the top of the scroll
-const MATTE_MAX_PX = 110; // matte width at the end of the scroll
+const MATTE_MAX_PX = 72; // matte width at the end — capped so the frame clears the plaque
 const PT_MIN = 12; // plaque readout at the top
 const PT_MAX = 40; // plaque readout at the end
 const SCRUB = 0.6; // seconds the matte lags behind the scroll

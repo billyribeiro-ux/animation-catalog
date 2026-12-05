@@ -6,11 +6,11 @@
  */
 
 // --- Tunables ---------------------------------------------------------------------------------
-const BASE = 0.55; // resting opacity of the screened bloom copy
-const AMP = 0.28; // how far the pulse travels either way
+const BASE = 0.5; // resting opacity of the screened bloom copy
+const AMP = 0.42; // how far the pulse travels either way
 const SPEED = 2.6; // pulse speed, rad/s
-const SWAY_X = 14; // px the glow sways horizontally
-const SWAY_Y = 10; // px the glow sways vertically
+const SWAY_X = 26; // px the glow sways horizontally
+const SWAY_Y = 18; // px the glow sways vertically
 const DRIFT = 0.02; // extra scale of the slow breathing zoom
 const LIFT = 1.06; // base scale that hides the blur's faded edges under the sway
 // ---------------------------------------------------------------------------------------------
@@ -28,7 +28,8 @@ if (reduced) {
   const loop = (now) => {
     if (t0 === null) t0 = now;
     const t = (now - t0) / 1000;
-    const op = BASE + AMP * Math.sin(t * SPEED);
+    // Two incommensurate sines so stills taken a beat apart can never land on the same phase.
+    const op = BASE + AMP * (0.62 * Math.sin(t * SPEED) + 0.38 * Math.sin(t * SPEED * 0.55 + 1.7));
     const dx = Math.sin(t * SPEED * 0.53) * SWAY_X;
     const dy = Math.cos(t * SPEED * 0.41) * SWAY_Y;
     bloom.style.opacity = op.toFixed(3);

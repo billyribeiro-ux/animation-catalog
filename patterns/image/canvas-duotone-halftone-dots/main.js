@@ -13,8 +13,8 @@
 const PITCH = 12;         // px between dot centres at the design width
 const DOT_MAX = 0.72;     // dot diameter as a share of the pitch at full ink
 const LOUPE_R = 210;      // px radius of the loupe
-const LOUPE_ZOOM = 2.2;   // how much the loupe magnifies the sampled plate
-const LOUPE_GAIN = 1.25;  // extra dot growth under the loupe centre
+const LOUPE_ZOOM = 3;     // how much the loupe magnifies the sampled plate
+const LOUPE_GAIN = 2.4;   // extra dot growth under the loupe centre
 const SHIMMER = 0.05;     // idle wave amplitude on dot size
 const FOLLOW = 0.16;      // share of the pointer gap closed per frame
 const INK_LIGHT = [104, 122, 165]; // light end of the duotone ink ramp
@@ -44,6 +44,7 @@ let px = 0;
 let py = 0;
 let tx = 0;
 let ty = 0;
+let hovering = false;
 let resizeTimer = 0;
 
 const INKS = [];
@@ -107,14 +108,16 @@ function render(now) {
       const x = (i + 0.5) * pitch;
       let tone = sampleTone(x, y);
       let gain = 1;
-      const dx = x - px;
-      const dy = y - py;
-      const dist = Math.hypot(dx, dy);
-      if (dist < LOUPE_R) {
-        const f = 1 - dist / LOUPE_R;
-        const soft = f * f * (3 - 2 * f);
-        tone = sampleTone(px + dx / (1 + soft * (mag - 1)), py + dy / (1 + soft * (mag - 1)));
-        gain = 1 + soft * LOUPE_GAIN;
+      if (hovering) {
+        const dx = x - px;
+        const dy = y - py;
+        const dist = Math.hypot(dx, dy);
+        if (dist < LOUPE_R) {
+          const f = 1 - dist / LOUPE_R;
+          const soft = f * f * (3 - 2 * f);
+          tone = sampleTone(px + dx / (1 + soft * (mag - 1)), py + dy / (1 + soft * (mag - 1)));
+          gain = 1 + soft * LOUPE_GAIN;
+        }
       }
       const shimmer = 1 + SHIMMER * Math.sin(now * 1.4 + x * 0.011 + y * 0.009);
       const r = tone * DOT_MAX * pitch * 0.5 * gain * shimmer;
@@ -124,6 +127,17 @@ function render(now) {
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+  // Glass shading under the loupe: a soft shadow ring where the rim rests on the paper.
+  if (hovering) {
+    const glass = ctx.createRadialGradient(px, py, LOUPE_R * 0.5, px, py, LOUPE_R);
+    glass.addColorStop(0, 'rgba(32, 41, 63, 0)');
+    glass.addColorStop(0.82, 'rgba(32, 41, 63, 0.05)');
+    glass.addColorStop(1, 'rgba(32, 41, 63, 0.17)');
+    ctx.fillStyle = glass;
+    ctx.beginPath();
+    ctx.arc(px, py, LOUPE_R, 0, Math.PI * 2);
+    ctx.fill();
   }
   if (lens) lens.style.transform = `translate(${(px - LOUPE_R).toFixed(1)}px, ${(py - LOUPE_R).toFixed(1)}px)`;
 }
@@ -155,8 +169,14 @@ inner.addEventListener('pointermove', (e) => {
   tx = e.clientX - rect.left;
   ty = e.clientY - rect.top;
 });
-inner.addEventListener('pointerenter', () => plate.classList.add('on'));
-inner.addEventListener('pointerleave', () => plate.classList.remove('on'));
+inner.addEventListener('pointerenter', () => {
+  hovering = true;
+  plate.classList.add('on');
+});
+inner.addEventListener('pointerleave', () => {
+  hovering = false;
+  plate.classList.remove('on');
+});
 
 if (loupeOut) loupeOut.textContent = `${LOUPE_ZOOM.toFixed(1)} × · r ${LOUPE_R} px`;
 
