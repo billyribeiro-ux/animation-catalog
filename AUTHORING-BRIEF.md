@@ -47,7 +47,9 @@ rarely need the page in a browser: the gate's frames are in the pattern's folder
    to save tokens on pages with no small text.
 3. **Read that one image** and judge each row like a design director: is the effect
    unmistakable, is the composition strong in all three frames, is text legible, does
-   anything look broken, cramped or accidental? Open a full-size `preview-1.jpg` only when a
+   anything look broken, cramped or accidental? The first frame of a `click` or `drag` row is
+   the state before the press, so judge the interaction itself on the second and third. Open a
+   full-size `preview-1.jpg` only when a
    row still looks wrong on the big sheet and you need the detail to fix it.
 4. **Fix in one step what the sheet shows** (gate failures, and frames where something is
    broken or illegible), then run the same command again for only the ids you changed; the
@@ -241,7 +243,8 @@ rarely need the page in a browser: the gate's frames are in the pattern's folder
   pixels wide: a press that lands on a thin or swaying stroke beside the listener is a silent
   no-op. The centre of a row or grid of items can fall in the gap
   between two of them, where nothing is listening: when the target is such a container, handle
-  the click on the container itself and resolve it to the nearest item.
+  the click on the container itself and resolve it to the nearest item. The same goes for a
+  `hover` target: its second point (30% across, 70% down) must land on content too.
 - In a timeline that carries a `scrollTrigger`, a tween without a duration gets GSAP's default
   half second, so it finishes halfway down the scroll range while later tweens are still
   waiting. Give the timeline `defaults: { duration: 1 }` in its own settings
@@ -259,7 +262,10 @@ rarely need the page in a browser: the gate's frames are in the pattern's folder
   at load, with no error. Hide it with a class of its own, with `visibility` or `opacity`, or
   with GSAP's `autoAlpha`.
 - The gate needs about 0.15% of the frame to change between captures, and it passes on the
-  largest of its three pair changes, so one pair may sit below the bar. Effects that live in a
+  largest of its three pair changes, so one pair may sit below the bar. A pixel counts as
+  changed only when its colour differs by more than 12% per channel, so a translucent fill or
+  a faint pulse barely registers: move solid shapes that contrast with their surroundings.
+  Effects that live in a
   small element (a loader, a typing cursor, a thin border glow) legitimately change less: show
   the effect clearly in the frames and set `"minChange": 0.0005` in `pattern.json`. A
   deliberately sparse screen (a preloader with one small mark) may set `"minPainted": 0.002`

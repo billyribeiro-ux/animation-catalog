@@ -61,6 +61,10 @@ Read the section for your category after `AUTHORING-BRIEF.md`. Keep every patter
   nothing a few units away. Give those tens to hundreds (roughly the square of the distance
   they must cover); `DirectionalLight`, `AmbientLight` and `HemisphereLight` keep values
   below 2 or so.
+- A `MeshStandardMaterial` with a high `metalness` mirrors its surroundings, so with no
+  environment map it renders almost black apart from the light's own highlight: give the scene
+  one (`scene.environment` from a `PMREMGenerator` over `RoomEnvironment`), or keep `metalness`
+  low and say "brushed" with roughness.
 - Software WebGL budget: pixel ratio ≤ 1 for raymarching, bloom and heavy post; ≤ 1.5
   otherwise. Under 150k triangles. Particles 10k–30k. Raymarch steps ≤ 80 and render into a
   smaller canvas that CSS scales up when needed. At most two post passes.
@@ -150,7 +154,8 @@ Read the section for your category after `AUTHORING-BRIEF.md`. Keep every patter
 
 - Pointer patterns use `"interaction": "hover"` with a visible target. The gate moves to the
   center of the target in 12 steps, captures, then moves to a second point inside the target
-  (30% across, 70% down) and captures again about 0.65s later: the frames must differ. An
+  (30% across, 70% down) in 8 steps sent back to back, which reads as a fast jump, and captures
+  again about 0.65s later: the frames must differ. An
   effect that follows the pointer (a custom cursor, a lens, a glow, a proximity field) shows
   two positions by itself, so write it straight; one that only reacts to entering the target
   should settle gently or keep a small ambient motion while hovered.
