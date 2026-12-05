@@ -153,11 +153,15 @@ rarely need the page in a browser: the gate's frames are in the pattern's folder
   (a second `/ 1000` freezes the loop between captured frames).
 - For hover, click and time patterns the gate captures two frames about 0.65 s and 1.3 s after
   the interaction starts (or `stepMs` and twice that), measured on the wall clock. On the
-  shared gate the first of those can land 0.2–0.8 s later than asked, so give a click
-  transition a duration of roughly 1.5–2.5 s and an ease that keeps it visibly mid-flight
-  anywhere in that window. The gate does not wait for it to finish. The gate
-  also fails a pattern whose last frame has far less on screen than its first, because a
-  transition that ends on an emptied page still counts as "changed".
+  shared gate the first of those can land 0.2–0.8 s later than asked, and nothing is captured
+  after the second: that frame is the last thing anyone sees of a click transition, so end the
+  whole pass (cover, swap, reveal) by about 1.2 s after the click, the cover on by about
+  0.45 s. The first frame then shows the pass mid-flight and the second the settled new page.
+  A pass of 1.5–2.5 s passes the gate, and froze its cover halfway in the last frame of more
+  than 80 of the first 500 transition patterns, which then all had to be shortened to about
+  1.15 s. The gate does not wait for it to finish. The gate also fails a pattern whose last
+  frame has far less on screen than its first, because a transition that ends on an emptied
+  page still counts as "changed".
 - Give every pattern real content: typography, spacing, imagery. Vary art direction (dark
   and light themes, serif and sans) so a category does not look repetitive.
 - Wrap up `pattern.json`: a specific `summary` (what moves, what drives it, when to use it),
@@ -254,7 +258,10 @@ rarely need the page in a browser: the gate's frames are in the pattern's folder
 - A scrubbed block at the very end of the page never finishes if its trigger ends above the
   viewport bottom (`end: 'bottom 58%'`): the page stops scrolling while the block's bottom is
   still at the viewport bottom, so the end frame shows the effect incomplete. Leave a spacer
-  after the block, or end the trigger at `bottom bottom`.
+  after the block, or end the trigger at `bottom bottom`. The same happens to rows further up
+  when their end line (`top 48%`) is lower than the row can ever reach before the document
+  stops: the rows freeze part-way through their slide. End a row's trigger where it will
+  certainly arrive (`top 82%`).
 - A light page needs its background on both roots: `html, body { background: … }`. Setting it
   on `html` alone leaves the dark `--paper` from `shared/base.css` on `body`.
 - The `hidden` attribute is only the browser's default `display: none`, and any `display` rule
@@ -280,6 +287,35 @@ rarely need the page in a browser: the gate's frames are in the pattern's folder
 - Media events can fire before a deferred module listens for them. A local video can have its
   metadata loaded before the script attaches `loadedmetadata`, leaving `duration` at 0 for
   good. Check `readyState` first and only then wait for the event.
+- A distance written as a constant in `vh` and then multiplied by `window.innerHeight` is a
+  hundred times too far: `THROW_VH = 40` times 720 px moves the layer 28,800 px, not 40% of
+  the viewport, so it leaves the screen on the first scroll pixel. The gate passes it, because
+  the frame still changes. Divide by 100 (`THROW_VH * window.innerHeight / 100`) or write the
+  distance as a CSS length.
+- A draw that reads a scrubbed tween's values belongs on that tween's or timeline's own
+  `onUpdate`, not on the ScrollTrigger's. `scrollTrigger.onUpdate` fires when the scroll
+  position changes, before the scrubbed tween has caught up, and with scrub smoothing it does
+  not fire again: every frame then shows the previous stop's state (three scroll patterns drew
+  stale readouts and a half-finished grid this way). A ScrollTrigger callback receives the
+  trigger; a timeline's `onUpdate` receives nothing, so read progress from the timeline.
+- The gate sends no wheel event: it scrolls, hovers, clicks, drags and types. A pattern that
+  reacts to `wheel` alone shows nothing under a `"hover"` or `"click"` interaction. Give the
+  pointer or the click a role of its own (a zoom that eases in on hover, for instance) and let
+  the wheel refine it.
+- Outline type is written `color: transparent; -webkit-text-stroke: 2px <colour>`, and the
+  colour must be named: `currentColor` is the transparent fill, so the stroke is transparent
+  too and the word vanishes in every browser (one headline lost its "no" and said the opposite)
+  while the gate passes.
+- A `ch` or `em` width on a wrapper is resolved against the wrapper's own font size (the 16px
+  body), not against the headline inside it: `max-width: 23ch` around an 87px headline made a
+  231px column seven times taller than the viewport. Set the width on the headline itself, or
+  write it in `rem`.
+- A `THREE.Texture` made by hand (`new THREE.Texture(image)`) is never uploaded until
+  `texture.needsUpdate = true` is set (`TextureLoader` sets it for you): every surface that
+  samples it draws black, with no error anywhere.
+- `new THREE.WebGLRenderer()` is opaque by default. A full-viewport canvas created without
+  `alpha: true` paints its clear colour over the page's own background, and everything behind
+  it disappears, again with no error.
 
 ## Choosing the interaction
 
@@ -319,7 +355,7 @@ rarely need the page in a browser: the gate's frames are in the pattern's folder
 
 | Path | Contents |
 | --- | --- |
-| `/assets/abstract-01.jpg` … `abstract-08.jpg` | 1600×1000 abstract artwork: `01` dark blue-rose-teal mesh gradient · `02` concentric black and rust arcs on cream · `03` rust diagonal stripes on cream · `04` orange halftone dots fading out on black · `05` layered dunes, cream to dark brown · `06` glitch bars, white and magenta on dark (reads as a broken page at full size: use it small or as a texture) · `07` overlapping green, navy and orange ellipses on cream · `08` rainbow mosaic of squares and diamonds on black |
+| `/assets/abstract-01.jpg` … `abstract-08.jpg` | 1600×1000 abstract artwork: `01` dark blue-rose-teal mesh gradient (nearly featureless: an effect that needs structure in the picture, such as mirroring, sampling or displacement, shows nothing with it; use a plate with edges such as `depth-color.jpg`) · `02` concentric black and rust arcs on cream · `03` rust diagonal stripes on cream · `04` orange halftone dots fading out on black · `05` layered dunes, cream to dark brown · `06` glitch bars, white and magenta on dark (reads as a broken page at full size: use it small or as a texture, never as the backdrop of a settled page or behind copy; in the December 2026 eye review four fixers replaced it there) · `07` overlapping green, navy and orange ellipses on cream · `08` rainbow mosaic of squares and diamonds on black |
 | `/assets/depth-color.jpg`, `/assets/depth-map.jpg` | A layered landscape and its depth map (dark = far) |
 | `/assets/noise.png` | 512×512 smooth grayscale noise |
 | `/assets/sequence/frame-000.jpg` … `frame-047.jpg` | 48 frames, 1200×750, a chrome form turning |

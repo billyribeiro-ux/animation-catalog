@@ -123,10 +123,13 @@ Read the section for your category after `AUTHORING-BRIEF.md`. Keep every patter
   `/assets/abstract-*.jpg`). Expose one obvious trigger button declared as the `"target"` of a
   `"click"` interaction, and a way back so it can be replayed.
 - The gate captures before the click, then about 0.65 s and 1.3 s after it (or `stepMs` and
-  twice that). On the shared software-rendered gate the first of those lands 0.3–1 s later
-  than asked, so a transition of roughly 1.5–2.5 s stays visibly mid-flight in both frames;
-  a 0.8 s one is usually over by the first capture. Time-driven preloaders use
-  `"interaction": "time"`.
+  twice that), and nothing after the second. On the shared software-rendered gate the first
+  of those lands 0.3–1 s later than asked. Plan the whole pass to end by about 1.2 s: a cover
+  of about 0.45 s, the swap, a reveal of about 0.55 s. The first frame then shows the pass
+  mid-flight and the second the settled new page. A pass of 1.5–2.5 s passes the gate but its
+  last frame freezes the cover halfway. An ease that is still accelerating at 0.8 s
+  (`power2.in` on the reveal) keeps the first frame visibly mid-flight when the pass is
+  short. Time-driven preloaders use `"interaction": "time"`.
 - A full-viewport SVG `<mask>` or `feTurbulence` filter is very slow to rasterise in the gate
   (first capture more than 2 s after the click): prefer `clip-path`, layered images or a 2D
   canvas with `destination-out` for the shape.
