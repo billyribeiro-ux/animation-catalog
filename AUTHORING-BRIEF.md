@@ -27,6 +27,12 @@ itself**: within a few minutes of your last edit a watcher checks the pattern an
 result. You never need to run `verify.mjs` yourself, and you never need to write a polling
 loop: `sheet.mjs --wait` does the waiting. Work in batches of six.
 
+The catalog is served at `http://127.0.0.1:4174/` (a pattern page is
+`http://127.0.0.1:4174/patterns/<category>/<name>/`). Port 4173 belongs to another project on
+this machine: a page opened from there is not this catalog, whatever its address says. You
+rarely need the page in a browser: the gate's frames are in the pattern's folder as
+`preview-0.jpg`, `preview-1.jpg` and `preview-2.jpg`.
+
 1. **Write six patterns in two steps.** For each pattern, create `patterns/<category>/<name>/`
    and issue the `Write` calls for `index.html`, `main.js` and `pattern.json` together in ONE
    message (three patterns per message, three `Write` calls each). A pattern that needs no
@@ -224,13 +230,17 @@ loop: `sheet.mjs --wait` does the waiting. Work in batches of six.
   70% down) before the second frame, so an effect that follows the pointer shows two positions
   without any idle drift of its own. A trail or smear driven by pointer velocity has faded by
   the first frame, which is taken one step (650 ms) after the pointer stops: let it live for
-  about 1.5 s. The centre of a row or grid of items can fall in the gap
+  about 1.5 s. Whatever sits at the target's centre must be a stable hit area several dozen
+  pixels wide: a press that lands on a thin or swaying stroke beside the listener is a silent
+  no-op. The centre of a row or grid of items can fall in the gap
   between two of them, where nothing is listening: when the target is such a container, handle
   the click on the container itself and resolve it to the nearest item.
 - In a timeline that carries a `scrollTrigger`, a tween without a duration gets GSAP's default
   half second, so it finishes halfway down the scroll range while later tweens are still
-  waiting. Give the timeline `defaults: { duration: 1 }` and position everything in seconds
-  on a 0–1 scale.
+  waiting. Give the timeline `defaults: { duration: 1 }` in its own settings
+  (`gsap.timeline({ defaults: { duration: 1 } })`: a timeline has no `defaults()` method, and
+  calling one throws `defaults is not a function`) and position everything in seconds on a 0–1
+  scale.
 - A scrubbed block at the very end of the page never finishes if its trigger ends above the
   viewport bottom (`end: 'bottom 58%'`): the page stops scrolling while the block's bottom is
   still at the viewport bottom, so the end frame shows the effect incomplete. Leave a spacer
@@ -292,7 +302,7 @@ loop: `sheet.mjs --wait` does the waiting. Work in batches of six.
 
 | Path | Contents |
 | --- | --- |
-| `/assets/abstract-01.jpg` … `abstract-08.jpg` | 1600×1000 abstract artwork |
+| `/assets/abstract-01.jpg` … `abstract-08.jpg` | 1600×1000 abstract artwork: `01` dark blue-rose-teal mesh gradient · `02` concentric black and rust arcs on cream · `03` rust diagonal stripes on cream · `04` orange halftone dots fading out on black · `05` layered dunes, cream to dark brown · `06` glitch bars, white and magenta on dark (reads as a broken page at full size: use it small or as a texture) · `07` overlapping green, navy and orange ellipses on cream · `08` rainbow mosaic of squares and diamonds on black |
 | `/assets/depth-color.jpg`, `/assets/depth-map.jpg` | A layered landscape and its depth map (dark = far) |
 | `/assets/noise.png` | 512×512 smooth grayscale noise |
 | `/assets/sequence/frame-000.jpg` … `frame-047.jpg` | 48 frames, 1200×750, a chrome form turning |

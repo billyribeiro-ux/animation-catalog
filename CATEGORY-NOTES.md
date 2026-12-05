@@ -56,6 +56,11 @@ Read the section for your category after `AUTHORING-BRIEF.md`. Keep every patter
   `OrbitControls` in `controls/`). No typeface font is vendored, so `TextGeometry` and
   `FontLoader` have nothing to load: draw lettering to a canvas and use it as a texture.
   OGL: `import { Renderer, Program, Mesh, ... } from 'ogl'`.
+- three.js 0.180 lights with physical units (the legacy mode is gone): a `PointLight` or
+  `SpotLight` falls off with the square of the distance, so an intensity near 1 lights almost
+  nothing a few units away. Give those tens to hundreds (roughly the square of the distance
+  they must cover); `DirectionalLight`, `AmbientLight` and `HemisphereLight` keep values
+  below 2 or so.
 - Software WebGL budget: pixel ratio ≤ 1 for raymarching, bloom and heavy post; ≤ 1.5
   otherwise. Under 150k triangles. Particles 10k–30k. Raymarch steps ≤ 80 and render into a
   smaller canvas that CSS scales up when needed. At most two post passes.

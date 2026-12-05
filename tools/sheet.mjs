@@ -25,12 +25,13 @@ const waitSeconds = waitFlag === -1 ? 0 : Number(args[waitFlag].split('=')[1] ??
 if (waitFlag !== -1) args.splice(waitFlag, 1);
 const big = args.includes('--big');
 const selected = [...new Map(args.filter((arg) => arg !== '--big').flatMap((arg) => listPatterns(arg)).map((pattern) => [pattern.id, pattern])).values()];
-// An exact id that matches nothing usually means a folder without a pattern.json yet: say so,
-// because among several ids it would otherwise just be missing from the sheet.
+// An argument that matches nothing would otherwise just be missing from the sheet: say so. An
+// exact id that matches nothing usually means a folder without a pattern.json yet.
 for (const arg of args.filter((item) => item !== '--big')) {
-  if (/^[a-z]+\.[a-z0-9]+(-[a-z0-9]+)*$/.test(arg) && !selected.some((pattern) => pattern.id === arg)) {
-    console.error(`no pattern matches "${arg}": its folder has no valid pattern.json yet, or the id is mistyped`);
-  }
+  if (listPatterns(arg).length) continue;
+  console.log(/^[a-z]+\.[a-z0-9]+(-[a-z0-9]+)*$/.test(arg)
+    ? `no pattern matches "${arg}": its folder has no valid pattern.json yet, or the id is mistyped`
+    : `no pattern matches "${arg}": check its spelling`);
 }
 if (!selected.length) {
   console.error('No patterns match. A pattern is selectable only once its folder holds a valid pattern.json. Usage: node tools/sheet.mjs [--wait[=seconds]] [--big] <id | category | substring> [more ...]');
@@ -166,8 +167,9 @@ if (rows.length) {
   };
   fs.mkdirSync('/tmp/catalog-check', { recursive: true });
   const stamp = Date.now().toString(36);
-  // The first pattern's name goes in the file name, so parallel authors can tell sheets apart.
-  const base = `sheet-${rows[0].id.replace('.', '-')}-${stamp}`;
+  // The first pattern's name and the number of rows go in the file name, so parallel authors
+  // can tell their sheets apart.
+  const base = `sheet-${rows[0].id.replace('.', '-')}${rows.length > 1 ? `-${rows.length}-patterns` : ''}-${stamp}`;
   console.log(`\nSheet${rows.length > ROWS_PER_SHEET ? 's' : ''} (one row per pattern, frames left to right; how the gate drove each one in brackets):`);
   for (let first = 0, sheetNumber = 1; first < rows.length; first += ROWS_PER_SHEET, sheetNumber++) {
     const group = rows.slice(first, first + ROWS_PER_SHEET);
