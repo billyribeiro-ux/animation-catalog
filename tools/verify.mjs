@@ -157,6 +157,36 @@ try {
       const response = await route.fetch();
       await route.fulfill({ response, body: `${await response.text()}\ngsap.ticker.lagSmoothing(0);\n` });
     });
+    // What sits under the pointer just before the gate presses. A press that lands on a thin
+    // stroke or on a neighbour of the listener, instead of on the listener, reads exactly like
+    // a listener that never fires: 0.000% changed and no error. Recorded for every hover, drag,
+    // click and type pattern and named in that one failure. A diagnostic only: it never fails a run.
+    let hit = '';
+    const hitAt = async (x, y) => {
+      try {
+        hit = await page.evaluate(({ x, y, selector }) => {
+          const element = document.elementFromPoint(x, y);
+          if (!element) return 'nothing';
+          const describe = (node) => {
+            const parts = [];
+            for (let at = node; at && at.nodeType === 1 && parts.length < 3; at = at.parentElement) {
+              const classes = typeof at.className === 'string' ? at.className.trim().split(/\s+/).filter(Boolean).slice(0, 2) : [];
+              parts.push(`${at.tagName.toLowerCase()}${at.id ? `#${at.id}` : ''}${classes.map((name) => `.${name}`).join('')}`);
+            }
+            return parts.join(' < ');
+          };
+          let target = null;
+          try {
+            target = document.querySelector(selector);
+          } catch {
+            // the locator need not be a CSS selector (role=button, text=Open)
+          }
+          return `${describe(element)}${target && !target.contains(element) ? ' (outside the target)' : ''}`;
+        }, { x, y, selector: pattern.target });
+      } catch {
+        // a diagnostic only
+      }
+    };
     try {
       await page.goto(`${server.origin}/${pattern.dir}/`, { waitUntil: 'load', timeout: 45_000 });
       await page.evaluate(() => document.fonts.ready);
@@ -193,6 +223,7 @@ try {
         if (!box) {
           problems.push(`target not visible: ${pattern.target}`);
         } else {
+          await hitAt(box.x + box.width / 2, box.y + box.height / 2);
           await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 12 });
           interactedAt = performance.now();
           await captureAt(step);
@@ -219,6 +250,7 @@ try {
           const fromY = box.y + box.height / 2;
           const pointAt = (fraction) => (horizontal ? [fromX + sign * reach * fraction, fromY] : [fromX, fromY + sign * reach * fraction]);
           await page.mouse.move(fromX, fromY, { steps: 4 });
+          await hitAt(fromX, fromY);
           await page.mouse.down();
           interactedAt = performance.now();
           await page.mouse.move(...pointAt(0.5), { steps: 8 });
@@ -228,6 +260,8 @@ try {
           await page.mouse.up();
         }
       } else if (interaction === 'click') {
+        const box = await page.locator(pattern.target).first().boundingBox();
+        if (box) await hitAt(box.x + box.width / 2, box.y + box.height / 2);
         await page.locator(pattern.target).first().click({ timeout: 8000 });
         interactedAt = performance.now();
         await captureAt(step);
@@ -235,6 +269,8 @@ try {
       } else if (interaction === 'type') {
         // Click the field (which focuses it), type half of "text", capture, type the rest,
         // capture: a live filter, a suggestion list or a caret effect then shows two states.
+        const box = await page.locator(pattern.target).first().boundingBox();
+        if (box) await hitAt(box.x + box.width / 2, box.y + box.height / 2);
         await page.locator(pattern.target).first().click({ timeout: 8000 });
         interactedAt = performance.now();
         const cut = Math.ceil(pattern.text.length / 2);
@@ -277,7 +313,8 @@ try {
       problems.push(`the last frame looks emptied (coverage ${painted[0].toFixed(3)} at the start, ${painted[last].toFixed(3)} at the end; set "allowEmptyEnd": true if that is the design)`);
     }
     if (!probeFailed && interaction !== 'none' && pattern.expectChange !== false && frames.every(Boolean) && animated < (pattern.minChange ?? 0.0015)) {
-      problems.push(`interaction did not visibly change the frame (${(animated * 100).toFixed(3)}% changed)`);
+      // When nothing at all moved, the element under the pointer is the first thing to know.
+      problems.push(`interaction did not visibly change the frame (${(animated * 100).toFixed(3)}% changed)${hit && animated < 0.0005 ? `; the pointer was on ${hit}` : ''}`);
     }
     if (errors.length) problems.push(...errors.slice(0, 3).map((text) => `page error: ${text}`));
     // Identical frames at two neighbouring scroll stops are legal on a page that holds still
@@ -297,7 +334,7 @@ try {
     });
     const report = {
       id: pattern.id, ok: problems.length === 0, crashed: probeFailed, problems, warnings, verifiedAt: new Date().toISOString(),
-      interaction, scrollRange, dragPx: dragReach || undefined, typed: interaction === 'type' ? pattern.text : undefined, startDelayMs: interaction === 'time' ? (pattern.firstMs ?? 250) : 0, capturedMs: captureTimes, captureMs: captureCosts, changed: changed.map((value) => +value.toFixed(6)), painted: painted.map((value) => +value.toFixed(3)),
+      interaction, scrollRange, dragPx: dragReach || undefined, hit: hit || undefined, typed: interaction === 'type' ? pattern.text : undefined, startDelayMs: interaction === 'time' ? (pattern.firstMs ?? 250) : 0, capturedMs: captureTimes, captureMs: captureCosts, changed: changed.map((value) => +value.toFixed(6)), painted: painted.map((value) => +value.toFixed(3)),
     };
     fs.mkdirSync(path.join(ROOT, 'reports'), { recursive: true });
     fs.writeFileSync(path.join(ROOT, 'reports', `${pattern.id}.json`), JSON.stringify(report, null, 2) + '\n');
