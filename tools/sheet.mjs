@@ -123,7 +123,7 @@ const marginNote = (pattern, report) => {
   if (report?.ok !== true || !changed.length || (pattern.interaction ?? 'scroll') === 'none' || pattern.expectChange === false) return '';
   const bar = pattern.minChange ?? 0.0015;
   const largest = Math.max(...changed);
-  return largest < bar * 1.5 ? `  ⚠ close to the bar: largest change ${(largest * 100).toFixed(2)}% against ${(bar * 100).toFixed(2)}%` : '';
+  return largest < bar * 1.5 ? `  ⚠ close to the bar: largest change ${(largest * 100).toFixed(2)}% (${['0→1', '1→2', '0→2'][changed.indexOf(largest)]}) against ${(bar * 100).toFixed(2)}%` : '';
 };
 const rows = [];
 const labels = new Map();

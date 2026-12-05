@@ -78,6 +78,7 @@ try {
     const frames = [];
     const previews = [];
     const dir = path.join(ROOT, pattern.dir);
+    const startedAt = Date.now();
     const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1, serviceWorkers: 'block' });
     const page = await context.newPage();
     page.on('pageerror', (error) => {
@@ -327,6 +328,11 @@ try {
     if (consoleWarnings.length) problems.push(...[...new Set(consoleWarnings)].slice(0, 2).map((text) => `console warning: ${text}`));
     if (failedRequests.length) problems.push(...[...new Set(failedRequests)].slice(0, 3).map((text) => `request failed: ${text}`));
 
+    // A file edited while the gate was running makes this verdict describe the previous
+    // version (pattern.json was read at the start): fail it, so the watcher checks the pattern
+    // again once the edit has gone quiet, instead of keeping a pass that never saw it.
+    const newestSource = Math.max(...fs.readdirSync(dir).filter((name) => !/^(?:preview-|thumb-)/.test(name)).map((name) => fs.statSync(path.join(dir, name)).mtimeMs));
+    if (newestSource > startedAt) problems.push('a file changed while the gate was running; the gate runs again by itself');
     previews.forEach((buffer, index) => fs.writeFileSync(path.join(dir, `preview-${index}.jpg`), buffer));
     // Small copies of the frames for contact sheets, so several patterns can be reviewed in one look.
     frames.forEach((frame, index) => {
