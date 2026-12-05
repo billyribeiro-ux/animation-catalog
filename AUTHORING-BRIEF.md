@@ -254,6 +254,10 @@ rarely need the page in a browser: the gate's frames are in the pattern's folder
   after the block, or end the trigger at `bottom bottom`.
 - A light page needs its background on both roots: `html, body { background: … }`. Setting it
   on `html` alone leaves the dark `--paper` from `shared/base.css` on `body`.
+- The `hidden` attribute is only the browser's default `display: none`, and any `display` rule
+  of your own overrides it: an element marked `hidden` whose class sets `display: flex` shows
+  at load, with no error. Hide it with a class of its own, with `visibility` or `opacity`, or
+  with GSAP's `autoAlpha`.
 - The gate needs about 0.15% of the frame to change between captures, and it passes on the
   largest of its three pair changes, so one pair may sit below the bar. Effects that live in a
   small element (a loader, a typing cursor, a thin border glow) legitimately change less: show
