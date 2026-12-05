@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Keycard Door</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #081713;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        color: #eef2ea;
+        background: radial-gradient(120% 90% at 70% 20%, #10312a 0%, #0c211d 48%, #081713 100%);
+      }
+      .lobby-copy {
+        position: absolute;
+        left: 6vw;
+        top: 50%;
+        transform: translateY(-50%);
+        max-width: 30rem;
+        z-index: 10;
+      }
+      .brand {
+        margin: 0;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #7da99d;
+      }
+      h1 {
+        margin: 1.6rem 0 0;
+        font: 300 clamp(2.8rem, 5.4vw, 4.8rem) / 1.02 var(--wide);
+        letter-spacing: -0.03em;
+        color: #f2e9d8;
+      }
+      h1 em {
+        font: italic 400 0.85em / 1.02 var(--serif);
+        color: #e8c98e;
+      }
+      .lede {
+        margin: 1.4rem 0 0;
+        max-width: 42ch;
+        font: 400 1.02rem / 1.62 var(--sans);
+        color: rgba(226, 235, 226, 0.66);
+      }
+      .amen {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 3vh 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .amen li {
+        padding: 8px 12px;
+        border: 1px solid rgba(125, 169, 157, 0.4);
+        border-radius: 999px;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #9dc3b6;
+        text-transform: uppercase;
+      }
+      .door-scene {
+        position: absolute;
+        right: 8vw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 340px;
+        height: min(74vh, 580px);
+        z-index: 20;
+        perspective: 1500px;
+      }
+      .frame {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        border: 12px solid #062019;
+        border-radius: 6px;
+        background: #04120f;
+        box-shadow: 0 0 0 2px rgba(240, 214, 160, 0.12), 0 40px 80px rgba(0, 0, 0, 0.5);
+      }
+      .portal {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        border-radius: 4px;
+        overflow: hidden;
+        background: #101410;
+      }
+      .portal img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .portal .scrim {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(90% 70% at 50% 42%, rgba(10, 8, 4, 0.12), rgba(10, 8, 4, 0.58));
+      }
+      .suite-card {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: 252px;
+        padding: 18px 20px;
+        text-align: center;
+        background: rgba(14, 11, 6, 0.6);
+        border: 1px solid rgba(255, 226, 180, 0.3);
+        border-radius: 10px;
+      }
+      .suite-card h3 {
+        margin: 0;
+        font: 300 24px / 1 var(--wide);
+        letter-spacing: 0.08em;
+        color: #f2e3c4;
+      }
+      .suite-card .line {
+        display: block;
+        margin-top: 9px;
+        font: 500 8.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.3em;
+        color: #e8c98e;
+        text-transform: uppercase;
+      }
+      .suite-card .row {
+        margin-top: 11px;
+        font: 500 8px / 1.7 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: rgba(255, 235, 200, 0.7);
+        text-transform: uppercase;
+      }
+      .checkout {
+        margin-top: 14px;
+        padding: 8px 13px;
+        background: transparent;
+        border: 1px solid rgba(255, 226, 180, 0.45);
+        border-radius: 999px;
+        color: #f2e3c4;
+        font: 600 8.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .door {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        border-radius: 4px;
+        background: linear-gradient(105deg, #175246 0%, #114137 55%, #0c332b 100%);
+        box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4);
+      }
+      .door::before {
+        content: '';
+        position: absolute;
+        inset: 24px 28px;
+        border: 2px solid rgba(240, 214, 160, 0.16);
+        border-radius: 3px;
+      }
+      .door::after {
+        content: '';
+        position: absolute;
+        inset: 34px 38px;
+        border: 1px solid rgba(240, 214, 160, 0.1);
+        border-radius: 2px;
+      }
+      .handle {
+        position: absolute;
+        right: 92px;
+        top: 47%;
+        width: 46px;
+        height: 13px;
+        border-radius: 7px;
+        background: linear-gradient(180deg, #e2c078, #9c7a3a);
+        box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4);
+      }
+      .rosette {
+        position: absolute;
+        right: 130px;
+        top: calc(47% - 2px);
+        width: 17px;
+        height: 17px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #e2c078, #9c7a3a);
+      }
+      .hinge {
+        position: absolute;
+        left: 2px;
+        width: 12px;
+        height: 44px;
+        border-radius: 2px;
+        background: linear-gradient(90deg, #8f7038, #d3b06a);
+      }
+      .hinge.top { top: 16%; }
+      .hinge.bottom { top: 72%; }
+      .plaque {
+        position: absolute;
+        top: 30px;
+        right: 18px;
+        padding: 8px 11px;
+        border-radius: 5px;
+        background: linear-gradient(180deg, #e6c47e, #a8853e);
+        color: #241a08;
+        font: 700 15px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 240, 200, 0.6);
+      }
+      .lock {
+        position: absolute;
+        right: 18px;
+        top: 46%;
+        width: 62px;
+        height: 128px;
+        z-index: 6;
+        border-radius: 9px;
+        background: linear-gradient(180deg, #e6c47e 0%, #c9a35c 40%, #96742f 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.7), inset 0 -8px 14px rgba(90, 62, 20, 0.4), 0 10px 24px rgba(0, 0, 0, 0.35);
+      }
+      .led {
+        position: absolute;
+        left: 50%;
+        top: 14px;
+        width: 11px;
+        height: 11px;
+        margin-left: -5.5px;
+        border-radius: 50%;
+        background: #1d2b26;
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+      }
+      .ring {
+        position: absolute;
+        left: 50%;
+        top: 19px;
+        width: 30px;
+        height: 30px;
+        margin: -15px 0 0 -15px;
+        border: 2px solid rgba(67, 209, 124, 0.75);
+        border-radius: 50%;
+        opacity: 0;
+      }
+      .slot-line {
+        position: absolute;
+        left: 50%;
+        top: 52px;
+        width: 9px;
+        height: 46px;
+        margin-left: -4.5px;
+        border-radius: 4px;
+        background: #241a0c;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 240, 200, 0.5);
+      }
+      .lock-brand {
+        position: absolute;
+        bottom: 9px;
+        width: 100%;
+        text-align: center;
+        font: 600 6.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.28em;
+        color: rgba(70, 48, 12, 0.75);
+      }
+      .keycard {
+        position: absolute;
+        left: -190px;
+        top: calc(46% + 22px);
+        width: 132px;
+        height: 84px;
+        z-index: 30;
+        border-radius: 10px;
+        cursor: pointer;
+        background: linear-gradient(135deg, #37414d 0%, #232b33 55%, #1a2026 100%);
+        box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      }
+      .keycard .chip {
+        position: absolute;
+        left: 13px;
+        top: 15px;
+        width: 26px;
+        height: 19px;
+        border-radius: 4px;
+        background: linear-gradient(135deg, #e2c078, #a8853e);
+      }
+      .keycard .num {
+        position: absolute;
+        right: 12px;
+        bottom: 11px;
+        font: 600 8.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #9fb0bf;
+      }
+      .keycard .name {
+        position: absolute;
+        left: 13px;
+        bottom: 11px;
+        font: 500 8px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        color: #6e8090;
+      }
+      .hint {
+        position: absolute;
+        left: -190px;
+        top: calc(46% + 118px);
+        width: 132px;
+        z-index: 30;
+        text-align: center;
+        font: 500 8.5px / 1.7 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        color: #7da99d;
+        text-transform: uppercase;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="lobby-copy" data-copy>
+        <p class="brand">Hotel Meridian · Five Keys</p>
+        <h1>Suite 402 is <em>ready</em></h1>
+        <p class="lede">Check-in is a formality tonight. Your card is cut, the lift is held and the room is already breathing that cedar-and-linen air. Present the card when you are.</p>
+        <ul class="amen">
+          <li>Late check-out</li>
+          <li>Sauna</li>
+          <li>Cellar tasting</li>
+        </ul>
+      </section>
+      <div class="door-scene">
+        <div class="frame" data-frame>
+          <div class="portal" data-portal>
+            <img src="/assets/abstract-01.jpg" alt="Suite at dusk" />
+            <div class="scrim"></div>
+            <div class="suite-card">
+              <h3>SUITE 402</h3>
+              <span class="line">Your stay begins</span>
+              <p class="row">First frost · four nights · harbour view</p>
+              <button class="checkout" data-checkout type="button">Check out · replay</button>
+            </div>
+          </div>
+        </div>
+        <div class="door" data-door>
+          <span class="hinge top"></span><span class="hinge bottom"></span>
+          <span class="plaque">402</span>
+          <span class="handle"></span><span class="rosette"></span>
+          <div class="lock" data-lock>
+            <span class="ring" data-ring></span>
+            <span class="led" data-led></span>
+            <span class="slot-line"></span>
+            <span class="lock-brand">MERIDIAN</span>
+          </div>
+        </div>
+        <div class="keycard" data-card data-present>
+          <span class="chip"></span>
+          <span class="num">NO. 402</span>
+          <span class="name">MERIDIAN</span>
+        </div>
+        <div class="hint" data-hint>Present card<br />click to check in</div>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

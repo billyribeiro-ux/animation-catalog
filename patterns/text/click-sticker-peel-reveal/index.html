@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sticker Peel Reveal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f2ecdf;
+      }
+      body {
+        color: #221b12;
+      }
+      body::after {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        pointer-events: none;
+        opacity: 0.05;
+        background: url('/assets/noise.png') repeat;
+        background-size: 280px;
+      }
+      .drop {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        padding: 4vh 5vw 5vh;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        padding-bottom: 2.4vh;
+        border-bottom: 1px solid rgba(34, 27, 18, 0.16);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8a8172;
+      }
+      .hero {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        max-width: 1120px;
+      }
+      .kicker {
+        margin: 0 0 3vh;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #c2452e;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 7.2vw, 6.6rem) / 1.04 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+      }
+      h1 em {
+        font: italic 400 0.94em / 1.04 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .reveal {
+        position: relative;
+        align-self: flex-start;
+        margin: 4.5vh 0 0 7vw;
+      }
+      .stamped {
+        font: 900 clamp(2.9rem, 8vw, 7rem) / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: 0.02em;
+        color: #3a2d1d;
+        text-shadow: 0 1px 0 rgba(255, 252, 242, 0.85), 0 3px 2px rgba(58, 45, 29, 0.22);
+      }
+      .sticker-wrap {
+        position: absolute;
+        left: 42%;
+        top: 44%;
+        width: clamp(220px, 23vw, 320px);
+        height: clamp(114px, 12vw, 166px);
+        transform: translate(-50%, -50%) rotate(-5deg);
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .peel-shadow {
+        position: absolute;
+        left: 4%;
+        right: 4%;
+        bottom: -16%;
+        height: 18%;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(40, 28, 14, 0.42), rgba(40, 28, 14, 0) 74%);
+        opacity: 0;
+      }
+      .sticker {
+        position: absolute;
+        inset: 0;
+        perspective: 1100px;
+      }
+      .slices {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        transform-style: preserve-3d;
+      }
+      .slice {
+        position: relative;
+        height: 100%;
+        transform-style: preserve-3d;
+        transform-origin: left center;
+      }
+      .face,
+      .backface {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+      }
+      .backface {
+        transform: rotateY(180deg);
+        background: linear-gradient(105deg, #f0e8d7 0%, #e7ddcb 55%, #d9cdb2 100%);
+      }
+      .backface::after {
+        content: '';
+        position: absolute;
+        inset: 12% 6%;
+        background: repeating-linear-gradient(115deg, rgba(122, 106, 80, 0.16) 0 2px, transparent 2px 9px);
+      }
+      .art {
+        position: absolute;
+        top: 0;
+        height: 100%;
+        border-radius: 18px;
+        background: linear-gradient(160deg, #ff6a2c 0%, #f9501e 48%, #d63c12 100%);
+        box-shadow:
+          inset 0 0 0 3px rgba(255, 244, 230, 0.85),
+          inset 0 -12px 24px rgba(120, 26, 0, 0.38),
+          inset 0 12px 20px rgba(255, 190, 150, 0.42);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      .art::before {
+        content: '';
+        position: absolute;
+        left: 5%;
+        right: 5%;
+        top: 7%;
+        height: 30%;
+        border-radius: 14px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.05));
+      }
+      .art .tag {
+        font: 600 clamp(10px, 0.9vw, 13px) / 1 var(--sans);
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+        color: rgba(255, 247, 238, 0.85);
+        margin-bottom: 5%;
+      }
+      .art .word {
+        font: 900 clamp(2.3rem, 4.4vw, 3.9rem) / 1 var(--wide);
+        font-stretch: 115%;
+        letter-spacing: 0.05em;
+        color: #fff7ee;
+        text-shadow: 0 2px 0 rgba(140, 30, 0, 0.35);
+      }
+      .art .gem {
+        position: absolute;
+        top: 11%;
+        right: 3.5%;
+        width: clamp(10px, 1vw, 14px);
+        height: clamp(10px, 1vw, 14px);
+        background: #ffd9a8;
+        transform: rotate(45deg);
+        box-shadow: 0 0 0 2px rgba(120, 26, 0, 0.25);
+      }
+      .shade {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(43, 30, 16, 0.55), rgba(43, 30, 16, 0.1));
+        opacity: 0;
+        pointer-events: none;
+      }
+      .hint {
+        margin: 5vh 0 0;
+        max-width: 46ch;
+        font: 400 1.04rem / 1.6 var(--serif);
+        color: #6e6454;
+      }
+      .hint em {
+        color: #c2452e;
+      }
+      .meta {
+        display: flex;
+        gap: 4vw;
+        margin-top: 3.5vh;
+        padding-top: 2.4vh;
+        border-top: 1px solid rgba(34, 27, 18, 0.14);
+        font: 500 11px / 1.7 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8a8172;
+      }
+      .meta b {
+        display: block;
+        font-weight: 600;
+        color: #3a2d1d;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="drop">
+      <header class="topbar"><span>Riso Press — Shop</span><span>Bag · 0</span></header>
+      <section class="hero">
+        <p class="kicker">Drop 03 — Spring pressing</p>
+        <h1>Ink, paper &amp;<br /><em>patience.</em></h1>
+        <div class="reveal">
+          <span class="stamped">OUT NOW</span>
+          <div class="sticker-wrap" data-sticker>
+            <div class="peel-shadow" data-shadow></div>
+            <div class="sticker"><div class="slices" data-slices></div></div>
+          </div>
+        </div>
+        <p class="hint">
+          Five-colour risograph on 300 gsm crane duplex, numbered edition of 200. The first
+          pressing ships Friday — <em>tap the sticker.</em>
+        </p>
+      </section>
+      <footer class="meta">
+        <span>Edition<b>200 numbered</b></span>
+        <span>Stock<b>Crane duplex 300 gsm</b></span>
+        <span>Press<b>Riso SF-5130</b></span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

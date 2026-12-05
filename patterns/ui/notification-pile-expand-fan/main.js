@@ -7,7 +7,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const GAP = 12; // px between fanned cards
+const GAP = 11; // px between fanned cards
 const FAN_TIME = 1.25; // seconds per card's travel
 const FAN_EASE = 'back.out(1.5)'; // settle curve when fanning out
 const FAN_STAGGER = 0.1; // seconds between successive cards
@@ -49,7 +49,7 @@ const fanPose = (i, h) => ({
 
 const layout = (animate) => {
   const h = cardH();
-  const stageH = expanded ? 12 + n * (h + GAP) - GAP + 18 : 12 + (n - 1) * PILE_STEP_Y + h + 18;
+  const stageH = expanded ? 10 + n * (h + GAP) - GAP + 14 : 10 + (n - 1) * PILE_STEP_Y + h + 14;
   if (animate) {
     cards.forEach((card, i) => {
       const pose = expanded ? fanPose(i, h) : pilePose(i);

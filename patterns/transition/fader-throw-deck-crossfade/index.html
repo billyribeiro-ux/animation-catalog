@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fader Throw Deck Crossfade</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #14100c;
+        color: #f4f1ea;
+      }
+      .deck {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .deck .bg {
+        position: absolute;
+        inset: 0;
+        background-size: cover;
+        background-position: center;
+      }
+      .deck.is-a .bg {
+        background-image: linear-gradient(200deg, rgba(38, 24, 12, 0.15), rgba(30, 18, 8, 0.72)), url('/assets/abstract-05.jpg');
+      }
+      .deck.is-b {
+        opacity: 0;
+        will-change: opacity, transform;
+      }
+      .deck.is-b .bg {
+        background-image: linear-gradient(200deg, rgba(8, 10, 24, 0.2), rgba(5, 7, 18, 0.7)), url('/assets/abstract-01.jpg');
+      }
+      .deck .copy {
+        position: absolute;
+        left: 7vw;
+        bottom: 12vh;
+        max-width: 620px;
+      }
+      .deck .kicker {
+        margin: 0;
+        font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+      }
+      .deck.is-a .kicker {
+        color: #ffb38a;
+      }
+      .deck.is-b .kicker {
+        color: #9fb2ff;
+      }
+      .deck h1 {
+        margin: 1.3rem 0 0;
+        font: 300 clamp(3.2rem, 7vw, 6.4rem) / 0.98 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      .deck h1 em {
+        font: italic 400 0.9em/1 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+      }
+      .deck.is-a h1 em {
+        color: #ffc79e;
+      }
+      .deck.is-b h1 em {
+        color: #b8c4ff;
+      }
+      .deck .sub {
+        margin: 1.4rem 0 0;
+        max-width: 40ch;
+        font: 400 1.05rem/1.6 var(--sans);
+      }
+      .deck.is-a .sub {
+        color: #e3cdb4;
+      }
+      .deck.is-b .sub {
+        color: #b4bce0;
+      }
+      .mixer {
+        position: fixed;
+        z-index: 6;
+        right: 4vw;
+        top: 50%;
+        transform: translateY(-50%);
+        display: grid;
+        justify-items: center;
+        gap: 12px;
+        padding: 20px 18px;
+        border-radius: 14px;
+        background: rgba(10, 9, 8, 0.78);
+        border: 1px solid rgba(244, 241, 234, 0.14);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+      }
+      .vu {
+        display: block;
+      }
+      .vu-labels {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        width: 128px;
+        font: 600 9px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        color: #8d8574;
+        text-align: center;
+      }
+      .fader {
+        position: relative;
+        width: 56px;
+        height: 300px;
+        touch-action: none;
+        cursor: grab;
+      }
+      .fader:active {
+        cursor: grabbing;
+      }
+      .fader .groove {
+        position: absolute;
+        top: 8px;
+        bottom: 8px;
+        left: calc(50% - 3px);
+        width: 6px;
+        border-radius: 3px;
+        background: #060505;
+        box-shadow: 0 0 0 1px rgba(244, 241, 234, 0.14);
+      }
+      .fader .notch {
+        position: absolute;
+        left: 6px;
+        right: 6px;
+        height: 1px;
+        background: rgba(244, 241, 234, 0.2);
+      }
+      .thumb {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 56px;
+        height: 26px;
+        border-radius: 6px;
+        background: linear-gradient(#4a4640, #26231f);
+        border: 1px solid rgba(244, 241, 234, 0.35);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+        will-change: transform;
+        pointer-events: none;
+      }
+      .thumb::after {
+        content: '';
+        position: absolute;
+        top: 11px;
+        left: 8px;
+        right: 8px;
+        height: 3px;
+        border-radius: 2px;
+        background: #ff5a1f;
+        box-shadow: 0 0 10px rgba(255, 90, 31, 0.8);
+      }
+      .fader .lab {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #c9c2b2;
+      }
+      .fader .lab.top {
+        top: -20px;
+      }
+      .fader .lab.bot {
+        bottom: -20px;
+      }
+      .readout {
+        font: 500 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        color: #a09a8a;
+      }
+      .hint {
+        position: fixed;
+        z-index: 6;
+        left: 7vw;
+        bottom: 5vh;
+        font: 500 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.45);
+      }
+    </style>
+  </head>
+  <body>
+    <section class="deck is-a" data-deck-a>
+      <div class="bg" aria-hidden="true"></div>
+      <div class="copy">
+        <p class="kicker">92.4 FM — Dune set</p>
+        <h1>Amber<br /><em>Hour</em></h1>
+        <p class="sub">Wide horizons and slow filters, recorded at dusk on the east dunes.</p>
+      </div>
+    </section>
+    <section class="deck is-b" data-deck-b>
+      <div class="bg" aria-hidden="true"></div>
+      <div class="copy">
+        <p class="kicker">104.7 FM — Late mix</p>
+        <h1>Neon<br /><em>Drift</em></h1>
+        <p class="sub">Warehouse cuts for the last hour of the night, mixed live on the roof.</p>
+      </div>
+    </section>
+
+    <aside class="mixer">
+      <canvas class="vu" data-vu width="128" height="220"></canvas>
+      <div class="vu-labels" aria-hidden="true"><span>A·L</span><span>A·R</span><span>B·L</span><span>B·R</span></div>
+      <div class="fader" data-fader>
+        <b class="lab top">B</b>
+        <span class="groove" aria-hidden="true"></span>
+        <div class="thumb" data-thumb></div>
+        <b class="lab bot">A</b>
+      </div>
+      <output class="readout" data-read>A 100 · B 000</output>
+    </aside>
+    <p class="hint">Throw the fader to crossfade the decks</p>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

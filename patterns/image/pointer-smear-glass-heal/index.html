@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kunstkammer — Under Glass</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #121318;
+      }
+      .room {
+        position: relative;
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        align-items: flex-start;
+        gap: 4vw;
+        padding: 0 5vw 0 6vw;
+      }
+      .wall-text {
+        flex: 0 1 24rem;
+        margin-top: 17vh;
+        pointer-events: none;
+      }
+      .kicker {
+        margin: 0 0 1rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #6d7180;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.5rem, 4.8vw, 4.4rem) / 1.04 var(--serif);
+        letter-spacing: -0.02em;
+        color: #ece7db;
+      }
+      h1 em {
+        font-style: italic;
+        color: #c9a86a;
+      }
+      .dek {
+        margin: 1.2rem 0 0;
+        font: 400 0.98rem / 1.6 var(--sans);
+        color: #9a9eab;
+      }
+      .hang {
+        position: relative;
+        margin-top: 10vh;
+        margin-left: auto;
+      }
+      .glass-frame {
+        margin: 0;
+        position: relative;
+        width: min(50vw, 690px);
+        aspect-ratio: 3 / 2;
+        border: 10px solid #20222a;
+        outline: 1px solid #343743;
+        background: #0c0d10;
+        box-shadow:
+          0 40px 90px -30px rgba(0, 0, 0, 0.85),
+          0 6px 18px rgba(0, 0, 0, 0.5);
+        cursor: grab;
+        touch-action: none;
+        overflow: hidden;
+      }
+      .glass-frame:active {
+        cursor: grabbing;
+      }
+      .glass-frame canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .glare {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          linear-gradient(
+            115deg,
+            rgba(255, 255, 255, 0.13) 0%,
+            rgba(255, 255, 255, 0.045) 16%,
+            transparent 30%,
+            transparent 58%,
+            rgba(255, 255, 255, 0.07) 70%,
+            rgba(255, 255, 255, 0.02) 78%,
+            transparent 86%
+          ),
+          radial-gradient(120% 90% at 20% 0%, rgba(255, 255, 255, 0.08), transparent 45%);
+      }
+      .plaque {
+        position: absolute;
+        left: -14px;
+        bottom: -100px;
+        width: 300px;
+        background: #e8e2d3;
+        color: #211d14;
+        padding: 14px 18px 13px;
+        box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.7);
+      }
+      .plaque h2 {
+        margin: 0;
+        font: 400 1.05rem / 1.2 var(--serif);
+      }
+      .plaque p {
+        margin: 5px 0 0;
+        font: 400 11px / 1.5 var(--sans);
+        letter-spacing: 0.05em;
+        color: #5c5546;
+      }
+      .plaque .touch {
+        font: 500 10px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8a5a28;
+      }
+      .thumb {
+        position: fixed;
+        z-index: 5;
+        left: 0;
+        top: 0;
+        width: 150px;
+        height: 150px;
+        margin: -75px 0 0 -75px;
+        border-radius: 50%;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05) 45%, transparent 70%);
+      }
+      .thumb.on {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="room">
+      <header class="wall-text">
+        <p class="kicker">Kunstkammer — Handle with intent</p>
+        <h1>Under <em>glass</em></h1>
+        <p class="dek">
+          A thumb across the surface smears the print beneath it; lift the hand, and the
+          emulsion heals itself back to crisp.
+        </p>
+      </header>
+
+      <div class="hang">
+        <figure class="glass-frame" data-frame>
+          <canvas data-canvas aria-hidden="true"></canvas>
+          <span class="glare" aria-hidden="true"></span>
+        </figure>
+        <div class="plaque">
+          <h2>Study in Motion II</h2>
+          <p>Rainbow mosaic, 2024 · glazed</p>
+          <p class="touch">Please touch the glass</p>
+        </div>
+      </div>
+
+      <span class="thumb" data-thumb aria-hidden="true"></span>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Strata Dig</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #17100a;
+      }
+      .track {
+        height: 700vh;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        perspective: 1250px;
+        perspective-origin: 50% 24%;
+      }
+      .stratum {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: flex-end;
+        transform-origin: 50% 0%;
+        will-change: transform, opacity;
+      }
+      .s1 { z-index: 40; }
+      .s2 { z-index: 30; }
+      .s3 { z-index: 20; }
+      .bedrock { z-index: 10; }
+      .stratum .inner {
+        width: 100%;
+        padding: 0 6vw 10vh;
+      }
+      .kicker {
+        display: flex;
+        gap: 1.2rem;
+        align-items: baseline;
+        margin: 0;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+      .stratum h2 {
+        margin: 1.3rem 0 0;
+        font: 300 clamp(3rem, 7vw, 6.6rem) / 0.95 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+        color: #f2e8d2;
+      }
+      .stratum h2 em {
+        font: italic 400 0.82em / 0.95 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+      }
+      .stratum p {
+        margin: 1.2rem 0 0;
+        max-width: 46ch;
+        font: 400 1.02rem / 1.62 var(--sans);
+      }
+      .s1 {
+        background:
+          url('/assets/noise.png') repeat 0 0 / 420px,
+          repeating-linear-gradient(176deg, rgba(255, 240, 200, 0.05) 0 2px, transparent 2px 26px),
+          linear-gradient(180deg, #57431f 0%, #3a2b12 52%, #241a0a 100%);
+        background-blend-mode: overlay, normal, normal;
+      }
+      .s1 .kicker { color: #d9a441; }
+      .s1 p { color: rgba(242, 230, 200, 0.7); }
+      .s2 {
+        background:
+          url('/assets/noise.png') repeat 0 0 / 420px,
+          repeating-linear-gradient(178deg, rgba(255, 210, 180, 0.045) 0 2px, transparent 2px 30px),
+          linear-gradient(180deg, #5e3222 0%, #401f10 55%, #26120a 100%);
+        background-blend-mode: overlay, normal, normal;
+      }
+      .s2 .kicker { color: #d3703c; }
+      .s2 p { color: rgba(244, 214, 190, 0.68); }
+      .s2 .sample {
+        position: absolute;
+        right: 6vw;
+        bottom: 10vh;
+        width: 210px;
+        margin: 0;
+      }
+      .s2 .sample img {
+        width: 100%;
+        height: 130px;
+        object-fit: cover;
+        display: block;
+        border: 1px solid rgba(255, 226, 190, 0.3);
+      }
+      .s2 .sample figcaption {
+        margin-top: 0.6rem;
+        font: 500 9.5px / 1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(244, 214, 190, 0.6);
+      }
+      .s3 {
+        background:
+          url('/assets/noise.png') repeat 0 0 / 420px,
+          repeating-linear-gradient(175deg, rgba(250, 245, 225, 0.06) 0 3px, transparent 3px 34px),
+          linear-gradient(180deg, #7b7160 0%, #554c3c 55%, #352e22 100%);
+        background-blend-mode: overlay, normal, normal;
+      }
+      .s3 .kicker { color: #e8dfc4; }
+      .s3 p { color: rgba(240, 234, 214, 0.75); }
+      .bedrock {
+        background:
+          url('/assets/noise.png') repeat 0 0 / 420px,
+          linear-gradient(180deg, #241b10 0%, #171008 60%, #0d0906 100%);
+        background-blend-mode: overlay, normal, normal;
+      }
+      .bedrock .kicker { color: #b98a44; }
+      .bedrock p { color: rgba(232, 220, 196, 0.6); }
+      .bedrock .veins {
+        position: absolute;
+        right: 6vw;
+        bottom: 10vh;
+        width: 280px;
+        height: 190px;
+        background:
+          repeating-linear-gradient(64deg, transparent 0 26px, rgba(226, 164, 92, 0.14) 26px 28px, transparent 28px 54px),
+          repeating-linear-gradient(-58deg, transparent 0 34px, rgba(127, 199, 173, 0.09) 34px 36px, transparent 36px 70px);
+      }
+      .cut {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 22px;
+        background: rgba(10, 6, 3, 0.6);
+        box-shadow: inset 0 1px 0 rgba(255, 238, 200, 0.16);
+      }
+      .hud {
+        position: absolute;
+        inset: 0;
+        z-index: 60;
+        pointer-events: none;
+        color: #f2e8d2;
+      }
+      .hud .brand {
+        position: absolute;
+        top: 4vh;
+        left: 6vw;
+        font: 500 11px / 1.8 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(242, 232, 210, 0.85);
+      }
+      .hud .brand span {
+        display: block;
+        color: rgba(242, 232, 210, 0.42);
+      }
+      .hud .depth {
+        position: absolute;
+        top: 4vh;
+        right: 6vw;
+        text-align: right;
+        font: 500 11px / 1.8 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(242, 232, 210, 0.5);
+      }
+      .hud .depth b {
+        display: block;
+        margin-top: 0.3rem;
+        font: 500 27px / 1.1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.04em;
+        color: #f2e8d2;
+      }
+      .hud .column {
+        position: absolute;
+        left: 6vw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 16px;
+        height: 220px;
+        display: flex;
+        flex-direction: column;
+        outline: 1px solid rgba(242, 232, 210, 0.3);
+      }
+      .hud .column i {
+        flex: 1;
+        opacity: 0.85;
+      }
+      .hud .c1 { background: #57431f; }
+      .hud .c2 { background: #5e3222; }
+      .hud .c3 { background: #7b7160; }
+      .hud .c4 { background: #171008; }
+      .hud .marker {
+        position: absolute;
+        left: -7px;
+        right: -7px;
+        top: 0;
+        height: 2px;
+        background: #f2e8d2;
+        box-shadow: 0 0 10px rgba(242, 232, 210, 0.9);
+      }
+      .hud .hint {
+        position: absolute;
+        bottom: 4.5vh;
+        right: 6vw;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(242, 232, 210, 0.45);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <section class="stratum s1" data-stratum>
+        <div class="inner">
+          <p class="kicker"><b>Stratum I</b><span>Topsoil · 0.0 m</span></p>
+          <h2>The field <em>above</em></h2>
+          <p>Topsoil, root-run and loam. Everything the hill grows sits in the first half-metre, and the catalogue of the surface ends where the colour turns.</p>
+        </div>
+        <div class="cut"></div>
+      </section>
+      <section class="stratum s2" data-stratum>
+        <div class="inner">
+          <p class="kicker"><b>Stratum II</b><span>Clay &amp; rust · 13.8 m</span></p>
+          <h2>Pressed <em>clay</em></h2>
+          <p>A band of fired earth the colour of old iron. It holds the shape of everything that ever pressed into it, which is why the survey starts here.</p>
+        </div>
+        <figure class="sample">
+          <img src="/assets/abstract-05.jpg" alt="Core sample" />
+          <figcaption>Core 12-B · pressed clay</figcaption>
+        </figure>
+        <div class="cut"></div>
+      </section>
+      <section class="stratum s3" data-stratum>
+        <div class="inner">
+          <p class="kicker"><b>Stratum III</b><span>Limestone · 30.5 m</span></p>
+          <h2>Pale <em>limestone</em></h2>
+          <p>Sea floor, pressed into stone. The bed reads like a ledger: one line per tide, thirty million entries, all of them level.</p>
+        </div>
+        <div class="cut"></div>
+      </section>
+      <section class="stratum bedrock" data-stratum>
+        <div class="inner">
+          <p class="kicker"><b>Bedrock</b><span>Foundation · 48.4 m</span></p>
+          <h2>The <em>foundation</em></h2>
+          <p>Every layer above was sediment once. This is where the hill stops negotiating — mineral, veined, and older than the catalogue of names for it.</p>
+        </div>
+        <div class="veins"></div>
+      </section>
+      <div class="hud">
+        <div class="brand"><b>Gillen Hill</b><span>Core sample · survey 114</span></div>
+        <div class="depth"><span>Depth</span><b data-depth>00.0 m</b></div>
+        <div class="column">
+          <i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i>
+          <span class="marker" data-marker></span>
+        </div>
+        <div class="hint">Scroll to dig</div>
+      </div>
+    </div>
+    <div class="track"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

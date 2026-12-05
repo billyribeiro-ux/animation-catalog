@@ -8,6 +8,8 @@
  */
 import gsap from 'gsap';
 
+gsap.ticker.lagSmoothing(0); // keep tweens on the wall clock under slow software rendering
+
 // --- Tunables ---------------------------------------------------------------------------------
 const PLATES = [
   { src: '/assets/abstract-07.jpg', title: 'Ellipse overlap' },

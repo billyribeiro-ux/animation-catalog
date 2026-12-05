@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pop-up Field Atlas</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #efe7d7;
+      }
+      .hero {
+        position: relative;
+        min-height: 100vh;
+        overflow: hidden;
+        color: #261f12;
+      }
+      .masthead {
+        position: absolute;
+        z-index: 3;
+        left: 6vw;
+        right: 6vw;
+        top: 5vh;
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8a7c62;
+      }
+      .intro {
+        position: absolute;
+        z-index: 3;
+        left: 6vw;
+        top: 11vh;
+        max-width: 30rem;
+      }
+      h1 {
+        margin: 0;
+        font: 350 clamp(2.4rem, 4.4vw, 4.4rem) / 1.02 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.92em / 1 var(--serif);
+        letter-spacing: -0.02em;
+        color: #b8451a;
+      }
+      .lede {
+        margin: 1.2rem 0 0;
+        max-width: 30ch;
+        font: 400 1.02rem / 1.6 var(--sans);
+        color: #5c5140;
+      }
+      .caption {
+        position: absolute;
+        z-index: 3;
+        left: 6vw;
+        bottom: 6vh;
+        font: 500 11.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8a7c62;
+      }
+      .table {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        padding-top: 15vh;
+        perspective: 1200px;
+      }
+      .board {
+        position: relative;
+        width: min(920px, 72vw);
+        aspect-ratio: 2 / 1;
+        border-radius: 10px;
+        background: #e4d9c2;
+        box-shadow: inset 0 0 0 1px rgba(90, 70, 40, 0.2), 0 36px 70px rgba(50, 36, 16, 0.3);
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .cell {
+        position: relative;
+        overflow: hidden;
+      }
+      .cell + .cell {
+        border-left: 1px solid rgba(90, 70, 40, 0.25);
+      }
+      .reveal {
+        position: absolute;
+        inset: 0;
+        background-size: cover;
+        background-position: center;
+      }
+      .reveal::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, transparent 55%, rgba(24, 17, 8, 0.62));
+      }
+      .plate-cap {
+        position: absolute;
+        z-index: 1;
+        left: 9%;
+        right: 9%;
+        bottom: 7%;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        color: #f4eddd;
+      }
+      .plate-cap i {
+        font: italic 400 1.05rem / 1.2 var(--serif);
+      }
+      .plate-cap span {
+        font: 500 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: rgba(244, 237, 221, 0.75);
+      }
+      .flap {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        transform-origin: top center;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        backface-visibility: hidden;
+        overflow: hidden;
+      }
+      .face.front {
+        background:
+          radial-gradient(120% 90% at 50% 118%, rgba(184, 69, 26, 0.1), transparent 55%),
+          linear-gradient(180deg, #f2e7cf 0%, #e9dcbd 100%);
+        box-shadow: inset 0 0 0 1px rgba(90, 70, 40, 0.22), inset 0 -14px 22px rgba(90, 60, 20, 0.12);
+      }
+      .face.front .num {
+        position: absolute;
+        left: 8%;
+        top: 4%;
+        font: 200 clamp(3.4rem, 6vw, 5.6rem) / 1 var(--wide);
+        font-stretch: 116%;
+        color: rgba(70, 52, 24, 0.85);
+      }
+      .face.front .label {
+        position: absolute;
+        left: 9%;
+        bottom: 8%;
+        font: 500 11px / 1.5 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6e5c38;
+      }
+      .face.front .tab {
+        position: absolute;
+        left: 50%;
+        bottom: 12px;
+        width: 64px;
+        height: 14px;
+        transform: translateX(-50%);
+        border-radius: 999px;
+        background: rgba(90, 66, 30, 0.16);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      }
+      .face.back {
+        transform: rotateX(180deg);
+        background:
+          repeating-linear-gradient(45deg, rgba(184, 69, 26, 0.05) 0 12px, transparent 12px 24px),
+          linear-gradient(180deg, #e3d5b4 0%, #d6c49e 100%);
+        box-shadow: inset 0 0 0 1px rgba(90, 70, 40, 0.25);
+      }
+      .face.back .stamp {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%) rotate(-8deg);
+        padding: 0.5rem 0.9rem;
+        border: 2px solid rgba(184, 69, 26, 0.55);
+        border-radius: 6px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: rgba(184, 69, 26, 0.7);
+      }
+      .board-shadow {
+        position: absolute;
+        left: 3%;
+        right: 3%;
+        bottom: -9%;
+        height: 12%;
+        background: radial-gradient(50% 50% at 50% 50%, rgba(50, 36, 16, 0.35), transparent 70%);
+        filter: blur(5px);
+      }
+    </style>
+  </head>
+  <body>
+    <section class="hero">
+      <div class="masthead"><span>Penny &amp; Crane</span><span>Pop-up atlas · habitats</span></div>
+
+      <div class="intro">
+        <h1>Lift a flap,<br /><em>find a habitat</em></h1>
+        <p class="lede">
+          Three hinged covers sit flush over the plates. The pointer peels each one up on paper
+          easing — neighbours curl halfway, curious.
+        </p>
+      </div>
+
+      <div class="table">
+        <div class="board" data-board>
+          <div class="cell">
+            <div class="reveal" style="background-image: url('/assets/abstract-07.jpg')"></div>
+            <p class="plate-cap"><i>Orchard ellipses</i><span>01 · grove</span></p>
+            <div class="flap">
+              <div class="face front">
+                <span class="num">01</span>
+                <span class="label">Grove — lift</span>
+                <span class="tab"></span>
+              </div>
+              <div class="face back"><span class="stamp">P&amp;C · plate 01</span></div>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="reveal" style="background-image: url('/assets/abstract-02.jpg')"></div>
+            <p class="plate-cap"><i>Ink garden, concentric</i><span>02 · pond</span></p>
+            <div class="flap">
+              <div class="face front">
+                <span class="num">02</span>
+                <span class="label">Pond — lift</span>
+                <span class="tab"></span>
+              </div>
+              <div class="face back"><span class="stamp">P&amp;C · plate 02</span></div>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="reveal" style="background-image: url('/assets/abstract-05.jpg')"></div>
+            <p class="plate-cap"><i>Dune strata</i><span>03 · barrow</span></p>
+            <div class="flap">
+              <div class="face front">
+                <span class="num">03</span>
+                <span class="label">Barrow — lift</span>
+                <span class="tab"></span>
+              </div>
+              <div class="face back"><span class="stamp">P&amp;C · plate 03</span></div>
+            </div>
+          </div>
+          <div class="board-shadow" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <p class="caption">board of three · 150 gsm · hand-scored hinges</p>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

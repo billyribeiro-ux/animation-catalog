@@ -9,6 +9,8 @@
  */
 import gsap from 'gsap';
 
+gsap.ticker.lagSmoothing(0); // keep tweens on the wall clock under slow software rendering
+
 // --- Tunables ---------------------------------------------------------------------------------
 const PLATES = [
   { src: '/assets/abstract-08.jpg', title: 'Mosaic, quartered' },
@@ -110,8 +112,8 @@ function advance() {
   });
 }
 
+buildRows();
 setFace(facesA, PLATES[0].src);
 setFace(facesB, PLATES[1].src);
-buildRows();
 stage.addEventListener('click', advance);
 window.addEventListener('resize', layout);

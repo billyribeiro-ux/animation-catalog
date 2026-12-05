@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Finish Tape</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f2ecdf;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: #f2ecdf;
+        color: #211c14;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        padding: 0 6vw;
+      }
+      .race { z-index: 10; }
+      .results {
+        z-index: 20;
+        background: #211c14;
+        color: #f2ecdf;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .kicker {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 5vh;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8b8272;
+      }
+      .results .kicker { color: #b3a88f; }
+      h1 {
+        margin: 5vh 0 0;
+        font: 300 clamp(4rem, 10vw, 9.5rem) / 0.92 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.8em / 0.92 var(--serif);
+        text-transform: none;
+        color: #bd3f2b;
+      }
+      .results h1 em { color: #e8a13c; }
+      .lede {
+        margin: 2.6vh 0 0;
+        max-width: 46ch;
+        font: 400 1.05rem / 1.6 var(--sans);
+        color: rgba(60, 52, 38, 0.78);
+      }
+      .cta {
+        margin-top: 4.5vh;
+        padding: 1.05rem 1.8rem;
+        border: 0;
+        border-radius: 999px;
+        background: #bd3f2b;
+        color: #f6efe0;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .cta.ghost {
+        margin-top: 3.5vh;
+        background: transparent;
+        border: 1px solid rgba(242, 236, 223, 0.4);
+        color: #f2ecdf;
+      }
+      .lanes {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 15vh;
+        z-index: 5;
+        background: linear-gradient(180deg, #2b2620, #201c17);
+        border-top: 3px solid #f2ecdf;
+      }
+      .lanes::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(90deg, transparent 0 116px, rgba(242, 236, 223, 0.4) 116px 119px);
+      }
+      .board {
+        margin: 4.5vh 0 0;
+        padding: 0;
+        list-style: none;
+        max-width: 560px;
+      }
+      .board li {
+        display: flex;
+        align-items: baseline;
+        gap: 1.2rem;
+        padding: 1.15rem 0;
+        border-bottom: 1px solid rgba(242, 236, 223, 0.16);
+        font: 400 1.2rem / 1 var(--sans);
+      }
+      .board .lane {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        color: #8b8272;
+      }
+      .board .name { letter-spacing: 0.02em; }
+      .board b {
+        margin-left: auto;
+        font: 500 1.5rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: rgba(242, 236, 223, 0.85);
+      }
+      .board .winner b { color: #ffd27c; }
+      .photo {
+        position: absolute;
+        right: 6vw;
+        top: 17vh;
+        width: 250px;
+        margin: 0;
+      }
+      .photo img {
+        width: 100%;
+        height: 156px;
+        object-fit: cover;
+        display: block;
+        border: 1px solid rgba(242, 236, 223, 0.25);
+      }
+      .photo figcaption {
+        margin-top: 0.55rem;
+        font: 500 9.5px / 1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8b8272;
+      }
+      .tape-chip {
+        position: fixed;
+        left: 6vw;
+        top: calc(46vh - 44px);
+        z-index: 32;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #6f675a;
+        pointer-events: none;
+      }
+      .tape {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .runner {
+        position: fixed;
+        left: 0;
+        top: 0;
+        z-index: 35;
+        width: 56px;
+        height: 96px;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .runner i {
+        position: absolute;
+        background: #211c14;
+      }
+      .runner .head {
+        left: 30px;
+        top: 4px;
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+      }
+      .runner .torso {
+        left: 22px;
+        top: 14px;
+        width: 13px;
+        height: 44px;
+        border-radius: 8px;
+        transform: rotate(16deg);
+      }
+      .runner .leg {
+        left: 26px;
+        top: 52px;
+        width: 11px;
+        height: 38px;
+        border-radius: 6px;
+        transform-origin: 50% 4px;
+      }
+      .runner .streak {
+        height: 2px;
+        width: 100px;
+        background: linear-gradient(90deg, transparent, rgba(33, 28, 20, 0.55));
+        opacity: 0;
+      }
+      .runner .k1 { left: -110px; top: 26px; }
+      .runner .k2 { left: -130px; top: 48px; width: 130px; }
+      .runner .k3 { left: -95px; top: 70px; }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="view race" data-view-a>
+        <div class="kicker"><span>Meridian Track Club</span><span>Meet 12 — Home Straight</span></div>
+        <h1>Break the<br /><em>tape</em></h1>
+        <p class="lede">Four hundred metres, four lanes and one ribbon of cotton between the field and the board. When it snaps, the result is already on its way in.</p>
+        <button class="cta" data-break type="button">Break the tape</button>
+      </section>
+      <section class="view results" data-view-b>
+        <div class="kicker"><span>Official result</span><span>Ratified 20:41</span></div>
+        <h1>Photo <em>finish</em></h1>
+        <ol class="board">
+          <li class="winner"><span class="lane">Lane 4</span><span class="name">A. Meriel</span><b>26.41</b></li>
+          <li><span class="lane">Lane 5</span><span class="name">T. Okafor</span><b>26.58</b></li>
+          <li><span class="lane">Lane 3</span><span class="name">J. Lindqvist</span><b>26.90</b></li>
+        </ol>
+        <button class="cta ghost" data-replay type="button">Run it back</button>
+        <figure class="photo">
+          <img src="/assets/abstract-03.jpg" alt="Rail camera frame" />
+          <figcaption>Heat 4 — rail camera</figcaption>
+        </figure>
+      </section>
+      <div class="tape-chip" aria-hidden="true">Finish · 400 m — tape</div>
+      <svg class="tape" data-tape preserveAspectRatio="none" aria-hidden="true">
+        <path data-tape-path fill="none" stroke="#fbf6ea" stroke-width="3" />
+      </svg>
+      <div class="runner" data-runner aria-hidden="true">
+        <i class="streak k1"></i><i class="streak k2"></i><i class="streak k3"></i>
+        <i class="head"></i><i class="torso"></i>
+        <i class="leg leg-a"></i><i class="leg leg-b"></i>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

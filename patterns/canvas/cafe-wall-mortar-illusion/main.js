@@ -10,14 +10,14 @@
 
 // --- Tunables ---------------------------------------------------------------------------------
 const ROWS = 11; // brick courses on the wall
-const MORTAR = 4; // grout thickness in design px (scaled with the panel)
-const DRIFT_SPEED = 8; // px/s each row slides along its direction
-const WOBBLE = 2.5; // px of gentle side-to-side sway on top of the drift
+const MORTAR = 6; // grout thickness in design px (scaled with the panel)
+const DRIFT_SPEED = 14; // px/s each row slides along its direction
+const WOBBLE = 3; // px of gentle side-to-side sway on top of the drift
 const BRICK_W = 76; // brick width in design px
 const VMORTAR = 3; // vertical grout between bricks
 const BRICK_DARK = '#241d12';
 const BRICK_LIGHT = '#f3ecd9';
-const MORTAR_COLOR = '#9d937e';
+const MORTAR_COLOR = '#a89e88';
 const TICK = '#b1451c';
 // ---------------------------------------------------------------------------------------------
 

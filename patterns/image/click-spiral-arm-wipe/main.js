@@ -10,6 +10,8 @@
  */
 import gsap from 'gsap';
 
+gsap.ticker.lagSmoothing(0); // keep tweens on the wall clock under slow software rendering
+
 // --- Tunables ---------------------------------------------------------------------------------
 const PLATES = [
   { src: '/assets/abstract-05.jpg', title: 'Dune relief' },

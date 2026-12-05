@@ -23,7 +23,7 @@ const CLOTH_H = 1.85; // world height of the cloth
 const SIM_DT = 1 / 180; // seconds per verlet step
 const SIM_RATE = 360; // verlet steps per real second (wall clock)
 const MAX_STEPS = 12; // substep cap per rendered frame (the shared gate runs at 3-8 fps)
-const WARM_SUBSTEPS = 90; // settle passes before the first rendered frame
+const WARM_SUBSTEPS = 500; // settle passes before the first rendered frame
 const DAMPING = 0.985; // velocity kept per step
 const STIFF = 0.45; // Jacobi constraint stiffness, per active link
 const GRAVITY = -7.2; // world units per sim second squared
@@ -99,7 +99,7 @@ const posVar = clothGpu.addVariable(
       }
       if (uGrabActive > 0.5) {
         float gd = length(uv - uGrabUv);
-        npos = mix(npos, uGrabTarget, 0.5 * smoothstep(uGrabR * 1.55, uGrabR * 0.36, gd));
+        npos = mix(npos, uGrabTarget, smoothstep(uGrabR * 1.2, uGrabR * 0.3, gd));
       }
       gl_FragColor = vec4(npos, 1.0);
     }
@@ -117,6 +117,10 @@ const velVar = clothGpu.addVariable(
     uniform float uRestX;
     uniform float uRestY;
     uniform vec3 uWind;
+    uniform float uGrabActive;
+    uniform vec2 uGrabUv;
+    uniform vec3 uGrabTarget;
+    uniform float uGrabR;
 
     vec2 linkDir(int k) {
       if (k == 0) return vec2(1.0, 0.0);
@@ -139,8 +143,15 @@ const velVar = clothGpu.addVariable(
       vec3 acc = vec3(0.0, uGravity, 0.0) + uWind;
       acc.x += 0.5 * sin(pos.y * 2.3 + pos.x * 1.7);
       acc.z += 0.4 * sin(pos.y * 2.9 + 1.3 + pos.x * 1.3);
-      vel += acc * uDt;
+      vel = vel * uDamping + acc * uDt;
       vec3 npos = pos + vel * uDt;
+
+      // The grab bites here, before the tear test, so a fast pull is measured against the
+      // cloth it yanks - not against the already-relaxed sheet.
+      if (uGrabActive > 0.5) {
+        float gd = length(uv - uGrabUv);
+        npos = mix(npos, uGrabTarget, smoothstep(uGrabR * 1.2, uGrabR * 0.3, gd));
+      }
 
       // Position-based projection toward the rest length of every un-snapped link.
       vec2 ex = vec2(1.0 / resolution.x, 0.0);
@@ -168,7 +179,7 @@ const velVar = clothGpu.addVariable(
         }
       }
       npos += corr * (uStiff / max(cnt, 1.0));
-      vec3 nvel = (npos - pos) / uDt * uDamping;
+      vec3 nvel = (npos - pos) / uDt;
       gl_FragColor = vec4(nvel, mask + newMask);
     }
   `,
@@ -198,6 +209,10 @@ velUniforms.uTearStretch = { value: TEAR_STRETCH };
 velUniforms.uRestX = { value: CLOTH_W / (GRID_W - 1) };
 velUniforms.uRestY = { value: CLOTH_H / (GRID_H - 1) };
 velUniforms.uWind = { value: new THREE.Vector3() };
+velUniforms.uGrabActive = posUniforms.uGrabActive;
+velUniforms.uGrabUv = posUniforms.uGrabUv;
+velUniforms.uGrabTarget = posUniforms.uGrabTarget;
+velUniforms.uGrabR = posUniforms.uGrabR;
 const clothError = clothGpu.init();
 if (clothError !== null) console.error(clothError);
 
@@ -276,7 +291,7 @@ const clothMat = new THREE.ShaderMaterial({
       float dif = max(dot(n, uSun), 0.0) + 0.35 * max(dot(-n, uSun), 0.0);
       vec3 col = linen * (0.42 + 0.68 * dif);
 
-      float stress = smoothstep(1.12, 1.9, vStress);
+      float stress = smoothstep(1.05, 1.7, vStress);
       col = mix(col, vec3(0.94, 0.62, 0.4), stress * 0.65);
 
       gl_FragColor = vec4(col, 1.0);

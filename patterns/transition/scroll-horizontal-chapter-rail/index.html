@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>North Passage</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101314;
+      }
+      body {
+        color: #e9e4d6;
+      }
+      .track {
+        height: 520vh;
+      }
+      .viewport {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .strip {
+        display: flex;
+        height: 100%;
+        width: max-content;
+        will-change: transform;
+      }
+      .panel {
+        position: relative;
+        width: 100vw;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        padding: 0 8vw;
+        flex: none;
+        overflow: hidden;
+      }
+      .ghost {
+        position: absolute;
+        right: 4vw;
+        top: 8vh;
+        font: 800 34vh / 1 var(--wide);
+        font-stretch: 125%;
+        color: rgba(233, 228, 214, 0.05);
+        pointer-events: none;
+        will-change: transform;
+      }
+      .art {
+        position: absolute;
+        right: 9vw;
+        top: 18vh;
+        width: 36vw;
+        height: 54vh;
+        margin: 0;
+        background-size: cover;
+        background-position: center;
+        border: 1px solid rgba(233, 228, 214, 0.2);
+        will-change: transform;
+      }
+      .coord {
+        position: absolute;
+        right: 9vw;
+        top: calc(18vh + 54vh + 1.1rem);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #7d857e;
+      }
+      .copy {
+        position: relative;
+        z-index: 2;
+        max-width: 40ch;
+      }
+      .kicker {
+        margin: 0 0 1.1rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #97a09a;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 5.2vw, 4.8rem) / 1.02 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+      }
+      h1 em {
+        font: italic 400 0.94em / 1.02 var(--serif);
+        color: #ffb84d;
+        letter-spacing: -0.02em;
+      }
+      .body {
+        margin: 1.4rem 0 0;
+        max-width: 36ch;
+        font: 400 1.02rem / 1.65 var(--serif);
+        color: #b7bdb4;
+      }
+      .rail {
+        position: fixed;
+        left: 6vw;
+        right: 6vw;
+        bottom: 5vh;
+        z-index: 10;
+        display: grid;
+        gap: 0.9rem;
+        pointer-events: none;
+      }
+      .meter {
+        position: relative;
+        height: 2px;
+        background: rgba(233, 228, 214, 0.16);
+      }
+      .meter .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #ffb84d;
+      }
+      .meter .tick {
+        position: absolute;
+        top: 50%;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #101314;
+        border: 1px solid rgba(233, 228, 214, 0.45);
+        transform: translate(-50%, -50%);
+      }
+      .meter .tick.on {
+        background: #ffb84d;
+        border-color: #ffb84d;
+      }
+      .readout {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1.5rem;
+      }
+      .readout .left {
+        display: flex;
+        align-items: baseline;
+        gap: 1rem;
+      }
+      .readout b {
+        font: 600 15px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ffb84d;
+      }
+      .readout span {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #97a09a;
+      }
+      .readout em {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-style: normal;
+        color: #7d857e;
+      }
+      .hint {
+        position: fixed;
+        right: 6vw;
+        top: 6vh;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #97a09a;
+      }
+      .hint i {
+        width: 34px;
+        height: 1px;
+        background: #ffb84d;
+        animation: nudge 1.6s ease-in-out infinite;
+      }
+      @keyframes nudge {
+        50% {
+          transform: translateX(8px);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" data-track>
+      <div class="viewport">
+        <div class="strip" data-strip>
+          <section class="panel">
+            <span class="ghost">01</span>
+            <figure class="art" style="background-image: url('/assets/abstract-02.jpg')"></figure>
+            <span class="coord">56.4°N — 6.2°W</span>
+            <div class="copy">
+              <p class="kicker">Chapter 01 · The Coastline</p>
+              <h1>Where the map<br /><em>runs out</em></h1>
+              <p class="body">The survey stops at the black arches. Past them the coast redraws itself twice a day, and the chart is a rumour.</p>
+            </div>
+          </section>
+          <section class="panel">
+            <span class="ghost">02</span>
+            <figure class="art" style="background-image: url('/assets/abstract-05.jpg')"></figure>
+            <span class="coord">56.7°N — 6.6°W</span>
+            <div class="copy">
+              <p class="kicker">Chapter 02 · The Cut</p>
+              <h1>A pass the sea<br /><em>keeps open</em></h1>
+              <p class="body">Dredged each spring, forgotten each winter. The pilots read the swell the way the old crew read weather glass.</p>
+            </div>
+          </section>
+          <section class="panel">
+            <span class="ghost">03</span>
+            <figure class="art" style="background-image: url('/assets/abstract-03.jpg')"></figure>
+            <span class="coord">57.1°N — 7.0°W</span>
+            <div class="copy">
+              <p class="kicker">Chapter 03 · The Light</p>
+              <h1>Four seconds on,<br /><em>two seconds dark</em></h1>
+              <p class="body">The keeper's rhythm outlived the lamp it described. Boats still set their watches by a mechanic nobody has met.</p>
+            </div>
+          </section>
+          <section class="panel">
+            <span class="ghost">04</span>
+            <figure class="art" style="background-image: url('/assets/abstract-04.jpg')"></figure>
+            <span class="coord">57.4°N — 7.4°W</span>
+            <div class="copy">
+              <p class="kicker">Chapter 04 · The Crossing</p>
+              <h1>Night ferry,<br /><em>no wake</em></h1>
+              <p class="body">The last crossing runs without lights, at the speed of doubt, arriving where the passage began and letting you off.</p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div class="hint" data-hint><i></i>Scroll to travel</div>
+    <div class="rail" aria-hidden="true">
+      <div class="readout">
+        <div class="left"><b data-ch>01</b><span data-title>Where the map runs out</span></div>
+        <em data-pct>0%</em>
+      </div>
+      <div class="meter">
+        <i class="fill" data-fill></i>
+        <i class="tick on" style="left: 0%"></i>
+        <i class="tick" style="left: 33.333%"></i>
+        <i class="tick" style="left: 66.666%"></i>
+        <i class="tick" style="left: 100%"></i>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

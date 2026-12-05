@@ -6,7 +6,7 @@
  */
 
 // --- Tunables ---------------------------------------------------------------------------------
-const UNIT = 58; // px per key pitch
+const UNIT = 52; // px per key pitch
 const GAP = 7; // px between caps
 const TILT_X = 11; // max lean toward the pointer, vertical, degrees
 const TILT_Y = 13; // max lean toward the pointer, horizontal, degrees

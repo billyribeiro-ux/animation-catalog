@@ -12,8 +12,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const CELLS = [26, 16]; // weave cells across the panel face
-const WEAVE_RELIEF = 0.16; // how far bundle curvature tilts the normal
+const CELLS = [56, 35]; // weave cells across the panel face
+const WEAVE_RELIEF = 0.22; // how far bundle curvature tilts the normal
 const ANISO_POWER = 46; // tightness of the fibre sheen
 const GLOSS_POWER = 90; // tightness of the clearcoat highlight
 const YAW_SPEED = 0.24; // turntable radians per second
@@ -106,7 +106,7 @@ const panelMat = new THREE.ShaderMaterial({
       float gy = smoothstep(0.0, 0.16, f.y) * smoothstep(0.0, 0.16, 1.0 - f.y);
       float shade = (0.62 + 0.38 * hgt) * (0.55 + 0.45 * mix(gy, gx, warpUp));
 
-      vec3 fibre = mix(vec3(0.030, 0.034, 0.042), vec3(0.058, 0.066, 0.080), twillMix);
+      vec3 fibre = mix(vec3(0.042, 0.047, 0.056), vec3(0.075, 0.084, 0.10), twillMix);
       float along = mix(g.y, g.x, warpUp) * 44.0;
       float stria = (fhash(vec2(floor(along), id.x + id.y * 7.0)) - 0.5) * 0.35 * detail;
       vec3 albedo = fibre * shade * (1.0 + stria);
@@ -123,8 +123,8 @@ const panelMat = new THREE.ShaderMaterial({
       float aniso = pow(sinth, ${ANISO_POWER.toFixed(1)}) * (0.35 + 0.65 * detail);
       float gloss = pow(max(dot(N, H), 0.0), ${GLOSS_POWER.toFixed(1)});
 
-      vec3 col = albedo * (uKeyColor * ndl * 1.35 + vec3(0.34, 0.40, 0.50) * 0.5);
-      col += uKeyColor * (aniso * 1.1 + gloss * 1.6) * max(dot(N0, L), 0.0);
+      vec3 col = albedo * (uKeyColor * ndl * 1.3 + vec3(0.34, 0.40, 0.50) * 0.42);
+      col += uKeyColor * (aniso * 0.55 + gloss * 0.55) * max(dot(N0, L), 0.0);
 
       vec3 Lr = uRimPos - vWorld;
       float dR = length(Lr);

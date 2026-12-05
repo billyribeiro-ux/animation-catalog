@@ -45,7 +45,8 @@ function substitute(src) {
     if (src[i]) b++;
     else r++;
   }
-  const out = new Float32Array((2 * b + r) * 7);
+  // Blues yield 2 blues + 1 red; reds yield 1 blue + 1 red.
+  const out = new Float32Array((3 * b + 2 * r) * 7);
   let o = 0;
   for (let i = 0; i < src.length; i += 7) {
     const c = src[i];

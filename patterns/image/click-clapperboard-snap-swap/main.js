@@ -8,6 +8,8 @@
  */
 import gsap from 'gsap';
 
+gsap.ticker.lagSmoothing(0); // keep tweens on the wall clock under slow software rendering
+
 // --- Tunables ---------------------------------------------------------------------------------
 const PLATES = [
   '/assets/abstract-03.jpg',
@@ -15,8 +17,8 @@ const PLATES = [
   '/assets/abstract-07.jpg',
 ];
 const OPEN = -24; // degrees the arm rests open
-const SNAP_AT = 0.24; // seconds after click when the arm bottoms out
-const ARM_OPEN_TIME = 1.15; // seconds for the arm to lift back open
+const SNAP_AT = 0.2; // seconds after click when the arm bottoms out and the blink starts
+const ARM_OPEN_TIME = 1.55; // seconds for the arm to lift back open
 // ---------------------------------------------------------------------------------------------
 
 const stage = document.querySelector('.stage');
@@ -25,15 +27,12 @@ const arm = document.querySelector('[data-arm]');
 const takeEl = document.querySelector('[data-take]');
 const takeBigEl = document.querySelector('[data-takebig]');
 const tcEl = document.querySelector('[data-tc]');
-const imgA = document.querySelector('[data-img]');
-const imgB = document.querySelector('[data-img-b]');
+const img = document.querySelector('[data-img]');
 
 let cur = 0;
 let nxt = 1;
 let take = 7;
-let visible = 0; // which photo layer is on screen
 let busy = false;
-const imgs = [imgA, imgB];
 
 PLATES.forEach((src) => {
   const img = new Image();
@@ -52,11 +51,7 @@ setInterval(() => {
 }, 140);
 
 function swap() {
-  const incoming = 1 - visible;
-  imgs[incoming].src = PLATES[nxt];
-  gsap.set(imgs[incoming], { autoAlpha: 1 });
-  gsap.set(imgs[visible], { autoAlpha: 0 });
-  visible = incoming;
+  img.src = PLATES[nxt];
   cur = nxt;
   nxt = (cur + 1) % PLATES.length;
   take += 1;
@@ -73,12 +68,12 @@ function advance() {
       busy = false;
     },
   });
-  tl.to(arm, { rotation: 0, duration: 0.22, ease: 'power4.in' }, 0)
-    .fromTo(stage, { x: 0 }, { x: 4, duration: 0.05, repeat: 5, yoyo: true, ease: 'none' }, SNAP_AT)
-    .to(flash, { opacity: 1, duration: 0.08, ease: 'power2.in' }, SNAP_AT - 0.01)
-    .add(swap, SNAP_AT + 0.07)
-    .to(flash, { opacity: 0, duration: 0.22, ease: 'power2.out' }, SNAP_AT + 0.17)
-    .to(arm, { rotation: OPEN, duration: ARM_OPEN_TIME, ease: 'power2.inOut' }, SNAP_AT + 0.42);
+  tl.to(arm, { rotation: 0, duration: 0.2, ease: 'power4.in' }, 0)
+    .fromTo(stage, { x: 0 }, { x: 4, duration: 0.045, repeat: 5, yoyo: true, ease: 'none' }, 0.2)
+    .to(flash, { opacity: 1, duration: 0.06, ease: 'power2.in' }, 0.2)
+    .add(swap, 0.24)
+    .to(flash, { opacity: 0, duration: 0.14, ease: 'power2.out' }, 0.26)
+    .to(arm, { rotation: OPEN, duration: ARM_OPEN_TIME, ease: 'power2.inOut' }, 0.3);
 }
 
 stage.addEventListener('click', advance);

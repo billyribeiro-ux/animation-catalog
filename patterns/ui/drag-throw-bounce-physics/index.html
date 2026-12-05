@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Throw Physics</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101015;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: radial-gradient(120% 90% at 50% 0%, #1b1b26 0%, #101015 62%);
+      }
+      .gridbg {
+        position: absolute;
+        inset: 0;
+        opacity: 0.55;
+        background-image: linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+        background-size: 64px 64px;
+        mask-image: radial-gradient(90% 90% at 50% 50%, #000 40%, transparent 100%);
+      }
+      .readout {
+        position: absolute;
+        top: 26px;
+        left: 30px;
+        font: 500 12px / 1.8 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #6d7383;
+        letter-spacing: 0.08em;
+        font-variant-numeric: tabular-nums;
+      }
+      .readout b {
+        color: #ff8a4c;
+        font-weight: 600;
+      }
+      .hint {
+        position: absolute;
+        bottom: 26px;
+        left: 30px;
+        max-width: 40ch;
+        font: 400 12.5px / 1.5 var(--sans);
+        color: #6d7383;
+      }
+      .card {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 300px;
+        height: 392px;
+        border-radius: 22px;
+        padding: 26px 24px;
+        background: linear-gradient(160deg, #ff8a4c 0%, #f43d68 48%, #7c3aed 100%);
+        color: #fff;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        will-change: transform;
+        box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
+      }
+      .card.grabbed {
+        cursor: grabbing;
+      }
+      .card .kicker {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        opacity: 0.85;
+      }
+      .card h1 {
+        margin: 14px 0 8px;
+        font: 750 56px / 0.95 var(--wide);
+        font-stretch: 115%;
+        letter-spacing: -0.03em;
+      }
+      .card .sub {
+        font: 400 13.5px / 1.5 var(--sans);
+        opacity: 0.92;
+      }
+      .card .perf {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 210px;
+        border-top: 2px dashed rgba(255, 255, 255, 0.5);
+      }
+      .card .stub {
+        position: absolute;
+        left: 24px;
+        right: 24px;
+        top: 230px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+      .card .seat {
+        font: 600 15px / 1.3 var(--sans);
+      }
+      .card .seat span {
+        display: block;
+        margin-bottom: 4px;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        opacity: 0.75;
+      }
+      .card .bars {
+        position: absolute;
+        left: 24px;
+        right: 24px;
+        bottom: 24px;
+        height: 40px;
+        border-radius: 4px;
+        opacity: 0.85;
+        background: repeating-linear-gradient(90deg, #fff 0 2px, transparent 2px 5px, #fff 5px 9px, transparent 9px 12px);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <div class="gridbg" aria-hidden="true"></div>
+      <div class="readout">
+        velocity <b data-speed>0000</b> px/s<br />
+        throws <b data-throws>0</b> · walls <b data-walls>0</b>
+      </div>
+      <p class="hint">Grab the ticket and fling it — it flies with inertia, bounces off the walls and settles. The demo also throws it on its own every few seconds.</p>
+      <section class="card">
+        <span class="kicker">Front row</span>
+        <h1>AURORA</h1>
+        <p class="sub">Berlin · 14—16 May · One ticket</p>
+        <span class="perf"></span>
+        <div class="stub">
+          <span class="seat"><span>Seat</span>ROW F · 12</span>
+          <span class="seat"><span>Door</span>GATE 4</span>
+        </div>
+        <span class="bars"></span>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

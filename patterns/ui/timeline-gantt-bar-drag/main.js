@@ -37,6 +37,8 @@ const byKey = {};
 const bars = {};
 
 const xOf = (day) => (day - 1) * DAY_W;
+const barLabel = (task) =>
+  `${task.name}${(task.end - task.start + 1) * DAY_W >= 150 ? ` · ${MONTH} ${task.start}–${task.end}` : ''}`;
 
 // Scale ticks: label every second day.
 for (let d = 1; d <= DAYS_TOTAL; d++) {
@@ -66,7 +68,7 @@ TASKS.forEach((task) => {
   const bar = document.createElement('div');
   bar.className = task.dark ? 'bar dark' : 'bar';
   bar.dataset.task = task.key;
-  bar.textContent = `${task.name} · ${MONTH} ${task.start}–${task.end}`;
+  bar.textContent = barLabel(task);
   lanes[task.row].appendChild(bar);
   bars[task.key] = bar;
   task.el = bar;
@@ -127,7 +129,7 @@ TASKS.forEach((task) => {
     if (start === task.start) return;
     task.start = start;
     task.end = start + drag.span;
-    task.el.textContent = `${task.name} · ${MONTH} ${task.start}–${task.end}`;
+    task.el.textContent = barLabel(task);
     place(task);
     renderDeps();
     readout.textContent = `${task.name} → ${MONTH} ${task.start}–${task.end}`;

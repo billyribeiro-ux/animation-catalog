@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rubber Band Select</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+      }
+      body {
+        background: #eef0f4;
+        color: #171b23;
+        font-family: var(--sans);
+      }
+      .app {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        height: 52px;
+        padding: 0 20px;
+        background: #f7f8fb;
+        border-bottom: 1px solid #dfe3ec;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font: 700 14px/1 var(--sans);
+        letter-spacing: -0.01em;
+      }
+      .brand i {
+        width: 17px;
+        height: 17px;
+        border-radius: 5px;
+        background: #4453ff;
+      }
+      .crumb {
+        font: 400 13px/1 var(--sans);
+        color: #7d8595;
+      }
+      .crumb b {
+        color: #171b23;
+        font-weight: 600;
+      }
+      .meta {
+        margin-left: auto;
+        font: 400 11.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7d8595;
+      }
+      .board {
+        position: relative;
+        flex: 1;
+        overflow: hidden;
+        touch-action: none;
+        user-select: none;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, 220px);
+        gap: 18px;
+        justify-content: center;
+        padding: 36px 0 0;
+      }
+      .tile {
+        position: relative;
+        border-radius: 10px;
+        background: #fff;
+        border: 1px solid #e1e5ee;
+        overflow: hidden;
+        box-shadow: 0 6px 16px rgba(23, 30, 48, 0.06);
+        transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, opacity 0.2s ease;
+      }
+      .tile .ph {
+        height: 118px;
+        overflow: hidden;
+      }
+      .tile img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        pointer-events: none;
+        -webkit-user-drag: none;
+      }
+      .tile .meta {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        padding: 9px 11px;
+      }
+      .tile .meta b {
+        font: 600 12.5px/1.2 var(--sans);
+      }
+      .tile .meta span {
+        margin-left: auto;
+        font: 400 10.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #98a0b2;
+      }
+      .tile .check {
+        position: absolute;
+        right: 9px;
+        top: 9px;
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: #4453ff;
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font: 700 12px/1 var(--sans);
+        opacity: 0;
+        transform: scale(0.6);
+        transition: opacity 0.16s, transform 0.16s;
+        box-shadow: 0 2px 8px rgba(68, 83, 255, 0.4);
+      }
+      .tile.lit {
+        border-color: #4453ff;
+        box-shadow: 0 10px 26px rgba(68, 83, 255, 0.2);
+        transform: scale(0.985);
+      }
+      .tile.lit .check {
+        opacity: 1;
+        transform: scale(1);
+      }
+      .board.banding .tile:not(.lit) {
+        opacity: 0.55;
+      }
+      .band {
+        position: absolute;
+        border: 1.5px dashed #4453ff;
+        background: rgba(68, 83, 255, 0.07);
+        border-radius: 8px;
+        display: none;
+        pointer-events: none;
+        z-index: 5;
+      }
+      .band.on {
+        display: block;
+      }
+      .band .hd {
+        position: absolute;
+        width: 7px;
+        height: 7px;
+        background: #fff;
+        border: 1.5px solid #4453ff;
+        border-radius: 2px;
+      }
+      .band .hd:nth-child(1) { left: -4px; top: -4px; }
+      .band .hd:nth-child(2) { right: -4px; top: -4px; }
+      .band .hd:nth-child(3) { left: -4px; bottom: -4px; }
+      .band .hd:nth-child(4) { right: -4px; bottom: -4px; }
+      .chip {
+        position: absolute;
+        transform: translate(-50%, -100%);
+        background: #4453ff;
+        color: #fff;
+        font: 600 12px/1 var(--sans);
+        padding: 7px 11px;
+        border-radius: 999px;
+        box-shadow: 0 6px 18px rgba(68, 83, 255, 0.45);
+        display: none;
+        pointer-events: none;
+        white-space: nowrap;
+        z-index: 6;
+      }
+      .chip.on {
+        display: block;
+      }
+      .status {
+        display: flex;
+        align-items: center;
+        height: 40px;
+        padding: 0 20px;
+        background: #f7f8fb;
+        border-top: 1px solid #dfe3ec;
+        font: 400 12.5px/1 var(--sans);
+        color: #7d8595;
+      }
+      .status b {
+        color: #171b23;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand"><i></i>Signalbank</div>
+        <span class="crumb">Library / <b>Stills</b></span>
+        <span class="meta">12 items · 4.6 GB</span>
+      </header>
+      <main class="board" data-board>
+        <div class="grid" data-grid></div>
+        <div class="band" data-band><i class="hd"></i><i class="hd"></i><i class="hd"></i><i class="hd"></i></div>
+        <div class="chip" data-chip>0 selected</div>
+      </main>
+      <footer class="status" data-status>Drag across the grid — every still the band crosses is picked up.</footer>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

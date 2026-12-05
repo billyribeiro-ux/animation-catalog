@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Card Sheen Light Pass</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f1ede3;
+        color: #17150f;
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 0 5vw 10vh;
+      }
+      .masthead {
+        padding: 9vh 0 5vh;
+        border-bottom: 3px double #17150f;
+      }
+      .masthead .top {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 3.5vh;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #837b68;
+      }
+      .masthead h1 {
+        margin: 0 0 1.4rem;
+        font: 750 clamp(3rem, 7vw, 6.4rem) / 0.95 var(--wide);
+        font-stretch: 88%;
+        letter-spacing: -0.03em;
+      }
+      .masthead .lede {
+        margin: 0;
+        max-width: 52ch;
+        font: italic 400 clamp(1.1rem, 1.8vw, 1.45rem) / 1.5 var(--serif);
+        color: #44402f;
+      }
+      .feed {
+        display: grid;
+        gap: 9vh;
+        padding: 9vh 0 4vh;
+      }
+      .card {
+        position: relative;
+        overflow: hidden;
+        border-radius: 16px;
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        min-height: 56vh;
+        color: #f0ece1;
+      }
+      .card--flip {
+        grid-template-columns: 1fr 1.1fr;
+      }
+      .card--flip .card-text {
+        order: 2;
+      }
+      .card--ink {
+        background: #16181d;
+      }
+      .card--slate {
+        background: #1d2026;
+      }
+      .card--moss {
+        background: #16211b;
+      }
+      .card--umber {
+        background: #251b17;
+      }
+      .card-text {
+        padding: clamp(1.6rem, 4vw, 3.4rem);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        position: relative;
+        z-index: 2;
+      }
+      .card-index {
+        margin: 0 0 1.6rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.3em;
+        color: rgba(240, 236, 225, 0.55);
+      }
+      .card-text h2 {
+        margin: 0 0 1.3rem;
+        font: 400 clamp(2rem, 3.6vw, 3.4rem) / 1.05 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .card-text .deck {
+        margin: 0 0 2rem;
+        max-width: 42ch;
+        font: 400 1rem / 1.7 var(--sans);
+        color: rgba(240, 236, 225, 0.72);
+      }
+      .card-text .meta {
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(240, 236, 225, 0.5);
+      }
+      .card-media {
+        position: relative;
+        overflow: hidden;
+      }
+      .card-media img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: saturate(0.9) contrast(1.02);
+      }
+      /* The travelling specular band. --sx sweeps it across the card, --gleam rotates the light. */
+      .sheen {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .sheen::before {
+        content: '';
+        position: absolute;
+        top: -35%;
+        bottom: -35%;
+        left: -58%;
+        width: 46%;
+        background: linear-gradient(
+          var(--gleam, 104deg),
+          transparent 10%,
+          rgba(255, 255, 255, 0.06) 32%,
+          rgba(255, 255, 255, 0.3) 46%,
+          rgba(255, 219, 168, 0.44) 50%,
+          rgba(255, 255, 255, 0.3) 54%,
+          rgba(255, 255, 255, 0.06) 68%,
+          transparent 90%
+        );
+        transform: translateX(calc(var(--sx, 0) * 400%)) skewX(-10deg);
+        will-change: transform;
+      }
+      .colophon {
+        border-top: 3px double #17150f;
+        padding-top: 3vh;
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1.6 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #837b68;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="masthead">
+        <div class="top"><span>The Gilt Review</span><span>Issue 12 — surfaces</span></div>
+        <h1>Light, passing</h1>
+        <p class="lede">Four essays on things that catch the sun. As each card crosses the centre of the page a specular band sweeps its face, and the angle of the light turns with your scroll.</p>
+      </header>
+
+      <div class="feed">
+        <article class="card card--ink">
+          <div class="card-text">
+            <p class="card-index">01 / ESSAY</p>
+            <h2>The weight of waiting</h2>
+            <p class="deck">Anticipation is a material. The best rooms hold a little of it in reserve — a delayed reveal, a slow lacquer, a door that knows it is being watched.</p>
+            <p class="meta">Mara Ellison · 12 min</p>
+          </div>
+          <div class="card-media"><img src="/assets/abstract-02.jpg" alt="" /></div>
+          <div class="sheen"></div>
+        </article>
+
+        <article class="card card--slate card--flip">
+          <div class="card-text">
+            <p class="card-index">02 / WORKSHOP</p>
+            <h2>Brass, glass, patience</h2>
+            <p class="deck">A bench in Utrecht where instrument makers still burnish by hand. Their polish is measured in passes, each one fractionally cooler than the last.</p>
+            <p class="meta">Jonas Verhoeven · 8 min</p>
+          </div>
+          <div class="card-media"><img src="/assets/abstract-03.jpg" alt="" /></div>
+          <div class="sheen"></div>
+        </article>
+
+        <article class="card card--moss">
+          <div class="card-text">
+            <p class="card-index">03 / FIELD NOTES</p>
+            <h2>A field guide to quiet corners</h2>
+            <p class="deck">Where a building turns its back on the street, light pools and dust drifts. An inventory of the city's unhurried geometry, mapped over one slow spring.</p>
+            <p class="meta">Priya Raman · 15 min</p>
+          </div>
+          <div class="card-media"><img src="/assets/abstract-05.jpg" alt="" /></div>
+          <div class="sheen"></div>
+        </article>
+
+        <article class="card card--umber card--flip">
+          <div class="card-text">
+            <p class="card-index">04 / ESSAY</p>
+            <h2>Notes on gilded hours</h2>
+            <p class="deck">The first and last forty minutes of daylight bend colour toward metal. Painters chased it with varnish; photographers chase it with patience.</p>
+            <p class="meta">Tomas Alda · 10 min</p>
+          </div>
+          <div class="card-media"><img src="/assets/abstract-01.jpg" alt="" /></div>
+          <div class="sheen"></div>
+        </article>
+      </div>
+
+      <footer class="colophon">
+        <span>Set in Mona Sans &amp; Lora</span>
+        <span>Printed on light</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

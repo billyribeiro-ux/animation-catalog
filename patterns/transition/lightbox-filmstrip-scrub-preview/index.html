@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lightbox Filmstrip Scrub Preview</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0b0d;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding: 4vh 5vw 0;
+      }
+      .brand {
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #e8e5de;
+      }
+      .reel {
+        font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #6f747e;
+      }
+      figure.viewer {
+        position: relative;
+        width: min(860px, 76vw);
+        margin: 3vh auto 0;
+        aspect-ratio: 16 / 10;
+        background: #101114;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .viewer canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .viewer figcaption {
+        position: absolute;
+        left: 20px;
+        right: 20px;
+        bottom: 16px;
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+      }
+      .fig-index {
+        font: 200 46px/1 var(--wide);
+        letter-spacing: -0.02em;
+        color: #f4f1ea;
+      }
+      .fig-of {
+        font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8d939e;
+      }
+      .fig-title {
+        font: 400 13px/1.4 var(--sans);
+        color: #b9bcc4;
+      }
+      .fig-deg {
+        margin-left: auto;
+        font: 500 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ff5a1f;
+      }
+      .strip-view {
+        position: relative;
+        width: min(980px, 86vw);
+        height: 76px;
+        margin: 3vh auto 0;
+        overflow: hidden;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        cursor: grab;
+        touch-action: none;
+      }
+      .strip-view.is-grabbing {
+        cursor: grabbing;
+      }
+      .strip {
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 100%;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        will-change: transform;
+      }
+      .thumb {
+        flex: none;
+        width: 64px;
+        height: 46px;
+        border-radius: 3px;
+        overflow: hidden;
+        opacity: 0.5;
+        pointer-events: none;
+      }
+      .thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+        -webkit-user-drag: none;
+      }
+      .thumb.is-near {
+        opacity: 0.95;
+      }
+      .cursor {
+        position: absolute;
+        top: 11px;
+        left: 0;
+        width: 64px;
+        height: 54px;
+        border: 1px solid #ff5a1f;
+        border-radius: 4px;
+        pointer-events: none;
+        will-change: transform;
+      }
+      .hint {
+        margin: 2.2vh auto 0;
+        text-align: center;
+        font: 500 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #5f6570;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <span class="brand">Rifff Archive — chrome studies</span>
+      <span class="reel">Reel 07 · 48 frames · 30 fps</span>
+    </header>
+
+    <figure class="viewer">
+      <canvas data-canvas width="720" height="450"></canvas>
+      <figcaption>
+        <span class="fig-index" data-index>25</span>
+        <span class="fig-of">/ 48</span>
+        <span class="fig-title">Chrome study — continuous turn</span>
+        <span class="fig-deg" data-deg>192°</span>
+      </figcaption>
+    </figure>
+
+    <div class="strip-view" data-strip>
+      <div class="strip" data-track></div>
+      <div class="cursor" data-cursor aria-hidden="true"></div>
+    </div>
+    <p class="hint">Drag the strip — neighbours smear, the settle snaps sharp</p>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

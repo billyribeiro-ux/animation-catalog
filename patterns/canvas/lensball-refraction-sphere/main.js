@@ -100,7 +100,7 @@ let sceneImage = null;
 const photo = new Image();
 photo.onload = paintScene;
 photo.onerror = paintScene;
-photo.src = '/assets/abstract-01.jpg';
+photo.src = '/assets/abstract-02.jpg';
 sceneImage = photo;
 
 // Fallback scene before the photo decodes, so the first frame is never blank.
@@ -117,10 +117,10 @@ function layout() {
 }
 layout();
 
-let pointerX = width * 0.32;
-let pointerY = height * 0.68;
-let ballX = width * 0.62;
-let ballY = height * 0.36;
+let pointerX = width * 0.72;
+let pointerY = height * 0.3;
+let ballX = width * 0.35;
+let ballY = height * 0.62;
 window.addEventListener('pointermove', (event) => {
   pointerX = event.clientX;
   pointerY = event.clientY;
