@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flash Frame Montage Stutter</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #0f0f12;
+      }
+      .page {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .page--a {
+        background: #0f0f12;
+        color: #f2ead8;
+      }
+      .page--b {
+        background: #f2ecdf;
+        color: #171310;
+        visibility: hidden;
+      }
+      .panel {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 36%;
+      }
+      .page--a .panel {
+        right: 0;
+      }
+      .page--b .panel {
+        left: 0;
+      }
+      .panel img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .page--a .panel::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to right, #0f0f12 0%, rgba(15, 15, 18, 0) 45%);
+      }
+      .page--b .panel::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to left, #f2ecdf 0%, rgba(242, 236, 223, 0) 45%);
+      }
+      .inner {
+        position: absolute;
+        inset: 0;
+        padding: 6.5vh 5vw;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .page--b .inner {
+        left: 36%;
+        width: 64%;
+      }
+      .kicker {
+        display: flex;
+        gap: 2rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        opacity: 0.7;
+      }
+      h1 {
+        margin: 6vh 0 0;
+        max-width: 11ch;
+        font: 800 clamp(3.2rem, 8.6vw, 8rem) / 0.9 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.62em / 0.9 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.01em;
+        color: #ffd23f;
+      }
+      .page--b h1 em {
+        color: #c8451f;
+      }
+      .lede {
+        margin: 3vh 0 0;
+        max-width: 40ch;
+        font: 400 clamp(1rem, 1.4vw, 1.18rem) / 1.55 var(--sans);
+        opacity: 0.85;
+      }
+      .btn {
+        margin-top: 4.5vh;
+        padding: 1.05rem 1.7rem;
+        font: 800 clamp(0.95rem, 1.2vw, 1.1rem) / 1 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        border-radius: 2px;
+      }
+      .page--a .btn {
+        background: #ffd23f;
+        color: #14140a;
+      }
+      .page--b .btn {
+        background: #171310;
+        color: #f2ecdf;
+      }
+      .foot {
+        margin-top: auto;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        opacity: 0.55;
+      }
+      .chip {
+        position: absolute;
+        top: 5.5vh;
+        right: 5vw;
+        z-index: 5;
+        padding: 0.7rem 1rem;
+        font: 800 13px / 1 var(--wide);
+        font-stretch: 115%;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        border-radius: 3px;
+        opacity: 0;
+        transform-origin: 50% 50%;
+      }
+      .page--a .chip {
+        background: #ffd23f;
+        color: #14140a;
+      }
+      .page--b .chip {
+        background: #c8451f;
+        color: #f2ecdf;
+      }
+      .frame {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        visibility: hidden;
+        overflow: hidden;
+      }
+      .frame-art {
+        position: absolute;
+        inset: 0;
+        background-repeat: no-repeat;
+      }
+      .frame-tag {
+        position: absolute;
+        top: 5vh;
+        left: 5vw;
+        padding: 0.6rem 0.85rem;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        background: rgba(12, 12, 10, 0.82);
+        color: #f2ead8;
+        border-radius: 2px;
+      }
+      .frame--b .frame-tag {
+        background: rgba(242, 236, 223, 0.92);
+        color: #171310;
+      }
+      .frame-word {
+        position: absolute;
+        left: 4vw;
+        bottom: 7vh;
+        max-width: 92vw;
+        padding: 0.08em 0.3em 0.14em;
+        font: 900 clamp(4rem, 14vw, 12.5rem) / 0.94 var(--wide);
+        font-stretch: 122%;
+        letter-spacing: -0.02em;
+        text-transform: uppercase;
+        transform: skewX(-7deg);
+      }
+      .frame:not(.frame--b) .frame-word {
+        background: #ffd23f;
+        color: #131309;
+      }
+      .frame--b .frame-word {
+        background: #171310;
+        color: #f2ecdf;
+      }
+      .grain {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        pointer-events: none;
+        opacity: 0.08;
+        background: url('/assets/noise.png') repeat;
+        background-size: 300px;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="page page--a" data-page="a">
+      <div class="panel"><img src="/assets/abstract-04.jpg" alt="" /></div>
+      <div class="inner">
+        <div class="kicker"><span>Halftone Cinema</span><span>Reel 04 · night sequence</span></div>
+        <h1>Night <em>sequence</em></h1>
+        <p class="lede">
+          Side A was cut in one sitting: hard frames of the city grid, no dissolves, no mercy. The
+          stutter is the whole grammar — rhythm carries what coverage cannot.
+        </p>
+        <button class="btn" id="cut-btn">Cut to Side B</button>
+        <div class="foot">Hard cuts only — the edit is the effect</div>
+      </div>
+      <div class="chip" data-chip="a">Take 04 — Side A locked</div>
+    </section>
+
+    <section class="page page--b" data-page="b">
+      <div class="panel"><img src="/assets/abstract-07.jpg" alt="" /></div>
+      <div class="inner">
+        <div class="kicker"><span>Halftone Cinema</span><span>Reel 05 · day break</span></div>
+        <h1>Day <em>break</em></h1>
+        <p class="lede">
+          Side B answers in daylight: wide ellipses of green and orange, the same rhythm on the
+          other side of dawn. The montage lands here and locks.
+        </p>
+        <button class="btn" id="back-btn">Run Side A again</button>
+        <div class="foot">Hard cuts only — the edit is the effect</div>
+      </div>
+      <div class="chip" data-chip="b">Take 05 — Side B locked</div>
+    </section>
+
+    <div class="frame" data-frame>
+      <div class="frame-art" data-art></div>
+      <div class="frame-tag" data-tag>NIGHT UNIT · CAM 02</div>
+      <div class="frame-word" data-word>NIGHT</div>
+    </div>
+    <div class="frame" data-frame>
+      <div class="frame-art" data-art></div>
+      <div class="frame-tag" data-tag>NIGHT UNIT · CAM 02</div>
+      <div class="frame-word" data-word>NIGHT</div>
+    </div>
+    <div class="frame" data-frame>
+      <div class="frame-art" data-art></div>
+      <div class="frame-tag" data-tag>NIGHT UNIT · CAM 02</div>
+      <div class="frame-word" data-word>NIGHT</div>
+    </div>
+    <div class="grain" aria-hidden="true"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

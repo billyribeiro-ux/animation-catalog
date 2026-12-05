@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>News Package Swish Slam</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #14161b;
+      }
+      .view {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        z-index: 1;
+      }
+      .view--desk {
+        background: #14161b;
+        color: #ece7db;
+      }
+      .view--desk .backdrop {
+        position: absolute;
+        inset: 0;
+      }
+      .view--desk .backdrop img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.5;
+      }
+      .view--desk .backdrop::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(100deg, rgba(20, 22, 27, 0.96) 30%, rgba(20, 22, 27, 0.55) 70%, rgba(20, 22, 27, 0.75));
+      }
+      .inner {
+        position: absolute;
+        inset: 0;
+        padding: 6.5vh 5vw;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .kicker {
+        display: flex;
+        gap: 2rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        opacity: 0.75;
+      }
+      h1 {
+        margin: 6vh 0 0;
+        max-width: 13ch;
+        font: 800 clamp(3rem, 8vw, 7.6rem) / 0.94 var(--wide);
+        font-stretch: 116%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.6em / 0.94 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.01em;
+        color: #e4573d;
+      }
+      .lede {
+        margin: 3vh 0 0;
+        max-width: 42ch;
+        font: 400 clamp(1rem, 1.4vw, 1.18rem) / 1.55 var(--sans);
+        opacity: 0.85;
+      }
+      .btn {
+        margin-top: 4.5vh;
+        padding: 1.05rem 1.8rem;
+        font: 800 clamp(0.95rem, 1.2vw, 1.1rem) / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        border-radius: 2px;
+      }
+      .btn--roll {
+        background: #c8102e;
+        color: #fdf6ec;
+      }
+      .btn--ghost {
+        background: rgba(10, 30, 63, 0.75);
+        color: #f2ede2;
+        border: 1px solid rgba(242, 237, 226, 0.55);
+      }
+      .foot {
+        margin-top: auto;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        opacity: 0.55;
+      }
+      .view--story {
+        background: #0a1e3f;
+        color: #f2ede2;
+        visibility: hidden;
+      }
+      .view--story .photo {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 64px; /* the ticker strip lives below the picture, not on it */
+        width: 66%;
+      }
+      .view--story .photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .view--story .photo::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to right, #0a1e3f 4%, rgba(10, 30, 63, 0.55) 45%, rgba(10, 30, 63, 0.18) 100%);
+      }
+      .view--story .photo::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(7, 18, 38, 0.85) 8%, rgba(7, 18, 38, 0) 45%);
+      }
+      .toprule {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 7px;
+        background: #c8102e;
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+      }
+      .story-kicker {
+        position: absolute;
+        left: 6vw;
+        top: 7vh;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #9fb4d8;
+      }
+      .story-body {
+        position: absolute;
+        left: 6vw;
+        top: calc(15vh + 190px);
+        max-width: 30rem;
+      }
+      .byline {
+        margin: 0;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #e4573d;
+      }
+      .story-body p {
+        margin: 1.1rem 0 0;
+        font: 400 clamp(1rem, 1.35vw, 1.15rem) / 1.6 var(--sans);
+        color: #d4dcea;
+        max-width: 34ch;
+      }
+      .view--story .btn {
+        position: absolute;
+        right: 6vw;
+        bottom: 11vh;
+        margin: 0;
+      }
+      .slab {
+        position: fixed;
+        top: -12%;
+        height: 124%;
+        z-index: 40;
+        pointer-events: none;
+      }
+      .slab--red {
+        left: -60%;
+        width: 26%;
+        background: #c8102e;
+      }
+      .slab--white {
+        left: -60%;
+        width: 9%;
+        background: #f2ede2;
+      }
+      .slab--navy {
+        left: -190%;
+        width: 190%;
+        background: #0a1e3f;
+      }
+      .lower3 {
+        position: fixed;
+        z-index: 50;
+        left: 6vw;
+        bottom: 92px;
+        pointer-events: none;
+        visibility: hidden;
+        opacity: 0;
+      }
+      .lower3-tab {
+        display: inline-block;
+        padding: 0.55rem 0.9rem;
+        background: #c8102e;
+        color: #fdf6ec;
+        font: 800 13px / 1 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        border-radius: 2px 2px 0 0;
+      }
+      .lower3-bar {
+        margin-top: 2px;
+        padding: 1rem 1.3rem;
+        background: #f2ede2;
+        color: #0a1e3f;
+        font: 800 clamp(1.5rem, 2.6vw, 2.3rem) / 1.05 var(--wide);
+        font-stretch: 116%;
+        letter-spacing: -0.01em;
+        text-transform: uppercase;
+        border-radius: 2px;
+        box-shadow: 6px 6px 0 rgba(6, 14, 30, 0.55);
+      }
+      .ticker {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 64px;
+        z-index: 45;
+        display: flex;
+        align-items: stretch;
+        background: #f2ede2;
+        visibility: hidden;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .ticker-chip {
+        flex: none;
+        display: flex;
+        align-items: center;
+        padding: 0 1.1rem;
+        background: #c8102e;
+        color: #fdf6ec;
+        font: 800 15px / 1 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: 0.2em;
+      }
+      .ticker-window {
+        flex: 1;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+      }
+      .ticker-inner {
+        white-space: nowrap;
+        font: 700 15px / 1 var(--wide);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #0a1e3f;
+        will-change: transform;
+      }
+      .ticker-inner b {
+        color: #c8102e;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="view view--desk" data-view="desk">
+      <div class="backdrop"><img src="/assets/abstract-01.jpg" alt="" /></div>
+      <div class="inner">
+        <div class="kicker"><span>Channel 6 · newsroom</span><span>18:41 — 19 min to air</span></div>
+        <h1>The six <em>o'clock</em> hour</h1>
+        <p class="lede">
+          The desk is set and the rundown is locked. Nineteen minutes out, the producer calls for
+          the package — swish slabs, the lower third, the ticker — and the story takes the whole
+          screen.
+        </p>
+        <button class="btn btn--roll" id="roll-btn">Roll the package</button>
+        <div class="foot">Live at six — local, late and loud</div>
+      </div>
+    </section>
+
+    <section class="view view--story" data-view="story">
+      <div class="photo"><img src="/assets/depth-color.jpg" alt="" /></div>
+      <div class="toprule" data-toprule></div>
+      <div class="story-kicker" data-copy>Channel 6 live · north feed · 18:42</div>
+      <div class="story-body" data-copy>
+        <p class="byline">By Mara Ellison — energy desk</p>
+        <p>
+          Crews worked through the night on substation four. Rolling outages stay in force until
+          ten tonight, and the regulator promises an answer by morning.
+        </p>
+      </div>
+      <button class="btn btn--ghost" id="back-btn" data-copy>Return to the desk</button>
+    </section>
+
+    <div class="slab slab--red" data-slab-red aria-hidden="true"></div>
+    <div class="slab slab--white" data-slab-white aria-hidden="true"></div>
+    <div class="slab slab--navy" data-slab-navy aria-hidden="true"></div>
+
+    <div class="lower3" data-lower3>
+      <div class="lower3-tab">Breaking · 18:42</div>
+      <div class="lower3-bar">North grid blackout — repairs under way</div>
+    </div>
+
+    <div class="ticker" data-ticker>
+      <div class="ticker-chip">Live</div>
+      <div class="ticker-window">
+        <div class="ticker-inner" data-ticker-inner>
+          <b>NORTH GRID BLACKOUT</b> · crews restore substation 4 · rolling outages until 22:00 ·
+          regulator briefing at 09:00 · <b>CHANNEL 6</b> · live at six ·&nbsp;
+          <b>NORTH GRID BLACKOUT</b> · crews restore substation 4 · rolling outages until 22:00 ·
+          regulator briefing at 09:00 · <b>CHANNEL 6</b> · live at six ·&nbsp;
+          <b>NORTH GRID BLACKOUT</b> · crews restore substation 4 · rolling outages until 22:00 ·
+          regulator briefing at 09:00 · <b>CHANNEL 6</b> · live at six ·&nbsp;
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

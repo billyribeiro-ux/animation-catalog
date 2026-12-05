@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shadow Board Tools Home</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #d9d2c4;
+        height: 100%;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(90% 70% at 50% 10%, rgba(255, 252, 240, 0.5), transparent 60%),
+          radial-gradient(rgba(70, 58, 44, 0.22) 1.5px, transparent 1.9px),
+          #d9d2c4;
+        background-size: auto, 34px 34px, auto;
+        background-position: 0 0, 12px 18px, 0 0;
+      }
+
+      /* ---- header band on the board ---- */
+      .band {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 19vh;
+        background: linear-gradient(#4d3825, #3a2a18 70%, #2b1e12);
+        border-bottom: 5px solid #1d130a;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 10px 30px rgba(40, 28, 16, 0.35);
+      }
+      .head {
+        grid-area: 1 / 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.8vh;
+        text-align: center;
+        color: #f0e6d2;
+      }
+      .head .kicker {
+        margin: 0;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #c7a06a;
+      }
+      .head h1 {
+        margin: 0;
+        font: 300 clamp(2.2rem, 6.2vh, 4.6rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.02em;
+      }
+      .head h1 em {
+        font: italic 400 0.9em / 1 var(--serif);
+        letter-spacing: -0.015em;
+      }
+      .head.h-old h1 em {
+        color: #e0965a;
+      }
+      .head.h-new {
+        visibility: hidden;
+      }
+      .head.h-new .kicker {
+        color: #e8c877;
+      }
+      .head.h-new h1 em {
+        color: #ecc575;
+      }
+
+      /* ---- the board of slots ---- */
+      .board {
+        position: absolute;
+        top: 21vh;
+        bottom: 4vh;
+        left: 5vw;
+        right: 5vw;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 2vh 2vw;
+      }
+      .slot {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .slot svg {
+        width: min(11vw, 19vh);
+        height: min(11vw, 19vh);
+        overflow: visible;
+      }
+      /* painted silhouette outlines */
+      .sil path,
+      .sil rect,
+      .sil circle {
+        fill: rgba(35, 46, 56, 0.08);
+        stroke: rgba(35, 46, 56, 0.62);
+        stroke-width: 2.5;
+        stroke-dasharray: 6 4;
+      }
+      .sil line {
+        stroke: rgba(35, 46, 56, 0.62);
+        stroke-width: 2.5;
+        stroke-dasharray: 6 4;
+        fill: none;
+      }
+      /* the tools themselves */
+      .steel { fill: #2b3947; }
+      .wood { fill: #8a5a33; }
+      .rust { fill: #a34a26; }
+      .brass { fill: #c49a4c; }
+      .cream { fill: #dfe8e2; }
+      .hole { fill: #d9d2c4; }
+      .lightsteel { fill: #9db0bd; }
+      .line {
+        stroke: #121a22;
+        stroke-width: 3;
+        fill: none;
+      }
+
+      .audit {
+        position: absolute;
+        top: 21vh;
+        right: 5vw;
+        padding: 0.55rem 0.9rem;
+        border: 1px solid rgba(58, 48, 36, 0.4);
+        border-radius: 4px;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #5a4c38;
+        background: rgba(255, 252, 240, 0.55);
+      }
+      .ready {
+        position: absolute;
+        right: 5vw;
+        bottom: 5vh;
+        padding: 0.6rem 1rem;
+        border-radius: 999px;
+        background: #2b3947;
+        color: #e9e2d2;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0;
+        visibility: hidden;
+      }
+
+      .hud {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        pointer-events: none;
+      }
+      .hud button {
+        pointer-events: auto;
+        position: absolute;
+        left: 5vw;
+        bottom: 5vh;
+        padding: 1rem 2rem;
+        border-radius: 999px;
+        border: 1px solid rgba(46, 36, 24, 0.55);
+        background: rgba(30, 24, 16, 0.85);
+        color: #f0e6d2;
+        font: 600 15px / 1 var(--sans);
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        box-shadow: 0 10px 26px rgba(40, 28, 16, 0.3);
+      }
+      .hud button:hover {
+        background: rgba(52, 40, 26, 0.95);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="band">
+        <div class="head h-old">
+          <p class="kicker">Shadow board · end of shift</p>
+          <h1>Tools down, <em>wall checked</em></h1>
+        </div>
+        <div class="head h-new" data-head-new>
+          <p class="kicker">Shadow board · shift start</p>
+          <h1>Every tool <em>home</em></h1>
+        </div>
+      </div>
+
+      <p class="audit">BOARD 5S · AUDITED</p>
+
+      <div class="board" data-board>
+        <div class="slot"></div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+      </div>
+
+      <p class="ready" data-ready>10 of 10 home · bench ready</p>
+
+      <div class="hud">
+        <button type="button" data-go>Call the tools home</button>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

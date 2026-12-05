@@ -153,11 +153,18 @@ try {
     // Software rendering makes frames slow, and GSAP's lag smoothing would then run its clock
     // in slow motion. The gate samples wall-clock time, as a visitor's faster browser would.
     // GSAP is an ES module here (it is never on `window`), so the call is appended to the copy
-    // of the core module this gate serves; the file on disk is untouched.
-    await page.route('**/vendor/gsap/gsap-core.js', async (route) => {
-      const response = await route.fetch();
-      await route.fulfill({ response, body: `${await response.text()}\ngsap.ticker.lagSmoothing(0);\n` });
-    });
+    // of the core module this gate serves; the file on disk is untouched. Only a pattern whose
+    // scripts import GSAP gets the patch: intercepting a pattern's requests is not free, and a
+    // cross-document view transition aborts as "invalid state" in three gate runs of four when
+    // its requests are intercepted, never when they are not.
+    const GSAP_IMPORT = /(?:from|import)\s*\(?["']gsap(?:\/[^"']*)?["']/;
+    const usesGsap = fs.readdirSync(dir).filter((name) => name.endsWith('.js')).some((name) => GSAP_IMPORT.test(fs.readFileSync(path.join(dir, name), 'utf8')));
+    if (usesGsap) {
+      await page.route('**/vendor/gsap/gsap-core.js', async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({ response, body: `${await response.text()}\ngsap.ticker.lagSmoothing(0);\n` });
+      });
+    }
     // What sits under the pointer just before the gate presses. A press that lands on a thin
     // stroke or on a neighbour of the listener, instead of on the listener, reads exactly like
     // a listener that never fires: 0.000% changed and no error. Recorded for every hover, drag,
@@ -323,6 +330,12 @@ try {
     const warnings = [];
     if (interaction === 'scroll' && changed.slice(0, 2).some((value) => value < 0.0002)) {
       warnings.push('two neighbouring scroll stops captured identical frames; if the effect should move between them, the scrub is not wired');
+    }
+    // A scrub that barely moves between two stops still passes on its largest pair, and it is
+    // the "three frames that could be one" the curator rejects by eye.
+    const still = interaction === 'scroll' ? changed.slice(0, 2).find((value) => value < 0.01) : undefined;
+    if (still !== undefined && still >= 0.0002) {
+      warnings.push(`two neighbouring scroll stops differ by only ${(still * 100).toFixed(1)}%; if the effect should move between them, the frames read as one`);
     }
     if (consoleErrors.length) problems.push(...[...new Set(consoleErrors)].slice(0, 3).map((text) => `console error: ${text}`));
     if (consoleWarnings.length) problems.push(...[...new Set(consoleWarnings)].slice(0, 2).map((text) => `console warning: ${text}`));

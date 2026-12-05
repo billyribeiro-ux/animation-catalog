@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crate — Pry the Lid</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #12100c;
+      }
+      body {
+        color: #ece4d2;
+        overflow: hidden;
+        user-select: none;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .mast {
+        position: absolute;
+        left: 6vw;
+        top: 7vh;
+        z-index: 3;
+      }
+      .mast .rule {
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #93897a;
+      }
+      .mast h1 {
+        margin: 1.1rem 0 0;
+        font: 300 clamp(2.2rem, 4.4vw, 4rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+        color: #ece4d2;
+      }
+      .mast h1 em {
+        font: italic 400 0.9em var(--serif);
+        color: #e8ab60;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        perspective: 1300px;
+        perspective-origin: 50% 30%;
+      }
+      .floor {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 26vh;
+        background:
+          repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0 3px, transparent 3px 110px),
+          linear-gradient(#2b2318, #1a1510 70%);
+        box-shadow: inset 0 16px 34px rgba(0, 0, 0, 0.6);
+      }
+      .spot {
+        position: absolute;
+        left: 50%;
+        bottom: 10vh;
+        width: 1000px;
+        height: 260px;
+        transform: translateX(-50%);
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(255, 216, 150, 0.16), transparent 74%);
+      }
+      .crate-wrap {
+        position: absolute;
+        left: 50%;
+        top: 52%;
+        width: 760px;
+        height: 540px;
+        margin: -270px 0 0 -380px;
+        cursor: grab;
+        touch-action: none;
+      }
+      .crate-wrap:active {
+        cursor: grabbing;
+      }
+      .shift {
+        position: absolute;
+        inset: 0;
+      }
+      .crate {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 560px;
+        height: 300px;
+        margin: -150px 0 0 -280px;
+        transform-style: preserve-3d;
+        /* diorama: the camera looks down into the box */
+        transform: rotateX(36deg) rotateY(-12deg);
+      }
+      .face {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+      }
+      .planks {
+        background:
+          repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 2px, transparent 2px 52px),
+          repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 108px),
+          linear-gradient(160deg, #96613a, #7a4c2b 55%, #62391f);
+      }
+      /* exterior front */
+      .front {
+        width: 560px;
+        height: 300px;
+        transform: translate(-50%, -50%) translateZ(190px);
+        box-shadow: inset 0 0 0 12px rgba(52, 32, 14, 0.5), inset 0 -20px 36px rgba(0, 0, 0, 0.35);
+      }
+      .front .stencil {
+        position: absolute;
+        left: 34px;
+        top: 40px;
+        font: 800 34px / 1.15 var(--wide);
+        font-stretch: 84%;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(244, 236, 220, 0.85);
+      }
+      .front .stencil small {
+        display: block;
+        margin-top: 12px;
+        font: 700 14px / 1.5 var(--wide);
+        font-stretch: 84%;
+        letter-spacing: 0.3em;
+        color: rgba(244, 236, 220, 0.55);
+      }
+      .front .tape {
+        position: absolute;
+        right: -10px;
+        top: 118px;
+        width: 150px;
+        height: 40px;
+        background: rgba(228, 216, 180, 0.5);
+        transform: rotate(-38deg);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      }
+      .front .hint {
+        position: absolute;
+        left: 50%;
+        bottom: 26px;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        font: 700 14px / 1 var(--wide);
+        font-stretch: 84%;
+        letter-spacing: 0.3em;
+        color: #ffd9a0;
+        transition: opacity 0.3s;
+      }
+      /* interior: back wall, left wall, true floor at the bottom of the box */
+      .back {
+        width: 560px;
+        height: 300px;
+        transform: translate(-50%, -50%) rotateY(180deg) translateZ(190px);
+        background: linear-gradient(#33220f, #1d1207 70%);
+        box-shadow: inset 0 0 110px rgba(0, 0, 0, 0.9);
+      }
+      .left {
+        width: 380px;
+        height: 300px;
+        transform: translate(-50%, -50%) rotateY(-90deg) translateZ(280px);
+        background: linear-gradient(180deg, #4a2d17, #2c1a0b);
+        box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.75);
+      }
+      .floor-in {
+        width: 560px;
+        height: 380px;
+        transform: translate(-50%, -50%) rotateX(90deg) translateZ(-150px);
+        background: radial-gradient(60% 55% at 50% 46%, #4d3a1c, #241708 78%);
+        box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.82);
+      }
+      .shade {
+        position: absolute;
+        inset: 0;
+        background: #1a1006;
+      }
+      .clump {
+        position: absolute;
+        top: 34%;
+        width: 170px;
+        height: 90px;
+      }
+      .clump i {
+        position: absolute;
+        width: 110px;
+        height: 8px;
+        border-radius: 4px;
+        background: linear-gradient(90deg, #dcb76e, #b3904c);
+      }
+      .clump.left { left: 7%; }
+      .clump.right { right: 7%; }
+      .prize {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 130px;
+        height: 130px;
+        margin: -65px 0 0 -65px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 34% 30%, #ffedb6, #ecb954 45%, #9a6d1e 80%, #6b4a12);
+        box-shadow: 0 0 54px rgba(255, 200, 96, 0.85), inset 0 0 0 7px rgba(122, 86, 26, 0.9), inset 0 0 20px rgba(255, 240, 190, 0.55);
+        opacity: 0;
+      }
+      .prize::after {
+        content: '';
+        position: absolute;
+        inset: 32px;
+        border-radius: 50%;
+        border: 2px solid rgba(110, 78, 22, 0.75);
+        background: radial-gradient(circle at 40% 36%, rgba(255, 246, 208, 0.95), rgba(214, 164, 70, 0.4) 70%);
+      }
+      /* lid: the crate's top face, hinged along the back-top edge */
+      .hinge {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 560px;
+        height: 0;
+        transform-style: preserve-3d;
+        transform: translate(-50%, -50%) translateY(-150px) translateZ(-190px);
+      }
+      .lid {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 560px;
+        height: 380px;
+        transform-origin: 50% 0;
+        transform: rotateX(90deg);
+        box-shadow: inset 0 0 0 12px rgba(52, 32, 14, 0.45);
+      }
+      .lip {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 28px;
+        background: linear-gradient(#5f3c22, #462a15);
+        box-shadow: 0 8px 14px rgba(0, 0, 0, 0.4);
+      }
+      .nail {
+        position: absolute;
+        bottom: 9px;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 34% 30%, #ffe2a8, #c99a4e 60%, #8a6526);
+        box-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
+      }
+      .loose {
+        position: absolute;
+        width: 7px;
+        height: 38px;
+        border-radius: 3px;
+        background: linear-gradient(90deg, #f2cf8e, #a97f38);
+        border-top: 5px solid #f4e0b2;
+        opacity: 0;
+      }
+      .spill {
+        position: absolute;
+        left: 50%;
+        top: 4%;
+        width: 660px;
+        height: 360px;
+        transform: translateX(-50%);
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(255, 196, 108, 0.55), rgba(255, 172, 72, 0.18) 55%, transparent 78%);
+        mix-blend-mode: screen;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .ledger {
+        position: absolute;
+        left: 6vw;
+        bottom: 7vh;
+        z-index: 3;
+        font: 500 13px / 1.7 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #c2b394;
+      }
+      .ledger b {
+        font-weight: 500;
+        color: #ffd9a0;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <header class="mast">
+        <p class="rule">Bolen &amp; Sons · bonded store no. 4</p>
+        <h1>Three nails and a <em>creak</em></h1>
+      </header>
+      <div class="scene">
+        <div class="floor"></div>
+        <div class="spot"></div>
+        <div class="crate-wrap" data-crate>
+          <div class="shift" data-shift>
+            <div class="crate">
+              <div class="face back"></div>
+              <div class="face left"></div>
+              <div class="face floor-in">
+                <div class="clump left" data-clump-l><i style="transform: rotate(-14deg)"></i><i style="top: 26px; transform: rotate(9deg)"></i><i style="top: 52px; transform: rotate(-4deg)"></i><i style="top: 30px; left: 34px; transform: rotate(24deg)"></i></div>
+                <div class="clump right" data-clump-r><i style="transform: rotate(12deg)"></i><i style="top: 24px; transform: rotate(-10deg)"></i><i style="top: 50px; transform: rotate(3deg)"></i><i style="top: 32px; left: 30px; transform: rotate(-22deg)"></i></div>
+                <div class="prize" data-prize></div>
+                <div class="shade" data-shade></div>
+              </div>
+              <div class="face front planks">
+                <div class="stencil">Bolen &amp; Sons<small>this side up — keels no. 7</small></div>
+                <div class="tape"></div>
+                <div class="hint" data-hint>&larr; drag to pry the lid</div>
+              </div>
+              <div class="hinge" data-hinge>
+                <div class="lid planks">
+                  <div class="lip">
+                    <span class="nail" style="left: 20%" data-nail="0"></span>
+                    <span class="nail" style="left: 50%" data-nail="1"></span>
+                    <span class="nail" style="left: 80%" data-nail="2"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="spill" data-spill></div>
+            <div class="loose" style="left: 24%; top: 82%" data-loose="0"></div>
+            <div class="loose" style="left: 46%; top: 86%" data-loose="1"></div>
+            <div class="loose" style="left: 68%; top: 82%" data-loose="2"></div>
+          </div>
+        </div>
+      </div>
+      <footer class="ledger">CRATE 07 — <b data-status>LID SEALED · 3 NAILS HOME</b></footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

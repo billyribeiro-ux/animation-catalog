@@ -1,21 +1,23 @@
 /**
- * Luma-window double exposure. A fullscreen quad samples two textures: image A holds
- * still, image B drifts on a slow orbit. The smoothstep of A's luminance mixes the
- * two, so A's bright areas window the moving under-image and its shadows stay intact.
- * An orthographic camera with a 2x2 plane fills the plate; cover-fit is computed as
- * uv scale/offset per texture.
+ * Luma-window double exposure. A fullscreen quad samples two textures: image A (a dune
+ * landscape, cream sky over dark ridges) holds still, image B (bold rust stripes on
+ * cream) drifts on a slow orbit. The smoothstep of A's luminance mixes the two, so the
+ * bright sky opens a window onto the moving stripes while the dune shadows keep the
+ * original — the bands sweep across the sky like cloud shadows and are clipped exactly
+ * at the ridge lines. An orthographic camera with a 2x2 plane fills the plate; cover-fit
+ * is computed as uv scale/offset per texture.
  */
 import * as THREE from 'three';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const SRC_A = '/assets/abstract-01.jpg'; // base frame; its luminance is the window
-const SRC_B = '/assets/abstract-04.jpg'; // drifting under-image
-const CUT = 0.2; // luminance below this stays entirely image A
-const LIFT = 0.82; // luminance above this is entirely image B
-const DRIFT = [0.05, 0.04]; // uv amplitude of the under-image's orbit
-const DRIFT_SPEED = 0.1; // cycles per second of the orbit
-const SLACK = 0.88; // zoom the under-image so drift never shows an edge
-const GRAIN = 0.012; // film grain strength
+const SRC_A = '/assets/abstract-05.jpg'; // base frame: dunes, its bright sky is the window
+const SRC_B = '/assets/abstract-03.jpg'; // drifting under-image: rust stripes on cream
+const CUT = 0.62; // luminance below this stays entirely image A
+const LIFT = 0.9; // luminance above this is entirely image B
+const DRIFT = [0.17, 0.12]; // uv amplitude of the under-image's orbit
+const DRIFT_SPEED = 0.09; // cycles per second of the orbit
+const SLACK = 0.58; // zoom the under-image so drift never shows an edge
+const GRAIN = 0.016; // film grain strength
 // ---------------------------------------------------------------------------------------------
 
 const canvas = document.querySelector('[data-canvas]');

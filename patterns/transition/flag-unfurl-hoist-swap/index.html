@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flag Unfurl Hoist Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101a2b;
+        height: 100%;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(130% 70% at 80% 14%, rgba(126, 156, 208, 0.2), transparent 62%),
+          linear-gradient(#0c1422, #152239 55%, #1e2f4a);
+      }
+      .clouds {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(24% 7% at 26% 28%, rgba(196, 210, 234, 0.12), transparent 70%),
+          radial-gradient(32% 8% at 68% 50%, rgba(196, 210, 234, 0.09), transparent 70%),
+          radial-gradient(20% 6% at 46% 76%, rgba(196, 210, 234, 0.08), transparent 70%);
+      }
+
+      /* ---- the pole ---- */
+      .pole {
+        position: absolute;
+        left: 6vw;
+        top: 0;
+        bottom: 0;
+        width: 16px;
+        border-radius: 8px 8px 0 0;
+        background: linear-gradient(90deg, #6b7688, #aeb9cb 35%, #495362 85%);
+        box-shadow: 6px 0 18px rgba(0, 0, 0, 0.35);
+      }
+      .finial {
+        position: absolute;
+        left: 50%;
+        top: 1.4vh;
+        width: 30px;
+        height: 30px;
+        transform: translateX(-50%);
+        border-radius: 50%;
+        background: radial-gradient(circle at 34% 30%, #f4d78d, #b98a3e 55%, #6e5222);
+      }
+      .halyard {
+        position: absolute;
+        left: 50%;
+        top: 4vh;
+        bottom: 6vh;
+        width: 2px;
+        transform: translateX(-50%);
+        background: rgba(233, 226, 208, 0.38);
+      }
+      .cleat {
+        position: absolute;
+        left: 50%;
+        top: 85vh;
+        width: 46px;
+        height: 36px;
+        transform: translateX(-50%);
+        will-change: transform;
+      }
+      .cleat span {
+        position: absolute;
+        background: linear-gradient(#ddd4bd, #9a8f74);
+        border-radius: 3px;
+        box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.4);
+      }
+      .cleat span:nth-child(1) {
+        left: 0;
+        right: 0;
+        top: 13px;
+        height: 10px;
+      }
+      .cleat span:nth-child(2) {
+        left: 7px;
+        top: 0;
+        bottom: 0;
+        width: 9px;
+        transform: skewX(-18deg);
+      }
+      .cleat span:nth-child(3) {
+        right: 7px;
+        top: 0;
+        bottom: 0;
+        width: 9px;
+        transform: skewX(-18deg);
+      }
+
+      /* ---- the flags (each flag IS a page) ---- */
+      .flag {
+        position: absolute;
+        left: calc(6vw + 26px);
+        right: 3vw;
+        overflow: hidden;
+        box-shadow: 8px 12px 30px rgba(4, 8, 16, 0.45);
+      }
+      .flag.old {
+        top: 10vh;
+        height: 80vh;
+        z-index: 4;
+      }
+      .flag.new {
+        top: 84vh;
+        height: 6vh;
+        z-index: 3;
+      }
+      .cloth {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 80vh;
+        transform-origin: 0 0;
+      }
+      .flag.old .cloth {
+        background: linear-gradient(160deg, #8a3324, #611f12);
+      }
+      .flag.new .cloth {
+        background: linear-gradient(160deg, #12593a, #0a3d26);
+      }
+      .hoistband {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3vw;
+        background: rgba(233, 223, 200, 0.85);
+        box-shadow: 2px 0 0 rgba(0, 0, 0, 0.15);
+      }
+      .stripe {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 11vh;
+        background: #e9dfc8;
+      }
+      .stripe.thin {
+        bottom: 11vh;
+        height: 3vh;
+        background: #d9a05b;
+      }
+      .flank {
+        position: absolute;
+        left: 5.5vw;
+        top: 8vh;
+        max-width: 52rem;
+      }
+      .flank .fkicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        margin: 0 0 1.2rem;
+        padding: 0.55rem 1rem;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        background: rgba(12, 10, 6, 0.35);
+        border-radius: 3px;
+      }
+      .flank h1 {
+        margin: 0;
+        font: 300 clamp(2.7rem, 6.6vw, 6.4rem) / 0.98 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+        text-shadow: 0 3px 22px rgba(10, 8, 4, 0.45);
+      }
+      .flank h1 em {
+        font: italic 400 0.86em / 0.98 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .flank .flede {
+        margin: 1.2rem 0 0;
+        max-width: 30rem;
+        font: 400 clamp(1rem, 1.45vw, 1.24rem) / 1.55 var(--sans);
+        text-shadow: 0 2px 12px rgba(10, 8, 4, 0.5);
+      }
+      .flag.old {
+        color: #f6e8d2;
+      }
+      .flag.old .fkicker {
+        color: #ffd9b0;
+      }
+      .flag.old h1 em {
+        color: #ffc9a0;
+      }
+      .flag.new {
+        color: #eef4e4;
+      }
+      .flag.new .fkicker {
+        color: #ffe9ae;
+      }
+      .flag.new h1 em {
+        color: #ffd98e;
+      }
+
+      /* folds: cloth shading that smooths out as the flag fills */
+      .folds {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          repeating-linear-gradient(90deg, rgba(10, 8, 4, 0.2) 0 18px, transparent 18px 60px),
+          repeating-linear-gradient(90deg, transparent 0 34px, rgba(255, 250, 238, 0.07) 34px 44px, transparent 44px 78px);
+      }
+
+      /* the furled roll riding the hoist */
+      .roll {
+        position: absolute;
+        left: 0;
+        top: 0;
+        height: 100%;
+        width: 100%;
+        transform-origin: 0 50%;
+        pointer-events: none;
+      }
+      .roll::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 5vw;
+        min-width: 44px;
+        border-radius: 0 16px 16px 0;
+        box-shadow: 5px 0 16px rgba(0, 0, 0, 0.4);
+      }
+      .flag.old .roll::before {
+        background:
+          repeating-linear-gradient(180deg, #8a3324 0 12px, #e9dfc8 12px 21px),
+          linear-gradient(90deg, rgba(0, 0, 0, 0.42), rgba(255, 250, 238, 0.16) 45%, rgba(0, 0, 0, 0.45));
+      }
+      .flag.new .roll::before {
+        background:
+          repeating-linear-gradient(180deg, #12593a 0 12px, #e9dfc8 12px 21px),
+          linear-gradient(90deg, rgba(0, 0, 0, 0.42), rgba(255, 250, 238, 0.16) 45%, rgba(0, 0, 0, 0.45));
+      }
+
+      /* ---- the trigger ---- */
+      .hud {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        pointer-events: none;
+      }
+      .hud button {
+        pointer-events: auto;
+        position: absolute;
+        right: 4vw;
+        bottom: 6vh;
+        padding: 1rem 2rem;
+        border-radius: 999px;
+        border: 1px solid rgba(240, 232, 210, 0.42);
+        background: rgba(10, 16, 28, 0.62);
+        color: #f2ecda;
+        font: 600 15px / 1 var(--sans);
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .hud button:hover {
+        background: rgba(24, 34, 52, 0.85);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="clouds" aria-hidden="true"></div>
+
+      <div class="pole" aria-hidden="true">
+        <div class="finial"></div>
+        <div class="halyard"></div>
+        <div class="cleat" data-cleat><span></span><span></span><span></span></div>
+      </div>
+
+      <div class="flag old" data-flag-old aria-hidden="true">
+        <div class="cloth" data-cloth-old>
+          <div class="hoistband"></div>
+          <div class="flank">
+            <p class="fkicker">Season of ember · flown three years</p>
+            <h1>The old <em>colours</em></h1>
+            <p class="flede">
+              Lowered with honours at the close of the season. Cloth worn soft at the hoist,
+              read by every passer-by.
+            </p>
+          </div>
+          <div class="stripe thin"></div>
+          <div class="stripe"></div>
+        </div>
+        <div class="folds" data-folds-old></div>
+        <div class="roll" data-roll-old></div>
+      </div>
+
+      <div class="flag new" data-flag-new aria-hidden="true">
+        <div class="cloth" data-cloth-new>
+          <div class="hoistband"></div>
+          <div class="flank">
+            <p class="fkicker">The new course · hoisted at first light</p>
+            <h1>Rally the <em>house</em></h1>
+            <p class="flede">
+              Fresh bunting for the season ahead: cleat turned, halyard hauled, and the new
+              page snaps open in the wind.
+            </p>
+          </div>
+          <div class="stripe thin"></div>
+          <div class="stripe"></div>
+        </div>
+        <div class="folds" data-folds-new></div>
+        <div class="roll" data-roll-new></div>
+      </div>
+
+      <div class="hud">
+        <button type="button" data-go>Hoist the new colours</button>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

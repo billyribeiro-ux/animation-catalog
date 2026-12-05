@@ -78,6 +78,31 @@ rarely need the page in a browser: the gate's frames are in the pattern's folder
   (`ScrollTrigger`, `SplitText`, `Flip` …), `lenis`, `three` or `ogl`: SVG and Canvas 2D count
   as `css`, and `"svg"` is rejected by the gate.
 
+## What the curator rejects (the gate cannot see it)
+
+Every pattern that passes the gate is also read by eye, in its three captured frames, before
+it is kept. In the 2026-12-05 review 311 of 4,800 passing patterns were sent back, most of
+them for the same few things:
+
+- **The subject is too small.** A small object in a large, dark or empty page. The subject
+  fills most of the frame: a figure at least about 60% of the viewport height, a scene that
+  reaches the edges.
+- **The type is too small.** Display type is large (a headline at least about 8% of the
+  viewport height); a paragraph is set large enough to read in a 1280-wide frame.
+- **A frame that is nearly black or nearly empty.** A dark scene still shows its forms: rim
+  light, fill, a lit background. If a frame paints under about 15% of its pixels, it is too
+  empty.
+- **Copy over art.** Text that crosses a bright or busy area sits on a scrim (a translucent
+  panel or gradient) or moves off it.
+- **Three frames that could be one.** The stops the gate captures (top, middle and end of a
+  scroll; before, 0.8 s and 1.4 s after one interaction; three moments after load) must be
+  three clearly different, well-composed pictures: the idea in each, a clear change between
+  them.
+- **An effect too fine to see.** Hairlines, a 3% zoom, a 1% shift: make the effect big enough
+  that a still shows it.
+
+Read your own sheets against this list before you report; a row that fails it comes back.
+
 ## Lessons from the reference patterns
 
 - ScrollTrigger maps scroll progress onto a scrubbed timeline's *full* duration. Drive a
@@ -245,7 +270,13 @@ rarely need the page in a browser: the gate's frames are in the pattern's folder
   the first frame, which is taken one step (650 ms) after the pointer stops: let it live for
   about 1.5 s. Whatever sits at the target's centre must be a stable hit area several dozen
   pixels wide: a press that lands on a thin or swaying stroke beside the listener is a silent
-  no-op. The centre of a row or grid of items can fall in the gap
+  no-op. The declared click target must also stand still and stay on top: the gate waits for
+  the target's box to stop moving before it presses, so a button that bobs or breathes makes the
+  click time out ("probe failed"), and a decorative layer laid over the button takes the press
+  unless it has `pointer-events: none`. Keep the target still and animate an inner wrapper. The
+  gate presses the first match of the selector in the document: when a second view has its own
+  button of the same class (a way back), the gate would press that hidden or off-screen one and
+  time out, or scroll the stage to reach it, so give the second view's button a class of its own. The centre of a row or grid of items can fall in the gap
   between two of them, where nothing is listening: when the target is such a container, handle
   the click on the container itself and resolve it to the nearest item. The same goes for a
   `hover` target: its second point (30% across, 70% down) must land on content too.

@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hallstrand Pavilion — Section 112</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101726;
+      }
+      body {
+        color: #dfe7f4;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .hero {
+        height: 100vh;
+        display: grid;
+        grid-template-columns: 8fr 4fr;
+        gap: 2.5vw;
+        padding: 4vh 4vw;
+        align-items: center;
+      }
+      .map {
+        position: relative;
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: #141d2f;
+        padding: 24px 26px 20px;
+      }
+      .map-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+      .map-head b {
+        font: 700 22px / 1 var(--wide);
+        letter-spacing: 0.01em;
+      }
+      .map-head span {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #64789c;
+      }
+      .stage-arc {
+        position: relative;
+        height: 46px;
+        margin: 0 12px 20px;
+        border-radius: 0 0 140px 140px / 0 0 46px 46px;
+        background: linear-gradient(#31415f, #22314d);
+        display: grid;
+        place-items: start center;
+        padding-top: 9px;
+        box-sizing: border-box;
+        box-shadow: inset 0 -8px 16px rgba(0, 0, 0, 0.35);
+      }
+      .stage-arc span {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.42em;
+        color: #93a9cf;
+      }
+      .grid-wrap {
+        position: relative;
+        display: grid;
+        grid-template-columns: 26px auto;
+        gap: 10px;
+        justify-content: center;
+      }
+      .row-labels {
+        display: grid;
+        grid-template-rows: repeat(10, 22px);
+        gap: 8px;
+      }
+      .row-labels span {
+        display: grid;
+        place-items: center;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #55688c;
+      }
+      .grid {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(16, 28px);
+        grid-auto-rows: 22px;
+        gap: 8px;
+      }
+      .seat {
+        border-radius: 5px;
+        background: #2b3a5c;
+        border: 1px solid #40537e;
+      }
+      .seat.taken {
+        background: #1a2233;
+        border-color: #232d42;
+      }
+      .seat.scanned {
+        background: #8fc0ff;
+        border-color: #b7d8ff;
+        box-shadow: 0 0 14px rgba(143, 192, 255, 0.65);
+        transition: background 0.45s ease, box-shadow 0.45s ease, border-color 0.45s ease;
+      }
+      .grid.resolved .seat:not(.pick):not(.taken) {
+        opacity: 0.4;
+      }
+      .seat.pick {
+        background: #34d399;
+        border-color: #6ee7b7;
+        animation: pickPulse 1.5s ease-in-out infinite;
+        z-index: 1;
+      }
+      @keyframes pickPulse {
+        0%,
+        100% {
+          box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.05);
+        }
+        50% {
+          box-shadow: 0 0 18px 3px rgba(52, 211, 153, 0.55);
+        }
+      }
+      .scanline {
+        position: absolute;
+        left: -8px;
+        right: -8px;
+        top: -6px;
+        height: 36px;
+        border-radius: 8px;
+        background: linear-gradient(rgba(143, 192, 255, 0), rgba(143, 192, 255, 0.32) 46%, rgba(143, 192, 255, 0));
+        border-top: 2px solid rgba(183, 216, 255, 0.85);
+        box-shadow: 0 0 26px rgba(143, 192, 255, 0.4);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin-top: 20px;
+        padding: 13px 22px;
+        border-radius: 999px;
+        border: 1px solid rgba(52, 211, 153, 0.45);
+        background: rgba(52, 211, 153, 0.1);
+        font: 700 15px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #a7f3d0;
+        white-space: nowrap;
+      }
+      .chip b {
+        color: #fff;
+        font-weight: 700;
+      }
+      .roll {
+        display: inline-block;
+        height: 17px;
+        overflow: hidden;
+        vertical-align: -3px;
+      }
+      .roll-col {
+        display: grid;
+      }
+      .roll-col span {
+        height: 17px;
+        text-align: center;
+      }
+      .rail {
+        display: flex;
+        flex-direction: column;
+        gap: 1.1rem;
+      }
+      .kicker {
+        margin: 0;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #e8b45a;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.2rem, 3.4vw, 3.1rem) / 1.08 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .lede {
+        margin: 0;
+        font: 400 0.98rem / 1.6 var(--sans);
+        color: #93a5c2;
+        max-width: 22rem;
+      }
+      .legend {
+        list-style: none;
+        margin: 0.4rem 0 0;
+        padding: 0;
+        display: grid;
+        gap: 0.55rem;
+      }
+      .legend li {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        font: 500 13px / 1 var(--sans);
+        color: #a7b6d0;
+      }
+      .legend i {
+        width: 16px;
+        height: 12px;
+        border-radius: 4px;
+      }
+      .legend .l-a {
+        background: #2b3a5c;
+        border: 1px solid #40537e;
+      }
+      .legend .l-t {
+        background: #1a2233;
+      }
+      .legend .l-s {
+        background: #34d399;
+      }
+      .best {
+        margin-top: 0.8rem;
+        padding: 17px 30px;
+        border: none;
+        border-radius: 13px;
+        background: #e8b45a;
+        color: #241a05;
+        font: 800 18px / 1 var(--wide);
+        letter-spacing: 0.1em;
+        cursor: pointer;
+        box-shadow: 0 18px 30px -16px rgba(232, 180, 90, 0.7);
+        justify-self: start;
+      }
+      .best:active {
+        transform: scale(0.96);
+      }
+      .rail-note {
+        margin: 0;
+        font: 500 12px / 1.5 var(--sans);
+        color: #64789c;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="hero">
+      <section class="map">
+        <header class="map-head"><b>Section 112</b><span>FIELD LEVEL · LIMITED VIEW</span></header>
+        <div class="stage-arc" aria-hidden="true"><span>STAGE</span></div>
+        <div class="grid-wrap" data-grid-wrap>
+          <div class="row-labels" data-rows></div>
+          <div class="grid" data-grid></div>
+          <div class="scanline" data-scan aria-hidden="true"></div>
+        </div>
+        <div class="chip" data-chip>
+          ROW
+          <span class="roll"><span class="roll-col" data-roll></span></span>
+          · SEATS 08–10 · <b data-price>$0</b>
+        </div>
+      </section>
+      <aside class="rail">
+        <p class="kicker">Aurora Strings · Fri 20:00</p>
+        <h1>Hallstrand Pavilion</h1>
+        <p class="lede">Two seats together, close enough to see the bow hand. Press best available and let the house decide.</p>
+        <ul class="legend">
+          <li><i class="l-a"></i> Available tonight</li>
+          <li><i class="l-t"></i> Already sold</li>
+          <li><i class="l-s"></i> Your pick</li>
+        </ul>
+        <button class="best" type="button" data-best>Best available</button>
+        <p class="rail-note">Scans every row in turn, then springs the best open block with a price chip.</p>
+      </aside>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pit Stop Wheel Change</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e9e5dc;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        color: #1d1b16;
+      }
+      .garage {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .floor {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 26vh;
+        background: linear-gradient(#dcd7cb, #cbc5b6);
+      }
+      .floor::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 2px;
+        background: rgba(29, 27, 22, 0.18);
+      }
+      .boxline {
+        position: absolute;
+        left: 9vw;
+        right: 9vw;
+        bottom: 5vh;
+        height: 32vh;
+        border: 3px dashed rgba(30, 42, 82, 0.42);
+        border-bottom: none;
+      }
+      .boxlabel {
+        position: absolute;
+        left: 9.4vw;
+        bottom: 38.5vh;
+        font: 600 12px/1 var(--sans);
+        letter-spacing: 0.26em;
+        color: rgba(30, 42, 82, 0.55);
+      }
+      .baynum {
+        position: absolute;
+        right: 3vw;
+        top: 2vh;
+        font: 800 30vh/0.9 var(--wide);
+        font-stretch: 115%;
+        letter-spacing: -0.05em;
+        color: rgba(30, 42, 82, 0.09);
+      }
+      .trough {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 1.6vh;
+        background: repeating-linear-gradient(90deg, #c8c2b4 0 6vw, transparent 6vw 7.2vw);
+        opacity: 0.7;
+      }
+      .flood {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        transform: translateY(102%);
+        background: linear-gradient(#1b1c22, #101116 55%, #0c0d11);
+      }
+      .flood::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url('/assets/noise.png') repeat;
+        background-size: 420px;
+        opacity: 0.1;
+      }
+      .car {
+        position: absolute;
+        left: -3%;
+        bottom: 3vh;
+        width: 106%;
+        height: auto;
+        pointer-events: none;
+      }
+      .cnum {
+        font: 800 34px 'Mona Sans Var';
+        letter-spacing: -0.02em;
+      }
+      .copy {
+        position: absolute;
+        left: 6vw;
+        top: 6vh;
+        width: 42vw;
+        z-index: 6;
+        pointer-events: none;
+      }
+      .copy button {
+        pointer-events: auto;
+      }
+      .kicker {
+        margin: 0 0 1.6vh;
+        font: 600 12px/1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #6f6a5e;
+      }
+      .copy-b .kicker {
+        color: #ffb38a;
+      }
+      h1 {
+        margin: 0;
+        font: 800 clamp(2.9rem, 6vw, 5.8rem) / 0.95 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.85em / 0.95 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #c2472a;
+      }
+      .copy-b h1 em {
+        color: #ff8a4a;
+      }
+      .lede {
+        margin: 1.8vh 0 0;
+        max-width: 40ch;
+        font: 400 clamp(0.98rem, 1.3vw, 1.16rem) / 1.55 var(--sans);
+        color: #46423a;
+      }
+      .copy-b .lede {
+        color: #c3c6cd;
+      }
+      .stage button {
+        margin-top: 2vh;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.8rem;
+        border: 0;
+        cursor: pointer;
+        background: #c2472a;
+        color: #f7f3ea;
+        padding: 1rem 1.55rem;
+        border-radius: 999px;
+        font: 600 15px/1 var(--sans);
+        letter-spacing: 0.02em;
+      }
+      .stage button .dash {
+        display: inline-block;
+        width: 1.6rem;
+        height: 2px;
+        background: currentColor;
+        transition: transform 0.3s ease;
+      }
+      .stage button:hover .dash {
+        transform: translateX(5px);
+      }
+      .copy-b button {
+        background: #ff5a1f;
+        color: #1a1208;
+      }
+      .copy-b {
+        color: #f4f1ea;
+      }
+      .copy-b .rise {
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(30px);
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage">
+      <div class="garage" aria-hidden="true">
+        <div class="trough"></div>
+        <div class="baynum">21</div>
+        <div class="floor"></div>
+        <div class="boxline"></div>
+        <div class="boxlabel">BOX 21 · PIT LANE EAST</div>
+      </div>
+
+      <div class="flood" data-flood aria-hidden="true"></div>
+
+      <svg class="car" viewBox="0 0 1200 520" aria-hidden="true">
+        <defs>
+          <path id="bodyP" d="M1160 352 C1080 334 985 328 900 320 C830 313 782 300 742 290 C700 281 672 285 648 296 C622 307 596 301 574 287 C520 300 470 303 430 307 C340 317 272 352 254 392 L250 434 C258 446 280 449 300 449 L930 449 C1000 443 1090 415 1160 381 Z" />
+          <g id="wh-o">
+            <circle r="64" fill="#141519" />
+            <circle r="40" fill="#1e1f25" />
+            <circle r="33" fill="none" stroke="#b9bec8" stroke-width="8" />
+            <line x1="-24" y1="0" x2="24" y2="0" stroke="#4a4c55" stroke-width="6" />
+            <line x1="0" y1="-24" x2="0" y2="24" stroke="#4a4c55" stroke-width="6" />
+            <circle r="11" fill="#0e0f12" />
+          </g>
+          <g id="wh-n">
+            <circle r="64" fill="#17181c" />
+            <circle r="56" fill="none" stroke="#c6261e" stroke-width="6" opacity="0.92" />
+            <circle r="40" fill="#242329" />
+            <circle r="33" fill="none" stroke="#ff8a4a" stroke-width="8" />
+            <line x1="-24" y1="0" x2="24" y2="0" stroke="#17181c" stroke-width="6" />
+            <line x1="0" y1="-24" x2="0" y2="24" stroke="#17181c" stroke-width="6" />
+            <circle r="11" fill="#101013" />
+          </g>
+        </defs>
+
+        <ellipse cx="640" cy="478" rx="540" ry="22" fill="rgba(24, 22, 16, 0.16)" />
+
+        <!-- fresh-tyred machine waiting under the old shell -->
+        <g class="fresh">
+          <use href="#wh-n" transform="translate(266 380) scale(0.95)" opacity="0.85" />
+          <use href="#wh-n" transform="translate(871 380) scale(0.95)" opacity="0.85" />
+          <use href="#bodyP" fill="#ff5a1f" />
+          <path d="M560 288 L474 210 L424 302 Z" fill="#d84a15" />
+          <rect class="fresh-stripe" x="210" y="386" width="780" height="10" rx="5" fill="#f6f2e9" />
+          <rect x="290" y="402" width="640" height="9" rx="4" fill="#17181c" opacity="0.85" />
+          <circle cx="830" cy="360" r="30" fill="#17181c" />
+          <text class="cnum" x="830" y="372" text-anchor="middle" fill="#ff8a4a">21</text>
+          <circle cx="640" cy="284" r="23" fill="#ffd23f" />
+          <path d="M598 300 C604 256 676 256 682 300" fill="none" stroke="#101116" stroke-width="10" stroke-linecap="round" />
+          <rect x="170" y="252" width="24" height="128" rx="6" fill="#17181c" />
+          <rect x="176" y="272" width="12" height="5" fill="#ff8a4a" />
+          <rect x="176" y="292" width="12" height="5" fill="#ff8a4a" />
+          <path d="M252 392 L196 338 L210 330 L266 384 Z" fill="#17181c" />
+          <rect x="1024" y="434" width="120" height="11" rx="5" fill="#17181c" />
+          <rect x="1046" y="417" width="90" height="9" rx="4" fill="#d84a15" />
+          <rect x="1128" y="408" width="13" height="44" rx="4" fill="#17181c" />
+          <use href="#wh-n" transform="translate(300 406)" />
+          <use href="#wh-n" transform="translate(905 406)" />
+        </g>
+
+        <!-- the old car: rolls in, loses its wheels, lifts its shell -->
+        <g class="oldrig">
+          <use href="#wh-o" class="ow" data-w="ofr" />
+          <use href="#wh-o" class="ow" data-w="off" />
+          <g class="oldshell">
+            <use href="#bodyP" fill="#1e2a52" />
+            <path d="M560 288 L474 210 L424 302 Z" fill="#16203f" />
+            <rect x="290" y="402" width="640" height="9" rx="4" fill="#f2efe8" opacity="0.92" />
+            <circle cx="830" cy="360" r="30" fill="#f2efe8" />
+            <text class="cnum" x="830" y="372" text-anchor="middle" fill="#1e2a52">21</text>
+            <circle cx="640" cy="284" r="23" fill="#f2efe8" />
+            <path d="M598 300 C604 256 676 256 682 300" fill="none" stroke="#14161c" stroke-width="10" stroke-linecap="round" />
+            <rect x="170" y="252" width="24" height="128" rx="6" fill="#14161c" />
+            <rect x="176" y="272" width="12" height="5" fill="#f2efe8" />
+            <rect x="176" y="292" width="12" height="5" fill="#f2efe8" />
+            <path d="M252 392 L196 338 L210 330 L266 384 Z" fill="#14161c" />
+            <rect x="1024" y="434" width="120" height="11" rx="5" fill="#14161c" />
+            <rect x="1046" y="417" width="90" height="9" rx="4" fill="#2a3a68" />
+            <rect x="1128" y="408" width="13" height="44" rx="4" fill="#14161c" />
+          </g>
+          <use href="#wh-o" class="ow" data-w="onr" />
+          <use href="#wh-o" class="ow" data-w="onf" />
+        </g>
+
+        <g class="guns" fill="#ffd27a">
+          <circle class="gun" cx="300" cy="406" r="14" />
+          <circle class="gun" cx="905" cy="406" r="14" />
+          <circle class="gun" cx="266" cy="380" r="12" />
+          <circle class="gun" cx="871" cy="380" r="12" />
+        </g>
+      </svg>
+
+      <div class="copy copy-a">
+        <p class="kicker rise">Round 21 · Interlagos · Lap 44</p>
+        <h1 class="rise">Box, box. <em>Fresh rubber.</em></h1>
+        <p class="lede rise">
+          The car you are reading rolls into its box. Four wheels come off, the shell
+          lifts, and a different machine rolls out.
+        </p>
+        <button class="pit-trigger rise" type="button">Call the pit crew <span class="dash"></span></button>
+      </div>
+
+      <div class="copy copy-b">
+        <p class="kicker rise">Setup 21-B · Out-lap ready</p>
+        <h1 class="rise">Four new <em>reasons to push.</em></h1>
+        <p class="lede rise">
+          Fresh red-banded rubber, a clean wing, a full tank. This livery stays for the
+          rest of the stint.
+        </p>
+        <button class="pit-return rise" type="button"><span class="dash"></span> Back to the grid</button>
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

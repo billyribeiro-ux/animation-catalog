@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Staff Notation Barline</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f6f1e4;
+      }
+      .stack {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1fr 0.78fr;
+        gap: 4vw;
+        align-items: center;
+        padding: 0 6vw;
+      }
+      .view--a {
+        z-index: 2;
+        background: linear-gradient(172deg, #f6f1e4, #ede6d3 74%);
+        color: #241c12;
+      }
+      .view--b {
+        z-index: 1;
+        background: radial-gradient(90% 90% at 78% 0%, rgba(217, 164, 65, 0.18), transparent 56%),
+          linear-gradient(170deg, #191410, #120e0a 66%);
+        color: #f4ead6;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        opacity: 0.72;
+      }
+      .kicker::before {
+        content: '';
+        width: 38px;
+        height: 2px;
+        background: #a8401a;
+      }
+      .view--b .kicker::before {
+        background: #d9a441;
+      }
+      h1 {
+        margin: 1.5rem 0 0;
+        font: 300 clamp(2.9rem, 6.6vw, 6.6rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.84em / 0.96 var(--serif);
+        text-transform: none;
+        color: #a8401a;
+      }
+      .view--b h1 em {
+        color: #d9a441;
+      }
+      .lede {
+        margin: 1.7rem 0 0;
+        max-width: 36ch;
+        font: 400 clamp(1.05rem, 1.55vw, 1.35rem) / 1.55 var(--sans);
+        opacity: 0.82;
+      }
+      .cta-row {
+        margin-top: 2.6rem;
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+      }
+      .cta {
+        appearance: none;
+        border: 0;
+        cursor: pointer;
+        padding: 1.1rem 2rem;
+        border-radius: 3px;
+        background: #241c12;
+        color: #f6f1e4;
+        font: 700 15px / 1 var(--sans);
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+      }
+      .view--b .cta {
+        background: #d9a441;
+        color: #241a08;
+      }
+      .hint {
+        font: 400 13px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        opacity: 0.55;
+      }
+      .panel {
+        position: relative;
+        height: min(60vh, 500px);
+        overflow: hidden;
+      }
+      .panel img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .panel::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3);
+        pointer-events: none;
+      }
+      .panel figcaption {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        padding: 0.7rem 1rem;
+        background: rgba(18, 14, 10, 0.82);
+        color: #f4ead6;
+        font: 500 12px / 1.4 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .score {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+        overflow: hidden;
+        perspective: 1100px;
+        pointer-events: none;
+      }
+      .staff {
+        position: absolute;
+        left: -3vw;
+        right: -3vw;
+        top: 50%;
+        height: 46vh;
+        margin-top: -23vh;
+        transform-origin: 50% 100%;
+        backface-visibility: hidden;
+        background: linear-gradient(180deg, #f8f3e7, #efe7d2 76%, #e3d9bd);
+        box-shadow: 0 36px 84px rgba(15, 10, 5, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.75),
+          inset 0 -3px 0 rgba(92, 76, 48, 0.4);
+      }
+      .line {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 4px;
+        margin-top: -2px;
+        background: #241c12;
+        transform: scaleX(0);
+        transform-origin: left center;
+      }
+      .note {
+        position: absolute;
+        width: 0;
+        height: 0;
+      }
+      .head {
+        position: absolute;
+        left: -17px;
+        top: -12px;
+        width: 34px;
+        height: 24px;
+        border-radius: 50%;
+        background: radial-gradient(ellipse at 35% 32%, #4a3a28, #1d150c 78%);
+      }
+      .stem {
+        position: absolute;
+        width: 3px;
+        height: 72px;
+        left: 15px;
+        bottom: 0;
+        background: #1d150c;
+        transform-origin: 50% 100%;
+      }
+      .stem.down {
+        left: -18px;
+        bottom: auto;
+        top: 0;
+        transform-origin: 50% 0%;
+      }
+      .flag {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 15px;
+        height: 34px;
+        background: #1d150c;
+        border-radius: 0 65% 45% 0 / 0 60% 55% 0;
+      }
+      .stem.down .flag {
+        top: auto;
+        bottom: 0;
+        transform: scaleX(-1);
+      }
+      .barline {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 91%;
+        display: flex;
+        align-items: stretch;
+        gap: 6px;
+      }
+      .barline i {
+        background: #241c12;
+        transform: scaleY(0);
+        transform-origin: top;
+      }
+      .barline i:first-child {
+        width: 7px;
+      }
+      .barline i:last-child {
+        width: 16px;
+      }
+      .curl {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        background: linear-gradient(180deg, rgba(22, 15, 8, 0.55), rgba(22, 15, 8, 0) 58%);
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stack">
+      <section class="view view--a" data-view="a">
+        <div>
+          <p class="kicker rise">Quartet in D · manuscript</p>
+          <h1 class="rise">Adagio, then<br />the world <em>turns</em></h1>
+          <p class="lede rise">
+            The movement ends where all slow movements end: at a double bar. Turn the page and
+            the staff rolls up like paper, taking its notes with it.
+          </p>
+          <div class="cta-row rise">
+            <button class="cta" type="button">Turn the movement</button>
+            <span class="hint">One press, one page</span>
+          </div>
+        </div>
+        <figure class="panel rise">
+          <img src="/assets/abstract-02.jpg" alt="Concentric arcs on cream" />
+          <figcaption>Manuscript · bowing marks</figcaption>
+        </figure>
+      </section>
+      <section class="view view--b" data-view="b">
+        <div>
+          <p class="kicker rise">Quartet in D · third movement</p>
+          <h1 class="rise">Allegro<br /><em>vivace</em></h1>
+          <p class="lede rise">
+            New key, new tempo, the same five lines. The hall lights drop and the players come
+            in on the upbeat — nobody saw the page turn.
+          </p>
+          <div class="cta-row rise">
+            <button class="cta" type="button">Back to the adagio</button>
+            <span class="hint">Play it again</span>
+          </div>
+        </div>
+        <figure class="panel rise">
+          <img src="/assets/abstract-06.jpg" alt="Glitch bars, magenta on dark" />
+          <figcaption>Hall programme · interlude</figcaption>
+        </figure>
+      </section>
+    </div>
+    <div class="score" aria-hidden="true">
+      <div class="staff" data-staff>
+        <div class="curl" data-curl></div>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

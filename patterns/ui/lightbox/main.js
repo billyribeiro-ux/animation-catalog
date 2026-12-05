@@ -1,95 +1,100 @@
 /**
- * Lightbox with a shared-element zoom. The large image is laid out at its final size; it starts
- * exactly on the clicked thumbnail's rectangle (x, y, scale) and travels to rest while the scrim
- * darkens. Closing measures the thumbnail again and travels back into it.
+ * Lightbox zoom. Clicking a plate measures it, builds a fixed clone on top of exactly that
+ * rectangle, and travels the clone to the largest centred rectangle that preserves the
+ * plate's aspect — the manual FLIP that shared-element lightboxes are made of. Any click
+ * sends the clone back to the thumbnail's rectangle and retires the overlay.
  */
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const ZOOM = 0.75; // seconds for the image to travel between its thumbnail and the full view
-const EASE = 'power3.inOut'; // travel curve
-const CAPTIONS = 0.45; // seconds for the caption and the close button to arrive
-const CAPTIONS_AT = 0.55; // share of the travel after which they begin
+const ZOOM = 2.0; // seconds the clone takes to reach the centre
+const EASE = 'power2.inOut'; // travel curve
+const DIM = 1.2; // seconds the scrim takes to darken
+const EXIT = 0.55; // seconds the return trip takes
+const MAX_W = 0.88; // share of the viewport width the plate may occupy
+const MAX_H = 0.76; // share of the viewport height the plate may occupy
 // ---------------------------------------------------------------------------------------------
 
-const root = document.documentElement;
-const lightbox = document.querySelector('[data-lightbox]');
-const scrim = lightbox.querySelector('[data-scrim]');
-const big = lightbox.querySelector('[data-big]');
-const caption = lightbox.querySelector('[data-caption]');
-const closeButton = lightbox.querySelector('[data-close]');
-const page = document.querySelector('[data-page]');
+const plates = [...document.querySelectorAll('[data-zoom]')];
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Under reduced motion every move takes no time, so the lightbox still opens and closes.
-const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const seconds = (value) => (reduced ? 0 : value);
+let overlay = null;
+let busy = false;
 
-let isOpen = false;
-let tile = null;
+function destination(rect) {
+  const scale = Math.min((window.innerWidth * MAX_W) / rect.width, (window.innerHeight * MAX_H) / rect.height);
+  const width = rect.width * scale;
+  const height = rect.height * scale;
+  return {
+    left: (window.innerWidth - width) / 2,
+    top: (window.innerHeight - height) / 2 - 14,
+    width,
+    height,
+  };
+}
 
-function open(button) {
-  if (isOpen) return;
-  isOpen = true;
-  tile = button;
-  const thumb = button.querySelector('img');
-  const from = thumb.getBoundingClientRect();
+function open(figure) {
+  if (busy || overlay) return;
+  busy = true;
+  const img = figure.querySelector('img');
+  const first = img.getBoundingClientRect();
+  const caption = img.dataset.caption || figure.querySelector('figcaption')?.textContent || '';
 
-  big.src = thumb.src;
-  big.alt = thumb.alt;
-  caption.querySelector('b').textContent = button.dataset.title;
-  caption.querySelector('span').textContent = button.dataset.meta;
-  gsap.set(lightbox, { visibility: 'visible' });
-  gsap.set(big, { transformOrigin: '0 0' });
-  const to = big.getBoundingClientRect(); // the full view, at rest
-  const ratio = from.width / to.width; // both share one aspect ratio, so a single scale serves
+  overlay = document.createElement('div');
+  overlay.className = 'lb';
+  overlay.innerHTML = `
+    <div class="lb-scrim"></div>
+    <figure class="lb-plate">
+      <img src="${img.currentSrc || img.src}" alt="${img.alt || ''}" draggable="false" />
+      <figcaption></figcaption>
+    </figure>`;
+  overlay.querySelector('.lb-plate figcaption').textContent = caption;
+  document.body.appendChild(overlay);
 
-  root.style.overflow = 'hidden';
-  page.inert = true;
+  const scrim = overlay.querySelector('.lb-scrim');
+  const plate = overlay.querySelector('.lb-plate');
+  const cap = overlay.querySelector('.lb-plate figcaption');
 
+  gsap.set(plate, {
+    left: first.left,
+    top: first.top,
+    width: first.width,
+    height: first.height,
+    borderRadius: 10,
+  });
+  gsap.set(img, { visibility: 'hidden' });
+  overlay.addEventListener('click', close);
+
+  const dest = destination(first);
   gsap
-    .timeline({ onComplete: () => closeButton.focus({ preventScroll: true }) })
-    .to(scrim, { opacity: 1, duration: seconds(ZOOM * 0.7), ease: 'power2.out' }, 0)
-    .fromTo(
-      big,
-      { x: from.left - to.left, y: from.top - to.top, scale: ratio },
-      { x: 0, y: 0, scale: 1, duration: seconds(ZOOM), ease: EASE },
-      0,
-    )
-    .fromTo(
-      [caption, closeButton],
-      { autoAlpha: 0, y: 10 },
-      { autoAlpha: 1, y: 0, duration: seconds(CAPTIONS), ease: 'power3.out' },
-      seconds(ZOOM * CAPTIONS_AT),
-    );
+    .timeline({ onComplete: () => (busy = false) })
+    .to(scrim, { opacity: 1, duration: REDUCED ? 0 : DIM, ease: 'power1.inOut' }, 0)
+    .to(plate, { left: dest.left, top: dest.top, width: dest.width, height: dest.height, borderRadius: 6, duration: REDUCED ? 0 : ZOOM, ease: EASE }, 0)
+    .to(cap, { opacity: 1, duration: REDUCED ? 0 : 0.7, ease: 'power1.out' }, REDUCED ? 0 : ZOOM * 0.55);
 }
 
 function close() {
-  if (!isOpen) return;
-  isOpen = false;
-  const to = tile.querySelector('img').getBoundingClientRect(); // measured again: the page may have scrolled
-  const base = big.getBoundingClientRect(); // the full view, at rest
+  if (busy || !overlay) return;
+  busy = true;
+  const scrim = overlay.querySelector('.lb-scrim');
+  const plate = overlay.querySelector('.lb-plate');
+  const plateImg = plate.querySelector('img');
+  const figure = plates.find((candidate) => candidate.querySelector('img').src === plateImg.src);
+  const back = figure ? figure.querySelector('img').getBoundingClientRect() : destination(plate.getBoundingClientRect());
 
   gsap
     .timeline({
       onComplete: () => {
-        gsap.set([lightbox, big, caption, closeButton], { clearProps: 'all' });
-        root.style.overflow = '';
-        page.inert = false;
-        tile.focus({ preventScroll: true });
+        overlay.remove();
+        overlay = null;
+        plates.forEach((candidate) => gsap.set(candidate.querySelector('img'), { visibility: 'visible' }));
+        busy = false;
       },
     })
-    .to([caption, closeButton], { autoAlpha: 0, y: 10, duration: seconds(0.25), ease: 'power2.in' }, 0)
-    .to(scrim, { opacity: 0, duration: seconds(ZOOM), ease: 'power2.inOut' }, 0.05)
-    .to(
-      big,
-      { x: to.left - base.left, y: to.top - base.top, scale: to.width / base.width, duration: seconds(ZOOM), ease: EASE },
-      0.05,
-    );
+    .to(plate, { left: back.left, top: back.top, width: back.width, height: back.height, borderRadius: 10, duration: REDUCED ? 0 : EXIT, ease: 'power3.in' }, 0)
+    .to(scrim, { opacity: 0, duration: REDUCED ? 0 : EXIT }, 0.12);
 }
 
-document.querySelectorAll('[data-tile]').forEach((button) => button.addEventListener('click', () => open(button)));
-closeButton.addEventListener('click', close);
-scrim.addEventListener('click', close);
-window.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') close();
+plates.forEach((figure) => {
+  figure.addEventListener('click', () => open(figure));
 });

@@ -130,6 +130,16 @@ Read the section for your category after `AUTHORING-BRIEF.md`. Keep every patter
   last frame freezes the cover halfway. An ease that is still accelerating at 0.8 s
   (`power2.in` on the reveal) keeps the first frame visibly mid-flight when the pass is
   short. Time-driven preloaders use `"interaction": "time"`.
+- The pass goes from the first page to the second and stays there. The last frame shows the
+  second page settled, never the first page again: a loop that returns, or a toggle that flips
+  back by itself, reads as a transition that failed. Four of the first 42 new transition
+  patterns built one.
+- The carry itself has to be on view when the frames are taken. A pass that is over before
+  about 0.6 s gives two frames of the finished page and none of the effect, which is what
+  happens to most passes on a busy gate; keep the main action between about 0.6 s and 1.2 s.
+- Keep the mechanism out of the copy column, at every moment of the pass: no pole, rope, staff
+  line, sign or flying piece through a headline or a paragraph, and the old copy gone before
+  the new copy arrives. The frames are read for this; in one round ten rows came back for it.
 - A full-viewport SVG `<mask>` or `feTurbulence` filter is very slow to rasterise in the gate
   (first capture more than 2 s after the click): prefer `clip-path`, layered images or a 2D
   canvas with `destination-out` for the shape.

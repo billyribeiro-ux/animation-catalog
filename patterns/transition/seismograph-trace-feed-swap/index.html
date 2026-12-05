@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Seismograph Trace Feed Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #101619;
+      }
+      .view {
+        position: fixed;
+        inset: 0;
+        padding: 6.5vh 6vw;
+        overflow: hidden;
+      }
+      .view--log {
+        background: #101619;
+        color: #e9e4d8;
+      }
+      .view--field {
+        background: #f2e9d6;
+        color: #221a10;
+        visibility: hidden;
+      }
+      .kicker {
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        opacity: 0.72;
+      }
+      h1 {
+        margin: 5vh 0 0;
+        max-width: 12ch;
+        font: 300 clamp(3rem, 8vw, 7.4rem) / 0.94 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.86em / 0.94 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #ffb347;
+      }
+      .view--field h1 em {
+        color: #a4442a;
+      }
+      .lede {
+        margin: 2.4vh 0 0;
+        max-width: 46ch;
+        font: 400 clamp(1rem, 1.45vw, 1.2rem) / 1.55 var(--sans);
+        opacity: 0.86;
+      }
+      .stats {
+        display: flex;
+        gap: 0.9rem;
+        margin-top: 3.6vh;
+        flex-wrap: wrap;
+      }
+      .stats span {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        padding: 0.62rem 0.8rem;
+        border: 1px solid currentColor;
+        border-radius: 2px;
+        opacity: 0.8;
+      }
+      .band {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 34vh;
+      }
+      .band img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .view--log .band::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to bottom, #101619 0%, rgba(16, 22, 25, 0.25) 42%, rgba(16, 22, 25, 0.15) 100%);
+      }
+      .view--field .band::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to bottom, #f2e9d6 0%, rgba(242, 233, 214, 0.2) 40%, rgba(24, 18, 12, 0.22) 100%);
+      }
+      .band figcaption {
+        position: absolute;
+        left: 6vw;
+        bottom: 2.6vh;
+        font: 500 12px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #f2e9d6;
+        background: rgba(16, 16, 14, 0.62);
+        padding: 0.55rem 0.75rem;
+        border-radius: 2px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin-top: 4vh;
+        padding: 1.05rem 1.7rem;
+        font: 700 clamp(0.95rem, 1.2vw, 1.1rem) / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        border-radius: 2px;
+      }
+      .btn::after {
+        content: '~';
+        font: 700 1.15em / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .view--log .btn {
+        background: #ffb347;
+        color: #17120a;
+      }
+      .view--field .btn {
+        background: #221a10;
+        color: #f2e9d6;
+      }
+      .rules {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        background: repeating-linear-gradient(
+          to bottom,
+          rgba(128, 116, 92, 0.16) 0 1px,
+          transparent 1px 46px
+        );
+      }
+      .rules::before,
+      .rules::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 1px;
+        background: rgba(164, 68, 42, 0.4);
+      }
+      .rules::before {
+        left: 4.5vw;
+      }
+      .rules::after {
+        right: 4.5vw;
+      }
+      canvas[data-trace] {
+        position: fixed;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="view view--log" data-view="log">
+      <div class="kicker"><span>GEOSURV · Station 09 — Val d'Or Ridge</span><span>Drum 12 · 60 mm/h</span></div>
+      <h1>Station <em>log</em></h1>
+      <p class="lede">
+        Twelve hours of quiet ground. The drum is loaded, the stylus is inked, and the ridge is
+        holding — for now. Transmitting replaces this page with the field report, one trace at a
+        time.
+      </p>
+      <div class="stats"><span>RMS 0.4 µm/s</span><span>DRIFT NE 3.1 mm</span><span>LAST EVENT 09:12</span></div>
+      <button class="btn" id="trigger">Transmit field report</button>
+      <figure class="band">
+        <img src="/assets/abstract-01.jpg" alt="" />
+        <figcaption>Array, west flank — live feed</figcaption>
+      </figure>
+    </section>
+
+    <section class="view view--field" data-view="field">
+      <div class="kicker"><span>FIELD REPORT № 47 — registered 04:12</span><span>Magnitude 4.8 Mw</span></div>
+      <h1>The ridge let <em>go</em></h1>
+      <p class="lede">
+        The talus slope released before dawn and took the fence line with it. Lower camps felt it
+        as a long, rolling shove; the array kept writing through every second of it.
+      </p>
+      <div class="stats"><span>Magnitude 4.8</span><span>Depth 6.2 km</span><span>Aftershocks 14</span></div>
+      <button class="btn" id="return-btn">Back to the station</button>
+      <figure class="band">
+        <img src="/assets/abstract-05.jpg" alt="" />
+        <figcaption>Talus field, first light</figcaption>
+      </figure>
+    </section>
+
+    <div class="rules" data-rules aria-hidden="true"></div>
+    <canvas data-trace aria-hidden="true"></canvas>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

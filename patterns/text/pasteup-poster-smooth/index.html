@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pasteup Poster Smooth</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #26221d;
+      }
+      .wall {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        isolation: isolate;
+        background:
+          radial-gradient(120% 90% at 50% 0%, rgba(94, 78, 56, 0.25), transparent 55%),
+          radial-gradient(130% 120% at 50% 115%, #131009, transparent 60%),
+          linear-gradient(180deg, #2b2721, #1e1a15 60%, #171310);
+      }
+      .wall::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url('/assets/noise.png') repeat;
+        background-size: 240px;
+        opacity: 0.18;
+        mix-blend-mode: multiply;
+        pointer-events: none;
+      }
+      .wall::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(90deg, transparent 0 168px, rgba(0, 0, 0, 0.16) 168px 171px);
+        opacity: 0.5;
+        pointer-events: none;
+      }
+      .scene {
+        position: relative;
+        z-index: 1;
+        width: min(90vw, 980px);
+        transform: rotate(-0.8deg);
+      }
+      .board {
+        position: relative;
+        aspect-ratio: 29 / 17;
+        border: 10px solid #35302a;
+        border-radius: 4px;
+        background: linear-gradient(180deg, #b3a486, #a3947a);
+        box-shadow:
+          0 50px 100px rgba(6, 4, 2, 0.65),
+          inset 0 0 44px rgba(56, 44, 24, 0.35);
+      }
+      .board::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(180deg, transparent 0 44px, rgba(62, 50, 30, 0.2) 44px 46px);
+        pointer-events: none;
+      }
+      .glue {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(18% 26% at 22% 30%, rgba(255, 252, 240, 0.55), transparent 70%),
+          radial-gradient(22% 30% at 58% 62%, rgba(255, 252, 240, 0.5), transparent 70%),
+          radial-gradient(16% 24% at 80% 28%, rgba(255, 252, 240, 0.45), transparent 70%),
+          radial-gradient(20% 28% at 40% 84%, rgba(255, 252, 240, 0.4), transparent 70%);
+      }
+      .poster {
+        position: absolute;
+        inset: -4.5%;
+        background: #efe6d1;
+        clip-path: inset(0% 0% 100% 0%);
+        will-change: clip-path, transform;
+        z-index: 1;
+      }
+      .poster::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url('/assets/noise.png') repeat;
+        background-size: 220px;
+        opacity: 0.12;
+        mix-blend-mode: multiply;
+        pointer-events: none;
+      }
+      .poster::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(118deg, rgba(255, 255, 255, 0.4), transparent 30%, transparent 72%, rgba(255, 255, 255, 0.2));
+        pointer-events: none;
+      }
+      .poster-inner {
+        position: absolute;
+        inset: 6.5%;
+        display: flex;
+        flex-direction: column;
+        color: #1d1a16;
+        transform: skewY(1.1deg) rotate(0.5deg);
+      }
+      .p-top {
+        display: flex;
+        justify-content: space-between;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #5c5648;
+      }
+      .p-title {
+        margin: auto 0 0;
+        font: 900 clamp(3.2rem, 9.4vw, 8.8rem) / 0.88 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: -0.02em;
+        text-transform: uppercase;
+      }
+      .p-title em {
+        font-style: normal;
+        color: #d4491f;
+      }
+      .p-bar {
+        width: 34%;
+        height: 10px;
+        margin: 3.5% 0 3%;
+        background: #d4491f;
+      }
+      .p-date {
+        font: 700 13px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #3a352c;
+      }
+      .p-badge {
+        position: absolute;
+        top: 9%;
+        right: 5%;
+        width: clamp(60px, 9vw, 96px);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: #d4491f;
+        color: #f5ecd9;
+        font: 800 clamp(9px, 1.2vw, 13px) / 1.25 var(--sans);
+        letter-spacing: 0.14em;
+        text-align: center;
+        text-transform: uppercase;
+        transform: rotate(8deg);
+      }
+      .curl {
+        position: absolute;
+        left: -4.5%;
+        right: -4.5%;
+        top: 1%;
+        height: 30px;
+        border-radius: 15px;
+        z-index: 3;
+        opacity: 0;
+        background: linear-gradient(180deg, #6d655a, #f2ecdd 42%, #cfc2a6 58%, #4f463a);
+        box-shadow: 0 10px 18px rgba(10, 8, 5, 0.45);
+        pointer-events: none;
+      }
+      .roller {
+        position: absolute;
+        left: 16%;
+        right: 16%;
+        top: -10%;
+        height: 30px;
+        border-radius: 15px;
+        z-index: 4;
+        opacity: 0;
+        background: linear-gradient(180deg, #454e58, #8a95a1 40%, #2c333c 58%, #14181d);
+        box-shadow: 0 14px 22px rgba(8, 6, 4, 0.5);
+        pointer-events: none;
+      }
+      .roller::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: -56px;
+        width: 10px;
+        height: 56px;
+        background: linear-gradient(180deg, #3c434c, #59626c);
+      }
+      .roller::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: -72px;
+        transform: translateX(-50%);
+        width: 46px;
+        height: 16px;
+        border-radius: 8px;
+        background: #23282e;
+      }
+      .bubble {
+        position: absolute;
+        width: 54px;
+        height: 42px;
+        border-radius: 50%;
+        z-index: 2;
+        opacity: 0;
+        pointer-events: none;
+        background: radial-gradient(
+          circle at 36% 32%,
+          rgba(255, 255, 255, 0.95),
+          rgba(255, 255, 255, 0.32) 42%,
+          rgba(255, 246, 220, 0.14) 62%,
+          rgba(122, 96, 52, 0.12) 78%,
+          transparent 80%
+        );
+      }
+      .blade {
+        position: absolute;
+        inset: -1%;
+        border: 2px solid rgba(255, 255, 255, 0.85);
+        border-radius: 3px;
+        z-index: 5;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .sliver {
+        position: absolute;
+        z-index: 2;
+        background: #efe6d1;
+        box-shadow: 0 3px 6px rgba(8, 6, 4, 0.4);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .sliver.top { top: -4.4%; left: 3%; right: 3%; height: 3.2%; }
+      .sliver.bottom { bottom: -4.4%; left: 3%; right: 3%; height: 3.2%; }
+      .sliver.left { left: -4.6%; top: 3%; bottom: 3%; width: 3.4%; }
+      .sliver.right { right: -4.6%; top: 3%; bottom: 3%; width: 3.4%; }
+      .kicker,
+      .footnote {
+        position: fixed;
+        z-index: 2;
+        margin: 0;
+        color: #9a8c72;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+      }
+      .kicker {
+        top: 5vh;
+        left: 5vw;
+      }
+      .footnote {
+        bottom: 5vh;
+        left: 5vw;
+        font: italic 400 1rem / 1.4 var(--serif);
+        letter-spacing: 0.02em;
+        text-transform: none;
+        color: #87795f;
+      }
+      .track {
+        position: relative;
+        z-index: 1;
+        height: 400vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wall">
+      <div class="scene" data-scene>
+        <div class="board" data-board>
+          <div class="glue" data-glue></div>
+          <div class="poster" data-poster>
+            <div class="poster-inner" data-poster-inner>
+              <div class="p-top"><span>The Warehouse</span><span>Presents</span></div>
+              <h1 class="p-title">Night<br /><em>Shift</em></h1>
+              <div class="p-bar"></div>
+              <p class="p-date">Fri 12 Dec · 10 PM · Doors 9</p>
+              <div class="p-badge">Late<br />Set</div>
+            </div>
+          </div>
+          <div class="curl" data-curl aria-hidden="true"></div>
+          <div class="roller" data-roller aria-hidden="true"></div>
+          <div class="blade" data-blade aria-hidden="true"></div>
+        </div>
+        <div class="sliver top" data-sliver aria-hidden="true"></div>
+        <div class="sliver bottom" data-sliver aria-hidden="true"></div>
+        <div class="sliver left" data-sliver aria-hidden="true"></div>
+        <div class="sliver right" data-sliver aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <p class="kicker">Street Install — Post No Bills</p>
+    <p class="footnote">Wheat-paste, rolled smooth, trimmed to the frame.</p>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

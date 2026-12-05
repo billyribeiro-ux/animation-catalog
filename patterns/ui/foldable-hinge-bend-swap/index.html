@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DUO — Two screens, one fold</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #eef0f4;
+      }
+      body {
+        color: #14161d;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 22px 5vw;
+        border-bottom: 1px solid #dfe2ea;
+      }
+      .brand {
+        font: 800 20px / 1 var(--wide);
+        letter-spacing: 0.08em;
+      }
+      .top nav {
+        display: flex;
+        gap: 1.8rem;
+        font: 500 13px / 1 var(--sans);
+        color: #5c6270;
+      }
+      .top .price {
+        font: 600 13px / 1 var(--sans);
+        color: #14161d;
+      }
+      .hero {
+        height: calc(100vh - 69px);
+        display: grid;
+        grid-template-columns: 4fr 7fr;
+        align-items: center;
+        gap: 3vw;
+        padding: 0 5vw;
+      }
+      .kicker {
+        margin: 0 0 1.1rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #8a4df0;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 4.4vw, 4.2rem) / 1.05 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      h1 em {
+        font-style: normal;
+        color: #8a4df0;
+        font-weight: 700;
+      }
+      .lede {
+        margin: 1.3rem 0 0;
+        max-width: 26rem;
+        font: 400 1.02rem / 1.65 var(--sans);
+        color: #4c5260;
+      }
+      .specs {
+        display: flex;
+        gap: 0.7rem;
+        margin-top: 1.8rem;
+        flex-wrap: wrap;
+      }
+      .specs span {
+        padding: 0.5rem 0.85rem;
+        border: 1px solid #d8dbe4;
+        border-radius: 999px;
+        background: #fff;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        color: #3c4250;
+      }
+      .device-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 20px;
+      }
+      .device {
+        position: relative;
+        width: 700px;
+        height: 432px;
+        border-radius: 36px;
+        background: linear-gradient(#171b24, #0c0f16);
+        padding: 12px;
+        box-shadow: 0 40px 60px -30px rgba(20, 24, 40, 0.55), 0 4px 14px rgba(20, 24, 40, 0.22);
+      }
+      .screen {
+        position: absolute;
+        inset: 12px;
+        border-radius: 24px;
+        overflow: hidden;
+        background: #f5f6fa;
+        perspective: 1200px;
+      }
+      .fold {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+      }
+      .pane-top {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 50%;
+        transform-origin: 50% 100%;
+        transform-style: preserve-3d;
+        z-index: 2;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        overflow: hidden;
+      }
+      .face.back {
+        transform: rotateX(180deg);
+        background: linear-gradient(155deg, #1b202b, #0b0e14 70%);
+        display: grid;
+        place-items: center;
+      }
+      .face.back::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, transparent 42%, rgba(0, 0, 0, 0.5));
+      }
+      .back-logo {
+        font: 800 22px / 1 var(--wide);
+        letter-spacing: 0.34em;
+        color: #3a4150;
+      }
+      .cam {
+        position: absolute;
+        right: 30px;
+        top: 26px;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #05070b;
+        box-shadow: 0 0 0 3px #232a38, inset 2px 2px 3px rgba(120, 150, 220, 0.4);
+      }
+      .pane-bot {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        height: 50%;
+        overflow: hidden;
+        background: #f5f6fa;
+        z-index: 1;
+      }
+      .pane-top .ui {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 200%;
+      }
+      .pane-bot .ui {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 200%;
+        transform: translateY(-50%);
+      }
+      .shade {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 3;
+      }
+      .pane-top .shade {
+        background: linear-gradient(to top, rgba(8, 11, 20, 0.92) 4%, rgba(8, 11, 20, 0.3) 40%, transparent 62%);
+      }
+      .pane-bot .shade {
+        background: linear-gradient(to bottom, rgba(8, 11, 20, 0.8) 2%, transparent 46%);
+      }
+      .hinge {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 2px;
+        margin-top: -1px;
+        background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.3) 18%, rgba(0, 0, 0, 0.3) 82%, transparent);
+        z-index: 4;
+      }
+      .glint {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 3px;
+        margin-top: -1.5px;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent);
+        opacity: 0;
+        z-index: 5;
+      }
+      .duo {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 42% 1fr;
+        background: #f5f6fa;
+        visibility: hidden;
+        opacity: 0;
+      }
+      .duo-left {
+        border-right: 1px solid #e0e3ec;
+        overflow: hidden;
+        background: #fff;
+      }
+      .duo-right {
+        padding: 20px 26px;
+        overflow: hidden;
+        background: #fbfcfe;
+      }
+      .ui-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 13px 16px;
+        background: #fff;
+        border-bottom: 1px solid #e6e8f0;
+        font: 600 14px / 1 var(--sans);
+      }
+      .ui-bar .dots {
+        margin-left: auto;
+        color: #9aa1af;
+        letter-spacing: 2px;
+      }
+      .count {
+        background: #ef4444;
+        color: #fff;
+        border-radius: 999px;
+        font: 600 10px / 1 var(--sans);
+        padding: 3px 7px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 15px 18px;
+        border-bottom: 1px solid #eef0f5;
+        background: #fff;
+      }
+      .row.selected {
+        background: #f1ecfe;
+        box-shadow: inset 3px 0 0 #8a4df0;
+      }
+      .av {
+        flex: none;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font: 600 12px / 1 var(--sans);
+        color: #fff;
+      }
+      .a1 {
+        background: #7a5af5;
+      }
+      .a2 {
+        background: #0ea5a3;
+      }
+      .a3 {
+        background: #f59e0b;
+      }
+      .who {
+        display: grid;
+        gap: 3px;
+        flex: 1;
+        min-width: 0;
+      }
+      .who b {
+        font: 600 13.5px / 1 var(--sans);
+        color: #10131a;
+      }
+      .who span {
+        font: 400 12.5px / 1 var(--sans);
+        color: #6b7280;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .time {
+        font: 500 10.5px / 1 var(--sans);
+        color: #9aa1af;
+      }
+      .mail-head {
+        display: grid;
+        gap: 5px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid #e6e8f0;
+      }
+      .mail-head b {
+        font: 700 17px / 1.2 var(--sans);
+        color: #10131a;
+        letter-spacing: -0.01em;
+      }
+      .mail-head span {
+        font: 400 12px / 1 var(--sans);
+        color: #7c8291;
+      }
+      .duo-right p {
+        margin: 13px 0 0;
+        font: 400 13.5px / 1.62 var(--sans);
+        color: #3a4050;
+      }
+      .reply {
+        margin-top: 16px;
+        padding: 9px 18px;
+        border: none;
+        border-radius: 9px;
+        background: #8a4df0;
+        color: #fff;
+        font: 600 12.5px / 1 var(--sans);
+        cursor: pointer;
+      }
+      .sheen {
+        position: absolute;
+        top: -20%;
+        bottom: -20%;
+        left: 0;
+        width: 32%;
+        background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+        transform: translateX(-300px) skewX(-12deg);
+        opacity: 0.55;
+        pointer-events: none;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .swap {
+        padding: 13px 26px;
+        border: none;
+        border-radius: 12px;
+        background: #14161d;
+        color: #fff;
+        font: 600 14px / 1 var(--sans);
+        letter-spacing: 0.02em;
+        cursor: pointer;
+        box-shadow: 0 10px 22px -10px rgba(20, 22, 29, 0.6);
+      }
+      .swap:active {
+        transform: scale(0.96);
+      }
+      .ctl-note {
+        margin: 0;
+        font: 400 12.5px / 1.4 var(--sans);
+        color: #7c8291;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <span class="brand">DUO</span>
+      <nav><span>Overview</span><span>Specs</span><span>Compare</span><span>Support</span></nav>
+      <span class="price">from $1,099</span>
+    </header>
+    <main class="hero">
+      <div class="intro">
+        <p class="kicker">One hinge · Two minds</p>
+        <h1>Folds like paper,<br /><em>works like two</em></h1>
+        <p class="lede">
+          Press swap and watch the inbox bend across the crease, close on itself, then swing
+          open into a two-pane reading view.
+        </p>
+        <div class="specs">
+          <span>BEND SHADING</span><span>HINGE GLINT</span><span>DUAL-PANE RELAY</span>
+        </div>
+      </div>
+      <div class="device-col">
+        <div class="device">
+          <div class="screen">
+            <div class="fold" data-fold>
+              <div class="pane-top" data-pane-top>
+                <div class="face front">
+                  <div class="ui" data-ui>
+                    <div class="ui-bar"><b>Inbox</b><span class="count" data-badge>3</span><span class="dots">···</span></div>
+                    <div class="row"><span class="av a1">MK</span><span class="who"><b>Mara Kessler</b><span>Fold library review — padding</span></span><span class="time">9:41</span></div>
+                    <div class="row"><span class="av a2">JO</span><span class="who"><b>Jon Okafor</b><span>Hinge torque numbers</span></span><span class="time">8:56</span></div>
+                    <div class="row"><span class="av a3">PV</span><span class="who"><b>Pia Voss</b><span>Dual-pane defaults</span></span><span class="time">Tue</span></div>
+                  </div>
+                  <div class="shade" data-shade-top></div>
+                </div>
+                <div class="face back"><span class="back-logo">DUO</span><span class="cam" aria-hidden="true"></span></div>
+              </div>
+              <div class="pane-bot">
+                <div class="ui" data-ui-clone></div>
+                <div class="shade" data-shade-bot></div>
+              </div>
+              <span class="hinge" aria-hidden="true"></span>
+              <span class="glint" data-glint aria-hidden="true"></span>
+            </div>
+            <div class="duo" data-duo>
+              <div class="duo-left">
+                <div class="ui-bar"><b>Inbox</b><span class="count">3</span><span class="dots">···</span></div>
+                <div class="row selected"><span class="av a1">MK</span><span class="who"><b>Mara Kessler</b><span>Fold library review — padding</span></span><span class="time">9:41</span></div>
+                <div class="row"><span class="av a2">JO</span><span class="who"><b>Jon Okafor</b><span>Hinge torque numbers</span></span><span class="time">8:56</span></div>
+                <div class="row"><span class="av a3">PV</span><span class="who"><b>Pia Voss</b><span>Dual-pane defaults</span></span><span class="time">Tue</span></div>
+                <div class="row"><span class="av a1">RD</span><span class="who"><b>Rui Tanaka</b><span>Crease shadow pass</span></span><span class="time">Tue</span></div>
+              </div>
+              <div class="duo-right">
+                <div class="mail-head"><b>Fold library review — padding</b><span>Mara Kessler · to hinge-team · 9:41</span></div>
+                <p>
+                  Measured the crease across 4,000 cycles. A two-stop gradient tracks the real
+                  bend radius closely enough that the shading reads as flex, not as a shadow.
+                </p>
+                <p>
+                  Proposal: hold the bend overlay at full strength through the snap, release it
+                  as the dual pane swings open, and let the hinge glint carry the beat.
+                </p>
+                <button class="reply" type="button">Reply</button>
+              </div>
+              <span class="sheen" data-sheen aria-hidden="true"></span>
+            </div>
+          </div>
+        </div>
+        <div class="controls">
+          <button class="swap" type="button" data-swap>Swap to dual pane</button>
+          <p class="ctl-note">Fold, snap, and open — one tap replays or undoes it.</p>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

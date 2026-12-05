@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Steady Hand Test</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101a14;
+      }
+      body {
+        color: #f1ead8;
+        overflow: hidden;
+        user-select: none;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(85% 85% at 50% 42%, #1d3a29, #122419 62%, #0c1811);
+        border: 14px solid #2a1d10;
+        box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.55);
+      }
+      .stage::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: url('/assets/noise.png') repeat;
+        background-size: 300px;
+        opacity: 0.1;
+        mix-blend-mode: overlay;
+      }
+      .board {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .wire-case {
+        fill: none;
+        stroke: #241507;
+        stroke-width: 16;
+        stroke-linecap: round;
+      }
+      .wire-copper {
+        fill: none;
+        stroke: #cf8f4e;
+        stroke-width: 9;
+        stroke-linecap: round;
+      }
+      .wire-shine {
+        fill: none;
+        stroke: #f4c489;
+        stroke-width: 3;
+        stroke-linecap: round;
+        opacity: 0.7;
+      }
+      .wire-hot {
+        fill: none;
+        stroke: #ff5636;
+        stroke-width: 9;
+        stroke-linecap: round;
+        opacity: 0;
+      }
+      .pad {
+        fill: #3a2814;
+        stroke: #d9a35e;
+        stroke-width: 3;
+      }
+      .pad-label {
+        font: 700 15px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        fill: #c9b998;
+      }
+      .jolt {
+        animation: jolt 0.45s ease-out;
+      }
+      @keyframes jolt {
+        0% { transform: translate(0, 0); }
+        15% { transform: translate(-7px, 4px); }
+        35% { transform: translate(6px, -5px); }
+        55% { transform: translate(-4px, 3px); }
+        75% { transform: translate(3px, -2px); }
+        100% { transform: translate(0, 0); }
+      }
+      .wand {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 66px;
+        height: 66px;
+        margin: -33px 0 0 -33px;
+        border: 7px solid #e8c987;
+        border-radius: 50%;
+        box-shadow: 0 0 0 3px rgba(58, 40, 20, 0.8), 0 6px 18px rgba(0, 0, 0, 0.5);
+        pointer-events: none;
+      }
+      .wand::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 100%;
+        width: 8px;
+        height: 54px;
+        transform: translateX(-50%);
+        border-radius: 4px;
+        background: linear-gradient(90deg, #7d5a2e, #b98f4e 45%, #6b4a22);
+      }
+      .halo {
+        position: absolute;
+        width: 130px;
+        height: 130px;
+        margin: -65px 0 0 -65px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(255, 176, 62, 0.5), rgba(255, 176, 62, 0.14) 60%, transparent 78%);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .arc {
+        position: absolute;
+        width: 120px;
+        height: 120px;
+        margin: -60px 0 0 -60px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, #fff8e8, rgba(255, 210, 120, 0.85) 30%, rgba(255, 120, 50, 0.35) 58%, transparent 76%);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .arc i {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 5px;
+        height: 34px;
+        margin: -17px 0 0 -2.5px;
+        border-radius: 3px;
+        background: linear-gradient(#fff6da, #ffb054);
+        transform-origin: 50% 50%;
+      }
+      .spark {
+        position: absolute;
+        width: 6px;
+        height: 40px;
+        margin: -20px 0 0 -3px;
+        border-radius: 3px;
+        background: linear-gradient(#fff6da, #ff9540);
+        pointer-events: none;
+        animation: fly 0.6s ease-out forwards;
+      }
+      @keyframes fly {
+        from { transform: rotate(var(--a)) translateX(14px); opacity: 1; }
+        to { transform: rotate(var(--a)) translateX(var(--r)); opacity: 0; }
+      }
+      .plate {
+        position: absolute;
+        z-index: 3;
+        left: 4vw;
+        top: 6vh;
+        max-width: 460px;
+        padding: 22px 26px 24px;
+        background: rgba(9, 15, 11, 0.78);
+        border: 1px solid rgba(232, 201, 135, 0.25);
+        border-radius: 14px;
+      }
+      .plate .rule {
+        margin: 0 0 0.7rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #a7b8a0;
+      }
+      .plate h1 {
+        margin: 0 0 0.8rem;
+        font: 300 clamp(2rem, 3.6vw, 3.3rem) / 1.02 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+        color: #f4ecd9;
+      }
+      .plate h1 em {
+        font: italic 400 0.92em var(--serif);
+        color: #ffc272;
+      }
+      .plate p {
+        margin: 0;
+        font: 400 0.98rem / 1.55 var(--sans);
+        color: #b9c6b2;
+      }
+      .counter {
+        position: absolute;
+        z-index: 3;
+        right: 4vw;
+        top: 6vh;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 16px 20px;
+        background: rgba(9, 15, 11, 0.78);
+        border: 1px solid rgba(232, 201, 135, 0.25);
+        border-radius: 14px;
+        font: 500 14px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #e8ddc2;
+      }
+      .lamp {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #376c4a;
+        box-shadow: 0 0 0 4px rgba(55, 108, 74, 0.2);
+      }
+      .lamp.hot {
+        background: #ff5636;
+        box-shadow: 0 0 14px rgba(255, 86, 54, 0.9);
+      }
+      .legend {
+        position: absolute;
+        z-index: 3;
+        right: 4vw;
+        bottom: 6vh;
+        padding: 12px 18px;
+        background: rgba(9, 15, 11, 0.78);
+        border: 1px solid rgba(232, 201, 135, 0.25);
+        border-radius: 12px;
+        font: 500 13px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #cdbfa0;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-stage>
+      <svg class="board" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <path class="wire-case" d="M 560 130 C 610 180 630 260 640 360 C 760 560 470 420 384 504 C 300 588 520 660 700 640 C 880 620 1000 540 1120 560" />
+        <path class="wire-hot" data-hot d="M 560 130 C 610 180 630 260 640 360 C 760 560 470 420 384 504 C 300 588 520 660 700 640 C 880 620 1000 540 1120 560" />
+        <path class="wire-copper" data-wire d="M 560 130 C 610 180 630 260 640 360 C 760 560 470 420 384 504 C 300 588 520 660 700 640 C 880 620 1000 540 1120 560" />
+        <path class="wire-shine" d="M 560 130 C 610 180 630 260 640 360 C 760 560 470 420 384 504 C 300 588 520 660 700 640 C 880 620 1000 540 1120 560" />
+        <rect class="pad" x="534" y="104" width="52" height="52" rx="10" />
+        <rect class="pad" x="1094" y="534" width="52" height="52" rx="10" />
+        <text class="pad-label" x="534" y="88">START</text>
+        <text class="pad-label" x="1094" y="518">END</text>
+      </svg>
+      <div class="halo" data-halo></div>
+      <div class="arc" data-arc><i></i><i></i><i></i><i></i></div>
+      <div class="wand" data-wand></div>
+      <section class="plate">
+        <p class="rule">Fairground physics · booth 12</p>
+        <h1>The <em>steady hand</em> test</h1>
+        <p>Steer the brass wand along the bent copper course. The wire hums when you graze it — and bites when you touch.</p>
+      </section>
+      <div class="counter"><span class="lamp" data-lamp></span><span>FAULTS <b data-faults>00</b></span></div>
+      <div class="legend">GRAZE — HUM &nbsp;·&nbsp; TOUCH — SPARK &amp; JOLT</div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

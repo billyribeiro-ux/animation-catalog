@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Paper Midnight</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #241a12;
+      }
+      .scene {
+        position: fixed;
+        inset: 0;
+        perspective: 1150px;
+        perspective-origin: 50% 42%;
+        overflow: hidden;
+      }
+      .book {
+        position: absolute;
+        inset: -2%;
+        transform: rotateX(12deg);
+        transform-style: preserve-3d;
+        font-family: var(--serif);
+        color: #33210e;
+      }
+      .page {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 50.5%;
+        background: #f2e9d5;
+      }
+      .page::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url('/assets/noise.png');
+        background-size: 220px;
+        opacity: 0.06;
+      }
+      .page::after {
+        content: '';
+        position: absolute;
+        inset: 3.4vh 2.6vw;
+        border: 1px solid rgba(88, 62, 36, 0.42);
+        pointer-events: none;
+      }
+      .page-l {
+        left: 0;
+        box-shadow: inset -52px 0 58px -40px rgba(56, 38, 22, 0.55);
+      }
+      .page-r {
+        right: 0;
+        box-shadow: inset 52px 0 58px -40px rgba(56, 38, 22, 0.55);
+      }
+      .page-l .plate {
+        position: absolute;
+        left: 12%;
+        top: 46vh;
+        width: 9vw;
+        height: 9vw;
+        border-radius: 50%;
+        background: radial-gradient(circle at 42% 38%, #f6e7c4 0 52%, #d8b878 60%, rgba(216, 184, 120, 0) 68%);
+      }
+      .page-r .plate {
+        position: absolute;
+        right: 12%;
+        top: 20vh;
+        width: 6vw;
+        height: 6vw;
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 50%, #a4491f 0 34%, rgba(164, 73, 31, 0) 42%);
+      }
+      .ground {
+        position: absolute;
+        left: 4vw;
+        right: 4vw;
+        bottom: 16.9vh;
+        border-top: 1px dashed rgba(88, 62, 36, 0.5);
+      }
+      .gutter {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 130px;
+        transform: translateX(-50%);
+        background: linear-gradient(90deg, rgba(56, 38, 22, 0), rgba(56, 38, 22, 0.26) 46%, rgba(56, 38, 22, 0.32) 52%, rgba(56, 38, 22, 0));
+        pointer-events: none;
+      }
+      .set {
+        position: absolute;
+        left: 20vw;
+        right: 20vw;
+        top: 6vh;
+        text-align: center;
+        z-index: 6;
+        padding: 1.8vh 2vw 6.5vh;
+        background: linear-gradient(rgba(243, 235, 216, 0.93), rgba(243, 235, 216, 0.8));
+        border: 1px solid rgba(88, 62, 36, 0.42);
+        box-shadow: 0 12px 32px rgba(40, 24, 8, 0.28);
+      }
+      .set .kicker {
+        margin: 0 0 0.8rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #8a6a42;
+      }
+      .set h1 {
+        margin: 0;
+        font: 400 clamp(2.1rem, 4.2vw, 4rem) / 1 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      .set h1 em {
+        font-style: italic;
+        color: #a4491f;
+      }
+      .set .lede {
+        margin: 0.8rem auto 0;
+        max-width: 60ch;
+        font: 400 clamp(0.95rem, 1.15vw, 1.08rem) / 1.5 var(--serif);
+        color: #5a4325;
+      }
+      .play {
+        position: absolute;
+        left: 2vw;
+        bottom: 1.6vh;
+        z-index: 8;
+        padding: 0.7rem 1.3rem;
+        border: 0;
+        border-radius: 999px;
+        background: #a4491f;
+        color: #f6ecd9;
+        font: 500 14px / 1 var(--serif);
+        font-style: italic;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+        box-shadow: 0 10px 24px rgba(36, 22, 8, 0.35);
+      }
+      .play:hover {
+        background: #b85726;
+      }
+      .set-b {
+        opacity: 0;
+        visibility: hidden;
+      }
+      .shades,
+      .popup {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .popup {
+        transform-style: preserve-3d;
+      }
+      .shade {
+        position: absolute;
+        bottom: 12.5vh;
+        left: 50%;
+        height: 12vh;
+        opacity: 0;
+        background: radial-gradient(50% 50% at 50% 50%, rgba(48, 28, 10, 0.55), rgba(48, 28, 10, 0) 72%);
+      }
+      .piece {
+        position: absolute;
+        bottom: 17vh;
+        left: 50%;
+        transform-style: preserve-3d;
+      }
+      .panel {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 50%;
+        backface-visibility: hidden;
+      }
+      .pl {
+        left: 0;
+        transform-origin: 100% 50%;
+        background-image: linear-gradient(to left, rgba(46, 26, 8, 0.4), rgba(46, 26, 8, 0) 55%);
+      }
+      .pr {
+        left: 50%;
+        transform-origin: 0% 50%;
+        filter: brightness(0.9);
+        background-image: linear-gradient(to right, rgba(46, 26, 8, 0.4), rgba(46, 26, 8, 0) 55%);
+      }
+      .p-t1 { width: 320px; height: 46vh; margin-left: -160px; }
+      .p-t2 { width: 360px; height: 38vh; margin-left: -180px; left: 26%; }
+      .p-t3 { width: 260px; height: 30vh; margin-left: -130px; left: 70%; }
+      .p-arch { width: 460px; height: 24vh; margin-left: -230px; }
+      .p-tr1 { width: 170px; height: 20vh; margin-left: -85px; left: 14%; }
+      .p-tr2 { width: 140px; height: 15vh; margin-left: -70px; left: 86%; }
+      .s-t1 { width: 390px; margin-left: -195px; }
+      .s-t2 { width: 430px; margin-left: -215px; left: 26%; }
+      .s-t3 { width: 330px; margin-left: -165px; left: 70%; }
+      .s-arch { width: 530px; margin-left: -265px; }
+      .s-tr1 { width: 240px; margin-left: -120px; left: 14%; }
+      .s-tr2 { width: 210px; margin-left: -105px; left: 86%; }
+      .p-t1 .panel {
+        background-color: #9c5f2f;
+        background-image: repeating-linear-gradient(0deg, rgba(51, 33, 14, 0.55) 0 3px, rgba(51, 33, 14, 0) 3px 4.6vh),
+          repeating-linear-gradient(90deg, rgba(51, 33, 14, 0.45) 0 3px, rgba(51, 33, 14, 0) 3px 34px),
+          linear-gradient(to left, rgba(46, 26, 8, 0.4), rgba(46, 26, 8, 0) 55%);
+      }
+      .p-t2 .panel {
+        background-color: #b07a3e;
+        background-image: repeating-linear-gradient(0deg, rgba(58, 36, 14, 0.4) 0 3px, rgba(58, 36, 14, 0) 3px 4vh),
+          repeating-linear-gradient(90deg, rgba(58, 36, 14, 0.35) 0 2px, rgba(58, 36, 14, 0) 2px 44px),
+          linear-gradient(to left, rgba(46, 26, 8, 0.4), rgba(46, 26, 8, 0) 55%);
+      }
+      .p-t3 .panel {
+        background-color: #6f4520;
+        background-image: repeating-linear-gradient(0deg, rgba(30, 18, 6, 0.5) 0 3px, rgba(30, 18, 6, 0) 3px 3.4vh),
+          linear-gradient(to left, rgba(30, 16, 4, 0.45), rgba(30, 16, 4, 0) 55%);
+      }
+      .p-arch .panel {
+        background-color: #caa268;
+        background-image: radial-gradient(46% 74% at 100% 100%, #4a2c12 0 98%, rgba(74, 44, 18, 0) 100%),
+          linear-gradient(to left, rgba(46, 26, 8, 0.4), rgba(46, 26, 8, 0) 55%);
+      }
+      .p-arch .pr {
+        background-image: radial-gradient(46% 74% at 0% 100%, #4a2c12 0 98%, rgba(74, 44, 18, 0) 100%),
+          linear-gradient(to right, rgba(46, 26, 8, 0.4), rgba(46, 26, 8, 0) 55%);
+      }
+      .p-tr1 .panel {
+        background-color: rgba(0, 0, 0, 0);
+        background-image: radial-gradient(46% 34% at 50% 26%, #5c7a3a 0 98%, rgba(92, 122, 58, 0) 100%),
+          radial-gradient(40% 30% at 36% 48%, #6d8c46 0 98%, rgba(109, 140, 70, 0) 100%),
+          linear-gradient(to left, rgba(30, 40, 16, 0.3), rgba(30, 40, 16, 0) 55%);
+      }
+      .p-tr1 .pr {
+        background-image: radial-gradient(46% 34% at 50% 26%, #4f6c31 0 98%, rgba(79, 108, 49, 0) 100%),
+          radial-gradient(40% 30% at 64% 48%, #5c7a3a 0 98%, rgba(92, 122, 58, 0) 100%),
+          linear-gradient(to right, rgba(30, 40, 16, 0.3), rgba(30, 40, 16, 0) 55%);
+      }
+      .p-tr2 .panel {
+        background-color: rgba(0, 0, 0, 0);
+        background-image: radial-gradient(48% 40% at 50% 32%, #7b4a22 0 98%, rgba(123, 74, 34, 0) 100%),
+          linear-gradient(to left, rgba(52, 30, 10, 0.3), rgba(52, 30, 10, 0) 55%);
+      }
+      .p-tr2 .pr {
+        background-image: radial-gradient(48% 40% at 50% 32%, #63391a 0 98%, rgba(99, 57, 26, 0) 100%),
+          linear-gradient(to right, rgba(52, 30, 10, 0.3), rgba(52, 30, 10, 0) 55%);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scene">
+      <div class="book">
+        <div class="page page-l"><div class="plate"></div></div>
+        <div class="page page-r"><div class="plate"></div></div>
+        <div class="gutter"></div>
+        <div class="ground"></div>
+
+        <div class="shades" aria-hidden="true">
+          <div class="shade s-t1" data-delay="0"></div>
+          <div class="shade s-t2" data-delay="0.07"></div>
+          <div class="shade s-arch" data-delay="0.1"></div>
+          <div class="shade s-t3" data-delay="0.14"></div>
+          <div class="shade s-tr1" data-delay="0.22"></div>
+          <div class="shade s-tr2" data-delay="0.28"></div>
+        </div>
+
+        <div class="popup" aria-hidden="true">
+          <div class="piece p-t1" data-delay="0"><div class="panel pl"></div><div class="panel pr"></div></div>
+          <div class="piece p-t2" data-delay="0.07"><div class="panel pl"></div><div class="panel pr"></div></div>
+          <div class="piece p-arch" data-delay="0.1"><div class="panel pl"></div><div class="panel pr"></div></div>
+          <div class="piece p-t3" data-delay="0.14"><div class="panel pl"></div><div class="panel pr"></div></div>
+          <div class="piece p-tr1" data-delay="0.22"><div class="panel pl"></div><div class="panel pr"></div></div>
+          <div class="piece p-tr2" data-delay="0.28"><div class="panel pl"></div><div class="panel pr"></div></div>
+        </div>
+
+        <div class="set set-a" data-set="a">
+          <p class="kicker">Merryweather &amp; Vale · letterpress fables</p>
+          <h1>The Paper <em>Midnight</em></h1>
+          <p class="lede">
+            Open the spread and the little town folds itself upright — every tower a crease, every
+            tree a turn of the page. Press below and watch the story stand up from its own gutter.
+          </p>
+          <button class="play" type="button">Open the chapter</button>
+        </div>
+
+        <div class="set set-b" data-set="b">
+          <p class="kicker">Chapter two</p>
+          <h1>The High <em>Town</em></h1>
+          <p class="lede">
+            The same streets, seen standing. From the ridge the roofs read like a second page of
+            print — fold the story flat again to return to the frontispiece.
+          </p>
+          <button class="play" type="button">Fold it back</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
