@@ -129,7 +129,10 @@ rarely need the page in a browser: the gate's frames are in the pattern's folder
   tween vars without `gsap.registerPlugin(ScrollTrigger)`) is reported only as a console
   warning, and the page then renders frozen at its final state; the gate fails on that warning.
 - In a repeating timeline a `gsap.fromTo` renders its from-state the moment it is built,
-  which hides the target until its turn comes: pass `immediateRender: false`. Position
+  which hides the target until its turn comes: pass `immediateRender: false`. In a scrubbed
+  timeline the opposite holds: with `immediateRender: false` the target stays in its natural
+  state until the playhead reaches the tween, so the first stop shows no "before" state at
+  all. Leave the default there, or write the start state with `gsap.set`. Position
   tweens with explicit times; empty-object spacer tweens (`tl.to({}, { duration })`) did not
   hold their duration in the vendored GSAP.
 - Keep `scrub` values at 2 seconds or less so the gate captures settled frames; add
@@ -164,6 +167,10 @@ rarely need the page in a browser: the gate's frames are in the pattern's folder
   (`stroke-dasharray`, `points`, `r`, `d` …), no stylesheet rule may set the same property.
 - SVG shape geometry (`points`, `cx`, `r`, `d`) takes numbers, never percentages. Give masks and
   clips pixel coordinates measured from the stage, or size them with CSS `clip-path`.
+- An SVG shape with no `fill` paints solid black, and `shared/base.css` does not reset it: a
+  stroke-only drawing (a spiral guide, a timeline arc, a polyline) becomes a black blob, and
+  the gate passes it because the frame still changes. Write `fill="none"` on every
+  stroke-only shape.
 - A canvas needs a wrapper with real size. An empty `<div>` is 0px tall: give the stage
   `position: absolute; inset: 0` (or `width/height: 100%`) before measuring it for the renderer.
 - `gsap.set()` returns a tween, so it cannot be chained: write two `gsap.set()` calls.
