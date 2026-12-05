@@ -67,6 +67,11 @@ const labelOf = (pattern, report) => {
   const detail = interaction === 'scroll' ? stops.map((stop) => `${Math.round(stop * 100)}%`).join('/') : interaction === 'drag' ? `${pattern.target ?? ''} ${pattern.drag ?? 'left'}${report?.dragPx ? ` ${report.dragPx}px` : ''}` : interaction === 'type' ? `${pattern.target ?? ''} "${pattern.text ?? ''}"` : (pattern.target ?? '');
   // The first frame is the state before any interaction, so it has no elapsed time of its own.
   const times = (report?.capturedMs ?? []).map((value) => (Number.isFinite(value) ? Math.round(value) : 'before'));
+  // The offsets the gate asks for, so a capture that landed late on a busy gate reads as such.
+  const first = interaction === 'time' ? (pattern.firstMs ?? 250) : 0;
+  const planned = interaction === 'scroll'
+    ? []
+    : times.map((_, index) => (index === 0 && interaction !== 'time' ? null : first + (pattern.stepMs ?? pattern.settleMs ?? 650) * index)).filter((offset) => offset !== null);
   // Share of the frame that changed between consecutive frames, and how much of each frame
   // is painted (differs from its most common colour): a frame that is one flat field scores low.
   const pairs = ['0→1', '1→2', '0→2'];
@@ -78,7 +83,7 @@ const labelOf = (pattern, report) => {
   const origin = report?.interaction === 'time' ? '' : ' after the interaction';
   return [
     `${interaction}${detail ? ` ${detail}` : ''}`,
-    times.length ? `frames at ${times.join('/')} ms${origin}${delay}` : '',
+    times.length ? `frames at ${times.join('/')} ms${origin}${delay}${planned.length ? ` (planned ${planned.join('/')})` : ''}` : '',
     changed.length ? `changed ${changed.join('/')}` : '',
     painted.length ? `painted ${painted.join('/')}` : '',
   ].filter(Boolean).join(' · ');
