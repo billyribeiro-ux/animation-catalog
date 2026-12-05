@@ -99,6 +99,18 @@ const syntaxError = (file) => {
   const lines = result.stderr.split('\n');
   return `${path.basename(file)}:${(lines[0] ?? '').split(':').pop()} ${String(lines[1] ?? '').trim()} ${lines.find((line) => /Error/.test(line)) ?? ''}`.slice(0, 200);
 };
+// "Did not visibly change" reads like a dead page, but has two usual causes: nothing moves at
+// all, or a small effect moves and stays under the bar. Name the one the numbers show, and
+// only when no page or console error is reported alongside it: that error explains it.
+const changeHint = (pattern, report) => {
+  const isChange = (problem) => /did not visibly change/.test(problem);
+  if (report?.ok !== false || !report.problems.some(isChange)) return '';
+  if (report.problems.some((problem) => !isChange(problem))) return '  (fix the other problem first: it usually explains the missing change)';
+  const largest = Math.max(0, ...(report.changed ?? []));
+  if (largest === 0) return '  (nothing moves: see "Exactly 0.000% changed" in the brief)';
+  const bar = pattern.minChange ?? 0.0015;
+  return `  (something moves, at most ${(largest * 100).toFixed(2)}% of the frame against a bar of ${(bar * 100).toFixed(2)}%: make the effect unmistakable, or, if it is meant to be small, see "minChange" in the brief)`;
+};
 const rows = [];
 const labels = new Map();
 for (const pattern of selected) {
@@ -119,7 +131,7 @@ for (const pattern of selected) {
           : '✓';
   const notes = (report?.warnings ?? []).length ? `  ⚠ ${report.warnings.join('; ')}` : '';
   const label = labelOf(pattern, report);
-  console.log(`${pattern.id}  ${status}${status === '✓' ? notes : ''}  [${label}]`);
+  console.log(`${pattern.id}  ${status}${status === '✓' ? notes : changeHint(pattern, report)}  [${label}]`);
   if (fs.existsSync(path.join(ROOT, pattern.dir, 'thumb-0.png'))) {
     rows.push(pattern);
     labels.set(pattern.id, label);
