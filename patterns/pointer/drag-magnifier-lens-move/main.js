@@ -68,7 +68,9 @@ let tPop = 1;
 
 sizeZoom();
 buildRuler();
-tx = x = width * 0.72;
+// Start just right of the sheet's centre rule so a left drag carries the glass
+// across the specimen glyphs instead of over empty dotted paper.
+tx = x = width * 0.52;
 ty = y = height * 0.33;
 
 function apply() {

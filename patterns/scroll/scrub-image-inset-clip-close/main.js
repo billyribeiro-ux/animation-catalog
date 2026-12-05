@@ -24,6 +24,8 @@ const note = document.querySelector('[data-note]');
 const chip = document.querySelector('[data-chip]');
 const mast = document.querySelector('.mast');
 const rail = document.querySelector('.rail');
+const kicker = document.querySelector('.kicker');
+const railLabel = document.querySelector('.rail span');
 const headline = document.querySelector('h1');
 const word = document.querySelector('h1 em');
 const readout = document.querySelector('[data-readout]');
@@ -58,6 +60,14 @@ timeline
   .to(img, { scale: 1, duration: 1, ease: 'power1.out' }, 0)
   .to([mast, rail], { color: END_COLOR, duration: 0.18 }, 0.3)
   .to(headline, { textShadow: '0 3px 26px rgba(10, 6, 3, 0.9)', duration: 0.18 }, 0.3)
+  .to([kicker, railLabel], { opacity: 1, textShadow: '0 1px 14px rgba(10, 6, 3, 0.85)', duration: 0.18 }, 0.3)
   .to(word, { color: '#ffd9ae', duration: 0.18 }, 0.3)
+  // Paper scrim behind the caption: in before the fill reaches it, out with the caption.
+  .fromTo(
+    note,
+    { backgroundColor: 'rgba(242, 237, 227, 0)' },
+    { backgroundColor: 'rgba(242, 237, 227, 0.94)', duration: 0.2 },
+    0.26
+  )
   .to(note, { autoAlpha: 0, y: 16, duration: 0.16, ease: 'power2.in' }, 0.5)
   .to(chip, { autoAlpha: 1, y: 0, duration: 0.14, ease: 'power2.out' }, 0.86);

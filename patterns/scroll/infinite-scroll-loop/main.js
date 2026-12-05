@@ -43,15 +43,18 @@ if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
   };
 
   ScrollTrigger.addEventListener('refreshInit', size);
+  // layout rides on the tween, not the trigger: the scrubbed value keeps easing after the
+  // last scroll event, and a trigger onUpdate would freeze the drawn rows one scroll stop
+  // behind the readout's target.
   gsap.to(move, {
     offset: LOOPS,
     ease: 'none',
+    onUpdate: layout,
     scrollTrigger: {
       trigger: track,
       start: 'top top',
       end: 'bottom bottom',
       scrub: SCRUB,
-      onUpdate: layout,
     },
   });
   size();

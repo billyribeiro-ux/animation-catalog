@@ -13,7 +13,7 @@ const STAGGER = 0.09; // seconds between items starting their bloom
 const BLOOM_DURATION = 0.72; // seconds for one item to reach its slot
 const OVERSHOOT = 1.9; // back.out strength — how far items overshoot their slot
 const LABEL_DELAY = 0.5; // seconds before the labels start fading in
-const ARC = [185, 215, 245, 275, 305, 335]; // degrees, screen space (180 = left, 270 = up)
+const ARC = [185, 210, 235, 260, 285, 310]; // degrees, screen space (180 = left, 270 = up)
 // ---------------------------------------------------------------------------------------------
 
 const ICONS = {
@@ -54,6 +54,13 @@ for (let i = 0; i < ACTIONS.length; i++) {
   labels.push(item.querySelector('.tag'));
 }
 
+// The items live at the viewport origin, so every x/y below is anchored on the FAB centre;
+// DISC_HALF keeps the disc (not the item box) centred on the anchor and each slot.
+const fabRect = fab.getBoundingClientRect();
+const ANCHOR_X = fabRect.left + fabRect.width / 2;
+const ANCHOR_Y = fabRect.top + fabRect.height / 2;
+const DISC_HALF = 28;
+
 // Build the bloom timeline paused; play() opens, reverse() collapses.
 const open = gsap.timeline({ paused: true, onReverseComplete: close });
 open
@@ -68,10 +75,10 @@ open
   )
   .fromTo(
     items,
-    { x: 0, y: 0, scale: 0.2, autoAlpha: 0 },
+    { x: ANCHOR_X - DISC_HALF, y: ANCHOR_Y - DISC_HALF, scale: 0.2, autoAlpha: 0 },
     {
-      x: (i) => Math.cos((ARC[i] * Math.PI) / 180) * RADIUS,
-      y: (i) => Math.sin((ARC[i] * Math.PI) / 180) * RADIUS,
+      x: (i) => ANCHOR_X - DISC_HALF + Math.cos((ARC[i] * Math.PI) / 180) * RADIUS,
+      y: (i) => ANCHOR_Y - DISC_HALF + Math.sin((ARC[i] * Math.PI) / 180) * RADIUS,
       scale: 1,
       autoAlpha: 1,
       duration: BLOOM_DURATION,

@@ -12,12 +12,12 @@ const CELL = 12; // screen px per fluid cell at the reference width
 const SIM_DT = 1 / 60; // fixed physics step, seconds
 const JACOBI = 12; // pressure solve iterations
 const VORTICITY = 9.5; // curl re-injection strength
-const DYE_DECAY = 0.975; // dye kept per step
-const FLOW_DECAY = 0.999; // velocity kept per step
-const SPLAT_RADIUS = 4.6; // pointer splat radius, cells
-const SPLAT_FORCE = 0.5; // share of pointer velocity given to the field
-const SPLAT_DYE = 0.9; // ink released per pointer splat
-const EXPOSURE = 0.9; // tone-map gain on the dye
+const DYE_DECAY = 0.955; // dye kept per step
+const FLOW_DECAY = 0.985; // velocity kept per step
+const SPLAT_RADIUS = 3.8; // pointer splat radius, cells
+const SPLAT_FORCE = 0.26; // share of pointer velocity given to the field
+const SPLAT_DYE = 0.18; // ink released per pointer splat
+const EXPOSURE = 0.7; // tone-map gain on the dye
 // ----------------------------------------------------------------------------------------------
 
 const stage = document.querySelector('.stage');
@@ -167,11 +167,11 @@ function emit(t) {
         const dy = y + 0.5 - cy;
         const fall = Math.exp(-(dx * dx + dy * dy) / (R * R));
         const i = x + y * GW;
-        u[i] += tx * 95 * fall * SIM_DT;
-        v[i] += ty * 95 * fall * SIM_DT;
-        dr[i] += r * fall * 0.028;
-        dg[i] += g * fall * 0.028;
-        db[i] += b * fall * 0.028;
+        u[i] += tx * 80 * fall * SIM_DT;
+        v[i] += ty * 80 * fall * SIM_DT;
+        dr[i] += r * fall * 0.022;
+        dg[i] += g * fall * 0.022;
+        db[i] += b * fall * 0.022;
       }
     }
   }
@@ -202,8 +202,8 @@ function splat(cx, cy, vx, vy, hue) {
 
 function clampFields() {
   for (let i = 0; i < NC; i++) {
-    u[i] = Math.max(-240, Math.min(240, u[i]));
-    v[i] = Math.max(-240, Math.min(240, v[i]));
+    u[i] = Math.max(-180, Math.min(180, u[i]));
+    v[i] = Math.max(-180, Math.min(180, v[i]));
   }
 }
 
@@ -279,9 +279,13 @@ function render() {
   const data = img.data;
   for (let i = 0; i < NC; i++) {
     const j = i * 4;
-    data[j] = Math.min(255, 255 * (1 - Math.exp(-dr[i] * EXPOSURE)) + 7);
-    data[j + 1] = Math.min(255, 255 * (1 - Math.exp(-dg[i] * EXPOSURE)) + 9);
-    data[j + 2] = Math.min(255, 255 * (1 - Math.exp(-db[i] * EXPOSURE)) + 18);
+    // Hue-preserving tone map: scale by the strongest channel so dense ink
+    // saturates to its own colour instead of clipping to white.
+    const m = Math.max(dr[i], dg[i], db[i], 1e-4);
+    const scale = (1 - Math.exp(-m * EXPOSURE)) / m;
+    data[j] = Math.min(255, dr[i] * scale * 255 + 7);
+    data[j + 1] = Math.min(255, dg[i] * scale * 255 + 9);
+    data[j + 2] = Math.min(255, db[i] * scale * 255 + 18);
     data[j + 3] = 255;
   }
   octx.putImageData(img, 0, 0);

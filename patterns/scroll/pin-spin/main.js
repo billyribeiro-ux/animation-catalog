@@ -26,15 +26,18 @@ const turn = { degrees: 0 };
 
 const timeline = gsap.timeline({
   defaults: { ease: 'none', duration: 1 },
+  // The readout rides on the timeline, not the trigger: a scrubbed value keeps easing after
+  // the last scroll event, and a trigger onUpdate would freeze the label behind the card.
+  // GSAP calls the callback with the animation bound as `this`.
+  onUpdate() {
+    readout.textContent = `${String(Math.round(turn.degrees)).padStart(3, '0')}°`;
+    face.textContent = this.progress() < FLIP_AT ? 'Obverse' : 'Reverse';
+  },
   scrollTrigger: {
     trigger: '[data-track]',
     start: 'top top',
     end: 'bottom bottom',
     scrub: SCRUB,
-  },
-  onUpdate() {
-    readout.textContent = `${String(Math.round(turn.degrees)).padStart(3, '0')}°`;
-    face.textContent = timeline.progress() < FLIP_AT ? 'Obverse' : 'Reverse';
   },
 });
 

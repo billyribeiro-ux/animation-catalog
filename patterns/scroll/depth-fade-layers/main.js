@@ -10,13 +10,13 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 
 // --- Tunables ---------------------------------------------------------------------------------
-const SCRUB = 0.8; // seconds the planes lag behind the scroll
+const SCRUB = 0.25; // seconds the planes lag behind the scroll
 const FADE = 0.26; // share of the scroll one plane takes to come into focus
 const BANDS = [
   // Depth-map brightness runs from 0 (far) to 1 (near). Bands overlap so no seam ever shows.
   { name: 'background', from: 0, to: 0.5, at: 0, travel: 0 }, // sky, sun and the far range: on screen from the start
-  { name: 'midground', from: 0.3, to: 0.7, at: 0.22, travel: 40 }, // at: when the plane starts; travel: px it drifts up
-  { name: 'foreground', from: 0.6, to: 1.01, at: 0.56, travel: 90 },
+  { name: 'midground', from: 0.3, to: 0.7, at: 0.22, travel: 70 }, // at: when the plane starts; travel: px it drifts up
+  { name: 'foreground', from: 0.6, to: 1.01, at: 0.56, travel: 130 },
 ];
 // ---------------------------------------------------------------------------------------------
 

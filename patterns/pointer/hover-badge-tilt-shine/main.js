@@ -2,13 +2,15 @@
  * Metallic medallion 3D tilt with diagonal specular glint.
  *
  * Tracks pointer coordinates across the medallion stage, tilts the embossed disc toward
- * the cursor, and sweeps a crisp diagonal specular highlight across its face.
+ * the cursor, and sweeps a crisp diagonal specular highlight across its face. The engraved
+ * face, ring, star and lettering sit on raised translateZ layers, so the tilt reads as real
+ * parallax, and the glint rests off the face until the pointer sweeps it across.
  */
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const MAX_TILT = 24; // maximum rotateX / rotateY in degrees
-const GLINT_TRAVEL = 78; // percent horizontal sweep of the diagonal specular highlight
+const MAX_TILT = 40; // maximum rotateX / rotateY in degrees
+const GLINT_TRAVEL = 110; // percent horizontal sweep of the diagonal specular highlight
 const TILT_DURATION = 0.45; // seconds for tilt and glint interpolation
 // ---------------------------------------------------------------------------------------------
 
@@ -17,7 +19,7 @@ const medallion = document.querySelector('[data-medallion]');
 const glint = document.querySelector('[data-glint]');
 const angleEl = document.querySelector('[data-angle]');
 
-gsap.set(glint, { xPercent: -48, opacity: 0.45 });
+gsap.set(glint, { xPercent: -110, opacity: 0.55 }); // parked off the face until the pointer arrives
 
 stage.addEventListener('pointermove', (event) => {
   const rect = stage.getBoundingClientRect();
@@ -39,7 +41,7 @@ stage.addEventListener('pointermove', (event) => {
 
   gsap.to(glint, {
     xPercent: glintX,
-    opacity: 0.92,
+    opacity: 1,
     duration: TILT_DURATION,
     ease: 'power2.out',
     overwrite: 'auto',
@@ -57,8 +59,8 @@ stage.addEventListener('pointerleave', () => {
     ease: 'power3.out',
   });
   gsap.to(glint, {
-    xPercent: -48,
-    opacity: 0.45,
+    xPercent: -110,
+    opacity: 0.55,
     duration: 0.7,
     ease: 'power2.out',
   });

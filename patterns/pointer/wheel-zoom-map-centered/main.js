@@ -5,8 +5,9 @@
  * translate/scale transform. A wheel event scales the zoom target and solves the camera
  * target so the world point under the cursor stays under the cursor: newCam = p - (s -
  * centre) / newZoom. Both zoom and camera ease toward their targets with the same factor,
- * so the anchor holds while the level glides. A slow drift keeps the sheet of the map alive
- * between wheel inputs, and a reticle marks the current anchor.
+ * so the anchor holds while the level glides. Hovering eases the map in around the pointer
+ * with the same anchored math (wheel takes over once a visitor uses it), a slow drift keeps
+ * the sheet of the map alive between inputs, and a reticle marks the current anchor.
  */
 
 // --- Tunables ---------------------------------------------------------------------------------
@@ -14,6 +15,8 @@ const WHEEL_GAIN = 0.0014; // zoom sensitivity per wheel deltaY
 const ZOOM_MIN = 0.85;
 const ZOOM_MAX = 3.4;
 const EASE_TAU = 6.5; // smoothing constant for zoom and camera easing
+const HOVER_ZOOM = 2.5; // zoom level the map eases toward while hovered
+const HOVER_TAU = 1.5; // rate constant for the hover zoom ramp
 const DRIFT_X = 26; // ambient drift amplitude, world px
 const DRIFT_Y = 20;
 const M_PER_PX = 1.6; // real-world metres per world pixel, for the scale bar
@@ -181,6 +184,18 @@ const camT = { x: MAP_W / 2, y: MAP_H / 2 };
 let zoom = 1;
 let zoomT = 1;
 const pointer = { x: -1000, y: -1000 };
+let hovering = false;
+let wheelUsed = false;
+
+// Move the zoom target to `next` while keeping the world point under the pointer under it.
+function glideZoom(next) {
+  const wx = (pointer.x - W / 2) / zoom + cam.x;
+  const wy = (pointer.y - H / 2) / zoom + cam.y;
+  camT.x = wx - (pointer.x - W / 2) / next;
+  camT.y = wy - (pointer.y - H / 2) / next;
+  zoomT = next;
+  clampCam();
+}
 
 const clampCam = () => {
   const halfW = W / 2 / zoomT;
@@ -193,12 +208,19 @@ stage.addEventListener('pointermove', (event) => {
   const rect = stage.getBoundingClientRect();
   pointer.x = event.clientX - rect.left;
   pointer.y = event.clientY - rect.top;
+  hovering = true;
+});
+
+stage.addEventListener('pointerleave', () => {
+  hovering = false;
+  wheelUsed = false;
 });
 
 stage.addEventListener(
   'wheel',
   (event) => {
     event.preventDefault();
+    wheelUsed = true;
     const rect = stage.getBoundingClientRect();
     const sx = event.clientX - rect.left;
     const sy = event.clientY - rect.top;
@@ -271,6 +293,15 @@ function frame(now) {
   const dt = Math.min(0.05, Math.max(0.001, (now - prev) / 1000));
   prev = now;
   const k = 1 - Math.exp(-EASE_TAU * dt);
+  // Hovering eases the map in around the pointer (wheel input takes over once used);
+  // on leave it eases back out to rest, anchored the same way.
+  if (hovering && !wheelUsed) {
+    const hk = 1 - Math.exp(-HOVER_TAU * dt);
+    glideZoom(zoomT + (HOVER_ZOOM - zoomT) * hk);
+  } else if (!hovering && Math.abs(zoomT - 1) > 0.001) {
+    const hk = 1 - Math.exp(-HOVER_TAU * dt);
+    glideZoom(zoomT + (1 - zoomT) * hk);
+  }
   zoom += (zoomT - zoom) * k;
   cam.x += (camT.x - cam.x) * k;
   cam.y += (camT.y - cam.y) * k;

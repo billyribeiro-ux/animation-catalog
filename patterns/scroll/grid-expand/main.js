@@ -20,7 +20,7 @@ const ZOOM = 0.38; // extra zoom on every image while the grid is compact
 const STAGGER = 0.22; // spread of the per-tile zoom settle, centre out
 const RADIUS = 6; // px corner radius of a tile at rest, easing to 0 when full-bleed
 const TRACK = 1600; // px of scroll the stage stays pinned
-const SCRUB = 0.8; // seconds the tiles lag behind the scroll
+const SCRUB = 0.3; // seconds the tiles lag behind the scroll
 // ---------------------------------------------------------------------------------------------
 
 const stage = document.querySelector('[data-stage]');
@@ -102,13 +102,15 @@ if (reduced) {
 } else {
   const timeline = gsap.timeline({
     defaults: { ease: 'none' },
+    // render rides on the timeline, not the trigger: the scrubbed value keeps easing after
+    // the last scroll event, and a trigger onUpdate would freeze the tiles one stop behind.
+    onUpdate: render,
     scrollTrigger: {
       trigger: stage,
       start: 'top top',
       end: `+=${TRACK}`,
       pin: true,
       scrub: SCRUB,
-      onUpdate: render,
     },
   });
   timeline

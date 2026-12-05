@@ -16,6 +16,11 @@ const WOBBLE = 0.2; // how far the edge bulges in and out, as a share of the rad
 const MORPH = 2.6; // radians the wobble phase travels across the scroll
 const SEED = 0.085; // blob radius at rest, as a share of the viewport half-diagonal
 const FINAL = 1.5; // end radius in half-diagonals; > 1 + total wobble so any corner is covered
+const GROWTH = 3; // ease-in exponent for the radius: lingers near the seed, floods late
+const PATH = {
+  x: [0.44, 0.62, 0.5], // centre x at 0%, 50%, 100% progress, as a share of width
+  y: [0.62, 0.6, 0.5], // centre y at the same stops, as a share of height
+};
 const SCRUB = 0.7; // seconds the blob lags behind the scroll
 // ---------------------------------------------------------------------------------------------
 
@@ -35,12 +40,23 @@ function measure() {
   halfDiag = Math.hypot(w, h) / 2;
 }
 
+// Centre of the blob at a progress value: seed low-right of the copy, drifts right
+// through the mid stop (keeping the headline legible), then settles on the exact
+// viewport centre so the final radius covers every corner.
+function centre(p) {
+  const t = p <= 0.5 ? p / 0.5 : (p - 0.5) / 0.5;
+  const [x0, x1, x2] = PATH.x;
+  const [y0, y1, y2] = PATH.y;
+  const from = p <= 0.5 ? [x0, y0] : [x1, y1];
+  const to = p <= 0.5 ? [x1, y1] : [x2, y2];
+  return [w * (from[0] + (to[0] - from[0]) * t), h * (from[1] + (to[1] - from[1]) * t)];
+}
+
 // Regenerate the clip path for a progress value. Coordinates are viewport pixels;
 // clipPathUnits="userSpaceOnUse" makes the SVG read them that way.
 function draw(p) {
-  const cx = w * (0.36 + 0.14 * p);
-  const cy = h * (0.56 - 0.06 * p);
-  const radius = halfDiag * (SEED + (FINAL - SEED) * p);
+  const [cx, cy] = centre(p);
+  const radius = halfDiag * (SEED + (FINAL - SEED) * Math.pow(p, GROWTH));
   const phase = p * MORPH;
   const pts = [];
   for (let i = 0; i < POINTS; i++) {

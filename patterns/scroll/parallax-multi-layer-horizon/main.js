@@ -8,13 +8,13 @@
 const TRACK_VH = 520; // scroll range of the page, in viewport heights
 // How far each layer rises by the end of the track, in viewport heights.
 const RISES = [
-  ['sky', 5],
-  ['sun', 12],
-  ['far', 16],
-  ['mist', 40],
-  ['mid', 32],
-  ['near', 50],
-  ['fore', 78],
+  ['sky', 8],
+  ['sun', 18],
+  ['far', 14],
+  ['mist', 18],
+  ['mid', 2],
+  ['near', 6],
+  ['fore', 10],
 ];
 const BASE_ALTITUDE = 2160; // metres shown at scroll 0
 const ALTITUDE_GAIN = 640; // metres gained across the track
@@ -33,7 +33,7 @@ function frame() {
   const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
 
   for (const { el, rise } of layers) {
-    el.style.transform = `translate3d(0, ${(-rise * p * vh).toFixed(1)}px, 0)`;
+    el.style.transform = `translate3d(0, ${(-rise * p * vh / 100).toFixed(1)}px, 0)`;
   }
 
   const metres = Math.round((BASE_ALTITUDE + p * ALTITUDE_GAIN) / 10) * 10;

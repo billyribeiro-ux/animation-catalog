@@ -14,7 +14,7 @@ gsap.registerPlugin(ScrollTrigger);
 const SCRUB = 1.1;      // seconds the flight lags behind the scroll
 const TILT_START = 60;  // deg of camera pitch at scroll 0
 const TILT_END = 67;    // deg of camera pitch at scroll 100%
-const Z_BASE = -200;    // px depth of the plan at scroll 0
+const Z_BASE = -380;    // px depth of the plan at scroll 0
 const DOLLY = 700;      // px the whole plan travels toward the camera
 const ZOOM_END = 1.16;  // scale at the end of the run
 const BANK = -2.5;      // deg of rotateZ drift across the run

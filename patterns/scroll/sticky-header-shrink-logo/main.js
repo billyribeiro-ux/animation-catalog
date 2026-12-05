@@ -43,7 +43,6 @@ shrinkTimeline
     surface,
     {
       height: HEADER_MIN,
-      backgroundColor: 'rgba(245, 242, 235, 0.94)',
       boxShadow: '0 10px 30px rgba(20, 19, 17, 0.08)',
     },
     0,

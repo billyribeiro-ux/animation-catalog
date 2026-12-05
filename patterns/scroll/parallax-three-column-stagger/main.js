@@ -24,7 +24,7 @@ function frame() {
   const max = document.documentElement.scrollHeight - vh;
   const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
   for (const { el, speed } of cols) {
-    const y = (1 - speed) * THROW_VH * vh * p;
+    const y = ((1 - speed) * THROW_VH * vh * p) / 100;
     el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
   }
 }

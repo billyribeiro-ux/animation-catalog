@@ -9,7 +9,7 @@ import gsap from 'gsap';
 const REACH = 360; // px beyond a card's edge at which its glow fades to nothing
 const LAG = 0.55; // seconds the spot takes to catch up with the pointer
 const FADE = 0.5; // seconds the glow takes to light up or fade out
-const RADIUS = 260; // px radius of the spot
+const RADIUS = 320; // px radius of the spot
 const BREATHE = { size: 0.1, speed: 2.6 }; // pulse of the spot's size while a card is lit
 const DRIFT = { hue: 55, speed: 1.9 }; // slow hue swing of the glow, in degrees
 // ---------------------------------------------------------------------------------------------

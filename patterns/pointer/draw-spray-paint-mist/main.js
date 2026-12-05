@@ -13,12 +13,12 @@ const canvas = document.querySelector('[data-canvas]');
 const ctx = canvas.getContext('2d');
 
 // --- Tunables ---------------------------------------------------------------------------------
-const CAN_RADIUS = 46; // outer reach of the can
-const CORE_SPREAD = 22; // gaussian spread of the dense core
-const SPRAY_BASE = 7; // dots per 1/60s while the can is on the wall
-const SPRAY_ACTIVE = 26; // extra dots per 1/60s right after a move
+const CAN_RADIUS = 56; // outer reach of the can
+const CORE_SPREAD = 26; // gaussian spread of the dense core
+const SPRAY_BASE = 10; // dots per 1/60s while the can is on the wall
+const SPRAY_ACTIVE = 42; // extra dots per 1/60s right after a move
 const SPRAY_DECAY = 1.1; // seconds for the burst to fall back to the base rate
-const DOT_MAX = 42; // most dots drawn in one frame
+const DOT_MAX = 90; // most dots drawn in one frame
 const PAINTS = [
   [255, 104, 42],
   [255, 104, 42],
@@ -70,9 +70,9 @@ function dot(x, y) {
     oy *= CAN_RADIUS / dist;
   }
   const [r, g, b] = PAINTS[(Math.random() * PAINTS.length) | 0];
-  ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${(0.04 + Math.random() * 0.1).toFixed(3)})`;
+  ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${(0.08 + Math.random() * 0.15).toFixed(3)})`;
   ctx.beginPath();
-  ctx.arc(x + ox, y + oy, 0.5 + Math.random() * 1.9, 0, Math.PI * 2);
+  ctx.arc(x + ox, y + oy, 0.7 + Math.random() * 2.5, 0, Math.PI * 2);
   ctx.fill();
 }
 

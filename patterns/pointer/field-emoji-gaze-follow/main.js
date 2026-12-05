@@ -43,8 +43,21 @@ function build() {
     frag.appendChild(eye);
   }
   field.appendChild(frag);
+  // Keep a clear margin around the copy: cells under it stay in place (so the wall
+  // keeps its rhythm) but are blanked instead of drawing eyes across the text.
+  const zone = document.querySelector('.copy').getBoundingClientRect();
+  const M = 26;
   for (const el of field.children) {
     const box = el.getBoundingClientRect();
+    const underCopy =
+      box.right > zone.left - M &&
+      box.left < zone.right + M &&
+      box.bottom > zone.top - M &&
+      box.top < zone.bottom + M;
+    if (underCopy) {
+      el.style.visibility = 'hidden';
+      continue;
+    }
     eyes.push({
       gaze: el.querySelector('.gaze'),
       cx: box.left + box.width / 2,

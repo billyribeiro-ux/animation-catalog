@@ -7,7 +7,7 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const SLIDE = 66;      // % of its own width the record slides out
+const SLIDE = 40;      // % of its own width the record slides out
 const SPIN_OUT = 240;  // deg/s while the record is out
 const SPIN_IN = 20;    // deg/s while mostly inside the sleeve
 const SPIN_RAMP = 2.2; // how quickly the spin changes
