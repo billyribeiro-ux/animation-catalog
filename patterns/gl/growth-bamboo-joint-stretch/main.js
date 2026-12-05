@@ -222,17 +222,18 @@ function update(t) {
       const g = clamp((t - nodeStart(stalk, j)) / SPURT, 0, 1);
       if (g <= 0) {
         internodes.setMatrixAt(k, zero);
-        continue;
+      } else {
+        const len = NODE_LEN[j] * stalk.scale * easeOutBack(g);
+        const r = CULM_R * stalk.scale * (1 - j * 0.08);
+        dummy.position.set(stalk.x + j * stalk.lean * 0.06, stalk.bases[j] + len / 2, stalk.z);
+        dummy.rotation.set(0, 0, stalk.lean + sway * (0.3 + j / stalk.nodes));
+        dummy.scale.set(r, len, r);
+        dummy.updateMatrix();
+        internodes.setMatrixAt(k, dummy.matrix);
       }
-      const len = NODE_LEN[j] * stalk.scale * easeOutBack(g);
-      const r = CULM_R * stalk.scale * (1 - j * 0.08);
-      dummy.position.set(stalk.x + j * stalk.lean * 0.06, stalk.bases[j] + len / 2, stalk.z);
-      dummy.rotation.set(0, 0, stalk.lean + sway * (0.3 + j / stalk.nodes));
-      dummy.scale.set(r, len, r);
-      dummy.updateMatrix();
-      internodes.setMatrixAt(k, dummy.matrix);
 
-      // Two half-cones cling to the joint, then peel apart and fall away.
+      // Two half-cones cling to the joint, then peel apart and fall away. Every instance is
+      // written every frame so an unstarted node never leaves an identity matrix behind.
       const at = clamp((t - nodeStart(stalk, j)) / 0.25, 0, 1);
       const peel = clamp((t - nodeStart(stalk, j) - SPURT - SHEATH_LIFE) / 0.55, 0, 1);
       for (let half = 0; half < 2; half++) {

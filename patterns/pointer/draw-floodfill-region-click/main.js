@@ -11,8 +11,8 @@
 
 // --- Tunables ---------------------------------------------------------------------------------
 const CELL = 3; // px of artwork per fill cell
-const SPREAD = 1.9; // seconds for a pour to cross its whole region
-const WOBBLE = 0.24; // seconds of timing noise, makes the front organic
+const SPREAD = 4.0; // seconds for a pour to cross its whole region
+const WOBBLE = 0.5; // seconds of timing noise, makes the front organic
 const PALETTE = [
   { name: 'indigo', rgb: [69, 84, 156] },
   { name: 'ochre', rgb: [217, 161, 59] },

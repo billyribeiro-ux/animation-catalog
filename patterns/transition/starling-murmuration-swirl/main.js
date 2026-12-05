@@ -11,13 +11,13 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const FLOCK = 2200;          // starlings in the swarm
-const CONVERGE = 0.6;        // seconds to gather into the mass
-const SWEEP = 1.15;          // seconds for the mass to sweep across the stage
-const SETTLE = 0.8;          // seconds for the flock to break apart and settle
+const FLOCK = 2400;          // starlings in the swarm
+const CONVERGE = 0.45;       // seconds to gather into the mass
+const SWEEP = 0.85;          // seconds for the mass to sweep across the stage
+const SETTLE = 0.7;          // seconds for the flock to break apart and settle
 const TWIST = 8;             // radians each bird swings around the mass while it forms
-const EXIT_AT = 0.6;         // second the old view starts being swept away
-const ENTER_AT = 0.9;        // second the new view starts arriving
+const EXIT_AT = 0.5;         // second the old view starts being swept away
+const ENTER_AT = 0.7;        // second the new view starts arriving
 const ANCHOR = [0.7, 0.4];   // centre of the settling area, as a fraction of the viewport
 const COLORS = ['#1d2331', '#8892a6', '#f2b263'];
 // ---------------------------------------------------------------------------------------------
@@ -53,13 +53,13 @@ for (let i = 0; i < FLOCK; i++) {
   birds.push({
     a0: rand() * Math.PI * 2,           // direction it starts from, off-screen
     eR: 0.45 + rand() * 0.45,           // how far off-screen it starts
-    r0: 18 + rand() * 115,              // radius inside the swirling band
+    r0: 26 + 230 * Math.pow(rand(), 1.4), // radius inside the swirling band, denser at core
     ph: rand() * Math.PI * 2,           // personal phase in the band's rotation
-    ax: ANCHOR[0] - 0.12 + rand() * 0.24, // settling spot, fraction of the viewport
-    ay: ANCHOR[1] - 0.18 + rand() * 0.42,
-    ar: 8 + rand() * 24,                // ambient orbit radius, px
+    ax: 0.2 + rand() * 0.62,            // settling spot, fraction of the viewport
+    ay: 0.14 + rand() * 0.56,
+    ar: 8 + rand() * 26,                // ambient orbit radius, px
     asp: 0.35 + rand() * 0.5,           // ambient orbit speed, rad/s
-    tone: roll < 0.55 ? 0 : roll < 0.8 ? 1 : 2,
+    tone: roll < 0.42 ? 0 : roll < 0.68 ? 1 : 2,
   });
 }
 
@@ -89,7 +89,7 @@ function birdPos(b, p, now, out) {
   const radius = b.r0 * breathe;
 
   const tx = cx + Math.cos(ang) * radius;
-  const ty = cyBase + Math.sin(ang) * radius * 0.5 + Math.sin(ang * 2 + b.ph) * cssH * 0.04;
+  const ty = cyBase + Math.sin(ang) * radius * 0.6 + Math.sin(ang * 2 + b.ph) * cssH * 0.04;
 
   // Start point out past the viewport edge.
   const ex = cssW * 0.5 + Math.cos(b.a0) * diag * b.eR;
@@ -115,8 +115,8 @@ function draw(now) {
   ctx.clearRect(0, 0, cssW, cssH);
   const p = move.p;
   if (p <= 0.002) return;
-  ctx.globalAlpha = 0.9;
-  ctx.lineWidth = 1.5;
+  ctx.globalAlpha = 0.95;
+  ctx.lineWidth = 1.7;
   for (let tone = 0; tone < 3; tone++) {
     ctx.strokeStyle = COLORS[tone];
     ctx.beginPath();
@@ -154,8 +154,8 @@ flockTl
   .to(move, { p: 3, duration: SETTLE, ease: 'power2.out' }, CONVERGE + SWEEP);
 
 const fx = gsap.timeline({ paused: true });
-fx.to(notesView, { autoAlpha: 0, xPercent: -12, duration: 0.42, ease: 'power2.in' }, EXIT_AT)
-  .fromTo(aviaryView, { autoAlpha: 0, scale: 1.05 }, { autoAlpha: 1, scale: 1, duration: 0.65, ease: 'power2.out', immediateRender: false }, ENTER_AT);
+fx.to(notesView, { autoAlpha: 0, xPercent: -12, duration: 0.4, ease: 'power2.in' }, EXIT_AT)
+  .fromTo(aviaryView, { autoAlpha: 0, scale: 1.05 }, { autoAlpha: 1, scale: 1, duration: 0.6, ease: 'power2.out', immediateRender: false }, ENTER_AT);
 
 function resetViews() {
   gsap.set(notesView, { autoAlpha: 1, xPercent: 0 });

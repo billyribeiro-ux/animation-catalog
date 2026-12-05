@@ -14,9 +14,10 @@ const TILT_FOLLOW = 3.2;       // how quickly the slab chases the pointer (per s
 const SWAY_X = 0.16;           // ambient sway amplitude while idle
 const SWAY_Y = 0.11;
 const SWAY_SPEED = 0.5;        // radians per second of the sway
-const DISPERSION_BASE = 0.014; // fringe half-spread when untilted, in aspect-corrected units
-const DISPERSION_GAIN = 0.3;   // extra spread per unit of tilt length
+const DISPERSION_BASE = 0.006; // fringe half-spread when untilted, in aspect-corrected units
+const DISPERSION_GAIN = 0.07;  // extra spread per unit of tilt length
 const SLAB_HALF = [0.56, 0.265];
+const WORD_WIDTH = 0.86;       // fraction of the viewport the word spans
 const WORD = 'CHROMA';
 // ---------------------------------------------------------------------------------------------
 
@@ -45,13 +46,13 @@ async function glyphTexture() {
   ctx.fillText(WORD, 1024, 262);
   const texture = new THREE.CanvasTexture(canvas);
   texture.anisotropy = 4;
-  return texture;
+  return { texture, coverage: ctx.measureText(WORD).width / canvas.width };
 }
 
 const uniforms = {
   uText: { value: null },
   uAspect: { value: window.innerWidth / window.innerHeight },
-  uTextAspect: { value: 2048 / 512 },
+  uDraw: { value: new THREE.Vector2(1, 1) },
   uTilt: { value: new THREE.Vector2(0, 0) },
   uSlabPos: { value: new THREE.Vector2(0.5, 0.5) },
   uSlabHalf: { value: new THREE.Vector2(SLAB_HALF[0], SLAB_HALF[1]) },
@@ -69,8 +70,8 @@ const material = new THREE.ShaderMaterial({
   fragmentShader: /* glsl */ `
     varying vec2 vUv;
     uniform sampler2D uText;
-    uniform float uAspect, uTextAspect;
-    uniform vec2 uTilt, uSlabPos, uSlabHalf;
+    uniform float uAspect;
+    uniform vec2 uDraw, uTilt, uSlabPos, uSlabHalf;
 
     vec3 hsv(float h) {
       vec3 k = mod(vec3(5.0, 3.0, 1.0) + h * 6.0, 6.0);
@@ -98,15 +99,12 @@ const material = new THREE.ShaderMaterial({
       float sheen = pow(clamp(1.0 - abs(sp.x + sp.y * 0.75 - uSlabHalf.x * 0.35) * 3.2, 0.0, 1.0), 3.0);
       col += inSlab * sheen * 0.05;
 
-      vec2 fit = (uAspect <= uTextAspect)
-        ? vec2(1.0, uAspect / uTextAspect)
-        : vec2(uTextAspect / uAspect, 1.0);
-      vec2 tuv = 0.5 + (vUv - 0.5) * fit;
+      vec2 tuv = 0.5 + (vUv - vec2(0.5, 0.46)) / uDraw;
 
       // spectral sampling: twelve wavelengths, each offset a little further
       vec2 dir = normalize(uTilt + vec2(0.83, 0.31));
       float mag = ${DISPERSION_BASE.toFixed(3)} + length(uTilt) * ${DISPERSION_GAIN.toFixed(2)};
-      const int N = 12;
+      const int N = 16;
       vec3 hueAcc = vec3(0.0);
       float cov = 0.0;
       for (int i = 0; i < N; i++) {
@@ -118,9 +116,9 @@ const material = new THREE.ShaderMaterial({
       }
       float covN = cov / float(N);
       vec3 hueAvg = hueAcc / max(cov, 0.001);
-      float core = smoothstep(0.62, 0.94, covN);
-      vec3 glyphCol = mix(min(hueAvg * 1.15, vec3(1.0)), vec3(0.106, 0.090, 0.071), core);
-      float glyphA = smoothstep(0.03, 0.16, covN) * 0.92;
+      float core = smoothstep(0.42, 0.72, covN);
+      vec3 glyphCol = mix(min(hueAvg * 0.95, vec3(1.0)), vec3(0.106, 0.090, 0.071), core);
+      float glyphA = smoothstep(0.02, 0.12, covN) * 0.92;
 
       float crisp = smoothstep(0.30, 0.62, texture2D(uText, tuv).a);
       col = mix(col, vec3(0.106, 0.090, 0.071), crisp * (1.0 - inSlab));
@@ -136,8 +134,16 @@ const material = new THREE.ShaderMaterial({
 });
 
 async function init() {
-  uniforms.uText.value = await glyphTexture();
+  const { texture, coverage } = await glyphTexture();
+  uniforms.uText.value = texture;
   scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+
+  // word spans WORD_WIDTH of the viewport; the texture itself may overflow the frame
+  const setDraw = () => {
+    const drawW = Math.min(2.4, Math.max(0.4, WORD_WIDTH / coverage));
+    uniforms.uDraw.value.set(drawW, (drawW * window.innerWidth) / (window.innerHeight * (2048 / 512)));
+  };
+  setDraw();
 
   let target = new THREE.Vector2(0, 0);
   window.addEventListener('pointermove', (event) => {
@@ -169,6 +175,7 @@ async function init() {
   window.addEventListener('resize', () => {
     uniforms.uAspect.value = window.innerWidth / window.innerHeight;
     renderer.setSize(window.innerWidth, window.innerHeight);
+    setDraw();
   });
 }
 

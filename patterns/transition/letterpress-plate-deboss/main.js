@@ -45,6 +45,7 @@ function pullLever() {
   tl = gsap.timeline();
 
   // Reset any state left by a previous pull.
+  tl.set(pull, { autoAlpha: 1 }, 0);
   tl.set(again, { autoAlpha: 0 }, 0);
   tl.set(sheet, { autoAlpha: 0, scale: DEBOSS_SCALE, y: DEBOSS_Y, filter: DEBOSS_FILTER }, 0);
   tl.set(deboss, { opacity: 0 }, 0);

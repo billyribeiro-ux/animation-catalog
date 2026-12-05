@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ghost Completion</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f4f1ea;
+      }
+      body {
+        color: #1b1913;
+      }
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 5vw;
+        border-bottom: 1px solid #e2dbcb;
+      }
+      .brand {
+        font: 600 17px / 1 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .brand b {
+        color: #b8451a;
+      }
+      .nav nav {
+        display: flex;
+        gap: 1.8rem;
+      }
+      .nav a {
+        font: 500 13px / 1 var(--sans);
+        color: #6b6557;
+        text-decoration: none;
+      }
+      main {
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 9vh 24px 12vh;
+      }
+      .kicker {
+        margin: 0 0 1rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8d8677;
+      }
+      h1 {
+        margin: 0 0 0.8rem;
+        font: 300 clamp(2.2rem, 4.4vw, 3.9rem) / 1.04 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+      }
+      h1 em {
+        font: italic 400 0.92em / 1 var(--serif);
+        color: #b8451a;
+      }
+      .sub {
+        margin: 0 0 2.6rem;
+        max-width: 52ch;
+        font: 400 1.02rem / 1.6 var(--sans);
+        color: #6b6557;
+      }
+      .searcharea {
+        position: relative;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #fffef9;
+        border: 1px solid #d9d2c1;
+        border-radius: 14px;
+        padding: 10px 14px 10px 18px;
+        box-shadow: 0 24px 50px -34px rgba(27, 25, 19, 0.45);
+      }
+      .bar:focus-within {
+        border-color: rgba(184, 69, 26, 0.5);
+      }
+      .glyph {
+        font-size: 22px;
+        color: #8d8677;
+      }
+      .fieldwrap {
+        position: relative;
+        flex: 1;
+        height: 48px;
+      }
+      input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        font: 500 22px / 48px var(--sans);
+        letter-spacing: 0;
+        color: #17150f;
+        caret-color: #b8451a;
+        transition: color 0.35s;
+      }
+      input::placeholder {
+        color: #b3aa96;
+      }
+      .bar.predicting input {
+        color: #6b6557;
+      }
+      .bar.locked input {
+        color: #17150f;
+      }
+      .mirror,
+      .ghost {
+        position: absolute;
+        left: 0;
+        top: 0;
+        line-height: 48px;
+        font: 500 22px / 48px var(--sans);
+        letter-spacing: 0;
+        white-space: pre;
+        pointer-events: none;
+      }
+      .mirror {
+        visibility: hidden;
+      }
+      .ghost {
+        color: #a49d8e;
+        opacity: 0;
+        transition: opacity 0.15s;
+      }
+      .rule {
+        position: absolute;
+        left: 0;
+        top: 42px;
+        height: 2px;
+        background: #b8451a;
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+      }
+      .chip {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8d8677;
+        border: 1px solid #ddd5c2;
+        border-radius: 999px;
+        padding: 6px 10px;
+        white-space: nowrap;
+      }
+      .drop {
+        position: absolute;
+        top: calc(100% + 10px);
+        left: 0;
+        right: 0;
+        z-index: 5;
+        background: #fffef9;
+        border: 1px solid #e2dbcb;
+        border-radius: 12px;
+        box-shadow: 0 30px 60px -40px rgba(27, 25, 19, 0.5);
+        padding: 6px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        font: 400 16px / 1.3 var(--sans);
+        color: #a39c8d;
+      }
+      .row b {
+        color: #17150f;
+        font-weight: 600;
+      }
+      .row .ic {
+        width: 16px;
+        font-size: 13px;
+        color: #b8451a;
+      }
+      .row .k {
+        margin-left: auto;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #b3aa97;
+      }
+      .row.best {
+        background: #f6f2e9;
+      }
+      .row.exact {
+        background: #f6f2e9;
+        box-shadow: inset 2px 0 0 #b8451a;
+      }
+      .meta {
+        margin: 1.1rem 0 0 18px;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #8d8677;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="nav">
+      <span class="brand">Relay<b>Docs</b></span>
+      <nav>
+        <a href="#">Guides</a>
+        <a href="#">CLI</a>
+        <a href="#">API</a>
+        <a href="#">Changelog</a>
+      </nav>
+    </header>
+    <main>
+      <p class="kicker">Command bar · predictive search</p>
+      <h1>Ask for a <em>deploy</em>, finish the thought</h1>
+      <p class="sub">
+        The gray text is the prediction. It rides the caret as you type; finish the phrase and
+        the query locks into crisp ink with an underline sweep.
+      </p>
+      <div class="searcharea">
+        <div class="bar" data-bar>
+          <span class="glyph">⌕</span>
+          <div class="fieldwrap">
+            <input data-input type="text" spellcheck="false" autocomplete="off" placeholder="Search the docs" aria-label="Search the docs" />
+            <span class="mirror" data-mirror aria-hidden="true"></span>
+            <span class="ghost" data-ghost aria-hidden="true"></span>
+            <i class="rule" data-rule aria-hidden="true"></i>
+          </div>
+          <span class="chip">⇥ accept</span>
+        </div>
+        <div class="drop" data-drop></div>
+      </div>
+      <p class="meta" data-meta></p>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

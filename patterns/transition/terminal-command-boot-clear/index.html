@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Terminal Command Boot Clear</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0d11;
+      }
+      .view {
+        position: fixed;
+        inset: 0;
+        padding: 8vh 6vw;
+        display: grid;
+        grid-template-columns: 0.9fr 1.1fr;
+        gap: 4vw;
+        align-items: center;
+      }
+      .view--console {
+        z-index: 1;
+        background: #0b0d11;
+        color: #e9edf3;
+      }
+      .view--overview {
+        z-index: 0;
+        grid-template-columns: 1fr;
+        background: #f4f2ec;
+        color: #17150f;
+        visibility: hidden;
+        opacity: 0;
+        clip-path: inset(0% 0% 100% 0%);
+      }
+      .kicker {
+        display: flex;
+        gap: 0.9rem;
+        align-items: center;
+        margin: 0 0 2rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7d8796;
+      }
+      .view--overview .kicker {
+        color: #8a8474;
+      }
+      .kicker::before {
+        content: '';
+        width: 26px;
+        height: 1px;
+        background: currentColor;
+      }
+      h1 {
+        margin: 0;
+        max-width: 14ch;
+        font: 300 clamp(2.5rem, 5.2vw, 5rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      h1 em {
+        font: italic 400 0.94em / 0.98 var(--serif);
+        letter-spacing: -0.02em;
+        color: #5eea7a;
+      }
+      .view--overview h1 em {
+        color: #b8451a;
+      }
+      .lede {
+        margin: 1.5rem 0 0;
+        max-width: 42ch;
+        font: 400 1.05rem / 1.65 var(--sans);
+        color: #9aa4b2;
+      }
+      .view--overview .lede {
+        color: #5c5748;
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 1.4rem;
+        margin-top: 2.4rem;
+      }
+      .run-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.9rem 1.4rem;
+        border: 1px solid #2c333e;
+        border-radius: 8px;
+        background: #12161d;
+        font: 600 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.06em;
+        color: #5eea7a;
+        transition: border-color 0.25s, background 0.25s;
+      }
+      .run-btn:hover {
+        border-color: #5eea7a;
+        background: #14251c;
+      }
+      .run-btn .tri {
+        width: 0;
+        height: 0;
+        border-left: 8px solid #5eea7a;
+        border-top: 5px solid transparent;
+        border-bottom: 5px solid transparent;
+      }
+      .back-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.8rem 1.3rem;
+        border: 1px solid #17150f;
+        border-radius: 999px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #17150f;
+      }
+      .back-btn:hover {
+        background: #17150f;
+        color: #f4f2ec;
+      }
+      .hint {
+        margin: 0;
+        font: 400 12px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7d8796;
+      }
+      .view--overview .hint {
+        color: #8a8474;
+      }
+      .thumb {
+        margin-top: 2.4rem;
+        width: 180px;
+        border-radius: 6px;
+        border: 1px solid #2c333e;
+      }
+      .tty {
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        background: #10141a;
+        overflow: hidden;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      }
+      .tty-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.7rem 1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: #0d1015;
+      }
+      .tty-bar i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+      }
+      .tty-bar i:nth-child(1) {
+        background: #ff5f57;
+      }
+      .tty-bar i:nth-child(2) {
+        background: #febc2e;
+      }
+      .tty-bar i:nth-child(3) {
+        background: #28c840;
+      }
+      .tty-bar span {
+        margin-left: 0.6rem;
+        font: 400 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #5f6977;
+      }
+      .tty-body {
+        padding: 1.2rem 1.2rem 1.6rem;
+        min-height: 300px;
+        font: 400 14px / 2 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .tty-body .old {
+        color: #5f6977;
+      }
+      .ln {
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+      .ln-cmd {
+        color: #e9edf3;
+        visibility: hidden;
+      }
+      .ln-cmd .pr {
+        color: #7aa7ff;
+      }
+      .ln-out {
+        color: #9fe6b4;
+        visibility: hidden;
+      }
+      .cursor {
+        display: inline-block;
+        width: 8px;
+        height: 15px;
+        margin-left: 2px;
+        vertical-align: -2px;
+        background: #e9edf3;
+        animation: blink 0.9s steps(1) infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0;
+        }
+      }
+      .scan-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        top: 0;
+        z-index: 7;
+        height: 110px;
+        pointer-events: none;
+        transform: translateY(-110px);
+        background: linear-gradient(to bottom, rgba(94, 234, 122, 0), rgba(94, 234, 122, 0.12) 55%, rgba(190, 255, 214, 0.65) 96%, rgba(230, 255, 240, 0.95));
+        border-bottom: 2px solid #dffee9;
+      }
+      .board {
+        display: grid;
+        grid-template-rows: auto 1fr;
+        gap: 2.2rem;
+        height: 100%;
+        align-content: stretch;
+      }
+      .board-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid rgba(23, 21, 15, 0.16);
+        padding-bottom: 1.2rem;
+      }
+      .board-head .who {
+        display: grid;
+        gap: 0.35rem;
+      }
+      .board-head .who b {
+        font: 600 15px / 1 var(--sans);
+        letter-spacing: 0.01em;
+      }
+      .board-head .who span {
+        font: 400 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8a8474;
+      }
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.55rem 1rem;
+        border-radius: 999px;
+        border: 1px solid rgba(23, 21, 15, 0.2);
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #1d6b3a;
+      }
+      .status i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #2fa15c;
+        animation: live 1.6s ease-in-out infinite;
+      }
+      @keyframes live {
+        50% {
+          opacity: 0.35;
+        }
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.2rem;
+      }
+      .stat {
+        border: 1px solid rgba(23, 21, 15, 0.16);
+        border-radius: 10px;
+        padding: 1rem 1.1rem;
+        background: #fbf9f4;
+        display: grid;
+        gap: 0.45rem;
+      }
+      .stat b {
+        font: 600 clamp(1.4rem, 2.2vw, 2rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.02em;
+      }
+      .stat span {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8a8474;
+      }
+      .panels {
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 1.2rem;
+        align-items: stretch;
+      }
+      .chart {
+        border: 1px solid rgba(23, 21, 15, 0.16);
+        border-radius: 10px;
+        padding: 1.1rem 1.2rem;
+        background: #fbf9f4;
+        display: grid;
+        grid-template-rows: auto 1fr;
+        gap: 0.9rem;
+      }
+      .chart h2 {
+        margin: 0;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8a8474;
+      }
+      .bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 4%;
+        height: 100%;
+        min-height: 130px;
+      }
+      .bars i {
+        flex: 1;
+        background: #b8451a;
+        border-radius: 3px 3px 0 0;
+        height: var(--h);
+        transform-origin: bottom;
+      }
+      .preview {
+        border: 1px solid rgba(23, 21, 15, 0.16);
+        border-radius: 10px;
+        overflow: hidden;
+        background: #fbf9f4;
+        display: grid;
+        grid-template-rows: 1fr auto;
+      }
+      .preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .preview figcaption {
+        padding: 0.7rem 1rem;
+        font: 400 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8a8474;
+        border-top: 1px solid rgba(23, 21, 15, 0.12);
+      }
+    </style>
+  </head>
+  <body>
+    <section class="view view--console">
+      <div>
+        <p class="kicker">Pulse · Release Console</p>
+        <h1>Ship on a <em>green</em> run</h1>
+        <p class="lede">
+          One command from commit to twelve regions. The console types what it does, the
+          scan clears the stage, and the overview boots in before the kettle boils.
+        </p>
+        <div class="actions">
+          <button class="run-btn" type="button"><span class="tri"></span>run pulse deploy</button>
+          <p class="hint">watch the scan wipe the stage</p>
+        </div>
+        <img class="thumb" src="/assets/abstract-08.jpg" alt="Mosaic abstract artwork" />
+      </div>
+      <div class="tty">
+        <div class="tty-bar"><i></i><i></i><i></i><span>pulse — deploy — zsh</span></div>
+        <div class="tty-body">
+          <div class="ln old">$ pulse status — all systems nominal</div>
+          <div class="ln old">$ pulse quota — 84% of plan remaining</div>
+          <div class="ln ln-cmd" data-cmd><span class="pr">$</span> <span class="txt" data-cmd-txt></span><span class="cursor"></span></div>
+          <div class="ln ln-out" data-out1></div>
+          <div class="ln ln-out" data-out2></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view view--overview">
+      <div class="board">
+        <div class="board-head" data-boot>
+          <div class="who">
+            <b>Pulse · production overview</b>
+            <span>release r2026.48 · deployed just now</span>
+          </div>
+          <div style="display: flex; gap: 1rem; align-items: center">
+            <span class="status"><i></i>system online · p99 84ms</span>
+            <button class="back-btn" type="button">Back to console</button>
+          </div>
+        </div>
+        <div class="board-grid">
+          <div class="stats">
+            <div class="stat" data-boot><b>1.28M</b><span>requests / min</span></div>
+            <div class="stat" data-boot><b>84ms</b><span>p99 latency</span></div>
+            <div class="stat" data-boot><b>0.00%</b><span>error rate</span></div>
+            <div class="stat" data-boot><b>12</b><span>edge regions</span></div>
+          </div>
+          <div class="panels">
+            <div class="chart" data-boot>
+              <h2>Traffic, last hour</h2>
+              <div class="bars">
+                <i style="--h: 34%"></i><i style="--h: 48%"></i><i style="--h: 41%"></i><i style="--h: 62%"></i>
+                <i style="--h: 55%"></i><i style="--h: 71%"></i><i style="--h: 66%"></i><i style="--h: 82%"></i>
+                <i style="--h: 74%"></i><i style="--h: 91%"></i><i style="--h: 86%"></i><i style="--h: 96%"></i>
+              </div>
+            </div>
+            <figure class="preview" data-art>
+              <img src="/assets/abstract-06.jpg" alt="Circle motif abstract artwork" />
+              <figcaption>deploy preview · build 4481</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="scan-bar" data-scan aria-hidden="true"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

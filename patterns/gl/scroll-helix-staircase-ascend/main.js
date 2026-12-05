@@ -67,7 +67,7 @@ const brass = new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: 0.85,
 const floor = new THREE.Mesh(new THREE.CircleGeometry(10, 40), new THREE.MeshStandardMaterial({ color: 0x14161b, roughness: 0.85 }));
 floor.rotation.x = -Math.PI / 2;
 scene.add(floor);
-const platform = new THREE.Mesh(new THREE.CircleGeometry(6.5, 40), new THREE.MeshStandardMaterial({ color: 0x1c1f26, roughness: 0.8 }));
+const platform = new THREE.Mesh(new THREE.CircleGeometry(6.5, 40), new THREE.MeshStandardMaterial({ color: 0x2e333c, roughness: 0.8 }));
 platform.rotation.x = -Math.PI / 2;
 platform.position.y = TOP_Y + 1.2;
 scene.add(platform);
@@ -84,9 +84,9 @@ for (let i = 0; i < 4; i++) {
   strip.position.set(Math.cos(a) * (COLUMN_R + 0.03), TOP_Y / 2, Math.sin(a) * (COLUMN_R + 0.03));
   scene.add(strip);
 }
-const skylight = new THREE.Mesh(new THREE.CircleGeometry(4.8, 40), new THREE.MeshBasicMaterial({ color: 0xdceaff, fog: false }));
+const skylight = new THREE.Mesh(new THREE.CircleGeometry(3.6, 40), new THREE.MeshBasicMaterial({ color: 0xb8cce8, fog: false }));
 skylight.rotation.x = Math.PI / 2;
-skylight.position.y = TOP_Y + 3.6;
+skylight.position.y = TOP_Y + 4.4;
 scene.add(skylight);
 
 // --- Steps, balusters, rail -----------------------------------------------------------------------
@@ -168,10 +168,11 @@ renderer.setAnimationLoop(() => {
   const p = state.p;
   updateInstances(p);
 
-  const y = 1.55 + p * (TOP_Y - 0.9);
+  const y = 1.55 + p * (TOP_Y - 3.4);
   const theta = ((y - 0.55) / STEP_RISE) * STEP_ANGLE - 0.55;
   camPos.set(Math.cos(theta) * CAM_R, y, Math.sin(theta) * CAM_R);
   camera.position.copy(camPos);
+  lantern.intensity = 4 + 18 * (1 - THREE.MathUtils.smoothstep(p, 0.82, 1));
 
   const yAhead = Math.min(TOP_Y, y + 3.2);
   const thetaAhead = ((yAhead - 0.55) / STEP_RISE) * STEP_ANGLE - 0.2;

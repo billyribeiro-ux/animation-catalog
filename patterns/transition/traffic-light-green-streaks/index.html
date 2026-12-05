@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Traffic Light Green Streaks</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0c0d10;
+      }
+      body {
+        color: #e8e6df;
+        font-family: var(--sans);
+        overflow: hidden;
+      }
+      .fx {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        pointer-events: none;
+      }
+      .tint {
+        position: fixed;
+        inset: 0;
+        z-index: 18;
+        pointer-events: none;
+        background: #34d17b;
+        opacity: 0;
+      }
+      .signal {
+        position: fixed;
+        z-index: 12;
+        left: clamp(24px, 6vw, 90px);
+        top: 50%;
+        transform: translateY(-58%);
+        width: 108px;
+      }
+      .housing {
+        background: #14161a;
+        border: 1px solid #26292f;
+        border-radius: 22px;
+        padding: 16px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
+      }
+      .lamp {
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        margin: 0 auto;
+        background: #1d2026;
+        border: 1px solid #2b2f36;
+        transition: background 0.15s;
+      }
+      .lamp.red.on {
+        background: radial-gradient(circle at 40% 34%, #ff9d90, #e03a2a 62%);
+        box-shadow: 0 0 34px 10px rgba(224, 58, 42, 0.55);
+      }
+      .lamp.amber.on {
+        background: radial-gradient(circle at 40% 34%, #ffe2a1, #f2a71b 62%);
+        box-shadow: 0 0 34px 10px rgba(242, 167, 27, 0.55);
+      }
+      .lamp.green.on {
+        background: radial-gradient(circle at 40% 34%, #b8f5cd, #2fae66 62%);
+        box-shadow: 0 0 44px 16px rgba(52, 209, 123, 0.6);
+      }
+      .pole {
+        height: 24vh;
+        width: 10px;
+        margin: 0 auto;
+        background: linear-gradient(#1a1d22, #101216);
+        border-radius: 4px;
+      }
+      .view {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        background: #0c0d10;
+        padding: 10vh clamp(24px, 6vw, 90px) 6vh clamp(170px, 22vw, 320px);
+      }
+      .view[hidden] {
+        display: none;
+      }
+      .kicker {
+        display: flex;
+        gap: 1.2rem;
+        align-items: center;
+        margin: 0 0 2.6vh;
+        font: 600 12px/1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8b94a3;
+      }
+      .kicker::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #e03a2a;
+      }
+      h1 {
+        margin: 0;
+        max-width: 14ch;
+        font: 300 clamp(2.8rem, 6vw, 5.8rem) / 1.02 var(--wide);
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.9em var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #ffb020;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 3.4vh;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 15px;
+        border-radius: 8px;
+        border: 1px solid #2b2f36;
+        background: #14161a;
+        font: 500 12.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #c3c9d4;
+      }
+      .chip i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        font-style: normal;
+      }
+      .chip .dot-red {
+        background: #e03a2a;
+        box-shadow: 0 0 10px rgba(224, 58, 42, 0.8);
+      }
+      .chip .dot-amber {
+        background: #f2a71b;
+        box-shadow: 0 0 10px rgba(242, 167, 27, 0.8);
+      }
+      .chip .dot-green {
+        background: #34d17b;
+        box-shadow: 0 0 10px rgba(52, 209, 123, 0.8);
+        animation: pulse 1.6s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.45;
+        }
+      }
+      .lede {
+        margin: 3vh 0 0;
+        max-width: 46ch;
+        font: 400 15.5px/1.7 var(--sans);
+        color: #a7aeb9;
+      }
+      .crossing {
+        position: fixed;
+        z-index: 22;
+        right: clamp(24px, 6vw, 90px);
+        bottom: 6vh;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 17px 28px;
+        border: none;
+        border-radius: 14px;
+        cursor: pointer;
+        background: #f2a71b;
+        color: #17130a;
+        box-shadow: 0 16px 44px rgba(242, 167, 27, 0.35);
+      }
+      .crossing:hover {
+        filter: brightness(1.07);
+      }
+      .crossing .dot {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #e03a2a;
+        box-shadow: 0 0 12px rgba(224, 58, 42, 0.9);
+        transition: background 0.2s;
+      }
+      .crossing .dot.walk {
+        background: #2fae66;
+        box-shadow: 0 0 12px rgba(52, 209, 123, 0.9);
+      }
+      .crossing span {
+        font: 700 13px/1 var(--wide);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="view" data-view="a">
+      <p class="kicker">Northside mobility · live</p>
+      <h1>7th &amp; Main, <em>holding</em></h1>
+      <div class="chips">
+        <span class="chip"><i class="dot-red"></i>signal · red</span>
+        <span class="chip">412 cars / min</span>
+        <span class="chip">avg 18 mph</span>
+        <span class="chip"><i class="dot-red"></i>walk · don't cross</span>
+      </div>
+      <p class="lede">
+        The crossing has held red for ninety seconds and the queue backs up past the bridge.
+        Press the crossing button: when the signal snaps green, long-exposure headlight
+        streaks sweep the intersection and paint in the flow view.
+      </p>
+    </section>
+
+    <section class="view" data-view="b" hidden>
+      <p class="kicker">Northside mobility · live</p>
+      <h1>7th &amp; Main, <em>flowing</em></h1>
+      <div class="chips">
+        <span class="chip"><i class="dot-green"></i>signal · green</span>
+        <span class="chip">460 cars / min</span>
+        <span class="chip">avg 26 mph</span>
+        <span class="chip"><i class="dot-green"></i>walk · 14 s</span>
+      </div>
+      <p class="lede">
+        Green released nineteen cars through the box in the first eight seconds. Average
+        speed across the corridor is up eight miles an hour and the queue has cleared the
+        bridge. Walk phase runs fourteen seconds.
+      </p>
+    </section>
+
+    <div class="signal" aria-hidden="true">
+      <div class="housing">
+        <div class="lamp red on" data-lamp="red"></div>
+        <div class="lamp amber" data-lamp="amber"></div>
+        <div class="lamp green" data-lamp="green"></div>
+      </div>
+      <div class="pole"></div>
+    </div>
+
+    <div class="tint" data-tint aria-hidden="true"></div>
+    <canvas class="fx" data-fx aria-hidden="true"></canvas>
+
+    <button class="crossing" data-crossing type="button">
+      <span class="dot" data-crossing-dot></span>
+      <span>Press to cross</span>
+    </button>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

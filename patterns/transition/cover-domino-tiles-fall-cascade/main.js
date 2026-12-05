@@ -5,26 +5,26 @@
  * old view, holds a beat, then topples toward the viewer in the same diagonal order.
  * Every fall uncovers one cell of the next page standing behind the wall, so the new view
  * is printed cell by cell as the dominoes go down. Both phases ride one GSAP timeline;
- * the tiles are parked and re-parked with gsap.set so replays always start clean.
+ * the tiles are parked with gsap.set so replays always start clean. A viewport resize
+ * only repositions the tiles — it never resets a cascade that is playing.
  */
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const COLS = 10;            // columns of tiles across the screen
-const ROWS = 6;             // rows of tiles down the screen
-const RISE = 0.3;           // seconds for one tile to stand up
-const COVER_STAGGER = 0.02; // seconds between tiles in the rising diagonal wave
-const HOLD = 0.27;          // seconds the standing wall holds before the topple
-const FALL = 0.5;           // seconds for one tile to topple flat
-const TOPPLE_STAGGER = 0.03; // seconds between tiles in the falling diagonal wave
-const SWAP_AT = 0.62;       // second the two views trade places behind the standing wall
+const COLS = 10;             // columns of tiles across the screen
+const ROWS = 6;              // rows of tiles down the screen
+const RISE = 0.3;            // seconds for one tile to stand up
+const COVER_STAGGER = 0.03;  // seconds between tiles in the rising diagonal wave
+const HOLD = 0.6;            // seconds the standing wall holds before the topple
+const FALL = 0.7;            // seconds for one tile to topple flat
+const TOPPLE_STAGGER = 0.06; // seconds between tiles in the falling diagonal wave
+const SWAP_AT = 0.8;         // second the two views trade places behind the standing wall
 // ---------------------------------------------------------------------------------------------
 
 const stage = document.querySelector('[data-dominoes]');
 const societyView = document.querySelector('.view--society');
 const midnightView = document.querySelector('.view--midnight');
 const tiles = [];
-const TOTAL = COLS * ROWS;
 
 // Dice layouts in half-local coordinates (u, v in 0..1 of one half of the face).
 const DICE = {
@@ -37,21 +37,21 @@ const DICE = {
   6: [[0.32, 0.26], [0.68, 0.26], [0.32, 0.5], [0.68, 0.5], [0.32, 0.74], [0.68, 0.74]],
 };
 
+function pip(u, v) {
+  const pip = document.createElement('span');
+  pip.className = 'pip';
+  pip.style.left = `${u * 100}%`;
+  pip.style.top = `${v * 100}%`;
+  return pip;
+}
+
 function buildTiles() {
   stage.textContent = '';
   tiles.length = 0;
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  const cw = w / COLS;
-  const ch = h / ROWS;
   for (let row = 0; row < ROWS; row++) {
     for (let col = 0; col < COLS; col++) {
       const tile = document.createElement('div');
       tile.className = 'tile';
-      tile.style.left = `${col * cw}px`;
-      tile.style.top = `${row * ch}px`;
-      tile.style.width = `${cw + 0.5}px`;
-      tile.style.height = `${ch + 0.5}px`;
       const face = document.createElement('div');
       face.className = 'face';
       const top = Math.floor(Math.random() * 7);
@@ -63,23 +63,24 @@ function buildTiles() {
       tiles.push({ el: tile, col, row });
     }
   }
+  layoutTiles();
 }
 
-function pip(u, v) {
-  const pip = document.createElement('span');
-  pip.className = 'pip';
-  pip.style.left = `${u * 100}%`;
-  pip.style.top = `${v * 100}%`;
-  return pip;
+// Only ever touches position and size, never the animation state.
+function layoutTiles() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const cw = w / COLS;
+  const ch = h / ROWS;
+  tiles.forEach(({ el, col, row }) => {
+    el.style.left = `${col * cw}px`;
+    el.style.top = `${row * ch}px`;
+    el.style.width = `${cw + 0.5}px`;
+    el.style.height = `${ch + 0.5}px`;
+  });
 }
 
 buildTiles();
-park();
-window.addEventListener('resize', () => {
-  buildTiles();
-  park();
-  if (played) swapViews(false);
-});
 
 function park() {
   gsap.set(tiles.map((t) => t.el), {
@@ -89,6 +90,8 @@ function park() {
     transformOrigin: '50% 100%',
   });
 }
+
+park();
 
 function swapViews(toMidnight) {
   gsap.set(societyView, { autoAlpha: toMidnight ? 0 : 1 });
@@ -104,7 +107,7 @@ function knock() {
   park();
   swapViews(false);
 
-  tl = gsap.timeline({ onComplete() {} });
+  tl = gsap.timeline();
   tiles.forEach(({ el, col, row }) => {
     const wave = (col + row) * COVER_STAGGER + Math.random() * 0.02;
     tl.fromTo(
@@ -117,7 +120,7 @@ function knock() {
   tiles.forEach(({ el, col, row }) => {
     const wave = HOLD + (col + row) * TOPPLE_STAGGER + Math.random() * 0.02;
     tl.to(el, { rotationX: 96, duration: FALL, ease: 'power2.in' }, wave);
-    tl.to(el, { autoAlpha: 0, duration: 0.14, ease: 'none' }, wave + FALL * 0.68);
+    tl.to(el, { autoAlpha: 0, duration: 0.16, ease: 'none' }, wave + FALL * 0.66);
   });
 
   // The views trade places behind the standing wall, where nobody can see it.
@@ -132,6 +135,11 @@ function stackAgain() {
   park();
   swapViews(false);
 }
+
+window.addEventListener('resize', () => {
+  layoutTiles();
+  if (!played) park();
+});
 
 document.querySelector('.knock-btn').addEventListener('click', knock);
 document.querySelector('.back-btn').addEventListener('click', stackAgain);

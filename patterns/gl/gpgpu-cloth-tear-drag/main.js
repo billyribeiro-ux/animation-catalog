@@ -20,11 +20,13 @@ const CLOTH_W = 2.9; // world width of the cloth
 const CLOTH_H = 1.85; // world height of the cloth
 const LINKS = 8; // links per particle: 4 structural, 4 shear
 const SIM_DT = 1 / 180; // seconds per verlet step
-const SUBSTEPS = 3; // verlet steps per rendered frame
+const SIM_RATE = 360; // verlet steps per real second (wall-clock; capped per frame)
+const MAX_STEPS = 12; // substep cap per rendered frame (the shared gate runs at 3-8 fps)
+const WARM_SUBSTEPS = 90; // settle passes before the first rendered frame
 const DAMPING = 0.985; // velocity kept per step
-const SPRING_K = 900.0; // link stiffness (kept low: explicit springs sum over 8 links)
+const STIFF = 0.45; // Jacobi constraint stiffness (position-based, per active link)
 const GRAVITY = -7.2; // world units per sim second squared
-const TEAR_STRETCH = 1.55; // stretch at which a link snaps
+const TEAR_STRETCH = 2.0; // stretch at which a link snaps
 const GRAB_R = 0.055; // grab radius, in cloth uv
 const FLOOR_Y = -1.62; // world height of the floor
 // ---------------------------------------------------------------------------------------------
@@ -133,7 +135,7 @@ const posVar = clothGpu.addVariable(
     uniform vec3 uGrabTarget;
     uniform float uClothW;
     uniform float uClothH;
-    uniform float uSpringK;
+    uniform float uStiff;
     uniform float uDamping;
     uniform float uGravity;
     uniform float uFloorY;
@@ -146,19 +148,24 @@ const posVar = clothGpu.addVariable(
       vec3 acc = vec3(0.0, uGravity, 0.0) + uWind;
       acc.x += 0.5 * sin(pos.y * 2.3 + pos.x * 1.7);
       acc.z += 0.4 * sin(pos.y * 2.9 + 1.3 + pos.x * 1.3);
+      vec3 vel = (pos - prev) * uDamping;
+      vec3 npos = pos + vel + acc * uDt2;
 
+      // Position-based constraint projection: pull this particle toward the rest length of
+      // each active link (half the correction; Jacobi over the previous positions).
       float linkRow0 = floor(uv.y * resolution.y) * ${LINKS.toFixed(1)};
+      vec3 corr = vec3(0.0);
+      float cnt = 0.0;
       for (int k = 0; k < ${LINKS.toFixed(0)}; k++) {
         vec4 l = texture2D(uLinks, vec2(uv.x, (linkRow0 + float(k) + 0.5) / (resolution.y * ${LINKS.toFixed(1)})));
         if (l.w > 0.5) {
-          vec3 d = texture2D(texturePosition, vec2(l.x, l.y)).xyz - pos;
-          float dist = max(length(d), 1e-5);
-          acc += d * ((dist - l.z) / dist) * uSpringK;
+          vec3 d = texture2D(texturePosition, vec2(l.x, l.y)).xyz - npos;
+          float dl = max(length(d), 1e-5);
+          corr += d * ((dl - l.z) / dl) * 0.5;
+          cnt += 1.0;
         }
       }
-
-      vec3 vel = (pos - prev) * uDamping;
-      vec3 npos = pos + vel + acc * uDt2;
+      npos += corr * (uStiff / max(cnt, 1.0));
 
       if (npos.y < uFloorY) {
         npos.y = uFloorY;
@@ -170,7 +177,7 @@ const posVar = clothGpu.addVariable(
       }
       if (uGrabActive > 0.5) {
         float gd = length(uv - uGrabUv);
-        npos = mix(npos, uGrabTarget, 0.5 * smoothstep(0.085, 0.02, gd));
+        npos = mix(npos, uGrabTarget, 0.5 * smoothstep(${(GRAB_R * 1.55).toFixed(3)}, ${(GRAB_R * 0.36).toFixed(3)}, gd));
       }
       gl_FragColor = vec4(npos, 1.0);
     }
@@ -224,12 +231,19 @@ posUniforms.uGrabUv = { value: new THREE.Vector2(0.5, 0.5) };
 posUniforms.uGrabTarget = { value: new THREE.Vector3() };
 posUniforms.uClothW = { value: CLOTH_W };
 posUniforms.uClothH = { value: CLOTH_H };
-posUniforms.uSpringK = { value: SPRING_K };
+posUniforms.uStiff = { value: STIFF };
 posUniforms.uDamping = { value: DAMPING };
 posUniforms.uGravity = { value: GRAVITY };
 posUniforms.uFloorY = { value: FLOOR_Y };
 const clothError = clothGpu.init();
 if (clothError !== null) console.error(clothError);
+
+// Warm-start: settle the linen before the first capture so the early frames show a
+// hanging cloth instead of the drop transient tearing links mid-air.
+posTexUniform.value = clothGpu.getCurrentRenderTarget(posVar).texture;
+linkGpu.compute();
+posUniforms.uLinks.value = linkGpu.getCurrentRenderTarget(linksVar).texture;
+for (let i = 0; i < WARM_SUBSTEPS; i++) clothGpu.compute();
 
 // --- Render mesh -------------------------------------------------------------------------------
 const posUniform = { value: null };
@@ -409,6 +423,7 @@ stage.addEventListener('pointercancel', release);
 const grabOrigin = new THREE.Vector3();
 let lastNow = performance.now() / 1000;
 let windPhase = 0;
+let simDebt = 0;
 
 const frame = () => {
   const now = performance.now() / 1000;
@@ -419,11 +434,18 @@ const frame = () => {
   posUniforms.uWind.value.set(Math.sin(windPhase * 1.1) * 0.5, 0, Math.cos(windPhase * 0.7) * 0.35);
 
   // Tear pass against the positions as they stand at the end of the last frame, then the
-  // verlet-and-spring integration.
+  // verlet-and-projection integration, stepped against the wall clock.
   posTexUniform.value = clothGpu.getCurrentRenderTarget(posVar).texture;
   linkGpu.compute();
   posUniforms.uLinks.value = linkGpu.getCurrentRenderTarget(linksVar).texture;
-  for (let i = 0; i < SUBSTEPS; i++) clothGpu.compute();
+  simDebt += dt * SIM_RATE;
+  let steps = 0;
+  while (simDebt >= 1 && steps < MAX_STEPS) {
+    clothGpu.compute();
+    simDebt -= 1;
+    steps++;
+  }
+  if (steps === 0) clothGpu.compute();
 
   posUniform.value = clothGpu.getCurrentRenderTarget(posVar).texture;
   linksUniform.value = linkGpu.getCurrentRenderTarget(linksVar).texture;

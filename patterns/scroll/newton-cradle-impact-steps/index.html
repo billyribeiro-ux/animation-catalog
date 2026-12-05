@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Newton's Cradle</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #eef0f3;
+      }
+      body {
+        color: #1c2530;
+      }
+      .pagehead {
+        position: fixed;
+        z-index: 3;
+        left: 9vw;
+        top: 7vh;
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6e7684;
+      }
+      .pagehead::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #c7362e;
+      }
+      .cradle {
+        position: fixed;
+        z-index: 2;
+        left: 9vw;
+        top: 50%;
+        transform: translateY(-46%);
+        width: 340px;
+        height: 300px;
+      }
+      .cradle .bar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 12px;
+        border-radius: 7px;
+        background: linear-gradient(#3a4556, #232b38);
+        box-shadow: 0 12px 30px rgba(28, 37, 48, 0.28);
+      }
+      .cradle .post {
+        position: absolute;
+        top: 0;
+        width: 10px;
+        height: 100%;
+        border-radius: 5px;
+        background: linear-gradient(90deg, #2c3542, #3d4757);
+      }
+      .cradle .post.left {
+        left: 0;
+      }
+      .cradle .post.right {
+        right: 0;
+      }
+      .arms {
+        position: absolute;
+        inset: 0;
+      }
+      .arm {
+        position: absolute;
+        top: 10px;
+        width: 2px;
+        height: 180px;
+        margin-left: -1px;
+        transform-origin: 50% 0;
+      }
+      .arm:nth-child(1) { left: 62px; }
+      .arm:nth-child(2) { left: 118px; }
+      .arm:nth-child(3) { left: 174px; }
+      .arm:nth-child(4) { left: 230px; }
+      .arm:nth-child(5) { left: 286px; }
+      .arm .string {
+        position: absolute;
+        inset: 0;
+        background: rgba(44, 53, 66, 0.55);
+      }
+      .arm .ball {
+        position: absolute;
+        top: 180px;
+        left: 50%;
+        width: 50px;
+        height: 50px;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: radial-gradient(circle at 32% 28%, #f7fafd 0%, #c3ccd9 45%, #78839a 78%, #57627a 100%);
+        box-shadow: 0 16px 24px rgba(28, 37, 48, 0.3), inset -6px -8px 14px rgba(40, 52, 72, 0.35);
+      }
+      .arm .ring {
+        position: absolute;
+        top: 180px;
+        left: 50%;
+        width: 58px;
+        height: 58px;
+        margin: -29px 0 0 -29px;
+        border: 2px solid #c7362e;
+        border-radius: 50%;
+        opacity: 0;
+      }
+      .readout {
+        position: fixed;
+        z-index: 2;
+        left: 9vw;
+        bottom: 8vh;
+        margin: 0;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #5b6472;
+      }
+      .facts {
+        position: relative;
+        z-index: 1;
+        margin-left: 52vw;
+      }
+      .fact {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        padding-right: 8vw;
+      }
+      .card {
+        max-width: 30rem;
+        padding-left: 2rem;
+        border-left: 3px solid rgba(28, 37, 48, 0.12);
+      }
+      .card .no {
+        display: block;
+        margin-bottom: 1rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        color: #9aa3ad;
+      }
+      .card h2 {
+        margin: 0;
+        font: 400 clamp(1.9rem, 3vw, 2.9rem) / 1.05 var(--serif);
+        letter-spacing: -0.01em;
+      }
+      .card p {
+        margin: 1.2rem 0 0;
+        font: 400 1.02rem / 1.65 var(--sans);
+        color: #4d5661;
+      }
+      .card.is-active {
+        border-left-color: #c7362e;
+      }
+      .card.is-active .no {
+        color: #c7362e;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="pagehead">The Cradle · Momentum in Five Handoffs</p>
+
+    <div class="cradle" aria-hidden="true">
+      <div class="bar"></div>
+      <div class="post left"></div>
+      <div class="post right"></div>
+      <div class="arms">
+        <div class="arm" data-arm><span class="string"></span><span class="ball"></span></div>
+        <div class="arm" data-arm><span class="string"></span><span class="ball"></span><span class="ring" data-ring></span></div>
+        <div class="arm" data-arm><span class="string"></span><span class="ball"></span><span class="ring" data-ring></span></div>
+        <div class="arm" data-arm><span class="string"></span><span class="ball"></span><span class="ring" data-ring></span></div>
+        <div class="arm" data-arm><span class="string"></span><span class="ball"></span></div>
+      </div>
+    </div>
+
+    <p class="readout" data-collisions>COLLISIONS 00 / 05</p>
+
+    <div class="facts" data-facts>
+      <section class="fact">
+        <div class="card is-active" data-card>
+          <span class="no">01 · MASS IN MOTION</span>
+          <h2>Momentum is mass in motion</h2>
+          <p>
+            Every sphere on this row carries the same mass, so the only thing passed along
+            the row is velocity itself. The product of the two — momentum — is what the
+            cradle conserves, collision after collision, chapter after chapter.
+          </p>
+        </div>
+      </section>
+      <section class="fact">
+        <div class="card" data-card>
+          <span class="no">02 · THE EXCHANGE</span>
+          <h2>Equal masses trade velocities</h2>
+          <p>
+            When two identical bodies meet head-on in an elastic collision they swap speeds
+            exactly. The incoming ball stops dead at the instant of impact; its neighbour
+            leaves with precisely the speed it arrived with.
+          </p>
+        </div>
+      </section>
+      <section class="fact">
+        <div class="card" data-card>
+          <span class="no">03 · THE STILL MIDDLE</span>
+          <h2>The middle never moves</h2>
+          <p>
+            Watch the three centre spheres: they barely shift while the impulse passes
+            through them. Each one compresses for a few milliseconds, hands the force to
+            the next, and stays at rest — a wave travelling through solid steel.
+          </p>
+        </div>
+      </section>
+      <section class="fact">
+        <div class="card" data-card>
+          <span class="no">04 · NO LOSSES</span>
+          <h2>Elastic means no losses</h2>
+          <p>
+            Hardened steel returns about ninety-nine percent of the kinetic energy it
+            borrows. The click you would hear is the small remainder — heat, sound and a
+            hint of ring at the contact point.
+          </p>
+        </div>
+      </section>
+      <section class="fact">
+        <div class="card" data-card>
+          <span class="no">05 · THE HANDOFF</span>
+          <h2>Every action hands off</h2>
+          <p>
+            Five collisions in, the count on the left says what the row has known all
+            along: nothing is created or lost here. Momentum simply changes address, one
+            sphere at a time, and the last ball signs for it.
+          </p>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

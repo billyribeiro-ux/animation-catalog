@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Neon Tubes Flicker Rewire</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #171013;
+      }
+      body {
+        color: #efe6df;
+        font-family: var(--sans);
+        overflow: hidden;
+        background-image:
+          radial-gradient(130% 110% at 50% 38%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.55)),
+          linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+        background-size:
+          100% 100%,
+          100% 30px,
+          68px 30px;
+      }
+      .chrome {
+        position: fixed;
+        z-index: 40;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px clamp(20px, 4vw, 56px);
+        font: 600 11px/1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8d7f86;
+      }
+      .chrome em {
+        font: italic 400 12px/1 var(--serif);
+        text-transform: none;
+        letter-spacing: 0;
+        color: #ff5bd6;
+      }
+      .replay {
+        border: 1px solid rgba(239, 230, 223, 0.3);
+        background: transparent;
+        border-radius: 999px;
+        padding: 9px 18px;
+        font: 600 10.5px/1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #efe6df;
+        cursor: pointer;
+      }
+      .replay:hover {
+        background: #efe6df;
+        color: #171013;
+      }
+      .sign {
+        position: fixed;
+        z-index: 10;
+        left: 50%;
+        top: 16vh;
+        transform: translateX(-50%);
+        width: min(860px, 74vw);
+        height: 52vh;
+        animation: breathe 3.4s ease-in-out infinite;
+      }
+      @keyframes breathe {
+        50% {
+          filter: brightness(0.93);
+        }
+      }
+      .tube {
+        position: absolute;
+        left: 0;
+        top: 0;
+        height: 9px;
+        border-radius: 6px;
+        will-change: transform, width;
+      }
+      .tube.cyan {
+        background: #bff3ff;
+        box-shadow:
+          0 0 7px 2px rgba(120, 220, 255, 0.9),
+          0 0 30px 9px rgba(80, 200, 255, 0.38);
+      }
+      .tube.magenta {
+        background: #ffd7f2;
+        box-shadow:
+          0 0 7px 2px rgba(255, 120, 215, 0.9),
+          0 0 30px 9px rgba(255, 90, 200, 0.38);
+      }
+      .tube.amber {
+        background: #ffe9c2;
+        box-shadow:
+          0 0 7px 2px rgba(255, 200, 110, 0.9),
+          0 0 30px 9px rgba(255, 180, 80, 0.38);
+      }
+      .tube.cyan.boost {
+        box-shadow:
+          0 0 9px 3px rgba(140, 226, 255, 1),
+          0 0 46px 16px rgba(80, 200, 255, 0.55);
+      }
+      .tube.magenta.boost {
+        box-shadow:
+          0 0 9px 3px rgba(255, 150, 224, 1),
+          0 0 46px 16px rgba(255, 90, 200, 0.55);
+      }
+      .tube.amber.boost {
+        box-shadow:
+          0 0 9px 3px rgba(255, 210, 140, 1),
+          0 0 46px 16px rgba(255, 180, 80, 0.55);
+      }
+      .sign-text {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        width: 100%;
+      }
+      .sign-text h2 {
+        margin: 0;
+        font: 800 clamp(2.6rem, 6.4vw, 5.6rem) / 1 var(--wide);
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+      }
+      .sign-text p {
+        margin: 1.6vh 0 0;
+        font: 500 clamp(0.8rem, 1.2vw, 1rem) / 1 var(--sans);
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+      }
+      .text-a h2 {
+        color: #eef9ff;
+        text-shadow:
+          0 0 8px rgba(150, 230, 255, 0.95),
+          0 0 30px rgba(90, 200, 255, 0.6),
+          0 0 70px rgba(60, 170, 255, 0.35);
+      }
+      .text-a p {
+        color: #ffd7f2;
+        text-shadow:
+          0 0 10px rgba(255, 120, 215, 0.9),
+          0 0 32px rgba(255, 90, 200, 0.5);
+      }
+      .text-b h2 {
+        color: #ffeef9;
+        text-shadow:
+          0 0 8px rgba(255, 150, 220, 0.95),
+          0 0 30px rgba(255, 100, 205, 0.6),
+          0 0 70px rgba(255, 70, 180, 0.35);
+      }
+      .text-b p {
+        color: #bff3ff;
+        text-shadow:
+          0 0 10px rgba(120, 220, 255, 0.9),
+          0 0 32px rgba(80, 200, 255, 0.5);
+      }
+      .plaque {
+        position: absolute;
+        left: 0;
+        bottom: -7vh;
+        font: italic 400 15px/1 var(--serif);
+        color: #8d7f86;
+      }
+      .sparks {
+        position: fixed;
+        inset: 0;
+        z-index: 34;
+        pointer-events: none;
+      }
+      .spark {
+        position: fixed;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+      }
+      .spark.cyan {
+        background: #dff6ff;
+        box-shadow: 0 0 10px 3px rgba(120, 220, 255, 0.9);
+      }
+      .spark.magenta {
+        background: #ffe2f5;
+        box-shadow: 0 0 10px 3px rgba(255, 120, 215, 0.9);
+      }
+      .spark.amber {
+        background: #fff2da;
+        box-shadow: 0 0 10px 3px rgba(255, 200, 110, 0.9);
+      }
+      .switch {
+        position: fixed;
+        z-index: 36;
+        right: clamp(20px, 5vw, 80px);
+        bottom: 7vh;
+        width: 96px;
+        padding: 16px 0 14px;
+        border: 1px solid #3a2f36;
+        border-radius: 14px;
+        background: linear-gradient(#241b21, #1a1419);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        cursor: pointer;
+      }
+      .lever {
+        width: 30px;
+        height: 58px;
+        border-radius: 10px;
+        background: linear-gradient(#efe6df, #b9aca4);
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+        position: relative;
+      }
+      .lever::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        bottom: 6px;
+        transform: translateX(-50%);
+        width: 14px;
+        height: 4px;
+        border-radius: 3px;
+        background: rgba(0, 0, 0, 0.35);
+      }
+      .switch-label {
+        font: 700 9.5px/1 var(--sans);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #b9a8b1;
+      }
+      .led {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #ff4a3d;
+        box-shadow: 0 0 12px 3px rgba(255, 74, 61, 0.8);
+      }
+      .led.live {
+        background: #43e08a;
+        box-shadow: 0 0 12px 3px rgba(67, 224, 138, 0.8);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>the velvet rewire · <em>two rooms, one sign</em></div>
+      <button class="replay" data-replay type="button">replay</button>
+    </header>
+
+    <div class="sign" data-sign>
+      <div class="tube cyan" data-tube></div>
+      <div class="tube magenta" data-tube></div>
+      <div class="tube cyan" data-tube></div>
+      <div class="tube magenta" data-tube></div>
+      <div class="tube amber" data-tube></div>
+      <div class="tube amber" data-tube></div>
+      <div class="tube magenta" data-tube></div>
+      <div class="tube cyan" data-tube></div>
+      <div class="tube amber" data-tube></div>
+
+      <div class="sign-text text-a" data-text="a">
+        <h2>The Velvet</h2>
+        <p>live jazz · till late</p>
+      </div>
+      <div class="sign-text text-b" data-text="b" style="visibility: hidden; opacity: 0">
+        <h2>After Hours</h2>
+        <p>sets at midnight · no cover</p>
+      </div>
+      <p class="plaque">est. 1962 · north room reopens tonight</p>
+    </div>
+
+    <div class="sparks" data-sparks aria-hidden="true"></div>
+
+    <button class="switch" data-switch type="button">
+      <span class="led live" data-led></span>
+      <span class="lever" data-lever></span>
+      <span class="switch-label">master</span>
+    </button>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

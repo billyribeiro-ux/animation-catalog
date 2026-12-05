@@ -19,6 +19,7 @@ const CLOTH_W = 10.0;
 const CLOTH_H = 3.4;
 const SEG_X = 160;
 const SEG_Y = 64;
+const WORD_WIDTH = 0.63; // fraction of the cloth's width the word spans (~80% of the viewport)
 const WORD = 'SATIN';
 // ---------------------------------------------------------------------------------------------
 
@@ -50,7 +51,7 @@ async function glyphTexture() {
   ctx.fillText(WORD, 1024, 262);
   const texture = new THREE.CanvasTexture(canvas);
   texture.anisotropy = 4;
-  return texture;
+  return { texture, coverage: ctx.measureText(WORD).width / canvas.width };
 }
 
 const uniforms = {
@@ -61,8 +62,7 @@ const uniforms = {
   uText: { value: null },
   uLightDir: { value: new THREE.Vector3(0.35, 0.5, 0.8).normalize() },
   uCamPos: { value: camera.position },
-  uTextAspect: { value: 2048 / 512 },
-  uPlaneAspect: { value: CLOTH_W / CLOTH_H },
+  uDraw: { value: new THREE.Vector2(1, 1) },
 };
 
 const material = new THREE.ShaderMaterial({
@@ -101,7 +101,7 @@ const material = new THREE.ShaderMaterial({
   fragmentShader: /* glsl */ `
     uniform sampler2D uText;
     uniform vec3 uLightDir, uCamPos;
-    uniform float uTextAspect, uPlaneAspect;
+    uniform vec2 uDraw;
     varying vec2 vUv;
     varying vec3 vNormal;
     varying vec3 vWorld;
@@ -114,8 +114,7 @@ const material = new THREE.ShaderMaterial({
       vec3 H = normalize(L + V);
       float spec = pow(clamp(dot(N, H), 0.0, 1.0), 42.0);
 
-      vec2 fit = vec2(min(1.0, uPlaneAspect / uTextAspect), min(1.0, uTextAspect / uPlaneAspect));
-      vec2 tuv = 0.5 + (vUv - 0.5) * fit;
+      vec2 tuv = 0.5 + (vUv - 0.5) / uDraw;
       float a = smoothstep(0.34, 0.6, texture2D(uText, tuv).a);
 
       vec3 fabric = vec3(0.145, 0.153, 0.180);
@@ -134,8 +133,13 @@ const material = new THREE.ShaderMaterial({
 });
 
 async function init() {
-  uniforms.uText.value = await glyphTexture();
+  const { texture, coverage } = await glyphTexture();
+  uniforms.uText.value = texture;
   scene.add(new THREE.Mesh(new THREE.PlaneGeometry(CLOTH_W, CLOTH_H, SEG_X, SEG_Y), material));
+
+  // word spans WORD_WIDTH of the cloth, undistorted against the glyph texture's aspect
+  const drawW = WORD_WIDTH / coverage;
+  uniforms.uDraw.value.set(drawW, (drawW * (CLOTH_W / CLOTH_H)) / (2048 / 512));
 
   // Pointer gusts: map the pointer into cloth space and stamp a fresh ripple origin.
   let gustAt = -1000;

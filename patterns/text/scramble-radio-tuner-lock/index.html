@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FM Tuner</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0f0b07;
+      }
+      body {
+        color: #d8cdb4;
+      }
+      .studio {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 6vh 5vw;
+      }
+      .tuner {
+        width: min(760px, 92vw);
+        background: linear-gradient(180deg, #1a140d, #110d08);
+        border: 1px solid #2e2519;
+        border-radius: 18px;
+        padding: 30px 34px 24px;
+        box-shadow: 0 40px 90px -50px rgba(0, 0, 0, 0.9);
+        cursor: pointer;
+        user-select: none;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8d7c60;
+      }
+      .readout {
+        display: flex;
+        align-items: baseline;
+        gap: 4px;
+        margin: 22px 0 4px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .cell {
+        display: inline-block;
+        width: 0.66em;
+        text-align: center;
+        font-size: clamp(60px, 10vw, 94px);
+        font-weight: 600;
+        line-height: 1.1;
+        color: #5c5040;
+      }
+      .cell.dot {
+        width: 0.4em;
+      }
+      .cell.set {
+        color: #f6e7c8;
+      }
+      .unit {
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #8d7c60;
+        margin-left: 10px;
+      }
+      .name-line {
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+        min-height: 62px;
+      }
+      h2 {
+        margin: 0;
+        font: 700 clamp(24px, 3.6vw, 38px) / 1 var(--wide);
+        font-stretch: 115%;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: #ffb14e;
+      }
+      .tag {
+        margin: 0;
+        font: 400 14px / 1.4 var(--sans);
+        color: #9a8b70;
+      }
+      .stereo {
+        margin-left: auto;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #59c98a;
+        opacity: 0;
+        white-space: nowrap;
+      }
+      canvas.wave {
+        display: block;
+        width: 100%;
+        height: 64px;
+        margin: 12px 0 16px;
+      }
+      .band {
+        position: relative;
+        height: 46px;
+        margin-bottom: 16px;
+      }
+      .band .tick {
+        position: absolute;
+        top: 16px;
+        width: 1px;
+        height: 8px;
+        background: #4a3d2a;
+        transform: translateX(-0.5px);
+      }
+      .band .tick.major {
+        height: 12px;
+        background: #6b5a3e;
+      }
+      .band .tick-label {
+        position: absolute;
+        top: 32px;
+        transform: translateX(-50%);
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7a6b52;
+      }
+      .band .mark {
+        position: absolute;
+        top: 10px;
+        width: 7px;
+        height: 3px;
+        border-radius: 2px;
+        background: #a07a3c;
+        transform: translateX(-3.5px);
+      }
+      .needle {
+        position: absolute;
+        top: 2px;
+        bottom: 8px;
+        width: 2px;
+        background: #ffb14e;
+        box-shadow: 0 0 12px rgba(255, 177, 78, 0.7);
+        transform: translateX(-1px);
+      }
+      .presets {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .preset {
+        border: 1px solid #3a2f1f;
+        background: #191207;
+        color: #b09a76;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        padding: 8px 13px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .preset.active {
+        color: #ffb14e;
+        border-color: rgba(255, 177, 78, 0.45);
+        background: #241809;
+      }
+      .hint {
+        margin: 18px 0 0;
+        font: 400 12px / 1.5 var(--sans);
+        color: #6f6450;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="studio">
+      <div class="tuner" data-tuner>
+        <div class="top"><span>FM TUNER · BAND II</span><span>87.5 — 108 MHz</span></div>
+        <div class="readout"><span data-readout></span><span class="unit">MHz</span></div>
+        <div class="name-line">
+          <div>
+            <h2 data-name>—</h2>
+            <p class="tag" data-tag></p>
+          </div>
+          <span class="stereo" data-stereo>STEREO ◈</span>
+        </div>
+        <canvas class="wave" data-wave height="64"></canvas>
+        <div class="band" data-band><div class="needle" data-needle></div></div>
+        <div class="presets" data-presets></div>
+        <p class="hint">
+          Click the tuner — the dial sweeps the band, static bursts between carriers, and the
+          readout locks crisp on tune. Enter works too.
+        </p>
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

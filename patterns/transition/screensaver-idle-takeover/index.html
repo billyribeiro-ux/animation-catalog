@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lumen — Night Kiosk</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #08090d;
+      }
+      .kiosk {
+        position: relative;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+        padding: 1.15rem 3vw;
+        border-bottom: 1px solid rgba(244, 241, 234, 0.12);
+      }
+      .mark {
+        font: 800 1.05rem / 1 var(--wide);
+        letter-spacing: 0.3em;
+        color: #ffc247;
+      }
+      .sub {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8b93a3;
+      }
+      .clock {
+        margin-left: auto;
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #e8ebf2;
+      }
+      .hero {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1.2fr 0.9fr;
+        gap: 4vw;
+        align-items: center;
+        padding: 6vh 6vw;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin: 0;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8b93a3;
+      }
+      .kicker::before {
+        content: '';
+        width: 34px;
+        height: 1px;
+        background: #ffc247;
+      }
+      h1 {
+        margin: 1.4rem 0 0;
+        font: 300 clamp(2.9rem, 6.2vw, 6rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+        color: #f2f4f8;
+      }
+      h1 em {
+        font: italic 400 0.78em / 0.98 var(--serif);
+        color: #ffc247;
+      }
+      .lede {
+        margin: 1.6rem 0 0;
+        max-width: 40ch;
+        font: 400 1.05rem / 1.65 var(--sans);
+        color: #a7aebe;
+      }
+      .chips {
+        display: flex;
+        gap: 0.6rem;
+        margin-top: 2rem;
+        flex-wrap: wrap;
+      }
+      .chip {
+        padding: 0.5rem 0.85rem;
+        border: 1px solid rgba(244, 241, 234, 0.16);
+        border-radius: 999px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #cdd3df;
+      }
+      .still {
+        position: relative;
+        margin: 0;
+        border: 1px solid rgba(244, 241, 234, 0.14);
+        aspect-ratio: 4 / 3.1;
+      }
+      .still img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .still figcaption {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 0.9rem 1.1rem;
+        font: 400 12px / 1.4 var(--sans);
+        color: #d6dae4;
+        background: linear-gradient(transparent, rgba(5, 6, 10, 0.85));
+      }
+      .ticker {
+        border-top: 1px solid rgba(244, 241, 234, 0.12);
+        padding: 0.95rem 0;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      .run {
+        display: inline-block;
+        animation: roll 26s linear infinite;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #9aa2b2;
+      }
+      .run b {
+        color: #ffc247;
+        font-weight: 600;
+      }
+      @keyframes roll {
+        to {
+          transform: translateX(-50%);
+        }
+      }
+      .saver {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        background: rgba(6, 7, 12, 0.94);
+        opacity: 0;
+        visibility: hidden;
+        overflow: hidden;
+      }
+      .saver-logo {
+        position: absolute;
+        left: 0;
+        top: 0;
+        padding: 1rem 1.8rem;
+        border: 3px solid var(--logo, #ffc247);
+        border-radius: 14px;
+        color: var(--logo, #ffc247);
+        font: 800 clamp(1.5rem, 2.8vw, 2.3rem) / 1 var(--wide);
+        letter-spacing: 0.32em;
+        will-change: transform;
+      }
+      .saver-hint {
+        position: absolute;
+        left: 50%;
+        bottom: 5vh;
+        transform: translateX(-50%);
+        margin: 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #6d7484;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="kiosk">
+      <header class="bar">
+        <span class="mark">LUMEN</span>
+        <span class="sub">Digital archive · kiosk 04</span>
+        <span class="clock" data-clock>21:04:33</span>
+      </header>
+      <main class="hero">
+        <div>
+          <p class="kicker">After hours · screening room two</p>
+          <h1>Night shift at the <em>archive</em></h1>
+          <p class="lede">
+            Between screenings the kiosk rests: the lights drop and the house mark drifts
+            across the dark until someone touches the glass.
+          </p>
+          <div class="chips">
+            <span class="chip">Runtime 96 min</span>
+            <span class="chip">35 mm · restored</span>
+            <span class="chip">Doors 22:40</span>
+          </div>
+        </div>
+        <figure class="still">
+          <img src="/assets/abstract-01.jpg" alt="" />
+          <figcaption>“Tonnage of light” (1974), restored 4K — tonight only</figcaption>
+        </figure>
+      </main>
+      <footer class="ticker">
+        <span class="run"
+          ><span
+            ><b>Tonight</b> 23:00 Programme A &nbsp;·&nbsp; <b>01:15</b> Programme B
+            &nbsp;·&nbsp; <b>03:00</b> Open reel night &nbsp;·&nbsp; </span
+          ><span
+            ><b>Tonight</b> 23:00 Programme A &nbsp;·&nbsp; <b>01:15</b> Programme B
+            &nbsp;·&nbsp; <b>03:00</b> Open reel night &nbsp;·&nbsp; </span
+          ></span
+        >
+      </footer>
+    </div>
+    <div class="saver" data-saver>
+      <div class="saver-logo" data-logo>LUMEN</div>
+      <p class="saver-hint">Touch anywhere to wake the kiosk</p>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

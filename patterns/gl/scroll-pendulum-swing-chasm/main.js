@@ -44,14 +44,14 @@ scene.fog = new THREE.FogExp2('#1b2030', 0.026);
 
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 400);
 
-const hemi = new THREE.HemisphereLight(0x39435c, 0x1c1410, 0.7);
+const hemi = new THREE.HemisphereLight(0x4a5674, 0x30241a, 1.1);
 scene.add(hemi);
-const sunLight = new THREE.DirectionalLight(0xffb37a, 1.1);
-sunLight.position.set(30, 6, -20);
+const sunLight = new THREE.DirectionalLight(0xffb37a, 1.6);
+sunLight.position.set(60, 10, -60);
 scene.add(sunLight);
-scene.add(new THREE.AmbientLight(0x2a2f40, 0.5));
+scene.add(new THREE.AmbientLight(0x3a4158, 0.75));
 
-const sun = new THREE.Mesh(new THREE.SphereGeometry(6.5, 24, 16), new THREE.MeshBasicMaterial({ color: 0xff9a4a, fog: false }));
+const sun = new THREE.Mesh(new THREE.SphereGeometry(8, 24, 16), new THREE.MeshBasicMaterial({ color: 0xff9a4a, fog: false }));
 sun.position.set(75, 8, -150);
 scene.add(sun);
 
@@ -59,7 +59,7 @@ scene.add(sun);
 const rockMat = (hex) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.95 });
 function buildCliff(centerX, topWidth) {
   const group = new THREE.Group();
-  const palette = [0x4a392f, 0x553f31, 0x3e2f27, 0x4c3a2e];
+  const palette = [0x5a4638, 0x67503e, 0x4d3c30, 0x5e4838];
   const layers = 9;
   const layerH = 3.75;
   for (let i = 0; i < layers; i++) {
@@ -67,7 +67,7 @@ function buildCliff(centerX, topWidth) {
     stratum.position.set(0, -25.6 + i * layerH + layerH / 2, 0);
     group.add(stratum);
   }
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(topWidth - layers * 0.4 + 0.5, 0.7, 11.6), rockMat(0x55603c));
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(topWidth - layers * 0.4 + 0.5, 0.7, 11.6), rockMat(0x66754a));
   cap.position.y = -25.6 + layers * layerH + 0.35;
   group.add(cap);
   group.position.x = centerX;
@@ -76,11 +76,11 @@ function buildCliff(centerX, topWidth) {
 scene.add(buildCliff(-9.1, 8.6));
 scene.add(buildCliff(10.2, 8.4));
 
-const beam = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.26, 0.5), rockMat(0x5a4632));
+const beam = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.26, 0.5), rockMat(0x6e563e));
 beam.position.set(-5.1, 8.95, 0);
 scene.add(beam);
 
-const river = new THREE.Mesh(new THREE.PlaneGeometry(26, 13), new THREE.MeshBasicMaterial({ color: 0x1c4a55, fog: false }));
+const river = new THREE.Mesh(new THREE.PlaneGeometry(26, 13), new THREE.MeshBasicMaterial({ color: 0x357886, fog: false }));
 river.rotation.x = -Math.PI / 2;
 river.position.set(0.6, -26, 0);
 scene.add(river);
@@ -92,7 +92,7 @@ scene.add(river);
 });
 
 const mistMats = [];
-[[-9, 0.05], [-15, 0.07], [-21, 0.045]].forEach(([y, opacity]) => {
+[[-9, 0.07], [-15, 0.1], [-21, 0.06]].forEach(([y, opacity]) => {
   const mat = new THREE.MeshBasicMaterial({
     color: 0x9fb4c4,
     transparent: true,
@@ -176,7 +176,7 @@ renderer.setAnimationLoop((timeMs) => {
     const theta = swingTheta(p);
     pos.set(PIVOT.x + Math.sin(theta) * ROPE_LENGTH, PIVOT.y - Math.cos(theta) * ROPE_LENGTH, 0);
     roll = theta * 0.5;
-    look.set(pos.x + 3.6, pos.y - 0.6, 0);
+    look.set(pos.x + 3.6, pos.y - 2.6, 0);
     const deg = Math.round((theta * 180) / Math.PI);
     swingEl.textContent = (deg >= 0 ? '+' : '−') + String(Math.abs(deg)).padStart(3, '0') + '°';
     stateEl.textContent = 'TETHERED';

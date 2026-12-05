@@ -16,7 +16,7 @@ gsap.registerPlugin(ScrollTrigger);
 const SCRUB = 1.0; // seconds the dolly lags behind the scroll
 const BEAM_FALLOFF = 9; // world units over which a lamp fades to nothing
 const BEAM_INTENSITY = 34; // peak intensity of one painting's lamp
-const GAZE_LEAN = 0.38; // how far the look target leans toward the nearest work
+const GAZE_LEAN = 0.55; // how far the look target leans toward the nearest work
 const WORKS = [
   // side (-1 left / 1 right), wall z, texture, title, year
   [-1, -3.5, '/assets/abstract-01.jpg', 'Meridian Drift', '2019'],
@@ -41,12 +41,12 @@ stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#060404');
-scene.fog = new THREE.FogExp2('#060404', 0.052);
+scene.fog = new THREE.FogExp2('#060404', 0.046);
 
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 90);
 camera.position.set(0, 2.1, 1.5);
 
-scene.add(new THREE.AmbientLight(0x2b2620, 0.6));
+scene.add(new THREE.AmbientLight(0x2b2620, 0.75));
 
 // --- The hall ----------------------------------------------------------------------------------
 const plaster = new THREE.MeshStandardMaterial({ color: 0x181410, roughness: 0.92 });
@@ -196,7 +196,7 @@ const look = new THREE.Vector3();
 
 renderer.setAnimationLoop(() => {
   const p = state.p;
-  const camZ = 1.5 - p * 32.5;
+  const camZ = 1.5 - p * 28;
   camera.position.set(0, 2.1, camZ);
 
   // Key each lamp and fixture to the dolly's distance from its painting.

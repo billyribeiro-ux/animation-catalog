@@ -10,7 +10,7 @@ const START_W = 250; // px width of the base block
 const MAX_W = 250; // width cap a perfect drop regrows toward
 const GRAVITY = 3000; // px/s²
 const SWING_SPEED = 1.15; // rad/s of the trolley swing
-const SWING_AMP = 0.3; // fraction of the viewport width
+const SWING_AMP = 0.18; // fraction of the viewport width, swung around the tower top
 const CABLE = 130; // px of cable under the trolley
 const PERFECT_SLACK = 6; // px tolerance for a perfect drop
 const MIN_W = 14; // below this the tower topped out
@@ -93,7 +93,8 @@ function hud() {
   perfectEl.textContent = String(perfects);
 }
 function swingX(t) {
-  return W / 2 + Math.sin(t * SWING_SPEED) * W * SWING_AMP;
+  const top = blocks[blocks.length - 1];
+  return top.x + Math.sin(t * SWING_SPEED) * W * SWING_AMP;
 }
 function drop() {
   if (over) {

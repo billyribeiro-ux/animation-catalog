@@ -14,8 +14,8 @@ const GH = 108; // sim rows
 const SIM_DT = 1 / 30; // fixed simulation step
 const MAX_STEPS = 3; // sim steps per frame at most
 const FLOW = 0.16; // flux gain downhill
-const COOL = 0.9962; // temperature kept per step
-const RAD = 0.0014; // radiative loss per step
+const COOL = 0.9925; // temperature kept per step
+const RAD = 0.0022; // radiative loss per step
 const CRUST_T = 0.26; // below this temperature a cell is crust
 const SURGE_EVERY = 2.4; // seconds between vent surges
 const PLATES = 30; // Voronoi crust plates
@@ -163,8 +163,8 @@ function initSim() {
         if (ii < 1 || ii >= GW - 1 || jj < 1 || jj >= GH - 1) continue;
         if (di * di + dj * dj > 6.5) continue;
         const id = jj * GW + ii;
-        h[id] = Math.max(h[id], 1.25 - frac * 0.7);
-        temp[id] = Math.max(temp[id], Math.min(1, 1.02 - frac * 0.6));
+        h[id] = Math.max(h[id], 1.25 - frac * 0.8);
+        temp[id] = Math.max(temp[id], Math.min(1, 1.04 - frac * 0.78));
         glow[id] = Math.max(glow[id], temp[id]);
       }
     }
@@ -176,8 +176,8 @@ function initSim() {
           if (ii < 1 || ii >= GW - 1 || jj < 1 || jj >= GH - 1) continue;
           if (di * di + dj * dj > 22) continue;
           const id = jj * GW + ii;
-          h[id] = Math.max(h[id], 1.1 - frac * 0.5);
-          temp[id] = Math.max(temp[id], 0.95 - frac * 0.5);
+          h[id] = Math.max(h[id], 1.1 - frac * 0.6);
+          temp[id] = Math.max(temp[id], 0.95 - frac * 0.6);
         }
       }
     }
@@ -227,7 +227,7 @@ function substep() {
   }
   for (let id = 0; id < N; id++) {
     h[id] = h2[id];
-    if (heatIn[id] > 0.5 && temp[id] < 0.9) temp[id] = 0.9;
+    if (heatIn[id] > 0.55 && temp[id] < 0.9) temp[id] = 0.9;
     temp[id] = Math.max(0, temp[id] * COOL - RAD);
     if (temp[id] > 0.5) glow[id] = temp[id];
     else glow[id] *= 0.9985;

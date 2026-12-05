@@ -16,15 +16,16 @@ const SCRUB = 0.7;          // seconds the beams lag behind the scroll
 const RAYS_SAMPLES = 56;    // scatter taps per fragment
 const RAYS_DENSITY = 1.6;   // how far the march travels toward the light
 const RAYS_DECAY = 0.962;   // per-tap falloff of the beams
-const RAYS_WEIGHT = 0.3;    // overall beam gain
+const RAYS_WEIGHT = 0.09;   // overall beam gain
 const BOOST_START = 0.15;   // light intensity at the top of the page
-const BOOST_END = 1.0;      // intensity once the title reaches centre
-const TITLE_START = 0.14;   // title offset above centre at the top of the page
+const BOOST_END = 0.9;      // intensity once the title reaches centre
+const TITLE_START = 0.1;    // title offset above centre at the top of the page
 const TITLE_END = 0.0;
 const SCALE_START = 0.8;    // title scale at the top of the page
 const SCALE_END = 1.0;
 const LIGHT_START = 0.88;   // sun position at the top of the page
 const LIGHT_END = 0.62;
+const WORD_WIDTH = 0.72;    // fraction of the viewport the word spans at full scale
 const WORD = 'SOL';
 // ---------------------------------------------------------------------------------------------
 
@@ -89,14 +90,14 @@ async function glyphTextures() {
     t.magFilter = THREE.LinearFilter;
     return t;
   };
-  return { text: mk(textCanvas), mask: mk(maskCanvas) };
+  return { text: mk(textCanvas), mask: mk(maskCanvas), coverage: sizes[0][1] / W };
 }
 
 const uniforms = {
   uText: { value: null },
   uMask: { value: null },
   uAspect: { value: window.innerWidth / window.innerHeight },
-  uTextAspect: { value: 1600 / 900 },
+  uDraw: { value: new THREE.Vector2(1, 1) },
   uLight: { value: new THREE.Vector2(0.5, LIGHT_START) },
   uOffset: { value: new THREE.Vector2(0, TITLE_START) },
   uScale: { value: SCALE_START },
@@ -115,14 +116,11 @@ const material = new THREE.ShaderMaterial({
   fragmentShader: /* glsl */ `
     varying vec2 vUv;
     uniform sampler2D uText, uMask;
-    uniform float uAspect, uTextAspect, uScale, uBoost;
-    uniform vec2 uLight, uOffset;
+    uniform float uAspect, uScale, uBoost;
+    uniform vec2 uDraw, uLight, uOffset;
 
     vec2 fitUv(vec2 uv) {
-      vec2 fit = (uAspect <= uTextAspect)
-        ? vec2(1.0, uAspect / uTextAspect)
-        : vec2(uTextAspect / uAspect, 1.0);
-      return 0.5 + (uv - 0.5) * fit;
+      return 0.5 + (uv - vec2(0.5, 0.44)) / uDraw;
     }
     vec2 titleUv(vec2 uv) {
       return (fitUv(uv) - 0.5 - uOffset) / uScale + 0.5;
@@ -146,9 +144,9 @@ const material = new THREE.ShaderMaterial({
 
       vec3 col = mix(vec3(0.052, 0.043, 0.032), vec3(0.016, 0.013, 0.011),
         clamp(length((vUv - vec2(0.5, 0.58)) * asp) * 0.9, 0.0, 1.0));
-      col += vec3(1.0, 0.72, 0.35) * rays;
+      col += vec3(1.0, 0.72, 0.35) * min(rays, 1.5);
       float ld = length((vUv - uLight) * asp);
-      col += vec3(1.0, 0.55, 0.22) * exp(-(ld * ld) * 26.0) * (0.1 + uBoost * 0.35);
+      col += vec3(1.0, 0.55, 0.22) * exp(-(ld * ld) * 22.0) * (0.05 + uBoost * 0.16);
 
       // the capitals themselves: near-black silhouettes with a warm sunlit rim
       vec2 tt = titleUv(vUv);
@@ -167,6 +165,13 @@ async function init() {
   uniforms.uText.value = textures.text;
   uniforms.uMask.value = textures.mask;
   scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+
+  // word spans WORD_WIDTH of the viewport at full scale, centred at 44% height
+  const setDraw = () => {
+    const drawW = Math.min(2.4, Math.max(0.4, WORD_WIDTH / textures.coverage));
+    uniforms.uDraw.value.set(drawW, (drawW * window.innerWidth) / (window.innerHeight * (1600 / 900)));
+  };
+  setDraw();
 
   const render = () => renderer.render(scene, camera);
   render();
@@ -204,6 +209,7 @@ async function init() {
   window.addEventListener('resize', () => {
     uniforms.uAspect.value = window.innerWidth / window.innerHeight;
     renderer.setSize(window.innerWidth, window.innerHeight);
+    setDraw();
     apply(state.progress);
   });
 }

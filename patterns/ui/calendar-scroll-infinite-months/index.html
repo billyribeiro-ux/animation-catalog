@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Continuum — rolling planner</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #efece2;
+        color: #201c12;
+      }
+      .bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 72px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+        padding: 0 4vw;
+        background: #efece2;
+        border-bottom: 1px solid rgba(32, 28, 18, 0.16);
+        z-index: 5;
+      }
+      .bar-side {
+        flex: none;
+        min-width: 150px;
+        font: 500 11px / 1.5 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8d8060;
+      }
+      .bar-side.right {
+        text-align: right;
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+      }
+      .bar-side .mark {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+        background: #9a4a1c;
+        margin-right: 8px;
+      }
+      .bar-title {
+        margin: 0;
+        overflow: hidden;
+        text-align: center;
+        font: italic 400 clamp(1.7rem, 3vw, 2.5rem) / 1 var(--serif);
+        letter-spacing: -0.01em;
+      }
+      .bar-title [data-title] {
+        display: inline-block;
+        white-space: nowrap;
+      }
+      .bar-title [data-year] {
+        font: 500 0.45em / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8d8060;
+        font-style: normal;
+        vertical-align: 0.28em;
+        margin-left: 0.6em;
+      }
+      .weekrow {
+        position: fixed;
+        left: 0;
+        right: 0;
+        top: 72px;
+        height: 36px;
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        padding: 0 4vw;
+        align-items: center;
+        z-index: 4;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        color: #8d8060;
+        border-bottom: 1px solid rgba(32, 28, 18, 0.08);
+      }
+      .weekrow span:last-child {
+        color: #9a4a1c;
+      }
+      .viewport {
+        position: fixed;
+        left: 0;
+        right: 0;
+        top: 108px;
+        bottom: 0;
+        overflow: hidden;
+        z-index: 1;
+      }
+      .month {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 100%;
+        padding: 0 4vw;
+        display: flex;
+        flex-direction: column;
+        will-change: transform;
+      }
+      .m-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 16px 2px 10px;
+        border-bottom: 1px solid rgba(32, 28, 18, 0.16);
+      }
+      .m-head em {
+        font: italic 400 1.15rem / 1 var(--serif);
+      }
+      .m-head span {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #8d8060;
+      }
+      .cells {
+        flex: 1;
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        grid-template-rows: repeat(6, 1fr);
+        margin-bottom: 12px;
+      }
+      .cell {
+        position: relative;
+        padding: 10px 12px;
+        border-left: 1px solid rgba(32, 28, 18, 0.07);
+        border-top: 1px solid rgba(32, 28, 18, 0.07);
+        font: 400 15px / 1 var(--sans);
+        color: #4b4433;
+      }
+      .cell.pad {
+        background: rgba(32, 28, 18, 0.025);
+      }
+      .cell.today {
+        color: #9a4a1c;
+        font-weight: 600;
+      }
+      .cell.today::before {
+        content: '';
+        position: absolute;
+        left: 6px;
+        top: 6px;
+        width: 24px;
+        height: 24px;
+        border: 1.5px solid #9a4a1c;
+        border-radius: 50%;
+      }
+      .cell.dot::after {
+        content: '';
+        position: absolute;
+        left: 12px;
+        bottom: 10px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #9a4a1c;
+      }
+      .cell.dot.two::after {
+        box-shadow: 10px 0 0 #4b6a55;
+      }
+      .track {
+        height: 2340vh; /* SPAN_MONTHS (18) × 130vh */
+      }
+      .rail {
+        position: fixed;
+        right: 18px;
+        top: 15vh;
+        bottom: 15vh;
+        width: 2px;
+        background: rgba(32, 28, 18, 0.14);
+        z-index: 5;
+      }
+      .rail i {
+        position: absolute;
+        inset: 0;
+        transform-origin: 50% 0;
+        transform: scaleY(0);
+        background: #9a4a1c;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="bar">
+      <div class="bar-side left"><span class="mark"></span>Continuum · rolling planner</div>
+      <h1 class="bar-title"><span data-title><em data-month>January</em><span data-year>2026</span></span></h1>
+      <div class="bar-side right" data-count>01 / 18</div>
+    </header>
+    <div class="weekrow">
+      <span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span>
+    </div>
+    <div class="viewport" data-viewport><div data-pool></div></div>
+    <div class="track"></div>
+    <div class="rail"><i data-rail></i></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

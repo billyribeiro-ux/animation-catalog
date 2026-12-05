@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EKG Heartbeat Spike Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f1eee7;
+      }
+      body {
+        color: #17251f;
+        font-family: var(--sans);
+        overflow: hidden;
+      }
+      .chrome {
+        position: fixed;
+        z-index: 40;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px clamp(20px, 4vw, 56px);
+      }
+      .wordmark {
+        font: 600 15px/1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .wordmark em {
+        font: italic 400 15px/1 var(--serif);
+        text-transform: none;
+        letter-spacing: 0;
+        color: #c3271f;
+      }
+      .meta {
+        display: flex;
+        gap: 1.4rem;
+        align-items: center;
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6d7a70;
+      }
+      .replay {
+        border: 1px solid rgba(23, 37, 31, 0.3);
+        background: transparent;
+        border-radius: 999px;
+        padding: 9px 18px;
+        font: 600 11px/1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #17251f;
+        cursor: pointer;
+      }
+      .replay:hover {
+        background: #17251f;
+        color: #f1eee7;
+      }
+      .view {
+        position: fixed;
+        inset: 0;
+        padding: 88px clamp(20px, 4vw, 56px) 4vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .view[hidden] {
+        display: none;
+      }
+      .chart {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(280px, 400px) 1fr;
+        gap: clamp(20px, 3vw, 48px);
+        padding-top: 2.5vh;
+      }
+      .patient {
+        background: #fff;
+        border: 1px solid rgba(23, 37, 31, 0.12);
+        border-radius: 14px;
+        padding: clamp(18px, 2vw, 30px);
+        display: flex;
+        flex-direction: column;
+      }
+      .kicker {
+        margin: 0 0 12px;
+        font: 600 11px/1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8a9488;
+      }
+      .patient h1 {
+        margin: 0;
+        font: 300 clamp(2rem, 3.4vw, 3.2rem) / 1 var(--wide);
+        letter-spacing: -0.02em;
+      }
+      .patient h1 span {
+        font: italic 400 0.52em var(--serif);
+        color: #5c675e;
+      }
+      .tags {
+        margin: 10px 0 0;
+        font: 400 13px/1.45 var(--sans);
+        color: #5c675e;
+      }
+      .vitals {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px 18px;
+        margin: auto 0 0;
+        padding-top: 18px;
+        border-top: 1px dashed rgba(23, 37, 31, 0.2);
+      }
+      .vitals dt {
+        font: 600 10px/1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8a9488;
+        margin-bottom: 7px;
+      }
+      .vitals dd {
+        margin: 0;
+        font: 500 19px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .vitals dd b {
+        font-size: 30px;
+        font-weight: 600;
+        color: #c3271f;
+        margin-right: 4px;
+      }
+      .rhythm {
+        margin: 16px 0 0;
+        font: 600 12px/1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #0c7f66;
+      }
+      .monitor {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .lead-label {
+        display: flex;
+        justify-content: space-between;
+        padding: 0 4px 9px;
+        font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #8a9488;
+      }
+      .strip {
+        flex: 0 0 auto;
+        height: clamp(120px, 22vh, 180px);
+        border: 1px solid rgba(23, 37, 31, 0.12);
+        border-radius: 12px;
+        background-color: #fff;
+        background-image:
+          linear-gradient(rgba(195, 39, 31, 0.06) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(195, 39, 31, 0.06) 1px, transparent 1px);
+        background-size: 26px 26px;
+      }
+      .note {
+        margin: 18px 4px 0;
+        max-width: 52ch;
+        font: 400 15px/1.66 var(--sans);
+        color: #3c4a41;
+      }
+      .pad {
+        position: fixed;
+        z-index: 45;
+        right: clamp(20px, 4vw, 56px);
+        bottom: 4vh;
+        width: 192px;
+        padding: 18px 20px 16px;
+        border: 1px solid rgba(110, 18, 10, 0.5);
+        border-radius: 18px;
+        background: radial-gradient(130% 130% at 30% 18%, #e0574a, #b3271c 72%);
+        color: #fff;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+        box-shadow: 0 18px 44px rgba(179, 39, 28, 0.35);
+        overflow: hidden;
+      }
+      .pad-disc {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 3px solid rgba(255, 255, 255, 0.5);
+        background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.06));
+        margin-bottom: 6px;
+      }
+      .pad-label {
+        font: 700 17px/1 var(--wide);
+        letter-spacing: 0.06em;
+      }
+      .pad-sub {
+        font: 600 10px/1.4 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.75);
+      }
+      .pad::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        height: 5px;
+        width: calc(var(--charge, 0) * 100%);
+        background: #ffd9a8;
+      }
+      .fx {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div class="wordmark">Meridian <em>Cardiac</em></div>
+      <div class="meta">
+        <span>Ward 4 · Bed 07</span>
+        <button class="replay" data-replay type="button">replay</button>
+      </div>
+    </header>
+
+    <section class="view" data-view="a">
+      <div class="chart">
+        <aside class="patient">
+          <p class="kicker">Patient chart · telemetry</p>
+          <h1>R. Alvarez<span>, 58</span></h1>
+          <p class="tags">Post-op day 2 · monitored bed · NPO after midnight</p>
+          <dl class="vitals">
+            <div><dt>Heart rate</dt><dd><b data-hr>72</b>bpm</dd></div>
+            <div><dt>Blood pressure</dt><dd>128/84</dd></div>
+            <div><dt>SpO₂</dt><dd>97%</dd></div>
+            <div><dt>Temp</dt><dd>36.8°</dd></div>
+          </dl>
+          <p class="rhythm" data-rhythm>sinus · stable</p>
+        </aside>
+        <div class="monitor">
+          <div class="lead-label"><span>LEAD II</span><span>25 mm/s · 10 mm/mV</span></div>
+          <div class="strip" data-strip></div>
+          <p class="note">
+            Rhythm holding through the afternoon. Cardiology rounds at six. If the trace degrades,
+            deliver the prescribed 200 J transthoracic pulse from the bedside pad.
+          </p>
+        </div>
+      </div>
+      <button class="pad" data-pad type="button">
+        <span class="pad-disc"></span>
+        <span class="pad-label">DEFIB 200 J</span>
+        <span class="pad-sub">press pad to deliver</span>
+      </button>
+    </section>
+
+    <section class="view" data-view="b" hidden>
+      <div class="chart">
+        <aside class="patient">
+          <p class="kicker">Post-shock · 14:32:07</p>
+          <h1>Rhythm <span>restored.</span></h1>
+          <p class="tags">200 J biphasic delivered · one shock · capnography attached</p>
+          <dl class="vitals">
+            <div><dt>Heart rate</dt><dd><b data-hr>64</b>bpm</dd></div>
+            <div><dt>Blood pressure</dt><dd>122/78</dd></div>
+            <div><dt>SpO₂</dt><dd>98%</dd></div>
+            <div><dt>Temp</dt><dd>36.7°</dd></div>
+          </dl>
+          <p class="rhythm" data-rhythm>sinus · post-shock · steady</p>
+        </aside>
+        <div class="monitor">
+          <div class="lead-label"><span>LEAD II</span><span>25 mm/s · 10 mm/mV</span></div>
+          <div class="strip" data-strip></div>
+          <p class="note">
+            Trace organised within twelve seconds of the pulse. Electrolytes drawn, repeat
+            troponin ordered. Continue telemetry for twenty-four hours and log the event.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <canvas class="fx" data-fx aria-hidden="true"></canvas>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

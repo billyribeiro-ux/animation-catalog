@@ -133,26 +133,26 @@ function makeKernel(rng) {
 
 function makePan() {
   pan = document.createElement('canvas');
-  const d = Math.ceil(panRx * 2.9);
-  pan.width = d;
-  pan.height = d;
+  pan.width = Math.ceil(panRx * 4.2);
+  pan.height = Math.ceil(panRx * 3.0);
   const g = pan.getContext('2d');
-  const cx = d / 2;
-  const cy = d / 2;
+  const cx = pan.width / 2;
+  const cy = pan.height / 2;
   const rx = panRx * 1.36;
   const ry = rx * PAN_SQUASH;
   g.translate(cx, cy);
-  // handle
+  // handle, attached at the rim so the ellipse overlaps its root
   g.save();
-  g.rotate(-0.32);
+  g.translate(rx * 0.97, ry * -0.24);
+  g.rotate(-0.26);
   g.fillStyle = '#232326';
   g.beginPath();
-  g.roundRect(rx * 0.7, -ry - 14, rx * 0.85, 30, 14);
+  g.roundRect(-8, -15, rx * 0.68, 30, 14);
   g.fill();
   g.fillStyle = '#3a3a3f';
-  for (const hx of [rx * 0.82, rx * 1.2]) {
+  for (const hx of [rx * 0.14, rx * 0.42]) {
     g.beginPath();
-    g.arc(hx, -ry + 1, 4, 0, Math.PI * 2);
+    g.arc(hx, 0, 4, 0, Math.PI * 2);
     g.fill();
   }
   g.restore();
@@ -220,7 +220,7 @@ function layout() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   panX = W * 0.54;
   panY = H * 0.66;
-  panRx = Math.min(W, H) * 0.44;
+  panRx = Math.min(W, H) * 0.42;
   panRy = panRx * PAN_SQUASH;
   makeBackdrop();
   makePan();
@@ -240,16 +240,18 @@ function seedKernels() {
   pops.sort((a, b) => a - b);
   for (let k = 0; k < KERNELS; k++) {
     const a = rng() * Math.PI * 2;
-    const r = Math.sqrt(rng()) * 0.78;
+    const r = Math.sqrt(rng()) * 0.8;
+    const kx = panX + Math.cos(a) * r * panRx * 1.02;
+    const ky = panY + Math.sin(a) * r * panRy * 1.02;
     kernels.push({
-      x: panX + Math.cos(a) * r * panRx * 0.7,
-      y: panY + Math.sin(a) * r * panRy * 0.7,
+      x: kx,
+      y: ky,
       pop: pops[k],
       seed: rng() * 100,
       rot: (rng() - 0.5) * 2.4,
       flake: makeFlake(rng),
-      dir: rng() * Math.PI * 2,
-      dist: 40 + rng() * 90,
+      dir: Math.atan2(ky - panY, kx - panX) + (rng() - 0.5) * 1.1,
+      dist: 55 + rng() * 110,
     });
   }
 }
@@ -340,18 +342,18 @@ function drawSteam(t) {
   ctx.lineCap = 'round';
   for (let k = 0; k < 3; k++) {
     const prog = ((t * 0.16 + k * 0.41) % 1 + 1) % 1;
-    const a = Math.sin(Math.PI * prog) * 0.11;
-    const bx = panX + (k - 1) * panRx * 0.3;
-    const by = panY - 8 * u;
-    const rise = prog * H * 0.3;
-    const sway = Math.sin(prog * 6 + k * 2.2) * 22 * u * prog;
+    const a = Math.sin(Math.PI * prog) * 0.12;
+    const bx = panX + (k - 1) * panRx * 0.28;
+    const by = panY - panRy * 0.5;
+    const rise = prog * H * 0.26;
+    const sway = Math.sin(prog * 5 + k * 2.2) * 26 * u * prog;
     ctx.strokeStyle = `rgba(255, 244, 226, ${a})`;
-    ctx.lineWidth = 10 * u;
+    ctx.lineWidth = 9 * u;
     ctx.beginPath();
-    ctx.moveTo(bx, by - rise);
-    ctx.quadraticCurveTo(bx + sway * 0.4, by - rise - 26 * u, bx + sway, by - rise - 54 * u);
+    ctx.moveTo(bx, by);
+    ctx.quadraticCurveTo(bx + sway * 0.35, by - rise * 0.55, bx + sway, by - rise);
     ctx.stroke();
-    ctx.lineWidth = 3.5 * u;
+    ctx.lineWidth = 3 * u;
     ctx.strokeStyle = `rgba(255, 244, 226, ${a * 0.9})`;
     ctx.stroke();
   }
@@ -360,7 +362,7 @@ function drawSteam(t) {
 function render(t) {
   const loopT = t % LOOP;
   ctx.drawImage(backdrop, 0, 0, W, H);
-  ctx.drawImage(pan, panX - pan.width / 2, panY - pan.height / 2 + panRx * 0.28, pan.width, pan.height);
+  ctx.drawImage(pan, panX - pan.width / 2, panY - pan.height / 2, pan.width, pan.height);
   ctx.save();
   ctx.translate(panX, panY + panRy * 0.45);
   ctx.rotate(Math.sin(t * 0.14) * 0.6);
@@ -371,7 +373,11 @@ function render(t) {
   let popped = 0;
   const drawList = kernels.slice().sort((a, b) => a.y - b.y);
   for (const k of drawList) {
-    const refill = loopT >= REFILL_AT;
+    if (loopT >= REFILL_AT) {
+      const rp = Math.max(0, Math.min(1, (loopT - REFILL_AT) / (LOOP - REFILL_AT)));
+      drawDropIn(k, bounceOut(rp));
+      continue;
+    }
     if (loopT < k.pop) {
       drawKernel(k, loopT);
     } else {
@@ -390,14 +396,6 @@ function render(t) {
           drawFlakeAt(k, tx, ty, 1, k.rot * 0.4 + Math.sin(k.seed) * 0.8, 0, 1, fade);
         }
       }
-    }
-    if (refill && loopT < k.pop) {
-      // fresh kernel still on its way down at loop end
-    }
-    if (refill) {
-      const rp = Math.max(0, Math.min(1, (loopT - REFILL_AT) / (LOOP - REFILL_AT)));
-      const e = bounceOut(rp);
-      drawDropIn(k, e);
     }
   }
   drawSteam(t);

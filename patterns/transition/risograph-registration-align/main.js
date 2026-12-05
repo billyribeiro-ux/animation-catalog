@@ -57,7 +57,7 @@ function play() {
   tl.to(hunt, { t: 1, duration: HUNT_TIME, ease: 'none', onUpdate: applyHunt }, 0);
   tl.to(pink, { x: 0, y: 0, rotation: 0, duration: SNAP_TIME, ease: 'back.out(2.2)' }, HUNT_TIME + 0.02);
   tl.to(blue, { x: 0, y: 0, rotation: 0, duration: SNAP_TIME, ease: 'back.out(2.2)' }, HUNT_TIME + 0.02);
-  tl.to(readout, { duration: 0.25, onStart() { readout.textContent = 'REG 000.0 px — locked'; } }, HUNT_TIME + 0.02);
+  tl.call(() => { readout.textContent = 'REG 000.0 px — locked'; }, null, HUNT_TIME + 0.02);
   tl.to(backBtn, { autoAlpha: 1, duration: 0.35, ease: 'power1.out' }, HUNT_TIME + 0.55);
 }
 

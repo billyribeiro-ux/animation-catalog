@@ -9,8 +9,8 @@
 // --- Tunables ---------------------------------------------------------------------------------
 const COUNT = 950; // dust particles
 const VACUUM_RADIUS = 240; // px of the intake
-const INHALE = 680; // inward pull, px/s^2 at the rim of the core
-const SWIRL = 560; // tangential swirl, px/s^2
+const INHALE = 780; // inward pull, px/s^2 at the rim of the core
+const SWIRL = 640; // tangential swirl, px/s^2
 const CORE = 16; // px, particles inside this are swallowed and recycled to the rim
 const GUST_POWER = 460; // outward impulse, px/s
 const GUST_RADIUS = 620; // px reached by the gust
@@ -56,9 +56,10 @@ for (let i = 0; i < COUNT; i++) {
     y: Math.random() * h,
     vx: rand(-12, 12),
     vy: rand(-12, 12),
-    s: rand(1.1, 2.6),
-    al: rand(0.3, 0.85),
+    s: rand(1.5, 3.2),
+    al: rand(0.45, 0.95),
     tw: rand(1.5, 4.5),
+    hot: 0,
   });
 }
 
@@ -102,6 +103,7 @@ function update(dt, t) {
   pointer.insideK += ((pointer.inside ? 1 : 0) - pointer.insideK) * Math.min(1, dt * 8);
   const gusting = t - gustAt < GUST_TIME;
   for (const p of dust) {
+    p.hot = Math.max(0, p.hot - 2.4 * dt);
     // Ambient curl so the dust never fully settles.
     p.vx += (Math.sin(p.y * 0.006 + t * 0.35) * 26 + Math.cos(p.x * 0.004 - t * 0.22) * 14) * dt;
     p.vy += (Math.cos(p.x * 0.005 + t * 0.3) * 26 + Math.sin(p.y * 0.006 + t * 0.27) * 14) * dt;
@@ -112,6 +114,7 @@ function update(dt, t) {
       const d = Math.hypot(dx, dy);
       if (d < VACUUM_RADIUS && d > 0) {
         const fall = 1 - d / VACUUM_RADIUS;
+        if (fall > p.hot) p.hot = fall;
         p.vx += (dx / d) * INHALE * fall * dt;
         p.vy += (dy / d) * INHALE * fall * dt;
         p.vx += (-dy / d) * SWIRL * fall * dt;
@@ -156,11 +159,13 @@ function update(dt, t) {
 
 function draw(t, gusting) {
   ctx.clearRect(0, 0, w, h);
-  // Dust.
-  ctx.fillStyle = '#ffd9a8';
+  // Dust: motes caught in the intake glow hot and grow.
+  ctx.fillStyle = '#ffe0b0';
   for (const p of dust) {
-    ctx.globalAlpha = p.al * (0.55 + 0.45 * Math.sin(t * p.tw));
-    ctx.fillRect(p.x, p.y, p.s, p.s);
+    const tw = 0.55 + 0.45 * Math.sin(t * p.tw);
+    ctx.globalAlpha = Math.min(1, p.al * tw + p.hot * 0.8);
+    const size = p.s + p.hot * 1.6;
+    ctx.fillRect(p.x, p.y, size, size);
   }
   ctx.globalAlpha = 1;
 
@@ -206,8 +211,8 @@ function draw(t, gusting) {
   }
 
   // Gust streaks and shock ring.
-  ctx.strokeStyle = 'rgba(255, 190, 120, 0.75)';
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = 'rgba(255, 205, 140, 0.9)';
+  ctx.lineWidth = 2;
   for (const s of streaks) {
     ctx.globalAlpha = Math.max(0, s.life);
     ctx.beginPath();

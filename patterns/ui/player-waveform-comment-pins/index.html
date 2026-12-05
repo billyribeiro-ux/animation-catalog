@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Signal &amp; Noise — The Cartographer of Quiet Places</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101318;
+        color: #e9edf3;
+      }
+      .page {
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 5vh 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 1.7rem;
+        min-height: 100vh;
+        justify-content: center;
+      }
+      .ep-head {
+        display: flex;
+        align-items: center;
+        gap: 1.4rem;
+      }
+      .cover {
+        width: 84px;
+        height: 84px;
+        border-radius: 12px;
+        object-fit: cover;
+        box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5);
+        flex: none;
+      }
+      .ep-meta {
+        min-width: 0;
+        flex: 1;
+      }
+      .ep-meta .kicker {
+        margin: 0 0 0.45rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #7d8796;
+      }
+      .ep-meta h1 {
+        margin: 0;
+        font: 300 clamp(1.6rem, 2.6vw, 2.3rem) / 1.1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.025em;
+      }
+      .ep-meta .meta {
+        margin: 0.5rem 0 0;
+        font: italic 400 0.95rem / 1 var(--serif);
+        color: #97a0ae;
+      }
+      .transport {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        flex: none;
+      }
+      .p-btn {
+        display: grid;
+        place-items: center;
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        background: #ffb35c;
+        color: #20160a;
+        transition: transform 0.15s;
+      }
+      .p-btn:active {
+        transform: scale(0.94);
+      }
+      .p-btn svg {
+        width: 20px;
+        height: 20px;
+      }
+      .p-btn .icon-pause {
+        display: none;
+      }
+      .p-btn.is-paused .icon-play {
+        display: none;
+      }
+      .p-btn.is-paused .icon-pause {
+        display: block;
+      }
+      .t-time {
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8b93a1;
+        min-width: 8.6em;
+      }
+      .wave-stage {
+        position: relative;
+        height: 320px;
+        border-radius: 14px;
+        background: #161a21;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        overflow: visible;
+        cursor: crosshair;
+      }
+      .wave-stage canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: inherit;
+      }
+      .playhead {
+        position: absolute;
+        top: 7%;
+        bottom: 7%;
+        left: 0;
+        width: 2px;
+        margin-left: -1px;
+        background: #ffb35c;
+        border-radius: 1px;
+        pointer-events: none;
+      }
+      .head-time {
+        position: absolute;
+        bottom: calc(100% + 8px);
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 3px 7px;
+        border-radius: 5px;
+        background: #ffb35c;
+        color: #20160a;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        white-space: nowrap;
+      }
+      .pin {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        width: 34px;
+        height: 34px;
+        margin: -17px 0 0 -17px;
+        border-radius: 50%;
+        z-index: 3;
+      }
+      .pin-dot {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        background: var(--c, #ffb35c);
+        color: #16110a;
+        font: 700 13px / 1 var(--sans);
+        border: 2px solid #101318;
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+        animation: float 3.4s ease-in-out infinite alternate;
+      }
+      .pin::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 100%;
+        width: 2px;
+        height: 16px;
+        transform: translateX(-50%);
+        background: linear-gradient(to bottom, var(--c, #ffb35c), transparent);
+      }
+      @keyframes float {
+        from {
+          transform: translateY(-2px);
+        }
+        to {
+          transform: translateY(2px);
+        }
+      }
+      .bubble {
+        position: absolute;
+        bottom: calc(50% + 44px);
+        width: 236px;
+        transform: translateX(-50%);
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #1f2530;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 18px 36px rgba(0, 0, 0, 0.5);
+        pointer-events: none;
+        z-index: 4;
+      }
+      .bubble::after {
+        content: '';
+        position: absolute;
+        top: 100%;
+        left: var(--tip, 50%);
+        transform: translateX(-50%);
+        border: 7px solid transparent;
+        border-top-color: #1f2530;
+      }
+      .bubble b {
+        display: block;
+        margin-bottom: 4px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.02em;
+        color: var(--c, #ffb35c);
+      }
+      .bubble p {
+        margin: 0;
+        font: 400 13px / 1.45 var(--sans);
+        color: #ccd3de;
+      }
+      .chapters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 7px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        font: 500 12px / 1 var(--sans);
+        color: #aab3c0;
+        transition: border-color 0.2s, color 0.2s;
+      }
+      .chip:hover {
+        border-color: rgba(255, 179, 92, 0.6);
+        color: #e9edf3;
+      }
+      .chip b {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ffb35c;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="ep-head">
+        <img class="cover" src="/assets/abstract-02.jpg" alt="Episode cover" />
+        <div class="ep-meta">
+          <p class="kicker">Signal &amp; Noise · Episode 214</p>
+          <h1>The Cartographer of Quiet Places</h1>
+          <p class="meta">With Mara Kessler on mapping silence · 48 min</p>
+        </div>
+        <div class="transport">
+          <span class="t-time" data-time>09:32 / 48:00</span>
+          <button class="p-btn" data-play aria-label="Play or pause">
+            <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M7.5 4.5v15l13-7.5z" />
+            </svg>
+            <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="wave-stage" data-stage>
+        <canvas data-wave></canvas>
+        <div class="playhead" data-head><span class="head-time" data-head-time>09:32</span></div>
+      </section>
+
+      <footer class="chapters" data-chapters>
+        <button class="chip"><b>00:00</b> Cold open</button>
+        <button class="chip"><b>07:12</b> The salt marshes</button>
+        <button class="chip"><b>18:40</b> Maps with no roads</button>
+        <button class="chip"><b>29:05</b> Interview: Mara Kessler</button>
+        <button class="chip"><b>39:58</b> Listener mail</button>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

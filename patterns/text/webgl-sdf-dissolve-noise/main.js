@@ -20,6 +20,7 @@ const THRESHOLD_END = 0.58;    // threshold at the bottom; how much of the word 
 const NOISE_SCALE = 8.2;       // grain density across the word block
 const EDGE_BAND = 0.05;        // width of the burning ember edge, in noise units
 const SMOKE_TRAIL = 0.34;      // how far behind the front the smoke lingers
+const WORD_WIDTH = 0.88;       // fraction of the viewport the word spans
 const WORD = 'EVANESCE';
 // ---------------------------------------------------------------------------------------------
 
@@ -51,7 +52,7 @@ async function glyphTexture() {
   ctx.fillText(WORD, 1024, 268);
   const texture = new THREE.CanvasTexture(canvas);
   texture.anisotropy = 4;
-  return texture;
+  return { texture, coverage: ctx.measureText(WORD).width / canvas.width };
 }
 
 const uniforms = {
@@ -60,8 +61,7 @@ const uniforms = {
   uEdge: { value: EDGE_BAND },
   uNoiseScale: { value: NOISE_SCALE },
   uSmoke: { value: SMOKE_TRAIL },
-  uAspect: { value: window.innerWidth / window.innerHeight },
-  uTextAspect: { value: 2048 / 512 },
+  uDraw: { value: new THREE.Vector2(1, 1) },
 };
 
 const material = new THREE.ShaderMaterial({
@@ -76,7 +76,8 @@ const material = new THREE.ShaderMaterial({
   fragmentShader: /* glsl */ `
     varying vec2 vUv;
     uniform sampler2D uText;
-    uniform float uProgress, uEdge, uNoiseScale, uSmoke, uAspect, uTextAspect;
+    uniform float uProgress, uEdge, uNoiseScale, uSmoke;
+    uniform vec2 uDraw;
 
     float hash(vec2 p) {
       p = fract(p * vec2(127.1, 311.7));
@@ -104,14 +105,11 @@ const material = new THREE.ShaderMaterial({
       return v;
     }
     void main() {
-      vec2 fit = (uAspect <= uTextAspect)
-        ? vec2(1.0, uAspect / uTextAspect)
-        : vec2(uTextAspect / uAspect, 1.0);
-      vec2 tuv = 0.5 + (vUv - 0.5) * fit;
+      vec2 tuv = 0.5 + (vUv - vec2(0.5, 0.40)) / uDraw;
       float glyph = smoothstep(0.30, 0.62, texture2D(uText, tuv).a);
 
       // the noise field lives in texture space so the grain sticks to the glyphs
-      vec2 np = tuv * vec2(uTextAspect, 1.0) * uNoiseScale;
+      vec2 np = tuv * vec2(4.0, 1.0) * uNoiseScale;
       float n = grain(np);
       float t = uProgress;
 
@@ -138,8 +136,16 @@ const material = new THREE.ShaderMaterial({
 });
 
 async function init() {
-  uniforms.uText.value = await glyphTexture();
+  const { texture, coverage } = await glyphTexture();
+  uniforms.uText.value = texture;
   scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+
+  // the texture is drawn so the word spans WORD_WIDTH of the viewport, centred at 40% height
+  const setDraw = () => {
+    const drawW = Math.min(2.4, Math.max(0.4, WORD_WIDTH / coverage));
+    uniforms.uDraw.value.set(drawW, (drawW * window.innerWidth) / (window.innerHeight * (2048 / 512)));
+  };
+  setDraw();
 
   const render = () => renderer.render(scene, camera);
   render();
@@ -168,8 +174,8 @@ async function init() {
   }, 0);
 
   window.addEventListener('resize', () => {
-    uniforms.uAspect.value = window.innerWidth / window.innerHeight;
     renderer.setSize(window.innerWidth, window.innerHeight);
+    setDraw();
     render();
   });
 }

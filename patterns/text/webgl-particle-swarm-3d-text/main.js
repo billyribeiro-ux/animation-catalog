@@ -8,13 +8,13 @@
 import * as THREE from 'three';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const COUNT = 14000;        // particles
+const COUNT = 18000;        // particles
 const LOOP = 7.0;           // seconds per swarm-converge-release cycle
 const CONVERGE_IN = [1.3, 2.5];  // loop window the swarm folds into the glyphs
 const HOLD_END = 3.6;            // when the words start releasing
 const CONVERGE_OUT = [3.6, 5.0]; // release window back into the cloud
-const SWARM_R = 6.5;        // radius of the ellipsoid the swarm turns on
-const POINT_SIZE = 2.6;     // base sprite size in pixels at unit depth
+const SWARM_R = 4.6;        // radius of the ellipsoid the swarm turns on
+const POINT_SIZE = 4.2;     // base sprite size in pixels at unit depth
 const WORLD_W = 12.5;       // width the glyph block occupies in world units
 const WORLD_H = 3.1;
 const WORD = 'MURMUR';
@@ -79,8 +79,8 @@ async function init() {
     const th = Math.random() * Math.PI * 2;
     const ph = Math.acos(2 * Math.random() - 1);
     swarm[i * 3] = r * Math.sin(ph) * Math.cos(th);
-    swarm[i * 3 + 1] = r * Math.cos(ph) * 0.55;
-    swarm[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th) * 0.85 + 1.4;
+    swarm[i * 3 + 1] = r * Math.cos(ph) * 0.5;
+    swarm[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th) * 0.85 + 0.8;
 
     rand[i * 4] = Math.random();         // orbital phase
     rand[i * 4 + 1] = Math.random();     // size variance
@@ -97,8 +97,8 @@ async function init() {
     uTime: { value: 0 },
     uConv: { value: 0 },
     uSize: { value: POINT_SIZE },
-    uColA: { value: new THREE.Color(1.0, 0.62, 0.25) },
-    uColB: { value: new THREE.Color(1.0, 0.93, 0.82) },
+    uColA: { value: new THREE.Color(1.0, 0.55, 0.16) },
+    uColB: { value: new THREE.Color(1.0, 0.96, 0.88) },
   };
 
   const material = new THREE.ShaderMaterial({
@@ -119,9 +119,9 @@ async function init() {
         sw.y += sin(uTime * (0.5 + aRand.z * 0.8) + aRand.x * 12.5664) * 0.55;
         vec3 p = mix(sw, position, uConv);
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        float size = uSize * (0.5 + aRand.y) * mix(1.35, 0.72, uConv);
-        gl_PointSize = min(9.0, size * (14.0 / -mv.z));
-        vGlow = mix(0.5, 1.0, uConv) * (0.72 + 0.28 * sin(uTime * (1.5 + aRand.z * 2.0) + aRand.x * 20.0));
+        float size = uSize * (0.5 + aRand.y) * mix(1.5, 0.8, uConv);
+        gl_PointSize = min(11.0, size * (14.0 / -mv.z));
+        vGlow = mix(0.8, 1.0, uConv) * (0.82 + 0.18 * sin(uTime * (1.5 + aRand.z * 2.0) + aRand.x * 20.0));
         gl_Position = projectionMatrix * mv;
       }
     `,
@@ -130,9 +130,9 @@ async function init() {
       varying float vGlow;
       void main() {
         vec2 q = gl_PointCoord - 0.5;
-        float a = smoothstep(0.5, 0.08, length(q));
+        float a = smoothstep(0.5, 0.16, length(q));
         vec3 col = mix(uColA, uColB, vGlow);
-        gl_FragColor = vec4(col * vGlow, a * vGlow * 0.85);
+        gl_FragColor = vec4(col * vGlow, a * (0.45 + 0.55 * vGlow) * 0.9);
       }
     `,
   });
@@ -162,7 +162,7 @@ async function init() {
     camera.position.set(
       Math.sin(t * 0.6) * 1.7 * wander,
       Math.sin(t * 0.42) * 0.7 * wander,
-      12.4
+      11.2
     );
     camera.lookAt(0, 0, 0);
     renderer.render(scene, camera);

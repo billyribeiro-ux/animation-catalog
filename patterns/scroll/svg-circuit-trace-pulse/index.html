@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pulse Board</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #10140f;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .traces path {
+        fill: none;
+        stroke: #cf8a4d;
+        stroke-width: 5;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .pad {
+        fill: #10140f;
+        stroke: #cf8a4d;
+        stroke-width: 2;
+      }
+      .padfill {
+        fill: #cf8a4d;
+      }
+      .via {
+        fill: #b5763f;
+      }
+      .comp {
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+      .silk {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        fill: rgba(239, 233, 218, 0.6);
+      }
+      .silk.dim {
+        fill: rgba(239, 233, 218, 0.36);
+        font-weight: 500;
+      }
+      .silk.big {
+        font-family: var(--wide);
+        font-size: 34px;
+        font-weight: 300;
+        letter-spacing: 0.3em;
+        fill: rgba(239, 233, 218, 0.5);
+      }
+      .rider {
+        fill: #ffd9a8;
+      }
+      .halo {
+        fill: #ffd9a8;
+        opacity: 0.22;
+      }
+      .probe {
+        fill: #7fd4c0;
+      }
+      .rail {
+        position: fixed;
+        z-index: 3;
+        left: 4vw;
+        bottom: 5vh;
+        width: 210px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(239, 233, 218, 0.55);
+      }
+      .rail .label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #efe9da;
+      }
+      .rail .track {
+        position: relative;
+        height: 1px;
+        background: rgba(239, 233, 218, 0.2);
+      }
+      .rail .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #cf8a4d;
+      }
+      .track {
+        position: relative;
+        z-index: 3;
+        height: 520vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true">
+      <svg data-board viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <pattern id="grid" width="42" height="42" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="1.1" fill="rgba(239,233,218,0.09)" />
+          </pattern>
+        </defs>
+        <rect width="1280" height="720" fill="#10140f" />
+        <rect width="1280" height="720" fill="url(#grid)" />
+        <rect x="14" y="14" width="1252" height="692" rx="18" fill="none" stroke="rgba(239,233,218,0.3)" stroke-width="2" />
+        <g fill="none" stroke="rgba(239,233,218,0.35)" stroke-width="2">
+          <circle cx="44" cy="44" r="8" />
+          <circle cx="1236" cy="44" r="8" />
+          <circle cx="44" cy="676" r="8" />
+          <circle cx="1236" cy="676" r="8" />
+        </g>
+
+        <g>
+          <text class="silk big" x="60" y="72">PULSE-03</text>
+          <text class="silk dim" x="62" y="94">ROUTE AS SHOWN · MASK GREEN</text>
+          <text class="silk" x="608" y="238">CPU BANK</text>
+          <text class="silk dim" x="60" y="640">FR4 · CU 1 OZ · LEAD-FREE</text>
+          <text class="silk dim" x="520" y="668">GND POUR · KEEP-OUT</text>
+          <text class="silk dim" x="1090" y="478">AUX CH B</text>
+          <text class="silk dim" x="250" y="584">SENSE LINE</text>
+        </g>
+        <g>
+          <rect x="1018" y="616" width="234" height="76" fill="none" stroke="rgba(239,233,218,0.4)" stroke-width="1.5" />
+          <line x1="1018" y1="642" x2="1252" y2="642" stroke="rgba(239,233,218,0.4)" stroke-width="1" />
+          <text class="silk" x="1030" y="634">PULSE BOARD — REV 2.4</text>
+          <text class="silk dim" x="1030" y="662">TRACE 03 · DRAWN 12 · CHECKED AM</text>
+          <text class="silk dim" x="1030" y="680">SHEET 1 / 1</text>
+        </g>
+
+        <g class="traces">
+          <path id="t1" d="M 96 150 H 420 L 468 198 V 302 H 640" />
+          <path id="t2" d="M 120 528 H 304 L 352 480 V 360 H 640" />
+          <path id="t5" d="M 470 96 H 632 L 672 136 V 250" />
+          <path id="t3" d="M 800 278 H 952 L 996 322 V 470 L 1040 514 H 1152" />
+          <path id="t4" d="M 800 352 H 880 L 924 396 H 1060" />
+          <path id="t6" d="M 200 600 H 430 L 474 556 V 448 L 518 404 H 684 L 720 380" />
+        </g>
+
+        <g>
+          <circle class="pad" cx="96" cy="150" r="8" /><circle class="padfill" cx="96" cy="150" r="3.5" />
+          <circle class="pad" cx="120" cy="528" r="8" /><circle class="padfill" cx="120" cy="528" r="3.5" />
+          <circle class="pad" cx="470" cy="96" r="8" /><circle class="padfill" cx="470" cy="96" r="3.5" />
+          <circle class="pad" cx="800" cy="278" r="8" /><circle class="padfill" cx="800" cy="278" r="3.5" />
+          <circle class="pad" cx="800" cy="352" r="8" /><circle class="padfill" cx="800" cy="352" r="3.5" />
+          <circle class="pad" cx="640" cy="302" r="8" /><circle class="padfill" data-pf cx="640" cy="302" r="3.5" opacity="0" />
+          <circle class="pad" cx="640" cy="360" r="8" /><circle class="padfill" data-pf cx="640" cy="360" r="3.5" opacity="0" />
+          <circle class="pad" cx="672" cy="250" r="8" /><circle class="padfill" data-pf cx="672" cy="250" r="3.5" opacity="0" />
+          <circle class="pad" cx="1152" cy="514" r="8" /><circle class="padfill" data-pf cx="1152" cy="514" r="3.5" opacity="0" />
+          <circle class="pad" cx="200" cy="600" r="8" /><circle class="padfill" cx="200" cy="600" r="3.5" />
+          <circle class="pad" cx="720" cy="380" r="8" /><circle class="padfill" data-pf cx="720" cy="380" r="3.5" opacity="0" />
+        </g>
+
+        <g>
+          <circle class="via" cx="420" cy="150" r="3" opacity="0" />
+          <circle class="via" cx="468" cy="198" r="3" opacity="0" />
+          <circle class="via" cx="304" cy="528" r="3" opacity="0" />
+          <circle class="via" cx="352" cy="480" r="3" opacity="0" />
+          <circle class="via" cx="632" cy="96" r="3" opacity="0" />
+          <circle class="via" cx="672" cy="136" r="3" opacity="0" />
+          <circle class="via" cx="952" cy="278" r="3" opacity="0" />
+          <circle class="via" cx="996" cy="322" r="3" opacity="0" />
+          <circle class="via" cx="1040" cy="514" r="3" opacity="0" />
+          <circle class="via" cx="880" cy="352" r="3" opacity="0" />
+          <circle class="via" cx="924" cy="396" r="3" opacity="0" />
+        </g>
+
+        <g class="comp" id="comp-r1">
+          <rect x="283" y="143" width="34" height="14" rx="4" fill="#161d16" stroke="#cf8a4d" stroke-width="1.5" />
+          <rect x="296" y="143" width="7" height="14" fill="#cf8a4d" opacity="0.8" />
+          <text class="silk dim" x="300" y="133" text-anchor="middle">R1</text>
+        </g>
+        <g class="comp" id="comp-u1">
+          <rect x="640" y="250" width="160" height="130" rx="7" fill="#161d16" stroke="#cf8a4d" stroke-width="2" />
+          <rect x="632" y="297" width="8" height="10" fill="#cf8a4d" />
+          <rect x="632" y="355" width="8" height="10" fill="#cf8a4d" />
+          <rect x="800" y="273" width="8" height="10" fill="#cf8a4d" />
+          <rect x="800" y="347" width="8" height="10" fill="#cf8a4d" />
+          <rect x="668" y="242" width="8" height="8" fill="#cf8a4d" />
+          <text class="silk" x="720" y="312" text-anchor="middle">U1</text>
+          <text class="silk dim" x="720" y="328" text-anchor="middle">PULSE-CTRL</text>
+        </g>
+        <g class="comp" id="comp-c1">
+          <circle cx="996" cy="400" r="11" fill="#161d16" stroke="#cf8a4d" stroke-width="1.5" />
+          <circle cx="996" cy="400" r="4" fill="#cf8a4d" opacity="0.8" />
+          <text class="silk dim" x="996" y="383" text-anchor="middle">C1</text>
+        </g>
+        <g class="comp" id="comp-r2">
+          <rect x="963" y="389" width="34" height="14" rx="4" fill="#161d16" stroke="#cf8a4d" stroke-width="1.5" />
+          <rect x="976" y="389" width="7" height="14" fill="#cf8a4d" opacity="0.8" />
+          <text class="silk dim" x="980" y="379" text-anchor="middle">R2</text>
+        </g>
+        <g class="comp" id="comp-d1">
+          <circle cx="1060" cy="396" r="10" fill="#ffb14e" />
+          <text class="silk dim" x="1060" y="379" text-anchor="middle">D1</text>
+        </g>
+        <circle data-dhalo cx="1060" cy="396" r="20" fill="none" stroke="#ffb14e" stroke-width="2" opacity="0" />
+
+        <circle class="halo" data-halo data-ride="t1" r="9" cx="96" cy="150" opacity="0" />
+        <circle class="rider" data-dot data-ride="t1" r="4.5" cx="96" cy="150" opacity="0" />
+        <circle class="halo" data-halo data-ride="t3" r="9" cx="800" cy="278" opacity="0" />
+        <circle class="rider" data-dot data-ride="t3" r="4.5" cx="800" cy="278" opacity="0" />
+        <circle class="halo" data-halo data-ride="t4" r="9" cx="800" cy="352" opacity="0" />
+        <circle class="rider" data-dot data-ride="t4" r="4.5" cx="800" cy="352" opacity="0" />
+        <circle class="probe" data-probe="t2" r="4" cx="120" cy="528" opacity="0" />
+        <circle class="probe" data-probe="t5" r="4" cx="470" cy="96" opacity="0" />
+      </svg>
+    </div>
+
+    <div class="rail" aria-hidden="true">
+      <div class="label"><span>Route progress</span><b data-readout>000</b></div>
+      <div class="track"><div class="fill" data-fill></div></div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

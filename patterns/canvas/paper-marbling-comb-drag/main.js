@@ -87,13 +87,13 @@ function layout() {
   canvas.height = Math.round(H * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   bandH = H / PALETTE.length;
-  count = Math.ceil(W / POINT_STEP) + 1;
+  count = Math.ceil((W * 1.7) / POINT_STEP) + 1;
   bands.length = 0;
   for (let b = 0; b < PALETTE.length; b++) {
     const pts = new Float32Array(count * 2);
     const y0 = bandH * (b + 0.5);
     for (let m = 0; m < count; m++) {
-      const x = m * POINT_STEP;
+      const x = m * POINT_STEP - W * 0.1;
       pts[m * 2] = x;
       pts[m * 2 + 1] = y0 + Math.sin(x * 0.006 + b * 1.4) * INITIAL_WAVE;
     }

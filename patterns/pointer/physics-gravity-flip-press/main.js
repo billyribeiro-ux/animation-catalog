@@ -8,7 +8,8 @@
 
 // --- Tunables ---------------------------------------------------------------------------------
 const CARDS = 24; // number of floating prints
-const GRAVITY = 1500; // px/s^2
+const GRAVITY = 1050; // px/s^2
+const HOVER = 3.2; // spring holding a print at its floating spot before the first flip
 const MIN_FLIP = 3.2; // s a flip lasts, even if the press is a quick click
 const AIR_DRAG = 0.55; // per-second share of velocity lost while flying
 const RESTITUTION = 0.28; // bounciness against walls and between cards
@@ -40,6 +41,8 @@ const IMAGES = Array.from({ length: 8 }, (_, i) => {
 
 const cards = [];
 for (let i = 0; i < CARDS; i++) {
+  const homeX = w * 0.34 + ((i % 6) / 5) * w * 0.58 + (i % 2 ? 26 : -26);
+  const homeY = h * 0.22 + (Math.floor(i / 6) / 3) * h * 0.5 + (i % 2 ? 18 : -14);
   const landscape = i % 3 === 0;
   const cw = landscape ? 96 : 74;
   const ch = landscape ? 74 : 96;
@@ -48,6 +51,8 @@ for (let i = 0; i < CARDS; i++) {
   cards.push({
     x: w * 0.34 + (col / 5) * w * 0.58 + (i % 2 ? 26 : -26),
     y: h * 0.22 + (row / 3) * h * 0.5 + (i % 2 ? 18 : -14),
+    hx: 0,
+    hy: 0,
     vx: (i % 2 ? 1 : -1) * (6 + (i % 5) * 3),
     vy: -8 - (i % 4) * 4,
     a: (i % 2 ? 1 : -1) * (0.04 + (i % 3) * 0.05),
@@ -59,6 +64,8 @@ for (let i = 0; i < CARDS; i++) {
     phase: i * 1.7,
     rest: false,
   });
+  cards[i].hx = homeX;
+  cards[i].hy = homeY;
 }
 
 let flipped = false;
@@ -90,10 +97,13 @@ function update(dt, t, everFlipped) {
   const floor = h - 10;
   for (const c of cards) {
     c.vy += g * dt;
-    // Before the first flip the prints hang on a gentle bob instead of falling.
-    if (!everFlipped && Math.abs(c.vy) < 26) {
-      c.vy += Math.sin(t * 0.9 + c.phase) * 34 * dt;
-      c.vx += Math.cos(t * 0.7 + c.phase) * 22 * dt;
+    // Before the first flip the prints hang at their spots on a soft spring + bob.
+    if (!everFlipped) {
+      c.vy += ((c.hy - c.y) * HOVER - c.vy * 2.4) * dt;
+      c.vx += ((c.hx - c.x) * 2.2 - c.vx * 2.0) * dt;
+      c.vy += Math.sin(t * 0.9 + c.phase) * 30 * dt;
+      c.vx += Math.cos(t * 0.7 + c.phase) * 20 * dt;
+      c.av += Math.sin(t * 0.6 + c.phase) * 0.02 * dt;
     }
     const damp = Math.max(0, 1 - AIR_DRAG * dt);
     c.vx *= damp;

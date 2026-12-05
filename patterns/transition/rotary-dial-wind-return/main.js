@@ -14,10 +14,10 @@ import gsap from 'gsap';
 const WIND_DUR = 0.42;      // seconds to wind to the stop
 const HOLD = 0.08;          // seconds held at the stop
 const RETURN_DUR = 0.72;    // seconds for the stepped click back home
-const CONNECT_AT = 1.22;    // second the line lamp lights
-const EXIT_AT = 1.26;       // second the exchange view starts leaving
-const ENTER_AT = 1.38;      // second the party-line view starts arriving
-const SWAP_DUR = 0.6;       // seconds for the view cross-slide
+const CONNECT_AT = 1.2;     // second the line lamp lights
+const EXIT_AT = 1.24;       // second the exchange view starts easing back
+const ENTER_AT = 1.28;      // second the party-line panel starts sliding over
+const SWAP_DUR = 0.6;       // seconds for the panel slide
 const STOP_ANGLE = 100;     // where the finger stop sits, degrees from 12 o'clock
 // ---------------------------------------------------------------------------------------------
 
@@ -56,6 +56,12 @@ DIGITS.forEach((digit, i) => {
 
 const holdProxy = { v: 0 };
 
+// The connected view parks fully off-screen right; the slide itself is an opaque panel,
+// so the swap reads as a clean push at any point mid-flight. It starts visible (autoAlpha
+// 1) but hidden until parked, to avoid a flash before the script runs.
+gsap.set(partyView, { autoAlpha: 1, xPercent: 100 });
+gsap.set(exchangeView, { autoAlpha: 1, xPercent: 0 });
+
 function readoutWinding(digit) {
   return function () {
     const ratio = gsap.getProperty(rotor, 'rotation') / 360;
@@ -89,8 +95,8 @@ function dial(digit) {
     .call(() => {
       readout.textContent = `line ${digit} connected ✓`;
     }, null, CONNECT_AT)
-    .to(exchangeView, { autoAlpha: 0, xPercent: -8, duration: SWAP_DUR, ease: 'power2.in' }, EXIT_AT)
-    .fromTo(partyView, { autoAlpha: 0, xPercent: 8 }, { autoAlpha: 1, xPercent: 0, duration: SWAP_DUR, ease: 'power2.out', immediateRender: false }, ENTER_AT);
+    .to(exchangeView, { xPercent: -14, duration: SWAP_DUR, ease: 'power2.inOut' }, EXIT_AT)
+    .to(partyView, { xPercent: 0, duration: SWAP_DUR, ease: 'power3.inOut' }, ENTER_AT);
   tl.play(0);
 }
 
@@ -100,7 +106,7 @@ function hangUp() {
   gsap.set(rotor, { rotation: 0 });
   gsap.set(lamp, { autoAlpha: 0 });
   gsap.set(exchangeView, { autoAlpha: 1, xPercent: 0 });
-  gsap.set(partyView, { autoAlpha: 0, xPercent: 8 });
+  gsap.set(partyView, { autoAlpha: 1, xPercent: 100 });
   readout.textContent = 'lift · dial · connect';
 }
 

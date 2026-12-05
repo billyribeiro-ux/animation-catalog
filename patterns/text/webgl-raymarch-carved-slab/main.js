@@ -105,7 +105,7 @@ const material = new THREE.ShaderMaterial({
     float faceMask(vec3 p) {
       vec2 tuv = vec2(
         0.5 + (p.x / ${SLAB[0].toFixed(2)}) * 0.5,
-        0.5 - ((p.y - ${SLAB_Y.toFixed(2)}) / ${SLAB[1].toFixed(2)}) * 0.5
+        0.5 + ((p.y - ${SLAB_Y.toFixed(2)}) / ${SLAB[1].toFixed(2)}) * 0.5
       );
       return smoothstep(0.42, 0.58, texture2D(uText, tuv).a);
     }
@@ -154,7 +154,7 @@ const material = new THREE.ShaderMaterial({
           float ao = 1.0 - depthIn * 0.55;
           float diff = clamp(dot(n, L), 0.0, 1.0);
           float back = clamp(dot(n, normalize(vec3(-0.5, 0.25, -0.6))), 0.0, 1.0) * 0.16;
-          col = alb * (0.2 + 0.85 * diff) * ao + back * alb;
+          col = alb * (0.16 + 0.95 * diff) * ao + back * alb;
           vec3 H = normalize(L - rd);
           col += pow(clamp(dot(n, H), 0.0, 1.0), 26.0) * 0.1;
         }
@@ -180,9 +180,9 @@ async function init() {
   const frame = (now) => {
     const t = now * 0.001;
     const ang = t * ORBIT_SPEED + Math.sin(t * 0.07) * ORBIT_SWAY;
-    camPos.set(Math.sin(ang) * 4.9, 1.0 + Math.sin(t * 0.11) * 0.3, Math.cos(ang) * 4.9);
+    camPos.set(Math.sin(ang) * 4.4, 0.95 + Math.sin(t * 0.11) * 0.3, Math.cos(ang) * 4.4);
     fwd.copy(target).sub(camPos).normalize();
-    right.copy(fwd).cross(up.set(0, 1, 0)).normalize().multiplyScalar(-1);
+    right.copy(fwd).cross(up.set(0, 1, 0)).normalize();
     up.copy(right).cross(fwd).normalize();
     uniforms.uCam.value.copy(camPos);
     uniforms.uFwd.value.copy(fwd);

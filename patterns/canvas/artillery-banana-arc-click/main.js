@@ -6,11 +6,11 @@
  * shared rendering cannot bend the arcs.
  */
 // --- Tunables ---------------------------------------------------------------------------------
-const GRAVITY = 700; // px/s²
+const GRAVITY = 800; // px/s²
 const WIND_MAX = 60; // px/s² of horizontal drift, randomised per shot
-const POW_MIN = 300; // launch speed at zero power
-const POW_MAX = 700; // launch speed at full power
-const SWEEP_ANGLE = [48, 15, 0.45]; // base angle, swing amplitude, rad/s of the idle aim
+const POW_MIN = 320; // launch speed at zero power
+const POW_MAX = 720; // launch speed at full power
+const SWEEP_ANGLE = [42, 12, 0.45]; // base angle, swing amplitude, rad/s of the idle aim
 const SWEEP_POWER = [0.6, 0.16, 0.31, 2]; // base power, swing, rad/s, phase of the idle aim
 const CRATER_R = 46; // px radius of an impact crater
 const COLS = 140; // terrain heightmap columns
@@ -146,7 +146,7 @@ function explode() {
       vy: -110 - Math.random() * 260,
       t0: now,
       life: 1.1 + Math.random() * 0.9,
-      size: 3 + Math.random() * 4,
+      size: 4 + Math.random() * 5,
       settled: false,
       sx: 0,
       sy: 0,
@@ -382,10 +382,10 @@ function render() {
   for (let i = 0; i < smoke.length; i++) {
     const s = smoke[i];
     const age = now - s.t0;
-    if (age > s.dur) continue;
+    if (age < 0 || age > s.dur) continue;
     ctx.beginPath();
     ctx.arc(s.x, s.y - age * 36, 7 + age * 24, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(120, 112, 96,' + (0.32 * (1 - age / s.dur)).toFixed(3) + ')';
+    ctx.fillStyle = 'rgba(120, 112, 96,' + (0.4 * (1 - age / s.dur)).toFixed(3) + ')';
     ctx.fill();
     smoke[w++] = s;
   }

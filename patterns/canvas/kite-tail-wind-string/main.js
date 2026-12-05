@@ -138,7 +138,7 @@ function puff(x, y, s) {
 }
 
 function drawFigure(hx, hy, t) {
-  const px = W * 0.1;
+  const px = W * 0.062;
   const py = H * 0.9;
   ctx.fillStyle = '#4a7a5c';
   ctx.beginPath();
