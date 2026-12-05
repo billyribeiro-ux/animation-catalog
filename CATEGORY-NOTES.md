@@ -106,7 +106,9 @@ Read the section for your category after `AUTHORING-BRIEF.md`. Keep every patter
 - `GPUComputationRenderer` injects `resolution` into every shader as a `#define`
   (`vec2( sizeX, sizeY )`): a line of your own reading `uniform vec2 resolution;` expands to
   `uniform vec2 vec2(256.0, 256.0)` and fails with `'vec2' : syntax error`. Use `resolution`
-  without declaring it.
+  without declaring it. For the same reason declare no sampler of your own: the helper
+  prepends `uniform sampler2D <name>;` for every dependency given to
+  `setVariableDependencies`, and a second declaration fails as a redefinition.
 - A DOM layer placed after the canvas (or with a higher `z-index`) sits on top of a
   transparent WebGL canvas and tints or washes out the scene: put glows and scrims before
   the stage in the markup, or give the canvas the higher `z-index`.
@@ -176,6 +178,10 @@ Read the section for your category after `AUTHORING-BRIEF.md`. Keep every patter
   call `await document.fonts.load('700 80px "Mona Sans Var"')` before measuring or drawing.
 - A brief event (a flicker, a flash) lasts at least 0.9 s per cycle, so that one of the gate's
   frames lands inside it.
+- The gate counts a pixel as changed only when its colour differs by more than 12% per
+  channel, so pale-on-pale motion (white on cream, a light fog drift, a faint alpha
+  breathing) barely registers and can fail as "did not visibly change". Give a light-theme
+  page saturated or shadowed movers, or set `"minChange"` deliberately.
 - A path with many thousands of arcs is cheap to record but slow for the gate's software
   compositor (about 0.6 ms per arc at flush time; 21,600 dots took 13 s a frame). A hardware
   browser is fine with it, so do not restructure the pattern, but keep such pages under about
