@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Swipe to Reply Quote</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e9e4da;
+      }
+      .scene {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 28px;
+        background: radial-gradient(110% 90% at 50% 0%, #f2ede3 0%, #e9e4da 60%);
+      }
+      .phone {
+        position: relative;
+        width: min(520px, 100%);
+        height: min(648px, calc(100vh - 56px));
+        background: #efeae2;
+        border-radius: 26px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 30px 70px rgba(52, 42, 28, 0.35), 0 0 0 1px rgba(52, 42, 28, 0.08);
+      }
+      .appbar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 18px;
+        background: #f7f4ee;
+        border-bottom: 1px solid rgba(52, 42, 28, 0.08);
+      }
+      .ava {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font: 600 15px / 1 var(--sans);
+        color: #fff;
+      }
+      .ava.priya {
+        background: linear-gradient(135deg, #1fa855, #0e7a43);
+      }
+      .who b {
+        display: block;
+        font: 600 15.5px / 1.2 var(--sans);
+        color: #1c1a16;
+      }
+      .who span {
+        font: 400 12.5px / 1 var(--sans);
+        color: #1fa855;
+      }
+      .thread {
+        flex: 1;
+        padding: 18px 16px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        overflow: hidden;
+      }
+      .msg {
+        max-width: 76%;
+        padding: 9px 12px 7px;
+        border-radius: 14px;
+        font: 400 14.5px / 1.42 var(--sans);
+        color: #1c1a16;
+        box-shadow: 0 1px 1px rgba(52, 42, 28, 0.12);
+        user-select: none;
+      }
+      .msg.in {
+        align-self: flex-start;
+        background: #ffffff;
+        border-top-left-radius: 4px;
+      }
+      .msg.out {
+        align-self: flex-end;
+        background: #d9fdd3;
+        border-top-right-radius: 4px;
+      }
+      .meta {
+        display: block;
+        margin-top: 3px;
+        text-align: right;
+        font: 400 11px / 1 var(--sans);
+        color: #8a877e;
+      }
+      .swipe-slot {
+        position: relative;
+        align-self: flex-start;
+        max-width: 76%;
+      }
+      .swipe-slot .msg {
+        max-width: 100%;
+        cursor: grab;
+        touch-action: none;
+      }
+      .swipe-slot .msg:active {
+        cursor: grabbing;
+      }
+      .reply-glyph {
+        position: absolute;
+        left: -42px;
+        top: 50%;
+        translate: 0 -50%;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: #1fa855;
+        color: #fff;
+        font: 600 15px / 1 var(--sans);
+        opacity: 0;
+      }
+      .composer {
+        border-top: 1px solid rgba(52, 42, 28, 0.08);
+        background: #f7f4ee;
+        padding: 10px 14px 14px;
+      }
+      .quotebar {
+        height: 0;
+        opacity: 0;
+        overflow: hidden;
+      }
+      .quote {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        position: relative;
+        margin-bottom: 10px;
+        padding: 8px 10px 8px 16px;
+        background: #ffffff;
+        border-radius: 10px;
+        box-shadow: 0 1px 2px rgba(52, 42, 28, 0.1);
+      }
+      .quote::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+        background: #1fa855;
+        border-radius: 4px 0 0 4px;
+      }
+      .quote .qava {
+        flex: none;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(135deg, #1fa855, #0e7a43);
+        color: #fff;
+        font: 600 10px / 1 var(--sans);
+      }
+      .quote .qbody {
+        flex: 1;
+        min-width: 0;
+      }
+      .quote .qbody b {
+        display: block;
+        font: 600 12.5px / 1.2 var(--sans);
+        color: #1fa855;
+      }
+      .quote .qbody span {
+        display: block;
+        font: 400 12.5px / 1.35 var(--sans);
+        color: #5d5a52;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .qx {
+        flex: none;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: rgba(52, 42, 28, 0.08);
+        color: #6f6c63;
+        font: 400 16px / 1 var(--sans);
+      }
+      .crow {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .field {
+        flex: 1;
+        background: #ffffff;
+        border-radius: 999px;
+        padding: 11px 16px;
+        font: 400 14px / 1 var(--sans);
+        color: #8a877e;
+        box-shadow: 0 1px 2px rgba(52, 42, 28, 0.08);
+      }
+      .send {
+        flex: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: #1fa855;
+        color: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scene">
+      <section class="phone">
+        <header class="appbar">
+          <span class="ava priya">P</span>
+          <div class="who">
+            <b>Priya Raman</b>
+            <span>online</span>
+          </div>
+        </header>
+
+        <div class="thread">
+          <div class="msg in">Morning — screening room is booked for 3pm<span class="meta">09:38</span></div>
+          <div class="msg in">Cut 4 is on the server, 1.2 GB<span class="meta">09:39</span></div>
+          <div class="msg out">Great. Bringing the sound stems<span class="meta">09:41 ✓✓</span></div>
+          <div class="msg out">Lunch at 1? I can book the corner table<span class="meta">09:42 ✓✓</span></div>
+          <div class="swipe-slot">
+            <span class="reply-glyph">↩</span>
+            <div class="msg in swipeable" data-name="Priya Raman" data-text="Perfect — and can you send the stems tonight?">
+              Perfect — and can you send the stems tonight?
+              <span class="meta">09:44</span>
+            </div>
+          </div>
+        </div>
+
+        <footer class="composer">
+          <div class="quotebar" data-quotebar>
+            <div class="quote">
+              <span class="qava">P</span>
+              <span class="qbody">
+                <b data-quote-name>Priya Raman</b>
+                <span data-quote-text></span>
+              </span>
+              <button class="qx" data-cancel aria-label="Cancel reply">×</button>
+            </div>
+          </div>
+          <div class="crow">
+            <div class="field" data-field>Message</div>
+            <button class="send" aria-label="Send">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+                <path d="M3.4 20.6 21.8 12 3.4 3.4l3 7.2 10.2 1.4-10.2 1.4z" fill="currentColor" />
+              </svg>
+            </button>
+          </div>
+        </footer>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

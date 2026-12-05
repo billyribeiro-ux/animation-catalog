@@ -309,12 +309,6 @@ renderer.setAnimationLoop((nowMs) => {
   shadow.position.set(mx, 0.012, mz);
   shadow.material.opacity = 0.32 * Math.max(0, Math.min(1, 1 - (my - MARBLE_R) / 0.9));
 
-  holeDiscs.forEach((disc) => {
-    const d = Math.hypot(mx - disc.position.x, mz - disc.position.z);
-    disc.material.color.setScalar(mode === 'drop' && d < HOLE_R ? 0.05 : 0.043);
-    disc.material.color.setRGB(0.043, 0.05, 0.062);
-  });
-
   hudTick += dt;
   if (hudTick > 0.12) {
     hudTick = 0;

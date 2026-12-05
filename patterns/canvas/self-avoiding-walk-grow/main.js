@@ -10,11 +10,11 @@
  */
 
 // --- Tunables ---------------------------------------------------------------------------------
-const CELL = 28; // lattice cell size, px
-const GROW_MS = 32; // ms between forward steps
+const CELL = 34; // lattice cell size, px
+const GROW_MS = 21; // ms between forward steps
 const BACKTRACK_MS = 13; // ms between backtrack ticks
 const POPS_PER_TICK = 3; // cells unwound per backtrack tick
-const STRAIGHT_BIAS = 0.42; // chance of continuing straight when free
+const STRAIGHT_BIAS = 0.56; // chance of continuing straight when free
 const FADE_TIME = 1.3; // seconds the previous walk's ghost lingers
 // ---------------------------------------------------------------------------------------------
 
@@ -43,14 +43,11 @@ let paper = null;
 
 // Walk state.
 let visited = new Uint8Array(1);
-let stackA = new Int32Array(1);
-let stackB = new Int32Array(1);
-let stack = stackA;
-let prevStack = stackB;
+let stack = new Int32Array(1);
 let sp = 0;
-let prevLen = 0;
 let stubs = new Float32Array(4);
 let stubCount = 0;
+let prevStubCount = 0; // stubs from earlier runs fade out after each restart
 let mode = 0; // 0 = grow, 1 = backtrack
 let restarts = 0;
 let best = 0;
@@ -72,14 +69,11 @@ function layout() {
   oy = (H - rows * CELL) / 2;
 
   visited = new Uint8Array(cols * rows);
-  stackA = new Int32Array(cols * rows + 1);
-  stackB = new Int32Array(cols * rows + 1);
-  stack = stackA;
-  prevStack = stackB;
-  stubs = new Float32Array(cols * rows * 8);
+  stack = new Int32Array(cols * rows + 1);
+  stubs = new Float32Array(cols * rows * 24);
   stubCount = 0;
+  prevStubCount = 0;
   sp = 0;
-  prevLen = 0;
   mode = 0;
   restarts = 0;
   best = 0;
@@ -127,16 +121,21 @@ function updateReadout() {
 }
 
 function spawnWalk(first) {
-  // Keep the finished walk as a ghost; swap buffers so nothing is allocated per restart.
-  const tmp = prevStack;
-  prevStack = stack;
-  prevLen = mode === 0 ? sp : 0;
-  stack = tmp;
   if (!first) restarts++;
   visited.fill(0);
-  stubCount = 0;
+  // Stubs from earlier runs stay on record and fade after the restart; compact if they pile up.
+  if (stubCount > cols * rows * 3) {
+    const keep = stubCount - cols * rows;
+    stubs.copyWithin(0, keep * 4, stubCount * 4);
+    stubCount -= keep;
+    prevStubCount = Math.max(0, prevStubCount - keep);
+  }
+  prevStubCount = stubCount;
   sp = 0;
-  const origin = ((rng() * cols) | 0) + ((rng() * rows) | 0) * cols;
+  // Begin in the open paper, clear of the headline.
+  const ocol = ((0.34 + rng() * 0.44) * cols) | 0;
+  const orow = ((0.34 + rng() * 0.44) * rows) | 0;
+  const origin = orow * cols + ocol;
   visited[origin] = 1;
   stack[sp++] = origin;
   mode = 0;
@@ -240,20 +239,22 @@ function frame() {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  // Ghost of the previous walk.
-  const ghost = 1 - (now - restartT) / FADE_TIME;
-  if (ghost > 0 && prevLen > 1) {
-    ctx.strokeStyle = `rgba(194, 73, 29, ${(ghost * 0.3).toFixed(3)})`;
-    ctx.lineWidth = 2;
-    strokeStack(prevStack, prevLen);
-  }
-
-  // Dead-end stubs.
-  if (stubCount > 0) {
-    ctx.strokeStyle = 'rgba(194, 73, 29, 0.28)';
-    ctx.lineWidth = 2;
+  // Dead-end stubs: older runs fade out after a restart, this run's stay steady.
+  ctx.lineWidth = 2;
+  const ghost = Math.max(0, 1 - (now - restartT) / FADE_TIME);
+  if (prevStubCount > 0 && ghost > 0) {
+    ctx.strokeStyle = `rgba(194, 73, 29, ${(ghost * 0.28).toFixed(3)})`;
     ctx.beginPath();
-    for (let i = 0; i < stubCount; i++) {
+    for (let i = 0; i < prevStubCount; i++) {
+      ctx.moveTo(stubs[i * 4], stubs[i * 4 + 1]);
+      ctx.lineTo(stubs[i * 4 + 2], stubs[i * 4 + 3]);
+    }
+    ctx.stroke();
+  }
+  if (stubCount > prevStubCount) {
+    ctx.strokeStyle = 'rgba(194, 73, 29, 0.28)';
+    ctx.beginPath();
+    for (let i = prevStubCount; i < stubCount; i++) {
       ctx.moveTo(stubs[i * 4], stubs[i * 4 + 1]);
       ctx.lineTo(stubs[i * 4 + 2], stubs[i * 4 + 3]);
     }

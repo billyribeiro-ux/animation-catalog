@@ -13,12 +13,12 @@ import * as THREE from 'three';
 // --- Tunables ---------------------------------------------------------------------------------
 const REST = new THREE.Vector3(0.84, 1.02, 0); // pouch at rest, at the screen centre
 const MAX_STRETCH = 1.5; // furthest the pouch can be pulled
-const LAUNCH_STRETCH = 1.12; // stretch that fires the ball, mid-drag
-const POWER = 5.4; // launch speed per unit of stretch
+const LAUNCH_STRETCH = 0.85; // stretch that fires the ball, mid-drag
+const POWER = 6.6; // launch speed per unit of stretch
 const GRAVITY = 11;
 const BLOCK = 0.44;
 const HALF = BLOCK / 2;
-const TOWER_X = 3.1;
+const TOWER_X = 2.8;
 const REARM_DELAY = 1.5; // seconds before a fresh ball is loaded
 const PALETTE = ['#d95d43', '#e8dfcc', '#37507a', '#d9a441'];
 // ---------------------------------------------------------------------------------------------
@@ -261,14 +261,15 @@ renderer.setAnimationLoop((nowMs) => {
       }
       for (const b of blocks) {
         if (!b.asleep) continue;
-        if (ball.position.distanceToSquared(b.pos) < 0.36 * 0.36) {
+        if (ball.position.distanceToSquared(b.pos) < 0.4 * 0.4) {
           wakeTower(ball.position, launchSpeed);
           break;
         }
       }
     }
     const spinAxis = tmpV2.set(ballVel.z, 0, -ballVel.x);
-    if (spinAxis.lengthSq() > 1e-6) ball.rotateOnWorldAxis(spinAxis.normalize(), spinAxis.length() * dt / 0.15);
+    const spinLen = spinAxis.length();
+    if (spinLen > 1e-6) ball.rotateOnWorldAxis(spinAxis.normalize(), (spinLen * dt) / 0.15);
     ballShadow.position.set(ball.position.x, 0.012, ball.position.z);
 
     const settled = ball.position.y <= 0.16 && ballVel.lengthSq() < 0.02;

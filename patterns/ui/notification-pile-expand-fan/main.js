@@ -7,15 +7,15 @@
 import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const GAP = 14; // px between fanned cards
+const GAP = 12; // px between fanned cards
 const FAN_TIME = 1.25; // seconds per card's travel
 const FAN_EASE = 'back.out(1.5)'; // settle curve when fanning out
 const FAN_STAGGER = 0.1; // seconds between successive cards
 const PILE_TIME = 0.7; // seconds per card's travel when restacking
 const PILE_EASE = 'power3.inOut';
 const PILE_STAGGER = 0.05;
-const PILE_STEP_X = 13; // px of horizontal scatter in the pile
-const PILE_STEP_Y = 7; // px of vertical peek per card
+const PILE_STEP_X = 12; // px of horizontal scatter in the pile
+const PILE_STEP_Y = 6; // px of vertical peek per card
 const PILE_ROT = 2.8; // degrees of twist per card
 // ---------------------------------------------------------------------------------------------
 
@@ -31,7 +31,7 @@ cards.forEach((card, i) => {
   card.style.boxShadow = '0 10px 26px rgba(5, 14, 10, 0.35)';
 });
 
-const cardH = () => cards[0].getBoundingClientRect().height;
+const cardH = () => cards[0].offsetHeight; // layout height — untouched by the pile's rotation/scale
 
 const pilePose = (i) => ({
   x: (i - (n - 1) / 2) * PILE_STEP_X,
@@ -49,7 +49,7 @@ const fanPose = (i, h) => ({
 
 const layout = (animate) => {
   const h = cardH();
-  const stageH = expanded ? n * (h + GAP) - GAP : h + (n - 1) * PILE_STEP_Y + 36;
+  const stageH = expanded ? 12 + n * (h + GAP) - GAP + 18 : 12 + (n - 1) * PILE_STEP_Y + h + 18;
   if (animate) {
     cards.forEach((card, i) => {
       const pose = expanded ? fanPose(i, h) : pilePose(i);

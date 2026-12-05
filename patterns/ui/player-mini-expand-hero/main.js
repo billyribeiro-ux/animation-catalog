@@ -1,8 +1,9 @@
 /**
  * Player mini expand hero. Tapping the mini bar expands it into a full player while Flip
  * morphs the cover thumbnail into the hero artwork, the meta block to a centred title and
- * the controls to a full transport; controls that only exist in the expanded state fade in
- * through Flip's onEnter. Tapping again runs the whole morph in reverse.
+ * the controls to a full transport. Controls that only exist in the expanded state are kept
+ * out of Flip's targets and faded in on the wall clock, so the morph never stomps their
+ * inline styles. Tapping again runs the whole morph in reverse.
  */
 import gsap from 'gsap';
 import { Flip } from 'gsap/Flip';
@@ -12,7 +13,8 @@ gsap.registerPlugin(Flip);
 // --- Tunables ---------------------------------------------------------------------------------
 const DURATION = 1.7; // seconds for the full morph
 const EASE = 'power3.inOut';
-const EXTRA_DELAY = 0.75; // seconds into the morph before the expanded-only controls fade in
+const EXTRA_DELAY = 0.75; // seconds after the tap before expanded-only controls fade in
+const EXTRA_TIME = 0.55; // seconds those controls take to fade in
 const SCRIM = 0.6; // backdrop opacity when open
 const FILL_END = 0.35; // progress-bar position once open
 // ---------------------------------------------------------------------------------------------
@@ -33,8 +35,9 @@ let open = false;
 
 const toggle = () => {
   open = !open;
-  const targets = [player, main, cover, meta, controls, extra, collapse, ...skips];
-  const state = Flip.getState(targets, { props: 'borderRadius' });
+  // Only elements that exist in BOTH states are Flip targets; anything that merely appears
+  // in the expanded state is revealed separately below.
+  const state = Flip.getState([player, main, cover, meta, controls], { props: 'borderRadius' });
   player.classList.toggle('is-open', open);
   gsap.to(scrim, { autoAlpha: open ? SCRIM : 0, duration: 0.7, ease: 'power1.out' });
   if (open) {
@@ -45,9 +48,13 @@ const toggle = () => {
     ease: EASE,
     absolute: true,
     nested: true,
-    onEnter: (els) => gsap.fromTo(els, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.55, delay: EXTRA_DELAY, ease: 'power1.out' }),
-    onLeave: (els) => gsap.fromTo(els, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.3, ease: 'power1.in' }),
   });
+  const revealed = [collapse, extra, ...skips];
+  if (open) {
+    gsap.fromTo(revealed, { autoAlpha: 0 }, { autoAlpha: 1, duration: EXTRA_TIME, delay: EXTRA_DELAY, ease: 'power1.out', overwrite: 'auto' });
+  } else {
+    gsap.to(revealed, { autoAlpha: 0, duration: 0.2, ease: 'power1.in', overwrite: 'auto' });
+  }
 };
 
 player.addEventListener('click', toggle);

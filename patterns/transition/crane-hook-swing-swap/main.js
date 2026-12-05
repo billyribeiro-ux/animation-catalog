@@ -11,9 +11,9 @@ import gsap from 'gsap';
 const APPROACH = 0.6; // seconds for the trolley to run in and drop the hook
 const LIFT = 0.7; // seconds to lift the old panel away
 const LIFT_AT = 0.6; // timeline second the lift starts
-const LOWER = 0.85; // seconds to lower the new panel
-const LOWER_AT = 1.35; // timeline second the lower starts
-const SETTLE_AT = 2.2; // timeline second the panel lands
+const LOWER = 0.9; // seconds to lower the new panel
+const LOWER_AT = 1.25; // timeline second the lower starts
+const SETTLE_AT = 2.15; // timeline second the panel lands
 const SWAY_DEG = 2.4; // load sway at the widest point
 const REBOUND = 9; // px of rebound after landing
 // ---------------------------------------------------------------------------------------------
@@ -113,7 +113,7 @@ const tl = gsap.timeline({
 tl.to(state, { trolley: 1, cable: 1, duration: APPROACH, ease: 'power2.out' }, 0)
   .to(state, { lift: 1, duration: LIFT, ease: 'power2.in' }, LIFT_AT)
   .call(seatB, null, LIFT_AT + LIFT)
-  .to(state, { drop: 1, duration: LOWER, ease: 'power1.in' }, LOWER_AT)
+  .to(state, { drop: 1, duration: LOWER, ease: 'none' }, LOWER_AT)
   .to(state, { squash: 1, duration: 0.09, ease: 'power2.out' }, SETTLE_AT)
   .to(state, { squash: 0, duration: 0.34, ease: 'power2.out' }, SETTLE_AT + 0.09)
   .to(state, { rebound: 1, duration: 0.5, ease: 'power2.out' }, SETTLE_AT)

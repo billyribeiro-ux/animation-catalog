@@ -132,7 +132,8 @@ function render(p) {
     const f = flux(probe.px, probe.py, mx, my);
     probe.g.setAttribute('transform', 'translate(' + probe.px.toFixed(1) + ' ' + probe.py.toFixed(1) + ')');
     probe.needle.setAttribute('transform', 'rotate(' + ((f.ang * 180) / Math.PI + 90).toFixed(1) + ')');
-    probe.value.textContent = (f.mag * 1e6).toFixed(1) + ' µT';
+    const uT = f.mag * 1e6;
+    probe.value.textContent = uT >= 1000 ? (uT / 1000).toFixed(2) + ' mT' : uT.toFixed(1) + ' µT';
   }
   slideEl.textContent = String(Math.round(p * 100)).padStart(3, '0') + '%';
 }

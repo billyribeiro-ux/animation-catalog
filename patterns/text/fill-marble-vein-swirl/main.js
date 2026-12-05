@@ -16,7 +16,7 @@ const WOBBLE = 26; // px a strip slides at its peak
 const WOBBLE_WAVE = 0.012; // spatial frequency of the strip slide along y
 const TURN = 0.06; // rad/s the whole sheet rotates
 const CROSSFADE = 18; // seconds between the two trays
-const PAPER = [246, 241, 230]; // cream
+const PAPER = [233, 227, 212]; // cream, a step deeper than the page
 const INK = [29, 34, 58]; // indigo vein
 const RUST = [158, 66, 34]; // accent vein
 // ---------------------------------------------------------------------------------------------
@@ -64,7 +64,7 @@ function marble(w, h, seed) {
   const cx = cv.getContext('2d');
   const img = cx.createImageData(w, h);
   const px = img.data;
-  const s = 5.2; // noise scale across the sheet
+  const s = 6.8; // noise scale across the sheet
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const nx = (x / w) * s;
@@ -74,8 +74,8 @@ function marble(w, h, seed) {
       const v = fbm(nx + qx * 1.9, ny + qy * 1.9);
       // Veins: thin bands of the warped field, two widths and one accent hue.
       const band = Math.abs(v - 0.5);
-      const vein = Math.exp(-((band / 0.035) ** 2));
-      const wide = Math.exp(-((band / 0.11) ** 2)) * 0.32;
+      const vein = Math.exp(-((band / 0.05) ** 2));
+      const wide = Math.exp(-((band / 0.14) ** 2)) * 0.5;
       const rust = Math.exp(-(((Math.abs(v - 0.62) / 0.012) ** 2))) * (qx > 0.52 ? 1 : 0.25);
       const mix = Math.min(1, vein + wide);
       const r = PAPER[0] + (INK[0] - PAPER[0]) * mix;

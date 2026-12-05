@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>X-ray Lightbox Negative View</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0c0f;
+      }
+      .room {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+      }
+      .panel {
+        position: relative;
+        width: min(66vw, 880px);
+        height: min(68vh, 540px);
+        border-radius: 8px;
+        background: #101318;
+        border: 1px solid rgba(150, 190, 205, 0.16);
+        overflow: hidden;
+        transition: box-shadow 0.9s ease;
+      }
+      .panel.glow {
+        box-shadow:
+          0 0 90px rgba(140, 210, 230, 0.22),
+          0 0 24px rgba(140, 210, 230, 0.28),
+          inset 0 0 60px rgba(170, 220, 235, 0.1);
+      }
+      .lamp {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(110% 120% at 50% 40%, #eef6f8, #c2d6dd 70%, #9db6c0);
+        opacity: 0.95;
+        will-change: opacity;
+      }
+      .film {
+        position: absolute;
+        inset: 16px;
+        cursor: pointer;
+        background: #06090c;
+        box-shadow:
+          0 0 0 1px rgba(230, 244, 248, 0.5),
+          0 18px 40px rgba(2, 6, 10, 0.6);
+      }
+      .film img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: invert(1) grayscale(0.55) brightness(1.16) contrast(1.1) hue-rotate(-30deg);
+        will-change: filter;
+      }
+      .flicker {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(120% 100% at 50% 40%, rgba(225, 244, 250, 0.5), rgba(165, 205, 220, 0.16) 62%, transparent);
+        mix-blend-mode: screen;
+        animation: flick 1.7s steps(1) infinite;
+      }
+      @keyframes flick {
+        0% { opacity: 0.85; }
+        11% { opacity: 0.4; }
+        14% { opacity: 0.95; }
+        37% { opacity: 0.58; }
+        52% { opacity: 0.95; }
+        66% { opacity: 0.45; }
+        69% { opacity: 0.8; }
+        84% { opacity: 0.55; }
+        100% { opacity: 0.7; }
+      }
+      .scan {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: repeating-linear-gradient(0deg, rgba(8, 18, 24, 0.16) 0 1px, transparent 1px 4px);
+        transition: opacity 1.2s ease;
+      }
+      .room.pos .flicker,
+      .room.pos .scan {
+        animation: none;
+        opacity: 0;
+      }
+      .mark {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 3;
+        padding: 4px 9px;
+        border: 1px solid rgba(235, 248, 252, 0.8);
+        font: 600 13px / 1 var(--serif);
+        color: #eef6f8;
+        text-shadow: 0 0 8px rgba(160, 220, 235, 0.8);
+        pointer-events: none;
+      }
+      .clamp {
+        position: absolute;
+        z-index: 4;
+        width: 40px;
+        height: 24px;
+        background: linear-gradient(to bottom, #9aa4ae, #5d6670 55%, #3c434c);
+        border-radius: 4px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+        pointer-events: none;
+      }
+      .clamp::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 8px;
+        height: 8px;
+        margin: -4px;
+        border-radius: 50%;
+        background: #35c8dc;
+        box-shadow: 0 0 10px rgba(53, 200, 220, 0.9);
+        transition: background 0.7s ease, box-shadow 0.7s ease;
+      }
+      .room.pos .clamp::after {
+        background: #e0a34c;
+        box-shadow: 0 0 8px rgba(224, 163, 76, 0.7);
+      }
+      .clamp.tl {
+        left: -12px;
+        top: -10px;
+      }
+      .clamp.tr {
+        right: -12px;
+        top: -10px;
+      }
+      .clamp.bl {
+        left: -12px;
+        bottom: -10px;
+      }
+      .clamp.br {
+        right: -12px;
+        bottom: -10px;
+      }
+      .meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.4rem;
+        width: min(66vw, 880px);
+        padding: 10px 14px;
+        border: 1px solid rgba(150, 190, 205, 0.14);
+        background: rgba(13, 16, 21, 0.85);
+        font: 500 10px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #9fb4bf;
+        text-transform: uppercase;
+      }
+      .view {
+        padding: 5px 10px;
+        border: 1px solid rgba(53, 200, 220, 0.55);
+        color: #35c8dc;
+        transition: border-color 0.7s ease, color 0.7s ease;
+      }
+      .room.pos .view {
+        border-color: rgba(224, 163, 76, 0.55);
+        color: #e0a34c;
+      }
+      .chrome {
+        position: fixed;
+        z-index: 5;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #6e8391;
+      }
+      .chrome.tl {
+        top: 28px;
+        left: 32px;
+      }
+      .chrome.tr {
+        top: 28px;
+        right: 32px;
+      }
+      .chrome.bl {
+        bottom: 26px;
+        left: 32px;
+        color: #8ba0ac;
+      }
+      .chrome.br {
+        bottom: 26px;
+        right: 32px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+      }
+      .hint {
+        color: #35c8dc;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="room glow" data-room>
+      <div class="panel">
+        <div class="lamp" data-lamp></div>
+        <div class="film" data-film>
+          <img data-plate src="/assets/abstract-05.jpg" alt="" />
+          <div class="flicker" aria-hidden="true"></div>
+          <div class="scan" aria-hidden="true"></div>
+          <span class="mark">R</span>
+          <span class="clamp tl"></span>
+          <span class="clamp tr"></span>
+          <span class="clamp bl"></span>
+          <span class="clamp br"></span>
+        </div>
+      </div>
+      <div class="meta">
+        <span class="view" data-view>Neg · radiograph</span>
+        <span>Film Nº 4471 · dunes, lateral · 62 kVp · 12 mAs</span>
+        <span>Dr. E. Marrow · reading room 2</span>
+      </div>
+    </div>
+
+    <span class="chrome tl">Meridian radiology</span>
+    <span class="chrome tr">Lightbox 04 · wall mount</span>
+    <span class="chrome bl"><span class="hint">Click the film to clamp the positive</span></span>
+    <span class="chrome br">exposure index 412 · s / 1.6</span>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

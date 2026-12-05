@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Press Roller Print</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e6e2d8;
+      }
+      .desk {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .sheet {
+        position: relative;
+        width: min(58vw, 700px);
+        height: min(76vh, 560px);
+        background: #fbf8f0;
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.8),
+          0 30px 60px rgba(40, 32, 16, 0.25);
+      }
+      .window {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      .window img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .ghost {
+        filter: grayscale(1) brightness(1.06) contrast(0.9);
+        opacity: 0.16;
+      }
+      .print {
+        clip-path: inset(0% 0% 100% 0%);
+        will-change: clip-path;
+      }
+      .wet {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 92px;
+        mix-blend-mode: multiply;
+        background: linear-gradient(to bottom, rgba(12, 10, 24, 0), rgba(12, 10, 24, 0.42) 72%, rgba(12, 10, 24, 0.18));
+        will-change: transform;
+      }
+      .drum {
+        position: absolute;
+        left: -26px;
+        right: -26px;
+        top: 0;
+        height: 58px;
+        border-radius: 29px;
+        background: linear-gradient(to bottom, #171923, #3f4557 30%, #8a90a2 48%, #4a505f 62%, #10121a);
+        box-shadow:
+          0 16px 32px rgba(25, 18, 6, 0.42),
+          inset 0 2px 0 rgba(255, 255, 255, 0.1);
+        will-change: transform;
+      }
+      .drum::before,
+      .drum::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        width: 22px;
+        height: 22px;
+        margin-top: -11px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 35%, #b9bfce, #4a4f61 60%, #191b24);
+      }
+      .drum::before {
+        left: 7px;
+      }
+      .drum::after {
+        right: 7px;
+      }
+      .roll {
+        position: absolute;
+        left: 30px;
+        right: 30px;
+        top: 4px;
+        bottom: 4px;
+        border-radius: 25px;
+        overflow: hidden;
+        background-image: repeating-linear-gradient(100deg, rgba(255, 255, 255, 0.07) 0 4px, rgba(0, 0, 0, 0.14) 4px 6px, transparent 6px 12px);
+      }
+      .reg {
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.75);
+        border-radius: 50%;
+        pointer-events: none;
+      }
+      .reg::before,
+      .reg::after {
+        content: '';
+        position: absolute;
+        background: rgba(255, 255, 255, 0.75);
+      }
+      .reg::before {
+        left: 50%;
+        top: -4px;
+        bottom: -4px;
+        width: 1px;
+      }
+      .reg::after {
+        top: 50%;
+        left: -4px;
+        right: -4px;
+        height: 1px;
+      }
+      .reg.tl {
+        left: 12px;
+        top: 12px;
+      }
+      .reg.tr {
+        right: 12px;
+        top: 12px;
+      }
+      .reg.bl {
+        left: 12px;
+        bottom: 12px;
+      }
+      .reg.br {
+        right: 12px;
+        bottom: 12px;
+      }
+      .chrome {
+        position: fixed;
+        z-index: 4;
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #57503f;
+      }
+      .chrome.top {
+        top: 26px;
+        left: 30px;
+        right: 30px;
+        justify-content: space-between;
+      }
+      .chrome.bottom {
+        bottom: 24px;
+        left: 30px;
+        right: 30px;
+        justify-content: space-between;
+      }
+      .chips {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .chip {
+        width: 22px;
+        height: 22px;
+        border-radius: 4px;
+        box-shadow: inset 0 0 0 1px rgba(30, 25, 12, 0.25);
+        opacity: 0.22;
+        transition: opacity 0.25s linear;
+      }
+      .chip.c {
+        background: #00aeef;
+      }
+      .chip.m {
+        background: #ec008c;
+      }
+      .chip.y {
+        background: #f2e21c;
+      }
+      .chip.k {
+        background: #14141a;
+      }
+      .chrome b {
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #14141a;
+      }
+      .rail {
+        width: 220px;
+        height: 2px;
+        background: rgba(32, 25, 15, 0.2);
+      }
+      .rail .fill {
+        display: block;
+        height: 100%;
+        background: #14141a;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .track {
+        height: 520vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="desk" aria-hidden="true">
+      <div class="sheet" data-sheet>
+        <div class="window">
+          <img class="ghost" src="/assets/abstract-08.jpg" alt="" />
+          <img class="print" data-print src="/assets/abstract-08.jpg" alt="" />
+          <div class="wet" data-wet></div>
+        </div>
+        <div class="drum" data-drum>
+          <div class="roll" data-roll></div>
+        </div>
+        <span class="reg tl"></span>
+        <span class="reg tr"></span>
+        <span class="reg bl"></span>
+        <span class="reg br"></span>
+      </div>
+    </div>
+
+    <header class="chrome top">
+      <span>Folio Press · Nº 7</span>
+      <span class="chips">
+        <span class="chip c" data-chip></span>
+        <span class="chip m" data-chip></span>
+        <span class="chip y" data-chip></span>
+        <span class="chip k" data-chip></span>
+        <span>plates cmyk</span>
+      </span>
+    </header>
+    <footer class="chrome bottom">
+      <span>Inked <b data-readout>000%</b></span>
+      <div class="rail" aria-hidden="true"><span class="fill" data-fill></span></div>
+      <span>one drum pass · wet ink</span>
+    </footer>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

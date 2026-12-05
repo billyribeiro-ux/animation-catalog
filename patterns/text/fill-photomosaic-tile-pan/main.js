@@ -13,12 +13,14 @@ const CELL = 46; // tile size in px at unit scale
 const PAN = 26; // px/s the sheet pans, diagonally
 const RESAMPLE = 2.2; // crops re-sampled per second, per tile
 const CROPS = 3; // crops per image side (CROPS x CROPS per source)
-const IMAGES = 8; // abstract sources
 // ---------------------------------------------------------------------------------------------
 
-const IMGS = Array.from({ length: IMAGES }, (_, i) => {
+// Source images, brightest (cream-based) sheets first; the two near-black sources are
+// left out so tiles stay legible inside the letterforms.
+const SOURCES = [3, 2, 5, 7, 1, 8];
+const IMGS = SOURCES.map((n) => {
   const im = new Image();
-  im.src = `/assets/abstract-0${i + 1}.jpg`;
+  im.src = `/assets/abstract-0${n}.jpg`;
   return im;
 });
 
@@ -69,7 +71,7 @@ function drawTiles(t) {
       const phase = (h % 997) / 997;
       const age = Math.floor(t * RESAMPLE + phase * RESAMPLE);
       const eff = (h ^ ((age * 2654435761) & 0xffffffff)) >>> 0;
-      const img = IMGS[eff % IMAGES];
+      const img = IMGS[eff % IMGS.length];
       const dx = ix * cell - ox;
       const dy = iy * cell - oy;
       if (img.complete && img.naturalWidth) {
@@ -84,10 +86,10 @@ function drawTiles(t) {
       }
       const wave = 0.5 + 0.5 * Math.sin(t * 0.9 + phase * Math.PI * 2);
       if (wave > 0.55) {
-        ctx.fillStyle = `rgba(255, 236, 204, ${((wave - 0.55) * 0.42).toFixed(3)})`;
+        ctx.fillStyle = `rgba(255, 236, 204, ${((wave - 0.55) * 0.5).toFixed(3)})`;
         ctx.fillRect(dx, dy, cell + 0.6, cell + 0.6);
-      } else if (wave < 0.45) {
-        ctx.fillStyle = `rgba(6, 8, 12, ${((0.45 - wave) * 0.5).toFixed(3)})`;
+      } else if (wave < 0.4) {
+        ctx.fillStyle = `rgba(6, 8, 12, ${((0.4 - wave) * 0.35).toFixed(3)})`;
         ctx.fillRect(dx, dy, cell + 0.6, cell + 0.6);
       }
     }
@@ -97,6 +99,11 @@ function drawTiles(t) {
 function render(t) {
   ctx.clearRect(0, 0, W, H);
   drawTiles(t);
+  // Several sources are near-black; screen a warm tone over the sheet so every tile
+  // stays legible inside the letterforms.
+  ctx.globalCompositeOperation = 'screen';
+  ctx.fillStyle = 'rgba(150, 140, 120, 0.42)';
+  ctx.fillRect(0, 0, W, H);
   ctx.globalCompositeOperation = 'destination-in';
   ctx.font = `800 ${fontPx}px "Mona Sans", system-ui, sans-serif`;
   ctx.textAlign = 'center';

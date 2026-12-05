@@ -15,8 +15,9 @@ const WINDOWS = {
   t5: [0.22, 0.36],
   t3: [0.34, 0.55],
   t4: [0.48, 0.68],
+  t6: [0.52, 0.72],
 };
-const PAD_FILLS = { t1: 0.16, t2: 0.28, t5: 0.36, t3: 0.55 };
+const PAD_FILLS = { t1: 0.16, t2: 0.28, t5: 0.36, t3: 0.55, t6: 0.72 };
 // ---------------------------------------------------------------------------------------------
 
 import gsap from 'gsap';
@@ -84,17 +85,23 @@ const timeline = gsap.timeline({
   },
 });
 
+// components start unmounted; a plain set keeps them off the board at scroll 0
+['#comp-r1', '#comp-u1', '#comp-c1', '#comp-r2', '#comp-d1'].forEach((sel) => {
+  gsap.set(sel, { scale: 0 });
+});
+
 // copper draws route by route
 timeline
   .fromTo('#t1', { drawSVG: `${FIRST_DRAWN * 100}%` }, { drawSVG: '100%', duration: 0.16 }, 0)
   .fromTo('#t2', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.18 }, 0.1)
   .fromTo('#t5', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.14 }, 0.22)
   .fromTo('#t3', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.21 }, 0.34)
-  .fromTo('#t4', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.2 }, 0.48);
+  .fromTo('#t4', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.2 }, 0.48)
+  .fromTo('#t6', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.2 }, 0.52);
 
 // pad barrels fill as each route completes
 const pads = [...board.querySelectorAll('[data-pf]')];
-const padOrder = ['t1', 't2', 't5', 't3'];
+const padOrder = ['t1', 't2', 't5', 't3', 't6'];
 pads.forEach((pad, i) => {
   timeline.fromTo(
     pad,
@@ -112,13 +119,13 @@ timeline.fromTo(
   0.06
 );
 
-// components seat onto the board
+// components seat onto the board as the copper reaches them
 timeline
-  .fromTo('#comp-r1', { scale: 0 }, { scale: 1, duration: 0.045, ease: 'back.out(1.7)', immediateRender: false }, 0.1)
-  .fromTo('#comp-u1', { scale: 0 }, { scale: 1, duration: 0.05, ease: 'back.out(1.7)', immediateRender: false }, 0.3)
-  .fromTo('#comp-c1', { scale: 0 }, { scale: 1, duration: 0.045, ease: 'back.out(1.7)', immediateRender: false }, 0.46)
-  .fromTo('#comp-r2', { scale: 0 }, { scale: 1, duration: 0.045, ease: 'back.out(1.7)', immediateRender: false }, 0.58)
-  .fromTo('#comp-d1', { scale: 0 }, { scale: 1, duration: 0.045, ease: 'back.out(1.7)', immediateRender: false }, 0.66)
+  .to('#comp-r1', { scale: 1, duration: 0.045, ease: 'back.out(1.7)' }, 0.1)
+  .to('#comp-u1', { scale: 1, duration: 0.05, ease: 'back.out(1.7)' }, 0.3)
+  .to('#comp-c1', { scale: 1, duration: 0.045, ease: 'back.out(1.7)' }, 0.46)
+  .to('#comp-r2', { scale: 1, duration: 0.045, ease: 'back.out(1.7)' }, 0.58)
+  .to('#comp-d1', { scale: 1, duration: 0.045, ease: 'back.out(1.7)' }, 0.66)
   .fromTo('[data-dhalo]', { opacity: 0 }, { opacity: 0.5, duration: 0.1, immediateRender: false }, 0.68);
 
 placeDots(0);

@@ -7,10 +7,11 @@
 
 // --- Tunables ---------------------------------------------------------------------------------
 const MARBLES = 7; // marbles in the feeder
-const GRAVITY = 3000; // px/s^2 applied along the track tangent
-const DRAG = 0.08; // per-second velocity damping
-const ASSIST = 160; // extra px/s^2 so no marble stalls on an uphill
-const START_V = 170; // exit speed at the gate, px/s
+const GRAVITY = 4200; // px/s^2 applied along the track tangent
+const DRAG = 0.05; // per-second velocity damping
+const MIN_SPEED = 150; // floor under the speed so no marble stalls on an uphill
+const START_V = 260; // exit speed at the gate, px/s
+const TRAIN_GAP = 70; // px of track between simultaneously released marbles
 const RELEASE_START = 0.03; // scroll progress of the first release
 const RELEASE_SPAN = 0.5; // scroll fraction across which all gates open
 const STEP = 1 / 240; // physics substep, seconds
@@ -31,7 +32,7 @@ const TRACK_UV = [
   [0.055, 0.2], [0.105, 0.2], [0.14, 0.26],
   [0.2, 0.4], [0.26, 0.33], [0.32, 0.44],
   [0.4, 0.56], [0.46, 0.48], [0.52, 0.6],
-  [0.555, 0.63], [0.575, 0.35], [0.6, 0.13], [0.63, 0.075], [0.66, 0.13], [0.685, 0.35], [0.705, 0.63],
+  [0.555, 0.66], [0.575, 0.52], [0.6, 0.42], [0.63, 0.385], [0.66, 0.42], [0.685, 0.52], [0.705, 0.66],
   [0.76, 0.71], [0.82, 0.61], [0.87, 0.67],
   [0.905, 0.71], [0.935, 0.71],
 ];
@@ -101,7 +102,7 @@ function pointAt(s, seg) {
 function cupPos(k) {
   return {
     x: W * 0.935 - 34 + (k % 4) * 22,
-    y: H * 0.8 - 14 - Math.floor(k / 4) * 21,
+    y: H * 0.82 - 14 - Math.floor(k / 4) * 21,
   };
 }
 
@@ -121,8 +122,7 @@ function physics(dt) {
     m.seg = at.seg;
     m.v += GRAVITY * at.ty * dt;
     m.v *= Math.max(0, 1 - DRAG * dt);
-    if (m.v < 60) m.v += ASSIST * dt;
-    if (m.v < 0) m.v = 0;
+    if (m.v < MIN_SPEED) m.v = MIN_SPEED;
     m.s += m.v * dt;
     if (m.s >= total) {
       m.arrived = true;
@@ -181,11 +181,11 @@ function draw() {
   ctx.textAlign = 'center';
   ctx.fillText('THE GATE', g[0] + 54, g[1] - 14);
   ctx.fillText('SWITCHBACK', W * 0.26, H * 0.3);
-  ctx.fillText('THE LOOP', W * 0.63, H * 0.04);
-  ctx.fillText('RUN-OUT', W * 0.8, H * 0.56);
+  ctx.fillText('THE LOOP', W * 0.6, H * 0.335);
+  ctx.fillText('RUN-OUT', W * 0.79, H * 0.79);
   // goal cup and counter
   const cupX = W * 0.935;
-  const cupY = H * 0.8;
+  const cupY = H * 0.82;
   ctx.strokeStyle = '#223055';
   ctx.lineWidth = 3;
   ctx.beginPath();
@@ -193,7 +193,7 @@ function draw() {
   ctx.stroke();
   ctx.font = "500 13px ui-monospace, SFMono-Regular, Menlo, monospace";
   ctx.fillStyle = '#1c2440';
-  ctx.fillText(`IN THE CUP ${String(arrivedN).padStart(2, '0')}/${String(MARBLES).padStart(2, '0')}`, cupX, cupY - 92);
+  ctx.fillText(`IN THE CUP ${String(arrivedN).padStart(2, '0')}/${String(MARBLES).padStart(2, '0')}`, cupX, cupY + 30);
   // queued marbles ride down the feeder chute
   for (const m of marbles) {
     if (!m.released) drawMarble(g[0], g[1] - 24 - m.i * ((H * 0.2 - 30) / MARBLES), m.color);
@@ -246,7 +246,8 @@ function frame(now) {
   for (const m of marbles) {
     if (!m.released && p >= th(m.i)) {
       m.released = true;
-      m.s = 0;
+      // marbles freed by one jump leave as a train, spaced along the wire
+      m.s = m.i * TRAIN_GAP;
       m.v = START_V;
       m.startedAt = now;
     }
