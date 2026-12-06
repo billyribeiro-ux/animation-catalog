@@ -42,7 +42,7 @@ function reject() {
     gsap.fromTo(
       control,
       { x: 0 },
-      { keyframes: { x: SHAKE }, duration: SHAKE_TIME, ease: 'none', easeEach: STEP_EASE },
+      { keyframes: { x: SHAKE, easeEach: STEP_EASE }, duration: SHAKE_TIME, ease: 'none' },
     );
   }
   gsap.fromTo(input, { backgroundColor: FLASH }, { backgroundColor: '#ffffff', duration: motion(FLASH_TIME), ease: FADE_EASE });

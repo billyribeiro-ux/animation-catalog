@@ -53,7 +53,12 @@ const tags = [...new Set(catalog.flatMap((pattern) => pattern.tags))].sort();
 // The gallery shows finished patterns only; the rest are counted, not previewed.
 const shown = catalog.filter((pattern) => pattern.verified);
 const pending = catalog.filter((pattern) => !pattern.verified);
-const cards = shown.map((pattern) => `        <article class="card" data-id="${escape(pattern.id)}" data-path="${pattern.path}" data-tags="${escape(pattern.tags.join('|'))}" data-libs="${escape(pattern.libs.join('|'))}" data-text="${escape(`${pattern.id} ${pattern.summary} ${pattern.tags.join(' ')}`.toLowerCase())}">
+// The gate proves a pattern at 1280×720. card-size.json holds the names of the patterns that
+// did not run inside a card's live frame when every pattern was tried there (a check outside
+// the gate, `cardsmoke`); those are played at full size in the gallery's viewer instead.
+const cardSizeFile = path.join(ROOT, 'card-size.json');
+const fullSizeOnly = new Set(fs.existsSync(cardSizeFile) ? JSON.parse(fs.readFileSync(cardSizeFile, 'utf8')).failures : []);
+const cards = shown.map((pattern) => `        <article class="card" data-id="${escape(pattern.id)}" data-path="${pattern.path}"${fullSizeOnly.has(pattern.id) ? ' data-live="full" title="Plays at full size in a viewer: this pattern is laid out for a 1280×720 stage"' : ''} data-tags="${escape(pattern.tags.join('|'))}" data-libs="${escape(pattern.libs.join('|'))}" data-text="${escape(`${pattern.id} ${pattern.summary} ${pattern.tags.join(' ')}`.toLowerCase())}">
           <div class="strip">
             ${[0, 1, 2].map((index) => `<img src="${pattern.path}preview-${index}.jpg" alt="" loading="lazy" />`).join('\n            ')}
           </div>
@@ -68,7 +73,7 @@ const cards = shown.map((pattern) => `        <article class="card" data-id="${e
           ${pattern.knobs.length ? `<details><summary>Tune</summary><ul>${pattern.knobs.map((knob) => `<li><code>${escape(knob.name)}</code> ${escape(knob.description)}</li>`).join('')}</ul></details>` : ''}
           <div class="actions">
               <a href="${pattern.path}" target="_blank" rel="noopener">Open ↗</a>
-              <button class="play">Play live</button>
+              <button class="play">${fullSizeOnly.has(pattern.id) ? 'Play full size' : 'Play live'}</button>
             </div>
           </div>
         </article>`).join('\n');
@@ -137,6 +142,22 @@ const html = `<!doctype html>
       a, .play { color: #ffb08a; text-decoration: none; }
       a:hover, .play:hover { text-decoration: underline; }
       .empty { grid-column: 1 / -1; color: var(--mute); font: 14px var(--sans); }
+      /* The viewer: one pattern at the size the gate proves it at (1280×720), scaled to fit. */
+      .viewer { position: fixed; inset: 0; z-index: 20; display: grid; grid-template-rows: auto 1fr; background: rgba(9, 9, 11, .97); }
+      .viewer[hidden] { display: none; }
+      .viewer__bar { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding: 10px 20px; font: 13px/1.4 var(--sans); color: var(--mute); border-bottom: 1px solid var(--line); }
+      .viewer__bar code { font: 500 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); }
+      .viewer__bar .spacer { flex: 1; }
+      .viewer__bar button { background: #141418; color: #f4f2ec; border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; font: 13px/1 var(--sans); cursor: pointer; }
+      .viewer__stage { position: relative; min-height: 0; }
+      .viewer__stage iframe { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; border: 0; background: #000; transform: translate(-50%, -50%) scale(var(--zoom, 1)); box-shadow: 0 0 0 1px var(--line), 0 30px 80px rgba(0, 0, 0, .6); }
+      body.viewing { overflow: hidden; }
+      /* On a narrow screen the category counts are in the select, and a sticky header a third
+         of the screen tall is in the way: there the header scrolls away with the page. */
+      @media (max-width: 700px) {
+        header { position: static; }
+        .progress { display: none; }
+      }
       .wip { margin: 0 28px 40px; font: 13px/1.7 var(--sans); color: var(--mute); }
       .wip summary { cursor: pointer; color: #c9c6be; }
       .wip code { margin-right: 10px; }
@@ -156,7 +177,7 @@ const html = `<!doctype html>
         <select id="category"><option value="">All categories</option>${categories.map((category) => `<option>${category}</option>`).join('')}</select>
         <select id="lib"><option value="">All libraries</option>${[...new Set(catalog.flatMap((pattern) => pattern.libs))].sort().map((lib) => `<option>${escape(lib)}</option>`).join('')}</select>
       </div>
-      <p class="progress"><b>${count(progress.done)}</b> of ${count(progress.total)} verified · one category at a time: ${progress.categories.map((category) => `<a class="pcat${category.name === progress.current ? ' now' : category.done === category.total ? ' fin' : ''}" href="#" data-category="${category.name}">${category.name} ${count(category.done)}/${count(category.total)}</a>`).join('')} · <a href="/TODO.md">full checklist</a></p>
+      <p class="progress"><b>${count(progress.done)}</b> of ${count(progress.total)} verified · one category at a time: ${progress.categories.map((category) => `<a class="pcat${category.name === progress.current ? ' now' : category.done === category.total ? ' fin' : ''}" href="#" data-category="${category.name}">${category.name} ${count(category.done)}/${count(category.total)}</a>`).join(' ')} · <a href="/TODO.md">full checklist</a></p>
       <div class="tagbar">
         <span class="tags__label">Tags</span>
         <div class="rail" id="rail"></div>
@@ -185,6 +206,16 @@ ${pending.length ? `    <details class="wip">
       <summary>${pending.length} ${pending.length === 1 ? 'pattern is' : 'patterns are'} still being written, hidden until verified</summary>
       <p>${pending.map((pattern) => `<code>${escape(pattern.id)}</code>`).join(' ')}</p>
     </details>` : ''}
+    <div class="viewer" id="viewer" hidden>
+      <div class="viewer__bar">
+        <code id="viewer-name"></code>
+        <span>1280 × 720, scaled to fit</span>
+        <span class="spacer"></span>
+        <a id="viewer-open" target="_blank" rel="noopener">Open full page ↗</a>
+        <button id="viewer-close" type="button">Close (Esc)</button>
+      </div>
+      <div class="viewer__stage" id="viewer-stage"></div>
+    </div>
     <script>
       const PAGE_SIZE = 50;
       const cards = [...document.querySelectorAll('.card')];
@@ -251,7 +282,44 @@ ${pending.length ? `    <details class="wip">
         card.querySelector('iframe')?.remove();
         card.querySelector('.play').textContent = 'Play live';
       };
-      const toggle = (card) => {
+      // Patterns laid out for a full stage play in the viewer instead: the frame is 1280×720
+      // whatever the window, and CSS scales the picture to fit.
+      const viewer = document.getElementById('viewer');
+      const viewerStage = document.getElementById('viewer-stage');
+      let viewerFrame = null;
+      let viewerReturn = null;
+      const fitViewer = () => {
+        if (!viewerFrame) return;
+        const box = viewerStage.getBoundingClientRect();
+        viewerStage.style.setProperty('--zoom', Math.max(0.2, Math.min((box.width - 24) / 1280, (box.height - 24) / 720)).toFixed(4));
+      };
+      const closeViewer = () => {
+        viewerFrame?.remove();
+        viewerFrame = null;
+        viewer.hidden = true;
+        document.body.classList.remove('viewing');
+        viewerReturn?.focus();
+      };
+      const openViewer = (card, button) => {
+        closeViewer();
+        viewerReturn = button;
+        document.getElementById('viewer-name').textContent = card.dataset.id;
+        document.getElementById('viewer-open').href = card.dataset.path;
+        viewerFrame = document.createElement('iframe');
+        viewerFrame.title = card.dataset.id;
+        viewerFrame.src = card.dataset.path;
+        viewerStage.appendChild(viewerFrame);
+        viewer.hidden = false;
+        document.body.classList.add('viewing');
+        fitViewer();
+        document.getElementById('viewer-close').focus();
+      };
+      window.addEventListener('resize', fitViewer);
+      document.getElementById('viewer-close').addEventListener('click', closeViewer);
+      viewer.addEventListener('click', (event) => { if (event.target === viewer || event.target === viewerStage) closeViewer(); });
+      document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !viewer.hidden) closeViewer(); });
+      const toggle = (card, button) => {
+        if (card.dataset.live === 'full') return openViewer(card, button);
         if (card.classList.contains('playing')) return stop(card);
         const frame = document.createElement('iframe');
         frame.title = card.dataset.id;
@@ -273,7 +341,7 @@ ${pending.length ? `    <details class="wip">
         const category = event.target.closest('.pcat');
         if (category) { event.preventDefault(); state.category = category.dataset.category; document.getElementById('category').value = state.category; state.page = 1; apply(); }
         const play = event.target.closest('.play');
-        if (play) toggle(play.closest('.card'));
+        if (play) toggle(play.closest('.card'), play);
       });
       document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') setPanel(false);
@@ -284,6 +352,7 @@ ${pending.length ? `    <details class="wip">
   </body>
 </html>
 `;
+console.log(`gallery: ${shown.length} cards, ${fullSizeOnly.size} of them play at full size`);
 // The gallery's script is parsed here, before the page is written: a page whose script does
 // not parse looks complete and does nothing when served.
 const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);

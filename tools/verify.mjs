@@ -161,8 +161,14 @@ try {
     const usesGsap = fs.readdirSync(dir).filter((name) => name.endsWith('.js')).some((name) => GSAP_IMPORT.test(fs.readFileSync(path.join(dir, name), 'utf8')));
     if (usesGsap) {
       await page.route('**/vendor/gsap/gsap-core.js', async (route) => {
-        const response = await route.fetch();
-        await route.fulfill({ response, body: `${await response.text()}\ngsap.ticker.lagSmoothing(0);\n` });
+        try {
+          const response = await route.fetch();
+          await route.fulfill({ response, body: `${await response.text()}\ngsap.ticker.lagSmoothing(0);\n` });
+        } catch {
+          // A connection the server closed under us is not a verdict on the page (it once
+          // brought a whole run down): let the browser fetch the file itself, unpatched.
+          await route.continue().catch(() => {});
+        }
       });
     }
     // What sits under the pointer just before the gate presses. A press that lands on a thin

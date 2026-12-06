@@ -80,6 +80,31 @@ of the round: the GSAP clock patch is applied only to patterns that load GSAP (i
 CSS-only pattern's requests made its cross-document view transition abort in three runs of
 four), and a scroll pattern is warned when two neighbouring stops differ by under 1%.
 
+The gallery itself was then checked end to end overnight into 2026-12-06, in a browser and not
+from the generator's output, and three faults showed. Play live had been broken for 3,800 of the
+4,800 cards: the page shipped an iframe for every card and Chromium gives a page only its first
+1,000 frames, so every card from the 1,000th on stayed black. An iframe is now created when
+Play is pressed and removed on Stop, on a page change and when its card leaves the page. On a
+phone the header's row of category links could not wrap, which stretched the page to 814px
+inside a 390px window and shrank everything on it; the links now break and the header scrolls
+away with the page under 700px. And 565 patterns, mostly hover, click and drag demos laid out
+for a whole screen, cannot show their effect inside a 391×220 card: for 360 of them the pointer
+target or the button to click falls outside the card or has collapsed, for 202 the moving part
+is too small to read there or sits below it, and three raise an error or end on an empty frame
+only at that size. Every pattern was driven at card size the way the gate drives it at full
+size. The probe page sat on about:blank, which makes its frame cross-origin where the
+gallery's is same-origin, so three findings that came from that alone were cleared by a second
+probe on the catalog's own origin, one of them after a one-line fix in `ui.input-shake` (GSAP
+reads `easeEach` from inside the keyframes object). The 565 are listed in `card-size.json`
+(pointer 168, ui 150, image 95, transition 48, canvas 41, text 36, scroll 20, gl 7), their
+button reads "Play full size", and it opens them at 1280×720 in a viewer scaled to the window.
+Two smaller changes came out of the same check: the generator now parses its own script before
+writing the page, after one editing slip had left the gallery doing nothing at all, and the
+gate no longer stops when the local server closes a connection under it. With the list in
+place, the gallery checks (46 on each of two serving ports), the phone checks and the viewer
+checks pass, every listed pattern opens the viewer and plays, and every page and asset of
+every pattern is served (38,406 requests a port, none failed).
+
 | Category | Verified | Not written |
 | --- | ---: | ---: |
 | scroll | 600 | 0 |
