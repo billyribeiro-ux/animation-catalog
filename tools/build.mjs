@@ -4,6 +4,7 @@
 //   node tools/build.mjs
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { ROOT, listPatterns, patternProblems } from './lib.mjs';
 import { renderTodo, survey } from './progress.mjs';
 
@@ -55,7 +56,6 @@ const pending = catalog.filter((pattern) => !pattern.verified);
 const cards = shown.map((pattern) => `        <article class="card" data-id="${escape(pattern.id)}" data-path="${pattern.path}" data-tags="${escape(pattern.tags.join('|'))}" data-libs="${escape(pattern.libs.join('|'))}" data-text="${escape(`${pattern.id} ${pattern.summary} ${pattern.tags.join(' ')}`.toLowerCase())}">
           <div class="strip">
             ${[0, 1, 2].map((index) => `<img src="${pattern.path}preview-${index}.jpg" alt="" loading="lazy" />`).join('\n            ')}
-            <iframe class="live" title="${escape(pattern.id)}" loading="lazy"></iframe>
           </div>
           <div class="body">
             <h2>${escape(pattern.id)}</h2>
@@ -118,9 +118,9 @@ const html = `<!doctype html>
       .strip img:nth-child(2) { animation-delay: .9s; }
       .strip img:nth-child(3) { animation-delay: 1.8s; }
       .card:not(.playing) .strip img:first-child { opacity: 1; animation: none; }
+      /* The live frame is added to the strip on Play and removed on Stop (see the script):
+         a page is given a fixed number of frames, so the index cannot ship one per card. */
       .card.playing .strip img { display: none; }
-      .strip iframe { display: none; }
-      .card.playing .strip iframe { display: block; }
       @keyframes cycle { 0%, 30% { opacity: 1; } 38%, 92% { opacity: 0; } 100% { opacity: 1; } }
       .body { padding: 14px 16px 16px; display: grid; gap: 8px; }
       h2 { margin: 0; font: 500 15px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); }
@@ -201,6 +201,8 @@ ${pending.length ? `    <details class="wip">
             (!state.category || card.dataset.id.startsWith(state.category + '.')) &&
             (!state.lib || card.dataset.libs.split('|').includes(state.lib));
           if (ok) matched.push(card);
+          // A card that leaves the page stops playing: its pattern should not keep running unseen.
+          if (card.classList.contains('playing')) stop(card);
           card.hidden = true;
         }
         const totalPages = Math.max(1, Math.ceil(matched.length / PAGE_SIZE));
@@ -240,6 +242,24 @@ ${pending.length ? `    <details class="wip">
       const setPanel = (open) => { panel.classList.toggle('open', open); more.setAttribute('aria-expanded', String(open)); };
       more.addEventListener('click', () => setPanel(!panel.classList.contains('open')));
       document.addEventListener('keydown', (event) => { if (event.key === 'Escape') setPanel(false); });
+      // The live frame is made on Play and removed on Stop. The index used to carry one frame
+      // per card, but Chromium gives a page only its first thousand frames: every card after
+      // those showed a black strip on Play. A frame that is only hidden also keeps its page
+      // running, with its viewport shrunk to nothing, which some patterns draw badly.
+      const stop = (card) => {
+        card.classList.remove('playing');
+        card.querySelector('iframe')?.remove();
+        card.querySelector('.play').textContent = 'Play live';
+      };
+      const toggle = (card) => {
+        if (card.classList.contains('playing')) return stop(card);
+        const frame = document.createElement('iframe');
+        frame.title = card.dataset.id;
+        frame.src = card.dataset.path;
+        card.querySelector('.strip').appendChild(frame);
+        card.classList.add('playing');
+        card.querySelector('.play').textContent = 'Stop';
+      };
       search.addEventListener('input', () => { state.q = search.value.trim().toLowerCase(); state.page = 1; apply(); });
       document.getElementById('category').addEventListener('change', (event) => { state.category = event.target.value; state.page = 1; apply(); });
       document.getElementById('lib').addEventListener('change', (event) => { state.lib = event.target.value; state.page = 1; apply(); });
@@ -253,12 +273,7 @@ ${pending.length ? `    <details class="wip">
         const category = event.target.closest('.pcat');
         if (category) { event.preventDefault(); state.category = category.dataset.category; document.getElementById('category').value = state.category; state.page = 1; apply(); }
         const play = event.target.closest('.play');
-        if (play) {
-          const card = play.closest('.card');
-          if (!card.classList.contains('playing')) card.querySelector('iframe').src = card.dataset.path;
-          card.classList.toggle('playing');
-          play.textContent = card.classList.contains('playing') ? 'Stop' : 'Play live';
-        }
+        if (play) toggle(play.closest('.card'));
       });
       document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') setPanel(false);
@@ -269,6 +284,11 @@ ${pending.length ? `    <details class="wip">
   </body>
 </html>
 `;
+// The gallery's script is parsed here, before the page is written: a page whose script does
+// not parse looks complete and does nothing when served.
+const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
+if (!inline.length) throw new Error('the gallery has no inline script');
+for (const script of inline) new vm.Script(script, { filename: 'gallery-inline-script.js' });
 fs.writeFileSync(path.join(ROOT, 'index.html'), html);
 
 // README list
