@@ -188,18 +188,22 @@ function playDrop(filter = 'all', warmup = 0) {
   const active = nodes.filter((n) => filter === 'all' || n.series === filter);
   const inactive = nodes.filter((n) => filter !== 'all' && n.series !== filter);
 
-  gsap.set(
-    inactive.map((n) => n.dot),
-    { opacity: 0.1, y: 0 },
-  );
-  gsap.set(
-    inactive.map((n) => n.trail),
-    { opacity: 0 },
-  );
-  gsap.set(
-    inactive.map((n) => n.ripple),
-    { opacity: 0 },
-  );
+  // With no inactive series (filter 'all') these sets would get empty target arrays,
+  // which GSAP logs as "target not found" warnings.
+  if (inactive.length) {
+    gsap.set(
+      inactive.map((n) => n.dot),
+      { opacity: 0.1, y: 0 },
+    );
+    gsap.set(
+      inactive.map((n) => n.trail),
+      { opacity: 0 },
+    );
+    gsap.set(
+      inactive.map((n) => n.ripple),
+      { opacity: 0 },
+    );
+  }
 
   active.forEach((n) => {
     const dropDist = n.y - (PAD.top - 26);

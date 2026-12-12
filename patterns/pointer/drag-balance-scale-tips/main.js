@@ -86,8 +86,10 @@ function layout() {
   half = Math.min(BEAM_HALF, W * 0.15);
   hang = Math.min(HANG, H * 0.24);
   const restX = pivot.x - half + 260;
-  pedestal = { x0: restX - 46, x1: restX + 46, top: pivot.y + 118 };
-  shelf = { x0: pedestal.x1 + 56, x1: W - 70, y: pedestal.top };
+  // Clamps keep every drawn rect non-negative at card sizes: the pedestal top never sinks
+  // below the floor (H - 34) and the shelf never starts past its right end (W - 70).
+  pedestal = { x0: restX - 46, x1: restX + 46, top: Math.min(pivot.y + 118, H - 34 - 12) };
+  shelf = { x0: Math.min(pedestal.x1 + 56, W - 70), x1: W - 70, y: pedestal.top };
   heavy.rest = { x: restX, y: pedestal.top - heavy.hh - 4 };
   light.rest = { x: Math.min(shelf.x1 - 70, pivot.x + 330), y: shelf.y - light.hh - 4 };
   for (const w of weights) {
