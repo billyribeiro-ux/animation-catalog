@@ -98,7 +98,18 @@ const gated = (pattern) => {
 if (waitSeconds) {
   const pending = selected.filter((pattern) => !patternProblems(pattern).length);
   const deadline = Date.now() + waitSeconds * 1000;
-  while (!pending.every(gated) && Date.now() < deadline) await sleep(5000);
+  let nextBeat = Date.now();
+  while (!pending.every(gated) && Date.now() < deadline) {
+    // A busy gate holds a row for minutes. Say so every half minute, or a waiting reader takes
+    // the silence for a hang and starts something else.
+    if (Date.now() >= nextBeat) {
+      console.log(`waiting for the gate to verify ${pending.filter((pattern) => !gated(pattern)).map((pattern) => pattern.id).join(', ')} (at most ${Math.ceil((deadline - Date.now()) / 1000)} s longer)`);
+      nextBeat = Date.now() + 30000;
+    }
+    await sleep(5000);
+  }
+  const late = pending.filter((pattern) => !gated(pattern));
+  if (late.length) console.log(`stopped waiting after ${waitSeconds} s: the gate has not verified ${late.map((pattern) => pattern.id).join(', ')}; the frames on the sheet are from the run before the latest edit`);
 }
 
 // How the gate drove the page, so the reviewer knows what each frame shows and when it was taken.
