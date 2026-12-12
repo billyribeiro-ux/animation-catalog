@@ -1,9 +1,10 @@
 /**
- * Double-click celebration. A quick second click inside DOUBLE_MS of the first escalates a
- * small tap spark into a concentric starburst — rings, radial spokes, four-point stars —
- * and bumps the kudos counter with a +1 floater. Everything is drawn on one 2d canvas from
- * a single particle list whose entries carry their own birth time, so frames are a pure
- * function of the clock.
+ * Double-click celebration. Every click sends a kudos: a full-frame burst of heavy rings,
+ * radial spokes, four-point stars and confetti from the badge, and the big counter bumps
+ * with a +1 floater. A quick second click inside DOUBLE_MS escalates into the mega
+ * starburst — more of everything, thrown to the edges — worth +2. Everything is drawn on
+ * one 2d canvas from a single particle list whose entries carry their own birth time, so
+ * frames are a pure function of the clock.
  */
 
 const INK = '#221e17';
@@ -12,16 +13,20 @@ const GOLD = '#e8a13a';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const DOUBLE_MS = 380; // max gap between clicks that counts as a double-click
-const STAR_RINGS = 3; // concentric rings of the starburst
-const SPOKES = 22; // radial spokes of the starburst
-const STARS = 14; // four-point stars thrown outward
-const DOTS = 18; // loose confetti dots
 const TAP_RINGS = [
-  { r1: 170, dur: 2.0, delay: 0, width: 4, color: INK, a: 0.6 },
-  { r1: 110, dur: 1.8, delay: 0.55, width: 2.5, color: CORAL, a: 0.65 },
-]; // the single-tap spark: heavy rings so it reads across two beats
-const TAP_WASH = { r1: 92, dur: 0.9, a: 0.12 }; // filled coral wash under the tap rings
-const MAX_PARTICLES = 320;
+  { r1: 440, dur: 2.3, delay: 0, width: 7, color: INK, a: 0.7 },
+  { r1: 310, dur: 2.0, delay: 0.12, width: 5, color: CORAL, a: 0.75 },
+  { r1: 195, dur: 1.7, delay: 0.24, width: 3.5, color: GOLD, a: 0.85 },
+]; // the single-tap celebration: heavy rings that sweep the frame
+const TAP_WASH = { r1: 350, dur: 1.5, a: 0.16 }; // filled coral wash under the tap rings
+const TAP_SPOKES = 14; // radial spokes of the tap burst
+const TAP_STARS = 16; // four-point stars thrown by the tap burst
+const TAP_DOTS = 20; // loose confetti dots of the tap burst
+const MEGA_RINGS = 4; // concentric rings of the escalated starburst
+const MEGA_SPOKES = 26; // radial spokes of the escalated starburst
+const MEGA_STARS = 26; // four-point stars of the escalated starburst
+const MEGA_DOTS = 30; // confetti dots of the escalated starburst
+const MAX_PARTICLES = 340;
 // ---------------------------------------------------------------------------------------------
 
 const hero = document.querySelector('[data-hero]');
@@ -56,58 +61,101 @@ function push(p) {
 
 let litTimer = 0;
 
-function flashBadge() {
+function flashBadge(ms) {
   badge.classList.remove('lit');
   void badge.offsetWidth;
   badge.classList.add('lit');
   clearTimeout(litTimer);
-  litTimer = setTimeout(() => badge.classList.remove('lit'), 1200);
+  litTimer = setTimeout(() => badge.classList.remove('lit'), ms);
 }
 
-function spawnTap(x, y) {
-  push({ kind: 'wash', x, y, r0: 8, r1: TAP_WASH.r1, dur: TAP_WASH.dur, color: CORAL, a: TAP_WASH.a });
-  for (const r of TAP_RINGS) {
-    push({ kind: 'ring', x, y, r0: 12, r1: r.r1, dur: r.dur, delay: r.delay, width: r.width, color: r.color, a: r.a });
-  }
-  for (let i = 0; i < 6; i++) {
-    push({ kind: 'spoke', x, y, ang: (i / 6) * Math.PI * 2 + 0.4, r0: 20, r1: 88 + Math.random() * 40, dur: 1.4, color: INK, a: 0.6 });
-  }
-  for (let i = 0; i < 14; i++) {
-    const ang = Math.random() * Math.PI * 2;
-    const sp = 110 + Math.random() * 160;
-    push({ kind: 'dot', x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 40, dur: 2.4, r: 2.4 + Math.random() * 1.8, color: i % 2 ? CORAL : INK, a: 0.9, g: 60 });
-  }
-  flashBadge();
-}
-
-function spawnStar(x, y) {
-  flashBadge();
-  for (let i = 0; i < STAR_RINGS; i++) {
-    push({ kind: 'ring', x, y, r0: 16, r1: 104 + i * 46, dur: 1.1, delay: i * 0.09, width: 2 - i * 0.4, color: i % 2 ? CORAL : INK, a: 0.6 - i * 0.12 });
-  }
-  for (let i = 0; i < SPOKES; i++) {
-    push({ kind: 'spoke', x, y, ang: (i / SPOKES) * Math.PI * 2 + Math.random() * 0.12, r0: 26, r1: 118 + Math.random() * 52, dur: 0.85, color: INK, a: 0.6 });
-  }
-  for (let i = 0; i < STARS; i++) {
-    const ang = Math.random() * Math.PI * 2;
-    const sp = 180 + Math.random() * 240;
-    push({ kind: 'star', x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 6, size: 6 + Math.random() * 6, dur: 1.5, color: i % 2 ? CORAL : GOLD, a: 0.95 });
-  }
-  for (let i = 0; i < DOTS; i++) {
-    const ang = Math.random() * Math.PI * 2;
-    const sp = 90 + Math.random() * 260;
-    push({ kind: 'dot', x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 60, dur: 1.6, r: 1.6 + Math.random() * 1.8, color: i % 3 ? INK : CORAL, a: 0.85, g: 110 });
-  }
-}
-
-function floater(x, y) {
+function bumpCount(by, x, y, label) {
+  count += by;
+  countEl.textContent = String(count);
+  countEl.classList.remove('pop');
+  void countEl.offsetWidth;
+  countEl.classList.add('pop');
   const el = document.createElement('div');
   el.className = 'floater';
-  el.textContent = '+1';
+  el.textContent = label;
   el.style.left = `${x}px`;
-  el.style.top = `${y - 14}px`;
+  el.style.top = `${y - 26}px`;
   hero.appendChild(el);
   el.addEventListener('animationend', () => el.remove());
+}
+
+function burst(x, y, mega) {
+  flashBadge(mega ? 1700 : 1400);
+  const rings = mega
+    ? Array.from({ length: MEGA_RINGS }, (_, i) => ({
+        r1: 470 + i * 105,
+        dur: 1.9 + i * 0.16,
+        delay: i * 0.08,
+        width: 8 - i * 1.2,
+        color: i % 2 ? CORAL : INK,
+        a: 0.75 - i * 0.1,
+      }))
+    : TAP_RINGS;
+  const spokes = mega ? MEGA_SPOKES : TAP_SPOKES;
+  const stars = mega ? MEGA_STARS : TAP_STARS;
+  const dots = mega ? MEGA_DOTS : TAP_DOTS;
+  const reach = mega ? 1.45 : 1;
+
+  if (mega) {
+    push({ kind: 'wash', x, y, r0: 10, r1: 520, dur: 1.7, color: CORAL, a: 0.2 });
+  } else {
+    push({ kind: 'wash', x, y, r0: 10, r1: TAP_WASH.r1, dur: TAP_WASH.dur, color: CORAL, a: TAP_WASH.a });
+  }
+  for (const r of rings) {
+    push({ kind: 'ring', x, y, r0: 14, r1: r.r1, dur: r.dur, delay: r.delay, width: r.width, color: r.color, a: r.a });
+  }
+  for (let i = 0; i < spokes; i++) {
+    push({
+      kind: 'spoke',
+      x,
+      y,
+      ang: (i / spokes) * Math.PI * 2 + Math.random() * 0.12,
+      r0: 30,
+      r1: (300 + Math.random() * 170) * reach,
+      dur: mega ? 1.0 : 1.5,
+      color: i % 4 === 0 ? CORAL : INK,
+      a: 0.7,
+      width: mega ? 4.5 : 3.5,
+    });
+  }
+  for (let i = 0; i < stars; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const sp = (260 + Math.random() * 360) * reach;
+    push({
+      kind: 'star',
+      x,
+      y,
+      vx: Math.cos(ang) * sp,
+      vy: Math.sin(ang) * sp,
+      rot: Math.random() * Math.PI,
+      vr: (Math.random() - 0.5) * 7,
+      size: (mega ? 20 : 18) + Math.random() * 14,
+      dur: 2.4,
+      color: i % 3 === 0 ? GOLD : i % 3 === 1 ? CORAL : INK,
+      a: 0.95,
+    });
+  }
+  for (let i = 0; i < dots; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const sp = (150 + Math.random() * 330) * reach;
+    push({
+      kind: 'dot',
+      x,
+      y,
+      vx: Math.cos(ang) * sp,
+      vy: Math.sin(ang) * sp - 70,
+      dur: 2.0,
+      r: 2.6 + Math.random() * 2.4,
+      color: i % 3 ? INK : CORAL,
+      a: 0.9,
+      g: 130,
+    });
+  }
 }
 
 hero.addEventListener('click', (event) => {
@@ -115,18 +163,15 @@ hero.addEventListener('click', (event) => {
   const x = event.clientX - r.left;
   const y = event.clientY - r.top;
   const now = performance.now();
+  if (reduced) return;
   if (now - lastClick <= DOUBLE_MS) {
     lastClick = -1e4;
-    if (!reduced) spawnStar(x, y);
-    count += 1;
-    countEl.textContent = String(count);
-    countEl.classList.remove('pop');
-    void countEl.offsetWidth;
-    countEl.classList.add('pop');
-    floater(x, y);
+    burst(x, y, true);
+    bumpCount(2, x, y, '+2');
   } else {
     lastClick = now;
-    if (!reduced) spawnTap(x, y);
+    burst(x, y, false);
+    bumpCount(1, x, y, '+1');
   }
 });
 
@@ -135,11 +180,12 @@ function drawStarShape(p) {
   ctx.translate(p.x, p.y);
   ctx.rotate(p.rot);
   ctx.strokeStyle = p.color;
-  ctx.lineWidth = 1.6;
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
   ctx.beginPath();
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2;
-    ctx.moveTo(Math.cos(a) * p.size * 0.38, Math.sin(a) * p.size * 0.38);
+    ctx.moveTo(Math.cos(a) * p.size * 0.36, Math.sin(a) * p.size * 0.36);
     ctx.lineTo(Math.cos(a) * p.size, Math.sin(a) * p.size);
   }
   ctx.stroke();
@@ -162,7 +208,7 @@ function frame(now) {
       continue;
     }
     const ease = 1 - Math.pow(1 - u, 3);
-    ctx.globalAlpha = p.a * (1 - u);
+    ctx.globalAlpha = p.a * (p.kind === 'star' ? Math.min(1, (1 - u) * 4) : 1 - u);
     if (p.kind === 'wash') {
       ctx.fillStyle = p.color;
       ctx.beginPath();
@@ -175,10 +221,11 @@ function frame(now) {
       ctx.arc(p.x, p.y, p.r0 + (p.r1 - p.r0) * ease, 0, Math.PI * 2);
       ctx.stroke();
     } else if (p.kind === 'spoke') {
-      const ri = 6 + p.r0 * ease;
+      const ri = 10 + p.r0 * ease;
       const ro = p.r0 + (p.r1 - p.r0) * ease;
       ctx.strokeStyle = p.color;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = p.width || 1.6;
+      ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(p.x + Math.cos(p.ang) * ri, p.y + Math.sin(p.ang) * ri);
       ctx.lineTo(p.x + Math.cos(p.ang) * ro, p.y + Math.sin(p.ang) * ro);
@@ -186,8 +233,8 @@ function frame(now) {
     } else if (p.kind === 'star') {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vx *= 1 - 1.6 * dt;
-      p.vy = p.vy * (1 - 1.6 * dt) + 60 * dt;
+      p.vx *= 1 - 0.7 * dt;
+      p.vy = p.vy * (1 - 0.7 * dt) + 55 * dt;
       p.rot += p.vr * dt;
       drawStarShape(p);
     } else {

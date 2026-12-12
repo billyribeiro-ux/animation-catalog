@@ -1,31 +1,25 @@
 # Motion Catalog: what is left
 
-_4,800 of 5,463 patterns pass the gate. Generated 2026-12-12 08:52 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_4,800 of 5,433 patterns pass the gate. Generated 2026-12-12 10:56 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
 | Order | Category | Done | Failing | Written | Assigned | Not started | Total | Finished |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **now** | scroll | 600 | 0 | 0 | 0 | 111 | 711 | 84% |
-|  | gl | 600 | 0 | 0 | 0 | 32 | 632 | 95% |
-|  | text | 600 | 0 | 0 | 0 | 127 | 727 | 83% |
-|  | image | 600 | 0 | 0 | 0 | 77 | 677 | 89% |
-|  | transition | 600 | 0 | 0 | 0 | 49 | 649 | 92% |
-|  | canvas | 600 | 0 | 0 | 0 | 78 | 678 | 88% |
-|  | pointer | 600 | 0 | 0 | 0 | 112 | 712 | 84% |
-|  | ui | 600 | 0 | 0 | 0 | 77 | 677 | 89% |
-| | **All** | 4,800 | 0 | 0 | 0 | 663 | 5,463 | 88% |
+| **now** | scroll | 600 | 0 | 0 | 0 | 105 | 705 | 85% |
+|  | gl | 600 | 0 | 0 | 0 | 30 | 630 | 95% |
+|  | text | 600 | 0 | 0 | 0 | 122 | 722 | 83% |
+|  | image | 600 | 0 | 0 | 0 | 74 | 674 | 89% |
+|  | transition | 600 | 0 | 0 | 0 | 47 | 647 | 93% |
+|  | canvas | 600 | 0 | 0 | 0 | 75 | 675 | 89% |
+|  | pointer | 600 | 0 | 0 | 0 | 106 | 706 | 85% |
+|  | ui | 600 | 0 | 0 | 0 | 74 | 674 | 89% |
+| | **All** | 4,800 | 0 | 0 | 0 | 633 | 5,433 | 88% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
-## 1. scroll — 111 to do of 711
+## 1. scroll — 105 to do of 705
 
-- [ ] `scroll.periscope-surface-sweep` — Submarine periscope view. Top: the lens breaks a grey swell, droplets on glass; mid: a full sweep, crosshair reticle over a passing merchant; end: scope folds down, only wake remains. Salt haze and rotating horizon - pure cinema.
-- [ ] `scroll.ames-room-forced-scale` — Scroll skews an Ames room: a trapezoidal floor tilts one figure into a giant and the other into a doll, then the plan pulls back to show the honest geometry. End still: the distorted view, ruler lines exposing the trick.
-- [ ] `scroll.coaster-lifthill-pov` — POV roller coaster scrubbed along a true track spline. Top: station brake run; mid: chain-lift crest, park tiny below; end: helix finale with speed blur and a corner G-meter. Banked ties and wind lines make the stills feel fast.
-- [ ] `scroll.nolli-figure-ground-invert` — Scroll inverts a Nolli map of Rome: streets and public interiors swap void to ink so churches and porticos open into the plan's white, one plaza at a time. End still: the whole city flipped, every public interior opened white.
-- [ ] `scroll.aerial-tramway-mid-pass` — Two tramway cabins counter-reciprocate over a gorge, passing at mid-span. Top: leaving the valley station; mid: cabins cross, valley floor far below; end: mountain terminal arrival. Sagging haul rope and silhouette towers set the scale.
-- [ ] `scroll.oculus-light-disc-travel` — Scroll drags the sun over a concrete rotunda: the oculus throws a hard-edged disc that travels across the coffered dome and down the wall. Top: dawn disc high on the drum. End: the disc landing dead centre on the floor rosette.
 - [ ] `scroll.dendro-ring-chronology` — A sawn oak disc adds one ring per year under scroll: narrow drought bands, a charred fire scar, a pointer running 1841 to now. The last still meets the bark edge. Honeyed grain, black scar, hairline year ticks.
 - [ ] `scroll.plan-morph-era-redraw` — Scroll redraws one city block through three eras: medieval lanes morph to Georgian squares, then a modern superblock, walls sliding to new lines, prior plans ghosting beneath. End still: today's block with faint histories showing.
 - [ ] `scroll.butterfly-metamorphosis-stages` — A milkweed stalk stages monarch metamorphosis day by day: chewed leaves, a hanging chrysalis clearing to show the folded wing. Final still: eclosure, wings pumping, first flight. Botanical-plate linework, day stamps in the margin.
@@ -197,7 +191,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `scroll.custom-lerp-smooth-scroll` — A hand-rolled requestAnimationFrame lerp smooth scroll without Lenis.
 - [x] `scroll.virtual-scroll-transform` — A transform-based virtual scroll: fixed content moved by wheel input.
 - [x] `scroll.native-css-sticky-parallax` — Pure CSS parallax using position: sticky elements at different offsets.
-- [x] `scroll.expand-to-full-width` — An image expands from contained to full-bleed as it scrolls.
 - [x] `scroll.shrink-to-contained` — A full-bleed image shrinks into a rounded card as it scrolls.
 - [x] `scroll.accordion-columns` — Columns expand and collapse in sequence while pinned.
 - [x] `scroll.section-reveal-rounded` — The next section slides over the last with rounded top corners.
@@ -207,7 +200,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `scroll.container-animation-horizontal` — ScrollTriggers inside a horizontal scroll section using containerAnimation.
 - [x] `scroll.horizontal-scroller-timeline` — A horizontal scroller used as its own CSS animation-timeline source.
 - [x] `scroll.perspective-translateZ-parallax` — Depth parallax with translateZ and perspective.
-- [x] `scroll.css-3d-card-stack` — Stacked cards in CSS 3D driven by scroll.
 - [x] `scroll.stagger-pins` — List items each pin briefly before releasing.
 - [x] `scroll.grid-expand` — A small grid expands to fill the viewport as you scroll.
 - [x] `scroll.tilt-section-exit` — Sections tilt away in perspective as they leave.
@@ -334,7 +326,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `scroll.depth-stack-zoom-cards` — Four overlapping cards recede in scale and opacity as each successive card rises into the foreground on scroll.
 - [x] `scroll.horizontal-timeline-track` — Vertical scroll drives a pinned horizontal milestone track with year markers, connecting rails, and active cards.
 - [x] `scroll.prism-refraction-bands` — A pinned glass prism splits a single white beam into seven fanning spectral color bands as scroll progresses.
-- [x] `scroll.diagonal-wipe-diptych` — A crisp 45-degree divider sweeps across a pinned frame on scroll, swapping wireframe and finished artwork.
 - [x] `scroll.kinetic-bar-graph-grow` — Six vertical benchmark bars rise smoothly from baseline on scroll with synchronized percentage callouts.
 - [x] `scroll.circular-carousel-wheel` — Six editorial cards arranged around a large vertical Ferris wheel rotate into the active left-hand reading slot.
 - [x] `scroll.stencil-mask-zoom-through` — Huge bold display letters scale up on scroll until the viewport passes straight through a letter’s counter.
@@ -529,7 +520,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `scroll.pin-step-timeline-highlight` — Pinned vertical timeline rail lighting up numbered milestones as scroll progresses.
 - [x] `scroll.pin-zoom-into-portal` — Pinned hero frame expanding a central cutout window until it fills the entire viewport.
 - [x] `scroll.pin-curtain-split-open` — Pinned title splits horizontally apart on scroll to unveil the full scene behind it.
-- [x] `scroll.pin-3d-cube-rotate-faces` — Pinned 3D cube rotating 90 degrees per scroll stop to present four distinct faces.
 - [x] `scroll.pin-circular-dial-chapters` — Pinned oversized circular dial rotating chapter labels into the active 3-o'clock slot.
 - [x] `scroll.pin-accordion-panels-stack` — Pinned vertical panels sliding open one by one like an architectural fan.
 - [x] `scroll.pin-comparison-wipe-scrub` — Pinned before/after visual whose vertical wipe divider scrubs from 0% to 100%.
@@ -555,7 +545,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `scroll.svg-wireframe-building-draw` — Architectural elevation drawing its structural SVG strokes from foundation to roof.
 - [x] `scroll.svg-wave-divider-morph` — Section boundary SVG wave flattening and inverting its crest as you scroll past.
 - [x] `scroll.svg-eye-iris-open` — Stylized geometric SVG eye opening its lids and dilating its pupil with scroll.
-- [x] `scroll.svg-compass-rose-spin` — Detailed SVG compass rose rotating smoothly and revealing degree ticks on scroll.
 - [x] `scroll.type-word-highlight-read` — Paragraph words lighting up from muted ink to crisp black one by one on scroll.
 - [x] `scroll.type-line-mask-scrub` — Display headline lines sliding smoothly out of clipped baselines tied to scroll.
 - [x] `scroll.type-horizontal-marquee-scrub` — Two opposing giant typography bands sliding left and right strictly with scroll.
@@ -591,7 +580,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `scroll.3d-fan-cards-spread` — Stacked deck fanning out in 3D perspective arc as scroll passes through the section.
 - [x] `scroll.3d-flip-tiles-wall` — Wall of 3D tiles flipping 180 degrees row-by-row to reveal an alternate palette.
 - [x] `scroll.3d-tilted-grid-flyover` — Perspective-tilted architectural grid gliding beneath the camera with scroll.
-- [x] `scroll.3d-cylinder-gallery-spin` — Curved 3D cylinder of editorial plates rotating smoothly around its vertical axis.
 - [x] `scroll.3d-cube-grid-wave` — Grid of CSS 3D cubes rotating in a diagonal ripple driven by scroll progress.
 - [x] `scroll.3d-book-open-spread` — Closed 3D book cover swinging open 160 degrees to reveal its inner spread on scroll.
 - [x] `scroll.3d-accordion-fold-strip` — Segmented poster folding and unfolding like a paper accordion with scroll.
@@ -734,14 +722,17 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `scroll.penrose-stair-impossible-loop` — Scroll climbs a Penrose staircase: a small figure takes four flights that never rise, the isometric geometry folding back each quarter turn. End still: the figure arriving where it began, one step lower, lit differently.
 - [x] `scroll.balloon-burner-ascent` — Hot-air balloon, inflation to dawn drift. Top: limp envelope on dew grass; mid: burner flare, nylon glowing inside, basket lifting; end: patchwork fields below, other balloons aloft. Flame flicker and glowing fabric carry the warmth.
 - [x] `scroll.tunnel-boring-advance` — Scroll drives a tunnel boring machine under the city: the cutterhead turns through rock, rings erect behind, and surface trams never notice above. End still: a long garter of lit segment rings, spoil cars on the bench.
+- [x] `scroll.periscope-surface-sweep` — Submarine periscope view. Top: the lens breaks a grey swell, droplets on glass; mid: a full sweep, crosshair reticle over a passing merchant; end: scope folds down, only wake remains. Salt haze and rotating horizon - pure cinema.
+- [x] `scroll.ames-room-forced-scale` — Scroll skews an Ames room: a trapezoidal floor tilts one figure into a giant and the other into a doll, then the plan pulls back to show the honest geometry. End still: the distorted view, ruler lines exposing the trick.
+- [x] `scroll.coaster-lifthill-pov` — POV roller coaster scrubbed along a true track spline. Top: station brake run; mid: chain-lift crest, park tiny below; end: helix finale with speed blur and a corner G-meter. Banked ties and wind lines make the stills feel fast.
+- [x] `scroll.nolli-figure-ground-invert` — Scroll inverts a Nolli map of Rome: streets and public interiors swap void to ink so churches and porticos open into the plan's white, one plaza at a time. End still: the whole city flipped, every public interior opened white.
+- [x] `scroll.aerial-tramway-mid-pass` — Two tramway cabins counter-reciprocate over a gorge, passing at mid-span. Top: leaving the valley station; mid: cabins cross, valley floor far below; end: mountain terminal arrival. Sagging haul rope and silhouette towers set the scale.
+- [x] `scroll.oculus-light-disc-travel` — Scroll drags the sun over a concrete rotunda: the oculus throws a hard-edged disc that travels across the coffered dome and down the wall. Top: dawn disc high on the drum. End: the disc landing dead centre on the floor rosette.
 
 </details>
 
-## 2. gl — 32 to do of 632
+## 2. gl — 30 to do of 630
 
-- [ ] `gl.hamon-quench-oil-smoke` — A clay-wrapped blade quenches in oil with a whoosh of smoke; polish then reveals the milky hamon wave where edge met clay. Stills: plunge and smoke, oil flare, polished temper line. Black blade, white haze, rolled wave.
-- [ ] `gl.bucket-wheel-strip-mine` — Scroll crosses a lignite terrace: the giant bucket-wheel bites the wall, booms shuttle coal on belts, the whole colossus crawls on track pads. Stills: bite, belt run, creep. Coal black, dust gold, machine scale.
-- [ ] `gl.great-red-spot-churn` — Jupiter's Great Red Spot turns against racing zonal bands, its rim peeling turbulent swirls while smaller ovals shear past. Stills: calm bands, spot churning, spot shearing into filaments. Brick-red vortex on cream and tan latitudes.
 - [ ] `gl.electroform-copper-dendrites` — A wire cathode hangs in electric-blue copper sulfate and grows fuzzy metallic coral as current draws copper from the bath. Stills: bare wire, first nodules, heavy dendrite growth. Translucent vat, rose-metal crystals.
 - [ ] `gl.cme-plasma-bubble-launch` — A coronal mass ejection leaves the sun: a blister of magnetized plasma inflates off the limb, detaches and races toward camera. Stills: tight loops, inflating bubble, expanding cloud. Lime-white plasma on black, occulting disc.
 - [ ] `gl.slip-cast-plaster-shell` — Slip pours into a plaster mold, its walls drink water and a clay shell thickens; surplus drains and the mold splits to free greenware. Stills: pour, drain, split-mold reveal. Chalk plaster, cream slip, damp matte clay.
@@ -771,6 +762,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [ ] `gl.steam-bend-slat-form` — A slat steams in a box, then bends around a form: outer fibers stretch, inner ones compress into wrinkles, and it holds the curve as it cools. Stills: steam box, bending wrap, set curve. Oak grain bending, vapor curling.
 - [ ] `gl.lahar-mudflow-valley-run` — A volcano's snowcap flash-floods into a lahar: grey slurry rolls down the valley carrying boulders, steaming where it meets snow. Stills: quiet ravine, mud surge, graded deposits. Wet-concrete grey on ash slopes.
 - [ ] `gl.injection-mold-clamp-cycle` — A mold closes, the screw injects molten polymer into the cavity, the part chills, and the clamp opens on a clean shot cycle. Stills: open tool, filled hot cavity, cooled part freed. Machine steel, melt glow, cycle rhythm.
+- [ ] `gl.pottery-wheel-center-pull` — Drag spins the wheel and pulls wet clay: the lump centers, rises and opens into a vessel wall under a water sheen, then a wire cuts it free. Stills: wobbling mound, pulled cylinder, wired-off pot. Wet slip sheen, real throwing physics.
 
 <details><summary>Done (600)</summary>
 
@@ -955,7 +947,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `gl.gpgpu-boids` — Boids simulated on the GPU.
 - [x] `gl.shader-watercolor` — A watercolor wash shader.
 - [x] `gl.shader-pencil-sketch` — A pencil sketch shading shader.
-- [x] `gl.shader-synthwave-grid` — A retro synthwave grid scrolling to the horizon.
 - [x] `gl.shader-lightning` — Procedural lightning bolts.
 - [x] `gl.shader-volume-light-cone` — A visible cone of volumetric light.
 - [x] `gl.shader-sky-day-night` — A sky shader moving from day to night.
@@ -969,7 +960,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `gl.shader-vertex-flag-wave` — A flag waving through its vertices.
 - [x] `gl.shader-height-fog` — Height-based fog.
 - [x] `gl.shader-xray-fresnel` — An x-ray fresnel look.
-- [x] `gl.shader-sorted-transparency` — Depth-sorted transparent leaves.
 - [x] `gl.lowpoly-terrain-flyover` — A low-poly terrain flyover.
 - [x] `gl.city-procedural` — A procedural city of boxes with lit windows.
 - [x] `gl.forest-instanced` — An instanced forest swaying.
@@ -1155,7 +1145,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `gl.shader-simplex-contour-topo` — Animated simplex noise rendered as glowing topographic elevation contours.
 - [x] `gl.shader-worley-caustic-pool` — Layered Worley cellular noise forming shimmering swimming-pool caustics.
 - [x] `gl.shader-voronoi-stained-glass` — Animated Voronoi cells shaded as beveled leaded stained-glass panes.
-- [x] `gl.shader-reaction-diffusion-spots` — Live Turing spot reaction-diffusion pulsing and dividing across the viewport.
 - [x] `gl.shader-navier-stokes-ink-plume` — 2D GPU fluid solver advecting colorful ink plumes from moving emitters.
 - [x] `gl.shader-navier-stokes-smoke-curl` — GPU velocity-vorticity fluid simulation curling pale smoke trails.
 - [x] `gl.shader-wave-equation-ripples` — Ping-pong FBO 2D wave equation propagating interfering circular ripples.
@@ -1374,17 +1363,14 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `gl.murrine-cane-stretch-slice` — A furnace-hot glass cane holding a flower pattern is stretched thin, then cooled slices fan out showing the shrunken bloom. Stills: fat glowing cane, stretching pull, wafer fan. Orange gather heat in a black studio.
 - [x] `gl.rotating-boat-lift-falkirk` — A boat-lift loop: two water-filled gondolas pivot a full half turn opposite each other, both staying level, docking at the upper canal. Stills: low dock, mid-turn, high dock. Steel claw arms, aqueduct light.
 - [x] `gl.double-rainbow-rain-shaft` — A retreating rain shaft hangs over a valley and a double bow ignites across it, secondary reversed, Alexander's band dark between. Stills: grey curtain, primary bow, full double. Saturated spectral order on storm grey.
+- [x] `gl.hamon-quench-oil-smoke` — A clay-wrapped blade quenches in oil with a whoosh of smoke; polish then reveals the milky hamon wave where edge met clay. Stills: plunge and smoke, oil flare, polished temper line. Black blade, white haze, rolled wave.
+- [x] `gl.bucket-wheel-strip-mine` — Scroll crosses a lignite terrace: the giant bucket-wheel bites the wall, booms shuttle coal on belts, the whole colossus crawls on track pads. Stills: bite, belt run, creep. Coal black, dust gold, machine scale.
+- [x] `gl.great-red-spot-churn` — Jupiter's Great Red Spot turns against racing zonal bands, its rim peeling turbulent swirls while smaller ovals shear past. Stills: calm bands, spot churning, spot shearing into filaments. Brick-red vortex on cream and tan latitudes.
 
 </details>
 
-## 3. text — 127 to do of 727
+## 3. text — 122 to do of 722
 
-- [ ] `text.stenotype-transcript-translate` — A stenotype machine at work: chorded keys dip, raw phonetic strokes flash onto the steno tape, then resolve into polished English in the transcript above. Stills: resting keys, half-word tape, finished line. The fastest writing on earth.
-- [ ] `text.glassblow-inflate-gather` — A molten gather on the blowpipe inflates until its glowing wall thins into the display word, furnace-orange cooling to amber. Stills: dripping gather, swelling bubble, set hot glyphs. Radiant heat, thinning glass, real inflation physics.
-- [ ] `text.gobo-projection-haze-sweep` — A theatre profile spot pushes a steel gobo's cut word through haze. Stills: beam igniting, the word lying pure light on the back wall with dust motes riding the shaft, the gobo slot iris-swapping to a second word. Volumetric beam edges carry the frame.
-- [ ] `text.cardstunt-crowd-seat-spell` — An aerial of a stadium: thousands of seat cards flip up in a spreading wave. Stills: flat multicolored seats, the wave mid-flip, the crowd itself resolved into crisp giant type. Mass choreography and scale do the work.
-- [ ] `text.foil-block-stamping` — A brass die descends onto a cloth-bound cover, gold foil bonds under heat, and the carrier film peels away leaving a crisp gilt title. Stills: bare cover, die down with sheen, finished gold serif blocking. Luxury bookbinding's moment of truth.
-- [ ] `text.watermark-papermaking-light` — A papermaking mould lifts from the vat, couches a wet sheet; held to the light the sewn-wire headline glows through as a watermark. Stills: draining pulp, wet sheet, backlit word. Pulp, wire, raking light.
 - [ ] `text.fore-edge-fan-reveal` — A closed book with gilt edges fans open under a thumb and a hidden word painted across the fanned fore-edge blooms into view. Stills: shut gilt block, fanned reveal, closed again to plain gold. A secret only geometry can hide.
 - [ ] `text.guillotine-trim-reveal` — A ream of misaligned fresh-printed sheets sits under a guillotine; the blade drops and the ragged edges shear into a clean block, its face showing the headline in perfect register. Stills: ragged stack, blade mid-fall, trimmed block.
 - [ ] `text.lacquer-lathe-cut-spell` — A cutting lathe engraves the headline into a black lacquer master as deep V-grooves; the stylus drops and the word plays back, groove walls shimmering. Stills: blank disc, mid-cut spiral, needle tracking the word. Analog audio as type.
@@ -1506,6 +1492,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [ ] `text.blacklight-secret-ink-reveal` — A violet UV wand sweeps a dark desk. Stills: an ordinary printed page, lilac marks blazing where the beam passes, the word framed by secret marginalia that die back as the wand moves on.
 - [ ] `text.crop-circle-overnight-flatten` — Dawn aerial over wheat: swathes of grain lie flattened in swirled arcs whose beats bend toward spiral centres and trace a full glyph set across the field. Stills: standing crop, half-flattened swirls, complete crop-word.
 - [ ] `text.graphite-rub-ghost-erase` — A soft pencil writes and an eraser rubs it back. Stills: fresh dark lettering, the eraser mid-pass with crumbs scattering, the silver ghost and paper shiner left behind, healed indentations catching the light.
+- [ ] `text.skywriting-smoke-trail-spell` — A biplane pulls white smoke across a hard blue sky, letter by letter. The three stills catch mid-stroke, the finished word, and the word wind-sheared into soft banners as the tail is written. Aerial scale and vanishing material make it pure showreel.
 
 <details><summary>Done (600)</summary>
 
@@ -1610,7 +1597,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `text.reflection-floor` — Text reflection on a glossy floor.
 - [x] `text.smoke-rise` — Letters rise and dissipate like smoke.
 - [x] `text.typewriter-multiline` — Multi-line typing with pauses and corrections.
-- [x] `text.blink-block-cursor` — A block cursor blinks after typing.
 - [x] `text.decode-binary` — Text decodes from binary or hex.
 - [x] `text.resolve-katakana` — Text resolves from a glyph matrix.
 - [x] `text.dial-rotate` — Letters rotate like a dial to the next one.
@@ -1619,7 +1605,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `text.jelly-wobble` — Text wobbles like jelly on hover.
 - [x] `text.elastic-stretch-hover` — Text stretches elastically on hover.
 - [x] `text.skew-velocity` — Text skews with scroll velocity.
-- [x] `text.breathe-tracking` — Letter-spacing breathes in and out.
 - [x] `text.shadow-offset-hover` — Layered copies offset on hover.
 - [x] `text.outline-grow` — The outline grows outward on hover.
 - [x] `text.split-color-words` — Words alternate colors that shift on scroll.
@@ -1770,7 +1755,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `text.kinetic-bracket-telemetry` — Two opposing vertical brackets expand outward from center to frame a crisp technical title and subtitle.
 - [x] `text.glitch-horizontal-tear-word` — A bold technical wordmark briefly tears along two horizontal shear lines with cyan/magenta edge tint.
 - [x] `text.staggered-drop-shadow-lift` — Characters lift sequentially off the page, casting lengthening soft shadows before settling smoothly back down.
-- [x] `text.circular-seal-pulse-type` — A minimalist circular emblem of curved uppercase lettering rotates steadily while its inner ring pulses.
 - [x] `text.scrolling-ticker-contrast` — Three stacked horizontal ticker bands scroll at alternating speeds with contrasting filled and outlined type.
 - [x] `text.masked-diagonal-wipe-title` — A crisp 45-degree clip-path wipe sweeps across a dark poster to unveil a bold high-contrast headline.
 - [x] `text.variable-slant-wave-type` — Characters oscillate smoothly between upright and italic slant angles in a continuous left-to-right wave.
@@ -1892,7 +1876,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `text.kinetic-circular-badge-spin` — SVG textPath stamp rotating smoothly around a circular emblem.
 - [x] `text.kinetic-elliptical-orbit-type` — Characters orbiting in 3D perspective around a central focal sphere.
 - [x] `text.kinetic-wave-sine-baseline` — Display letters undulating continuously along a traveling sine-wave baseline.
-- [x] `text.kinetic-cylinder-drum-roll` — Stacked phrases rotating smoothly around a horizontal 3D typographic drum.
 - [x] `text.kinetic-vertical-slot-reel` — Headline verb cycling through curated words via a crisp vertical slot-machine roll.
 - [x] `text.kinetic-flip-board-departure` — Airport split-flap display clacking through letters to announce destinations.
 - [x] `text.kinetic-pendulum-swing-line` — Display headline hanging from a top pivot and swinging with damped inertia.
@@ -1941,11 +1924,9 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `text.glitch-vhs-tracking-jitter` — Analog VHS subtitle drifting with soft chroma bleed and horizontal sync shake.
 - [x] `text.3d-extrude-isometric-rotate` — Layered CSS 3D extruded typography rotating smoothly on an isometric axis.
 - [x] `text.3d-perspective-floor-crawl` — Typography receding smoothly across a tilted 3D perspective plane.
-- [x] `text.3d-cube-word-faces` — Four-sided 3D typographic prism rotating 90 degrees to cycle headline phrases.
 - [x] `text.3d-ribbon-fold-corners` — Typography wrapping cleanly around a 90-degree folded 3D architectural corner.
 - [x] `text.3d-layered-shadow-orbit` — Circular shadow stack orbiting behind bold display letters with depth offset.
 - [x] `text.3d-floating-parallax-letters` — Individual letters suspended at varied Z-depths shifting with gentle camera drift.
-- [x] `text.3d-tunnel-echo-zoom` — Concentric outline copies of a word zooming forward from deep Z-space.
 - [x] `text.3d-billboard-hinge-drop` — Headline swinging down from a top hinge with realistic damped 3D bounce.
 - [x] `text.3d-mirror-reflection-ripple` — Display headline paired with a subtly rippling translucent floor reflection.
 - [x] `text.3d-kinetic-monolith-spin` — Tall vertical typography spinning smoothly around a central Y-axis pillar.
@@ -2109,14 +2090,17 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `text.branding-iron-scorch-word` — A branding iron comes off the coals glowing and is pressed into pine. Stills: glowing iron descending, smoke curling at contact, the word settled to matte black grain-seared type with ember edges. The hiss and char are the physicality.
 - [x] `text.palimpsest-underghost-reveal` — A palimpsest: fresh over-text scrapes away in fine plaster dust, then raking light sweeps the vellum and the erased undertext ghosts through in iron-gall brown. Stills: clean overtext, scraping, ghost script. Hidden writing made physical.
 - [x] `text.channel-letters-crane-align` — At dusk a crane lowers illuminated channel letters onto a facade. Stills: shells dangling from the hook, aligned to layout lines and bolted flush, LED cores igniting warm one by one. City-scale composition with a light-up payoff.
+- [x] `text.stenotype-transcript-translate` — A stenotype machine at work: chorded keys dip, raw phonetic strokes flash onto the steno tape, then resolve into polished English in the transcript above. Stills: resting keys, half-word tape, finished line. The fastest writing on earth.
+- [x] `text.glassblow-inflate-gather` — A molten gather on the blowpipe inflates until its glowing wall thins into the display word, furnace-orange cooling to amber. Stills: dripping gather, swelling bubble, set hot glyphs. Radiant heat, thinning glass, real inflation physics.
+- [x] `text.gobo-projection-haze-sweep` — A theatre profile spot pushes a steel gobo's cut word through haze. Stills: beam igniting, the word lying pure light on the back wall with dust motes riding the shaft, the gobo slot iris-swapping to a second word. Volumetric beam edges carry the frame.
+- [x] `text.cardstunt-crowd-seat-spell` — An aerial of a stadium: thousands of seat cards flip up in a spreading wave. Stills: flat multicolored seats, the wave mid-flip, the crowd itself resolved into crisp giant type. Mass choreography and scale do the work.
+- [x] `text.foil-block-stamping` — A brass die descends onto a cloth-bound cover, gold foil bonds under heat, and the carrier film peels away leaving a crisp gilt title. Stills: bare cover, die down with sheen, finished gold serif blocking. Luxury bookbinding's moment of truth.
+- [x] `text.watermark-papermaking-light` — A papermaking mould lifts from the vat, couches a wet sheet; held to the light the sewn-wire headline glows through as a watermark. Stills: draining pulp, wet sheet, backlit word. Pulp, wire, raking light.
 
 </details>
 
-## 4. image — 77 to do of 677
+## 4. image — 74 to do of 674
 
-- [ ] `image.sstv-spectrogram-decode` — A slow-scan television transmission decodes twice at once: a scrolling spectrogram ribbon of frequency bars, and the same signal painting the photograph below line by line between sync pulses. Signal becomes image while you watch.
-- [ ] `image.wheatpaste-poster-dry-opaque` — A poster is pasted up wet: milky translucent paper is brushed onto the wall, bubbles pushed out, and it dries opaque to seat the print. Stills: wet sheen, translucent paper, crisp dry poster. The drying gradient is the show.
-- [ ] `image.wx-satellite-apt-strip` — A weather-satellite APT pass paints itself line by line with doppler-tear noise at frame ends, telemetry ticks flickering down the sidebar. Stills: static-fringed coastline, half-built map, clean spinning-earth strip in cool greens.
 - [ ] `image.mezzotint-burnish-velvet-black` — A rocker's burr field prints velvet black; a burnisher scrapes highlights up out of it in broad strokes until the figure stands in copper light. Stills: full black plate, half-burnished, finished tonal print.
 - [ ] `image.fax-thermal-roll-feed` — A document feeds into a telecopier: the thermal printhead builds the photograph one warm line at a time, status lamp blinking through handshake, and the finished page curls up out of the slot with a time-stamped header.
 - [ ] `image.carbon-transfer-gelatin-peel` — Pigmented gelatin relief peels off its support and rolls down onto final paper, laying the image in three pigment passes. Stills: relief sheet, mid-transfer curl, deep carbon print. Wet sheen and peel physics carry the drama.
@@ -2209,7 +2193,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `image.circle-expand` — The image expands out of a circle clip-path from its center.
 - [x] `image.hover-zoom-pan` — Subtle zoom and pan on hover.
 - [x] `image.grayscale-to-color` — Images sit desaturated and regain color on hover or entry.
-- [x] `image.caption-slide` — A caption slides up over the image on hover.
 - [x] `image.duotone-shift` — Duotone colors shift with scroll.
 - [x] `image.before-after-slider` — A before/after comparison whose divider follows the pointer.
 - [x] `image.blur-up` — Progressive blur-up image loading.
@@ -2420,7 +2403,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `image.perspective-tilt-shelf-row` — Three angled framed prints pivot straight toward the viewer one-by-one in a calm gallery showcase.
 - [x] `image.pixel-dither-bayer-resolve` — A canvas ordered Bayer-dithered duotone image smoothly resolves into rich continuous-tone photography.
 - [x] `image.curtain-pleat-slide-reveal` — Soft vertical shadow pleats glide outward from center like stage drapes opening onto a lit artwork.
-- [x] `image.chromatic-lens-zoom-pulse` — Subtle radial chromatic dispersion flares at the frame edges during a gentle lens-breath zoom pulse.
 - [x] `image.split-horizontal-zipper-swap` — Alternating left and right horizontal photo strips slide together like a zipper to assemble the incoming plate.
 - [x] `image.vignette-iris-pinhole-focus` — A tight pinhole iris expands with smooth easing into a wide gallery frame while inner blur clears.
 - [x] `image.layered-cutout-depth-drift` — Three concentric masked depth planes of a photograph drift in gentle opposing parallax.
@@ -2553,7 +2535,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `image.split-diagonal-panels-peel` — Diagonal panels peel away to expose the image.
 - [x] `image.split-door-halves-open` — Left and right halves slide open over the image.
 - [x] `image.split-blind-slats-alternate` — Slats slide away in alternating directions.
-- [x] `image.split-checkerboard-flip` — Checkerboard tiles flip to reveal the image.
 - [x] `image.grid-flip-sequence-swap` — Tiles flip in sequence to swap images.
 - [x] `image.grid-shuffle-resolve` — Tiles shuffle positions and resolve into the image.
 - [x] `image.grid-mosaic-crossfade` — A mosaic of tiles crossfades into the full image.
@@ -2794,14 +2775,14 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `image.wet-plate-collodion-pour-develop` — A collodion pour runs over black glass, edges dripping; the plate dips to silver, then develops in a tray as a portrait fades up out of a milky vortex. Stills: syrup pour, plate in bath, ghost image breathing on wet glass.
 - [x] `image.developer-tray-rock-emerge` — A print lies face-down in a rocking darkroom tray; rocked, it rolls over and the image swims up through amber developer. Stills: blank submerged paper, half-toned roll, full print. Safelight red, drifting emulsion swirls.
 - [x] `image.letterpress-impression-bite` — A platen presses cotton stock: the type bites in, deboss deepening while the ink kiss darkens under raking light. Stills: flat sheet, pressed plate, relief shadowed. Real paper crush, ink squeeze at letter edges.
+- [x] `image.sstv-spectrogram-decode` — A slow-scan television transmission decodes twice at once: a scrolling spectrogram ribbon of frequency bars, and the same signal painting the photograph below line by line between sync pulses. Signal becomes image while you watch.
+- [x] `image.wheatpaste-poster-dry-opaque` — A poster is pasted up wet: milky translucent paper is brushed onto the wall, bubbles pushed out, and it dries opaque to seat the print. Stills: wet sheen, translucent paper, crisp dry poster. The drying gradient is the show.
+- [x] `image.wx-satellite-apt-strip` — A weather-satellite APT pass paints itself line by line with doppler-tear noise at frame ends, telemetry ticks flickering down the sidebar. Stills: static-fringed coastline, half-built map, clean spinning-earth strip in cool greens.
 
 </details>
 
-## 5. transition — 49 to do of 649
+## 5. transition — 47 to do of 647
 
-- [ ] `transition.model-box-scale-push-in` — A wooden model box holds a 1:25 maquette of the incoming page; the camera pushes into the box until the model fills the frame and becomes the full-size page. Stills: box on table, mid push between scales, full-size page.
-- [ ] `transition.zigzag-illusion-box-slide` — The classic zigzag illusion: the frame splits into three offset sections that slide sideways out of line carrying slices of the outgoing page, then snap back aligned onto the new page. Stills: intact, offset zigzag, realigned.
-- [ ] `transition.projected-set-mapping-swap` — White set pieces stand on the deck as projectors align; mapped artwork crawls across their edges until the flats and blocks become the incoming page. Stills: blank white set, artwork crawling over edges, fully mapped page.
 - [ ] `transition.rubylith-film-peel-reveal` — Hand-cut ruby masking film covers the plate on a light table; it peels off in one curling strip, exposing the incoming page as safe-light red gives way to full colour. Amber table and the peel's curl.
 - [ ] `transition.volvelle-dial-window-swap` — A paper volvelle spins on its brad, its die-cut window travelling across the outgoing view and filling with the incoming one; the pointer lands and the wheel stops. Printed dials, fibre paper, inertia.
 - [ ] `transition.keyboard-rise-input-dock` — The on-screen keyboard drives the transition: keys cascade up in rows with click stops, the input field docks and rides the keyboard's top edge, and typed glyphs pop as the form's next step fills the page.
@@ -2848,6 +2829,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [ ] `transition.magic-lantern-dissolve-slide` — Two magic lanterns project side by side; a brass dissolving slider crosses their beams and the outgoing slide fades into the incoming one, smoke and dust in the light. Victorian brass, limelight.
 - [ ] `transition.kaleidoscope-turn-mandala-merge` — A kaleidoscope recomposes the page: loose colored fragments tumble between mirrors, the middle still catches half-symmetric mandala shards, and one turn locks the pieces into the new view's perfectly ordered pattern.
 - [ ] `transition.tableau-vivant-freeze-paint` — Every moving element on the page freezes mid-gesture into a classical tableau; brushstroke texture floods the still frame like an old master, then repaints itself into the new page. Stills: live page, frozen painted tableau, new page.
+- [ ] `transition.split-flap-board-departure` — A viewport-wide split-flap board clacks through random letters, resolving into the new page's headline; the scene swaps behind the tiles mid-flurry. Stills: flap chaos, resolved headline, clean page. Tiles snap with solenoid weight.
 
 <details><summary>Done (600)</summary>
 
@@ -2894,7 +2876,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `transition.zoom-out-in` — Zoom out of one view and into the next.
 - [x] `transition.zoom-blur-through` — A zoom with blur between views.
 - [x] `transition.rotate-scale` — Views rotate and scale past each other.
-- [x] `transition.skew-slide` — A skewed slide between views.
 - [x] `transition.mask-circle-contract` — The view contracts into a circle to leave.
 - [x] `transition.mask-brush` — A brush-stroke mask reveal.
 - [x] `transition.header-shrink-to-bar` — A large header shrinks into a compact bar.
@@ -3091,7 +3072,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `transition.minimal-fade-hairline-sweep` — A crisp 1px glowing vertical hairline sweeps across the viewport while scenes crossfade cleanly across it.
 - [x] `transition.page-crossfade-soft` — Outgoing and incoming pages crossfade with a soft opacity blend.
 - [x] `transition.page-slide-push-horizontal` — The next page pushes the current one left.
-- [x] `transition.page-slide-push-vertical` — The next page pushes the current one upward.
 - [x] `transition.page-scale-down-fade` — The current page scales down and fades as the next fades in over it.
 - [x] `transition.page-blur-fade` — Pages crossfade with a blur that sharpens on the incoming page.
 - [x] `transition.page-wipe-band-horizontal` — A solid color band wipes across, hides the swap, and wipes away.
@@ -3282,7 +3262,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `transition.webgl-pixel-grid-morph` — WebGL pixelation pass coarsens view A and sharpens into view B.
 - [x] `transition.webgl-rgb-glitch-cut` — Brief WebGL chromatic aberration and scan-slice burst bridges two views.
 - [x] `transition.view-transition-shared-thumb` — View Transitions API morphs a clicked thumbnail seamlessly into a detail hero.
-- [x] `transition.view-transition-theme-circle` — View Transitions API expands a circular dark/light theme wipe from the toggle button.
 - [x] `transition.view-transition-vertical-curtain` — View Transitions API slides outgoing view up while incoming view rises cleanly.
 - [x] `transition.view-transition-cross-zoom` — View Transitions API zooms outgoing view out while incoming view scales in.
 - [x] `transition.view-transition-reorder-grid` — View Transitions API smoothly animates grid items to new slots on shuffle.
@@ -3451,14 +3430,14 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `transition.gyro-precession-gimbal-swing` — A brass gyroscope holds the frame steady while everything else swaps: nested gimbals tumble and precess around the humming rotor through the middle still, and the rings settle with the new page locked inside.
 - [x] `transition.quick-change-cloak-whirl` — A dresser whirls a giant cloak around the centre of the frame, a spinning cone of fabric filling the shot, and lets it fall: the page beneath has changed. Stills: page centred, cloak whirl at full spin, dropped cloak, new page.
 - [x] `transition.watermark-backlit-reveal` — The page lifts against a backlight and turns translucent: laid lines glow and the watermark — the incoming view — emerges in the sheet like a ghost before light floods through. Fibre texture and transmission glow.
+- [x] `transition.model-box-scale-push-in` — A wooden model box holds a 1:25 maquette of the incoming page; the camera pushes into the box until the model fills the frame and becomes the full-size page. Stills: box on table, mid push between scales, full-size page.
+- [x] `transition.zigzag-illusion-box-slide` — The classic zigzag illusion: the frame splits into three offset sections that slide sideways out of line carrying slices of the outgoing page, then snap back aligned onto the new page. Stills: intact, offset zigzag, realigned.
+- [x] `transition.projected-set-mapping-swap` — White set pieces stand on the deck as projectors align; mapped artwork crawls across their edges until the flats and blocks become the incoming page. Stills: blank white set, artwork crawling over edges, fully mapped page.
 
 </details>
 
-## 6. canvas — 78 to do of 678
+## 6. canvas — 75 to do of 675
 
-- [ ] `canvas.hot-spring-travertine-terraces` — A hot spring overflows step by step: calcite rims build travertine terraces while microbial mats band each pool from scalding blue to an orange skirt. Stills: one pool, spilling rims, terraced apron. Wet-stone sheen, prismatic palette.
-- [ ] `canvas.mushroom-fruiting-spore-release` — A fungi time-lapse on the forest floor: pinheads swell into caps, veils tear to show gills, and a spore cloud puffs away on the draft. Stills: primordia, open gills, drifting spores. Moss-floor light, radial gill detail.
-- [ ] `canvas.amber-sap-encase-inclusion` — Resin beads swell from a conifer cut, drip down the bark and trap an insect mid-stride before hardening over ages into gold amber. Stills: glistening bead, encased fly, polished gem. Honeyed backlight, sharp inclusion.
 - [ ] `canvas.fossil-ammonite-strata-burial` — An ammonite is buried grain by grain: seabed strata lap over it, the shell mineralises seam by seam, then erosion halves it to show the chambered spiral. Stills: settling silt, mineralised shell, cut fossil. Limestone strata palette.
 - [ ] `canvas.impact-crater-ejecta-curtain` — A bolide strikes a desert plain: shock rings race out, an ejecta curtain arcs skyward, and the floor rebounds into a rimmed crater with a central peak. Stills: fireball, hanging curtain, cold crater. White flash to dusty ochre.
 - [ ] `canvas.soil-liquefaction-sand-boils` — An earthquake liquefies a filled lot: sand boils spit water and pulse grey slurry, buildings tilt as foundations flow, then the ground sets. Stills: first boils, tilting blocks, settled ruins. Brick facades, cracked paving.
@@ -3605,12 +3584,10 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `canvas.leaves-falling` — Autumn leaves falling and tumbling.
 - [x] `canvas.bubble-text` — Text formed by floating bubbles.
 - [x] `canvas.data-stream` — Lines of data streaming across the screen.
-- [x] `canvas.circuit-trace` — Circuit traces lighting up in sequence.
 - [x] `canvas.isometric-blocks-wave` — Isometric blocks rising in waves.
 - [x] `canvas.topographic-contours` — Drifting topographic contour lines.
 - [x] `canvas.perlin-warp-image` — An image warped by Perlin noise.
 - [x] `canvas.snow-globe` — A snow globe swirl.
-- [x] `canvas.campfire` — A campfire with flames and sparks.
 - [x] `canvas.sparkler` — A sparkler throwing sparks.
 - [x] `canvas.tesla-coil` — Tesla coil arcs.
 - [x] `canvas.lightning-bolt` — A branching lightning bolt.
@@ -4001,7 +3978,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `canvas.nature-rain-puddle-ripples` — Top-down raindrop ripples expanding and intersecting on a dark puddle.
 - [x] `canvas.nature-water-lily-koi` — Graceful procedural koi fish swimming with sine-wave bodies beneath lily pads.
 - [x] `canvas.nature-jellyfish-bell-pulse` — Bioluminescent jellyfish pulsing its bell with trailing Verlet tentacles.
-- [x] `canvas.nature-coral-dla-growth` — Diffusion-limited aggregation crystal growing delicate branching coral arms.
 - [x] `canvas.nature-tree-rings-growth` — Organic concentric tree growth rings expanding with seasonal noise.
 - [x] `canvas.optical-moire-fan-blades` — Counter-rotating radial line fans producing hypnotic moire interference.
 - [x] `canvas.optical-zoetrope-wheel` — Spinning circular zoetrope disc animating a galloping silhouette frame-by-frame.
@@ -4137,17 +4113,14 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `canvas.continental-rift-pangaea-drift` — Pangaea rifts on a deep-time chart: a glowing ridge opens the seam, continents shear apart, and an ocean widens between them. Stills: one landmass, rift valleys, separated coasts. Engraved parchment labels, geological clock.
 - [x] `canvas.turbidity-current-canyon-fan` — A sediment-laden current breaks loose on a submarine slope, cascading as a brown cloud that carves a canyon and spills a lobed abyssal fan. Stills: poised slope, cascading head, built fan. Dark-water contrast, grain-flecked front.
 - [x] `canvas.salt-evaporation-ponds-blush` — Brine concentrates in a saltern: seawater fills pan after pan, halophile blooms blush each pond from teal to apricot pink, and a rake draws the crop. Stills: green pans, gradient lattice, pink harvest. Rothko-flat aerial palette.
+- [x] `canvas.hot-spring-travertine-terraces` — A hot spring overflows step by step: calcite rims build travertine terraces while microbial mats band each pool from scalding blue to an orange skirt. Stills: one pool, spilling rims, terraced apron. Wet-stone sheen, prismatic palette.
+- [x] `canvas.mushroom-fruiting-spore-release` — A fungi time-lapse on the forest floor: pinheads swell into caps, veils tear to show gills, and a spore cloud puffs away on the draft. Stills: primordia, open gills, drifting spores. Moss-floor light, radial gill detail.
+- [x] `canvas.amber-sap-encase-inclusion` — Resin beads swell from a conifer cut, drip down the bark and trap an insect mid-stride before hardening over ages into gold amber. Stills: glistening bead, encased fly, polished gem. Honeyed backlight, sharp inclusion.
 
 </details>
 
-## 7. pointer — 112 to do of 712
+## 7. pointer — 106 to do of 706
 
-- [ ] `pointer.lever-frame-route-interlock` — A signal-box lever frame: pull numbered levers in interlocked order or they stiffen dead under a red lock lamp. A right sequence drops route bars, slides the points and clears the semaphores down the line. Cast iron, oil shine.
-- [ ] `pointer.jenga-pull-topple` — Drag a loose block out of a pine tower without waking the rest; every pull shifts the load above. Stills: the intact tower, a block sliding half free with the stack leaning, the collapse raining timber. Warm grain, hard side light.
-- [ ] `pointer.ebru-comb-feather-marble` — Drag a marbling comb - a rake of brass pins - through ink drops floating on size; they feather into chevrons and peacock curls. Click lays paper that lifts the finished print whole. Swirling pigment, each pass rewriting the last.
-- [ ] `pointer.chess-knight-capture` — On a lacquered board a knight lifts, hops its L in two arcs and lands; a ghost grid previews legal squares. Stills: the quiet midgame, the knight mid-hop with a long shadow, a captured bishop toppled aside. Maple and ebony, museum light.
-- [ ] `pointer.planchette-spirit-glide` — A pencil-legged planchette glides under the pointer across a spirit board, tracing graphite and lighting the letters it crosses. Lift off and the circled message stays on the sheet. Candlelight, seance type, a shiver of the uncanny.
-- [ ] `pointer.labyrinth-tilt-steer` — A walnut labyrinth tilts toward the pointer, steering a steel marble past holes to the goal. Stills: marble in the start tray, the board banked with the marble teetering at a hole's lip, the drop into the finish well. Brass gimbal rings.
 - [ ] `pointer.iron-steam-wrinkle-press` — A heavy iron crosses a rumpled shirt: steam jets where you press, wrinkles flatten under the soleplate, and a knife-edge crease sets where you hold. Stills: crushed plaid, mid-press steam, crisp sleeve. Cotton, steam, weight and heat.
 - [ ] `pointer.fruit-slice-swipe` — Melons and dragonfruit lob across the frame; a pointer swipe cuts them and the halves tumble apart with juice. Stills: fruit mid-lob, a blade flash splitting one clean in two, halves splashing into the margins. Wet pulp on a washi sheet.
 - [ ] `pointer.swan-waterline-split` — A pond in cross-section: above the waterline a white swan glides serenely toward the cursor while below it, huge pink feet paddle in frantic circles, kicking bubbles. Stills: calm above and chaos below; hard paddling; drifting rest.
@@ -4268,7 +4241,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `pointer.press-ripple` — Press feedback: a squash and an expanding ripple ring on pointer or keyboard press.
 - [x] `pointer.proximity-scale` — Dock-style magnification by pointer proximity.
 - [x] `pointer.swipe-to-dismiss` — Drag a card sideways past a threshold to dismiss it, springing back below the threshold.
-- [x] `pointer.cursor-dot-ring` — A small dot with a lagging ring cursor.
 - [x] `pointer.cursor-blend` — A cursor that inverts colors via mix-blend-mode difference.
 - [x] `pointer.cursor-label` — A cursor that grows into a label over targets.
 - [x] `pointer.cursor-trail` — A trail of fading dots following the pointer.
@@ -4315,7 +4287,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `pointer.hover-glow-orb` — An orb of light follows the cursor behind content.
 - [x] `pointer.magnetic-divider` — A divider line bends toward the cursor.
 - [x] `pointer.drag-slider-handle` — A draggable slider handle with inertia snapping (ambient drift while hovered).
-- [x] `pointer.cursor-crosshair` — Full-screen crosshair lines following the pointer.
 - [x] `pointer.cursor-ticker-label` — A cursor that becomes a scrolling text label.
 - [x] `pointer.cursor-squish-velocity` — A cursor squashing and stretching with its speed.
 - [x] `pointer.cursor-morph-arrow` — A cursor morphing into an arrow over links.
@@ -4413,7 +4384,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `pointer.velocity-spark-emitter` — Fast pointer sweeps emit directional micro-sparks with gravity and drag; slow motion produces a quiet glow.
 - [x] `pointer.elastic-grid-distort` — A fine architectural dot-and-line grid warps smoothly toward the pointer with spring-damped recovery.
 - [x] `pointer.magnetic-text-chars` — Individual letters of a centered display word lean and lift slightly toward the nearby cursor, then settle back.
-- [x] `pointer.dual-ring-lag-cursor` — A crisp inner dot tracks the pointer immediately while a larger outer ring follows with smooth exponential lag.
 - [x] `pointer.prism-beam-flashlight` — A soft triangular light cone emanates from the pointer, illuminating subtle geometric contours on a dark surface.
 - [x] `pointer.hover-card-border-trace` — Moving across a row of dark feature cards lights up a glowing radial border segment tracking the exact cursor angle.
 - [x] `pointer.fluid-trail-circles` — Pointer motion spawns soft translucent circles that expand, drift slightly with velocity, and dissolve cleanly.
@@ -4626,13 +4596,10 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `pointer.press-hold-card-lift-scale` — Pressing and holding a card lifts and scales it while the backdrop blurs, until release.
 - [x] `pointer.drag-ghost-clone-follow` — Dragging an item leaves a ghost clone that follows with elastic lag while the original snaps to the grid.
 - [x] `pointer.cursor-magnetic-pill-snap` — Custom cursor snaps and morphs into the pill bounds of hovered buttons.
-- [x] `pointer.cursor-elastic-jelly-dot` — Circular cursor stretches along its velocity vector and rebounds elastically.
 - [x] `pointer.cursor-dual-ring-lag` — Crisp inner dot paired with a spring-lagging outer ring that scales on hover.
 - [x] `pointer.cursor-crosshair-coordinates` — Full-viewport architectural hairline crosshair displaying live XY coordinates.
-- [x] `pointer.cursor-invert-difference-disc` — Large mix-blend-mode difference disc inverting typography and photography beneath it.
 - [x] `pointer.cursor-text-badge-context` — Floating pill badge beside the pointer changing label per hovered zone.
 - [x] `pointer.cursor-rotating-stamp-ring` — Circular SVG text ring orbiting the pointer and spinning faster on click.
-- [x] `pointer.cursor-magnifier-loupe-zoom` — Circular optical loupe magnifying a detailed architectural drawing beneath it.
 - [x] `pointer.cursor-flashlight-dark-room` — Warm flashlight cone illuminating a dark gallery wall with soft penumbra.
 - [x] `pointer.cursor-sonar-click-ripple` — Clicking emits concentric sonar ripples with decaying opacity from the pointer.
 - [x] `pointer.cursor-spark-burst-click` — Sharp geometric sparks burst radially outward on every pointer down.
@@ -4857,14 +4824,17 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `pointer.yoyo-sleeper-recall` — A press throws a lacquered yo-yo down its string; it sleeps spinning at full length, then a tug recalls it to the glove. Stills: the drop and unwind, the sleeping spin, the snap return. Walnut halves, red cord, spotlight cone.
 - [x] `pointer.composing-stick-movable-type` — Set metal type: drag sorts from a job case into a composing stick where each letter lands mirrored, clicking into lockup. Fill the line and pull a proof - inked, pressed, right-reading. Lead shine, ink squeeze, foundry dust.
 - [x] `pointer.lock-pick-pin-set` — A pick and tension wrench ride the cursor inside a cutaway padlock: ease each pin until the key pin glints and seats, five in order, then the plug turns and the shackle pops. Rake too fast and pins drop back. Brass pins, x-ray clarity.
+- [x] `pointer.lever-frame-route-interlock` — A signal-box lever frame: pull numbered levers in interlocked order or they stiffen dead under a red lock lamp. A right sequence drops route bars, slides the points and clears the semaphores down the line. Cast iron, oil shine.
+- [x] `pointer.jenga-pull-topple` — Drag a loose block out of a pine tower without waking the rest; every pull shifts the load above. Stills: the intact tower, a block sliding half free with the stack leaning, the collapse raining timber. Warm grain, hard side light.
+- [x] `pointer.ebru-comb-feather-marble` — Drag a marbling comb - a rake of brass pins - through ink drops floating on size; they feather into chevrons and peacock curls. Click lays paper that lifts the finished print whole. Swirling pigment, each pass rewriting the last.
+- [x] `pointer.chess-knight-capture` — On a lacquered board a knight lifts, hops its L in two arcs and lands; a ghost grid previews legal squares. Stills: the quiet midgame, the knight mid-hop with a long shadow, a captured bishop toppled aside. Maple and ebony, museum light.
+- [x] `pointer.planchette-spirit-glide` — A pencil-legged planchette glides under the pointer across a spirit board, tracing graphite and lighting the letters it crosses. Lift off and the circled message stays on the sheet. Candlelight, seance type, a shiver of the uncanny.
+- [x] `pointer.labyrinth-tilt-steer` — A walnut labyrinth tilts toward the pointer, steering a steel marble past holes to the goal. Stills: marble in the start tray, the board banked with the marble teetering at a hole's lip, the drop into the finish well. Brass gimbal rings.
 
 </details>
 
-## 8. ui — 77 to do of 677
+## 8. ui — 74 to do of 674
 
-- [ ] `ui.parking-meter-expired-flag` — A coin-fed parking meter tells its story: coin dropping down the throat, the pointer dial climbing minutes with each tick, then time expiring and the red VIOLATION flag snapping up. Verdigris brass, sun-bleached head, street bokeh.
-- [ ] `ui.launch-clock-hold-freeze` — A mission-control countdown: the T-minus clock runs on amber lamps, freezes on a flashing HOLD panel, then releases and tumbles through the last seconds to a green GO lamp. Stills: T-10 running, HOLD glowing, T-zero green.
-- [ ] `ui.gas-hob-click-ignite` — Lighting a gas burner: knob turned toward the spark position with the pot waiting, blue tick-tick sparks at the base ring, then ignition into a steady blue crown under steam. Enamel pan supports, cast iron, thermal glow.
 - [ ] `ui.ledger-ink-entries` — A ledger fills by hand: red margin rules draw in, a fountain nib writes debit and credit rows with ink bleed, sums tally in copperplate numerals. Stills: blank spread, half-written page, balanced totals. Cream paper, iron-gall ink.
 - [ ] `ui.paid-rubber-stamp` — An invoice tray processes itself: each invoice slides forward, a red PAID stamp slams with squash and ink halo, then the sheet files away. Stills: waiting stack, stamp mid-slam, filed sheet. Halftone ink edges and manila trays carry it.
 - [ ] `ui.ball-drop-flagpole-descent` — A New Year ball of glowing geodesic panels descends a flagpole through the final ten seconds; at zero it seats in its socket and the whole sphere bursts into sparkle. Stills: high and dim, mid-descent, landed and lit.
@@ -5068,7 +5038,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `ui.nav-icon-drawer-accordion` — An icon drawer that expands an accordion on hover.
 - [x] `ui.nav-underline-slide` — An underline sliding between nav items.
 - [x] `ui.nav-alphabet-index` — An alphabet index that jumps and highlights.
-- [x] `ui.button-3d-push` — A button with a 3D push depth.
 - [x] `ui.button-neon-glow` — A neon glowing button.
 - [x] `ui.button-gradient-shift` — A shifting gradient button.
 - [x] `ui.button-border-draw` — A border drawing around the button.
@@ -5076,7 +5045,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `ui.button-success-check-draw` — A button turning into a drawn check.
 - [x] `ui.button-morph-to-modal` — A button expanding into a modal.
 - [x] `ui.button-segmented-icon-text` — An icon button expanding to icon and text.
-- [x] `ui.button-expand-to-input` — A button expanding into a text input.
 - [x] `ui.button-toggle-favorite` — A favorite toggle with a heart.
 - [x] `ui.button-press-hold-progress` — Press and hold to confirm with a progress ring.
 - [x] `ui.button-slide-label-arrow` — The label slides and an arrow appears.
@@ -5320,7 +5288,6 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `ui.button-magnetic-spotlight` — Button surface illuminated by a soft radial sheen following the pointer.
 - [x] `ui.button-hold-to-confirm` — Destructive action button filling a progress bar while held down to confirm.
 - [x] `ui.button-loading-morph-check` — Button morphs into a crisp spinner on click and resolves into a checkmark.
-- [x] `ui.button-copy-feedback-flip` — Compact icon button flipping cleanly from clipboard to checkmark with tooltip.
 - [x] `ui.button-like-heart-confetti` — Heart icon pops with spring scale and a tiny ring of radial particles on click.
 - [x] `ui.button-bookmark-ribbon-drop` — Bookmark icon stretches downward slightly and fills with accent ink on toggle.
 - [x] `ui.button-split-dropdown-action` — Primary button paired with an attached chevron pill that unfolds a mini menu.
@@ -5542,5 +5509,8 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `ui.washer-drum-tumble-cycle` — A washing machine porthole on a full cycle: suds slosh at slow tumble, the drum speeds up until laundry sticks to the glass, then spin-down as the cycle dial clicks to Rinse. Canvas cloth physics, chrome rim, condensation beads.
 - [x] `ui.lighthouse-fresnel-characteristic-flash` — A dusk lighthouse: the Fresnel lens assembly rotates on its mercury bath and chops its two-flash characteristic through fog that catches each beam. Stills: dark lamp, first flash blooming, twin beams out to sea. Brass gears, sodium glow.
 - [x] `ui.auction-paddle-bid-war` — A live auction runs hot: numbered paddles rise, each raise bumps the board price, the hammer stamps SOLD with a shockwave of drifting slips. Stills: paddles down, bids flying, hammer on SOLD. Velvet podium, brass gavel.
+- [x] `ui.parking-meter-expired-flag` — A coin-fed parking meter tells its story: coin dropping down the throat, the pointer dial climbing minutes with each tick, then time expiring and the red VIOLATION flag snapping up. Verdigris brass, sun-bleached head, street bokeh.
+- [x] `ui.launch-clock-hold-freeze` — A mission-control countdown: the T-minus clock runs on amber lamps, freezes on a flashing HOLD panel, then releases and tumbles through the last seconds to a green GO lamp. Stills: T-10 running, HOLD glowing, T-zero green.
+- [x] `ui.gas-hob-click-ignite` — Lighting a gas burner: knob turned toward the spark position with the pot waiting, blue tick-tick sparks at the base ring, then ignition into a steady blue crown under steam. Enamel pan supports, cast iron, thermal glow.
 
 </details>

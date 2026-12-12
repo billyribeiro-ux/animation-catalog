@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Great Red Spot Churn</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #20140c;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(to top, rgba(32, 18, 9, 0.8), rgba(32, 18, 9, 0.25) 30%, transparent 55%),
+          linear-gradient(to bottom, rgba(32, 18, 9, 0.5), transparent 22%);
+      }
+      .brand {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        top: 5vh;
+      }
+      .brand b {
+        display: block;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #f2e3c8;
+      }
+      .brand span {
+        display: block;
+        margin-top: 7px;
+        font: 400 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #c9a982;
+      }
+      .caption {
+        position: fixed;
+        z-index: 3;
+        max-width: 32rem;
+        padding: 1.4rem 1.6rem 1.5rem;
+        background: linear-gradient(150deg, rgba(30, 16, 8, 0.66), rgba(30, 16, 8, 0.5));
+        border-left: 3px solid #d9542b;
+        border-radius: 3px;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .caption h2 {
+        margin: 0;
+        font: italic 400 clamp(2.6rem, 6.8vw, 6rem) / 1.02 var(--serif);
+        color: #f7ecd6;
+      }
+      .caption h2 em {
+        font: 400 0.62em / 1 var(--wide);
+        font-stretch: 115%;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-style: normal;
+        color: #ffb27d;
+      }
+      .caption p {
+        margin: 0.9rem 0 0;
+        font: 400 1.05rem / 1.55 var(--sans);
+        color: #e6d3b8;
+      }
+      .caption.a {
+        left: 6vw;
+        top: 16vh;
+      }
+      .caption.b {
+        right: 6vw;
+        bottom: 14vh;
+      }
+      .caption.c {
+        left: 6vw;
+        bottom: 26vh;
+      }
+      .readout {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        bottom: 6vh;
+        display: flex;
+        gap: 12px;
+        align-items: flex-end;
+      }
+      .readout .chip {
+        border: 1px solid rgba(247, 236, 214, 0.28);
+        border-radius: 3px;
+        padding: 8px 12px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #c9a982;
+      }
+      .readout .chip b {
+        display: block;
+        margin-top: 6px;
+        font: 600 14px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.04em;
+        color: #f7ecd6;
+      }
+      .rail {
+        width: 160px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #c9a982;
+      }
+      .rail .label b {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f7ecd6;
+      }
+      .rail .track {
+        position: relative;
+        height: 1px;
+        background: rgba(247, 236, 214, 0.22);
+        margin-top: 10px;
+      }
+      .rail .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #d9542b;
+      }
+      .scrolltrack {
+        position: relative;
+        z-index: 4;
+        height: 520vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="scrim" aria-hidden="true"></div>
+
+    <div class="brand" aria-hidden="true">
+      <b>Jovian survey</b>
+      <span>South tropical zone · continuous watch</span>
+    </div>
+
+    <section class="caption a" data-caption>
+      <h2>Calm belts <em>· laminar</em></h2>
+      <p>At 22° south the Spot rides a racetrack of zonal jets. Cream zones and tan belts slide past one another in steady, laminar flow.</p>
+    </section>
+    <section class="caption b" data-caption>
+      <h2>The churn <em>· vortex</em></h2>
+      <p>The vortex turns against the flow. Its rim folds over itself, dragging band material around an oval wider than the Earth.</p>
+    </section>
+    <section class="caption c" data-caption>
+      <h2>Into filaments <em>· shear</em></h2>
+      <p>At full churn the rim peels. Storm ovals shear into wisps that the jets pull apart and scatter downstream.</p>
+    </section>
+
+    <div class="readout" aria-hidden="true">
+      <div class="chip">Peak wind <b data-wind>296 km/h</b></div>
+      <div class="chip">Zonal jet <b data-jet>42 m/s</b></div>
+      <div class="rail">
+        <div class="label"><span>Churn</span><b data-readout>000</b></div>
+        <div class="track"><div class="fill" data-fill></div></div>
+      </div>
+    </div>
+
+    <div class="scrolltrack" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

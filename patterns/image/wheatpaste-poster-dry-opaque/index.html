@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wheatpaste Dry-Down</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #d3ccbf;
+        color: #2b2620;
+      }
+      .scroll {
+        position: relative;
+        height: 460vh;
+      }
+      .stage {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: hidden;
+        background:
+          radial-gradient(60% 50% at 22% 28%, rgba(255, 255, 255, 0.2), transparent 72%),
+          radial-gradient(55% 45% at 82% 72%, rgba(96, 88, 70, 0.12), transparent 70%),
+          linear-gradient(#d3cdc1, #c7c0af);
+      }
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url('/assets/noise.png') repeat;
+        background-size: 150px;
+        opacity: 0.08;
+      }
+      .stage::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(120% 100% at 50% 42%, transparent 55%, rgba(88, 80, 64, 0.38));
+      }
+      .ghost {
+        position: absolute;
+        z-index: 1;
+      }
+      .ghost-a {
+        left: 5.5vw;
+        bottom: 10vh;
+        width: 15vw;
+        height: 36vh;
+        background:
+          linear-gradient(rgba(90, 80, 60, 0.14), rgba(90, 80, 60, 0.14)),
+          repeating-linear-gradient(0deg, rgba(70, 60, 44, 0.16) 0 10px, transparent 10px 26px),
+          #c9bda3;
+        transform: rotate(2.1deg);
+        opacity: 0.75;
+        clip-path: polygon(0 2%, 100% 0, 99% 96%, 4% 100%, 0 99%);
+        box-shadow: 0 10px 24px rgba(60, 52, 38, 0.25);
+      }
+      .ghost-b {
+        right: 6vw;
+        top: 12vh;
+        width: 12vw;
+        height: 28vh;
+        background:
+          repeating-linear-gradient(90deg, rgba(70, 60, 44, 0.13) 0 8px, transparent 8px 22px),
+          #c3b59b;
+        transform: rotate(-2.6deg);
+        opacity: 0.7;
+        clip-path: polygon(1% 0, 100% 3%, 98% 100%, 0 97%);
+        box-shadow: 0 8px 20px rgba(60, 52, 38, 0.22);
+      }
+      .poster {
+        position: absolute;
+        z-index: 3;
+        left: 50%;
+        top: 47%;
+        transform: translate(-50%, -50%) rotate(-0.7deg);
+        height: 74vh;
+        aspect-ratio: 0.82;
+        box-shadow:
+          0 30px 80px rgba(40, 35, 25, 0.35),
+          0 6px 18px rgba(40, 35, 25, 0.25);
+      }
+      .poster > * {
+        pointer-events: none;
+      }
+      .art {
+        position: absolute;
+        inset: 0;
+        padding: 7%;
+        background: linear-gradient(160deg, #f6edda, #eee2cb);
+        opacity: 1;
+      }
+      .a-head {
+        display: flex;
+        justify-content: space-between;
+        font: 600 min(1vw, 2vh) / 1 var(--sans);
+        letter-spacing: 0.24em;
+        color: #4a4133;
+      }
+      .a-sun {
+        position: absolute;
+        right: 2%;
+        top: 8%;
+        width: 42%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: radial-gradient(circle at 38% 34%, #f6b34c, #e8641f 62%, #d84e17);
+        box-shadow: 0 0 60px rgba(232, 100, 31, 0.45);
+      }
+      .a-title {
+        position: relative;
+        margin: 13% 0 0;
+        font: 900 min(5.1vw, 11.2vh) / 0.9 var(--wide);
+        font-stretch: 76%;
+        letter-spacing: -0.015em;
+        text-transform: uppercase;
+        color: #221c14;
+      }
+      .a-title em {
+        font-style: normal;
+        color: #d84e17;
+      }
+      .a-sub {
+        position: relative;
+        margin: 7% 0 0;
+        max-width: 88%;
+        font: italic 400 min(1.3vw, 2.6vh) / 1.4 var(--serif);
+        color: #4a4133;
+      }
+      .a-info {
+        position: relative;
+        margin-top: 9%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6% 9%;
+      }
+      .a-info > div {
+        border-top: 2px solid #221c14;
+        padding-top: 5%;
+      }
+      .a-info b {
+        display: block;
+        font: 800 min(1.5vw, 3vh) / 1.1 var(--wide);
+        font-stretch: 85%;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+        color: #221c14;
+      }
+      .a-info span {
+        display: block;
+        margin-top: 4px;
+        font: 500 min(0.95vw, 2vh) / 1.3 var(--sans);
+        letter-spacing: 0.14em;
+        color: #6a5f4d;
+        text-transform: uppercase;
+      }
+      .a-foot {
+        position: absolute;
+        left: 7%;
+        right: 7%;
+        bottom: 6.5%;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+      .a-free {
+        font: 900 min(2.4vw, 5vh) / 1 var(--wide);
+        font-stretch: 78%;
+        color: #221c14;
+      }
+      .a-bars {
+        width: 26%;
+        height: min(3vw, 6vh);
+        background: repeating-linear-gradient(90deg, #221c14 0 3px, transparent 3px 6px, #221c14 6px 7px, transparent 7px 11px);
+      }
+      .wash {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(105deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 34%, rgba(255, 255, 255, 0.28) 52%, rgba(255, 255, 255, 0) 72%),
+          linear-gradient(rgba(240, 234, 221, 0.5), rgba(236, 229, 214, 0.42));
+        opacity: 0;
+      }
+      .streaks {
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(114deg, rgba(255, 255, 255, 0.16) 0 10px, rgba(255, 255, 255, 0) 10px 30px);
+        opacity: 0;
+      }
+      .bubbles span {
+        position: absolute;
+        border-radius: 50%;
+        border: 1.5px solid rgba(255, 255, 255, 0.8);
+        background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.65), rgba(250, 246, 238, 0.18) 62%, rgba(250, 246, 238, 0) 72%);
+        box-shadow: inset -2px -3px 6px rgba(120, 108, 86, 0.28);
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+      .dry {
+        position: absolute;
+        inset: 0;
+        -webkit-mask-image: linear-gradient(100deg, #000 46%, rgba(0, 0, 0, 0.55) 49.5%, transparent 53%);
+        mask-image: linear-gradient(100deg, #000 46%, rgba(0, 0, 0, 0.55) 49.5%, transparent 53%);
+        -webkit-mask-size: 300% 100%;
+        mask-size: 300% 100%;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: 81.75% 0%;
+        mask-position: 81.75% 0%;
+      }
+      .dry .art {
+        opacity: 1;
+      }
+      .front {
+        position: absolute;
+        top: -1%;
+        height: 102%;
+        width: 16px;
+        transform: translateX(-50%) skewY(-1.4deg);
+        background: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.9) 45%, rgba(255, 255, 255, 0));
+        filter: blur(2px);
+        opacity: 0;
+      }
+      .drips {
+        position: absolute;
+        z-index: 2;
+        top: 100%;
+        left: 3%;
+        right: 3%;
+        height: 20vh;
+      }
+      .drips span {
+        position: absolute;
+        top: 0;
+        border-radius: 0 0 3px 3px;
+        background: linear-gradient(rgba(240, 234, 220, 0.55), rgba(240, 234, 220, 0));
+      }
+      .note {
+        position: absolute;
+        z-index: 4;
+        left: 5vw;
+        bottom: 5vh;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        color: #6f685a;
+        text-transform: uppercase;
+      }
+      .hint {
+        position: absolute;
+        z-index: 4;
+        right: 5vw;
+        bottom: 5vh;
+        font: 400 13px / 1 var(--sans);
+        color: #6f685a;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll">
+      <section class="stage">
+        <div class="ghost ghost-a" aria-hidden="true"></div>
+        <div class="ghost ghost-b" aria-hidden="true"></div>
+
+        <div class="poster" data-poster>
+          <div class="art" data-art>
+            <div class="a-head"><span>CREATIVE TIME PRESENTS</span><span>№9</span></div>
+            <div class="a-sun"></div>
+            <h2 class="a-title">NIGHT<br /><em>SIGNALS</em></h2>
+            <p class="a-sub">An open-air broadcast on the empty lot — three sets until the horizon takes the sun.</p>
+            <div class="a-info">
+              <div><b>SAT JUN 21</b><span>GATES 19:00</span></div>
+              <div><b>LOT 9, DELANCEY</b><span>BRING A RADIO</span></div>
+            </div>
+            <div class="a-foot"><span class="a-free">FREE</span><span class="a-bars"></span></div>
+          </div>
+          <div class="wash" data-wash aria-hidden="true"></div>
+          <div class="streaks" data-streaks aria-hidden="true"></div>
+          <div class="bubbles" data-bubbles aria-hidden="true"></div>
+          <div class="dry" data-dry aria-hidden="true"></div>
+          <div class="front" data-front aria-hidden="true"></div>
+          <div class="drips" data-drips aria-hidden="true"></div>
+        </div>
+
+        <p class="note">Field app · paste crew — wall №9</p>
+        <p class="hint">↓ Scroll — the paste dries as you go</p>
+      </section>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
