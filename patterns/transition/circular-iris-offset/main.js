@@ -6,13 +6,17 @@
  * opposite corner (bottom-right), tracked by a thin glowing aperture ring.
  */
 import gsap from 'gsap';
+import { CustomEase } from 'gsap/CustomEase';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const CONTRACT_DURATION = 0.48; // seconds for the iris to close toward the focal point
-const HOLD_DURATION = 0.08; // brief aperture dwell before opening from the opposite corner
-const EXPAND_DURATION = 0.6; // seconds for the new iris to open from the opposite corner
+const CONTRACT_DURATION = 0.25; // seconds for the iris to close toward the focal point
+const HOLD_DURATION = 0.05; // brief aperture dwell before opening from the opposite corner
+const EXPAND_DURATION = 1.25; // seconds for the new iris to open from the opposite corner
 const CLOSE_ORIGIN = [0.24, 0.28]; // normalized [x, y] focal point for contraction
 const OPEN_ORIGIN = [0.78, 0.74]; // normalized [x, y] opposite corner for expansion
+// Blooms quickly to ~90% open, then settles slowly, so mid-pass the circle already frames the
+// incoming headline while a dark crescent still shows outside the ring.
+const OPEN_EASE = CustomEase.create('iris-open', 'M0,0 C0.35,0.95 0.75,0.96 1,1');
 // ---------------------------------------------------------------------------------------------
 
 const stage = document.querySelector('[data-stage]');
@@ -92,7 +96,7 @@ function runTransition() {
       {
         r: openMax,
         duration: EXPAND_DURATION,
-        ease: 'power2.out',
+        ease: OPEN_EASE,
         onUpdate() {
           setIris(incoming, iris.r, openX, openY);
         },
