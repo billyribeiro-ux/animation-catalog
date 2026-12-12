@@ -8,8 +8,9 @@ import gsap from 'gsap';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const BLADES = 6; // number of geometric shutter blades
-const CLOSE_DURATION = 0.45; // seconds for the iris to contract to center
-const OPEN_DURATION = 0.6; // seconds for the iris to reopen onto the next view
+const CLOSE_DURATION = 0.5; // seconds for the iris to contract to center
+const HOLD_CLOSED = 0.1; // seconds the shutter stays closed on the scene swap
+const OPEN_DURATION = 1.0; // seconds for the iris to reopen onto the next view
 const OPEN_RADIUS = 820; // inradius in SVG units when blades clear the viewport corners
 const TWIST_DEG = 36; // degrees the shutter wheel rotates while closing and opening
 // ---------------------------------------------------------------------------------------------
@@ -35,7 +36,7 @@ const bladeEls = Array.from({ length: BLADES }, (_, i) => {
   const poly = document.createElementNS(SVG_NS, 'polygon');
   poly.setAttribute('points', '-980,-1680 1200,-1680 1200,0 -2,0');
   poly.setAttribute('fill', 'url(#bladeMetal)');
-  poly.setAttribute('stroke', 'rgba(215, 188, 141, 0.36)');
+  poly.setAttribute('stroke', 'rgba(58, 48, 28, 0.5)');
   poly.setAttribute('stroke-width', '2');
 
   // Subtle machined specular bevel along the inner cutting edge.
@@ -104,7 +105,7 @@ function triggerShutter() {
   tl.to(
     state,
     { open: 1, twist: TWIST_DEG * 2, duration: OPEN_DURATION, ease: 'power3.inOut' },
-    CLOSE_DURATION + 0.07
+    CLOSE_DURATION + HOLD_CLOSED
   );
 }
 

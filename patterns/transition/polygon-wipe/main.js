@@ -13,8 +13,8 @@ import gsap from 'gsap';
 gsap.ticker.lagSmoothing(0);
 
 // --- Tunables ---------------------------------------------------------------------------------
-const WIPE = 1.1; // seconds for the chevron to travel from edge to edge
-const EASE = 'power2.inOut'; // travel curve of the wipe
+const WIPE = 1.6; // seconds for the chevron to travel from edge to edge
+const EASE = 'power1.inOut'; // travel curve of the wipe
 const DEPTH = 18; // height of the chevron's point, in percent of the viewport
 const BAND = 14; // height of the coloured band that leads the page, in percent
 const ARRIVE = 7; // percent the incoming page drifts into place while it is revealed

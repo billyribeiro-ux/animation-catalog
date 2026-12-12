@@ -102,6 +102,16 @@ them for the same few things:
   picture changes 30% and is not.
 - **An effect too fine to see.** Hairlines, a 3% zoom, a 1% shift: make the effect big enough
   that a still shows it.
+- **A first frame that shows almost nothing.** A `time` pattern's first capture is at
+  `firstMs` (250 ms by default): the subject must already be on screen, in an earlier state
+  of the effect. Rows have opened on an empty stage, a dark lamp or a few dots; a larger
+  `firstMs` (about 900 to 1400) or a build that finishes sooner fixed each.
+- **Copy wider than its panel, or a scrim that stops short.** A plate or panel is wider than
+  its text at every stop, and a scrim reaches the whole copy block. One gradient faded out
+  below the headline it was written for, and the headline sat on bare bright cards.
+- **Sliced letters at an edge.** A reflection or a copy block that runs off the viewport
+  edge leaves half letters along it. A reflected headline read as a row of clipped marks:
+  fade a reflection out before the edge, and keep copy inside the frame.
 
 Read your own sheets against this list before you report; a row that fails it comes back.
 
@@ -380,6 +390,20 @@ Read your own sheets against this list before you report; a row that fails it co
   CSS box is large. One author chased dot brightness for two rounds before seeing it. Set
   `width` and `height` from the element's box before the first frame, and look at the gate's
   first frame for it.
+- A canvas `translate()` that is given `NaN` is ignored and raises no error: everything
+  drawn after it lands at the origin. One row's whole pigment field sat in the top-left
+  corner while the page only looked empty. Check a computed position for `NaN` before it
+  reaches `ctx.translate`.
+- A bare component class can match a state class on the page root. `.go { opacity: 0 }`,
+  written to hide a GO pill until a click, also styled `<main class="go">`, and the click
+  hid the page. A state class has one owner: write `.pill.go`, or use a state name no other
+  element takes.
+- Bands that tile the viewport with `clip-path` show hairline seams between neighbours,
+  because each edge is antialiased on its own. Overlap neighbours by about 0.6% of the
+  viewport.
+- Two elements with the same data hook send `querySelector` to the first: a readout that
+  never changed was being written to a leftover copy of its element. A hook has one owner;
+  a `querySelectorAll` with more than one match finds the duplicate.
 
 ## Choosing the interaction
 
