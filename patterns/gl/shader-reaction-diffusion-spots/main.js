@@ -8,13 +8,14 @@
 import * as THREE from 'three';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const SIM_SIZE = 256; // ping-pong FBO resolution
+const SIM_SIZE = 320; // ping-pong FBO resolution
 const FEED_BASE = 0.0367; // Gray-Scott mitosis feed rate F
 const KILL_RATE = 0.0649; // Gray-Scott mitosis kill rate K
-const SEED_RADIUS = 0.06; // uv radius of seeded spots; below ~0.05 they shrink and vanish
-const STEPS_PER_FRAME = 12; // PDE sub-steps per animation frame
-const WARMUP_STEPS = 260; // synchronous steps on load so dividing spots are visible at frame 0
-const RESEED_EVERY = 42; // steps between fresh impulses that keep the colony dividing
+const SEED_RADIUS = 0.05; // uv radius of seeded spots; below ~0.05 they shrink and vanish
+const STEPS_PER_FRAME = 16; // PDE sub-steps per animation frame
+const WARMUP_STEPS = 300; // synchronous steps on load so dividing spots are visible at frame 0
+const RESEED_EVERY = 20; // steps between fresh impulses that keep the colony dividing
+const GRAIN = 0.035; // strength of the archival paper grain in the display pass
 // ---------------------------------------------------------------------------------------------
 
 const stage = document.querySelector('.stage');
@@ -60,7 +61,7 @@ const seedMat = new THREE.ShaderMaterial({
     }
     void main() {
       float v = 0.0;
-      for (int i = 0; i < 12; i++) {
+      for (int i = 0; i < 56; i++) {
         float fi = float(i);
         vec2 c = vec2(hash21(vec2(fi, 3.1)), hash21(vec2(fi, 7.9)));
         vec2 d = abs(vUv - c);
@@ -117,7 +118,7 @@ const simMat = new THREE.ShaderMaterial({
       // Fresh impulse keeps the colony growing and dividing
       if (uDrop.z > 0.0) {
         float d = length(vUv - uDrop.xy);
-        v = max(v, exp(-d * d / 0.0011) * uDrop.z);
+        v = max(v, exp(-d * d / 0.0024) * uDrop.z);
       }
 
       gl_FragColor = vec4(u, v, 0.0, 1.0);
@@ -132,12 +133,17 @@ const displayUniforms = {
 
 const displayMat = new THREE.ShaderMaterial({
   vertexShader: baseVert,
-  uniforms: displayUniforms,
+  uniforms: {
+    uState: displayUniforms.uState,
+    uResolution: displayUniforms.uResolution,
+    uGrain: { value: GRAIN },
+  },
   fragmentShader: /* glsl */ `
     precision highp float;
     varying vec2 vUv;
     uniform sampler2D uState;
     uniform vec2 uResolution;
+    uniform float uGrain;
 
     void main() {
       float aspect = uResolution.x / uResolution.y;
@@ -145,17 +151,21 @@ const displayMat = new THREE.ShaderMaterial({
       float v = texture2D(uState, uv).g;
 
       vec3 paper = vec3(0.953, 0.937, 0.902);
-      vec3 sage = vec3(0.72, 0.79, 0.74);
-      vec3 forest = vec3(0.07, 0.17, 0.13);
-      vec3 ochre = vec3(0.74, 0.29, 0.15);
+      vec3 sage = vec3(0.63, 0.73, 0.67);
+      vec3 forest = vec3(0.05, 0.13, 0.10);
+      vec3 ochre = vec3(0.72, 0.28, 0.14);
 
-      float halo = smoothstep(0.05, 0.18, v);
-      float core = smoothstep(0.15, 0.3, v);
-      float nucleus = smoothstep(0.27, 0.4, v);
+      float halo = smoothstep(0.03, 0.14, v);
+      float core = smoothstep(0.16, 0.34, v);
+      float nucleus = smoothstep(0.30, 0.46, v);
 
-      vec3 col = mix(paper, sage, halo * 0.7);
+      vec3 col = mix(paper, sage, halo * 0.75);
       col = mix(col, forest, core);
-      col = mix(col, ochre, nucleus * 0.9);
+      col = mix(col, ochre, nucleus);
+
+      // archival paper grain
+      float gn = fract(sin(dot(vUv * uResolution, vec2(12.9898, 78.233))) * 43758.5453);
+      col += (gn - 0.5) * uGrain;
 
       gl_FragColor = vec4(col, 1.0);
     }
@@ -177,6 +187,7 @@ simQuad.material = simMat;
 const reseedSpots = [
   { x: 0.30, y: 0.62 }, { x: 0.68, y: 0.40 }, { x: 0.52, y: 0.74 }, { x: 0.40, y: 0.30 },
   { x: 0.74, y: 0.66 }, { x: 0.24, y: 0.42 }, { x: 0.60, y: 0.56 }, { x: 0.46, y: 0.68 },
+  { x: 0.86, y: 0.30 }, { x: 0.12, y: 0.78 }, { x: 0.36, y: 0.14 }, { x: 0.80, y: 0.86 },
 ];
 let reseedIndex = 0;
 

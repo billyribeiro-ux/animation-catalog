@@ -1,21 +1,24 @@
 /**
  * Dust devils over a Martian plain. Each devil is ~4,500 GPU particles whose entire life —
  * rise, taper, lean, wobble — is computed in the vertex shader from a per-particle seed, so
- * the only per-frame CPU work is one lissajous wander position per devil. The plain is a
- * displaced, vertex-coloured mesh fading into a butterscotch sky dome whose horizon colour
+ * the only per-frame CPU work is one lissajous wander position per devil. A bright helical
+ * streak pattern and a dark churned skirt make each vortex read as a solid twisting column;
+ * every column breathes in height so the silhouette is never still. The plain is a displaced,
+ * vertex-coloured mesh fading into a butterscotch-to-rust sky dome whose horizon colour
  * exactly matches the fog, so the seam disappears.
  */
 import * as THREE from 'three';
 
 // --- Tunables ---------------------------------------------------------------------------------
 const PARTICLES_PER_DEVIL = 4500;
-const FOG_NEAR = 60;
-const FOG_FAR = 250;
+const HEIGHT_PULSE = 0.16; // how much each column breathes in height
+const FOG_NEAR = 55;
+const FOG_FAR = 240;
 const FOG_COLOR = '#e9b483';
 const DEVILS = [
-  { base: [-26, -14], radius: 4.6, height: 24, spin: 2.4, lean: 6.5, wander: { ax: 22, az: 14, wx: 0.055, wz: 0.043, px: 0.0, pz: 1.7 } },
-  { base: [16, 4], radius: 3.4, height: 17, spin: 3.0, lean: 5.0, wander: { ax: 16, az: 12, wx: 0.07, wz: 0.052, px: 2.1, pz: 0.4 } },
-  { base: [4, -40], radius: 6.2, height: 30, spin: 2.0, lean: 8.0, wander: { ax: 26, az: 18, wx: 0.04, wz: 0.036, px: 4.2, pz: 2.8 } },
+  { base: [12, 4], radius: 5.2, height: 32, spin: 3.1, lean: 4.5, wander: { ax: 8, az: 6, wx: 0.07, wz: 0.055, px: 0.0, pz: 1.7 } },
+  { base: [-16, -6], radius: 4.2, height: 24, spin: 2.7, lean: -4.0, wander: { ax: 11, az: 8, wx: 0.062, wz: 0.05, px: 2.1, pz: 0.4 } },
+  { base: [28, -30], radius: 7.0, height: 36, spin: 2.1, lean: 6.5, wander: { ax: 12, az: 8, wx: 0.045, wz: 0.038, px: 4.2, pz: 2.8 } },
 ];
 // ---------------------------------------------------------------------------------------------
 
@@ -78,7 +81,8 @@ dirLight.position.copy(sunDir).multiplyScalar(120);
 scene.add(dirLight);
 scene.add(new THREE.HemisphereLight(0xe9b483, 0x6e3520, 0.85));
 
-// Sky dome: gradient plus a sun bloom; the horizon stop equals the fog colour exactly.
+// Sky dome: butterscotch horizon into a deep rust zenith, plus a sun bloom. The horizon stop
+// equals the fog colour exactly.
 const sky = new THREE.Mesh(
   new THREE.SphereGeometry(420, 32, 16),
   new THREE.ShaderMaterial({
@@ -99,24 +103,24 @@ const sky = new THREE.Mesh(
       void main() {
         vec3 d = normalize(vDir);
         float h = clamp(d.y, -0.05, 1.0);
-        vec3 col = mix(vec3(0.914, 0.706, 0.514), vec3(0.749, 0.478, 0.302), smoothstep(0.02, 0.62, h));
+        vec3 col = mix(vec3(0.914, 0.706, 0.514), vec3(0.478, 0.278, 0.157), smoothstep(0.03, 0.6, h));
         float sun = pow(max(dot(d, normalize(uSunDir)), 0.0), 30.0);
-        col += vec3(1.0, 0.9, 0.72) * sun * 0.55;
-        gl_FragColor = vec4(col, 1.0);
+        col += vec3(1.0, 0.9, 0.72) * sun * 0.65;
+        gl_FragColor = vec4(vec3(col), 1.0);
       }
     `,
   })
 );
 scene.add(sky);
 
-// The plain: displaced dunes with vertex colour variation.
+// The plain: displaced dunes with vertex colour variation, deep enough for pale dust to pop.
 {
   const geo = new THREE.PlaneGeometry(520, 520, 110, 110);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
-  const warm = new THREE.Color('#c97a4e');
-  const rust = new THREE.Color('#a4522f');
+  const warm = new THREE.Color('#b96a42');
+  const rust = new THREE.Color('#8f4626');
   const tmp = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
@@ -135,7 +139,7 @@ scene.add(sky);
 
 // Distant mesas, washed out by fog into silhouettes.
 {
-  const mesaMaterial = new THREE.MeshStandardMaterial({ color: 0x7e4028, roughness: 1 });
+  const mesaMaterial = new THREE.MeshStandardMaterial({ color: 0x6e3922, roughness: 1 });
   for (let i = 0; i < 6; i++) {
     const w = 26 + rnd() * 60;
     const h = 10 + rnd() * 22;
@@ -175,6 +179,7 @@ function makeDevil(config) {
       uCenter: { value: new THREE.Vector3(config.base[0], 0, config.base[1]) },
       uRadius: { value: config.radius },
       uHeight: { value: config.height },
+      uPulse: { value: 1 },
       uSpin: { value: config.spin },
       uLean: { value: config.lean },
       uFogColor: { value: new THREE.Color(FOG_COLOR) },
@@ -186,6 +191,7 @@ function makeDevil(config) {
       uniform vec3 uCenter;
       uniform float uRadius;
       uniform float uHeight;
+      uniform float uPulse;
       uniform float uSpin;
       uniform float uLean;
       attribute float aAngle;
@@ -195,21 +201,25 @@ function makeDevil(config) {
       attribute float aSize;
       varying float vH;
       varying float vShade;
+      varying float vStreak;
       varying float vDist;
       void main() {
-        float h = fract(aH + uTime * 0.09 * aSpeed);
-        float taper = 0.42 + 1.3 * pow(h, 1.35);
+        float h = fract(aH + uTime * 0.13 * aSpeed);
+        float taper = 0.62 + 0.5 * pow(h, 1.4);
+        float skirt = smoothstep(0.10, 0.0, h);
         float rr = uRadius * taper * (0.55 + 0.75 * aRad);
-        rr *= 1.0 + 0.14 * sin(uTime * 2.3 + aAngle * 4.0 + h * 9.0);
+        rr *= 1.0 + skirt * 0.9;
+        rr *= 1.0 + 0.10 * sin(uTime * 2.3 + aAngle * 4.0 + h * 9.0);
         float ang = aAngle + uTime * uSpin * (1.5 - 0.7 * h) * aSpeed;
-        vec3 p = vec3(cos(ang) * rr, h * uHeight, sin(ang) * rr);
+        vec3 p = vec3(cos(ang) * rr, h * uHeight * uPulse, sin(ang) * rr);
         p.x += h * h * uLean;
         p.x += sin(uTime * 0.4 + aAngle * 2.0) * 0.3 * h;
         p += uCenter;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = clamp(aSize * (300.0 / -mv.z), 1.0, 26.0);
+        gl_PointSize = clamp(aSize * (250.0 / -mv.z), 1.0, 30.0);
         vH = h;
         vShade = aRad;
+        vStreak = 0.5 + 0.5 * sin(ang * 3.0 + h * 14.0 - uTime * 2.2);
         vDist = -mv.z;
         gl_Position = projectionMatrix * mv;
       }
@@ -220,12 +230,16 @@ function makeDevil(config) {
       uniform float uFogFar;
       varying float vH;
       varying float vShade;
+      varying float vStreak;
       varying float vDist;
       void main() {
         float d = length(gl_PointCoord - 0.5);
-        float a = smoothstep(0.5, 0.1, d) * 0.42;
-        a *= smoothstep(1.0, 0.72, vH) * smoothstep(0.0, 0.08, vH);
-        vec3 col = mix(vec3(0.72, 0.53, 0.36), vec3(0.93, 0.8, 0.62), vShade);
+        float a = smoothstep(0.5, 0.12, d) * 0.52;
+        a *= smoothstep(1.0, 0.72, vH) * smoothstep(0.0, 0.06, vH);
+        a *= 0.60 + 0.40 * vStreak;
+        vec3 col = mix(vec3(0.80, 0.62, 0.44), vec3(0.99, 0.93, 0.78), vShade);
+        col = mix(vec3(0.55, 0.32, 0.19), col, smoothstep(0.0, 0.10, vH));
+        col += vec3(0.14, 0.12, 0.08) * vStreak;
         float fogF = smoothstep(uFogNear, uFogFar, vDist);
         col = mix(col, uFogColor, fogF);
         gl_FragColor = vec4(col, a * (1.0 - fogF * 0.55));
@@ -241,8 +255,8 @@ function makeDevil(config) {
 }
 const devilMaterials = DEVILS.map(makeDevil);
 
-const cameraBase = new THREE.Vector3(0, 6.5, 44);
-const cameraLook = new THREE.Vector3(-3, 9, -16);
+const cameraBase = new THREE.Vector3(0, 6.5, 36);
+const cameraLook = new THREE.Vector3(-2, 11, -8);
 const tmpCenter = new THREE.Vector3();
 
 renderer.render(scene, camera); // one synchronous frame before the loop starts
@@ -258,6 +272,7 @@ renderer.setAnimationLoop((ms) => {
     tmpCenter.set(cx, heightAt(cx, cz) + 0.4, cz);
     devilMaterials[i].uniforms.uTime.value = t;
     devilMaterials[i].uniforms.uCenter.value.copy(tmpCenter);
+    devilMaterials[i].uniforms.uPulse.value = 1 + HEIGHT_PULSE * Math.sin(t * 0.6 + i * 2.1);
   });
   camera.position.set(
     cameraBase.x + Math.sin(t * 0.05) * 1.2,
