@@ -136,9 +136,10 @@ Read the section for your category after `AUTHORING-BRIEF.md`. Keep every patter
   frames are sent back by the eye review even when the gate reports a large change (a drifting
   background counts as change). Time-driven preloaders use `"interaction": "time"`.
 - The three stills must also be three pictures the eye accepts: a frame that paints under about
-  15% of its pixels is nearly empty, and two stops that differ by under about 5% could be one.
-  The sheet prints `⚠ nearly empty frame` and `⚠ stops barely differ` for both; fix such a row
-  in the same round.
+  15% of its pixels is nearly empty; the sheet prints `⚠ nearly empty frame` for it: fix such a
+  row in the same round. The sheet also prints `⚠ stops barely differ` when two stops change
+  under 5% of the pixels. That one is only a hint to look at the full-size frames: thin type
+  moving on a light page reads 1 to 3% and is still plain to see.
 - The pass goes from the first page to the second and stays there. The last frame shows the
   second page settled, never the first page again: a loop that returns, or a toggle that flips
   back by itself, reads as a transition that failed. Four of the first 42 new transition

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Patch the Call</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #17100b;
+      }
+      .scene {
+        position: fixed;
+        inset: 0;
+      }
+      .scene canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        pointer-events: none;
+      }
+      .copy {
+        position: fixed;
+        z-index: 2;
+        left: 3.2vw;
+        top: 7vh;
+        width: min(27rem, 32vw);
+        padding: 1.7rem 1.9rem 1.5rem;
+        background: rgba(23, 15, 9, 0.82);
+        border: 1px solid rgba(201, 154, 78, 0.28);
+        border-left: 4px solid #c99a4e;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+        pointer-events: none;
+      }
+      .kicker {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        margin: 0 0 1.2rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #a58a5d;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.4rem, 4.8vw, 4.3rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+        color: #f2ecdd;
+      }
+      h1 em {
+        font: italic 400 0.9em / 0.98 var(--serif);
+        color: #e4b36a;
+      }
+      .lede {
+        margin: 1.1rem 0 0;
+        max-width: 30ch;
+        font: 400 1rem / 1.6 var(--sans);
+        color: #c7bba6;
+      }
+      .readout {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+        margin: 1.5rem 0 0;
+        padding-top: 1.1rem;
+        border-top: 1px solid rgba(201, 154, 78, 0.3);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #a58a5d;
+      }
+      .readout b {
+        font: 600 22px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ffd58a;
+      }
+      .plug {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 84px;
+        height: 84px;
+        z-index: 6;
+        border-radius: 50%;
+        background: radial-gradient(circle at 34% 30%, #f3ddab, #cf9f52 45%, #7d5a26 82%, #5d421b);
+        box-shadow:
+          0 12px 20px rgba(0, 0, 0, 0.55),
+          inset 0 -6px 10px rgba(0, 0, 0, 0.35),
+          inset 0 4px 6px rgba(255, 240, 200, 0.55);
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .plug::after {
+        content: '';
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        top: 34px;
+        height: 16px;
+        border-radius: 8px;
+        background: #241a10;
+        box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.7);
+      }
+      .plug:active {
+        cursor: grabbing;
+      }
+      .plug.seated {
+        box-shadow:
+          0 0 0 3px rgba(255, 190, 92, 0.55),
+          0 12px 20px rgba(0, 0, 0, 0.55),
+          inset 0 -6px 10px rgba(0, 0, 0, 0.35),
+          inset 0 4px 6px rgba(255, 240, 200, 0.55);
+      }
+      .plug.live {
+        box-shadow:
+          0 0 0 4px rgba(255, 190, 92, 0.45),
+          0 12px 20px rgba(0, 0, 0, 0.55),
+          inset 0 -6px 10px rgba(0, 0, 0, 0.35),
+          inset 0 4px 6px rgba(255, 240, 200, 0.55);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scene"><canvas data-canvas aria-hidden="true"></canvas></div>
+    <section class="copy">
+      <p class="kicker"><span>Exchange 4</span><span>1948 console</span></p>
+      <h1>Patch the <em>call</em></h1>
+      <p class="lede">
+        Drag the patch cord from its holster into a trunk jack. The cord drapes under its own
+        weight, the far lamp lights amber and the connection tally clicks over.
+      </p>
+      <p class="readout"><span>Lines connected</span><b data-tally>00</b></p>
+    </section>
+    <div class="plug" data-plug aria-label="Patch cord plug"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

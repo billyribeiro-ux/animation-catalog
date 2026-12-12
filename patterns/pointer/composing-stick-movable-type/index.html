@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Composing Stick</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #ece4d2;
+        color: #1d1a15;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        cursor: grab;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+      }
+      .stage:active {
+        cursor: grabbing;
+      }
+      header {
+        position: absolute;
+        left: 6vw;
+        top: 5vh;
+        z-index: 2;
+        pointer-events: none;
+      }
+      .kicker {
+        margin: 0;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #8a7a5f;
+      }
+      header h1 {
+        margin: 0.7rem 0 0;
+        font: 400 clamp(2.2rem, 4.4vw, 3.7rem) / 1.04 var(--serif);
+        letter-spacing: -0.02em;
+        color: #241f16;
+      }
+      header h1 em {
+        color: #b3402a;
+        margin-right: 0.16em;
+      }
+      header p {
+        margin: 0.55rem 0 0;
+        max-width: 34rem;
+        font: 400 1rem / 1.5 var(--sans);
+        color: #5d5343;
+      }
+
+      .case {
+        position: absolute;
+        left: 6vw;
+        top: 27vh;
+        width: 44vw;
+        height: 52vh;
+        z-index: 1;
+        background: linear-gradient(#8a6a44, #6f5334);
+        border-radius: 10px;
+        padding: 13px;
+        box-shadow:
+          0 18px 40px rgba(60, 40, 20, 0.35),
+          inset 0 2px 0 rgba(255, 235, 200, 0.3);
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        grid-template-rows: repeat(3, 1fr);
+        gap: 9px;
+      }
+      .cell {
+        position: relative;
+        background: linear-gradient(#f6efdd, #eadfc6);
+        border-radius: 5px;
+        box-shadow:
+          inset 0 2px 5px rgba(80, 55, 25, 0.3),
+          inset 0 -1px 0 rgba(255, 255, 255, 0.7);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .cell span {
+        font: 600 clamp(1rem, 2.2vw, 1.8rem) / 1 var(--serif);
+        color: #4a4034;
+        transform: scaleX(-1);
+      }
+      .cell::after {
+        content: attr(data-bin);
+        position: absolute;
+        right: 5px;
+        bottom: 2px;
+        font: 600 9px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        color: #a2917a;
+      }
+
+      .stick {
+        position: absolute;
+        left: 8vw;
+        bottom: 6vh;
+        width: 52vw;
+        height: 104px;
+        z-index: 2;
+        background: linear-gradient(#e2dbc9, #d2c9b3);
+        border-left: 12px solid #3c4048;
+        border-bottom: 12px solid #2e3238;
+        border-radius: 3px;
+        box-shadow: 0 14px 30px rgba(60, 40, 20, 0.3);
+      }
+      .slots {
+        position: absolute;
+        inset: 8px 12px 12px 12px;
+        display: flex;
+        gap: 4px;
+      }
+      .slot {
+        flex: 1;
+        border: 1px dashed rgba(60, 50, 35, 0.3);
+        border-radius: 3px;
+        background: linear-gradient(rgba(255, 255, 255, 0.25), rgba(120, 105, 80, 0.12));
+      }
+      .quoin {
+        position: absolute;
+        top: 14px;
+        width: 26px;
+        height: 66px;
+        background: linear-gradient(90deg, #565c66, #33383f);
+        border-radius: 2px;
+      }
+      .quoin.left {
+        left: 12px;
+      }
+      .quoin.right {
+        right: 12px;
+        transform: scaleX(-1);
+      }
+      .sortfly {
+        position: absolute;
+        z-index: 4;
+        background: linear-gradient(145deg, #4c463c, #2e2a24);
+        border-radius: 3px;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 245, 220, 0.45),
+          0 6px 14px rgba(40, 30, 15, 0.35);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #e8dfcc;
+      }
+      .sortfly span {
+        transform: scaleX(-1);
+        font-family: var(--serif);
+        font-weight: 600;
+        line-height: 1;
+        text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.18);
+      }
+
+      .proofplane {
+        position: absolute;
+        right: 7vw;
+        bottom: 7vh;
+        width: 25vw;
+        height: 42vh;
+        z-index: 1;
+        background: linear-gradient(#d9d0ba, #c4b99f);
+        border-radius: 8px;
+        box-shadow:
+          inset 0 2px 6px rgba(90, 70, 40, 0.35),
+          0 18px 40px rgba(60, 40, 20, 0.28);
+      }
+      .proof {
+        position: absolute;
+        inset: 7% 9%;
+        background: #f7f2e4;
+        border-radius: 3px;
+        box-shadow: 0 12px 26px rgba(60, 40, 20, 0.4);
+        opacity: 0;
+        visibility: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.9rem;
+      }
+      .prooftext {
+        font: 600 clamp(1.6rem, 3vw, 2.6rem) / 1 var(--serif);
+        color: #b3402a;
+        letter-spacing: 0.02em;
+        text-shadow: 1px 1px 0 rgba(122, 26, 12, 0.28);
+      }
+      .proofsub {
+        font: 500 10px / 1.5 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8a7a5f;
+        text-align: center;
+        max-width: 90%;
+      }
+      .stamp {
+        position: absolute;
+        right: 8%;
+        top: 8%;
+        border: 2px solid #b3402a;
+        color: #b3402a;
+        border-radius: 6px;
+        padding: 0.3rem 0.55rem;
+        font: 700 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        opacity: 0;
+        visibility: hidden;
+        background: rgba(247, 242, 228, 0.7);
+      }
+
+      .inkstation {
+        position: absolute;
+        right: 34vw;
+        bottom: 8vh;
+        z-index: 1;
+        pointer-events: none;
+      }
+      .slab {
+        width: 120px;
+        height: 44px;
+        border-radius: 6px;
+        background: linear-gradient(#3a352c, #26221b);
+        box-shadow: 0 8px 18px rgba(60, 40, 20, 0.35);
+        position: relative;
+      }
+      .slab::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: 52px;
+        height: 20px;
+        border-radius: 10px;
+        background: radial-gradient(circle at 40% 35%, #d95b3a, #8e2c16);
+        box-shadow: 0 2px 6px rgba(60, 10, 0, 0.5);
+      }
+      .brayer {
+        position: absolute;
+        right: 26px;
+        top: -26px;
+        width: 74px;
+        height: 18px;
+        border-radius: 9px;
+        background: linear-gradient(#c9ced6, #6d6d74);
+        transform: rotate(-14deg);
+        box-shadow: 0 4px 8px rgba(40, 30, 15, 0.3);
+      }
+      .brayer::after {
+        content: '';
+        position: absolute;
+        left: 46%;
+        top: -14px;
+        width: 9px;
+        height: 30px;
+        border-radius: 4px;
+        background: #7a5a38;
+        transform: rotate(8deg);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header>
+        <p class="kicker">Handset in the galley &middot; Foundry bench</p>
+        <h1>Mirrored sorts, <em>right-reading</em> proofs</h1>
+        <p>
+          Drag left to sort type from the job case into the composing stick &mdash; every
+          letter lands mirrored in the stick. Fill the line, the quoins lock it up, and the
+          proof pulls right-reading in red ink.
+        </p>
+      </header>
+
+      <div class="case" data-case></div>
+
+      <div class="stick">
+        <div class="slots">
+          <div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div>
+          <div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div>
+        </div>
+        <div class="quoin left"></div>
+        <div class="quoin right"></div>
+      </div>
+
+      <div class="inkstation" aria-hidden="true">
+        <div class="brayer"></div>
+        <div class="slab"></div>
+      </div>
+
+      <div class="proofplane">
+        <div class="proof">
+          <span class="prooftext">Moveable</span>
+          <span class="proofsub">Locked up sound</span>
+          <div class="stamp">Pull N&deg; 7</div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Watermark Backlit Reveal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #10131f;
+        overflow: hidden;
+      }
+      .view-b {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        background: linear-gradient(165deg, #161a2b, #11131f 70%, #0c0e18);
+        color: #eef0f8;
+      }
+      .glow {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        background: radial-gradient(58% 66% at 50% 44%, rgba(255, 190, 110, 0.5), rgba(255, 168, 92, 0.16) 55%, transparent 75%);
+        visibility: hidden;
+      }
+      .view-a {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+        color: #241c12;
+      }
+      .paper {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(160deg, #f4eedd, #efe6cf 70%, #e8dabc);
+      }
+      .paper::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url('/assets/noise.png') repeat;
+        background-size: 220px;
+        mix-blend-mode: multiply;
+        opacity: 0.12;
+      }
+      .laid,
+      .laid-glow {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .laid {
+        background:
+          repeating-linear-gradient(0deg, rgba(150, 118, 72, 0.09) 0 1px, transparent 1px 4px),
+          repeating-linear-gradient(90deg, rgba(150, 118, 72, 0.05) 0 1px, transparent 1px 13px);
+      }
+      .laid-glow {
+        background:
+          repeating-linear-gradient(0deg, rgba(255, 241, 205, 0.6) 0 1px, transparent 1px 4px),
+          repeating-linear-gradient(90deg, rgba(255, 241, 205, 0.35) 0 1px, transparent 1px 13px);
+        filter: blur(0.6px);
+        visibility: hidden;
+      }
+      .mark {
+        position: absolute;
+        left: 50%;
+        top: 44%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        mix-blend-mode: screen;
+        filter: blur(4px);
+        visibility: hidden;
+      }
+      .mark strong {
+        display: block;
+        font: 800 clamp(6.5rem, 16vw, 14.5rem) / 0.9 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: 0.02em;
+        color: rgba(255, 252, 242, 0.95);
+      }
+      .mark span {
+        display: block;
+        margin-top: 1.4rem;
+        font: 500 13px / 1 var(--sans);
+        letter-spacing: 0.5em;
+        text-transform: uppercase;
+        color: rgba(255, 252, 242, 0.85);
+      }
+      .flare {
+        position: fixed;
+        inset: 0;
+        z-index: 7;
+        pointer-events: none;
+        background: radial-gradient(120% 90% at 50% 42%, rgba(255, 247, 226, 0.98), rgba(255, 208, 150, 0.4) 45%, transparent 74%);
+        visibility: hidden;
+      }
+      .kicker {
+        position: absolute;
+        left: 6vw;
+        right: 6vw;
+        top: 8vh;
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+      .view-a .kicker { color: #8d7c5c; }
+      .view-b .kicker { color: #8b90a8; }
+      h1 {
+        position: absolute;
+        left: 6vw;
+        top: 18vh;
+        margin: 0;
+        max-width: 11ch;
+        font: 400 clamp(2.9rem, 7vw, 7rem) / 1.02 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      h1 em {
+        font: 350 0.92em / 1.02 var(--wide);
+        font-stretch: 112%;
+        font-style: normal;
+        letter-spacing: -0.03em;
+      }
+      .view-a h1 em { color: #a8492a; }
+      .lede {
+        position: absolute;
+        left: 6vw;
+        top: 49vh;
+        max-width: 40ch;
+        font: 400 clamp(1rem, 1.45vw, 1.28rem) / 1.6 var(--sans);
+      }
+      .view-a .lede { color: #4d4232; }
+      .view-b .big {
+        position: absolute;
+        left: 6vw;
+        top: 22vh;
+        margin: 0;
+        font: 800 clamp(6.5rem, 16vw, 14.5rem) / 0.9 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: 0.02em;
+        color: #e8d9a8;
+      }
+      .view-b .lede {
+        top: 58vh;
+        color: #b7bcd0;
+      }
+      .art {
+        position: absolute;
+        right: 6vw;
+        bottom: 10vh;
+        width: min(27vw, 360px);
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        border-radius: 5px;
+        box-shadow: 0 22px 50px rgba(20, 16, 8, 0.3);
+      }
+      .view-b .art { box-shadow: 0 22px 50px rgba(0, 0, 0, 0.6); }
+      .btn {
+        position: absolute;
+        left: 6vw;
+        bottom: 10vh;
+        padding: 14px 22px;
+        border-radius: 999px;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .btn-next {
+        background: #241c12;
+        color: #f2e9d7;
+        border: 1px solid #241c12;
+      }
+      .btn-back {
+        background: transparent;
+        color: #eef0f8;
+        border: 1px solid rgba(238, 240, 248, 0.4);
+      }
+      .btn:hover { filter: brightness(1.15); }
+    </style>
+  </head>
+  <body>
+    <section class="view-b">
+      <div class="kicker rise"><span>Mouldmade &amp; Co. · The Mark</span><span>Cotton 300 gsm</span></div>
+      <p class="big rise">AURA</p>
+      <p class="lede rise">
+        The watermark was always the incoming page: hold the sheet to the lamp and the
+        mark surfaces in the fibres, waiting for enough light to step through.
+      </p>
+      <img class="art rise" src="/assets/abstract-01.jpg" alt="" />
+      <button class="btn btn-back rise" type="button">Lower the sheet</button>
+    </section>
+
+    <div class="glow" data-glow></div>
+
+    <section class="view-a" data-view-a>
+      <div class="paper"></div>
+      <div class="laid"></div>
+      <div class="laid-glow" data-laid-glow></div>
+      <div class="mark" data-mark>
+        <strong>AURA</strong>
+        <span>Mouldmade · № 7</span>
+      </div>
+      <div class="kicker"><span>Mouldmade &amp; Co. · Stock 7</span><span>Cotton 300 gsm</span></div>
+      <h1>Hold it to the <em>light</em></h1>
+      <p class="lede">
+        A sheet of this stock hides its watermark in plain sight. Raise it against the
+        lamp: the fibres go translucent, the laid lines glow, and the mark surfaces like
+        a ghost before the light floods through.
+      </p>
+      <img class="art" src="/assets/abstract-02.jpg" alt="" />
+      <button class="btn btn-next" type="button">Raise the sheet</button>
+    </section>
+
+    <div class="flare" data-flare></div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

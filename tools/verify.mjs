@@ -328,6 +328,10 @@ try {
     while (frames.length < 3) frames.push(frames[frames.length - 1] ?? null);
     const pairs = [[0, 1], [1, 2], [0, 2]].filter(([a, b]) => frames[a] && frames[b]);
     const changed = pairs.map(([a, b]) => share(frames[a], frames[b]));
+    // The same share at a finer tolerance: a soft colour shift over the whole frame reads as a
+    // few percent above and is still three different pictures, where a frame that did not move
+    // reads low at both. The sheet reads it before it says two stops barely differ.
+    const changedFine = pairs.map(([a, b]) => share(frames[a], frames[b], 0.03));
     const painted = frames.filter(Boolean).map(coverage);
     const animated = Math.max(0, ...changed);
     // A deliberately sparse screen (a preloader, a single small mark) may lower the bar.
@@ -395,7 +399,7 @@ try {
     });
     const report = {
       id: pattern.id, ok: problems.length === 0, crashed: probeFailed, problems, warnings, verifiedAt: new Date().toISOString(),
-      interaction, scrollRange, dragPx: dragReach || undefined, hit: hit || undefined, typed: interaction === 'type' ? pattern.text : undefined, startDelayMs: interaction === 'time' ? (pattern.firstMs ?? 250) : 0, capturedMs: captureTimes, captureMs: captureCosts, changed: changed.map((value) => +value.toFixed(6)), painted: painted.map((value) => +value.toFixed(3)),
+      interaction, scrollRange, dragPx: dragReach || undefined, hit: hit || undefined, typed: interaction === 'type' ? pattern.text : undefined, startDelayMs: interaction === 'time' ? (pattern.firstMs ?? 250) : 0, capturedMs: captureTimes, captureMs: captureCosts, changed: changed.map((value) => +value.toFixed(6)), changedFine: changedFine.map((value) => +value.toFixed(6)), painted: painted.map((value) => +value.toFixed(3)),
     };
     fs.writeFileSync(output(path.join(ROOT, 'reports'), `${pattern.id}.json`), JSON.stringify(report, null, 2) + '\n');
     results.push(report);

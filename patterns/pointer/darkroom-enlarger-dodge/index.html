@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Darkroom Dodge</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0d0807;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+        --dx: 50%;
+        --dy: 50%;
+      }
+      .room {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(90rem 60rem at 18% 8%, rgba(210, 34, 24, 0.28), transparent 60%),
+          radial-gradient(70rem 50rem at 85% 100%, rgba(120, 16, 10, 0.18), transparent 65%),
+          linear-gradient(#140b09, #0b0605);
+      }
+      .lamp {
+        position: absolute;
+        left: 13%;
+        top: 7%;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #ff4a30;
+        box-shadow:
+          0 0 24px 10px rgba(255, 60, 36, 0.55),
+          0 0 90px 60px rgba(210, 34, 24, 0.3);
+        animation: safelight 3.4s ease-in-out infinite;
+      }
+      @keyframes safelight {
+        50% {
+          box-shadow:
+            0 0 24px 10px rgba(255, 60, 36, 0.4),
+            0 0 90px 60px rgba(210, 34, 24, 0.22);
+        }
+      }
+      .bench {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 13vh;
+        background: linear-gradient(#1c110d, #120a07);
+        border-top: 2px solid rgba(255, 90, 60, 0.14);
+      }
+
+      .enlarger {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .column {
+        position: absolute;
+        left: 23%;
+        top: 5vh;
+        width: 1.4vw;
+        height: 62vh;
+        background: linear-gradient(90deg, #191114, #2c1e22 40%, #120b0d);
+        border-radius: 4px;
+        box-shadow: 2px 0 12px rgba(255, 60, 36, 0.12);
+      }
+      .arm {
+        position: absolute;
+        left: 23.5%;
+        top: 12vh;
+        width: 26.5%;
+        height: 1.6vh;
+        background: linear-gradient(#2c1e22, #150e10);
+        border-radius: 3px;
+      }
+      .knob {
+        position: absolute;
+        left: 21.6%;
+        top: 22vh;
+        width: 2.4vw;
+        height: 2.4vw;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #4a3236, #170e10);
+        border: 1px solid rgba(255, 120, 90, 0.2);
+      }
+      .head {
+        position: absolute;
+        left: 42%;
+        top: 13.5vh;
+        width: 16%;
+        height: 9vh;
+        background: linear-gradient(#221619, #100a0c);
+        border-radius: 10px 10px 4px 4px;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 140, 110, 0.16),
+          0 6px 22px rgba(0, 0, 0, 0.6);
+      }
+      .head::after {
+        content: '';
+        position: absolute;
+        right: 8%;
+        top: 14%;
+        width: 1.1vw;
+        height: 2.6vh;
+        background: #b3261c;
+        border-radius: 2px;
+        opacity: 0.85;
+      }
+      .bellows {
+        position: absolute;
+        left: 50%;
+        top: 100%;
+        transform: translateX(-50%);
+        width: 70%;
+        height: 6.5vh;
+        background:
+          repeating-linear-gradient(#0d080a 0 8px, #1d1418 8px 12px);
+        clip-path: polygon(8% 0, 92% 0, 72% 100%, 28% 100%);
+      }
+      .lens {
+        position: absolute;
+        left: 50%;
+        top: calc(100% + 6.5vh);
+        transform: translateX(-50%);
+        width: 3.2vh;
+        height: 3.2vh;
+        border-radius: 50%;
+        background: radial-gradient(circle at 38% 32%, #3d4a55, #10171d 70%);
+        border: 2px solid #06090c;
+      }
+      .lensglow {
+        position: absolute;
+        left: 50%;
+        top: 30vh;
+        transform: translate(-50%, -50%);
+        width: 130px;
+        height: 130px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(255, 244, 220, 0.95), rgba(255, 244, 220, 0.3) 45%, transparent 70%);
+        opacity: 0;
+        mix-blend-mode: screen;
+        pointer-events: none;
+      }
+
+      .beam {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        background: linear-gradient(rgba(255, 240, 210, 0.55), rgba(255, 240, 210, 0.18));
+        clip-path: polygon(48.6% 30.5%, 51.4% 30.5%, 72% 71%, 28% 71%);
+        mix-blend-mode: screen;
+        pointer-events: none;
+      }
+      .hand {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 190px;
+        height: 190px;
+        opacity: 0;
+        transform: translate(60vw, 40vh);
+        pointer-events: none;
+        filter: drop-shadow(0 0 16px rgba(255, 70, 40, 0.3));
+      }
+      .tray {
+        position: absolute;
+        left: 50%;
+        top: 58%;
+        transform: translate(-50%, -50%);
+        width: min(52vw, 720px);
+        height: min(42vh, 380px);
+        border-radius: 20px;
+        background: linear-gradient(#241212, #160b0a);
+        border: 1px solid rgba(255, 90, 60, 0.16);
+        box-shadow:
+          0 30px 60px rgba(0, 0, 0, 0.55),
+          inset 0 1px 0 rgba(255, 120, 90, 0.12);
+        overflow: hidden;
+      }
+      .liquid {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(120% 90% at 30% 0%, rgba(255, 110, 80, 0.1), transparent 55%),
+          linear-gradient(#1d0f0e, #120808);
+      }
+      .print {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%) rotate(-2deg);
+        width: 84%;
+        aspect-ratio: 3 / 2;
+        background: #efe9dc;
+        border-radius: 3px;
+        box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6);
+        overflow: hidden;
+      }
+      .print > div {
+        position: absolute;
+        inset: 0;
+      }
+      .latent {
+        opacity: 0;
+        background: url('/assets/depth-color.jpg') center / cover no-repeat;
+      }
+      .dodge {
+        opacity: 0;
+        background: url('/assets/depth-color.jpg') center / cover no-repeat;
+        filter: brightness(1.5) contrast(1.08);
+        -webkit-mask-image: radial-gradient(circle 110px at var(--dx) var(--dy), #000 32%, transparent 72%);
+        mask-image: radial-gradient(circle 110px at var(--dx) var(--dy), #000 32%, transparent 72%);
+      }
+      .flash {
+        opacity: 0;
+        background: radial-gradient(circle 150px at var(--dx) var(--dy), rgba(255, 244, 220, 0.75), transparent 74%);
+        mix-blend-mode: multiply;
+      }
+      .burn {
+        opacity: 0;
+        background: radial-gradient(115% 115% at 50% 50%, transparent 52%, rgba(26, 13, 6, 0.6));
+      }
+      .sheen {
+        opacity: 0;
+        transition: opacity 1.2s ease;
+        background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.14) 46%, transparent 58%);
+        background-size: 260% 260%;
+        animation: sheen 5.4s linear infinite;
+      }
+      @keyframes sheen {
+        to {
+          background-position: 200% 0;
+        }
+      }
+      .done .sheen {
+        opacity: 1;
+      }
+
+      .copy {
+        position: absolute;
+        z-index: 4;
+        left: 4vw;
+        bottom: 8vh;
+        max-width: 26rem;
+        background: rgba(10, 5, 4, 0.72);
+        border: 1px solid rgba(255, 90, 60, 0.22);
+        border-radius: 16px;
+        padding: 1.4rem 1.6rem 1.5rem;
+        pointer-events: none;
+      }
+      .kicker {
+        margin: 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #b06050;
+      }
+      .copy h1 {
+        margin: 0.8rem 0 0;
+        font: 400 clamp(2.2rem, 4.4vw, 3.7rem) / 1.04 var(--serif);
+        letter-spacing: -0.02em;
+        color: #f2e7de;
+      }
+      .copy h1 em {
+        color: #ff6a4a;
+        font-style: italic;
+      }
+      .copy p {
+        margin: 0.8rem 0 0;
+        font: 400 0.98rem / 1.6 var(--sans);
+        color: #bda296;
+      }
+      .readout {
+        position: absolute;
+        z-index: 4;
+        right: 4vw;
+        bottom: 8vh;
+        background: rgba(10, 5, 4, 0.72);
+        border: 1px solid rgba(255, 90, 60, 0.22);
+        border-radius: 14px;
+        padding: 0.9rem 1.3rem;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #d8a08e;
+        pointer-events: none;
+      }
+      .readout b {
+        color: #ffd9c2;
+        font-weight: 700;
+      }
+      .hint {
+        position: absolute;
+        z-index: 4;
+        left: 50%;
+        top: 4vh;
+        transform: translateX(-50%);
+        background: rgba(10, 5, 4, 0.72);
+        border: 1px solid rgba(255, 90, 60, 0.3);
+        border-radius: 999px;
+        padding: 0.5rem 1.1rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #ff8f70;
+        pointer-events: none;
+        transition: opacity 0.4s ease;
+      }
+      .hint.off {
+        opacity: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="room" aria-hidden="true"></div>
+      <div class="lamp" aria-hidden="true"></div>
+      <div class="bench" aria-hidden="true"></div>
+
+      <div class="enlarger" aria-hidden="true">
+        <div class="column"></div>
+        <div class="arm"></div>
+        <div class="knob"></div>
+        <div class="head">
+          <div class="bellows"></div>
+          <div class="lens"></div>
+        </div>
+      </div>
+      <div class="lensglow" data-lensglow aria-hidden="true"></div>
+
+      <div class="tray" aria-hidden="true">
+        <div class="liquid"></div>
+        <div class="print">
+          <div class="latent" data-latent></div>
+          <div class="dodge" data-dodge></div>
+          <div class="flash" data-flash></div>
+          <div class="burn" data-burn></div>
+          <div class="sheen"></div>
+        </div>
+      </div>
+
+      <div class="beam" data-beam aria-hidden="true"></div>
+      <svg class="hand" data-hand viewBox="0 0 120 120" aria-hidden="true">
+        <g fill="#0c0604">
+          <ellipse cx="52" cy="80" rx="27" ry="24" />
+          <rect x="24" y="30" width="13" height="52" rx="6" transform="rotate(14 30 56)" />
+          <rect x="44" y="16" width="13" height="62" rx="6" transform="rotate(4 50 47)" />
+          <rect x="62" y="18" width="13" height="60" rx="6" transform="rotate(-8 68 48)" />
+          <rect x="78" y="32" width="13" height="50" rx="6" transform="rotate(-20 84 57)" />
+          <rect x="14" y="68" width="28" height="12" rx="6" transform="rotate(-16 28 74)" />
+        </g>
+      </svg>
+
+      <section class="copy">
+        <p class="kicker">Community darkroom &middot; Bay 2</p>
+        <h1>Dodge the <em>light</em></h1>
+        <p>
+          Click to open the shutter. The hand in the beam holds back the exposure where the
+          print should stay pale, and the paper develops up through sepia to full contrast.
+        </p>
+      </section>
+
+      <div class="readout">EXPOSE f/8 &middot; <b data-timer>0.0</b>s &middot; <span data-status>ready</span></div>
+      <div class="hint" data-hint>click anywhere to expose</div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

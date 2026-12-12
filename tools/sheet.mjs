@@ -132,8 +132,13 @@ const eyeNote = (pattern, report) => {
   const changed = report?.changed ?? [];
   if (report?.ok !== true || !changed.length || (pattern.interaction ?? 'scroll') === 'none' || pattern.expectChange === false) return '';
   const empty = (report.painted ?? []).map((value, index) => (value < 0.15 ? `${Math.round(value * 100)}% painted (frame ${index})` : '')).filter(Boolean);
+  const fine = report.changedFine ?? [];
   const alike = changed.slice(0, 2).map((value, index) => {
     if (value >= 0.05) return '';
+    // A soft colour shift over the whole frame reads as a few percent at the gate's tolerance and
+    // is still three different pictures (one author exaggerated a real effect for three rounds to
+    // clear this note): the finer share tells it from a frame that did not move.
+    if (fine.length && fine[index] >= 0.12) return '';
     // A pass that changed the page a lot and then sits still between the two captures after a
     // click is over before the first of them: its own motion is in no still.
     if (index === 1 && changed[0] >= 0.15) return `${(value * 100).toFixed(1)}% (1→2): the pass is over before the second capture, so its motion is in no still (hold it longer)`;

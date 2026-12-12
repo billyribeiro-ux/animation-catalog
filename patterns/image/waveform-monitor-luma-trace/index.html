@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Luma Trace — Waveform Monitor</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101318;
+        color: #e8ebee;
+      }
+      .deck {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        padding: 3.2vh 3vw 0;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 2vw;
+        padding-bottom: 2.6vh;
+      }
+      .brand .kicker {
+        margin: 0 0 1.1vh;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #7f8894;
+      }
+      .brand h1 {
+        margin: 0;
+        font: 300 7.4vh / 0.95 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+      }
+      .brand h1 em {
+        font: italic 400 0.8em / 0.95 var(--serif);
+        color: #64e6a0;
+      }
+      .session {
+        text-align: right;
+        font: 400 13px / 1.7 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8d95a1;
+        padding-bottom: 0.6vh;
+      }
+      .session b {
+        color: #e8ebee;
+        font-weight: 500;
+      }
+      .bench {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 53vw 1fr;
+        gap: 1.6vw;
+        padding-bottom: 3.6vh;
+      }
+      .plate {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        margin: 0;
+      }
+      .plate-frame {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        background: #0a0c10;
+      }
+      .plate-frame img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .plate-frame::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+      }
+      .plate-caption {
+        display: flex;
+        justify-content: space-between;
+        padding: 1.4vh 2px 0;
+        font: 400 12.5px / 1.4 var(--sans);
+        color: #9aa2ad;
+      }
+      .plate-caption b {
+        color: #dfe4e9;
+        font-weight: 600;
+      }
+      .monitor {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        background: linear-gradient(#0a1710, #07130d);
+        border: 1px solid rgba(110, 255, 165, 0.14);
+      }
+      .monitor-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.5vh 1.1vw;
+        border-bottom: 1px solid rgba(110, 255, 165, 0.12);
+        font: 500 11.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #7ddfa4;
+      }
+      .monitor-head .gamma {
+        color: #d9ffe8;
+      }
+      .scope-wrap {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+      }
+      .scope-wrap canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .scope-wrap::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px);
+      }
+      .monitor-foot {
+        display: flex;
+        justify-content: space-between;
+        padding: 1.5vh 1.1vw;
+        border-top: 1px solid rgba(110, 255, 165, 0.12);
+        font: 500 11.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #7ddfa4;
+      }
+      .monitor-foot b {
+        color: #d9ffe8;
+        font-weight: 500;
+      }
+      .track {
+        position: relative;
+        z-index: 0;
+        height: 340vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div class="brand">
+          <p class="kicker">Helio Works — grading bay 3</p>
+          <h1>The <em>trace</em> tells the truth</h1>
+        </div>
+        <div class="session">
+          Reel 04 · <b>dune study</b><br />
+          scroll lifts gamma — watch the forest climb
+        </div>
+      </header>
+      <div class="bench">
+        <figure class="plate">
+          <div class="plate-frame"><img data-plate src="/assets/abstract-05.jpg" alt="" /></div>
+          <figcaption class="plate-caption">
+            <span><b>Dune study № 4</b> — silver gelatin, 1600 × 1000</span>
+            <span>B&amp;W luma</span>
+          </figcaption>
+        </figure>
+        <section class="monitor">
+          <div class="monitor-head">
+            <span>WAVEFORM · LUMA</span>
+            <span class="gamma">γ <b data-gamma>0.42</b></span>
+          </div>
+          <div class="scope-wrap"><canvas data-scope></canvas></div>
+          <div class="monitor-foot">
+            <span data-status>CRUSHED</span>
+            <span>HIGHS <b data-highs>— IRE</b></span>
+          </div>
+        </section>
+      </div>
+    </div>
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

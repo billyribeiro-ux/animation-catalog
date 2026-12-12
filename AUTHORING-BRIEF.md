@@ -97,7 +97,9 @@ them for the same few things:
 - **Three frames that could be one.** The stops the gate captures (top, middle and end of a
   scroll; before, 0.8 s and 1.4 s after one interaction; three moments after load) must be
   three clearly different, well-composed pictures: the idea in each, a clear change between
-  them. Two stops that differ by under about 5% of the frame are read as one.
+  them. Judge that on the full-size frames, not on the gate's change share: a flight of words
+  on a light page changes 2% of the pixels and is plain to see, a slow drift of a full-bleed
+  picture changes 30% and is not.
 - **An effect too fine to see.** Hairlines, a 3% zoom, a 1% shift: make the effect big enough
   that a still shows it.
 
@@ -204,7 +206,10 @@ Read your own sheets against this list before you report; a row that fails it co
     the loop and raise `stepMs` when the stages are long, and read the "frames at … ms" the
     result line prints. A loop that looks the same in all three frames is sent back.
 - Give every pattern real content: typography, spacing, imagery. Vary art direction (dark
-  and light themes, serif and sans) so a category does not look repetitive.
+  and light themes, serif and sans) so a category does not look repetitive. Each pattern's
+  imagery is its own: overlapping translucent circles, layered dune hills, concentric rainbow
+  arcs and diagonal stripes are already the picture of many patterns, so a pattern built on one
+  of them looks like its neighbours. Draw the pattern's subject instead.
 - Wrap up `pattern.json`: a specific `summary` (what moves, what drives it, when to use it),
   useful `tags`, accurate `libs`, and `knobs` named after constants in the code.
 
@@ -368,6 +373,11 @@ Read your own sheets against this list before you report; a row that fails it co
   placed against the viewport is laid out against that wrapper instead, and lands under the art
   or off an edge (hit twice in one wave). Such a wrapper is itself `position: absolute; inset: 0`,
   or the copy sits outside it.
+- A canvas that is never sized draws at the wrong scale and raises no error: its backing store
+  stays at the browser's default (300×150) or at whatever a failed first sizing left, while its
+  CSS box is large. One author chased dot brightness for two rounds before seeing it. Set
+  `width` and `height` from the element's box before the first frame, and look at the gate's
+  first frame for it.
 
 ## Choosing the interaction
 
