@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_4,800 of 5,433 patterns pass the gate. Generated 2026-12-12 10:56 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_4,800 of 5,434 patterns pass the gate. Generated 2026-12-12 11:13 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -12,9 +12,9 @@ _4,800 of 5,433 patterns pass the gate. Generated 2026-12-12 10:56 UTC by `node 
 |  | image | 600 | 0 | 0 | 0 | 74 | 674 | 89% |
 |  | transition | 600 | 0 | 0 | 0 | 47 | 647 | 93% |
 |  | canvas | 600 | 0 | 0 | 0 | 75 | 675 | 89% |
-|  | pointer | 600 | 0 | 0 | 0 | 106 | 706 | 85% |
+|  | pointer | 600 | 0 | 0 | 0 | 107 | 707 | 85% |
 |  | ui | 600 | 0 | 0 | 0 | 74 | 674 | 89% |
-| | **All** | 4,800 | 0 | 0 | 0 | 633 | 5,433 | 88% |
+| | **All** | 4,800 | 0 | 0 | 0 | 634 | 5,434 | 88% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -4119,7 +4119,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 
 </details>
 
-## 7. pointer — 106 to do of 706
+## 7. pointer — 107 to do of 707
 
 - [ ] `pointer.iron-steam-wrinkle-press` — A heavy iron crosses a rumpled shirt: steam jets where you press, wrinkles flatten under the soleplate, and a knife-edge crease sets where you hold. Stills: crushed plaid, mid-press steam, crisp sleeve. Cotton, steam, weight and heat.
 - [ ] `pointer.fruit-slice-swipe` — Melons and dragonfruit lob across the frame; a pointer swipe cuts them and the halves tumble apart with juice. Stills: fruit mid-lob, a blade flash splitting one clean in two, halves splashing into the margins. Wet pulp on a washi sheet.
@@ -4227,6 +4227,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [ ] `pointer.static-peanuts-cling` — A pile of foam packing peanuts; the cursor charges with static so peanuts leap, tumble and cling in crackling clusters, hairline sparks arcing to the nearest bead. Stills: settled pile; leaping swarm; clinging cluster. Static as visible force.
 - [ ] `pointer.block-tackle-sheave-advantage` — Haul a block-and-tackle fall line with the pointer: sheaves spin, rope sag reads the tension, and the crate rises at quarter speed with pulley calm. Let go and the cam cleat checks it. Hemp rope, varnished blocks.
 - [ ] `pointer.reversi-flank-flip` — Place a disc on an eight-by-eight board and every bracketed run flips color in a marching wave. Stills: a sparse midgame, a disc dropping with a run mid-flip, a corner captured as the tide turns. Black and ivory stones, raked board.
+- [ ] `pointer.pottery-wheel-throw-vessel` — The wheel spins; press the cursor's hand to the clay and the wall thins and rises into a cylinder, wobbling if pressure drifts. Stills: wet lump, rising wall, slip-glossed vessel. Oxblood clay, thrown ridges, honest torque.
 
 <details><summary>Done (600)</summary>
 

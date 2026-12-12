@@ -300,8 +300,14 @@ captions.forEach((caption, index) => {
   if (!last) timeline.to(caption, { autoAlpha: 0, yPercent: -8, duration: 0.05, ease: 'power2.in' }, to - 0.05);
 });
 
-// The camera glides through the three stops as the scroll moves.
-const camU = (pr) => (pr <= 0.46 ? pr * (0.5 / 0.46) : 0.5 + (pr - 0.46) * (0.5 / 0.52));
+// The camera glides through the three stops as the scroll moves. Clamped to [0, 1]:
+// at small card sizes the settled scroll fraction can sit a hair past the last stop
+// (scroll positions are integers), which put u a float step above 1 and made getPointAt
+// read past its arc-length table — an undefined control point crashed the render loop.
+const camU = (pr) => {
+  const raw = pr <= 0.46 ? pr * (0.5 / 0.46) : 0.5 + (pr - 0.46) * (0.5 / 0.52);
+  return Math.min(1, Math.max(0, raw));
+};
 const smooth = (u) => u * u * (3 - 2 * u);
 
 renderer.setAnimationLoop(() => {
