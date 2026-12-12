@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chess Clock — Plunger &amp; Flagfall</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #10140f;
+      }
+      .scene {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: radial-gradient(95% 72% at 50% 32%, #26302a 0%, #171d18 52%, #0a0d0a 100%);
+      }
+      .scene .noise {
+        position: absolute;
+        inset: 0;
+        background: url('/assets/noise.png') repeat;
+        background-size: 460px;
+        opacity: 0.05;
+      }
+      .scene .vignette {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(115% 105% at 50% 40%, transparent 55%, rgba(3, 5, 3, 0.75));
+        pointer-events: none;
+      }
+      .tabletop {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 26vh;
+        background:
+          linear-gradient(180deg, #4a3419 0%, #38270f 46%, #241a0a 100%);
+        box-shadow: inset 0 3px 0 rgba(233, 200, 140, 0.22), 0 -14px 30px rgba(0, 0, 0, 0.45);
+      }
+      .tabletop::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 8vh;
+        background: linear-gradient(180deg, #20160a, #120c05);
+      }
+      .piece {
+        position: absolute;
+        bottom: 9vh;
+        width: 52px;
+        filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.5));
+      }
+      .piece .head {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        margin: 0 auto;
+        background: radial-gradient(circle at 34% 28%, #e0bd72, #8a6a2e 58%, #4c3813 100%);
+      }
+      .piece .body {
+        width: 32px;
+        height: 36px;
+        margin: -5px auto 0;
+        clip-path: polygon(50% 0, 100% 100%, 0 100%);
+        background: linear-gradient(180deg, #93713a, #4c3813);
+      }
+      .piece .base {
+        width: 46px;
+        height: 10px;
+        margin: -2px auto 0;
+        border-radius: 50% / 70%;
+        background: linear-gradient(180deg, #5c451c, #33240c);
+      }
+      .piece-king {
+        left: 13%;
+        transform: scale(1.18);
+      }
+      .piece-pawn {
+        right: 12%;
+        transform: scale(0.94);
+      }
+
+      /* --- the clock --- */
+      .clock {
+        position: absolute;
+        left: 50%;
+        bottom: 23vh;
+        width: clamp(620px, 64vw, 900px);
+        height: 48vh;
+        transform: translateX(-50%);
+        z-index: 2;
+      }
+      .clock::after {
+        content: '';
+        position: absolute;
+        left: 3%;
+        right: 3%;
+        bottom: -4.5vh;
+        height: 5vh;
+        border-radius: 50%;
+        background: radial-gradient(50% 100% at 50% 0%, rgba(2, 3, 2, 0.6), transparent 70%);
+        pointer-events: none;
+      }
+      .deck {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 28%;
+        border-radius: 20px 20px 4px 4px;
+        background: linear-gradient(180deg, #4a351c 0%, #33230e 70%, #241a0a 100%);
+        box-shadow: inset 0 2px 0 rgba(240, 208, 150, 0.2);
+      }
+      .cell {
+        position: absolute;
+        bottom: 8%;
+        width: 26%;
+        height: 86%;
+      }
+      .cell-left {
+        left: 13%;
+      }
+      .cell-right {
+        right: 13%;
+      }
+      .well {
+        position: absolute;
+        inset: 0;
+        border-radius: 14px;
+        background: linear-gradient(180deg, #140d05, #241a0c);
+        box-shadow: inset 0 10px 18px rgba(0, 0, 0, 0.85), inset 0 -2px 0 rgba(240, 208, 150, 0.12);
+      }
+      .plunger {
+        position: absolute;
+        left: 4%;
+        right: 4%;
+        bottom: 0;
+        height: 78%;
+        z-index: 2;
+        cursor: pointer;
+        background: none;
+        border: 0;
+        padding: 0;
+      }
+      .plunger .stem {
+        position: absolute;
+        left: 26%;
+        right: 26%;
+        top: 34%;
+        bottom: 6%;
+        background: linear-gradient(90deg, #4c4f56 0%, #c9ced6 30%, #eef1f5 48%, #a8adb6 72%, #5a5d64 100%);
+        border-radius: 6px 6px 0 0;
+        box-shadow: inset 0 -4px 6px rgba(0, 0, 0, 0.4);
+      }
+      .plunger .dome {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 52%;
+        border-radius: 50% 50% 8px 8px / 92% 92% 8px 8px;
+        background:
+          radial-gradient(120% 130% at 50% 0%, #f4f6f9 0%, #c3c9d1 34%, #7e838c 62%, #494c53 100%);
+        box-shadow: inset 0 -6px 10px rgba(0, 0, 0, 0.35), 0 4px 8px rgba(0, 0, 0, 0.5);
+      }
+      .plunger .collar {
+        position: absolute;
+        left: 14%;
+        right: 14%;
+        bottom: 0;
+        height: 13%;
+        border-radius: 5px;
+        background: linear-gradient(180deg, #dcb564 0%, #8f6c28 60%, #5c4415 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.6), 0 2px 4px rgba(0, 0, 0, 0.55);
+      }
+      .plunger:focus-visible {
+        outline: 2px solid #dcb564;
+        outline-offset: 4px;
+      }
+      .rocker {
+        position: absolute;
+        z-index: 4;
+        top: 12%;
+        left: 16%;
+        right: 16%;
+        height: 7%;
+        border-radius: 8px;
+        background: linear-gradient(180deg, #5b4325 0%, #3a2a12 60%, #2a1d0a 100%);
+        box-shadow: inset 0 1px 0 rgba(240, 208, 150, 0.28), 0 5px 8px rgba(0, 0, 0, 0.5);
+      }
+      .rocker::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 16px;
+        height: 16px;
+        margin: -8px 0 0 -8px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 36% 30%, #ecd08c, #a67c2e 62%, #5c4415 100%);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+      }
+
+      .case {
+        position: absolute;
+        top: 27%;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        border-radius: 8px 8px 18px 18px;
+        background:
+          repeating-linear-gradient(93deg, rgba(0, 0, 0, 0.13) 0 3px, transparent 3px 11px),
+          linear-gradient(90deg, #2c1e0c 0%, #5a4022 12%, #6b4d29 46%, #4a3419 82%, #241a0a 100%);
+        background-blend-mode: normal, normal;
+        box-shadow:
+          inset 0 0 0 3px rgba(220, 181, 100, 0.35),
+          inset 0 0 0 5px rgba(20, 12, 4, 0.6),
+          inset 0 -14px 24px rgba(10, 6, 2, 0.55),
+          0 26px 40px rgba(2, 3, 2, 0.6);
+        display: flex;
+        align-items: stretch;
+        gap: 2.6%;
+        padding: 4.6% 4.2% 7.5%;
+      }
+      .window {
+        position: relative;
+        flex: 1 1 auto;
+        border-radius: 12px;
+        background: linear-gradient(180deg, #161209 0%, #0e0b06 100%);
+        box-shadow:
+          inset 0 0 0 3px rgba(220, 181, 100, 0.4),
+          inset 0 14px 26px rgba(0, 0, 0, 0.85),
+          0 2px 4px rgba(255, 230, 170, 0.08);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      .window::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 3px;
+        transform: translateY(-1px);
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.15));
+      }
+      .window::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(255, 236, 190, 0.05), transparent 26%, transparent 72%, rgba(0, 0, 0, 0.5));
+        pointer-events: none;
+      }
+      .digits {
+        font: 700 clamp(38px, 6.3vw, 76px) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.02em;
+        color: #f2e4c2;
+        text-shadow: 0 0 14px rgba(242, 228, 194, 0.22);
+        font-variant-numeric: tabular-nums;
+      }
+      .window .side {
+        margin-top: 5.5%;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.34em;
+        color: rgba(220, 196, 140, 0.62);
+      }
+      .window-left.is-spent .digits {
+        color: #ff7a66;
+        text-shadow: 0 0 18px rgba(255, 90, 66, 0.45);
+      }
+      .lamp {
+        position: absolute;
+        top: 9%;
+        right: 8%;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #5c1812;
+        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.15);
+        opacity: 0.5;
+      }
+      .window-left.is-spent .lamp {
+        background: #ff4d34;
+        box-shadow: 0 0 14px 4px rgba(255, 77, 52, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+        opacity: 1;
+      }
+      .flag {
+        position: absolute;
+        right: 4%;
+        bottom: 3%;
+        width: 42px;
+        height: 32px;
+        pointer-events: none;
+      }
+      .flag .mast {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 3px;
+        height: 100%;
+        border-radius: 2px;
+        background: linear-gradient(180deg, #ecd08c, #7c5c1e);
+      }
+      .pennant {
+        position: absolute;
+        right: 4px;
+        bottom: 14px;
+        width: 36px;
+        height: 15px;
+        background: linear-gradient(180deg, #e04b38, #a32419);
+        clip-path: polygon(100% 0, 0 50%, 100% 100%);
+        transform: rotate(55deg);
+        transform-origin: 100% 50%;
+        box-shadow: 0 0 6px rgba(224, 75, 56, 0.35);
+      }
+      .center {
+        flex: 0 0 13%;
+        border-radius: 10px;
+        background: linear-gradient(180deg, #e7c477 0%, #b98f3e 46%, #7c5c1e 100%);
+        box-shadow: inset 0 2px 0 rgba(255, 244, 210, 0.7), inset 0 -3px 6px rgba(60, 40, 8, 0.6);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8%;
+      }
+      .center b {
+        font: 800 clamp(11px, 1.15vw, 15px) / 1.2 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: 0.16em;
+        color: #3a2a08;
+        text-align: center;
+        writing-mode: initial;
+      }
+      .center span {
+        font: 700 clamp(9px, 0.9vw, 12px) / 1 var(--sans);
+        letter-spacing: 0.2em;
+        color: rgba(58, 42, 8, 0.75);
+      }
+      .center i {
+        display: block;
+        width: 46%;
+        height: 2px;
+        background: rgba(58, 42, 8, 0.4);
+        border-radius: 1px;
+      }
+      .nameplate {
+        position: absolute;
+        left: 32%;
+        right: 32%;
+        bottom: 7%;
+        text-align: center;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.3em;
+        color: rgba(226, 200, 142, 0.5);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scene">
+      <div class="tabletop" aria-hidden="true"></div>
+      <div class="piece piece-king" aria-hidden="true"><div class="head"></div><div class="body"></div><div class="base"></div></div>
+      <div class="piece piece-pawn" aria-hidden="true"><div class="head"></div><div class="body"></div><div class="base"></div></div>
+
+      <figure class="clock">
+        <div class="deck">
+          <div class="cell cell-left" aria-hidden="true">
+            <div class="well"></div>
+            <div class="plunger plunger-left">
+              <div class="stem"></div>
+              <div class="dome"></div>
+              <div class="collar"></div>
+            </div>
+          </div>
+          <div class="rocker" data-rocker></div>
+          <div class="cell cell-right">
+            <div class="well" aria-hidden="true"></div>
+            <button class="plunger plunger-right" type="button" aria-label="Press Black's plunger">
+              <div class="stem"></div>
+              <div class="dome"></div>
+              <div class="collar"></div>
+            </button>
+          </div>
+        </div>
+
+        <div class="case">
+          <div class="window window-left">
+            <div class="flag" aria-hidden="true">
+              <div class="mast"></div>
+              <div class="pennant" data-pennant></div>
+            </div>
+            <div class="lamp" aria-hidden="true"></div>
+            <div class="digits" data-left-digits>0:01.1</div>
+            <div class="side">WHITE</div>
+          </div>
+          <div class="center" aria-hidden="true">
+            <b>GRAND<br />MASTER</b>
+            <i></i>
+            <span>No 7</span>
+          </div>
+          <div class="window window-right">
+            <div class="digits">0:04.6</div>
+            <div class="side">BLACK</div>
+          </div>
+          <div class="nameplate" aria-hidden="true">RAPIDPLAY · CALIBRATED · BUDAPEST</div>
+        </div>
+      </figure>
+
+      <div class="noise" aria-hidden="true"></div>
+      <div class="vignette" aria-hidden="true"></div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

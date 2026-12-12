@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wind Machine Crank — Gust Transition</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f2ecdd;
+      }
+      .world {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        color: #1d2a3a;
+      }
+      .paper {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        background:
+          radial-gradient(110% 90% at 50% 0%, rgba(255, 255, 255, 0.5), transparent 55%),
+          repeating-linear-gradient(0deg, rgba(29, 42, 58, 0.022) 0 1px, transparent 1px 90px),
+          #f2ecdd;
+      }
+      .streaks {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 2;
+        pointer-events: none;
+      }
+      .poster {
+        position: absolute;
+        z-index: 3;
+        margin: 0;
+        right: 9vw;
+        bottom: 9vh;
+        width: min(24vw, 330px);
+        aspect-ratio: 3 / 4;
+        background: #fbf7ec;
+        border: 8px solid #1d2a3a;
+        box-shadow: 0 22px 50px rgba(29, 42, 58, 0.22);
+        overflow: hidden;
+      }
+      .poster .well {
+        position: relative;
+        height: calc(100% - 36px);
+        overflow: hidden;
+      }
+      .poster img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .poster figcaption {
+        height: 36px;
+        display: flex;
+        align-items: center;
+        padding: 0 10px;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #5b6b80;
+        background: #fbf7ec;
+      }
+      .poster-a {
+        transform: rotate(2deg);
+      }
+      .poster-b {
+        opacity: 0;
+        visibility: hidden;
+      }
+      .pin {
+        position: absolute;
+        top: 7px;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #b8451a;
+        box-shadow: 0 2px 4px rgba(29, 42, 58, 0.4);
+        transform: scale(0);
+      }
+      .pin.l {
+        left: 10px;
+      }
+      .pin.r {
+        right: 10px;
+      }
+      .sail {
+        position: absolute;
+        z-index: 4;
+        right: 8vw;
+        top: 9vh;
+        width: 28vw;
+        height: 54vh;
+        background: radial-gradient(80% 70% at 30% 25%, #cf5f2a, #b8451a 55%, #93330f);
+        border-radius: 58% 42% 55% 45% / 48% 62% 38% 52%;
+        box-shadow: 0 30px 60px rgba(29, 42, 58, 0.25);
+        transform-origin: 20% 10%;
+        will-change: transform;
+      }
+      .sail::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: repeating-linear-gradient(105deg, rgba(255, 255, 255, 0.09) 0 14px, transparent 14px 48px);
+      }
+      .garland {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        pointer-events: none;
+      }
+      .garland-a {
+        z-index: 5;
+        height: 130px;
+        will-change: transform, opacity;
+      }
+      .rope {
+        position: absolute;
+        left: 2%;
+        top: 0;
+        width: 96%;
+        height: 100%;
+      }
+      .pennant {
+        position: absolute;
+        width: 0;
+        height: 0;
+        border-left: 24px solid transparent;
+        border-right: 24px solid transparent;
+        border-top: 46px solid #1d2a3a;
+        transform-origin: 50% 0;
+        will-change: transform;
+      }
+      .fly-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+      }
+      .garland-b {
+        z-index: 5;
+        height: 96px;
+        transform: translateY(-130%);
+        will-change: transform;
+      }
+      .string-b {
+        position: absolute;
+        left: 3%;
+        top: 30px;
+        width: 94%;
+        height: 2px;
+        background: #1d2a3a;
+      }
+      .pennant-b {
+        position: absolute;
+        top: 32px;
+        width: 0;
+        height: 0;
+        border-left: 18px solid transparent;
+        border-right: 18px solid transparent;
+        border-top: 34px solid #1d2a3a;
+      }
+      .pennant-b::before {
+        content: '';
+        position: absolute;
+        left: -4px;
+        top: -7px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #b8451a;
+      }
+      .bills {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+      }
+      .bill {
+        position: absolute;
+        width: 150px;
+        height: 200px;
+        background:
+          repeating-linear-gradient(0deg, transparent 0 15px, rgba(29, 42, 58, 0.16) 15px 16px) 12px 44px / calc(100% - 24px) calc(100% - 60px) no-repeat,
+          linear-gradient(#b8451a, #b8451a) 12px 14px / 60px 9px no-repeat,
+          #fdfaf1;
+        border: 1px solid rgba(29, 42, 58, 0.28);
+        box-shadow: 0 10px 22px rgba(29, 42, 58, 0.2);
+        will-change: transform;
+      }
+      .bill.one {
+        left: 39.4vw;
+        top: 65vh;
+      }
+      .bill.two {
+        left: 45.2vw;
+        top: 66.4vh;
+      }
+      .bill.three {
+        left: 43.8vw;
+        top: 67.2vh;
+      }
+      .crank {
+        position: absolute;
+        z-index: 3;
+        left: 6vw;
+        bottom: 5vh;
+        width: 64px;
+        pointer-events: none;
+      }
+      .drum {
+        position: relative;
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #2e3f55, #1d2a3a 70%);
+        border: 4px solid #14202e;
+        box-shadow: 0 10px 22px rgba(29, 42, 58, 0.3);
+      }
+      .handle {
+        position: absolute;
+        inset: 0;
+        will-change: transform;
+      }
+      .handle::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 46px;
+        height: 6px;
+        border-radius: 3px;
+        background: #b8451a;
+        transform-origin: 0 50%;
+      }
+      .handle::after {
+        content: '';
+        position: absolute;
+        left: calc(50% + 42px);
+        top: calc(50% - 8px);
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #d9a441;
+        box-shadow: 0 3px 6px rgba(29, 42, 58, 0.35);
+      }
+      .crank figcaption {
+        margin-top: 8px;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6b7c92;
+        text-align: center;
+      }
+      .cards {
+        position: absolute;
+        z-index: 6;
+        left: 6vw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(30rem, 38vw);
+        display: grid;
+      }
+      .card {
+        grid-area: 1 / 1;
+        background: #fbf7ec;
+        border: 1px solid rgba(29, 42, 58, 0.22);
+        border-radius: 14px;
+        padding: 2rem 2.1rem 1.4rem;
+        box-shadow: 0 24px 55px rgba(29, 42, 58, 0.18);
+        will-change: transform, opacity;
+      }
+      .card-b {
+        opacity: 0;
+        visibility: hidden;
+      }
+      .kicker {
+        margin: 0;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #b8451a;
+      }
+      h1 {
+        margin: 0.9rem 0 1rem;
+        font: 500 clamp(2.2rem, 3.5vw, 3.3rem) / 1.02 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      h1 em {
+        font-style: italic;
+        color: #b8451a;
+      }
+      .lede {
+        margin: 0;
+        font: 400 1.02rem / 1.62 var(--sans);
+        color: #45566c;
+      }
+      .chips {
+        margin: 1.1rem 0 0;
+        font: 650 12px / 1.5 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #1d2a3a;
+      }
+      .crank-btn {
+        display: inline-block;
+        margin-top: 1.4rem;
+        padding: 0.85rem 1.35rem;
+        border: 0;
+        border-radius: 999px;
+        background: #1d2a3a;
+        color: #f6efe0;
+        font: 650 13px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .crank-btn:hover {
+        background: #2e3f55;
+      }
+      .status {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-top: 1.4rem;
+        padding-top: 1rem;
+        border-top: 1px dashed rgba(29, 42, 58, 0.3);
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6b7c92;
+      }
+      .status b {
+        color: #1d2a3a;
+        font: 650 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+      }
+      .replay-chip {
+        position: fixed;
+        right: 22px;
+        bottom: 22px;
+        z-index: 50;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.62rem 1.05rem;
+        border: 1px solid rgba(29, 42, 58, 0.35);
+        border-radius: 999px;
+        background: rgba(29, 42, 58, 0.92);
+        color: #f2ecdd;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="world">
+      <div class="paper" aria-hidden="true"></div>
+      <canvas class="streaks" data-streaks aria-hidden="true"></canvas>
+
+      <figure class="poster poster-a" data-poster-a>
+        <div class="well"><img src="/assets/abstract-02.jpg" alt="" /></div>
+        <figcaption>Bill 14 — matinee</figcaption>
+      </figure>
+      <figure class="poster poster-b" data-poster-b>
+        <span class="pin l" data-pin></span>
+        <span class="pin r" data-pin></span>
+        <div class="well"><img src="/assets/abstract-04.jpg" alt="" /></div>
+        <figcaption>Bill 15 — evening</figcaption>
+      </figure>
+
+      <div class="sail" data-sail aria-hidden="true"></div>
+
+      <div class="garland garland-a" data-garland-a aria-hidden="true">
+        <svg class="rope" viewBox="0 0 100 70" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M1,7 Q50,64 99,7" fill="none" stroke="#1d2a3a" stroke-width="0.5" />
+        </svg>
+      </div>
+      <div class="fly-layer" data-fly aria-hidden="true"></div>
+      <div class="garland garland-b" data-garland-b aria-hidden="true">
+        <div class="string-b"></div>
+      </div>
+
+      <div class="bills" aria-hidden="true">
+        <div class="bill one" data-base="rotate(-4deg)"></div>
+        <div class="bill two" data-base="rotate(3deg)"></div>
+        <div class="bill three" data-base="rotate(9deg)"></div>
+      </div>
+
+      <figure class="crank" aria-hidden="true">
+        <div class="drum"><div class="handle" data-handle></div></div>
+        <figcaption>Drum No. 2</figcaption>
+      </figure>
+
+      <div class="cards">
+        <div class="card card-a" data-card-a>
+          <p class="kicker">Quayside playhouse · open-air programme</p>
+          <h1>The <em>wind</em> section</h1>
+          <p class="lede">
+            Every matinee begins with the drum turned hard against the sails — cloth off the
+            lines, bills off the rail, and the stage swept before the first horn.
+          </p>
+          <button class="crank-btn" type="button">Crank the gust</button>
+          <div class="status"><span>Deck</span><b data-state>STILL</b></div>
+        </div>
+        <div class="card card-b" data-card-b>
+          <span class="pin l" data-pin-b></span>
+          <span class="pin r" data-pin-b></span>
+          <p class="kicker">Quayside playhouse · evening bill</p>
+          <h1>Batten down the <em>hush</em></h1>
+          <p class="lede">
+            The evening bill is pinned while the air settles: two one-acts and a horn suite,
+            played under canvas with the sea working quietly behind the wall.
+          </p>
+          <p class="chips">Two one-acts · horn suite · under canvas</p>
+          <div class="status"><span>Deck</span><b data-state>STILL</b></div>
+        </div>
+      </div>
+    </div>
+
+    <button class="replay-chip" type="button" data-replay>↺&nbsp;Reset the deck</button>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -123,7 +123,35 @@ them for the same few things:
   below the headline it was written for, and the headline sat on bare bright cards.
 - **Sliced letters at an edge.** A reflection or a copy block that runs off the viewport
   edge leaves half letters along it. A reflected headline read as a row of clipped marks:
-  fade a reflection out before the edge, and keep copy inside the frame.
+  fade a reflection out before the edge, and keep copy inside the frame. The same goes for a
+  label on a dial or a ring larger than the frame: one row's numeral showed only its lower
+  half along the top edge of the first frame. Draw a label only where it fits whole.
+- **An end frame that hangs on a fast mover.** Something that crosses the frame in under a
+  second stands somewhere else on the next run of the gate. One row's rake was mid-frame in
+  its author's run and only entering at the edge in the next, at the same capture time. Let
+  the last captured frame show a state that holds for at least a third of a second: slow the
+  pass, and set `firstMs` and `stepMs` so the capture lands mid-sweep with a margin.
+- **A scrim that hides the subject.** When copy crosses art, the first answer is to move one
+  off the other. A panel put over the copy covers whatever stood behind it: one row's scrim
+  hid the lower half of the very picture the page was about.
+- **A page that contradicts itself, or a first frame that is not a composed picture.** What
+  is printed, counted or stamped shows only what the page did: one proof showed a letter its
+  block never received, and a button still read "PRINTING" after the screen said the ticket
+  was printed. And the first captured frame is the gallery card's face: loose strokes, a
+  hand or a chip cut by the frame's edge, or a stray fleck in a corner, are defects there too.
+  A word the page sets is set clean, no letter on its neighbour.
+- **A stage that no captured stop can see.** A scroll row is captured at the top, the middle
+  and the end of the scroll. A stage that lives only between two stops never reaches the
+  card: one row revealed its last twelve letters from 62% to 100%, so the card jumped from a
+  counter of 21 to one of 34 with no letter seen arriving. Lay the stages out so the middle
+  stop lands inside the last of them, mid-way.
+- **The subject touching the copy.** A word whose baseline sits on the copy card's top edge
+  hides nothing and still reads as a collision. Leave clear ground between the subject and
+  the copy at every stop (about 30 px at 1280 wide).
+- **A label that does not follow its subject.** Dots, leaders and labels drawn outside the
+  scene's transform must use the same scale and offset as the scene. When one row's hull was
+  scaled down to clear the copy card, its labels kept the old mapping and every dot slid
+  below its feature.
 
 Read your own sheets against this list before you report; a row that fails it comes back.
 
