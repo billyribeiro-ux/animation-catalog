@@ -175,10 +175,10 @@ hero.addEventListener('click', (event) => {
   }
 });
 
-function drawStarShape(p) {
+function drawStarShape(p, x, y, rot) {
   ctx.save();
-  ctx.translate(p.x, p.y);
-  ctx.rotate(p.rot);
+  ctx.translate(x, y);
+  ctx.rotate(rot);
   ctx.strokeStyle = p.color;
   ctx.lineWidth = 2.6;
   ctx.lineCap = 'round';
@@ -231,12 +231,13 @@ function frame(now) {
       ctx.lineTo(p.x + Math.cos(p.ang) * ro, p.y + Math.sin(p.ang) * ro);
       ctx.stroke();
     } else if (p.kind === 'star') {
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.vx *= 1 - 0.7 * dt;
-      p.vy = p.vy * (1 - 0.7 * dt) + 55 * dt;
-      p.rot += p.vr * dt;
-      drawStarShape(p);
+      const ex = (1 - Math.exp(-0.7 * local)) / 0.7;
+      drawStarShape(
+        p,
+        p.x + p.vx * ex,
+        p.y + p.vy * ex + (55 / 0.7) * (local - ex),
+        p.rot + p.vr * local
+      );
     } else {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
