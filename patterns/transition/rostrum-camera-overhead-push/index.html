@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rostrum Push</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #16120d;
+      }
+      body {
+        color: #f1e8d8;
+        font-family: var(--sans);
+        overflow: hidden;
+      }
+      .copy {
+        position: fixed;
+        z-index: 3;
+        left: 5.5vw;
+        top: 16vh;
+        width: min(34rem, 31vw);
+      }
+      .copy.new {
+        z-index: 6;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .kicker {
+        margin: 0 0 1.1rem;
+        font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #a5906c;
+      }
+      h1 {
+        margin: 0 0 1.2rem;
+        font: 600 clamp(2.4rem, 4.7vw, 4.7rem) / 1.02 var(--wide);
+        letter-spacing: -0.03em;
+      }
+      .lede {
+        margin: 0 0 1.5rem;
+        max-width: 30rem;
+        font: 400 1.06rem/1.62 var(--sans);
+        color: #c9ba9e;
+      }
+      .chip {
+        display: inline-block;
+        padding: 0.55rem 0.85rem;
+        border: 1px solid rgba(241, 232, 216, 0.28);
+        border-radius: 6px;
+        background: rgba(241, 232, 216, 0.05);
+        font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #eadbc0;
+      }
+      .chip b {
+        color: #e8804e;
+        font-weight: 600;
+      }
+      button {
+        display: block;
+        margin-top: 1.5rem;
+        padding: 0.85rem 1.5rem;
+        border: 0;
+        border-radius: 999px;
+        font: 600 15px/1 var(--sans);
+        letter-spacing: 0.02em;
+        cursor: pointer;
+      }
+      .go {
+        background: #d4552a;
+        color: #1c110a;
+      }
+      .replay {
+        background: #f1e8d8;
+        color: #16120d;
+      }
+      .stage {
+        position: fixed;
+        z-index: 1;
+        left: 41vw;
+        right: 4vw;
+        top: 9vh;
+        bottom: 10vh;
+        overflow: hidden;
+        border-radius: 12px;
+        background: #e7ddc7;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+      }
+      .tablefront {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 24px;
+        background: #cdbd9c;
+        border-top: 1px solid rgba(59, 46, 29, 0.35);
+      }
+      .pegbar {
+        position: absolute;
+        left: 36%;
+        top: 48.4%;
+        width: 150px;
+        height: 12px;
+        background:
+          radial-gradient(circle 4px at 12px 6px, #3d2f1e 92%, transparent),
+          radial-gradient(circle 4px at 75px 6px, #3d2f1e 92%, transparent),
+          radial-gradient(circle 4px at 138px 6px, #3d2f1e 92%, transparent);
+        opacity: 0.85;
+      }
+      .cel {
+        position: absolute;
+        background-size: cover;
+        background-position: center;
+        border: 1px solid rgba(59, 46, 29, 0.3);
+        box-shadow: 10px 14px 0 rgba(59, 46, 29, 0.16);
+      }
+      .cel.a {
+        left: 19%;
+        top: 8%;
+        width: 68%;
+        height: 36%;
+        background-image: url('/assets/abstract-03.jpg');
+      }
+      .cel.b {
+        left: 19%;
+        top: 55%;
+        width: 68%;
+        height: 36%;
+        background-image: url('/assets/abstract-05.jpg');
+      }
+      .celtag {
+        position: absolute;
+        left: 12px;
+        top: 12px;
+        padding: 4px 8px;
+        border-radius: 3px;
+        background: rgba(243, 236, 221, 0.92);
+        color: #4a3a26;
+        font: 600 10.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+      }
+      .column {
+        position: absolute;
+        left: calc(12% - 9px);
+        top: 0;
+        bottom: 24px;
+        width: 18px;
+        background: #2b251d;
+      }
+      .mount {
+        position: absolute;
+        left: calc(12% - 22px);
+        top: 0;
+        width: 44px;
+        height: 16px;
+        background: #3a3226;
+        border-radius: 0 0 7px 7px;
+      }
+      .rig {
+        position: absolute;
+        left: calc(12% - 58px);
+        top: 26%;
+        width: 116px;
+        height: 94px;
+        margin-top: -47px;
+      }
+      .camshadow {
+        position: absolute;
+        left: 18px;
+        top: 26px;
+        width: 122px;
+        height: 92px;
+        background: rgba(59, 46, 29, 0.18);
+        border-radius: 50%;
+        filter: blur(3px);
+      }
+      .cam {
+        position: absolute;
+        inset: 0;
+        background: #262019;
+        border: 1px solid rgba(241, 232, 216, 0.3);
+        border-radius: 12px;
+      }
+      .vf {
+        position: absolute;
+        left: 50%;
+        top: -11px;
+        width: 46px;
+        height: 12px;
+        margin-left: -23px;
+        background: #372f24;
+        border-radius: 5px 5px 0 0;
+      }
+      .lens {
+        position: absolute;
+        left: 50%;
+        top: 55%;
+        width: 46px;
+        height: 46px;
+        margin: -23px 0 0 -23px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 36% 32%, #5c5142, #171310 68%);
+        border: 3px solid #6b5f4b;
+        box-shadow: 0 0 0 4px #1b1610;
+      }
+      .recdot {
+        position: absolute;
+        right: 10px;
+        top: 10px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #d4552a;
+      }
+      .fov {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 150px;
+        height: 102px;
+        margin: -51px 0 0 -75px;
+        border: 1.5px solid rgba(212, 85, 42, 0.95);
+        border-radius: 2px;
+      }
+      .fov::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 14px;
+        height: 1.5px;
+        margin: -0.75px 0 0 -7px;
+        background: rgba(212, 85, 42, 0.85);
+      }
+      .fov::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1.5px;
+        height: 14px;
+        margin: -7px 0 0 -0.75px;
+        background: rgba(212, 85, 42, 0.85);
+      }
+      .feed {
+        position: fixed;
+        z-index: 4;
+        overflow: hidden;
+        left: 62vw;
+        top: 62vh;
+        width: 240px;
+        height: 152px;
+        border-radius: 4px;
+        background: #0e0b08;
+        border: 2px solid rgba(241, 232, 216, 0.85);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      }
+      .feedzoom {
+        position: absolute;
+        inset: 0;
+      }
+      .art {
+        position: absolute;
+        inset: -2px;
+        background-size: cover;
+        background-position: center;
+      }
+      .art.a {
+        background-image: url('/assets/abstract-03.jpg');
+      }
+      .art.b {
+        background-image: url('/assets/abstract-05.jpg');
+        opacity: 0;
+      }
+      .shutter {
+        position: absolute;
+        inset: 0;
+        background: #0c0906;
+        opacity: 0;
+      }
+      .feedchrome {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .tk {
+        position: absolute;
+        width: 15px;
+        height: 15px;
+        border: 0 solid rgba(241, 232, 216, 0.9);
+      }
+      .tk.tl { left: 9px; top: 9px; border-left-width: 2px; border-top-width: 2px; }
+      .tk.tr { right: 9px; top: 9px; border-right-width: 2px; border-top-width: 2px; }
+      .tk.bl { left: 9px; bottom: 9px; border-left-width: 2px; border-bottom-width: 2px; }
+      .tk.br { right: 9px; bottom: 9px; border-right-width: 2px; border-bottom-width: 2px; }
+      .reclabel {
+        position: absolute;
+        left: 32px;
+        top: 12px;
+        font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        color: #f1e8d8;
+      }
+      .reclabel::before {
+        content: '';
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        margin-right: 7px;
+        border-radius: 50%;
+        background: #d4552a;
+      }
+      .frlabel {
+        position: absolute;
+        right: 32px;
+        top: 12px;
+        font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #d8b287;
+      }
+      .botlabel {
+        position: absolute;
+        left: 32px;
+        bottom: 12px;
+        font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #bfae8e;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true">
+      <div class="tablefront"></div>
+      <div class="pegbar"></div>
+      <div class="cel a"><span class="celtag">PLATE 04-A</span></div>
+      <div class="cel b"><span class="celtag">PLATE 05 · DUNES</span></div>
+      <div class="column"></div>
+      <div class="mount"></div>
+      <div class="rig">
+        <div class="camshadow"></div>
+        <div class="fov"></div>
+        <div class="cam"><div class="vf"></div><div class="lens"></div><div class="recdot"></div></div>
+      </div>
+    </div>
+
+    <section class="copy old">
+      <p class="kicker">Rostrum Stand 02 · 16 mm</p>
+      <h1>Track down,<br />push in</h1>
+      <p class="lede">
+        One compound move: the head tracks down the stand while the frame creeps wider, until
+        the incoming plate fills the lens.
+      </p>
+      <p class="chip">TRACK <b data-move>000</b>% · <span data-state>HOLD</span> · 24 FPS</p>
+      <button class="go" type="button">Run the compound move</button>
+    </section>
+
+    <section class="copy new">
+      <p class="kicker">Plate 05 · Dune Field</p>
+      <h1>The incoming frame</h1>
+      <p class="lede">
+        The move lands with the plate filling the lens — parallel shadows, registration pegs,
+        one continuous pass from stand to screen.
+      </p>
+      <button class="replay" type="button">Back to the stand</button>
+    </section>
+
+    <div class="feed" aria-hidden="true">
+      <div class="feedzoom">
+        <div class="art a"></div>
+        <div class="art b"></div>
+        <div class="shutter"></div>
+      </div>
+      <div class="feedchrome">
+        <span class="tk tl"></span><span class="tk tr"></span><span class="tk bl"></span><span class="tk br"></span>
+        <span class="reclabel">REC</span>
+        <span class="frlabel" data-frame>FR 012 · 24 FPS</span>
+        <span class="botlabel">ROSTRUM CAM · f/8</span>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
