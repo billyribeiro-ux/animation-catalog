@@ -223,9 +223,19 @@ try {
         window.__contextLost = false;
         document.addEventListener('webglcontextlost', () => { window.__contextLost = true; }, true);
       });
+      // A page that starts its animation only once its fonts have loaded (a common
+      // `document.fonts.ready`/`fonts.load` gate before the first frame) begins late against a
+      // capture schedule planned from load, so its stills show earlier states than the author
+      // planned. Hold the schedule until the fonts have settled — capped at 3 s, so a stalled
+      // font cannot hang the run — and one more frame has been painted, then start the clock.
+      // The same wait costs the timed interactions (click, drag, hover, type) nothing: their
+      // frames are measured from the interaction, not from here, and the scroll frames are
+      // measured from settled stillness.
+      await Promise.race([page.evaluate(() => document.fonts.ready), sleep(3000)]);
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
       // A self-running page is first captured shortly after load; `firstMs` holds that back for
-      // a heavy scene that is still compiling under software WebGL. Its clock starts at load,
-      // so the recorded times include the delay.
+      // a heavy scene that is still compiling under software WebGL. Its clock starts here, once
+      // the fonts have settled, so the recorded times match the page's own.
       if (interaction === 'time') interactedAt = performance.now();
       await sleep(interaction === 'time' ? (pattern.firstMs ?? 250) : 700);
       scrollRange = await page.evaluate(() => Math.max(0, document.scrollingElement.scrollHeight - innerHeight));

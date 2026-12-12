@@ -48,7 +48,8 @@ Budget (the catalog pays for every message you send, and each one carries your w
   can (six images to a message).
 - At most one fix round: one message with all the edits, one more run of the gate command, one
   more look at the frames. Do not read `reports/` to re-score by hand and do not wait for the
-  watcher: the gate command is the only run you count.
+  watcher: the gate command is the only run you count. (`node tools/sheet.mjs --status <ids>`
+  prints a row's latest report without running the gate, if you ever need to see one again.)
 - Then stop and report, whatever state the rows are in. A row you could not finish in that round
   is reported as incomplete with the reason; a separate fixer takes it.
 - At most 25 messages in total. A file of three patterns needs about 15: two to write, one for the

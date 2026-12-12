@@ -24,6 +24,47 @@ const waitFlag = args.findIndex((arg) => arg === '--wait' || arg.startsWith('--w
 const waitSeconds = waitFlag === -1 ? 0 : Number(args[waitFlag].split('=')[1] ?? 540);
 if (waitFlag !== -1) args.splice(waitFlag, 1);
 const big = args.includes('--big');
+// Read-only status: for each id, the latest gate report and whether the files it describes are
+// older than the report. Reads reports and pattern files only — it runs no gate and builds no
+// sheet — so it is safe to ask while the watcher and the other authors are working.
+if (args.includes('--status')) {
+  for (const arg of args.filter((item) => item !== '--status')) {
+    const [pattern] = listPatterns(arg);
+    if (!pattern) {
+      console.log(`${arg}: no pattern matches`);
+      continue;
+    }
+    let report = null;
+    try {
+      report = JSON.parse(fs.readFileSync(path.join(ROOT, 'reports', `${pattern.id}.json`), 'utf8'));
+    } catch {}
+    if (!report) {
+      console.log(`${pattern.id}: no report yet`);
+      continue;
+    }
+    // The same one-second grace the sheet's `gated` check grants, so a file written within a
+    // second of the report is not called stale by clock rounding.
+    const verified = Date.parse(report.verifiedAt) + 1000;
+    const edited = ['index.html', 'main.js', 'pattern.json'].filter((name) => {
+      try {
+        return fs.statSync(path.join(ROOT, pattern.dir, name)).mtimeMs > verified;
+      } catch {
+        return true; // a file that cannot be found is not older than the report either
+      }
+    });
+    console.log([
+      pattern.id,
+      `ok ${report.ok === true}`,
+      report.problems?.length ? `problems: ${report.problems.join('; ')}` : 'problems: none',
+      report.warnings?.length ? `warnings: ${report.warnings.join('; ')}` : 'warnings: none',
+      `changed ${(report.changed ?? []).map((value) => `${(value * 100).toFixed(2)}%`).join('/') || 'n/a'}`,
+      `painted ${(report.painted ?? []).map((value) => `${Math.round(value * 100)}%`).join('/') || 'n/a'}`,
+      `verifiedAt ${report.verifiedAt}`,
+      edited.length ? 'stale: the watcher has not verified the latest edit' : 'fresh',
+    ].join('  '));
+  }
+  process.exit(0);
+}
 const selected = [...new Map(args.filter((arg) => arg !== '--big').flatMap((arg) => listPatterns(arg)).map((pattern) => [pattern.id, pattern])).values()];
 // An argument that matches nothing would otherwise just be missing from the sheet: say so. An
 // exact id that matches nothing usually means a folder without a pattern.json yet.
@@ -75,7 +116,7 @@ const labelOf = (pattern, report) => {
   // Share of the frame that changed between consecutive frames, and how much of each frame
   // is painted (differs from its most common colour): a frame that is one flat field scores low.
   const pairs = ['0→1', '1→2', '0→2'];
-  const changed = (report?.changed ?? []).map((value, index) => `${(value * 100).toFixed(value < 0.01 ? 3 : 1)}% (${pairs[index] ?? index})`);
+  const changed = (report?.changed ?? []).map((value, index) => `${(value * 100).toFixed(2)}% (${pairs[index] ?? index})`);
   const painted = (report?.painted ?? []).map((value, index) => `${Math.round(value * 100)}% (${index})`);
   // Times are measured from the start of the interaction, or from page load for a
   // self-running page, whose first frame waits for its start delay.
@@ -134,15 +175,18 @@ const eyeNote = (pattern, report) => {
   const empty = (report.painted ?? []).map((value, index) => (value < 0.15 ? `${Math.round(value * 100)}% painted (frame ${index})` : '')).filter(Boolean);
   const fine = report.changedFine ?? [];
   const alike = changed.slice(0, 2).map((value, index) => {
-    if (value >= 0.05) return '';
+    // The shares are printed with two decimals, so the note must stay consistent with its own
+    // numbers: it fires only while a share is strictly below 5.00, and a share that rounds to
+    // a printed 5.00% does not belong in a note about shares below 5.00.
+    if (+(value * 100).toFixed(2) >= 5) return '';
     // A soft colour shift over the whole frame reads as a few percent at the gate's tolerance and
     // is still three different pictures (one author exaggerated a real effect for three rounds to
     // clear this note): the finer share tells it from a frame that did not move.
     if (fine.length && fine[index] >= 0.12) return '';
     // A pass that changed the page a lot and then sits still between the two captures after a
     // click is over before the first of them: its own motion is in no still.
-    if (index === 1 && changed[0] >= 0.15) return `${(value * 100).toFixed(1)}% (1→2): the pass is over before the second capture, so its motion is in no still (hold it longer)`;
-    return `${(value * 100).toFixed(1)}% (${index}→${index + 1})`;
+    if (index === 1 && changed[0] >= 0.15) return `${(value * 100).toFixed(2)}% (1→2): the pass is over before the second capture, so its motion is in no still (hold it longer)`;
+    return `${(value * 100).toFixed(2)}% (${index}→${index + 1})`;
   }).filter(Boolean);
   return [
     empty.length ? `  ⚠ nearly empty frame: ${empty.join(', ')}` : '',

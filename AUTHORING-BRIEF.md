@@ -201,7 +201,9 @@ Read your own sheets against this list before you report; a row that fails it co
     because a transition that ends on an emptied page still counts as "changed". The last frame
     shows the new page complete: headline, copy and image in place.
   - A `time` pattern is captured at `firstMs`, then `firstMs + stepMs` and `firstMs + 2 × stepMs`
-    after load (0.25 s, 0.9 s and 1.55 s by default). Place the
+    after the gate's clock starts (0.25 s, 0.9 s and 1.55 s by default). That clock starts once
+    the page's fonts are ready and one frame has been painted, so a page that waits for
+    `document.fonts.ready` before it starts is captured where it planned. Place the
     loop's stages so that those three times fall in three plainly different pictures: stretch
     the loop and raise `stepMs` when the stages are long, and read the "frames at … ms" the
     result line prints. A loop that looks the same in all three frames is sent back.
