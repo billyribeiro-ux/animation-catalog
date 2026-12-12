@@ -106,6 +106,18 @@ them for the same few things:
   `firstMs` (250 ms by default): the subject must already be on screen, in an earlier state
   of the effect. Rows have opened on an empty stage, a dark lamp or a few dots; a larger
   `firstMs` (about 900 to 1400) or a build that finishes sooner fixed each.
+- **A clock in the wrong unit.** A frame callback's timestamp and `performance.now()` are in
+  milliseconds. `render(now - t0)` feeding `const t = nowMs % LOOP`, with `LOOP` in seconds,
+  makes the page jump around its whole loop many times a second. Every still of it looks
+  like a valid moment, so three frames pass while the live page strobes. Divide by 1000
+  once, where the clock is made: `const t = (nowMs / 1000) % LOOP;`. The page's own readout
+  tells the truth: one such row read "0.80 s" where the clock stood at 2.3 s.
+- **An end frame that stops mid-job, or a copy block that goes blank between two states.**
+  The last captured frame shows the finished page: every counter, date and ornament done,
+  the tool at rest. One row ended on a half-cut date under a counter that already read 25
+  of 25. And a before-and-after page never has an empty copy column while one headline
+  leaves and the next arrives: the first copy stays until the change has nearly settled, or
+  the two overlap briefly.
 - **Copy wider than its panel, or a scrim that stops short.** A plate or panel is wider than
   its text at every stop, and a scrim reaches the whole copy block. One gradient faded out
   below the headline it was written for, and the headline sat on bare bright cards.
