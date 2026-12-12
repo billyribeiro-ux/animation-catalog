@@ -105,6 +105,22 @@ place, the gallery checks (46 on each of two serving ports), the phone checks an
 checks pass, every listed pattern opens the viewer and plays, and every page and asset of
 every pattern is served (38,406 requests a port, none failed).
 
+Stage 3 began on 2026-12-11 with the older 500 of every category, which the round above had
+not read for strength. A strength judge graded each of the 3,915, every pair a text search
+raised was ruled by two more judges, and the pairs they disagreed on were ruled by eye from the
+frames. 762 are to be replaced, each by a new idea, so every category stays at 600 (text 133,
+scroll 117, pointer 118, canvas 84, image 83, ui 83, transition 81, gl 63). The replacements
+are written three to an author and swapped in only when both the curator and an independent
+reader pass their three captured frames at full size; a row that is changed after a review is
+read again twice the same way. By 11:00 UTC on 2026-12-12, 128 had been swapped in over three
+waves and none had been dropped. Fourteen older patterns that the judge had called filler were
+also given to upgraders: eight were rebuilt in place and kept, and six are to be replaced like
+the others, two of them because they repeat a better pattern, which a rebuild cannot cure.
+Every new row is then driven at card size as above, at 391×220 and in a 358×201 strip at
+density 2: of the first 128, 14 need the viewer at every card size and one more on a
+phone-sized card, and one raised an error only in the small strip (a camera path's parameter
+ran a hair past its end at that height), which is fixed.
+
 | Category | Verified | Not written |
 | --- | ---: | ---: |
 | scroll | 600 | 0 |
@@ -117,7 +133,7 @@ every pattern is served (38,406 requests a port, none failed).
 | ui | 600 | 0 |
 | **All** | **4800** | **0** |
 
-Counts at 23:16 UTC on 2026-12-05.
+Counts at 11:13 UTC on 2026-12-12.
 
 To add a pattern, give it an id, a one-line brief and a category in `backlog.json`, then use
 the same workflow: `node tools/backlog.mjs assign <category> <count> --all-waves` per author

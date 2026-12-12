@@ -6,6 +6,13 @@ Read the section for your category after `AUTHORING-BRIEF.md`. Keep every patter
 
 ## scroll
 
+- **Sent back by the eye review in stage 3 (2026-12-12):** lines of a drawing crossing the
+  headline (a room's top corner through "scale"); a caption panel over the drawing that hides an
+  annotation; two labels lying on the figure they measure; a plan drawn too small beside its
+  copy; a copy panel narrower than its text, with the bright disc passing behind words. Keep the
+  drawing clear of the copy, a label beside what it measures, and the subject large in the first
+  stop.
+
 - Closest reference: `patterns/scroll/camera-spline/`.
 - Scroll patterns need a real scroll range and must respond to `window.scrollTo`. A fixed
   full-viewport layer plus a tall spacer track is a reliable structure; normal document flow
@@ -23,6 +30,13 @@ Read the section for your category after `AUTHORING-BRIEF.md`. Keep every patter
 
 ## text
 
+- **Sent back by the eye review in stage 3 (2026-12-12):** a scrim that stopped short of the
+  headline it was written for, so the headline sat on bright cards; an ember burst hiding the
+  start of the kicker and sitting on a letter; a `time` row whose first frame showed an unlit
+  lamp; two frames that read as one; a floor reflection leaving sliced letters at the bottom
+  edge. A scrim reaches the whole copy block, a particle path never crosses letters, the first
+  frame already shows the subject, and a reflection fades out before the edge.
+
 - Closest reference: `patterns/text/line-mask-reveal/`.
 - GSAP 3.15.1: `SplitText.create(target, { type, mask, autoSplit, onSplit })` from
   `gsap/SplitText`; `ScrambleTextPlugin`; `TextPlugin`. Split after `document.fonts.ready` and
@@ -39,6 +53,13 @@ Read the section for your category after `AUTHORING-BRIEF.md`. Keep every patter
 
 ## image
 
+- **Sent back by the eye review in stage 3 (2026-12-12):** a drying seam that did not read
+  between two stops, because an element built with `cloneNode(true)` carries the original's
+  inline style (the wet art's `opacity`) and so never reached its dry state: set every state of
+  a clone explicitly. Also labels sitting on the copy panel's border, struck by its edge and its
+  accent line: a label has its own line inside the panel. Make each stop a state a reader can
+  name.
+
 - Closest reference: `patterns/image/liquid-transition/` for WebGL, `patterns/scroll/camera-spline/`
   for scrubbed stages.
 - WebGL planes: an orthographic camera with a 2×2 plane fills the viewport; cover-fit the UVs.
@@ -48,6 +69,14 @@ Read the section for your category after `AUTHORING-BRIEF.md`. Keep every patter
   `playsinline`, wait for `loadeddata`.
 
 ## gl
+
+- **Sent back by the eye review in stage 3 (2026-12-12):** header and HUD labels too faint where
+  they sit (ink written for a light sky, on a dark wall): readouts go on a chip with light text;
+  a copy panel sitting over the subject in one stop (move the subject or the panel per stop);
+  the machine's crawlers cut by the bottom edge in the first stop (the whole subject inside the
+  frame in every stop); a page error only at card size, from something built out of the
+  viewport's size. The gate captures at 1280×720, but the gallery plays a card at 391×220 and on
+  a phone at 358×201.
 
 - Closest reference: `patterns/scroll/camera-spline/`.
 - three.js 0.180.0: `import * as THREE from 'three'`, add-ons under `three/addons/`
@@ -119,6 +148,12 @@ Read the section for your category after `AUTHORING-BRIEF.md`. Keep every patter
 
 ## transition
 
+- **Sent back by the eye review in stage 3 (2026-12-12):** a block running off the right edge of
+  the viewport in every frame (the whole set inside the frame, with a margin). From older rows
+  rebuilt the same week: a pass that is over before the first capture (about 1.1 s) shows the
+  settled page twice. Hold the pass so it is mid-motion at 1.1 s and gone by 2.0 s, and make the
+  mid frame a large, legible subject: a small circle in a dark corner reads as void.
+
 - Every pattern moves between two designed views (heading, copy, an image from
   `/assets/abstract-*.jpg`). Expose one obvious trigger button declared as the `"target"` of a
   `"click"` interaction, and a way back so it can be replayed.
@@ -157,6 +192,10 @@ Read the section for your category after `AUTHORING-BRIEF.md`. Keep every patter
 
 ## ui
 
+- **Sent back by the eye review in stage 3 (2026-12-12):** a `time` row whose first frame showed
+  the lamp dark before ignition (a larger `firstMs`, or a build that finishes sooner). The
+  category's other new rows of that wave passed on the first read.
+
 - Closest reference for layout quality: `patterns/text/line-mask-reveal/`.
 - Build a realistic product surface (a settings page, a dashboard card, a shop, a profile) so
   the component sits in real context; the component itself is the focus.
@@ -175,6 +214,14 @@ Read the section for your category after `AUTHORING-BRIEF.md`. Keep every patter
 
 ## pointer
 
+- **Sent back by the eye review in stage 3 (2026-12-12):** the copy sitting on the subject and
+  its rings (pull the camera back so the copy has dark ground); a subject cut by the bottom
+  edge; a marble that never travelled because its start pocket was sealed in the code (a beat
+  the brief names must be in the frames: a marble waits, travels, falls); a first frame with no
+  subject on the board (place it on load, not in the first animation frame); a sub-line touching
+  the board below it and too faint; a sentence promising chevrons and curls that the art never
+  made (write the sentence the art keeps).
+
 - Pointer patterns use `"interaction": "hover"` with a visible target. The gate moves to the
   center of the target in 12 steps, captures, then moves to a second point inside the target
   (30% across, 70% down) in 8 steps sent back to back, which reads as a fast jump, and captures
@@ -192,6 +239,11 @@ Read the section for your category after `AUTHORING-BRIEF.md`. Keep every patter
 - Cursor patterns keep the real cursor visible too.
 
 ## canvas
+
+- **Sent back by the eye review in stage 3 (2026-12-12):** a mushroom's stem running through
+  the status chip (lift the subject or move the chip so no stem crosses a readout); a
+  `translate()` given `NaN`, which paints the field at the origin; hairline seams between
+  `clip-path` bands that tile the viewport.
 
 - 2D canvas only: no WebGL, no three.js. `libs` must not be empty: list `css`, and add `gsap`
   or `ScrollTrigger` only when imported.

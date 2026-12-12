@@ -404,6 +404,11 @@ Read your own sheets against this list before you report; a row that fails it co
 - Two elements with the same data hook send `querySelector` to the first: a readout that
   never changed was being written to a leftover copy of its element. A hook has one owner;
   a `querySelectorAll` with more than one match finds the duplicate.
+- A scroll fraction can land a hair past a stop at another frame size, because scroll positions
+  are whole pixels. In a 201-pixel-high frame a stop at 98% settled at 0.9801, a camera path's
+  parameter came out as 1.0001, `curve.getPointAt(u)` read past its arc-length table and threw
+  from inside the curve, and the render loop died there (nothing wrong at 1280×720). Clamp a
+  value that is used as a curve parameter to the interval from 0 to 1.
 
 ## Choosing the interaction
 
