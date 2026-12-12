@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Revolve Disc Scene Turn</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0705;
+      }
+      body {
+        color: #e4d3ae;
+        overflow: hidden;
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(10, 7, 5, 0.85), transparent 26%, transparent 74%, rgba(10, 7, 5, 0.9)),
+          radial-gradient(120% 90% at 50% 50%, transparent 52%, rgba(10, 7, 5, 0.72));
+      }
+      .marquee {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 12;
+        display: flex;
+        justify-content: space-between;
+        padding: 2rem 5vw 1.4rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #c9b795;
+      }
+      .deck-caption {
+        position: fixed;
+        left: 5vw;
+        bottom: 6.5vh;
+        z-index: 12;
+        margin: 0;
+        font: 500 13px / 1.5 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #e4d3ae;
+        text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+      }
+      .revolve-trigger {
+        position: fixed;
+        left: 50%;
+        bottom: 5.5vh;
+        transform: translateX(-50%);
+        z-index: 12;
+        padding: 1rem 1.9rem;
+        border-radius: 999px;
+        border: 1px solid rgba(224, 180, 120, 0.55);
+        background: rgba(16, 12, 8, 0.85);
+        color: #f2dcb4;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        transition: background 0.25s;
+      }
+      .revolve-trigger:hover {
+        background: rgba(52, 36, 18, 0.9);
+      }
+      .stage3d {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        perspective: 1100px;
+        pointer-events: none;
+      }
+      .tilt {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 126vmin;
+        height: 126vmin;
+        margin: -63vmin 0 0 -63vmin;
+        transform: rotateX(35deg);
+        transform-style: preserve-3d;
+      }
+      .pit {
+        position: absolute;
+        inset: -7%;
+        border-radius: 50%;
+        border: 2px solid rgba(232, 210, 170, 0.07);
+        background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 72%);
+      }
+      .disc {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        overflow: hidden;
+        background: #0d0a08;
+        box-shadow:
+          0 0 0 2px rgba(232, 210, 170, 0.14),
+          0 40px 90px rgba(0, 0, 0, 0.65);
+      }
+      .bolt {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 20px;
+        height: 20px;
+        margin: -10px 0 0 -10px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #eef0f2, #8b9099 55%, #33383f);
+        box-shadow: 0 0 0 3px rgba(20, 16, 12, 0.6);
+      }
+      .wobble {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+      }
+      .lightsheen {
+        position: absolute;
+        inset: -12%;
+        border-radius: 50%;
+        pointer-events: none;
+        background: conic-gradient(
+          from 0deg,
+          transparent 0 38%,
+          rgba(255, 240, 210, 0.14) 48%,
+          rgba(255, 240, 210, 0.3) 50%,
+          rgba(255, 240, 210, 0.14) 52%,
+          transparent 62% 100%
+        );
+        animation: turnsheen 6s linear infinite;
+      }
+      @keyframes turnsheen {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .half {
+        position: absolute;
+        top: 0;
+        height: 100%;
+        width: 50%;
+      }
+      .half-a {
+        left: 50%;
+      }
+      .half-b {
+        left: 0;
+      }
+      .half-inner {
+        position: absolute;
+        inset: 0;
+      }
+      .half-b .half-inner {
+        transform: rotate(180deg);
+      }
+      .deck-face {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      .deck-face::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: repeating-linear-gradient(90deg, transparent 0 108px, rgba(0, 0, 0, 0.18) 108px 111px);
+      }
+      .act1 {
+        background: #d8c49c;
+      }
+      .act1::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        z-index: 2;
+        background: linear-gradient(180deg, rgba(255, 238, 205, 0.6), rgba(255, 238, 205, 0.08));
+      }
+      .act2 {
+        background: #12262a;
+      }
+      .act2::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        z-index: 2;
+        background: linear-gradient(180deg, rgba(255, 238, 205, 0.6), rgba(255, 238, 205, 0.08));
+      }
+      .deck-art {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .act1 .deck-art {
+        mix-blend-mode: multiply;
+        opacity: 0.55;
+      }
+      .act2 .deck-art {
+        mix-blend-mode: screen;
+        opacity: 0.2;
+      }
+      .deck-tint {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+      .act1 .deck-tint {
+        background: linear-gradient(200deg, rgba(240, 222, 182, 0.3), rgba(122, 84, 38, 0.42));
+      }
+      .act2 .deck-tint {
+        background: linear-gradient(200deg, rgba(24, 54, 60, 0.5), rgba(6, 16, 20, 0.72));
+      }
+      .deck-copy {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 1.6vmin;
+        transform: translateX(7%);
+      }
+      /* Label, headline and note sit on stripes or wash: back them in the scene's
+         own tone. The pool picture stays outside the panel. */
+      .deck-text {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.6vmin;
+        padding: 2.2vmin 3vmin;
+        border-radius: 1.4vmin;
+      }
+      .act1 .deck-text {
+        background: rgba(50, 54, 28, 0.74);
+      }
+      .act2 .deck-text {
+        background: rgba(9, 20, 27, 0.62);
+      }
+      .deck-kicker {
+        margin: 0;
+        font: 600 1.5vmin / 1 var(--sans);
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+      }
+      .act1 .deck-kicker {
+        color: #ecd9a8;
+      }
+      .act2 .deck-kicker {
+        color: #7fb6ba;
+      }
+      .deck-title {
+        margin: 0;
+        max-width: 46vmin;
+        font: 800 8vmin / 0.98 var(--wide);
+        font-stretch: 116%;
+        letter-spacing: -0.01em;
+        text-transform: uppercase;
+      }
+      .act1 .deck-title {
+        color: #f4ecd4;
+      }
+      .act2 .deck-title {
+        color: #dff0f0;
+      }
+      .deck-note {
+        margin: 0;
+        max-width: 36vmin;
+        font: 400 2.1vmin / 1.5 var(--sans);
+      }
+      .act1 .deck-note {
+        color: #e8dcbe;
+      }
+      .act2 .deck-note {
+        color: #9fc4c6;
+      }
+      .pool {
+        width: 24vmin;
+        height: 24vmin;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 2px solid rgba(0, 0, 0, 0.25);
+        box-shadow: 0 1.2vmin 3vmin rgba(0, 0, 0, 0.35);
+      }
+      .pool img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        animation: pooldrift 4.5s ease-in-out infinite alternate;
+      }
+      @keyframes pooldrift {
+        from {
+          transform: scale(1);
+        }
+        to {
+          transform: scale(1.16);
+        }
+      }
+      .tape {
+        position: absolute;
+        z-index: 2;
+        width: 2.4vmin;
+        height: 6vmin;
+        border-radius: 2px;
+        box-shadow: 0 0.4vmin 1vmin rgba(0, 0, 0, 0.3);
+      }
+      .t1 {
+        left: 14%;
+        top: 26%;
+        transform: rotate(-8deg);
+        background: #d94f2b;
+      }
+      .t2 {
+        left: 72%;
+        top: 60%;
+        transform: rotate(6deg);
+        background: #ece7da;
+      }
+      .t3 {
+        left: 38%;
+        top: 78%;
+        transform: rotate(-4deg);
+        background: #3d6bd6;
+      }
+      .act2 .t1 {
+        background: #ece7da;
+      }
+      .act2 .t2 {
+        background: #3d6bd6;
+      }
+      .act2 .t3 {
+        background: #d94f2b;
+      }
+      .glare {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        opacity: 0;
+        background: linear-gradient(78deg, transparent 24%, rgba(255, 240, 210, 0.3) 50%, transparent 78%);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="marquee">
+      <span>Meridian Stage Works</span>
+      <span>Revolve deck — two scenes</span>
+    </header>
+
+    <div class="stage3d" aria-hidden="true">
+      <div class="tilt">
+        <div class="pit"></div>
+        <div class="wobble" data-wobble>
+          <div class="disc" data-disc>
+          <div class="half half-a">
+            <div class="half-inner">
+              <div class="deck-face act1">
+                <img class="deck-art" src="/assets/abstract-03.jpg" alt="" />
+                <div class="deck-tint"></div>
+                <div class="deck-copy">
+                  <div class="deck-text">
+                    <p class="deck-kicker">Scene one</p>
+                    <p class="deck-title">Act I<br />the orchard</p>
+                    <p class="deck-note">Dusk tape at the marks; the deck turns on the hour.</p>
+                  </div>
+                  <div class="pool"><img src="/assets/abstract-07.jpg" alt="" /></div>
+                </div>
+                <span class="tape t1"></span>
+                <span class="tape t2"></span>
+                <span class="tape t3"></span>
+                <div class="glare"></div>
+              </div>
+            </div>
+          </div>
+          <div class="half half-b">
+            <div class="half-inner">
+              <div class="deck-face act2">
+                <img class="deck-art" src="/assets/abstract-08.jpg" alt="" />
+                <div class="deck-tint"></div>
+                <div class="deck-copy">
+                  <div class="deck-text">
+                    <p class="deck-kicker">Scene two</p>
+                    <p class="deck-title">Act II<br />the ballroom</p>
+                    <p class="deck-note">Midnight blue wash; the deck clears at the waltz.</p>
+                  </div>
+                  <div class="pool"><img src="/assets/abstract-02.jpg" alt="" /></div>
+                </div>
+                <span class="tape t1"></span>
+                <span class="tape t2"></span>
+                <span class="tape t3"></span>
+                <div class="glare"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="bolt"></div>
+        <div class="lightsheen"></div>
+      </div>
+    </div>
+    </div>
+
+    <div class="vignette" aria-hidden="true"></div>
+    <p class="deck-caption"><span data-caption>On deck · Act I — the orchard at dusk</span></p>
+    <button class="revolve-trigger" type="button"><span>Spin the deck</span></button>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

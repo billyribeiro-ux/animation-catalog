@@ -125,6 +125,25 @@ const marginNote = (pattern, report) => {
   const largest = Math.max(...changed);
   return largest < bar * 1.5 ? `  ⚠ close to the bar: largest change ${(largest * 100).toFixed(2)}% (${['0→1', '1→2', '0→2'][changed.indexOf(largest)]}) against ${(bar * 100).toFixed(2)}%` : '';
 };
+// What the eye review sends a row back for, named while the author still has the sheet open: a
+// frame that paints under 15% of its pixels, or two stops in a row that differ by under 5% (three
+// frames that could be one). The gate passes both; "What the curator rejects" in the brief does not.
+const eyeNote = (pattern, report) => {
+  const changed = report?.changed ?? [];
+  if (report?.ok !== true || !changed.length || (pattern.interaction ?? 'scroll') === 'none' || pattern.expectChange === false) return '';
+  const empty = (report.painted ?? []).map((value, index) => (value < 0.15 ? `${Math.round(value * 100)}% painted (frame ${index})` : '')).filter(Boolean);
+  const alike = changed.slice(0, 2).map((value, index) => {
+    if (value >= 0.05) return '';
+    // A pass that changed the page a lot and then sits still between the two captures after a
+    // click is over before the first of them: its own motion is in no still.
+    if (index === 1 && changed[0] >= 0.15) return `${(value * 100).toFixed(1)}% (1→2): the pass is over before the second capture, so its motion is in no still (hold it longer)`;
+    return `${(value * 100).toFixed(1)}% (${index}→${index + 1})`;
+  }).filter(Boolean);
+  return [
+    empty.length ? `  ⚠ nearly empty frame: ${empty.join(', ')}` : '',
+    alike.length ? `  ⚠ stops barely differ: ${alike.join('; ')}${alike.every((item) => item.includes('in no still')) ? '' : ' (three frames that could be one)'}` : '',
+  ].filter(Boolean).join('');
+};
 const rows = [];
 const labels = new Map();
 for (const pattern of selected) {
@@ -145,7 +164,7 @@ for (const pattern of selected) {
           : '✓';
   const notes = (report?.warnings ?? []).length ? `  ⚠ ${report.warnings.join('; ')}` : '';
   const label = labelOf(pattern, report);
-  console.log(`${pattern.id}  ${status}${status === '✓' ? notes + marginNote(pattern, report) : changeHint(pattern, report)}  [${label}]`);
+  console.log(`${pattern.id}  ${status}${status === '✓' ? notes + marginNote(pattern, report) + eyeNote(pattern, report) : changeHint(pattern, report)}  [${label}]`);
   if (fs.existsSync(path.join(ROOT, pattern.dir, 'thumb-0.png'))) {
     rows.push(pattern);
     labels.set(pattern.id, label);

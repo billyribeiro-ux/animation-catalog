@@ -24,6 +24,15 @@ const pixelmatchModule = await load('pixelmatch');
 const pixelmatch = typeof pixelmatchModule === 'function' ? pixelmatchModule : pixelmatchModule.default;
 const { chromium } = await load('playwright');
 
+// Rehearsal mode: with VERIFY_OUT set to a folder, a run writes its previews, thumbs and
+// reports there, in the catalog's own layout below that folder, instead of into the catalog,
+// so that a change to this gate can be tried on real patterns without touching a verdict.
+const OUT = process.env.VERIFY_OUT ? path.resolve(process.env.VERIFY_OUT) : null;
+const output = (folder, name) => {
+  const file = path.join(OUT ?? ROOT, path.relative(ROOT, folder), name);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  return file;
+};
 const decode = (buffer) => PNG.sync.read(buffer);
 // Box-filter downscale by an integer factor (1280x720 becomes 320x180).
 const shrink = (image, factor = 4) => {
@@ -67,6 +76,9 @@ const coverage = (image) => {
 
 const server = await startServer();
 const browser = await launchChromium(chromium, { args: BROWSER_ARGS });
+// A blank page of the gate's browser that turns each captured frame into the preview JPEG. A
+// pattern's own page is closed by the time the previews are written.
+const converter = await browser.newPage();
 const results = [];
 try {
   for (const pattern of unique) {
@@ -76,7 +88,6 @@ try {
     const consoleWarnings = [];
     const failedRequests = [];
     const frames = [];
-    const previews = [];
     const dir = path.join(ROOT, pattern.dir);
     const startedAt = Date.now();
     const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1, serviceWorkers: 'block' });
@@ -109,9 +120,11 @@ try {
     let interactedAt = 0;
     const capture = async () => {
       const started = performance.now();
-      const png = decode(await page.screenshot({ type: 'png' }));
-      previews.push(await page.screenshot({ type: 'jpeg', quality: 60 }));
-      frames.push(png);
+      // One screenshot a frame. The preview the eye review reads is this same frame, encoded
+      // after the captures: a second screenshot taken for it used to land up to a second
+      // later under load, so the stills showed another moment than the gate had passed, and it
+      // held back the frames that followed.
+      frames.push(decode(await page.screenshot({ type: 'png' })));
       // Wall-clock time since the interaction began, so authors can tune timing against fact.
       captureTimes.push(interactedAt ? Math.round(performance.now() - interactedAt) : null);
       // A slow capture (a full-screen blur, say) delays the frames that follow it.
@@ -276,7 +289,7 @@ try {
       } else if (interaction === 'click') {
         const box = await page.locator(pattern.target).first().boundingBox();
         if (box) await hitAt(box.x + box.width / 2, box.y + box.height / 2);
-        await page.locator(pattern.target).first().click({ timeout: 8000 });
+        await page.locator(pattern.target).first().click({ timeout: 20000 });
         interactedAt = performance.now();
         await captureAt(step);
         await captureAt(step * 2);
@@ -285,7 +298,7 @@ try {
         // capture: a live filter, a suggestion list or a caret effect then shows two states.
         const box = await page.locator(pattern.target).first().boundingBox();
         if (box) await hitAt(box.x + box.width / 2, box.y + box.height / 2);
-        await page.locator(pattern.target).first().click({ timeout: 8000 });
+        await page.locator(pattern.target).first().click({ timeout: 20000 });
         interactedAt = performance.now();
         const cut = Math.ceil(pattern.text.length / 2);
         await page.keyboard.type(pattern.text.slice(0, cut), { delay: 40 });
@@ -352,17 +365,39 @@ try {
     // again once the edit has gone quiet, instead of keeping a pass that never saw it.
     const newestSource = Math.max(...fs.readdirSync(dir).filter((name) => !/^(?:preview-|thumb-)/.test(name)).map((name) => fs.statSync(path.join(dir, name)).mtimeMs));
     if (newestSource > startedAt) problems.push('a file changed while the gate was running; the gate runs again by itself');
-    previews.forEach((buffer, index) => fs.writeFileSync(path.join(dir, `preview-${index}.jpg`), buffer));
+    // The preview JPEGs are encoded from the captured frames by the blank page of the gate's
+    // browser. A frame whose encoding fails gets a fresh screenshot instead, as every preview
+    // used to be made.
+    for (const [index, frame] of frames.entries()) {
+      let preview = null;
+      if (frame) {
+        try {
+          const base64 = await converter.evaluate(async (source) => {
+            const image = new Image();
+            image.src = `data:image/png;base64,${source}`;
+            await image.decode();
+            const canvas = document.createElement('canvas');
+            canvas.width = image.width;
+            canvas.height = image.height;
+            canvas.getContext('2d').drawImage(image, 0, 0);
+            return canvas.toDataURL('image/jpeg', 0.6).slice('data:image/jpeg;base64,'.length);
+          }, PNG.sync.write(frame).toString('base64'));
+          if (base64) preview = Buffer.from(base64, 'base64');
+        } catch {
+          preview = null;
+        }
+      }
+      fs.writeFileSync(output(dir, `preview-${index}.jpg`), preview ?? await page.screenshot({ type: 'jpeg', quality: 60 }));
+    }
     // Small copies of the frames for contact sheets, so several patterns can be reviewed in one look.
     frames.forEach((frame, index) => {
-      if (frame) fs.writeFileSync(path.join(dir, `thumb-${index}.png`), PNG.sync.write(shrink(frame)));
+      if (frame) fs.writeFileSync(output(dir, `thumb-${index}.png`), PNG.sync.write(shrink(frame)));
     });
     const report = {
       id: pattern.id, ok: problems.length === 0, crashed: probeFailed, problems, warnings, verifiedAt: new Date().toISOString(),
       interaction, scrollRange, dragPx: dragReach || undefined, hit: hit || undefined, typed: interaction === 'type' ? pattern.text : undefined, startDelayMs: interaction === 'time' ? (pattern.firstMs ?? 250) : 0, capturedMs: captureTimes, captureMs: captureCosts, changed: changed.map((value) => +value.toFixed(6)), painted: painted.map((value) => +value.toFixed(3)),
     };
-    fs.mkdirSync(path.join(ROOT, 'reports'), { recursive: true });
-    fs.writeFileSync(path.join(ROOT, 'reports', `${pattern.id}.json`), JSON.stringify(report, null, 2) + '\n');
+    fs.writeFileSync(output(path.join(ROOT, 'reports'), `${pattern.id}.json`), JSON.stringify(report, null, 2) + '\n');
     results.push(report);
     const times = captureTimes.filter(Number.isFinite);
     console.log(`${report.ok ? '✓' : '✗'} ${pattern.id.padEnd(44)} change ${(animated * 100).toFixed(1).padStart(5)}%${times.length ? `  frames at ${times.join('/')} ms` : ''}${report.ok ? '' : '\n    ' + problems.join('\n    ')}`);

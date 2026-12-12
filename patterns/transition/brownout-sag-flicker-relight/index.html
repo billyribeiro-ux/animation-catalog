@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Brownout Sag Flicker Relight</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #1d120a;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        font-family: var(--sans);
+        color: #f2e4cc;
+      }
+      .view-a {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background:
+          radial-gradient(64% 50% at 22% 12%, rgba(255, 186, 106, 0.22), transparent 68%),
+          #1d120a;
+      }
+      .lamp {
+        position: absolute;
+        left: 21vw;
+        top: 0;
+        width: 0;
+      }
+      .cord {
+        position: absolute;
+        top: 0;
+        left: -1px;
+        width: 2px;
+        height: 13vh;
+        background: #0c0705;
+      }
+      .core {
+        position: absolute;
+        top: 13vh;
+        left: -13px;
+        width: 26px;
+        height: 34px;
+        border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
+        background: radial-gradient(60% 55% at 50% 42%, #fff3d6, #ffc978 62%, #d99b3f);
+        box-shadow: 0 0 20px 5px rgba(255, 200, 120, 0.55);
+      }
+      .glow {
+        position: absolute;
+        width: 58vw;
+        height: 58vw;
+        left: -29vw;
+        top: calc(15vh - 29vw);
+        border-radius: 50%;
+        pointer-events: none;
+      }
+      .glow.warm {
+        background: radial-gradient(circle, rgba(255, 196, 110, 0.5), rgba(255, 170, 80, 0.16) 46%, transparent 68%);
+      }
+      .glow.red {
+        background: radial-gradient(circle, rgba(226, 94, 46, 0.6), rgba(200, 60, 30, 0.2) 46%, transparent 68%);
+        opacity: 0;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #bd9670;
+      }
+      .kicker::before {
+        content: '';
+        width: 34px;
+        height: 2px;
+        background: #d98e4a;
+      }
+      .copy {
+        position: absolute;
+        left: 34vw;
+        top: 18vh;
+        width: min(32vw, 470px);
+        text-shadow: 0 2px 16px rgba(16, 6, 2, 0.7);
+      }
+      .view-b .copy {
+        text-shadow: none;
+      }
+      .view-b h1 {
+        font-size: clamp(2.6rem, 5vw, 5rem);
+      }
+      h1 {
+        margin: 1.8rem 0 0;
+        font: 400 clamp(3rem, 6vw, 6.2rem) / 0.96 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      h1 em {
+        font-style: normal;
+        color: #e8a35c;
+      }
+      .lede {
+        margin: 1.5rem 0 0;
+        max-width: 36ch;
+        font: 400 1.04rem / 1.6 var(--sans);
+        color: #cfb494;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 15px 24px;
+        border-radius: 999px;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .go-btn {
+        margin-top: 2.2rem;
+        background: #f2e4cc;
+        color: #241405;
+      }
+      .go-btn i {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #c8502e;
+        box-shadow: 0 0 0 3px rgba(200, 80, 46, 0.3);
+      }
+      .meter {
+        position: absolute;
+        left: 34vw;
+        bottom: 9vh;
+        padding: 1.1rem 1.4rem;
+        border: 1px solid rgba(242, 228, 204, 0.22);
+        border-radius: 10px;
+        background: rgba(18, 10, 5, 0.55);
+      }
+      .digits {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .digits b {
+        font: 600 44px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ffd9a0;
+        font-variant-numeric: tabular-nums;
+      }
+      .digits span {
+        font: 500 14px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #bd9670;
+      }
+      .bar {
+        margin-top: 12px;
+        width: 220px;
+        height: 5px;
+        border-radius: 3px;
+        background: rgba(242, 228, 204, 0.14);
+        overflow: hidden;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        background: #e8a35c;
+        transform-origin: 0 50%;
+      }
+      .tag {
+        display: block;
+        margin-top: 10px;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #a3805e;
+      }
+      .plate {
+        position: absolute;
+        right: 5vw;
+        top: 20vh;
+        width: 24vw;
+        height: 50vh;
+        padding: 10px;
+        border: 1px solid rgba(242, 228, 204, 0.2);
+        background: rgba(18, 10, 5, 0.5);
+      }
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .veil {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+        opacity: 0;
+        background: rgba(24, 6, 2, 1);
+      }
+      .surge {
+        position: absolute;
+        inset: 0;
+        z-index: 7;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(64% 56% at 28% 16%, rgba(255, 246, 218, 0.92), rgba(255, 216, 150, 0.4) 46%, transparent 76%);
+      }
+      .view-b {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        visibility: hidden;
+        opacity: 0;
+        background:
+          radial-gradient(70% 50% at 24% 8%, #fffaf0, #f2ead9 55%, #e5dac2),
+          #f2ead9;
+        color: #241c10;
+      }
+      .view-b .kicker {
+        color: #96835e;
+      }
+      .view-b .kicker::before {
+        background: #2e7d4f;
+      }
+      .view-b h1 em {
+        color: #b3542c;
+      }
+      .view-b .lede {
+        color: #6b5c44;
+      }
+      .view-b .meter {
+        border-color: rgba(36, 28, 16, 0.22);
+        background: rgba(255, 252, 244, 0.7);
+      }
+      .view-b .digits b {
+        color: #2e7d4f;
+      }
+      .view-b .digits span,
+      .view-b .tag {
+        color: #96835e;
+      }
+      .view-b .bar {
+        background: rgba(36, 28, 16, 0.14);
+      }
+      .view-b .plate {
+        border-color: rgba(36, 28, 16, 0.22);
+        background: rgba(255, 252, 244, 0.6);
+      }
+      .back-btn {
+        margin-top: 2.4rem;
+        background: #241c10;
+        color: #f2ead9;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <section class="view-a" data-view-a>
+        <div class="lamp" aria-hidden="true">
+          <i class="cord"></i>
+          <i class="glow warm" data-glow-warm></i>
+          <i class="glow red" data-glow-red></i>
+          <i class="core" data-core></i>
+        </div>
+        <div class="copy">
+          <p class="kicker">Calvert Street Substation · Log 88</p>
+          <h1>The grid <em>dips</em></h1>
+          <p class="lede">
+            When the feeder sags, tungsten goes deep orange and the whole page gutters with
+            it — flicker, stuttering drop-outs, then the snap of full recovery.
+          </p>
+          <button class="btn go-btn" type="button"><i></i>Pull the feeder</button>
+        </div>
+        <div class="meter">
+          <div class="digits"><b data-volts>230.0</b><span>V</span></div>
+          <div class="bar"><i data-bar></i></div>
+          <span class="tag">feeder 4 · incandescent load</span>
+        </div>
+        <figure class="plate">
+          <img src="/assets/abstract-05.jpg" alt="Layered dunes in lamp light" />
+        </figure>
+      </section>
+
+      <section class="view-b" data-view-b>
+        <div class="copy">
+          <p class="kicker">Calvert Street Substation · Log 89</p>
+          <h1>Full <em>brightness</em></h1>
+          <p class="lede">
+            The supply recovers with a filament surge and the page snaps to crisp daylight.
+            Use the brown-out when a relaunch should feel like the lights coming back.
+          </p>
+          <button class="btn back-btn" type="button">Sag it again</button>
+        </div>
+        <div class="meter">
+          <div class="digits"><b>231.2</b><span>V · nominal</span></div>
+          <div class="bar"><i style="background: #2e7d4f; transform: scaleX(0.9)"></i></div>
+          <span class="tag">feeder 4 · recovered</span>
+        </div>
+        <figure class="plate">
+          <img src="/assets/abstract-07.jpg" alt="Overlapping ellipses in daylight" />
+        </figure>
+      </section>
+
+      <div class="veil" data-veil aria-hidden="true"></div>
+      <div class="surge" data-surge aria-hidden="true"></div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

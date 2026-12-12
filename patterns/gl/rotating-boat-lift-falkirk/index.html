@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rotating Boat Lift</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #c9d0cd;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .wash {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(42, 50, 54, 0.34), transparent 28%, transparent 62%, rgba(42, 50, 54, 0.4)),
+          radial-gradient(120% 90% at 50% 45%, transparent 58%, rgba(42, 50, 54, 0.34));
+      }
+      .grain {
+        position: fixed;
+        inset: -50%;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.12;
+        background: url('/assets/noise.png') repeat;
+        background-size: 340px;
+        mix-blend-mode: overlay;
+        animation: grainmove 0.9s steps(4) infinite;
+      }
+      @keyframes grainmove {
+        to {
+          transform: translate(5%, -4%);
+        }
+      }
+      .caption {
+        position: fixed;
+        z-index: 3;
+        max-width: 35rem;
+        padding: 1.9rem 2.2rem 2.1rem;
+        color: #f2f4f3;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .caption.bl {
+        left: 5vw;
+        bottom: 13vh;
+        background: linear-gradient(100deg, rgba(30, 36, 38, 0.6), rgba(30, 36, 38, 0.14) 78%, transparent);
+      }
+      .caption.tr {
+        right: 5vw;
+        top: 14vh;
+        text-align: right;
+        background: linear-gradient(260deg, rgba(30, 36, 38, 0.6), rgba(30, 36, 38, 0.14) 78%, transparent);
+      }
+      .caption.bc {
+        left: 50%;
+        bottom: 13vh;
+        text-align: center;
+        max-width: 47rem;
+        background: linear-gradient(to top, rgba(30, 36, 38, 0.56), rgba(30, 36, 38, 0.1) 82%, transparent);
+      }
+      .kicker {
+        margin: 0 0 1rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #ffb377;
+      }
+      .caption h2 {
+        margin: 0;
+        font: 300 clamp(2.7rem, 7.4vw, 7.2rem) / 0.92 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      .caption h2 em {
+        font: italic 400 0.8em / 0.92 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #ffb377;
+      }
+      .caption p {
+        margin: 1rem 0 0;
+        font: 400 1.02rem / 1.55 var(--sans);
+        color: #dbe2e0;
+        max-width: 31rem;
+      }
+      .caption.tr p,
+      .caption.bc p {
+        margin-left: auto;
+      }
+      .caption.bc p {
+        margin-right: auto;
+      }
+      .rail {
+        position: fixed;
+        z-index: 3;
+        left: 5vw;
+        bottom: 5vh;
+        width: 220px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 9px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(242, 244, 243, 0.75);
+        text-shadow: 0 1px 8px rgba(30, 36, 38, 0.6);
+      }
+      .rail .label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ffb377;
+      }
+      .rail .track {
+        height: 2px;
+        background: rgba(242, 244, 243, 0.28);
+      }
+      .rail .fill {
+        height: 100%;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #ffb377;
+      }
+      .scrolldown {
+        position: fixed;
+        z-index: 3;
+        right: 5vw;
+        bottom: 5vh;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: rgba(242, 244, 243, 0.7);
+        text-shadow: 0 1px 8px rgba(30, 36, 38, 0.6);
+      }
+      .track {
+        position: relative;
+        z-index: 4;
+        height: 640vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="wash" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <section class="caption bl" data-caption>
+      <p class="kicker">The link · boat lift no. 1</p>
+      <h2>Level at<br /><em>both</em> docks</h2>
+      <p>Two water-filled gondolas wait at the ends of the arm — one in the basin, one on the aqueduct.</p>
+    </section>
+    <section class="caption tr" data-caption>
+      <p class="kicker">Half turn</p>
+      <h2>Arms <em>level</em></h2>
+      <p>The arm swings a half turn. Tonnes of water stay mirror-still in each gondola as it passes.</p>
+    </section>
+    <section class="caption bc" data-caption>
+      <p class="kicker">Swap</p>
+      <h2>High <em>water</em></h2>
+      <p>The boat that entered at the basin now floats on the aqueduct, twenty-four metres up, without spilling a drop.</p>
+    </section>
+
+    <div class="rail" aria-hidden="true">
+      <div class="label"><span>Turn</span><b data-readout>000°</b></div>
+      <div class="track"><div class="fill" data-fill></div></div>
+    </div>
+    <div class="scrolldown" aria-hidden="true">Scroll to rotate</div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

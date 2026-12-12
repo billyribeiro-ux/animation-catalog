@@ -10,7 +10,14 @@ Read these files once each, in this order, then write:
    holds the rules, the bugs the gate keeps catching, and the workflow: one batch of patterns
    written three per message; then ONE command, `node tools/sheet.mjs --wait --big <ids>`,
    which waits for the quality gate, prints each result and builds contact sheets to review;
-   fix once what is broken or failing; stop and report.
+   fix once what is broken or failing; stop and report. A result line that carries
+   `⚠ nearly empty frame` or `⚠ stops barely differ` is a row the eye review sends back (see
+   "What the curator rejects" in the brief): fix it in that one round, even though the gate
+   passed it. Then open each pattern's three frames at full size (`preview-0.jpg`, `-1`, `-2`)
+   and check them against that same list. The contact sheet shows each frame about 500 px wide,
+   and at that size text under art, an object over a headline and a subject cut by the viewport
+   edge all look fine: in the first wave the eye review sent back about half of the rows for
+   exactly that. A report that a row is clean must come from the full-size frames.
 2. `/Users/billyribeiro/clones/animation-catalog/SPEC.md`, the authoring spec.
 3. `/Users/billyribeiro/clones/animation-catalog/REFERENCE.md`, three patterns that pass the
    gate, in full.

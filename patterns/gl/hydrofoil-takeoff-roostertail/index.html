@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hydrofoil Takeoff</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #dfe9e2;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .wash {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(8, 33, 37, 0.4), transparent 26%, transparent 60%, rgba(8, 33, 37, 0.5)),
+          radial-gradient(115% 85% at 50% 42%, transparent 58%, rgba(8, 33, 37, 0.36));
+      }
+      .grain {
+        position: fixed;
+        inset: -50%;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.13;
+        background: url('/assets/noise.png') repeat;
+        background-size: 340px;
+        mix-blend-mode: overlay;
+        animation: grainmove 0.9s steps(4) infinite;
+      }
+      @keyframes grainmove {
+        to {
+          transform: translate(5%, -4%);
+        }
+      }
+      .caption {
+        position: fixed;
+        z-index: 3;
+        max-width: 350px;
+        padding: 1.6rem 1.7rem 1.7rem;
+        color: #f2f7f4;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .caption.bl {
+        left: 5vw;
+        bottom: 12vh;
+        background: linear-gradient(100deg, rgba(7, 28, 31, 0.62), rgba(7, 28, 31, 0.14) 78%, transparent);
+      }
+      .kicker {
+        margin: 0 0 1rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #9fd8cd;
+      }
+      .caption h2 {
+        margin: 0;
+        font: 300 clamp(2.3rem, 5.5vw, 4.4rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      .caption h2 em {
+        font: italic 400 0.75em / 0.96 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #ffd9a0;
+      }
+      .caption p {
+        margin: 0.9rem 0 0;
+        font: 400 0.98rem / 1.5 var(--sans);
+        color: #d9e8e2;
+      }
+      .rail {
+        position: fixed;
+        z-index: 3;
+        left: 5vw;
+        bottom: 5vh;
+        width: 220px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 9px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(242, 247, 244, 0.78);
+        text-shadow: 0 1px 8px rgba(7, 28, 31, 0.65);
+      }
+      .rail .label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ffd9a0;
+      }
+      .rail .track {
+        height: 2px;
+        background: rgba(242, 247, 244, 0.3);
+      }
+      .rail .fill {
+        height: 100%;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #ffd9a0;
+      }
+      .scrolldown {
+        position: fixed;
+        z-index: 3;
+        right: 5vw;
+        bottom: 5vh;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: rgba(242, 247, 244, 0.72);
+        text-shadow: 0 1px 8px rgba(7, 28, 31, 0.65);
+      }
+      .track {
+        position: relative;
+        z-index: 4;
+        height: 640vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="wash" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <section class="caption bl" data-caption>
+      <p class="kicker">Passage 04 · Solent ferry</p>
+      <h2>Hull in<br />the <em>water</em></h2>
+      <p>At low speed the hull drags. The bow shoulders a wave aside and the wake churns white behind the stern.</p>
+    </section>
+    <section class="caption bl" data-caption>
+      <p class="kicker">Takeoff</p>
+      <h2>The foils<br /><em>bite</em></h2>
+      <p>Speed builds lift under the forward foil. The bow climbs first, shedding the sea it has been carrying.</p>
+    </section>
+    <section class="caption bl" data-caption>
+      <p class="kicker">Flight</p>
+      <h2>Flying<br />on a<br /><em>rooster tail</em></h2>
+      <p>Clear of the surface the hull rides its foils, and the stern throws an arc of spray back into the wake.</p>
+    </section>
+
+    <div class="rail" aria-hidden="true">
+      <div class="label"><span>Hull rise</span><b data-readout>0.0 m</b></div>
+      <div class="track"><div class="fill" data-fill></div></div>
+    </div>
+    <div class="scrolldown" aria-hidden="true">Scroll to take off</div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

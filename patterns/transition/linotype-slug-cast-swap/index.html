@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Linotype Slug Cast Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f2e8d5;
+      }
+      body {
+        color: #221a12;
+        overflow: hidden;
+      }
+      .grain {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        pointer-events: none;
+        opacity: 0.06;
+        mix-blend-mode: multiply;
+        background: url('/assets/noise.png') repeat;
+        background-size: 280px;
+      }
+      .view {
+        position: fixed;
+        inset: 0;
+      }
+      .masthead {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 6;
+        display: flex;
+        justify-content: space-between;
+        padding: 2.2rem 6vw 1.5rem;
+        border-bottom: 1px solid rgba(34, 26, 18, 0.28);
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6d5f4c;
+      }
+      .kicker {
+        margin: 0;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #a3542c;
+      }
+      .copy {
+        position: absolute;
+        z-index: 4;
+        max-width: 42rem;
+      }
+      .workshop .copy {
+        left: 6vw;
+        top: 25vh;
+      }
+      h1,
+      h2 {
+        margin: 1.3rem 0 0;
+        font: 700 clamp(3rem, 7.6vw, 7.8rem) / 0.95 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+      }
+      h1 em,
+      h2 em {
+        font: italic 400 0.85em / 0.95 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #a3542c;
+      }
+      .lede {
+        margin: 1.5rem 0 0;
+        max-width: 40ch;
+        font: 400 1.12rem / 1.62 var(--sans);
+        color: #4c4032;
+      }
+      .cast-trigger,
+      .cast-back {
+        margin-top: 2rem;
+        padding: 1rem 1.7rem;
+        border-radius: 4px;
+        background: #221a12;
+        color: #f2e8d5;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        transition: background 0.25s;
+      }
+      .cast-trigger:hover,
+      .cast-back:hover {
+        background: #a3542c;
+      }
+      .plate {
+        margin: 0;
+        position: absolute;
+        z-index: 3;
+        width: min(31vw, 420px);
+      }
+      .workshop .plate {
+        right: 7vw;
+        top: 19vh;
+      }
+      .plate img {
+        width: 100%;
+        aspect-ratio: 8 / 5;
+        object-fit: cover;
+        border: 1px solid rgba(34, 26, 18, 0.4);
+      }
+      .plate figcaption {
+        margin-top: 0.8rem;
+        font: 500 11px / 1.5 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6d5f4c;
+      }
+      /* The edition caption washes out on the cream page and under the passing
+         slug; use the page's lede ink so it reads like the workshop caption. */
+      .edition .plate figcaption {
+        color: #4c4032;
+      }
+      .machine {
+        position: absolute;
+        right: 5vw;
+        bottom: 0;
+        width: min(30vw, 380px);
+        height: 34vh;
+        z-index: 2;
+      }
+      .machine-body {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, #35302a, #201c17 70%);
+        border-radius: 12px 12px 0 0;
+        box-shadow:
+          inset 0 2px 0 rgba(255, 255, 255, 0.08),
+          0 -6px 30px rgba(34, 26, 18, 0.35);
+      }
+      .magazine {
+        position: absolute;
+        left: 8%;
+        right: 8%;
+        top: 7%;
+        height: 30%;
+        background-color: #2b251e;
+        background-image: radial-gradient(
+          circle at 50% 50%,
+          #c9a35a 2.2px,
+          rgba(201, 163, 90, 0.25) 3.4px,
+          transparent 4.4px
+        );
+        background-size: 20px 20px;
+        border-radius: 6px;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.1),
+          inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+      }
+      .assembler {
+        position: absolute;
+        left: 34%;
+        top: 38%;
+        width: 18%;
+        height: 42%;
+        background: linear-gradient(90deg, #191512, #3a332b 45%, #191512);
+        border-radius: 4px;
+      }
+      .pot {
+        position: absolute;
+        left: 10%;
+        bottom: 15%;
+        width: 26%;
+        height: 12%;
+        background: linear-gradient(180deg, #ffb15c, #d94f16 70%);
+        border-radius: 4px;
+        box-shadow:
+          0 0 18px rgba(255, 122, 40, 0.55),
+          inset 0 1px 0 rgba(255, 235, 200, 0.6);
+      }
+      .mouth {
+        position: absolute;
+        left: -13%;
+        bottom: 6%;
+        width: 26%;
+        height: 15%;
+        transform: skewY(-8deg);
+        background: linear-gradient(180deg, #191512, #0e0b09);
+        border-radius: 3px;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7);
+      }
+      .edition {
+        visibility: hidden;
+        opacity: 0;
+        background: #f2e8d5;
+      }
+      .edition .copy {
+        right: 6vw;
+        top: 26vh;
+      }
+      .edition .plate {
+        left: 7vw;
+        top: 19vh;
+      }
+      .imgbox {
+        overflow: hidden;
+        border: 1px solid rgba(34, 26, 18, 0.4);
+      }
+      .imgbox img {
+        border: 0;
+        animation: kdrift 6s ease-in-out infinite alternate;
+      }
+      @keyframes kdrift {
+        from {
+          transform: scale(1);
+        }
+        to {
+          transform: scale(1.08);
+        }
+      }
+      .slug {
+        position: fixed;
+        left: 50%;
+        top: 60%;
+        width: min(52vw, 640px);
+        height: clamp(64px, 11vh, 100px);
+        z-index: 20;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .slug-body {
+        position: absolute;
+        inset: 0;
+        border-radius: 7px;
+        background: linear-gradient(180deg, #eceef2 0%, #b9bec6 34%, #878d96 58%, #565c65 100%);
+        box-shadow:
+          inset 0 2px 0 rgba(255, 255, 255, 0.85),
+          inset 0 -3px 4px rgba(0, 0, 0, 0.45),
+          0 14px 34px rgba(34, 26, 18, 0.35);
+      }
+      .slug-face {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font: 800 clamp(1.5rem, 3.3vw, 2.9rem) / 1 var(--wide);
+        font-stretch: 115%;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #454b54;
+        text-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.55),
+          0 -1px 1px rgba(0, 0, 0, 0.55);
+      }
+      .slug-heat {
+        position: absolute;
+        inset: -4px;
+        border-radius: 10px;
+        opacity: 0;
+        mix-blend-mode: screen;
+        background: radial-gradient(
+          55% 130% at 10% 50%,
+          rgba(255, 170, 60, 0.95),
+          rgba(255, 100, 20, 0.4) 45%,
+          transparent 72%
+        );
+      }
+      .wisp {
+        position: absolute;
+        top: -28px;
+        width: 92px;
+        height: 54px;
+        border-radius: 50%;
+        opacity: 0;
+        filter: blur(9px);
+        background: radial-gradient(closest-side, rgba(72, 66, 58, 0.6), rgba(72, 66, 58, 0) 72%);
+      }
+      .fly {
+        position: fixed;
+        inset: 0;
+        z-index: 18;
+        pointer-events: none;
+      }
+      .matrix {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 13px;
+        height: 20px;
+        border-radius: 2px;
+        opacity: 0;
+        background: linear-gradient(160deg, #e3bd77, #a97e35 55%, #6d4c1a);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 235, 190, 0.7),
+          0 2px 4px rgba(34, 26, 18, 0.3);
+      }
+      .squirt {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 5px;
+        border-radius: 3px;
+        opacity: 0;
+        background: linear-gradient(180deg, #ffd27a, #ff7a1f);
+        box-shadow: 0 0 14px rgba(255, 140, 40, 0.8);
+      }
+      .ring {
+        position: fixed;
+        left: 50%;
+        top: 60%;
+        width: 230px;
+        height: 86px;
+        margin: -43px 0 0 -115px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 140, 40, 0.85);
+        opacity: 0;
+        z-index: 19;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="masthead">
+      <span>The Composing Room</span>
+      <span>Machine no. 4 — evening edition</span>
+    </header>
+
+    <section class="view workshop" data-workshop>
+      <div class="copy">
+        <p class="kicker" data-old>Hot metal · Linotype gallery</p>
+        <h1 data-old>Set in hot <em>metal</em></h1>
+        <p class="lede" data-old>
+          One machine cast a whole line at once: brass matrices, a pot of molten lead, and a
+          slug of type ready for the press — line a story at a time.
+        </p>
+        <button class="cast-trigger" type="button" data-old><span>Cast the next line</span></button>
+      </div>
+      <figure class="plate" data-old>
+        <img src="/assets/abstract-02.jpg" alt="" />
+        <figcaption>Galley proof no. 9, pulled damp</figcaption>
+      </figure>
+      <div class="machine" data-machine aria-hidden="true">
+        <div class="machine-body"></div>
+        <div class="magazine" data-magazine></div>
+        <div class="assembler"></div>
+        <div class="pot" data-pot></div>
+        <div class="mouth" data-mouth></div>
+      </div>
+    </section>
+
+    <section class="view edition" data-edition>
+      <figure class="plate">
+        <div class="imgbox"><img src="/assets/abstract-03.jpg" alt="" /></div>
+        <figcaption>Folio 10 — front page, stereotyped</figcaption>
+      </figure>
+      <div class="copy">
+        <p class="kicker" data-new>Fresh from the pot · folio 10</p>
+        <h2 data-new>Cast tonight, <em>read tomorrow</em></h2>
+        <p class="lede" data-new>
+          The new line arrives as one bar of metal: every letter of the second story cast
+          together, cooled and ready for the forme.
+        </p>
+        <button class="cast-back" type="button" data-new><span>Return to the floor</span></button>
+      </div>
+    </section>
+
+    <div class="fly" data-fly aria-hidden="true">
+      <div class="squirt" data-squirt></div>
+    </div>
+    <div class="slug" data-slug aria-hidden="true">
+      <div class="slug-heat" data-heat></div>
+      <div class="slug-body"></div>
+      <div class="slug-face">Edition two</div>
+      <span class="wisp" data-wisp style="left: 8%"></span>
+      <span class="wisp" data-wisp style="left: 44%"></span>
+      <span class="wisp" data-wisp style="left: 76%"></span>
+    </div>
+    <div class="ring" data-ring aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

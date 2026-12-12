@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Engine Turnover Fire Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #14120f;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        font-family: var(--sans);
+        color: #ece5d6;
+      }
+      .view-a {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background:
+          radial-gradient(50% 44% at 24% 8%, rgba(214, 178, 122, 0.12), transparent 70%),
+          #14120f;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #9a8d74;
+      }
+      .kicker::before {
+        content: '';
+        width: 34px;
+        height: 2px;
+        background: #d07818;
+      }
+      .copy {
+        position: absolute;
+        left: 6vw;
+        top: 16vh;
+        width: min(30vw, 440px);
+        z-index: 3;
+      }
+      h1 {
+        margin: 1.9rem 0 0;
+        font: 300 clamp(2.8rem, 5.2vw, 5.4rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.92em / 0.98 var(--serif);
+        color: #e8a35c;
+      }
+      .lede {
+        margin: 1.5rem 0 0;
+        max-width: 38ch;
+        font: 400 1.02rem / 1.6 var(--sans);
+        color: #a89d88;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 15px 24px;
+        border-radius: 999px;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .go-btn {
+        margin-top: 2.2rem;
+        background: #ece5d6;
+        color: #1c150c;
+      }
+      .go-btn i {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #d07818;
+        box-shadow: 0 0 0 3px rgba(208, 120, 24, 0.3);
+      }
+      .engine-wrap {
+        position: absolute;
+        right: 0;
+        top: 0;
+        width: 60vw;
+        height: 100vh;
+        z-index: 7;
+        pointer-events: none;
+      }
+      .engine-wrap canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .shade {
+        position: absolute;
+        inset: 0;
+        background: rgba(8, 6, 4, 0.42);
+        pointer-events: none;
+      }
+      .bench {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        background: radial-gradient(56% 48% at 44% 42%, rgba(255, 194, 116, 0.5), rgba(255, 152, 62, 0.16) 55%, transparent 76%);
+        pointer-events: none;
+      }
+      .flash {
+        position: absolute;
+        inset: 0;
+        z-index: 8;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(60% 50% at 62% 42%, rgba(255, 236, 200, 0.95), rgba(255, 150, 60, 0.5) 45%, rgba(255, 120, 30, 0) 75%);
+      }
+      .view-b {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        visibility: hidden;
+        opacity: 0;
+        background:
+          radial-gradient(64% 46% at 26% 8%, #fff8ec, #ded6c6 58%, #cfc4ae),
+          #ded6c6;
+        color: #241c10;
+      }
+      .view-b .kicker {
+        color: #8a7c60;
+      }
+      .view-b .kicker::before {
+        background: #b3402a;
+      }
+      .view-b h1 em {
+        color: #b3402a;
+      }
+      .view-b .lede {
+        color: #6b5e48;
+      }
+      .cluster {
+        margin-top: 2rem;
+        display: inline-block;
+        padding: 1.1rem 1.4rem;
+        border: 1px solid rgba(36, 28, 16, 0.25);
+        border-radius: 10px;
+        background: rgba(255, 252, 244, 0.7);
+      }
+      .cluster .digits {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+      }
+      .cluster b {
+        font: 600 46px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #b3402a;
+        font-variant-numeric: tabular-nums;
+      }
+      .cluster span {
+        font: 500 14px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #8a7c60;
+      }
+      .cluster .bar {
+        margin-top: 12px;
+        width: 260px;
+        height: 6px;
+        border-radius: 3px;
+        background: rgba(36, 28, 16, 0.15);
+        position: relative;
+        overflow: hidden;
+      }
+      .cluster .bar i {
+        position: absolute;
+        inset: 0;
+        display: block;
+        background: linear-gradient(90deg, #6b5e48, #b3402a 72%);
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .cluster .bar em {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 75%;
+        width: 25%;
+        display: block;
+        background: rgba(179, 64, 42, 0.3);
+      }
+      .plate {
+        position: absolute;
+        right: 7vw;
+        top: 20vh;
+        width: 30vw;
+        height: 52vh;
+        padding: 10px;
+        border: 1px solid rgba(36, 28, 16, 0.28);
+        background: rgba(255, 252, 244, 0.6);
+      }
+      .plate img {
+        width: 100%;
+        height: calc(100% - 28px);
+        object-fit: cover;
+      }
+      .plate figcaption {
+        margin-top: 10px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8a7c60;
+      }
+      .back-btn {
+        position: absolute;
+        left: 6vw;
+        bottom: 9vh;
+        background: #241c10;
+        color: #f2ead9;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <section class="view-a" data-view-a>
+        <div class="copy">
+          <p class="kicker">Long Press Automotive · Garage</p>
+          <h1>Cold <em>start</em></h1>
+          <p class="lede">
+            The starter whirs, the crank builds speed and the flywheel catches with a
+            backfire — then the tach sweeps red and the next view drives off the page.
+          </p>
+          <button class="btn go-btn" type="button"><i></i>Turn it over</button>
+        </div>
+      </section>
+
+      <div class="engine-wrap" data-engine aria-hidden="true">
+        <canvas data-canvas></canvas>
+        <div class="shade" data-shade></div>
+        <div class="bench" data-bench></div>
+      </div>
+
+      <section class="view-b" data-view-b>
+        <div class="copy">
+          <p class="kicker">Long Press Automotive · Road Test</p>
+          <h1>It <em>lives</em></h1>
+          <p class="lede">
+            Fire on the third stroke and the car pulls away. Reach for the turnover when a
+            changeover should feel like a machine waking up and pulling hard.
+          </p>
+          <div class="cluster" data-rise>
+            <div class="digits"><b data-tach-num>0000</b><span>RPM</span></div>
+            <div class="bar"><i data-tach-bar></i><em></em></div>
+          </div>
+        </div>
+        <figure class="plate">
+          <img src="/assets/abstract-03.jpg" alt="Rust stripes at speed" />
+          <figcaption>Plate 03 · open road</figcaption>
+        </figure>
+        <button class="btn back-btn" type="button">Back to the garage</button>
+      </section>
+
+      <div class="flash" data-flash aria-hidden="true"></div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FDM Print Layer Stack</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #14161a;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        font-family: var(--sans);
+        color: #e6e3da;
+        background:
+          radial-gradient(56% 44% at 30% 0%, rgba(120, 140, 165, 0.12), transparent 70%),
+          #14161a;
+      }
+      .view-a {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8b93a1;
+      }
+      .kicker::before {
+        content: '';
+        width: 34px;
+        height: 2px;
+        background: #ffb45c;
+      }
+      .copy {
+        position: absolute;
+        left: 6vw;
+        top: 16vh;
+        width: min(34vw, 500px);
+      }
+      h1 {
+        margin: 1.9rem 0 0;
+        font: 300 clamp(2.8rem, 5.4vw, 5.6rem) / 0.98 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.92em / 0.98 var(--serif);
+        color: #ffb45c;
+      }
+      .lede {
+        margin: 1.5rem 0 0;
+        max-width: 40ch;
+        font: 400 1.03rem / 1.62 var(--sans);
+        color: #a4abb8;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 15px 24px;
+        border-radius: 999px;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .go-btn {
+        margin-top: 2.2rem;
+        background: #ffb45c;
+        color: #241405;
+      }
+      .go-btn i {
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        background: #241405;
+      }
+      .ghost {
+        position: absolute;
+        right: 8vw;
+        top: 22vh;
+        width: 34vw;
+        height: 50vh;
+        border: 1.5px dashed rgba(230, 227, 218, 0.3);
+        border-radius: 12px;
+        padding: 12px;
+        background: rgba(20, 22, 26, 0.4);
+      }
+      .ghost img {
+        width: 100%;
+        height: calc(100% - 30px);
+        object-fit: cover;
+        opacity: 0.16;
+      }
+      .ghost figcaption {
+        margin-top: 10px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #8b93a1;
+      }
+      .build {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+      }
+      .layer {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        clip-path: inset(0% 100% 0% 0%);
+        background-repeat: no-repeat;
+        will-change: clip-path;
+      }
+      .layer i {
+        position: absolute;
+        inset: 0;
+        display: block;
+      }
+      .layer .hot {
+        background: linear-gradient(rgba(255, 158, 48, 0.44), rgba(255, 108, 20, 0.3));
+      }
+      .layer .infill {
+        background: repeating-linear-gradient(45deg, rgba(255, 176, 64, 0.6) 0 5px, transparent 5px 13px);
+        opacity: 0;
+      }
+      .head {
+        position: absolute;
+        width: 64px;
+        height: 34px;
+        opacity: 0;
+        z-index: 2;
+      }
+      .head .body {
+        position: absolute;
+        inset: 0 0 9px 0;
+        background: linear-gradient(#2b2f36, #171a20);
+        border: 1px solid #3a414b;
+        border-radius: 6px;
+      }
+      .head .led {
+        position: absolute;
+        left: 9px;
+        top: 12px;
+        width: 22px;
+        height: 4px;
+        border-radius: 2px;
+        background: #ffb45c;
+      }
+      .head .nozzle {
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        width: 18px;
+        height: 10px;
+        margin-left: -9px;
+        clip-path: polygon(0 0, 100% 0, 60% 100%, 40% 100%);
+        background: #ffb45c;
+        box-shadow: 0 0 18px 5px rgba(255, 150, 50, 0.75);
+      }
+      .pin {
+        position: absolute;
+        width: 7px;
+        border-radius: 3px;
+        background: linear-gradient(90deg, #78808c, #454b54);
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+        opacity: 0;
+        transform-origin: 50% 100%;
+        z-index: 1;
+      }
+      .view-b {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        visibility: hidden;
+        opacity: 0;
+        color: #241e12;
+      }
+      .view-b .panel {
+        position: absolute;
+        left: 6vw;
+        bottom: 9vh;
+        width: min(46vw, 640px);
+        padding: 2.1rem 2.3rem;
+        border-radius: 14px;
+        background: rgba(244, 238, 224, 0.88);
+        box-shadow: 0 34px 80px rgba(30, 20, 5, 0.35);
+      }
+      .view-b .kicker {
+        color: #8a7d62;
+      }
+      .view-b .kicker::before {
+        background: #d07818;
+      }
+      .view-b h1 {
+        margin: 1.4rem 0 0;
+        font-size: clamp(2.2rem, 4.2vw, 4.2rem);
+      }
+      .view-b h1 em {
+        color: #d07818;
+      }
+      .view-b .sub {
+        margin: 1.1rem 0 0;
+        max-width: 48ch;
+        font: 400 1rem / 1.58 var(--sans);
+        color: #4d4636;
+      }
+      .back-btn {
+        margin-top: 1.6rem;
+        background: #241e12;
+        color: #f2ecdc;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <section class="view-a">
+        <div class="copy">
+          <p class="kicker">Kiln &amp; Axis · Fabrication Bay</p>
+          <h1>Printed, not <em>painted</em></h1>
+          <p class="lede">
+            The next page arrives as hot filament: a print head traverses twelve floors,
+            infill shows through the half-built shell, then the shell cools from the bed up
+            and the supports snap away.
+          </p>
+          <button class="btn go-btn" type="button"><i></i>Print the next page</button>
+        </div>
+        <figure class="ghost">
+          <img src="/assets/abstract-07.jpg" alt="Model preview on the print bed" />
+          <figcaption>model · plate-07.stl — 12 layers</figcaption>
+        </figure>
+      </section>
+
+      <div class="build" data-build aria-hidden="true">
+        <div class="head" data-head><i class="body"></i><i class="led"></i><i class="nozzle"></i></div>
+      </div>
+
+      <section class="view-b" data-view-b>
+        <div class="panel">
+          <p class="kicker">Kiln &amp; Axis · Plate 07</p>
+          <h1>Layer <em>twelve</em> of twelve</h1>
+          <p class="sub">
+            The head ran every floor and the print has cooled to its final colours. FDM as a
+            page transition: anything worth shipping gets built one layer at a time.
+          </p>
+          <button class="btn back-btn" type="button">Strip the supports</button>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

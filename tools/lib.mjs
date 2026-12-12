@@ -220,4 +220,12 @@ export async function launchChromium(chromium, options) {
   }
 }
 
-export const BROWSER_ARGS = ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--hide-scrollbars'];
+// The gate renders with the machine's GPU when Metal can give it one. Measured on 18 patterns,
+// twice each way (2026-12-12): the verdicts were the same, a frame cost about 150 ms to capture
+// instead of up to 7 s in SwiftShader software rendering, so the stills land within about 0.2 s
+// of their planned moments instead of seconds late, and a run used 0.4 cores instead of 6.4.
+// Metal is macOS only: GATE_RENDERER=software forces SwiftShader, for a machine without a GPU
+// or to reproduce an old still.
+export const BROWSER_ARGS = process.env.GATE_RENDERER === 'software'
+  ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--hide-scrollbars']
+  : ['--enable-unsafe-swiftshader', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars'];

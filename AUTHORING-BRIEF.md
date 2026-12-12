@@ -97,7 +97,7 @@ them for the same few things:
 - **Three frames that could be one.** The stops the gate captures (top, middle and end of a
   scroll; before, 0.8 s and 1.4 s after one interaction; three moments after load) must be
   three clearly different, well-composed pictures: the idea in each, a clear change between
-  them.
+  them. Two stops that differ by under about 5% of the frame are read as one.
 - **An effect too fine to see.** Hairlines, a 3% zoom, a 1% shift: make the effect big enough
   that a still shows it.
 
@@ -177,16 +177,32 @@ Read your own sheets against this list before you report; a row that fails it co
   them as seconds. A `gsap.ticker` callback already hands you seconds: do not divide again
   (a second `/ 1000` freezes the loop between captured frames).
 - For hover, click and time patterns the gate captures two frames about 0.65 s and 1.3 s after
-  the interaction starts (or `stepMs` and twice that), measured on the wall clock. On the
-  shared gate the first of those can land 0.2–0.8 s later than asked, and nothing is captured
-  after the second: that frame is the last thing anyone sees of a click transition, so end the
-  whole pass (cover, swap, reveal) by about 1.2 s after the click, the cover on by about
-  0.45 s. The first frame then shows the pass mid-flight and the second the settled new page.
-  A pass of 1.5–2.5 s passes the gate, and froze its cover halfway in the last frame of more
-  than 80 of the first 500 transition patterns, which then all had to be shortened to about
-  1.15 s. The gate does not wait for it to finish. The gate also fails a pattern whose last
-  frame has far less on screen than its first, because a transition that ends on an emptied
-  page still counts as "changed".
+  the interaction starts (or `stepMs` and twice that), measured on the wall clock. Nothing is
+  captured after the second, so that frame is the last thing anyone sees of the pattern. The
+  gate renders on the machine's GPU and each capture lands within about 0.1 to 0.2 s of its
+  planned moment (a heavy first frame, a full-viewport blur or a bloom, can cost 0.6 to 0.9 s
+  and push that frame and the next later; in software rendering captures were a median 1.8 s
+  late, worst 19 s). The gate does not wait for a pass to finish.
+  - A click pattern whose result is a new state (an opened drawer, a built scene) reaches it by
+    about 1.2 s after the click, so the second frame shows it settled.
+  - A click **transition** is its own motion, and its stills must show it: the first captured
+    frame shows the pass in flight (a cover, fold or flood that is on and visibly moving), the
+    second the settled new page. Two frames of the settled new page are a row the eye review
+    sends back, whatever the gate's changed numbers say: a drifting background can count every
+    pixel as changed while the eye sees one page. With `"stepMs": 1000` (captures at about
+    1.1 s and 2.1 s): the cover on by about 0.5 s, moving until about 1.7 s, everything of the
+    pass gone by about 2.0 s, the exit of its cover, veil or readouts included. Read your sheet
+    and correct once: if the first frame is already settled, lengthen the motion; if the second
+    frame still shows any of the pass, finish it earlier. The last frame must always show the
+    settled new page.
+  - The gate also fails a pattern whose last frame has far less on screen than its first,
+    because a transition that ends on an emptied page still counts as "changed". The last frame
+    shows the new page complete: headline, copy and image in place.
+  - A `time` pattern is captured at `firstMs`, then `firstMs + stepMs` and `firstMs + 2 × stepMs`
+    after load (0.25 s, 0.9 s and 1.55 s by default). Place the
+    loop's stages so that those three times fall in three plainly different pictures: stretch
+    the loop and raise `stepMs` when the stages are long, and read the "frames at … ms" the
+    result line prints. A loop that looks the same in all three frames is sent back.
 - Give every pattern real content: typography, spacing, imagery. Vary art direction (dark
   and light themes, serif and sans) so a category does not look repetitive.
 - Wrap up `pattern.json`: a specific `summary` (what moves, what drives it, when to use it),
@@ -347,6 +363,11 @@ Read your own sheets against this list before you report; a row that fails it co
 - `new THREE.WebGLRenderer()` is opaque by default. A full-viewport canvas created without
   `alpha: true` paints its clear colour over the page's own background, and everything behind
   it disappears, again with no error.
+- A wrapper that takes an animated `filter` (or a transform, or `will-change: transform`)
+  becomes the containing block for absolutely positioned copy inside it: a headline that was
+  placed against the viewport is laid out against that wrapper instead, and lands under the art
+  or off an edge (hit twice in one wave). Such a wrapper is itself `position: absolute; inset: 0`,
+  or the copy sits outside it.
 
 ## Choosing the interaction
 

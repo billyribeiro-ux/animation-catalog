@@ -57,7 +57,11 @@ const pending = catalog.filter((pattern) => !pattern.verified);
 // did not run inside a card's live frame when every pattern was tried there (a check outside
 // the gate, `cardsmoke`); those are played at full size in the gallery's viewer instead.
 const cardSizeFile = path.join(ROOT, 'card-size.json');
-const fullSizeOnly = new Set(fs.existsSync(cardSizeFile) ? JSON.parse(fs.readFileSync(cardSizeFile, 'utf8')).failures : []);
+// `phone` in the same file names the patterns that did not run inside a phone-sized card (a
+// 358×201 strip): the gallery plays those in the viewer only while their card is that small.
+const cardSize = fs.existsSync(cardSizeFile) ? JSON.parse(fs.readFileSync(cardSizeFile, 'utf8')) : {};
+const fullSizeOnly = new Set(cardSize.failures ?? []);
+const phoneFull = new Set(cardSize.phone?.failures ?? []);
 const cards = shown.map((pattern) => `        <article class="card" data-id="${escape(pattern.id)}" data-path="${pattern.path}"${fullSizeOnly.has(pattern.id) ? ' data-live="full" title="Plays at full size in a viewer: this pattern is laid out for a 1280×720 stage"' : ''} data-tags="${escape(pattern.tags.join('|'))}" data-libs="${escape(pattern.libs.join('|'))}" data-text="${escape(`${pattern.id} ${pattern.summary} ${pattern.tags.join(' ')}`.toLowerCase())}">
           <div class="strip">
             ${[0, 1, 2].map((index) => `<img src="${pattern.path}preview-${index}.jpg" alt="" loading="lazy" />`).join('\n            ')}
@@ -318,8 +322,11 @@ ${pending.length ? `    <details class="wip">
       document.getElementById('viewer-close').addEventListener('click', closeViewer);
       viewer.addEventListener('click', (event) => { if (event.target === viewer || event.target === viewerStage) closeViewer(); });
       document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !viewer.hidden) closeViewer(); });
+      // A pattern that cannot show its effect inside a phone-sized card (card-size.json, "phone")
+      // plays in the viewer while its card is that small, and inside the card at the desktop size.
+      const phoneFull = new Set(${JSON.stringify([...phoneFull])});
       const toggle = (card, button) => {
-        if (card.dataset.live === 'full') return openViewer(card, button);
+        if (card.dataset.live === 'full' || (phoneFull.has(card.dataset.id) && card.querySelector('.strip').getBoundingClientRect().width < 380)) return openViewer(card, button);
         if (card.classList.contains('playing')) return stop(card);
         const frame = document.createElement('iframe');
         frame.title = card.dataset.id;
@@ -352,7 +359,7 @@ ${pending.length ? `    <details class="wip">
   </body>
 </html>
 `;
-console.log(`gallery: ${shown.length} cards, ${fullSizeOnly.size} of them play at full size`);
+console.log(`gallery: ${shown.length} cards, ${fullSizeOnly.size} of them play at full size, ${phoneFull.size} more while their card is phone-sized`);
 // The gallery's script is parsed here, before the page is written: a page whose script does
 // not parse looks complete and does nothing when served.
 const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);

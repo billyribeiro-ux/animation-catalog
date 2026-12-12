@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bascule Drawbridge Raise Pass</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #10181d;
+        color: #e9eef2;
+      }
+      .scene {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
+      }
+      .farshore {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, #b7c8cd 0%, #d9e3e2 50%, #efece1 76%);
+      }
+      .farshore::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 12vh;
+        opacity: 0.85;
+        background:
+          repeating-linear-gradient(90deg, #37474f 0 26px, transparent 26px 58px),
+          repeating-linear-gradient(90deg, transparent 0 44px, #46575e 44px 64px, transparent 64px 102px);
+      }
+      .persp {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 66vh;
+        perspective: 900px;
+        perspective-origin: 50% 100%;
+        pointer-events: none;
+      }
+      .deck {
+        position: absolute;
+        inset: 0;
+        transform-origin: 50% 100%;
+        background-color: #333d46;
+        background-image:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.3)),
+          repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 96px),
+          radial-gradient(circle at 12px 12px, rgba(0, 0, 0, 0.4) 2.4px, transparent 3.8px);
+        background-size: auto, auto, 64px 64px;
+      }
+      .road {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 16px;
+        background: repeating-linear-gradient(45deg, #c8a24a 0 16px, #1d242b 16px 32px);
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        padding: 8vh 6vw 11vh;
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 5vw;
+      }
+      .kicker {
+        display: flex;
+        gap: 1.1rem;
+        align-items: baseline;
+        margin: 0 0 2.6vh;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #93a3ad;
+      }
+      .kicker i {
+        font-style: normal;
+        color: #d8973c;
+      }
+      h1 {
+        margin: 0 0 3vh;
+        max-width: 13ch;
+        font: 300 clamp(2.7rem, 6.2vw, 6rem) / 0.98 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.85em / 0.98 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #d8973c;
+      }
+      .lede {
+        margin: 0 0 4.4vh;
+        max-width: 44ch;
+        font: 400 clamp(1rem, 1.5vw, 1.28rem) / 1.56 var(--sans);
+        color: #b9c4cb;
+      }
+      .btn {
+        pointer-events: auto;
+        justify-self: start;
+        align-self: start;
+        padding: 1rem 1.5rem;
+        border: 0;
+        border-radius: 4px;
+        background: #d8973c;
+        color: #171d22;
+        cursor: pointer;
+        font: 700 14px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .btn.back {
+        background: #3e6e9e;
+        color: #eaf2f8;
+      }
+      figure {
+        margin: 0;
+        align-self: stretch;
+        overflow: hidden;
+        border: 1px solid rgba(233, 238, 242, 0.22);
+      }
+      figure img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .tower {
+        position: absolute;
+        top: 7vh;
+        height: 59vh;
+        width: 3vw;
+        min-width: 34px;
+        background: linear-gradient(90deg, #232c33, #3c4750 45%, #1c2329);
+        border: 1px solid #141a1f;
+      }
+      .t-l {
+        left: 4vw;
+      }
+      .t-r {
+        right: 4vw;
+      }
+      .tower::after {
+        content: '';
+        position: absolute;
+        left: -1.4vw;
+        right: -1.4vw;
+        top: -2px;
+        height: 12px;
+        background: #191f25;
+      }
+      .weight {
+        position: absolute;
+        top: calc(66vh - 2px);
+        width: 13vh;
+        height: 13vh;
+        background: linear-gradient(135deg, #39444e, #232b33);
+        border: 2px solid #141a1f;
+      }
+      .w-l {
+        left: 2vw;
+        border-radius: 0 0 0 100%;
+        transform-origin: 100% 0%;
+      }
+      .w-r {
+        right: 2vw;
+        border-radius: 0 0 100% 0;
+        transform-origin: 0% 0%;
+      }
+      .rig {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .rig line {
+        stroke: #161d23;
+        stroke-width: 5;
+      }
+      .water {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 66vh;
+        bottom: 0;
+        overflow: hidden;
+        background: linear-gradient(180deg, #3d5c68 0%, #1b2c34 55%, #101a20 100%);
+      }
+      .water::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0 2px, transparent 2px 30px);
+      }
+      .barge {
+        position: absolute;
+        left: 0;
+        bottom: 14%;
+        width: 240px;
+        height: 84px;
+        will-change: transform;
+      }
+      .barge .hull {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 34px;
+        background: #22313a;
+        clip-path: polygon(0 0, 100% 0, 94% 100%, 6% 100%);
+      }
+      .barge .cab {
+        position: absolute;
+        right: 6px;
+        bottom: 34px;
+        width: 44px;
+        height: 40px;
+        background: #dfe6e8;
+        border: 2px solid #22313a;
+      }
+      .barge .box {
+        position: absolute;
+        bottom: 34px;
+        width: 56px;
+        height: 30px;
+      }
+      .b1x {
+        left: 34px;
+        background: #b4451d;
+      }
+      .b2x {
+        left: 96px;
+        background: #2f6f6a;
+        height: 24px;
+      }
+      .barge .mast {
+        position: absolute;
+        left: 60px;
+        bottom: 64px;
+        width: 4px;
+        height: 30px;
+        background: #22313a;
+      }
+      .barge .mast::after {
+        content: '';
+        position: absolute;
+        top: -7px;
+        left: -3px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #e8b04b;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scene">
+      <div class="farshore" aria-hidden="true"></div>
+      <div class="persp">
+        <div class="deck" data-deck>
+          <div class="face" data-fa>
+            <div class="swap">
+              <p class="kicker">Harbour works <i>·</i> span 04</p>
+              <h1>Let the river <em>through</em></h1>
+              <p class="lede">
+                A bascule span trades the road for the water twice an hour. Chains pay out, the
+                counterweights swing, and the deck stands up on its trunnion until the fairway
+                is clear.
+              </p>
+              <button class="btn trigger" data-go>Raise the span</button>
+            </div>
+            <figure><img src="/assets/abstract-03.jpg" alt="Rust stripe cargo artwork" /></figure>
+          </div>
+          <div class="face" data-fb>
+            <div class="swap">
+              <p class="kicker">Harbour works <i>·</i> east shore</p>
+              <h1>Landed on the <em>far shore</em></h1>
+              <p class="lede">
+                The span comes down carrying the next page on its deck. Traffic resumes over the
+                water while the barge ties up below.
+              </p>
+              <button class="btn back" data-back>Lower it again</button>
+            </div>
+            <figure><img src="/assets/abstract-05.jpg" alt="Layered dunes artwork" /></figure>
+          </div>
+          <div class="road" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="tower t-l" aria-hidden="true"></div>
+      <div class="tower t-r" aria-hidden="true"></div>
+      <svg class="rig" aria-hidden="true">
+        <line data-cl />
+        <line data-cr />
+      </svg>
+      <div class="weight w-l" aria-hidden="true"></div>
+      <div class="weight w-r" aria-hidden="true"></div>
+      <div class="water" aria-hidden="true">
+        <div class="barge" data-barge>
+          <div class="hull"></div>
+          <div class="cab"></div>
+          <div class="box b1x"></div>
+          <div class="box b2x"></div>
+          <div class="mast"></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

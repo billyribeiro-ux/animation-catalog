@@ -123,13 +123,22 @@ Read the section for your category after `AUTHORING-BRIEF.md`. Keep every patter
   `/assets/abstract-*.jpg`). Expose one obvious trigger button declared as the `"target"` of a
   `"click"` interaction, and a way back so it can be replayed.
 - The gate captures before the click, then about 0.65 s and 1.3 s after it (or `stepMs` and
-  twice that), and nothing after the second. On the shared software-rendered gate the first
-  of those lands 0.3–1 s later than asked. Plan the whole pass to end by about 1.2 s: a cover
-  of about 0.45 s, the swap, a reveal of about 0.55 s. The first frame then shows the pass
-  mid-flight and the second the settled new page. A pass of 1.5–2.5 s passes the gate but its
-  last frame freezes the cover halfway. An ease that is still accelerating at 0.8 s
-  (`power2.in` on the reveal) keeps the first frame visibly mid-flight when the pass is
-  short. Time-driven preloaders use `"interaction": "time"`.
+  twice that), and nothing after the second. Since 2026-12-12 the gate renders on the machine's
+  GPU and each capture lands within about 0.1 to 0.2 s of its planned moment (a heavy first
+  frame, a full-viewport blur or a bloom, can cost 0.6 to 0.9 s and push that frame and the next
+  later). In software rendering it was a median 1.8 s late, worst 19 s. The three stills of a
+  transition are before, in flight and settled: the first captured frame shows the cover, fold
+  or flood on and visibly moving, the second the settled new page, complete with its headline,
+  copy and image. With `"stepMs": 1000` (captures at about 1.1 s and 2.1 s): cover on by about
+  0.5 s, visibly moving until about 1.7 s, and everything of the pass gone by about 2.0 s, the
+  exit of its cover, veil or readouts included. If the first frame comes back settled, lengthen
+  the motion; if the second frame still shows any of the pass, finish it earlier. Two settled
+  frames are sent back by the eye review even when the gate reports a large change (a drifting
+  background counts as change). Time-driven preloaders use `"interaction": "time"`.
+- The three stills must also be three pictures the eye accepts: a frame that paints under about
+  15% of its pixels is nearly empty, and two stops that differ by under about 5% could be one.
+  The sheet prints `⚠ nearly empty frame` and `⚠ stops barely differ` for both; fix such a row
+  in the same round.
 - The pass goes from the first page to the second and stays there. The last frame shows the
   second page settled, never the first page again: a loop that returns, or a toggle that flips
   back by itself, reads as a transition that failed. Four of the first 42 new transition
