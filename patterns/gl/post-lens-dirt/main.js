@@ -9,23 +9,24 @@
 import * as THREE from 'three';
 
 // --- Tunables ---------------------------------------------------------------------------------
-const THRESHOLD = 0.22; // linear luminance where the bright pass starts
-const STRENGTH = 3.4; // how strongly the dirt plate is exposed by the glow
-const HALO = 30.0; // radius of the glow blur, in bright-target texels
+const THRESHOLD = 0.18; // linear luminance where the bright pass starts
+const STRENGTH = 5.5; // how strongly the dirt plate is exposed by the glow
+const HALO = 55.0; // radius of the glow blur, in bright-target texels
+const GLOW_OPACITY = 0.5; // brightness of the additive halo sprite around each lamp
 const FOV = 46;
 const WALK = 94; // metres the camera travels from scroll 0 to 1
 const SWAY = 2.0; // metres the path sways sideways
 // ---------------------------------------------------------------------------------------------
 
 const LAMPS = [
-  [-2.2, 2.6, -2],
-  [2.8, 3.4, -14],
-  [-3.4, 2.2, -26],
-  [1.8, 4.2, -38],
-  [-1.6, 2.8, -52],
-  [3.2, 2.4, -64],
-  [-2.8, 3.6, -76],
-  [0.4, 2.2, -96],
+  { pos: [-2.2, 2.6, -2], bulb: 0.5, glow: 11 },
+  { pos: [2.8, 3.4, -14], bulb: 0.34, glow: 8 },
+  { pos: [-3.4, 2.2, -26], bulb: 0.42, glow: 9 },
+  { pos: [1.8, 4.2, -38], bulb: 0.3, glow: 7 },
+  { pos: [-1.6, 2.8, -52], bulb: 0.46, glow: 10 },
+  { pos: [3.2, 2.4, -64], bulb: 0.34, glow: 8 },
+  { pos: [-2.8, 3.6, -76], bulb: 0.4, glow: 9 },
+  { pos: [0.4, 2.2, -96], bulb: 0.52, glow: 11 },
 ];
 
 const stage = document.querySelector('.stage');
@@ -53,10 +54,10 @@ scene.add(floor);
 const lampMat = new THREE.MeshStandardMaterial({
   color: 0x000000,
   emissive: 0xffb35c,
-  emissiveIntensity: 2.4,
+  emissiveIntensity: 5.0,
   roughness: 0.4,
 });
-const lampGeo = new THREE.SphereGeometry(0.22, 18, 14);
+const lampGeo = new THREE.SphereGeometry(0.3, 20, 14);
 
 function makeRadialTexture() {
   const canvas = document.createElement('canvas');
@@ -71,25 +72,39 @@ function makeRadialTexture() {
   c.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(canvas);
 }
-const poolTex = makeRadialTexture();
+const radialTex = makeRadialTexture();
 const poolMat = new THREE.MeshBasicMaterial({
-  map: poolTex,
+  map: radialTex,
   color: 0xffb35c,
   transparent: true,
-  opacity: 0.5,
+  opacity: 0.7,
   blending: THREE.AdditiveBlending,
   depthWrite: false,
 });
 const poolGeo = new THREE.PlaneGeometry(1, 1);
+const glowMat = new THREE.SpriteMaterial({
+  map: radialTex,
+  color: 0xffa040,
+  transparent: true,
+  opacity: GLOW_OPACITY,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+});
 
-for (const [x, y, z] of LAMPS) {
-  const lamp = new THREE.Mesh(lampGeo, lampMat);
-  lamp.position.set(x, y, z);
-  scene.add(lamp);
+for (const lamp of LAMPS) {
+  const [x, y, z] = lamp.pos;
+  const bulb = new THREE.Mesh(lampGeo, lampMat);
+  bulb.position.set(x, y, z);
+  bulb.scale.setScalar(lamp.bulb / 0.3);
+  scene.add(bulb);
+  const halo = new THREE.Sprite(glowMat);
+  halo.position.set(x, y, z);
+  halo.scale.setScalar(lamp.glow);
+  scene.add(halo);
   const pool = new THREE.Mesh(poolGeo, poolMat);
   pool.rotation.x = -Math.PI / 2;
   pool.position.set(x, 0.02, z);
-  pool.scale.setScalar(5.5);
+  pool.scale.setScalar(lamp.glow * 1.1);
   scene.add(pool);
 }
 
@@ -98,7 +113,8 @@ const key = new THREE.DirectionalLight(0xffd9b0, 1.3);
 key.position.set(6, 10, 8);
 scene.add(key);
 
-// Procedural grime plate: smudges, dust specks and scratches on black.
+// Procedural grime plate: broad smudges, fingerprint whorls, greasy smears, dust specks and
+// scratches on black.
 function makeDirtTexture() {
   const s = 512;
   const canvas = document.createElement('canvas');
@@ -107,31 +123,72 @@ function makeDirtTexture() {
   const c = canvas.getContext('2d');
   c.fillStyle = '#000';
   c.fillRect(0, 0, s, s);
-  for (let i = 0; i < 30; i++) {
+  // broad smudges
+  for (let i = 0; i < 26; i++) {
     const x = Math.random() * s;
     const y = Math.random() * s;
-    const r = 18 + Math.random() * 80;
+    const r = 34 + Math.random() * 96;
     const g = c.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, `rgba(255, 255, 255, ${0.1 + Math.random() * 0.16})`);
+    g.addColorStop(0, `rgba(255, 255, 255, ${0.16 + Math.random() * 0.2})`);
+    g.addColorStop(0.6, `rgba(255, 255, 255, ${0.05 + Math.random() * 0.08})`);
     g.addColorStop(1, 'rgba(255, 255, 255, 0)');
     c.fillStyle = g;
     c.beginPath();
     c.arc(x, y, r, 0, Math.PI * 2);
     c.fill();
   }
-  for (let i = 0; i < 1100; i++) {
-    c.fillStyle = `rgba(255, 255, 255, ${0.1 + Math.random() * 0.55})`;
+  // fingerprint whorls: broken concentric arcs
+  for (let f = 0; f < 4; f++) {
+    const cx = Math.random() * s;
+    const cy = Math.random() * s;
+    const base = Math.random() * Math.PI * 2;
+    for (let ring = 0; ring < 7; ring++) {
+      c.strokeStyle = `rgba(255, 255, 255, ${Math.max(0.05, 0.3 - ring * 0.035)})`;
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.arc(cx, cy, 6 + ring * 4.5, base, base + 4.6 - ring * 0.35);
+      c.stroke();
+    }
+  }
+  // greasy smears: rotated soft ellipses
+  for (let i = 0; i < 12; i++) {
+    const x = Math.random() * s;
+    const y = Math.random() * s;
+    const l = 60 + Math.random() * 150;
+    const w = 14 + Math.random() * 30;
+    c.save();
+    c.translate(x, y);
+    c.rotate(Math.random() * Math.PI);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, l * 0.5);
+    g.addColorStop(0, `rgba(255, 255, 255, ${0.14 + Math.random() * 0.14})`);
+    g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    c.fillStyle = g;
+    c.scale(1, w / l);
     c.beginPath();
-    c.arc(Math.random() * s, Math.random() * s, 0.4 + Math.random() * 1.6, 0, Math.PI * 2);
+    c.arc(0, 0, l * 0.5, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+  // dust specks, gathered into loose clusters
+  for (let i = 0; i < 1400; i++) {
+    const cx = Math.random() * s;
+    const cy = Math.random() * s;
+    const near = Math.random() < 0.5;
+    const x = near ? cx + (Math.random() - 0.5) * 60 : Math.random() * s;
+    const y = near ? cy + (Math.random() - 0.5) * 60 : Math.random() * s;
+    c.fillStyle = `rgba(255, 255, 255, ${0.15 + Math.random() * 0.6})`;
+    c.beginPath();
+    c.arc(x, y, 0.4 + Math.random() * 1.8, 0, Math.PI * 2);
     c.fill();
   }
+  // hairline scratches
   c.lineWidth = 1;
-  for (let i = 0; i < 16; i++) {
-    c.strokeStyle = `rgba(255, 255, 255, ${0.14 + Math.random() * 0.28})`;
+  for (let i = 0; i < 18; i++) {
+    c.strokeStyle = `rgba(255, 255, 255, ${0.16 + Math.random() * 0.3})`;
     const x = Math.random() * s;
     const y = Math.random() * s;
     const a = Math.random() * Math.PI * 2;
-    const l = 30 + Math.random() * 120;
+    const l = 30 + Math.random() * 140;
     c.beginPath();
     c.moveTo(x, y);
     c.quadraticCurveTo(
