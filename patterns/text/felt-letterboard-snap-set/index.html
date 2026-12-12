@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Felt Letterboard — Snap Set</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f1ecdf;
+      }
+      .scene {
+        position: relative;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .copy {
+        position: absolute;
+        z-index: 2;
+        left: 6vw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(34vw, 420px);
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 20px;
+        font: 600 12px/1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #877e6b;
+      }
+      .kicker .mark {
+        flex: none;
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: #c99a35;
+        box-shadow: 0 0 0 3px rgba(201, 154, 53, 0.18);
+      }
+      h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 800;
+        font-size: clamp(3rem, 5.7vw, 4.5rem);
+        line-height: 1.02;
+        letter-spacing: -0.03em;
+        color: #211c12;
+      }
+      h1 em {
+        font-family: var(--serif);
+        font-style: italic;
+        font-weight: 500;
+        font-size: 0.96em;
+        color: #b8860f;
+      }
+      .lede {
+        margin: 20px 0 0;
+        max-width: 40ch;
+        font: 400 clamp(15px, 1.35vw, 17px) / 1.62 var(--sans);
+        color: #5c553f;
+      }
+      .set {
+        margin-top: 28px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(33, 28, 18, 0.16);
+        display: grid;
+        gap: 12px;
+      }
+      .set .row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+      }
+      .set .label {
+        font: 600 11px/1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #877e6b;
+      }
+      .count {
+        font: 600 22px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        color: #211c12;
+      }
+      .ticks {
+        display: flex;
+        gap: 7px;
+      }
+      .ticks i {
+        width: 13px;
+        height: 13px;
+        border-radius: 3px;
+        border: 1.5px solid rgba(33, 28, 18, 0.28);
+      }
+      .ticks i.on {
+        border-color: #b1852a;
+        background: linear-gradient(#ecc672, #c99a35);
+        box-shadow: 0 1px 2px rgba(90, 66, 20, 0.35);
+      }
+      .status {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #a89f8a;
+      }
+      .dot.done {
+        background: #c99a35;
+        box-shadow: 0 0 0 3px rgba(201, 154, 53, 0.2);
+      }
+      .board {
+        position: absolute;
+        z-index: 1;
+        top: 50%;
+        right: 6vw;
+        transform: translateY(-50%);
+        width: min(50vw, 640px);
+        aspect-ratio: 4 / 3;
+        padding: 18px;
+        border-radius: 14px;
+        background: linear-gradient(155deg, #a27f55, #7d5f3c 52%, #65482b);
+        box-shadow:
+          0 26px 55px -20px rgba(70, 52, 26, 0.55),
+          0 4px 14px rgba(70, 52, 26, 0.16),
+          inset 0 1px 0 rgba(255, 255, 255, 0.3),
+          inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+      }
+      .felt {
+        position: relative;
+        height: 100%;
+        border-radius: 6px;
+        background-color: #2e2b27;
+        overflow: hidden;
+        box-shadow:
+          inset 0 2px 12px rgba(0, 0, 0, 0.55),
+          inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+      }
+      .felt::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url('/assets/noise.png') repeat;
+        background-size: 220px;
+        opacity: 0.26;
+        mix-blend-mode: overlay;
+        pointer-events: none;
+      }
+      .felt::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.05), transparent 55%),
+          radial-gradient(150% 110% at 50% 105%, rgba(0, 0, 0, 0.3), transparent 58%);
+        pointer-events: none;
+      }
+      .letters {
+        position: absolute;
+        inset: 0;
+      }
+      .letter {
+        position: absolute;
+        text-align: center;
+        font-family: var(--wide);
+        font-weight: 800;
+        line-height: 1;
+        color: #e8bd63;
+        opacity: 0;
+        text-shadow:
+          0 1px 0 #a07a2e,
+          0 2px 0 #856524,
+          0 3px 6px rgba(0, 0, 0, 0.55);
+        will-change: transform, opacity;
+        pointer-events: none;
+        user-select: none;
+      }
+      .plate {
+        position: absolute;
+        right: 6vw;
+        top: calc(50% + min(37.5vw, 240px) + 16px);
+        margin: 0;
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #877e6b;
+        text-align: right;
+      }
+      @media (max-width: 900px) {
+        .scene {
+          height: auto;
+          min-height: 100svh;
+          padding: 24px 0 40px;
+        }
+        .copy {
+          position: relative;
+          left: auto;
+          top: auto;
+          transform: none;
+          width: auto;
+          margin: 0 6vw;
+          padding-top: 32px;
+        }
+        .board {
+          position: relative;
+          top: auto;
+          right: auto;
+          transform: none;
+          margin: 36px auto 0;
+          width: min(86vw, 560px);
+        }
+        .plate {
+          position: static;
+          margin-top: 14px;
+          text-align: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scene">
+      <div class="copy">
+        <p class="kicker"><span class="mark"></span>Desk object Nº 04 · letterboard</p>
+        <h1>Pressed<br />in <em>gold.</em></h1>
+        <p class="lede">
+          A charcoal felt board takes its letters one at a time. Each gold face drops into its
+          groove, presses past flush, then clicks home — standing a hair proud of the pile.
+        </p>
+        <div class="set">
+          <div class="row"><span class="label">Letters set</span><b class="count" data-count>00 / 08</b></div>
+          <div class="ticks" data-ticks></div>
+          <div class="status"><span class="dot" data-dot></span><span class="label" data-status>Board ready</span></div>
+        </div>
+      </div>
+      <div class="board">
+        <div class="felt" data-felt><div class="letters" data-letters></div></div>
+      </div>
+      <p class="plate">Groove &amp; Gold · oak frame · charcoal felt</p>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
