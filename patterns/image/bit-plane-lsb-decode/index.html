@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bit Plane Decode</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #06070a;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .scrim-top {
+        position: fixed;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 38vh;
+        z-index: 1;
+        pointer-events: none;
+        background: linear-gradient(to bottom, rgba(4, 5, 8, 0.92), rgba(4, 5, 8, 0.5) 55%, transparent);
+      }
+      .scrim-bottom {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 46vh;
+        z-index: 1;
+        pointer-events: none;
+        background: linear-gradient(to top, rgba(4, 5, 8, 0.94), rgba(4, 5, 8, 0.55) 55%, transparent);
+      }
+      .head {
+        position: fixed;
+        left: 6vw;
+        top: 7vh;
+        z-index: 2;
+      }
+      .kicker {
+        margin: 0;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #6f7d8c;
+      }
+      h1 {
+        margin: 1.1rem 0 0;
+        font: 300 clamp(2.9rem, 4.8vw, 4.9rem) / 1 var(--wide);
+        font-stretch: 105%;
+        letter-spacing: -0.03em;
+        color: #e7edf4;
+      }
+      h1 em {
+        font: italic 400 0.85em / 1 var(--serif);
+        color: #8fd0ff;
+      }
+      .captions {
+        position: fixed;
+        left: 6vw;
+        bottom: 8vh;
+        z-index: 2;
+        width: min(34rem, 42vw);
+        height: 10rem;
+      }
+      .caption {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        opacity: 0;
+        padding: 1.05rem 1.25rem;
+        margin: -1.05rem -1.25rem;
+        border-radius: 10px;
+        background: rgba(6, 7, 10, 0.72);
+      }
+      .caption h2 {
+        margin: 0 0 0.55rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8fd0ff;
+      }
+      .caption p {
+        margin: 0;
+        max-width: 30rem;
+        font: 400 1.05rem / 1.55 var(--sans);
+        color: #c7d1dd;
+        text-shadow: 0 1px 16px rgba(4, 5, 8, 0.85);
+      }
+      .bit-box {
+        position: fixed;
+        right: 5vw;
+        bottom: 5vh;
+        z-index: 2;
+        text-align: right;
+        padding: 1rem 1.2rem;
+        margin: -1rem -1.2rem;
+        border-radius: 12px;
+        background: rgba(6, 7, 10, 0.66);
+      }
+      .bit-box .tag {
+        margin: 0 0 0.4rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #8a97a5;
+      }
+      .bit-index {
+        font: 200 21vh / 0.9 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.02em;
+        color: rgba(231, 237, 244, 0.34);
+      }
+      .ladder {
+        position: fixed;
+        right: 4.6vw;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 2;
+        display: grid;
+        gap: 0.55rem;
+        padding: 0.95rem 1.15rem;
+        border-radius: 10px;
+        border: 1px solid rgba(159, 176, 191, 0.14);
+        background: rgba(6, 7, 10, 0.82);
+        backdrop-filter: blur(7px);
+      }
+      .ladder div {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.6rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #9aa8b6;
+      }
+      .ladder div::after {
+        content: '';
+        width: 18px;
+        height: 1px;
+        background: #5a6774;
+      }
+      .ladder div.on {
+        color: #cfe4f7;
+      }
+      .ladder div.on::after {
+        width: 30px;
+        background: #8fd0ff;
+      }
+      .track {
+        height: 560vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"><canvas data-planes></canvas></div>
+    <div class="scrim-top" aria-hidden="true"></div>
+    <div class="scrim-bottom" aria-hidden="true"></div>
+
+    <header class="head">
+      <p class="kicker">Steganography bench · survey pair 09</p>
+      <h1>The noise keeps a <em>picture</em></h1>
+    </header>
+
+    <div class="captions">
+      <div class="caption" data-caption>
+        <h2>Bit 07 — the plate</h2>
+        <p>The topmost plane still reads as the photograph: one threshold above every pixel keeps the delivered image intact.</p>
+      </div>
+      <div class="caption" data-caption>
+        <h2>Bit 04 — the dissolve</h2>
+        <p>Halfway down the planes, structure gives out and quantisation noise takes over. The eye has nothing left to hold.</p>
+      </div>
+      <div class="caption" data-caption>
+        <h2>Bit 00 — the payload</h2>
+        <p>A second landscape rides the least significant bit of every pixel: invisible flat-on, plain as daylight in the plane.</p>
+      </div>
+    </div>
+
+    <div class="bit-box" aria-hidden="true">
+      <p class="tag">Bit plane</p>
+      <div class="bit-index" data-index>07</div>
+    </div>
+
+    <div class="ladder" aria-hidden="true">
+      <div>b7</div>
+      <div>b6</div>
+      <div>b5</div>
+      <div>b4</div>
+      <div>b3</div>
+      <div>b2</div>
+      <div>b1</div>
+      <div>b0</div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Drivetrain Cassette Shift</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e8e6e1;
+      }
+      body {
+        background-image:
+          repeating-linear-gradient(to right, rgba(34, 36, 42, 0.045) 0 1px, transparent 1px 80px),
+          repeating-linear-gradient(to bottom, rgba(34, 36, 42, 0.045) 0 1px, transparent 1px 80px);
+        color: #22242a;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .panel {
+        position: absolute;
+        left: 40px;
+        bottom: 36px;
+        width: 590px;
+        z-index: 2;
+        padding: 22px 26px;
+        background: #faf9f5;
+        border: 1px solid #d6d2c6;
+        border-radius: 14px;
+        box-shadow: 0 18px 40px rgba(30, 30, 40, 0.1);
+      }
+      .kicker {
+        margin: 0 0 0.7rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8a8578;
+      }
+      h1 {
+        margin: 0 0 0.6rem;
+        font: 600 clamp(2.6rem, 4.6vw, 3.7rem) / 1 var(--wide);
+        letter-spacing: -0.03em;
+        color: #1f2126;
+      }
+      .lede {
+        margin: 0 0 0.9rem;
+        font: 400 0.92rem / 1.5 var(--sans);
+        color: #4a4c52;
+      }
+      .stages {
+        position: relative;
+        height: 64px;
+        margin-bottom: 0.7rem;
+      }
+      .stage-block {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+      }
+      .stage-block h2 {
+        margin: 0 0 0.25rem;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #b8451a;
+      }
+      .stage-block p {
+        margin: 0;
+        font: 400 0.86rem / 1.45 var(--sans);
+        color: #45474d;
+        max-width: 52ch;
+      }
+      .readout {
+        margin: 0;
+        border-top: 1px solid #e2ded2;
+        padding-top: 0.6rem;
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.06em;
+        color: #3c3e45;
+        font-variant-numeric: tabular-nums;
+      }
+      .readout b {
+        color: #b8451a;
+        font-weight: 600;
+      }
+      .track {
+        position: relative;
+        z-index: 5;
+        height: 640vh;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="alloy" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#e6e9ee" />
+            <stop offset="0.5" stop-color="#a9b0bb" />
+            <stop offset="1" stop-color="#d7dbe1" />
+          </linearGradient>
+          <linearGradient id="alloy2" x1="1" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#dde1e7" />
+            <stop offset="0.55" stop-color="#9ba2ae" />
+            <stop offset="1" stop-color="#ced3da" />
+          </linearGradient>
+        </defs>
+
+        <!-- axle-to-axle construction line, drawn under everything -->
+        <line x1="300" y1="200" x2="1150" y2="200" stroke="#55565c" stroke-width="1.2" stroke-dasharray="10 7" opacity="0.5" />
+        <text x="1158" y="204" font-size="12" letter-spacing="1" fill="#55565c" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">Ø 410 MM</text>
+
+        <!-- far crank arm and pedal, behind the ring -->
+        <rect x="467" y="200" width="26" height="175" rx="10" fill="url(#alloy)" stroke="#23262b" stroke-width="2" transform="rotate(152 480 200)" />
+        <rect x="368" y="38" width="60" height="16" rx="6" fill="#23262b" />
+
+        <!-- chainring -->
+        <g data-ring>
+          <circle cx="480" cy="200" r="134" fill="none" stroke="url(#alloy)" stroke-width="26" />
+          <circle cx="480" cy="200" r="147" fill="none" stroke="#23262b" stroke-width="2" />
+          <circle cx="480" cy="200" r="121" fill="none" stroke="#23262b" stroke-width="2" />
+          <circle data-ring-teeth cx="480" cy="200" r="156" fill="none" stroke="#23262b" stroke-width="12" stroke-dasharray="9 8" />
+          <g stroke="#c8cdd5" stroke-width="20">
+            <line x1="480" y1="200" x2="615" y2="200" />
+            <line x1="480" y1="200" x2="538" y2="316" />
+            <line x1="480" y1="200" x2="407" y2="308" />
+            <line x1="480" y1="200" x2="407" y2="92" />
+            <line x1="480" y1="200" x2="538" y2="84" />
+          </g>
+          <circle cx="480" cy="200" r="34" fill="url(#alloy)" stroke="#23262b" stroke-width="2" />
+          <circle cx="480" cy="182" r="4" fill="#23262b" />
+          <circle cx="497" cy="209" r="4" fill="#23262b" />
+          <circle cx="480" cy="218" r="4" fill="#23262b" />
+          <circle cx="463" cy="209" r="4" fill="#23262b" />
+          <circle cx="463" cy="191" r="4" fill="#23262b" />
+        </g>
+
+        <!-- cassette -->
+        <g data-cogs>
+          <g class="cog">
+            <circle cx="930" cy="200" r="139" fill="none" stroke="url(#alloy2)" stroke-width="22" />
+            <circle cx="930" cy="200" r="151" fill="none" stroke="#23262b" stroke-width="2" />
+            <circle cx="930" cy="200" r="128" fill="none" stroke="#23262b" stroke-width="2" />
+            <circle cx="930" cy="200" r="154" fill="none" stroke="#23262b" stroke-width="7" stroke-dasharray="4.5 5" />
+          </g>
+          <g class="cog">
+            <circle cx="930" cy="200" r="107" fill="none" stroke="url(#alloy2)" stroke-width="22" />
+            <circle cx="930" cy="200" r="119" fill="none" stroke="#23262b" stroke-width="2" />
+            <circle cx="930" cy="200" r="96" fill="none" stroke="#23262b" stroke-width="2" />
+            <circle cx="930" cy="200" r="122" fill="none" stroke="#23262b" stroke-width="6" stroke-dasharray="4.5 5" />
+          </g>
+          <g class="cog">
+            <circle cx="930" cy="200" r="78" fill="none" stroke="url(#alloy2)" stroke-width="22" />
+            <circle cx="930" cy="200" r="90" fill="none" stroke="#23262b" stroke-width="2" />
+            <circle cx="930" cy="200" r="67" fill="none" stroke="#23262b" stroke-width="2" />
+            <circle cx="930" cy="200" r="93" fill="none" stroke="#23262b" stroke-width="6" stroke-dasharray="4 4.5" />
+          </g>
+          <g class="cog">
+            <circle cx="930" cy="200" r="52" fill="none" stroke="url(#alloy2)" stroke-width="22" />
+            <circle cx="930" cy="200" r="64" fill="none" stroke="#23262b" stroke-width="2" />
+            <circle cx="930" cy="200" r="41" fill="none" stroke="#23262b" stroke-width="2" />
+            <circle cx="930" cy="200" r="67" fill="none" stroke="#23262b" stroke-width="5" stroke-dasharray="3.5 4" />
+          </g>
+          <g class="cog">
+            <circle cx="930" cy="200" r="31" fill="none" stroke="url(#alloy2)" stroke-width="22" />
+            <circle cx="930" cy="200" r="43" fill="none" stroke="#23262b" stroke-width="2" />
+            <circle cx="930" cy="200" r="20" fill="none" stroke="#23262b" stroke-width="2" />
+            <circle cx="930" cy="200" r="46" fill="none" stroke="#23262b" stroke-width="5" stroke-dasharray="3 3.5" />
+          </g>
+          <circle cx="930" cy="200" r="24" fill="url(#alloy)" stroke="#23262b" stroke-width="2" />
+        </g>
+
+        <!-- derailleur -->
+        <g data-der>
+          <path d="M945,262 L968,270 L962,288 L940,280 Z" fill="#3a3f46" stroke="#23262b" stroke-width="1.5" />
+          <line data-cage x1="882" y1="352" x2="868" y2="428" stroke="#2b2e33" stroke-width="9" stroke-linecap="round" />
+          <g data-pulley-b>
+            <circle r="16" fill="url(#alloy)" stroke="#23262b" stroke-width="2" />
+            <circle r="19" fill="none" stroke="#23262b" stroke-width="4" stroke-dasharray="3 3.5" />
+          </g>
+          <g data-pulley-j>
+            <circle r="14" fill="url(#alloy)" stroke="#23262b" stroke-width="2" />
+            <circle r="17" fill="none" stroke="#23262b" stroke-width="3.5" stroke-dasharray="3 3.5" />
+          </g>
+        </g>
+
+        <!-- chain, drawn over the rings -->
+        <path data-chain d="" fill="none" stroke="#1d2025" stroke-width="7" stroke-dasharray="11 5.5" />
+
+        <!-- leap streaks -->
+        <g data-streaks stroke="#b8451a" stroke-width="3" stroke-linecap="round" opacity="0">
+          <line data-sk0 />
+          <line data-sk1 />
+          <line data-sk2 />
+        </g>
+
+        <!-- near crank arm and pedal -->
+        <rect x="467" y="200" width="26" height="175" rx="10" fill="url(#alloy)" stroke="#23262b" stroke-width="2" transform="rotate(-28 480 200)" />
+        <rect x="532" y="346" width="60" height="16" rx="6" fill="#23262b" />
+
+        <!-- labels beside the figure -->
+        <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#3c3e45" letter-spacing="2">
+          <text x="306" y="62" text-anchor="end">50/34 CHAINRING</text>
+          <line x1="310" y1="58" x2="352" y2="92" stroke="#55565c" stroke-width="1.2" />
+          <circle cx="352" cy="92" r="2.5" fill="#b8451a" />
+          <text x="930" y="30" text-anchor="middle">CASSETTE — 11–34T</text>
+          <text x="1110" y="424">CAGE</text>
+          <line data-cage-leader x1="1106" y1="420" x2="876" y2="420" stroke="#55565c" stroke-width="1.2" stroke-dasharray="3 4" />
+          <circle data-cage-dot cx="876" cy="420" r="2.5" fill="#b8451a" />
+        </g>
+      </svg>
+
+      <aside class="panel">
+        <p class="kicker">Service course — rear end</p>
+        <h1>Two cogs, one leap</h1>
+        <p class="lede">The scroll swings the cage and walks the chain down the block.</p>
+        <div class="stages">
+          <div class="stage-block" data-block="0">
+            <h2>01 — The grind</h2>
+            <p>Up the wall in 34 × 34: the cage stays tucked and every link is under tension.</p>
+          </div>
+          <div class="stage-block" data-block="1">
+            <h2>02 — The leap</h2>
+            <p>The lever clicks twice. The chain bridges the gap and lands on the 20 already spinning.</p>
+          </div>
+          <div class="stage-block" data-block="2">
+            <h2>03 — The sprint</h2>
+            <p>Flat out in 34 × 11. The cage hangs long, taking up a taller, thinner chainline.</p>
+          </div>
+        </div>
+        <p class="readout">gear <b data-gear>34 × 34</b> · ratio <b data-ratio>1.00</b> · cadence <b data-cadence>62</b> rpm</p>
+      </aside>
+    </main>
+    <div class="track"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

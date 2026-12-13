@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Isochrone Reach Rings</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f4efe3;
+      }
+      body {
+        color: #26231a;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .card {
+        position: fixed;
+        z-index: 2;
+        left: 4.5vw;
+        top: 8vh;
+        width: min(32rem, 40vw);
+        box-sizing: border-box;
+        background: rgba(246, 242, 232, 0.94);
+        border: 1px solid rgba(38, 35, 26, 0.32);
+        box-shadow: 0 26px 70px rgba(38, 35, 26, 0.18);
+        padding: 1.6rem 1.8rem 1.5rem;
+      }
+      .kicker {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        margin: 0 0 1rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8a8270;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.5rem, 4.4vw, 4rem) / 0.98 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.92em / 0.98 var(--serif);
+        letter-spacing: -0.02em;
+        color: #c14a1d;
+      }
+      .lede {
+        margin: 1rem 0 0;
+        font: 400 0.95rem / 1.55 var(--sans);
+        color: #4e493c;
+      }
+      .legend {
+        margin-top: 1.2rem;
+        border-top: 1px solid rgba(38, 35, 26, 0.2);
+        padding-top: 1rem;
+        display: grid;
+        gap: 0.55rem;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #57503e;
+      }
+      .swatch {
+        position: relative;
+        width: 20px;
+        height: 20px;
+        flex: none;
+        border-radius: 50%;
+        border: 1.5px solid rgba(38, 35, 26, 0.5);
+      }
+      .swatch i {
+        position: absolute;
+        inset: 2px;
+        border-radius: 50%;
+        opacity: 0;
+      }
+      .row:nth-child(1) i {
+        background: #c65420;
+      }
+      .row:nth-child(2) i {
+        background: #e2942c;
+      }
+      .row:nth-child(3) i {
+        background: #ebce67;
+      }
+      .readout {
+        position: fixed;
+        z-index: 2;
+        left: 4.5vw;
+        bottom: 7vh;
+        width: 250px;
+        box-sizing: border-box;
+        background: rgba(246, 242, 232, 0.92);
+        border: 1px solid rgba(38, 35, 26, 0.32);
+        padding: 0.75rem 0.9rem 0.85rem;
+      }
+      .readout .lab {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 8px;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8a8270;
+      }
+      .readout b {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        color: #26231a;
+      }
+      .readout .bar {
+        height: 2px;
+        background: rgba(38, 35, 26, 0.2);
+      }
+      .readout .fill {
+        display: block;
+        height: 100%;
+        background: #c14a1d;
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+      }
+      .run {
+        position: relative;
+        z-index: 1;
+        height: 560vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"><canvas data-canvas></canvas></div>
+
+    <section class="card">
+      <p class="kicker"><span>Isochrone Atlas</span><span>Sheet 12 — River Ward</span></p>
+      <h1>Thirty minutes<br />from the <em>door</em></h1>
+      <p class="lede">
+        Scroll walks each ring outward from the civic center. Streets the frontier has reached
+        ink in; the far map keeps its pale wash until the plan is whole.
+      </p>
+      <div class="legend">
+        <div class="row"><span class="swatch"><i data-sw></i></span><span>10 min — on foot</span></div>
+        <div class="row"><span class="swatch"><i data-sw></i></span><span>20 min — by cycle</span></div>
+        <div class="row"><span class="swatch"><i data-sw></i></span><span>30 min — transit</span></div>
+      </div>
+    </section>
+
+    <aside class="readout" aria-hidden="true">
+      <div class="lab"><span>Reach</span><b><span data-mins>00</span> / 30 min</b></div>
+      <div class="bar"><span class="fill" data-bar></span></div>
+    </aside>
+
+    <div class="run" data-run></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paddle Steamer Wheel Beat</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e9c391;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(58, 38, 16, 0.3), transparent 26%, transparent 72%, rgba(58, 38, 16, 0.4)),
+          radial-gradient(120% 90% at 50% 50%, transparent 58%, rgba(58, 38, 16, 0.32));
+      }
+      .grain {
+        position: fixed;
+        inset: -50%;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.12;
+        background: url('/assets/noise.png') repeat;
+        background-size: 360px;
+        mix-blend-mode: overlay;
+      }
+      .caption {
+        position: fixed;
+        z-index: 3;
+        max-width: 30rem;
+        opacity: 0;
+        visibility: hidden;
+        padding: 1.3rem 1.5rem 1.4rem;
+        border-left: 2px solid #c98a3e;
+        background: rgba(23, 31, 24, 0.55);
+        border-radius: 3px;
+      }
+      .caption.left-top {
+        left: 6vw;
+        top: 20vh;
+      }
+      .caption.right-top {
+        right: 6vw;
+        top: 20vh;
+        text-align: right;
+        border-left: 0;
+        border-right: 2px solid #c98a3e;
+      }
+      .caption.right-hero {
+        right: 6vw;
+        top: 8vh;
+        max-width: 26rem;
+        text-align: right;
+        border-left: 0;
+        border-right: 2px solid #c98a3e;
+      }
+      .caption.right-bottom {
+        right: 6vw;
+        bottom: 15vh;
+        text-align: right;
+        border-left: 0;
+        border-right: 2px solid #c98a3e;
+      }
+      .caption .kicker {
+        margin: 0 0 0.7rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #e9cfa2;
+      }
+      .caption h2 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 7vw, 6.6rem) / 0.95 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+        color: #f7ecd7;
+      }
+      .caption h2 em {
+        font: italic 400 0.8em / 0.95 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.02em;
+        color: #ffb870;
+      }
+      .caption p {
+        margin: 0.9rem 0 0;
+        font: 400 1.02rem / 1.55 var(--sans);
+        color: #e0d5bf;
+        max-width: 26rem;
+      }
+      .caption.right-top p,
+      .caption.right-bottom p {
+        margin-left: auto;
+      }
+      .rail {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        bottom: 6vh;
+        width: 230px;
+        padding: 0.7rem 0.9rem;
+        background: rgba(23, 31, 24, 0.55);
+        border: 1px solid rgba(255, 244, 220, 0.16);
+        border-radius: 3px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 9px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #cdbb97;
+      }
+      .rail .label b {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #fdf3dd;
+      }
+      .rail .track {
+        position: relative;
+        height: 1px;
+        background: rgba(253, 243, 221, 0.2);
+      }
+      .rail .fillbar {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #ffb870;
+      }
+      .scrolly {
+        position: relative;
+        z-index: 4;
+        height: 700vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <section class="caption right-hero" data-caption>
+      <p class="kicker">The Delta Line — Gold River Run</p>
+      <h2>Paddle &amp;<br /><em>steam</em></h2>
+      <p>The stern wheel takes its bite of the gold river, one beat of foam at a stroke.</p>
+    </section>
+    <section class="caption right-bottom" data-caption>
+      <p class="kicker">At the Stern — The Guards</p>
+      <h2>The <em>wheel</em></h2>
+      <p>
+        Paddles flash as they rise out of the river and slam a crown of foam against the
+        guards, half light, half spray.
+      </p>
+    </section>
+    <section class="caption right-top" data-caption>
+      <p class="kicker">Astern — Looking Forward</p>
+      <h2>The <em>wake</em></h2>
+      <p>
+        Behind the stern the wake braids itself into two strands that unravel slowly into the
+        river's gold.
+      </p>
+    </section>
+
+    <div class="rail" aria-hidden="true">
+      <div class="label"><span>Passage</span><b data-readout>WHEEL 000° · BEAT 02</b></div>
+      <div class="track"><div class="fillbar" data-fill></div></div>
+    </div>
+
+    <div class="scrolly" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
