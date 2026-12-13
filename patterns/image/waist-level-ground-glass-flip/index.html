@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Waist-Level Ground Glass Flip</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #14110d;
+      }
+      body {
+        color: #efe6d6;
+      }
+      .room {
+        position: relative;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .glow {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background: radial-gradient(46% 60% at 68% 46%, rgba(214, 160, 84, 0.15), transparent 70%);
+      }
+      .copy {
+        position: absolute;
+        z-index: 3;
+        left: 6vw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(34vw, 430px);
+      }
+      .kicker {
+        margin: 0 0 1.1rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #a08a67;
+      }
+      h1 {
+        margin: 0 0 1.2rem;
+        font: 300 clamp(2.6rem, 4.8vw, 4.5rem) / 1.05 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      h1 em {
+        font: italic 400 0.85em / 1 var(--serif);
+        text-transform: none;
+        letter-spacing: -0.01em;
+        color: #d9a05b;
+      }
+      .lede {
+        margin: 0;
+        font: 400 clamp(15px, 1.2vw, 17px) / 1.68 var(--sans);
+        color: #b4a58e;
+      }
+      .camera {
+        position: absolute;
+        z-index: 2;
+        right: 7vw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(43vw, 545px);
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .hood {
+        position: relative;
+        aspect-ratio: 2.15;
+        margin: 0 5%;
+        background: linear-gradient(#26201a, #191410);
+        border: 1px solid #3f3324;
+        border-radius: 10px 10px 3px 3px;
+        perspective: 750px;
+        box-shadow: inset 0 12px 26px rgba(0, 0, 0, 0.72);
+      }
+      .well {
+        position: absolute;
+        left: 50%;
+        top: 8%;
+        height: 84%;
+        aspect-ratio: 1;
+        transform: translateX(-50%);
+        overflow: hidden;
+        border-radius: 6px;
+        background: #0b0906;
+        box-shadow: inset 0 0 0 2px #4c3b22, inset 0 8px 20px rgba(0, 0, 0, 0.85);
+      }
+      .glass-view {
+        position: absolute;
+        inset: 0;
+      }
+      .glass-view canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .dimmer {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(rgba(26, 32, 26, 0.42), rgba(20, 26, 20, 0.5));
+      }
+      .fresnel {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: repeating-radial-gradient(circle at 50% 54%, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 24px);
+      }
+      .lid {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        transform-origin: 50% 100%;
+        background: linear-gradient(#2e251b, #1f1811);
+        border: 1px solid #42351f;
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5);
+      }
+      .lid .brand {
+        font: 700 12px / 1 var(--sans);
+        letter-spacing: 0.4em;
+        text-transform: uppercase;
+        color: #93764e;
+      }
+      .lid .latch {
+        position: absolute;
+        bottom: 9px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 56px;
+        height: 8px;
+        border-radius: 4px;
+        background: linear-gradient(#cfa666, #8a6a38);
+      }
+      .magnifier {
+        position: absolute;
+        z-index: 4;
+        left: 38%;
+        top: 27%;
+        width: 24%;
+        aspect-ratio: 1.15;
+        opacity: 0;
+        pointer-events: none;
+        border: 3px solid #b98d4a;
+        border-radius: 8px;
+        background: linear-gradient(155deg, rgba(255, 236, 200, 0.16), rgba(18, 14, 9, 0.3));
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.55), inset 0 0 14px rgba(255, 232, 180, 0.2);
+      }
+      .body {
+        position: relative;
+        aspect-ratio: 1.6;
+        background-color: #241d15;
+        background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1.4px),
+          radial-gradient(rgba(0, 0, 0, 0.55) 1px, transparent 1.6px);
+        background-size: 9px 9px, 13px 13px;
+        background-position: 0 0, 4px 6px;
+        border: 1px solid #453626;
+        border-radius: 14px;
+      }
+      .toplate {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 12px;
+        border-radius: 14px 14px 0 0;
+        background: linear-gradient(#d2aa66, #7c5f33);
+        box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+      }
+      .nameplate {
+        position: absolute;
+        left: 7%;
+        top: 22%;
+        font: italic 400 clamp(11px, 1vw, 14px) / 1 var(--serif);
+        color: #c8a76a;
+        letter-spacing: 0.12em;
+      }
+      .lens {
+        position: absolute;
+        border-radius: 50%;
+        background: linear-gradient(145deg, #d8d3c8, #8f8a7d 40%, #55514a);
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5), inset 0 -3px 6px rgba(0, 0, 0, 0.35);
+      }
+      .lens.viewing {
+        width: 24%;
+        left: 38%;
+        top: 10%;
+        aspect-ratio: 1;
+      }
+      .lens.taking {
+        width: 32%;
+        left: 34%;
+        top: 47%;
+        aspect-ratio: 1;
+      }
+      .lens .glassring {
+        position: absolute;
+        inset: 9%;
+        border-radius: 50%;
+        background: #20180f;
+        box-shadow: inset 0 0 0 2px #6b5631;
+      }
+      .lens .face {
+        position: absolute;
+        inset: 16%;
+        border-radius: 50%;
+        overflow: hidden;
+        background: radial-gradient(circle at 36% 30%, #7d92b5 0 7%, #33415e 34%, #121722 68%);
+      }
+      .lens .face::after {
+        content: '';
+        position: absolute;
+        inset: -40%;
+        background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.2) 48%, transparent 58%);
+        animation: glint 6.5s ease-in-out infinite;
+      }
+      @keyframes glint {
+        0%,
+        55%,
+        100% {
+          transform: translateX(-30%);
+        }
+        25% {
+          transform: translateX(30%);
+        }
+      }
+      .knob {
+        position: absolute;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: repeating-conic-gradient(from 8deg, #b08a44 0 7deg, #6e4f22 7deg 14deg);
+        box-shadow: 0 5px 12px rgba(0, 0, 0, 0.55), inset 0 0 0 3px rgba(30, 22, 10, 0.6);
+      }
+      .knob.focus {
+        width: 13%;
+        right: -4.5%;
+        top: 40%;
+      }
+      .knob.focus .cap {
+        position: absolute;
+        inset: 26%;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #e0bd7d, #8a6a38 70%);
+      }
+      .knob.wind {
+        width: 9%;
+        left: -3%;
+        top: 26%;
+      }
+      .bed {
+        position: relative;
+        height: 12px;
+        margin: 0 2%;
+        background: linear-gradient(#3a3025, #191410);
+        border: 1px solid #35291b;
+        border-radius: 0 0 8px 8px;
+      }
+      .status {
+        position: absolute;
+        z-index: 3;
+        right: 7vw;
+        bottom: 5.5vh;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        pointer-events: none;
+        font: 500 12.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #a5906c;
+      }
+      .status i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #6b5a3d;
+        transition: background 0.3s;
+      }
+      .status.open i {
+        background: #d9a05b;
+      }
+      .status.flip i {
+        background: #7ec98f;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="room">
+      <div class="glow" aria-hidden="true"></div>
+      <section class="copy">
+        <p class="kicker">Twin-lens reflex · waist-level finder</p>
+        <h1>Look down.<br />Frame. <em>Flip.</em></h1>
+        <p class="lede">
+          A TLR shows its ground glass at your waist: dim, and laterally reversed, until the
+          magnifier drops into the hood. Press the camera to raise the hood onto the glass.
+        </p>
+      </section>
+      <div class="camera" data-camera>
+        <div class="hood">
+          <div class="well">
+            <div class="glass-view" data-view><canvas data-glass width="640" height="640"></canvas></div>
+            <div class="dimmer" data-dimmer></div>
+            <div class="fresnel" aria-hidden="true"></div>
+          </div>
+          <div class="magnifier" data-mag></div>
+          <div class="lid" data-lid><span class="brand">Hermet 6×6</span><i class="latch"></i></div>
+        </div>
+        <div class="body">
+          <span class="toplate"></span>
+          <span class="nameplate">Hermet — planar 80</span>
+          <div class="lens viewing"><i class="glassring"></i><b class="face"></b></div>
+          <div class="lens taking"><i class="glassring"></i><b class="face"></b></div>
+          <div class="knob focus"><b class="cap"></b></div>
+          <div class="knob wind"></div>
+        </div>
+        <div class="bed"></div>
+      </div>
+      <p class="status" data-status><i></i><span data-status-text>Hood closed — tap the camera</span></p>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

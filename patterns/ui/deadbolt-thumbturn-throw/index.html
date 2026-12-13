@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Deadbolt Thumbturn Throw</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #14110d;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      .hall {
+        position: absolute;
+        left: 0;
+        width: 40%;
+        top: 0;
+        bottom: 0;
+        background: linear-gradient(165deg, #24201a, #15120e 62%);
+      }
+      .hall::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 52px;
+        background: linear-gradient(#1a1510, #0e0b08);
+        border-top: 1px solid rgba(255, 220, 170, 0.07);
+      }
+      .copy {
+        position: absolute;
+        z-index: 6;
+        left: 6vw;
+        top: 20vh;
+        max-width: 30rem;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        margin: 0 0 1.3rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #9a8d76;
+      }
+      .kicker::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #ffb020;
+        box-shadow: 0 0 0 4px rgba(255, 176, 32, 0.15);
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.7rem, 4.9vw, 4.7rem) / 1.04 var(--serif);
+        letter-spacing: -0.015em;
+        color: #f1e9db;
+      }
+      h1 em {
+        font-style: normal;
+        color: #d9a94b;
+      }
+      .lede {
+        margin: 1.5rem 0 0;
+        max-width: 38ch;
+        font: 400 1.05rem / 1.65 var(--sans);
+        color: #b3a995;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin: 1.8rem 0 0;
+        padding: 9px 14px;
+        border: 1px solid rgba(217, 169, 75, 0.35);
+        border-radius: 999px;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #e6dcc6;
+      }
+      .chip-led {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #ffb020;
+        box-shadow: 0 0 10px rgba(255, 176, 32, 0.8);
+      }
+      .chip-led.is-red {
+        background: #ff3b30;
+        box-shadow: 0 0 12px rgba(255, 59, 48, 0.9);
+      }
+      .doorway {
+        position: absolute;
+        left: 40%;
+        right: 0;
+        top: 0;
+        bottom: 0;
+      }
+      .spot {
+        position: absolute;
+        left: 18%;
+        width: 64%;
+        top: 0;
+        height: 44%;
+        background: radial-gradient(60% 100% at 50% 0, rgba(255, 232, 196, 0.14), transparent 72%);
+      }
+      .jamb {
+        position: absolute;
+        left: 0;
+        width: 64px;
+        top: 0;
+        bottom: 0;
+        z-index: 1;
+        background: linear-gradient(90deg, #1c1206, #2b1c0c 60%, #170e04);
+        box-shadow: inset -6px 0 12px rgba(0, 0, 0, 0.5);
+      }
+      .strike {
+        position: absolute;
+        left: 4px;
+        top: 50%;
+        width: 56px;
+        height: 170px;
+        margin-top: -85px;
+        z-index: 2;
+        border-radius: 6px;
+        background: linear-gradient(90deg, #7d5e26, #c89b48 35%, #8a682a 70%, #55390f);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 230, 170, 0.5);
+      }
+      .strike::before,
+      .strike::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        width: 8px;
+        height: 8px;
+        margin-left: -4px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #e6c47c, #6d4d1a);
+      }
+      .strike::before {
+        top: 10px;
+      }
+      .strike::after {
+        bottom: 10px;
+      }
+      .mouth {
+        position: absolute;
+        left: 30px;
+        top: 50%;
+        width: 24px;
+        height: 40px;
+        margin-top: -20px;
+        background: #100a03;
+        border-radius: 3px;
+        box-shadow: inset 0 0 6px #000;
+      }
+      .bolt-window {
+        position: absolute;
+        left: 6px;
+        top: 50%;
+        width: 90px;
+        height: 32px;
+        margin-top: -16px;
+        overflow: hidden;
+        z-index: 3;
+      }
+      .bolt {
+        position: absolute;
+        left: 0;
+        top: 3px;
+        width: 84px;
+        height: 26px;
+        border-radius: 3px;
+        background: linear-gradient(#8a6a2f, #d9b25c 30%, #a67c33 55%, #6d4d1a);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 230, 170, 0.6);
+      }
+      .bolt::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 10px;
+        border-radius: 3px 0 0 3px;
+        background: linear-gradient(90deg, rgba(40, 24, 2, 0.55), transparent);
+      }
+      .door {
+        position: absolute;
+        left: 64px;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        z-index: 4;
+        background:
+          radial-gradient(130% 70% at 72% 18%, rgba(255, 214, 150, 0.12), transparent 55%),
+          repeating-linear-gradient(88.6deg, #402d1b 0 7px, #48321e 7px 13px, #3b2a18 13px 21px, #4a3520 21px 29px, #443019 29px 34px),
+          #42301d;
+        box-shadow: -10px 0 26px rgba(0, 0, 0, 0.55);
+      }
+      .door::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 16px;
+        background: linear-gradient(90deg, #241708, #33220f 55%, #201405);
+      }
+      .door::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(88.2deg, rgba(18, 9, 2, 0.3) 0 2px, transparent 2px 11px, rgba(255, 216, 160, 0.05) 11px 12px, transparent 12px 27px);
+        opacity: 0.55;
+      }
+      .panel {
+        position: absolute;
+        left: 360px;
+        right: 44px;
+        border: 3px solid rgba(24, 13, 4, 0.55);
+        border-radius: 6px;
+        box-shadow: inset 0 0 0 2px rgba(255, 216, 160, 0.08), inset 0 18px 40px rgba(0, 0, 0, 0.28);
+      }
+      .panel.top {
+        top: 36px;
+        height: 200px;
+      }
+      .panel.bottom {
+        bottom: 36px;
+        height: 224px;
+      }
+      .cutaway {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        width: 250px;
+        height: 104px;
+        margin-top: -52px;
+        z-index: 1;
+        background: linear-gradient(#1a1208, #241a0d);
+        border: 2px solid rgba(217, 169, 75, 0.4);
+        border-radius: 10px;
+        box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.75);
+      }
+      .rack {
+        position: absolute;
+        left: 8px;
+        top: 50%;
+        width: 150px;
+        height: 16px;
+        margin-top: -8px;
+        border-radius: 4px;
+        background: linear-gradient(#8a6a2f, #5e451c);
+        box-shadow: inset 0 1px 0 rgba(255, 220, 150, 0.4);
+      }
+      .rack::after {
+        content: '';
+        position: absolute;
+        inset: 3px 6px;
+        border-radius: 2px;
+        background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.4) 0 3px, transparent 3px 12px);
+      }
+      .cam {
+        position: absolute;
+        left: 176px;
+        top: 12px;
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 34% 30%, #e2b96a, #a67c33 55%, #6d4d1a);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55), inset 0 0 0 3px rgba(70, 45, 10, 0.5);
+      }
+      .cam::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 10px;
+        width: 14px;
+        height: 30px;
+        margin-left: -7px;
+        border-radius: 4px;
+        background: #2a1c08;
+        box-shadow: inset 0 0 4px #000;
+      }
+      .plaque {
+        position: absolute;
+        left: 90px;
+        top: 130px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        background: #171009;
+        border: 1px solid rgba(217, 169, 75, 0.35);
+        border-radius: 8px;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+        font: 600 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #d9cdb6;
+      }
+      .led {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #ffb020;
+        box-shadow: 0 0 10px rgba(255, 176, 32, 0.8);
+      }
+      .led.is-red {
+        background: #ff3b30;
+        box-shadow: 0 0 12px rgba(255, 59, 48, 0.9);
+      }
+      .thumbturn {
+        position: absolute;
+        left: 230px;
+        top: 50%;
+        width: 230px;
+        height: 230px;
+        margin: -115px 0 0 -115px;
+        z-index: 5;
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+      }
+      .rose {
+        display: block;
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        background: radial-gradient(circle at 32% 26%, #f0cf8b, #b98d3f 45%, #7a5620 78%, #55390f);
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6), inset 0 2px 3px rgba(255, 235, 180, 0.7), inset 0 -6px 14px rgba(40, 22, 2, 0.7);
+      }
+      .rose::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background:
+          radial-gradient(circle 6px at 50% 10%, #3a280c 98%, transparent),
+          radial-gradient(circle 6px at 90% 50%, #3a280c 98%, transparent),
+          radial-gradient(circle 6px at 50% 90%, #3a280c 98%, transparent),
+          radial-gradient(circle 6px at 10% 50%, #3a280c 98%, transparent);
+      }
+      .knob {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 150px;
+        height: 42px;
+        margin: -21px 0 0 -75px;
+        border-radius: 21px;
+        background: linear-gradient(#ecc276, #a5793a 60%, #6d4c1b);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55), inset 0 2px 2px rgba(255, 236, 190, 0.75), inset 0 -4px 8px rgba(45, 26, 4, 0.65);
+      }
+      .knob::after {
+        content: '';
+        position: absolute;
+        inset: 6px 12px;
+        border-radius: 10px;
+        background: linear-gradient(rgba(255, 240, 205, 0.35), transparent 60%);
+      }
+      .grain {
+        position: fixed;
+        inset: -50%;
+        z-index: 9;
+        pointer-events: none;
+        opacity: 0.13;
+        background: url('/assets/noise.png') repeat;
+        background-size: 320px;
+        mix-blend-mode: overlay;
+        animation: grain 0.9s steps(4) infinite;
+      }
+      @keyframes grain {
+        to {
+          transform: translate(6%, -4%);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scene">
+      <div class="hall" aria-hidden="true"></div>
+      <div class="doorway">
+        <div class="spot" aria-hidden="true"></div>
+        <div class="jamb" aria-hidden="true">
+          <div class="strike"><div class="mouth"></div></div>
+        </div>
+        <div class="bolt-window" aria-hidden="true"><div class="bolt" data-bolt></div></div>
+        <div class="door">
+          <div class="panel top" aria-hidden="true"></div>
+          <div class="panel bottom" aria-hidden="true"></div>
+          <div class="cutaway" aria-hidden="true">
+            <div class="rack" data-rack></div>
+            <div class="cam" data-cam></div>
+          </div>
+          <div class="plaque"><span class="led" data-led></span><span>SERIES 7 · DEADBOLT</span></div>
+          <button class="thumbturn" type="button" aria-label="Thumbturn — click to lock the door">
+            <span class="rose"><span class="knob" data-knob></span></span>
+          </button>
+        </div>
+      </div>
+      <div class="copy">
+        <p class="kicker">Harbor Hardware · Series 7 deadbolt</p>
+        <h1>Locking up for the <em>night</em></h1>
+        <p class="lede">
+          A quarter turn throws the bolt: the knob drags the brass out of the mortice, seats it
+          hard in the strike plate and the plaque lights red. Click the knob to lock up — click
+          again to unlock.
+        </p>
+        <p class="chip"><span class="chip-led" data-chip-led></span><span data-state>UNLOCKED · CLICK THE KNOB</span></p>
+      </div>
+      <div class="grain" aria-hidden="true"></div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

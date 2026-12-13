@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gilt Frame Drop Hang</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #eae4d6;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        color: #241d10;
+      }
+      .wall {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, #efe9db, #e6dfcf 62%, #d8cfba);
+      }
+      .wall::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(120% 90% at 50% 40%, transparent 60%, rgba(90, 76, 48, 0.18));
+      }
+      .rail {
+        position: absolute;
+        top: 62px;
+        left: 0;
+        right: 0;
+        height: 5px;
+        background: linear-gradient(#b3a68c, #8f8268);
+        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+      }
+      .baseboard {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 48px;
+        background: linear-gradient(#cfc6b0, #b3a98f);
+        border-top: 1px solid rgba(255, 255, 255, 0.6);
+      }
+      .hook {
+        position: absolute;
+        left: calc(68vw - 8px);
+        top: calc(15vh - 8px);
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #e8c877, #8a6a24 70%);
+        box-shadow: 0 1px 3px rgba(60, 45, 10, 0.5);
+      }
+      .outline {
+        position: absolute;
+        left: 40vw;
+        top: 16vh;
+        width: 56vw;
+        height: 72vh;
+        border: 2px dashed rgba(122, 110, 86, 0.5);
+      }
+      .shadow {
+        position: absolute;
+        left: 42vw;
+        top: 19vh;
+        width: 52vw;
+        height: 68vh;
+        background: radial-gradient(50% 50% at 50% 50%, rgba(40, 32, 12, 0.4), transparent 72%);
+        z-index: 15;
+      }
+      .kicker {
+        margin: 0 0 1.2rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8a795a;
+      }
+      h1 {
+        margin: 0 0 1.3rem;
+        font: 300 clamp(2.6rem, 5vw, 4.6rem) / 0.98 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+        color: #2c2312;
+      }
+      h1 em {
+        font: italic 400 0.88em / 0.98 var(--serif);
+        color: #9a7414;
+      }
+      .lede {
+        margin: 0 0 1.5rem;
+        max-width: 24rem;
+        font: 400 1.02rem / 1.6 var(--sans);
+        color: #4d4128;
+      }
+      .button {
+        display: inline-block;
+        padding: 0.8rem 1.4rem;
+        border: 1px solid #9a7414;
+        border-radius: 999px;
+        background: rgba(154, 116, 20, 0.08);
+        color: #4d3c0e;
+        font: 500 13px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .button:hover {
+        background: rgba(154, 116, 20, 0.16);
+      }
+      .copy {
+        position: absolute;
+        left: 7vw;
+        top: 20vh;
+        max-width: 24rem;
+        z-index: 10;
+      }
+      .label {
+        position: absolute;
+        left: 7vw;
+        top: 20vh;
+        max-width: 22rem;
+        z-index: 10;
+        background: #f8f4ea;
+        border: 1px solid rgba(122, 110, 86, 0.35);
+        box-shadow: 0 10px 30px rgba(60, 50, 20, 0.14);
+        padding: 1.4rem 1.5rem 1.5rem;
+      }
+      .label h2 {
+        margin: 0 0 0.7rem;
+        font: 400 1.7rem / 1.1 var(--serif);
+        color: #2c2312;
+      }
+      .label p {
+        margin: 0 0 1.1rem;
+        font: 400 0.98rem / 1.55 var(--sans);
+        color: #4d4128;
+      }
+      .hang {
+        position: absolute;
+        left: 40vw;
+        top: 16vh;
+        width: 56vw;
+        height: 72vh;
+        z-index: 20;
+      }
+      .wire {
+        position: absolute;
+        bottom: 100%;
+        width: 2px;
+        height: 150vh;
+        background: linear-gradient(rgba(58, 48, 28, 0.9), rgba(58, 48, 28, 0.5));
+        transform-origin: bottom center;
+      }
+      .wire.l {
+        left: 9%;
+        transform: rotate(1.2deg);
+      }
+      .wire.r {
+        left: 91%;
+        transform: rotate(-1.2deg);
+      }
+      .frame {
+        position: absolute;
+        inset: 0;
+        border-radius: 4px;
+        background: linear-gradient(135deg, #b98f37, #f3df9a 16%, #a67c2e 38%, #ecd188 56%, #8a6420 76%, #d9b75f);
+        box-shadow:
+          0 0 0 5px #7c5a1d,
+          0 0 0 8px #e6ca7d,
+          0 24px 60px rgba(40, 30, 5, 0.38),
+          inset 0 2px 3px rgba(255, 240, 190, 0.85),
+          inset 0 -3px 6px rgba(60, 40, 0, 0.5);
+      }
+      .frame::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 4px;
+        background: repeating-linear-gradient(45deg, rgba(255, 244, 200, 0.16) 0 2px, rgba(90, 60, 10, 0.14) 2px 4px);
+        opacity: 0.5;
+        pointer-events: none;
+      }
+      .mat {
+        position: absolute;
+        inset: 3.4vh;
+        background: #f7f2e5;
+        box-shadow: inset 0 3px 10px rgba(60, 45, 10, 0.35);
+      }
+      .art {
+        position: absolute;
+        inset: 6vh;
+        overflow: hidden;
+        background: #e7dfcc;
+      }
+      .art img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform-origin: 50% 50%;
+      }
+      .plaque {
+        position: absolute;
+        left: 50%;
+        bottom: 1.4vh;
+        transform: translateX(-50%);
+        background: linear-gradient(#e3c46e, #a67c2e);
+        color: #3a2a08;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        padding: 7px 16px;
+        border-radius: 3px;
+        box-shadow: 0 2px 6px rgba(60, 40, 0, 0.4);
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <div class="wall" aria-hidden="true"></div>
+      <div class="rail" aria-hidden="true"></div>
+      <div class="baseboard" aria-hidden="true"></div>
+      <div class="shadow" data-shadow aria-hidden="true"></div>
+      <div class="outline" data-outline aria-hidden="true"></div>
+      <div class="hook" aria-hidden="true"></div>
+
+      <section class="copy" data-copy>
+        <p class="kicker">Gallery North · Winter hang</p>
+        <h1>Hung in<br /><em>gold</em></h1>
+        <p class="lede">
+          Once a month this wall is rehung while the room stays open. The frame travels down on
+          two wires from the picture rail, swings level, and locks above its hook.
+        </p>
+        <button class="button trigger" type="button">Hang the frame</button>
+      </section>
+
+      <div class="hang" data-hang>
+        <div class="wire l" data-wire></div>
+        <div class="wire r" data-wire></div>
+        <div class="frame">
+          <div class="mat"></div>
+          <div class="art" data-art>
+            <img data-img src="/assets/abstract-02.jpg" alt="Concentric black and rust arcs on cream" />
+          </div>
+          <div class="plaque" data-plaque>&ldquo;Arcs for a Quiet Room&rdquo; · oil on linen</div>
+        </div>
+      </div>
+
+      <section class="label" data-label>
+        <p class="kicker">Now on the north wall</p>
+        <h2>Arcs for a Quiet Room</h2>
+        <p>
+          Oil on linen, 2026. The moulding is the room&rsquo;s original gilt; the canvas is
+          restretched for every hang.
+        </p>
+        <button class="button return" type="button">Take it down</button>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

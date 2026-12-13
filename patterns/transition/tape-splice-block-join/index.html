@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tape Splice Block Join</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #241a14;
+      }
+      .bench {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        background: linear-gradient(180deg, #3d4147 0%, #2b2f34 42%, #1f2226 100%);
+      }
+      .bench::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url('/assets/noise.png') repeat;
+        background-size: 300px;
+        opacity: 0.08;
+        mix-blend-mode: overlay;
+      }
+      .rail {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(180deg, #14161a, #4c5157 55%, #17191d);
+      }
+      .rail-a {
+        top: 40vh;
+      }
+      .rail-b {
+        top: 64.5vh;
+      }
+      .bolt {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #6d7278, #23262a 70%);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+      }
+      .b1 { left: 1.6vw; top: 3vh; }
+      .b2 { right: 1.6vw; top: 3vh; }
+      .b3 { left: 1.6vw; bottom: 3vh; }
+      .b4 { right: 1.6vw; bottom: 3vh; }
+      .stencil {
+        position: absolute;
+        left: 20vw;
+        bottom: 3.4vh;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #5d636a;
+      }
+
+      .ticket {
+        position: fixed;
+        left: 6vw;
+        top: 2.2vh;
+        width: 34vw;
+        z-index: 10;
+        background: #efe6d8;
+        color: #2b2018;
+        padding: 1.3rem 1.7rem 1.4rem;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      }
+      .ticket::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 7px;
+        background: linear-gradient(90deg, #6b4a37, #4e3327);
+      }
+      .ticket-kicker {
+        margin: 0.4rem 0 0.7rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8a6a4a;
+      }
+      .ticket-copy {
+        margin: 0 0 1rem;
+        font: 400 1.05rem / 1.6 var(--sans);
+        color: #3d3226;
+      }
+      .ticket-plate {
+        margin: 0;
+        height: 6.5vh;
+        border: 1px solid #cbb99d;
+      }
+      .ticket-plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .splice-trigger {
+        margin-top: 0.85rem;
+        padding: 0.85rem 1.4rem;
+        border: 0;
+        border-radius: 999px;
+        background: #e2a13c;
+        color: #2b2018;
+        font: 700 13px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
+      }
+
+      .transport {
+        position: fixed;
+        right: 5vw;
+        top: 5vh;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.6rem 0.95rem;
+        border-radius: 8px;
+        background: rgba(20, 14, 10, 0.72);
+        border: 1px solid rgba(240, 226, 200, 0.25);
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f0e2c8;
+      }
+      .lamp {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #e5484d;
+        box-shadow: 0 0 8px rgba(229, 72, 77, 0.8);
+      }
+      .lamp.is-play {
+        background: #57d977;
+        box-shadow: 0 0 8px rgba(87, 217, 119, 0.8);
+      }
+      .t-label {
+        letter-spacing: 0.18em;
+      }
+      .t-counter {
+        font-weight: 500;
+        color: #caa27e;
+      }
+
+      .razor-mount {
+        position: fixed;
+        right: 28.9vw;
+        top: 0;
+        width: 1.5vw;
+        height: 17vh;
+        z-index: 24;
+        border-radius: 0 0 4px 4px;
+        background: linear-gradient(90deg, #3f444b, #565c64 45%, #2e3238);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+        pointer-events: none;
+      }
+      .razor {
+        position: fixed;
+        top: 13vh;
+        right: 30vw;
+        width: 14vw;
+        height: 3.6vh;
+        z-index: 25;
+        pointer-events: none;
+        transform-origin: 100% 50%;
+      }
+      .razor-arm {
+        position: absolute;
+        inset: 0;
+        border-radius: 3px;
+        background: linear-gradient(180deg, #b3b5bb, #74757b 50%, #54555b);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+      }
+      .razor-pivot {
+        position: absolute;
+        right: -1.1vh;
+        top: 50%;
+        width: 2.2vh;
+        height: 2.2vh;
+        margin-top: -1.1vh;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #8b8d93, #33353a 70%);
+      }
+      .razor-blade {
+        position: absolute;
+        left: -1.9vw;
+        top: 15%;
+        width: 3vw;
+        height: 10vh;
+        background: linear-gradient(120deg, #f2f4f7, #b9bfc7 70%);
+        clip-path: polygon(0 100%, 100% 0, 100% 100%);
+      }
+
+      .tape-strip {
+        position: fixed;
+        left: 0;
+        right: 0;
+        top: 42vh;
+        height: 20vh;
+        z-index: 20;
+        overflow: hidden;
+        background: linear-gradient(180deg, #6b4a37, #4e3327 55%, #3c271e);
+        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+      }
+      .channel {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 44vw;
+        right: 0;
+        background: linear-gradient(180deg, #171a1f, #101216 55%, #0c0e11);
+        box-shadow:
+          inset 0 10px 24px rgba(0, 0, 0, 0.75),
+          inset 0 -10px 24px rgba(0, 0, 0, 0.75);
+      }
+
+      .tape-side-a {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.55rem;
+        padding-left: 8vw;
+        background: linear-gradient(180deg, #6b4a37, #4e3327 55%, #3c271e);
+      }
+      .tape-side-a::before,
+      .tape-side-a::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 1.2vh;
+        background: repeating-linear-gradient(90deg, rgba(20, 10, 6, 0.45) 0 10px, transparent 10px 26px);
+      }
+      .tape-side-a::before {
+        top: 0.7vh;
+      }
+      .tape-side-a::after {
+        bottom: 0.7vh;
+      }
+      .side-tag {
+        width: max-content;
+        padding: 0.32rem 0.6rem;
+        border-radius: 4px;
+        background: rgba(240, 226, 200, 0.14);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #f0e2c8;
+      }
+      .side-title {
+        margin: 0;
+        font: 300 clamp(2.4rem, 5.2vw, 4.4rem) / 1 var(--wide);
+        font-stretch: 105%;
+        letter-spacing: -0.02em;
+        color: #f0e2c8;
+      }
+      .side-meta {
+        margin: 0;
+        font: 400 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #caa27e;
+      }
+
+      .tape-incoming {
+        position: absolute;
+        left: calc(58vw - 20vh + 16vw);
+        top: 0;
+        width: 30vw;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding-left: calc(20vh + 2vw);
+        background: linear-gradient(180deg, #8a6047, #6a4a37 55%, #553a2c);
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 20vh 100%);
+        box-shadow:
+          inset 0 0 0 1px rgba(20, 10, 6, 0.4),
+          0 10px 26px rgba(0, 0, 0, 0.45);
+      }
+      .tape-incoming::before,
+      .tape-incoming::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 1.2vh;
+        background: repeating-linear-gradient(90deg, rgba(20, 10, 6, 0.4) 0 10px, transparent 10px 26px);
+      }
+      .tape-incoming::before {
+        top: 0.7vh;
+      }
+      .tape-incoming::after {
+        bottom: 0.7vh;
+      }
+      .in-leader {
+        font: 400 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #e3c9a4;
+      }
+
+      .seam {
+        position: absolute;
+        left: calc(58vw - 10vh);
+        top: 50%;
+        width: 26vh;
+        height: 3px;
+        background: rgba(16, 9, 5, 0.75);
+        transform: translate(-50%, -50%) rotate(45deg);
+      }
+
+      .flash {
+        position: fixed;
+        left: calc(58vw - 10vh);
+        top: 52vh;
+        width: 30vh;
+        height: 5px;
+        z-index: 22;
+        background: #fff;
+        transform: translate(-50%, -50%) rotate(45deg);
+        box-shadow: 0 0 18px 4px rgba(255, 244, 214, 0.9);
+        pointer-events: none;
+      }
+      .patch {
+        position: fixed;
+        left: calc(58vw - 10vh);
+        top: 52vh;
+        width: 26vh;
+        height: 7vh;
+        z-index: 23;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(100deg, #c9cdd4, #eef1f5 45%, #b9bfc7);
+        border-radius: 4px;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+        transform: translate(-50%, -50%) rotate(45deg);
+        pointer-events: none;
+      }
+      .patch span {
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #4a4f57;
+      }
+
+      .tape-side-b {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, #5a3d2e, #4a3327 55%, #3a271e);
+        color: #f4e6cb;
+      }
+      .tape-side-b::before,
+      .tape-side-b::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 1.6vh;
+        background: repeating-linear-gradient(180deg, rgba(20, 10, 6, 0.4) 0 12px, transparent 12px 30px);
+      }
+      .tape-side-b::before {
+        left: 0.4vw;
+      }
+      .tape-side-b::after {
+        right: 0.4vw;
+      }
+      .sb-stripe {
+        position: absolute;
+        left: 57vw;
+        top: -20vh;
+        width: 4vh;
+        height: 150vh;
+        transform: rotate(24deg);
+        background: linear-gradient(180deg, transparent, rgba(226, 161, 60, 0.3) 45%, rgba(226, 161, 60, 0.3) 55%, transparent);
+        pointer-events: none;
+      }
+      .sb-kicker {
+        position: absolute;
+        left: 8vw;
+        top: 12vh;
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #caa27e;
+      }
+      .sb-title {
+        position: absolute;
+        left: 8vw;
+        top: 20vh;
+        margin: 0;
+        font: 300 clamp(2.8rem, 5.8vw, 5rem) / 0.98 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+        color: #f4e6cb;
+      }
+      .sb-lede {
+        position: absolute;
+        left: 8vw;
+        top: 48vh;
+        margin: 0;
+        max-width: 38ch;
+        font: 400 1.15rem / 1.6 var(--serif);
+        color: #e6d3b8;
+      }
+      .sb-plate {
+        position: absolute;
+        right: 7vw;
+        top: 14vh;
+        width: 28vw;
+        height: 50vh;
+        margin: 0;
+        padding: 8px;
+        background: #f2e6cf;
+        border: 1px solid #caa27e;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+      }
+      .sb-plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .sb-cap {
+        position: absolute;
+        right: 7vw;
+        top: 67.5vh;
+        width: 28vw;
+        margin: 0;
+        text-align: right;
+        font: 400 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #caa27e;
+      }
+      .sb-transport {
+        position: absolute;
+        left: 8vw;
+        bottom: 7vh;
+        margin: 0;
+        font: 500 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #e6d3b8;
+      }
+      .splice-reset {
+        position: absolute;
+        right: 6vw;
+        bottom: 6vh;
+        padding: 0.9rem 1.4rem;
+        border: 0;
+        border-radius: 999px;
+        background: #e2a13c;
+        color: #2b2018;
+        font: 700 13px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bench" aria-hidden="true">
+      <div class="rail rail-a"></div>
+      <div class="rail rail-b"></div>
+      <span class="stencil">Splicing block 02 · 15 ips</span>
+      <span class="bolt b1"></span>
+      <span class="bolt b2"></span>
+      <span class="bolt b3"></span>
+      <span class="bolt b4"></span>
+    </div>
+
+    <section class="ticket" data-ticket>
+      <p class="ticket-kicker">Reel-to-Rescue · edit bay 2</p>
+      <p class="ticket-copy">
+        A diagonal cut, a butted joint, one strip of splicing tape. The master
+        keeps rolling where a crossfade would have stumbled.
+      </p>
+      <figure class="ticket-plate"><img src="/assets/abstract-05.jpg" alt="" /></figure>
+      <button class="splice-trigger" type="button">Make the cut</button>
+    </section>
+
+    <div class="transport">
+      <span class="lamp" data-lamp></span>
+      <span class="t-label" data-transport-label>STOP</span>
+      <b class="t-counter" data-counter>00:03:41</b>
+    </div>
+
+    <div class="razor-mount" aria-hidden="true"></div>
+    <div class="razor" data-razor aria-hidden="true">
+      <div class="razor-arm"></div>
+      <div class="razor-pivot"></div>
+      <div class="razor-blade"></div>
+    </div>
+
+    <div class="tape-strip" data-strip>
+      <div class="channel" aria-hidden="true"></div>
+      <div class="tape-side-a" data-side-a>
+        <span class="side-tag">Side A</span>
+        <h1 class="side-title">Night Ferry</h1>
+        <p class="side-meta">master tape · 15 ips · oxide</p>
+      </div>
+      <div class="tape-incoming" data-incoming aria-hidden="true">
+        <span class="side-tag">Side B</span>
+        <span class="in-leader">leader · 012</span>
+      </div>
+      <div class="seam" data-seam aria-hidden="true"></div>
+      <div class="tape-side-b" data-side-b>
+        <div class="sb-stripe" aria-hidden="true"></div>
+        <p class="sb-kicker">Reel-to-Rescue · side B</p>
+        <h1 class="sb-title">The master<br />takes</h1>
+        <p class="sb-lede">
+          Flat transfer, no gate: the join holds at full speed and the room
+          tone carries straight across it.
+        </p>
+        <figure class="sb-plate"><img src="/assets/abstract-03.jpg" alt="" /></figure>
+        <p class="sb-cap">Plate III — oxide fields</p>
+        <p class="sb-transport">▶ play · side B · 15 ips · splice 001 seated</p>
+        <button class="splice-reset" data-reset type="button">Cut another join</button>
+      </div>
+    </div>
+
+    <div class="flash" data-flash aria-hidden="true"></div>
+    <div class="patch" data-patch aria-hidden="true"><span>splice 001 · 45°</span></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

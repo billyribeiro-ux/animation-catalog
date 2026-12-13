@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vacuum Feeder Sheet Lift</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #262a30;
+      }
+      .bench {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        background:
+          repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 120px),
+          linear-gradient(180deg, #343941 0%, #262a30 46%, #1d2126 100%);
+      }
+      .bench::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url('/assets/noise.png') repeat;
+        background-size: 300px;
+        opacity: 0.07;
+        mix-blend-mode: overlay;
+      }
+      .bolt {
+        position: absolute;
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #6d747d, #22262b 70%);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+      }
+      .b1 { left: 1.4vw; top: 2.6vh; }
+      .b2 { right: 1.4vw; top: 2.6vh; }
+      .b3 { left: 1.4vw; bottom: 2.6vh; }
+      .b4 { right: 1.4vw; bottom: 2.6vh; }
+      .stencil {
+        position: absolute;
+        left: 60vw;
+        top: 19.5vh;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #767f8a;
+      }
+      .mouth {
+        position: absolute;
+        left: 48vw;
+        top: 4vh;
+        width: 10vw;
+        height: 92vh;
+        z-index: 14;
+        border-radius: 4px;
+        background: linear-gradient(180deg, #101216, #171a1f 40%, #0c0e11);
+        box-shadow:
+          inset 0 0 40px rgba(0, 0, 0, 0.85),
+          -3px 0 0 #3d434b,
+          3px 0 0 #3d434b,
+          0 10px 30px rgba(0, 0, 0, 0.5);
+      }
+      .mouth::before,
+      .mouth::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 3vh;
+        background: repeating-linear-gradient(45deg, #e8622d 0 12px, #2a2e34 12px 24px);
+        opacity: 0.85;
+      }
+      .mouth::before {
+        top: 0;
+      }
+      .mouth::after {
+        bottom: 0;
+      }
+      .pile {
+        position: absolute;
+        left: 63vw;
+        top: 25vh;
+        width: 30vw;
+        height: 52vh;
+      }
+      .pile i {
+        position: absolute;
+        inset: 0;
+        background: #e8e1d2;
+        border: 1px solid #c9c2b2;
+        border-radius: 2px;
+      }
+      .pile i:nth-child(1) { transform: translate(1vw, 3.4vh); background: #cdc5b4; }
+      .pile i:nth-child(2) { transform: translate(0.75vw, 2.55vh); background: #d6cebd; }
+      .pile i:nth-child(3) { transform: translate(0.5vw, 1.7vh); background: #ded6c5; }
+      .pile i:nth-child(4) { transform: translate(0.25vw, 0.85vh); background: #e5ddcc; }
+      .pile-shadow {
+        position: absolute;
+        left: 62vw;
+        top: 75vh;
+        width: 33vw;
+        height: 4.5vh;
+        background: radial-gradient(50% 50% at 50% 50%, rgba(8, 10, 13, 0.65), transparent 72%);
+      }
+      .delivery-edges {
+        position: absolute;
+        left: 5vw;
+        top: 86vh;
+        width: 40vw;
+        height: 7vh;
+        z-index: 3;
+      }
+      .delivery-edges i {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 1.6vh;
+        background: #d8d1c0;
+        border: 1px solid #bdb6a5;
+        border-radius: 2px;
+      }
+      .delivery-edges i:nth-child(1) { top: 4.6vh; }
+      .delivery-edges i:nth-child(2) { top: 2.6vh; background: #e0d9c8; }
+      .delivery-edges i:nth-child(3) { top: 0.6vh; background: #e8e1d0; }
+
+      .sheet-old {
+        position: absolute;
+        left: 4vw;
+        top: 6vh;
+        width: 42vw;
+        height: 88vh;
+        z-index: 8;
+        background: #f6f1e6;
+        color: #232a34;
+        padding: 3.5vh 2.4vw;
+        transform: rotate(-0.6deg);
+        box-shadow: 0 22px 60px rgba(0, 0, 0, 0.5);
+      }
+      .so-kicker {
+        margin: 0 0 2.6vh;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8a7f6a;
+      }
+      .so-title {
+        margin: 0;
+        font: 300 clamp(2.4rem, 4.4vw, 4rem) / 1.02 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+        color: #232a34;
+      }
+      .so-title em {
+        font: italic 400 0.92em / 1.02 var(--serif);
+        color: #e8622d;
+      }
+      .so-lede {
+        margin: 3vh 0 0;
+        max-width: 40ch;
+        font: 400 1.08rem / 1.65 var(--serif);
+        color: #4d4436;
+      }
+      .so-plate {
+        position: absolute;
+        right: 2.4vw;
+        bottom: 6.5vh;
+        width: 17vw;
+        height: 22vh;
+        margin: 0;
+        padding: 6px;
+        background: #fffdf6;
+        border: 1px solid #d4ccb8;
+      }
+      .so-plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .so-cap {
+        position: absolute;
+        left: 2.4vw;
+        bottom: 3vh;
+        margin: 0;
+        font: 400 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #8a7f6a;
+      }
+
+      .panel {
+        position: fixed;
+        left: 63vw;
+        top: 84vh;
+        width: 30vw;
+        z-index: 12;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem 1.2rem;
+        border-radius: 8px;
+        background: #1d2126;
+        border: 1px solid #3d434b;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      }
+      .panel-lamp {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #b98a2e;
+        box-shadow: 0 0 8px rgba(185, 138, 46, 0.7);
+        flex: none;
+      }
+      .panel-lamp.is-run {
+        background: #57d977;
+        box-shadow: 0 0 8px rgba(87, 217, 119, 0.8);
+      }
+      .panel-count {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #9aa3ad;
+        white-space: nowrap;
+        flex: none;
+      }
+      .feeder-trigger {
+        margin-left: auto;
+        padding: 0.9rem 1.3rem;
+        border: 0;
+        border-radius: 999px;
+        background: #e8622d;
+        color: #1d2126;
+        font: 700 13px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+      }
+
+      .gauge {
+        position: fixed;
+        right: 3vw;
+        top: 4vh;
+        width: 8vw;
+        z-index: 12;
+      }
+      .gauge-dial {
+        position: relative;
+        width: 8vw;
+        height: 8vw;
+        border-radius: 50%;
+        background: radial-gradient(circle at 42% 36%, #fbf7ec, #e3dcc9 68%, #cbc3ae);
+        border: 3px solid #3d434b;
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      }
+      .gauge-dial::before {
+        content: '';
+        position: absolute;
+        inset: 9%;
+        border-radius: 50%;
+        background: repeating-conic-gradient(from 210deg, #5a626c 0deg 2deg, transparent 2deg 30deg);
+        -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%);
+        mask: radial-gradient(circle, transparent 58%, #000 60%);
+      }
+      .gauge-needle {
+        position: absolute;
+        left: 50%;
+        bottom: 50%;
+        width: 3px;
+        height: 42%;
+        margin-left: -1.5px;
+        border-radius: 2px;
+        background: #e8622d;
+        transform-origin: 50% 100%;
+      }
+      .gauge-hub {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1vw;
+        height: 1vw;
+        margin: -0.5vw 0 0 -0.5vw;
+        border-radius: 50%;
+        background: #2a2e34;
+        border: 2px solid #4a525b;
+      }
+      .gauge-label {
+        display: block;
+        margin-top: 0.8vh;
+        text-align: center;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #8a94a0;
+      }
+
+      .head {
+        position: fixed;
+        left: 66vw;
+        top: 12vh;
+        width: 22vw;
+        height: 9vh;
+        z-index: 16;
+        pointer-events: none;
+      }
+      .head-bar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 1.6vh;
+        border-radius: 3px;
+        background: linear-gradient(180deg, #565e68, #333940);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+      }
+      .suction {
+        position: absolute;
+        top: 3vh;
+        width: 4.5vw;
+        height: 4.5vw;
+        border-radius: 50%;
+        background: radial-gradient(circle at 40% 34%, #4d555e, #23272c 62%, #171a1e);
+        border: 2px solid #4a525b;
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+      }
+      .suction::after {
+        content: '';
+        position: absolute;
+        inset: 22%;
+        border-radius: 50%;
+        border: 2px solid rgba(160, 172, 184, 0.5);
+        background: radial-gradient(circle at 50% 60%, rgba(0, 0, 0, 0.55), transparent 70%);
+      }
+      .suction-a {
+        left: 12%;
+      }
+      .suction-b {
+        right: 12%;
+      }
+
+      .gripper {
+        position: fixed;
+        left: 46vw;
+        top: 48vh;
+        width: 16vw;
+        height: 3vh;
+        z-index: 13;
+        border-radius: 3px;
+        background: linear-gradient(180deg, #5a626c, #2e343b);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+        pointer-events: none;
+      }
+      .gripper i {
+        position: absolute;
+        bottom: -1.3vh;
+        width: 1.6vw;
+        height: 1.5vh;
+        border-radius: 1px;
+        background: linear-gradient(180deg, #7c848e, #3d434b);
+      }
+      .gripper i:nth-of-type(1) { left: 10%; }
+      .gripper i:nth-of-type(2) { left: 36%; }
+      .gripper i:nth-of-type(3) { left: 62%; }
+      .gripper i:nth-of-type(4) { left: 88%; }
+
+      .grip-streaks {
+        position: absolute;
+        right: calc(100% - 0.3vw);
+        top: -60%;
+        height: 220%;
+        width: 10vw;
+        background: repeating-linear-gradient(180deg, rgba(196, 208, 220, 0.6) 0 2.5px, transparent 2.5px 8px);
+        -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 85%);
+        mask-image: linear-gradient(90deg, transparent 0%, #000 85%);
+        border-radius: 2px;
+        pointer-events: none;
+      }
+
+      .pile-top {
+        position: absolute;
+        left: 63vw;
+        top: 25vh;
+        width: 30vw;
+        height: 52vh;
+        z-index: 11;
+        background: #f4efe2;
+        border: 1px solid #d0c9b8;
+        border-radius: 2px;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      }
+      .pt-tag {
+        position: absolute;
+        left: 8%;
+        top: 7%;
+        padding: 0.32rem 0.6rem;
+        border-radius: 4px;
+        background: rgba(35, 42, 52, 0.08);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6a6156;
+      }
+      .pt-lines {
+        position: absolute;
+        left: 8%;
+        right: 8%;
+        top: 16%;
+        height: 5vh;
+        background: repeating-linear-gradient(180deg, rgba(35, 42, 52, 0.22) 0 3px, transparent 3px 14px);
+      }
+
+      .impact {
+        position: fixed;
+        inset: 0;
+        z-index: 28;
+        pointer-events: none;
+        background: radial-gradient(80% 60% at 50% 45%, rgba(10, 12, 16, 0.55), transparent 72%);
+      }
+
+      .sheet-new {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        background: #f6f1e6;
+        color: #232a34;
+        box-shadow: 0 0 80px rgba(0, 0, 0, 0.55);
+      }
+      .sn-kicker {
+        position: absolute;
+        left: 8vw;
+        top: 10vh;
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8a7f6a;
+      }
+      .sn-title {
+        position: absolute;
+        left: 8vw;
+        top: 22vh;
+        margin: 0;
+        font: 300 clamp(3rem, 6.2vw, 5.6rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+        color: #232a34;
+      }
+      .sn-title em {
+        font: italic 400 0.9em / 1 var(--serif);
+        color: #e8622d;
+      }
+      .sn-lede {
+        position: absolute;
+        left: 8vw;
+        top: 52vh;
+        margin: 0;
+        max-width: 46ch;
+        font: 400 1.2rem / 1.6 var(--serif);
+        color: #4d4436;
+      }
+      .sn-plate {
+        position: absolute;
+        right: 7vw;
+        top: 12vh;
+        width: 31vw;
+        height: 58vh;
+        margin: 0;
+        padding: 8px;
+        background: #fffdf6;
+        border: 1px solid #232a34;
+        box-shadow: 0 18px 44px rgba(35, 42, 52, 0.22);
+      }
+      .sn-plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .sn-cap {
+        position: absolute;
+        right: 7vw;
+        top: 73.5vh;
+        width: 31vw;
+        margin: 0;
+        text-align: right;
+        font: 400 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #8a7f6a;
+      }
+      .sn-foot {
+        position: absolute;
+        left: 8vw;
+        bottom: 6.5vh;
+        margin: 0;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #6a6156;
+      }
+      .feeder-reset {
+        position: absolute;
+        right: 6vw;
+        bottom: 6vh;
+        padding: 0.9rem 1.4rem;
+        border: 0;
+        border-radius: 999px;
+        background: #e8622d;
+        color: #1d2126;
+        font: 700 13px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 8px 22px rgba(35, 42, 52, 0.3);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bench" aria-hidden="true">
+      <span class="bolt b1"></span>
+      <span class="bolt b2"></span>
+      <span class="bolt b3"></span>
+      <span class="bolt b4"></span>
+      <span class="stencil">feed · 209</span>
+      <div class="mouth"></div>
+      <div class="pile"><i></i><i></i><i></i><i></i></div>
+      <div class="pile-shadow" data-pile-shadow></div>
+      <div class="delivery-edges"><i></i><i></i><i></i></div>
+    </div>
+
+    <section class="sheet-old" data-sheet-old>
+      <p class="so-kicker">Presswerk 12 · proof run 208</p>
+      <h1 class="so-title">Latest proofs,<br /><em>still wet</em></h1>
+      <p class="so-lede">
+        Two hundred and eight sheets pulled on uncoated, trimmed square and
+        stacked for the delivery bench. When the feeder calls, this pile goes
+        back under the knife.
+      </p>
+      <figure class="so-plate"><img src="/assets/abstract-07.jpg" alt="" /></figure>
+      <p class="so-cap">proof 208 · uncoated · 150 gsm</p>
+    </section>
+
+    <section class="panel">
+      <span class="panel-lamp" data-panel-lamp></span>
+      <span class="panel-count" data-panel-count>sheet 208 / 260</span>
+      <button class="feeder-trigger" type="button">Feed the press</button>
+    </section>
+
+    <div class="gauge" aria-hidden="true">
+      <div class="gauge-dial">
+        <div class="gauge-needle" data-needle></div>
+        <i class="gauge-hub"></i>
+      </div>
+      <span class="gauge-label">vacuum</span>
+    </div>
+
+    <div class="head" data-head aria-hidden="true">
+      <div class="head-bar"></div>
+      <div class="suction suction-a"></div>
+      <div class="suction suction-b"></div>
+    </div>
+
+    <div class="gripper" data-gripper aria-hidden="true"><b class="grip-streaks" data-streaks></b><i></i><i></i><i></i><i></i></div>
+
+    <div class="pile-top" data-pile-top aria-hidden="true">
+      <span class="pt-tag">run 209 · offset</span>
+      <span class="pt-lines"></span>
+    </div>
+
+    <div class="impact" data-impact aria-hidden="true"></div>
+
+    <section class="sheet-new" data-sheet-new>
+      <p class="sn-kicker">Presswerk 12 · run 209 · delivery</p>
+      <h1 class="sn-title">Run 209,<br /><em>off the press</em></h1>
+      <p class="sn-lede">
+        Fed by suction, gripped at full speed, printed and delivered square in
+        under two seconds — the sheet that just passed under your hand came off
+        this pile.
+      </p>
+      <figure class="sn-plate"><img src="/assets/abstract-02.jpg" alt="" /></figure>
+      <p class="sn-cap">sheet 209 · delivered square · 12:41</p>
+      <p class="sn-foot">operator B. Kohl · feeder A1 · vacuum 0.62 bar</p>
+      <button class="feeder-reset" data-reset type="button">Feed another sheet</button>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
