@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jet Stream — Planetary Ribbon</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #05070d;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background: radial-gradient(120% 95% at 50% 46%, transparent 60%, rgba(3, 5, 9, 0.55));
+      }
+      .grain {
+        position: fixed;
+        inset: -50%;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.1;
+        background: url('/assets/noise.png') repeat;
+        background-size: 340px;
+        mix-blend-mode: overlay;
+        animation: grain 0.9s steps(4) infinite;
+      }
+      @keyframes grain {
+        to {
+          transform: translate(5%, -4%);
+        }
+      }
+      .hud {
+        position: fixed;
+        z-index: 4;
+      }
+      .head {
+        left: 6vw;
+        top: 7vh;
+        max-width: 30rem;
+        color: #eef4ff;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin: 0 0 0.75rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8fa3c0;
+      }
+      .kicker::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #6fd8ff;
+      }
+      .head h1 {
+        margin: 0;
+        font: 250 clamp(3rem, 7vw, 6.4rem) / 0.95 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      .head p {
+        margin: 0.7rem 0 0;
+        font: 400 0.95rem / 1.5 var(--sans);
+        color: #a9b8cf;
+        max-width: 32ch;
+      }
+      .note {
+        left: 6vw;
+        bottom: 8vh;
+        max-width: 26rem;
+        padding: 1rem 1.3rem 1.1rem;
+        background: rgba(8, 12, 20, 0.6);
+        border: 1px solid rgba(140, 180, 230, 0.16);
+        border-radius: 12px;
+        color: #e8eff9;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .note h2 {
+        margin: 0;
+        font: 600 1.05rem / 1.25 var(--sans);
+        letter-spacing: 0.01em;
+      }
+      .note h2 span {
+        color: #6fd8ff;
+        font: 500 0.85rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        margin-right: 0.55rem;
+      }
+      .note p {
+        margin: 0.45rem 0 0;
+        font: 400 0.92rem / 1.5 var(--sans);
+        color: #b6c4da;
+      }
+      .chip {
+        right: 4vw;
+        top: 7vh;
+        padding: 0.6rem 0.95rem;
+        background: rgba(8, 12, 20, 0.62);
+        border: 1px solid rgba(140, 180, 230, 0.16);
+        border-radius: 8px;
+        color: #e8eff9;
+        font: 500 11px / 1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        text-align: right;
+      }
+      .chip b {
+        color: #6fd8ff;
+        font-weight: 500;
+      }
+      .track {
+        position: relative;
+        z-index: 3;
+        height: 620vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" data-stage aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="hud head">
+      <p class="kicker">Synoptic view · 300 hPa</p>
+      <h1>Jet Stream</h1>
+      <p>A river of wind circling the pole, bending around every storm it meets. Scroll digs the wave.</p>
+    </header>
+
+    <section class="hud note" data-note>
+      <h2><span>01</span>Zonal flow</h2>
+      <p>Locked to its latitude, the jet rings the globe as a flat, fast band of cold cyan air.</p>
+    </section>
+    <section class="hud note" data-note>
+      <h2><span>02</span>Rossby wave</h2>
+      <p>A dug-in trough amplifies the current into deep ridges and dips; the steep flanks glow warm on their trailing edge.</p>
+    </section>
+    <section class="hud note" data-note>
+      <h2><span>03</span>Cut-off eddy</h2>
+      <p>The neck pinches off. A loop of cold air spins free of the current that made it, adrift over the warmer surface below.</p>
+    </section>
+
+    <div class="hud chip" aria-hidden="true">
+      <span data-chip-line>Phase 01 · Zonal flow</span><br />
+      <b data-chip-val>jet core 034 m/s</b>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

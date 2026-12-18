@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Camera Lucida Ghost Trace</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #211d18;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(120% 90% at 72% 38%, rgba(216, 176, 122, 0.08), transparent 62%);
+      }
+      .copy {
+        position: absolute;
+        z-index: 2;
+        left: 6vw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(30rem, 36vw);
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #9d8f74;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.7rem, 5.3vw, 5rem) / 1.02 var(--serif);
+        letter-spacing: -0.015em;
+        color: #f1e9d8;
+      }
+      h1 em {
+        font-style: italic;
+        color: #d8b07a;
+      }
+      .lede {
+        margin: 1.4rem 0 0;
+        max-width: 27rem;
+        font: 400 1.02rem / 1.62 var(--sans);
+        color: #b0a48c;
+      }
+      .readout {
+        margin-top: 2.4rem;
+        display: grid;
+        gap: 0.9rem;
+        max-width: 19rem;
+      }
+      .meter {
+        display: grid;
+        grid-template-columns: 4.4rem 1fr 3.4rem;
+        align-items: center;
+        gap: 0.8rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #9d8f74;
+      }
+      .meter b {
+        font-weight: 500;
+        color: #e8dfc9;
+        text-align: right;
+      }
+      .meter .track {
+        height: 3px;
+        background: rgba(232, 223, 201, 0.14);
+      }
+      .meter .fill {
+        display: block;
+        height: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .meter.trace .fill {
+        background: #d8b07a;
+      }
+      .meter.ghost .fill {
+        background: #9fb4c8;
+      }
+      .paper {
+        position: absolute;
+        z-index: 1;
+        right: 6vw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(46vw, calc(66vh * 1.38));
+        aspect-ratio: 1.38;
+        background: linear-gradient(160deg, #f6f0e1, #ebe3cf);
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5), 0 4px 18px rgba(0, 0, 0, 0.35);
+      }
+      .paper canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .plate-caption {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 4.6%;
+        margin: 0;
+        text-align: center;
+        font: italic 400 13.5px / 1 var(--serif);
+        color: #6d5f46;
+      }
+      .prism {
+        position: absolute;
+        top: -12px;
+        right: 13%;
+        width: 21px;
+        height: 21px;
+        transform: rotate(45deg);
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(159, 180, 200, 0.35) 45%, rgba(255, 255, 255, 0.7));
+        box-shadow: 0 0 18px rgba(210, 228, 248, 0.55);
+      }
+      .ray {
+        position: absolute;
+        top: 16px;
+        right: calc(13% + 4px);
+        width: 34%;
+        height: 2px;
+        transform-origin: 100% 50%;
+        transform: rotate(16deg);
+        background: linear-gradient(270deg, rgba(214, 229, 246, 0.5), rgba(214, 229, 246, 0));
+      }
+      .track {
+        position: relative;
+        z-index: 3;
+        height: 460vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="paper" data-paper>
+        <canvas data-canvas aria-hidden="true"></canvas>
+        <div class="ray" aria-hidden="true"></div>
+        <div class="prism" aria-hidden="true"></div>
+        <p class="plate-caption">No. XIV — laid down through a prism, finished in graphite</p>
+      </div>
+      <div class="copy">
+        <p class="kicker">Optical drawing aid · 1807</p>
+        <h1>The ghost<br />in the <em>prism</em></h1>
+        <p class="lede">
+          A prism folds the scene onto the sheet as a faint ghost. The hand follows its
+          contours in graphite until the drawing can stand alone and the ghost is let go.
+        </p>
+        <div class="readout" aria-hidden="true">
+          <div class="meter trace"><span>Trace</span><span class="track"><span class="fill" data-trace-bar></span></span><b data-trace-num>005%</b></div>
+          <div class="meter ghost"><span>Ghost</span><span class="track"><span class="fill" data-ghost-bar></span></span><b data-ghost-num>100%</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

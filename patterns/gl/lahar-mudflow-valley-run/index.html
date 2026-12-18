@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lahar — Mudflow Valley Run</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #cfc9bd;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background: radial-gradient(130% 100% at 50% 42%, transparent 58%, rgba(56, 50, 42, 0.26));
+      }
+      .grain {
+        position: fixed;
+        inset: -50%;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0.11;
+        background: url('/assets/noise.png') repeat;
+        background-size: 340px;
+        mix-blend-mode: overlay;
+        animation: grain 0.9s steps(4) infinite;
+      }
+      @keyframes grain {
+        to {
+          transform: translate(5%, -4%);
+        }
+      }
+      .hud {
+        position: fixed;
+        z-index: 4;
+      }
+      .head {
+        left: 6vw;
+        top: 7vh;
+        max-width: 30rem;
+        padding: 1.15rem 1.5rem 1.3rem;
+        background: rgba(24, 20, 15, 0.58);
+        border-radius: 12px;
+        color: #f2efe9;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin: 0 0 0.75rem;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #cfc5b4;
+      }
+      .kicker::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #e0662e;
+      }
+      .head h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 7vw, 6.4rem) / 0.95 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+      .head p {
+        margin: 0.7rem 0 0;
+        font: 400 0.95rem / 1.5 var(--sans);
+        color: #dcd6c9;
+        max-width: 32ch;
+      }
+      .note {
+        left: 6vw;
+        bottom: 8vh;
+        max-width: 26rem;
+        padding: 1rem 1.3rem 1.1rem;
+        background: rgba(24, 20, 15, 0.66);
+        border-radius: 12px;
+        color: #f0ece3;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .note h2 {
+        margin: 0;
+        font: 600 1.05rem / 1.25 var(--sans);
+        letter-spacing: 0.01em;
+      }
+      .note h2 span {
+        color: #e9a26b;
+        font: 500 0.85rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        margin-right: 0.55rem;
+      }
+      .note p {
+        margin: 0.45rem 0 0;
+        font: 400 0.92rem / 1.5 var(--sans);
+        color: #ded7ca;
+      }
+      .chip {
+        right: 5vw;
+        top: 7vh;
+        padding: 0.6rem 0.95rem;
+        background: rgba(24, 20, 15, 0.6);
+        border-radius: 8px;
+        color: #f0ece3;
+        font: 500 11px / 1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        text-align: right;
+      }
+      .chip b {
+        color: #e9a26b;
+        font-weight: 500;
+      }
+      .track {
+        position: relative;
+        z-index: 3;
+        height: 640vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" data-stage aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="hud head">
+      <p class="kicker">Terra Watch · Mount Amillo</p>
+      <h1>Lahar</h1>
+      <p>When the eruption reaches the snowcap, the mountain answers with mud. Scroll runs the flood.</p>
+    </header>
+
+    <section class="hud note" data-note>
+      <h2><span>01</span>Quiet ravine</h2>
+      <p>Meltwater threads the ravine below the snowline. Boulders rest where earlier flows left them, and the crater vents thin steam.</p>
+    </section>
+    <section class="hud note" data-note>
+      <h2><span>02</span>The surge</h2>
+      <p>The snowcap collapses into grey slurry. The front runs the valley carrying the ravine's boulders, steaming where it overtakes old snow.</p>
+    </section>
+    <section class="hud note" data-note>
+      <h2><span>03</span>Graded deposits</h2>
+      <p>The flow stalls on the valley floor and sorts itself: boulders dumped near the apex, wet-concrete mud spreading to the toe between levees.</p>
+    </section>
+
+    <div class="hud chip" aria-hidden="true">
+      <span data-chip-line>Phase 01 · Quiet ravine</span><br />
+      <b data-chip-val>discharge 004 m³/s</b>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

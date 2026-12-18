@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Projection Screen Spring Drop</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #14100c;
+      }
+      .room {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(90% 60% at 50% 6%, rgba(72, 60, 44, 0.55), transparent 62%),
+          linear-gradient(#221d17, #16110d 55%, #0e0b08);
+      }
+      .floor {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 15vh;
+        background: linear-gradient(#1a1510, #0b0906);
+        border-top: 1px solid rgba(255, 220, 170, 0.08);
+      }
+      .glowlight {
+        position: absolute;
+        z-index: 1;
+        top: 6vh;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 96vw;
+        height: 76vh;
+        background: radial-gradient(50% 50% at 50% 42%, rgba(255, 216, 150, 0.24), transparent 72%);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .case {
+        position: absolute;
+        z-index: 3;
+        top: 5.5vh;
+        left: calc(50% - 38vw);
+        width: 76vw;
+        height: 4.6vh;
+        background: linear-gradient(#26262c, #131318 70%, #0c0c10);
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .case span {
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #8d8a84;
+      }
+      .case i {
+        position: absolute;
+        top: 50%;
+        width: 8px;
+        height: 8px;
+        margin-top: -4px;
+        border-radius: 50%;
+        background: #3c3c44;
+      }
+      .case i.l {
+        left: 12px;
+      }
+      .case i.r {
+        right: 12px;
+      }
+      .wrap {
+        position: absolute;
+        z-index: 2;
+        top: 10.6vh;
+        left: calc(50% - 36vw);
+        width: 72vw;
+      }
+      .screen {
+        position: relative;
+        width: 100%;
+        height: 64vh;
+        background: #0a0a0d;
+        border-radius: 3px;
+        overflow: hidden;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+      }
+      .mask-label {
+        position: absolute;
+        bottom: 16px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font: 500 9px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #6b6b72;
+      }
+      .matte {
+        position: absolute;
+        inset: 12px 12px 58px 12px;
+        overflow: hidden;
+        background: #efece2;
+      }
+      .cut {
+        position: absolute;
+        inset: 0;
+        background: #060606;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .flash {
+        position: absolute;
+        inset: 0;
+        background: #fff;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 3;
+      }
+      .beamgrp {
+        position: absolute;
+        z-index: 4;
+        inset: 0;
+        opacity: 0;
+        pointer-events: none;
+        mix-blend-mode: screen;
+      }
+      .beam {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to top,
+          rgba(255, 226, 176, 0.34),
+          rgba(255, 232, 196, 0.13) 46%,
+          rgba(255, 238, 212, 0.2) 78%,
+          rgba(255, 242, 222, 0.27)
+        );
+        clip-path: polygon(47% 103%, 53% 103%, 88% 12%, 78% 10.4%, 22% 10.4%, 12% 12%);
+        filter: blur(7px);
+      }
+      .dust {
+        position: absolute;
+        inset: 0;
+      }
+      .dust i {
+        position: absolute;
+        width: 2px;
+        height: 2px;
+        border-radius: 50%;
+        background: rgba(255, 240, 212, 0.95);
+        box-shadow: 0 0 6px rgba(255, 236, 200, 0.9);
+      }
+      .bend {
+        position: absolute;
+        z-index: 2;
+        inset: 0;
+        opacity: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(
+            130% 52% at 50% 104%,
+            rgba(255, 240, 204, 0.42),
+            rgba(255, 240, 204, 0.1) 46%,
+            transparent 70%
+          ),
+          linear-gradient(
+            180deg,
+            transparent 24%,
+            rgba(255, 242, 214, 0.07) 38%,
+            transparent 50%,
+            rgba(255, 244, 218, 0.1) 62%,
+            transparent 73%,
+            rgba(255, 246, 222, 0.14) 85%,
+            rgba(255, 248, 228, 0.2) 97%
+          );
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        padding: 5.5% 6%;
+        display: flex;
+        gap: 6%;
+        align-items: center;
+        pointer-events: none;
+      }
+      .view button {
+        pointer-events: auto;
+      }
+      .view-a {
+        background: #efece2;
+        color: #241e15;
+      }
+      .view-b {
+        background: linear-gradient(155deg, #0d1728, #0b1220 55%, #101c30);
+        color: #eef2f8;
+      }
+      .v-copy {
+        flex: 1 1 44%;
+      }
+      .kicker {
+        margin: 0 0 1.1rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #a04f22;
+      }
+      .view-b .kicker {
+        color: #e8b34b;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2rem, 4.4vw, 4rem) / 1.02 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+        color: #241e15;
+      }
+      h1 em {
+        font: italic 400 0.85em / 1.02 var(--serif);
+        color: #a4481a;
+      }
+      .view-b h1 {
+        color: #eef2f8;
+      }
+      .view-b h1 em {
+        color: #b9c9e8;
+      }
+      .lede {
+        margin: 1.1rem 0 0;
+        max-width: 34ch;
+        font: 400 0.98rem / 1.6 var(--sans);
+        color: #57503f;
+      }
+      .view-b .lede {
+        color: #b9c4d6;
+      }
+      .screen-go {
+        margin-top: 1.8rem;
+        padding: 0.8rem 1.3rem;
+        border: 0;
+        border-radius: 999px;
+        background: #241e15;
+        color: #f2e8d2;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .rewind2 {
+        margin-top: 1.8rem;
+        padding: 0.8rem 1.3rem;
+        border: 1px solid rgba(233, 179, 75, 0.6);
+        border-radius: 999px;
+        background: transparent;
+        color: #e8b34b;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .v-plate {
+        flex: 1 1 50%;
+        position: relative;
+        height: 78%;
+        margin: 0;
+        border: 1px solid rgba(36, 30, 21, 0.25);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .view-b .v-plate {
+        height: 62%;
+        align-self: flex-end;
+        border-color: rgba(220, 230, 245, 0.28);
+      }
+      .v-plate img {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .v-plate figcaption {
+        flex: 0 0 auto;
+        padding: 0.62rem 0.85rem;
+        background: #241e15;
+        font: 500 10px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #f4efe4;
+      }
+      .view-b .v-plate figcaption {
+        background: #0a1424;
+        color: #c9d6ea;
+      }
+      .moon {
+        position: absolute;
+        top: 0;
+        left: 2%;
+        width: 30vh;
+        height: 30vh;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle at 50% 44%,
+          rgba(216, 229, 248, 0.4),
+          rgba(216, 229, 248, 0.13) 46%,
+          transparent 68%
+        );
+        filter: blur(8px);
+      }
+      .slat {
+        position: relative;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 103%;
+        height: 15px;
+        background: linear-gradient(#4a4a52, #23232a 60%, #15151a);
+        border-radius: 8px;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
+      }
+      .slat .trail {
+        position: absolute;
+        left: 7%;
+        right: 7%;
+        bottom: 96%;
+        height: 56px;
+        border-radius: 10px;
+        background: linear-gradient(
+          to top,
+          rgba(204, 214, 234, 0.55),
+          rgba(204, 214, 234, 0.16) 48%,
+          transparent 82%
+        );
+        filter: blur(2px);
+        opacity: 0;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="room">
+      <div class="glowlight" data-glow aria-hidden="true"></div>
+      <div class="beamgrp" data-beam aria-hidden="true">
+        <div class="beam"></div>
+        <div class="dust" data-dust></div>
+      </div>
+      <div class="floor" aria-hidden="true"></div>
+
+      <div class="case" aria-hidden="true">
+        <i class="l"></i><span>Megabell 400 · spring roller</span><i class="r"></i>
+      </div>
+
+      <div class="wrap" data-wrap>
+        <div class="screen" data-screen>
+          <div class="matte">
+            <section class="view view-a">
+              <div class="v-copy">
+                <p class="kicker">Reel one · matinee 4:20</p>
+                <h1>Silk &amp; <em>Salt</em></h1>
+                <p class="lede">
+                  The matinee reel projected onto the house matte: a cream surface, warm rust
+                  photography, and a print that holds its frame.
+                </p>
+                <button class="screen-go" data-go type="button">Roll the night reel</button>
+              </div>
+              <figure class="v-plate">
+                <img src="/assets/abstract-03.jpg" alt="" />
+                <figcaption>Reel one · the salt flats, 1962</figcaption>
+              </figure>
+            </section>
+            <div class="cut" data-cut aria-hidden="true"></div>
+            <div class="bend" data-bend aria-hidden="true"></div>
+            <section class="view view-b" data-viewb>
+              <div class="moon" aria-hidden="true"></div>
+              <div class="v-copy">
+                <p class="kicker">Late showing · 23:40</p>
+                <h1>Night <em>Reel</em></h1>
+                <p class="lede">
+                  Second changeover: the screen slaps flat, the lamp blooms, and the late show
+                  comes up silver on the same matte.
+                </p>
+                <button class="rewind2" data-back type="button">Rewind to reel one</button>
+              </div>
+              <figure class="v-plate">
+                <img src="/assets/abstract-01.jpg" alt="" />
+                <figcaption>Reel two · dark patch, test footage</figcaption>
+              </figure>
+            </section>
+            <div class="flash" data-flash aria-hidden="true"></div>
+          </div>
+          <div class="mask-label" aria-hidden="true">Screen 1 · matte white</div>
+        </div>
+        <div class="slat" data-slat aria-hidden="true"><i class="trail" data-trail></i></div>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

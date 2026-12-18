@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Opera Game</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f3ecdc;
+        color: #261c10;
+      }
+      .page {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        max-width: 1400px;
+        padding: 4vh 5vw 0;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 2.2vh;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8a7658;
+      }
+      h1 {
+        margin: 0 0 1vh;
+        font: 400 clamp(2.6rem, 5.4vw, 5rem) / 1 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      h1 em {
+        font-style: italic;
+        color: #b3341f;
+      }
+      .dek {
+        margin: 0 0 3vh;
+        max-width: 64ch;
+        font: 400 clamp(1rem, 1.45vw, 1.2rem) / 1.5 var(--serif);
+        color: #5d4c36;
+      }
+      .duo {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 350px;
+        gap: 3vw;
+        align-items: start;
+        padding-bottom: 6vh;
+      }
+      .board-col {
+        display: flex;
+        justify-content: center;
+      }
+      .board-frame {
+        position: relative;
+        background: #462e1a;
+        padding: 44px 40px 46px;
+        border-radius: 6px;
+        box-shadow: 0 26px 60px rgba(70, 46, 26, 0.35);
+      }
+      .coord {
+        position: absolute;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        color: #caa87c;
+      }
+      .grid {
+        position: relative;
+        width: min(50vh, 36vw);
+        aspect-ratio: 1;
+        background: repeating-conic-gradient(#ecd9a8 0% 25%, #7c4a26 0% 50%);
+        background-size: 25% 25%;
+        box-shadow: 0 0 0 1px rgba(30, 18, 8, 0.5);
+      }
+      .grid svg {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .piece {
+        position: absolute;
+        left: 0;
+        top: 0;
+        will-change: transform;
+      }
+      .piece svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .piece.w path,
+      .piece.w circle {
+        fill: #f2e4c2;
+        stroke: #7d5c33;
+        stroke-width: 4;
+      }
+      .piece.b path,
+      .piece.b circle {
+        fill: #553723;
+        stroke: #241509;
+        stroke-width: 4;
+      }
+      .piece circle.dot {
+        fill: #453117 !important;
+        stroke: none !important;
+      }
+      .piece .ln {
+        fill: none !important;
+      }
+      .piece.b .ln {
+        stroke: #caa87c !important;
+      }
+      .sheet {
+        background: #f9f2e2;
+        border: 1px solid #d9c8a4;
+        border-radius: 6px;
+        padding: 20px 22px 16px;
+      }
+      .players {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #4c3b26;
+      }
+      .res {
+        color: #b3341f;
+        opacity: 0;
+        transition: opacity 0.3s;
+      }
+      .res.on {
+        opacity: 1;
+      }
+      .event {
+        margin: 8px 0 0;
+        font: 400 12px / 1.4 var(--sans);
+        color: #8a7658;
+      }
+      .now {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        margin-top: 14px;
+        padding: 10px 0 14px;
+        border-bottom: 1px solid #e4d5b2;
+      }
+      .now .no {
+        font: 300 clamp(1.6rem, 2.6vw, 2.2rem) / 1 var(--wide);
+        color: #b3341f;
+      }
+      .now .san {
+        font: 600 clamp(1.9rem, 3vw, 2.6rem) / 1 var(--serif);
+        color: #261c10;
+      }
+      .moves {
+        position: relative;
+        height: 288px;
+        overflow: hidden;
+        margin-top: 10px;
+      }
+      .col {
+        will-change: transform;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 36px 1fr 1fr;
+        height: 36px;
+        align-items: center;
+        font: 500 15px / 1 var(--sans);
+        color: #55452e;
+      }
+      .row .no {
+        font-size: 12px;
+        color: #a08c66;
+      }
+      .cell.cur {
+        color: #b3341f;
+        font-weight: 700;
+      }
+      .track {
+        position: relative;
+        height: 700vh;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <div class="topbar">
+        <span>Paris · The Italian Opera · 1858</span>
+        <span>Seventeen moves from a box seat</span>
+      </div>
+      <h1>The <em>Opera</em> Game</h1>
+      <p class="dek">
+        Paul Morphy against the Duke of Brunswick and Count Isouard. Seventeen moves, two
+        sacrifices, and a mate delivered down the files while the opera sang on. Scroll to
+        replay it move by move.
+      </p>
+      <div class="duo">
+        <div class="board-col">
+          <div class="board-frame" data-frame>
+            <div class="grid" data-grid>
+              <svg viewBox="0 0 800 800" aria-hidden="true">
+                <rect id="flash" width="100" height="100" rx="8" fill="#b92819" fill-opacity="0.38" stroke="#b3341f" stroke-width="4" visibility="hidden" />
+                <g id="arrow" opacity="0">
+                  <line id="arline" stroke="#c9331e" stroke-opacity="0.8" stroke-width="13" stroke-linecap="round" />
+                  <path id="arhead" fill="#c9331e" fill-opacity="0.85" />
+                </g>
+              </svg>
+            </div>
+            <div data-labels></div>
+          </div>
+        </div>
+        <aside class="sheet">
+          <div class="players">
+            <span>Morphy</span>
+            <span class="res" data-res>1–0</span>
+            <span>Duke &amp; Isouard</span>
+          </div>
+          <p class="event">Casual game · every move below is played as the page scrolls</p>
+          <div class="now"><span class="no" data-mvnum>1.</span><span class="san" data-mvsan>e4</span></div>
+          <div class="moves"><div class="col" data-col></div></div>
+        </aside>
+      </div>
+    </main>
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

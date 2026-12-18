@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Packet Stream Reassembly</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #090e14;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        color: #e8eef5;
+        font-family: var(--sans);
+      }
+      .grid-fx {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(rgba(122, 144, 170, 0.05) 1px, transparent 1px) 0 0 / 100% 56px,
+          linear-gradient(90deg, rgba(122, 144, 170, 0.05) 1px, transparent 1px) 0 0 / 72px 100%,
+          radial-gradient(90% 70% at 50% 42%, rgba(37, 58, 82, 0.55), transparent 70%);
+      }
+      .top {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 22px 34px;
+        background: linear-gradient(180deg, rgba(12, 19, 28, 0.96), rgba(12, 19, 28, 0.78));
+        border-bottom: 1px solid rgba(143, 163, 184, 0.16);
+        z-index: 4;
+      }
+      .kicker {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        color: #8fa3b8;
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #57e0a6;
+        box-shadow: 0 0 0 4px rgba(87, 224, 166, 0.15);
+        animation: pulse 1.6s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.35;
+        }
+      }
+      .status {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .cells {
+        display: flex;
+        gap: 5px;
+      }
+      .cells i {
+        width: 17px;
+        height: 7px;
+        border-radius: 2px;
+        border: 1px solid rgba(143, 163, 184, 0.35);
+      }
+      .cells i.on {
+        background: #57e0a6;
+        border-color: #57e0a6;
+      }
+      .cells i.bad {
+        background: #ff5d5d;
+        border-color: #ff5d5d;
+      }
+      .mono {
+        margin: 0;
+        font: 500 12.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #aebdcd;
+      }
+      .mono.ok {
+        color: #6fe6b2;
+      }
+      .mono.warn {
+        color: #ff7a70;
+      }
+      .buffer {
+        position: absolute;
+        left: 50%;
+        top: 19vh;
+        transform: translateX(-50%);
+        width: max-content;
+        z-index: 2;
+      }
+      .words {
+        display: flex;
+        gap: 1.5vw;
+        justify-content: center;
+      }
+      .slot {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 13px;
+        padding: 13px 20px 17px;
+        border: 1.5px dashed rgba(143, 163, 184, 0.38);
+        border-radius: 12px;
+      }
+      .slot .hex {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #6d8096;
+      }
+      .slot .word {
+        font: 800 clamp(2.4rem, 6.8vw, 6.2rem) / 0.95 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.02em;
+        color: #eef4f9;
+        opacity: 0;
+      }
+      .meta {
+        display: flex;
+        gap: 14px;
+        justify-content: center;
+        margin-top: 2.4vh;
+      }
+      .slot-chip {
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 14px;
+        border-radius: 8px;
+      }
+      .slot-chip .word {
+        font: 600 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        transform: none;
+      }
+      .baseline {
+        height: 2px;
+        margin: 2.6vh 2px 0;
+        background: rgba(143, 163, 184, 0.16);
+        position: relative;
+      }
+      .baseline i {
+        position: absolute;
+        inset: 0;
+        background: #57e0a6;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .lede {
+        position: absolute;
+        left: 5vw;
+        bottom: 12vh;
+        max-width: 42ch;
+        z-index: 2;
+      }
+      .lede p {
+        margin: 0;
+        font: 400 1.02rem / 1.65 var(--sans);
+        color: #94a6b9;
+      }
+      .lede b {
+        color: #d7e2ec;
+        font-weight: 600;
+      }
+      .stream {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 24px;
+        padding: 16px 34px;
+        z-index: 2;
+      }
+      .stream code {
+        display: block;
+        flex: 1 1 auto;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        color: rgba(143, 163, 184, 0.55);
+      }
+      .phy {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #5f7186;
+        flex: none;
+      }
+      .packet {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 3;
+        padding: 9px 12px;
+        border: 1px solid rgba(87, 224, 166, 0.75);
+        border-radius: 9px;
+        background: rgba(13, 22, 31, 0.92);
+        box-shadow: 0 6px 22px rgba(0, 0, 0, 0.4);
+        will-change: transform;
+        pointer-events: none;
+      }
+      .packet b {
+        display: block;
+        font: 700 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #57e0a6;
+      }
+      .packet i {
+        display: block;
+        margin-top: 5px;
+        font: 500 10.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-style: normal;
+        letter-spacing: 0.2em;
+        color: #7d90a5;
+      }
+      .packet.lost {
+        border-color: #ff5d5d;
+      }
+      .packet.lost b {
+        color: #ff5d5d;
+      }
+      .retry-tag {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 3;
+        padding: 7px 11px;
+        border: 1px solid #ff5d5d;
+        border-radius: 7px;
+        background: rgba(46, 13, 13, 0.9);
+        font: 700 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #ff8a80;
+        opacity: 0;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" data-stage>
+      <div class="grid-fx" aria-hidden="true"></div>
+
+      <header class="top">
+        <p class="kicker"><span class="dot"></span>LOSSY LINE — PROTOCOL 7</p>
+        <div class="status">
+          <div class="cells" data-cells></div>
+          <p class="mono" data-status>LINK UP · STREAM 0x3A OPEN</p>
+        </div>
+      </header>
+
+      <div class="buffer" data-buffer>
+        <div class="words">
+          <div class="slot" data-slot><span class="hex">0x01</span><span class="word">ORDER</span></div>
+          <div class="slot" data-slot><span class="hex">0x02</span><span class="word">OUT</span></div>
+          <div class="slot" data-slot><span class="hex">0x03</span><span class="word">OF</span></div>
+          <div class="slot" data-slot><span class="hex">0x04</span><span class="word">NOISE</span></div>
+        </div>
+        <div class="meta">
+          <div class="slot slot-chip" data-slot><span class="hex">0x00</span><span class="word">SEQ 0x3A</span></div>
+          <div class="slot slot-chip" data-slot><span class="hex">0x05</span><span class="word">CRC 9F2E</span></div>
+        </div>
+        <div class="baseline"><i data-fill></i></div>
+      </div>
+
+      <div class="lede">
+        <p>
+          Frames come back out of order on a jittered line. The buffer holds its ground until
+          every checksum agrees — <b>one frame is lost, retries</b>, and the headline assembles
+          itself in place.
+        </p>
+      </div>
+
+      <footer class="stream">
+        <code data-stream></code>
+        <span class="phy">PHY 12 Mb/s · MTU 512</span>
+      </footer>
+
+      <div class="retry-tag" data-retry>0x04 · RETRY</div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Seam Carving</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f3f0e8;
+        color: #191713;
+      }
+      .page {
+        box-sizing: border-box;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        padding: 40px 56px 32px;
+      }
+      .masthead {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+        padding-bottom: 14px;
+        border-bottom: 1px solid rgba(25, 23, 19, 0.16);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6f695c;
+      }
+      .masthead b {
+        color: #191713;
+        font-weight: 600;
+      }
+      .workbench {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 430px 1fr;
+        gap: 56px;
+        align-items: center;
+        align-content: center;
+        min-height: 0;
+      }
+      .copy h1 {
+        margin: 0 0 1.1rem;
+        font: 300 clamp(2.3rem, 4.6vw, 3.8rem) / 0.98 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+      }
+      .copy h1 em {
+        font: italic 400 0.9em / 0.98 var(--serif);
+        letter-spacing: -0.02em;
+        color: #b3331f;
+      }
+      .lede {
+        margin: 0 0 1.3rem;
+        max-width: 42ch;
+        font: 400 15.5px / 1.55 var(--sans);
+        color: #454034;
+      }
+      .legend {
+        list-style: none;
+        margin: 0 0 1.2rem;
+        padding: 0;
+        display: grid;
+        gap: 0.42rem;
+        font: 400 12px / 1.4 var(--sans);
+        color: #5d574a;
+      }
+      .legend li {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+      .legend i {
+        flex: none;
+        width: 26px;
+        height: 0;
+        border-top: 2px solid #d62819;
+      }
+      .legend i.gone {
+        border-top-color: rgba(214, 40, 25, 0.32);
+      }
+      .legend i.guard {
+        border-top: 2px dashed #c9862b;
+      }
+      .readouts {
+        display: flex;
+        gap: 0.6rem;
+        margin-bottom: 1.3rem;
+      }
+      .chip {
+        border: 1px solid rgba(25, 23, 19, 0.2);
+        border-radius: 9px;
+        padding: 0.5rem 0.7rem;
+        min-width: 96px;
+      }
+      .chip span {
+        display: block;
+        margin-bottom: 6px;
+        font: 500 9.5px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8a8374;
+      }
+      .chip b {
+        font: 600 15px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #191713;
+      }
+      .instrument {
+        margin: 0;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #14110d;
+      }
+      .instrument figcaption {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 9px 12px;
+        font: 500 10px / 1.35 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #a89f8d;
+      }
+      .instrument figcaption b {
+        color: #e8e2d4;
+        font-weight: 600;
+      }
+      .instrument canvas {
+        display: block;
+        width: 100%;
+        height: 138px;
+      }
+      .stage {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 20px;
+        min-width: 0;
+      }
+      .plate-area {
+        position: relative;
+      }
+      .ghost {
+        position: absolute;
+        inset: 0;
+        border: 2px dashed rgba(25, 23, 19, 0.3);
+        border-radius: 6px;
+      }
+      .strip {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: repeating-linear-gradient(135deg, rgba(25, 23, 19, 0.05) 0 7px, transparent 7px 14px);
+        border-radius: 0 6px 6px 0;
+      }
+      .strip span {
+        writing-mode: vertical-rl;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8a8374;
+        white-space: nowrap;
+      }
+      .plate {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        overflow: hidden;
+        border-radius: 6px;
+        box-shadow: 0 18px 40px rgba(25, 23, 19, 0.18);
+      }
+      .plate canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .handle {
+        display: grid;
+        gap: 10px;
+      }
+      .handle-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6f695c;
+      }
+      .track {
+        position: relative;
+        height: 46px;
+        border: 1px solid rgba(25, 23, 19, 0.22);
+        border-radius: 10px;
+        background: rgba(25, 23, 19, 0.035);
+        touch-action: none;
+        cursor: ew-resize;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .rail {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        top: 50%;
+        height: 2px;
+        margin-top: -1px;
+        border-radius: 1px;
+        background: rgba(25, 23, 19, 0.14);
+      }
+      .ticks {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        top: 14px;
+        bottom: 14px;
+        background: repeating-linear-gradient(90deg, rgba(25, 23, 19, 0.13) 0 1px, transparent 1px 44px);
+      }
+      .thumb {
+        position: absolute;
+        top: 6px;
+        bottom: 6px;
+        width: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        border: 1.5px solid #191713;
+        border-radius: 9px;
+        background: #f7f4ec;
+        box-shadow: 0 3px 8px rgba(25, 23, 19, 0.16);
+        pointer-events: none;
+      }
+      .thumb i {
+        width: 2px;
+        height: 14px;
+        border-radius: 1px;
+        background: #b3331f;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="masthead">
+        <span><b>Aurora Darkroom</b> · retouch desk</span>
+        <span>Seam carving · no pixels stretched</span>
+      </header>
+
+      <section class="workbench">
+        <div class="copy">
+          <h1>Cut the quiet, <em>keep the subject</em></h1>
+          <p class="lede">
+            Drag the width handle. The page traces the cheapest seam of energy across the
+            photograph, lights it red and dissolves it, then traces the next — the calm sky gives
+            way while the subject keeps every grain. Nothing is squeezed: each seam is one column
+            removed.
+          </p>
+          <ul class="legend">
+            <li><i></i>Next seam — the cheapest path, top to bottom</li>
+            <li><i class="gone"></i>Dissolved seams — removed, not squeezed</li>
+            <li><i class="guard"></i>Guarded band — the subject is off-limits</li>
+          </ul>
+          <div class="readouts">
+            <div class="chip"><span>Plate width</span><b data-width>100%</b></div>
+            <div class="chip"><span>Seams out</span><b data-seams>000</b></div>
+            <div class="chip"><span>Next seam cost</span><b data-cost>—</b></div>
+          </div>
+          <figure class="instrument">
+            <figcaption><span><b>Energy</b> · gradient magnitude</span><span>red = next seam</span></figcaption>
+            <canvas data-energy></canvas>
+          </figure>
+        </div>
+
+        <div class="stage">
+          <div class="plate-area">
+            <div class="ghost" aria-hidden="true"></div>
+            <div class="strip" aria-hidden="true"><span data-strip hidden>0 seams dissolved</span></div>
+            <div class="plate"><canvas data-plate></canvas></div>
+          </div>
+          <div class="handle">
+            <div class="handle-head">
+              <span>Width handle</span>
+              <span>drag left — release keeps the cut</span>
+            </div>
+            <div
+              class="track"
+              data-track
+              role="slider"
+              aria-label="Plate width"
+              aria-valuemin="73"
+              aria-valuemax="100"
+              aria-valuenow="100"
+              tabindex="0"
+            >
+              <div class="ticks" aria-hidden="true"></div>
+              <div class="rail" aria-hidden="true"></div>
+              <div class="thumb" data-thumb aria-hidden="true"><i></i><i></i><i></i></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
