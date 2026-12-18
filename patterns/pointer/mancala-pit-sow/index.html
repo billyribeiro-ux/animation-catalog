@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mancala Pit Sow</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #ece3d0;
+      }
+      body {
+        color: #241a10;
+        overflow: hidden;
+        font-family: var(--sans);
+      }
+      .table {
+        position: fixed;
+        inset: 0;
+      }
+      .copy {
+        position: absolute;
+        z-index: 2;
+        left: 3vw;
+        top: 4.2vh;
+        max-width: 46rem;
+      }
+      .kicker {
+        margin: 0 0 1.1rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8a6d47;
+      }
+      h1 {
+        margin: 0 0 1.1rem;
+        font: 500 clamp(3rem, 6.6vw, 5.4rem) / 0.98 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      h1 em {
+        color: #a34f1e;
+      }
+      .lede {
+        margin: 0;
+        max-width: 58ch;
+        font: 400 clamp(1rem, 1.35vw, 1.16rem) / 1.5 var(--sans);
+        color: #55422b;
+      }
+      .chip {
+        position: absolute;
+        z-index: 2;
+        right: 3vw;
+        top: 4.8vh;
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.74rem 1.05rem;
+        background: #f7f0df;
+        border: 1px solid rgba(63, 42, 18, 0.28);
+        border-radius: 999px;
+        box-shadow: 0 12px 26px rgba(66, 42, 16, 0.15);
+      }
+      .chip i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #a88f68;
+      }
+      .chip i.sow {
+        background: #c47b2a;
+      }
+      .chip i.cap {
+        background: #2f8f8a;
+      }
+      .chip i.done {
+        background: #587f3a;
+      }
+      .chip span {
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: #3a2917;
+        white-space: nowrap;
+      }
+      .board {
+        position: absolute;
+        left: 3vw;
+        right: 3vw;
+        top: 37vh;
+        bottom: 2.5vh;
+        border-radius: 28px;
+        background: linear-gradient(100deg, #c79566 0%, #ba8a56 38%, #c28f5c 66%, #ad7d4c 100%);
+        box-shadow:
+          inset 0 2px 0 rgba(255, 235, 200, 0.28),
+          inset 0 -5px 12px rgba(56, 32, 10, 0.34),
+          0 30px 55px rgba(56, 34, 12, 0.3);
+      }
+      .board::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        background:
+          repeating-linear-gradient(94deg, rgba(88, 55, 24, 0.09) 0 2px, rgba(255, 255, 255, 0) 2px 12px),
+          repeating-linear-gradient(87deg, rgba(255, 230, 190, 0.06) 0 1px, rgba(255, 255, 255, 0) 1px 8px);
+      }
+      .pit,
+      .well {
+        position: absolute;
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 40%, #48301a 0%, #5a3d21 52%, #6c4a29 78%, #7c5731 100%);
+        box-shadow:
+          inset 0 10px 20px rgba(26, 14, 3, 0.55),
+          inset 0 -3px 7px rgba(255, 222, 170, 0.16),
+          0 1px 0 rgba(255, 236, 200, 0.22);
+      }
+      .pit {
+        cursor: pointer;
+      }
+      .pit:hover {
+        box-shadow:
+          inset 0 10px 20px rgba(26, 14, 3, 0.48),
+          inset 0 -3px 7px rgba(255, 226, 180, 0.24),
+          0 1px 0 rgba(255, 236, 200, 0.26),
+          0 0 0 3px rgba(255, 196, 110, 0.2);
+      }
+      .pit:focus-visible {
+        outline: none;
+        box-shadow:
+          inset 0 10px 20px rgba(26, 14, 3, 0.48),
+          0 0 0 3px rgba(163, 79, 30, 0.55);
+      }
+      .pit b,
+      .well b {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        font: 600 14px / 1 var(--sans);
+        letter-spacing: 0.04em;
+        color: rgba(47, 30, 12, 0.78);
+      }
+      .pit b {
+        top: calc(100% + 9px);
+      }
+      .well b {
+        bottom: calc(100% + 9px);
+      }
+      .pit b[data-zero='1'],
+      .well b[data-zero='1'] {
+        opacity: 0.4;
+      }
+      .store {
+        position: absolute;
+        border-radius: 18px;
+        background: radial-gradient(120% 100% at 50% 0%, #553820 0%, #4a301b 55%, #3f2916 100%);
+        box-shadow:
+          inset 0 10px 22px rgba(22, 12, 3, 0.6),
+          inset 0 -3px 8px rgba(255, 222, 170, 0.12),
+          0 1px 0 rgba(255, 236, 200, 0.2);
+      }
+      .store b {
+        position: absolute;
+        top: 14px;
+        left: 0;
+        width: 100%;
+        text-align: center;
+        font: 600 24px / 1 var(--sans);
+        color: rgba(247, 239, 224, 0.85);
+      }
+      .store .tag {
+        position: absolute;
+        bottom: 13px;
+        left: 0;
+        width: 100%;
+        text-align: center;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: rgba(247, 239, 224, 0.5);
+      }
+      .flash {
+        position: absolute;
+        inset: 3%;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 196, 110, 0.9);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .store .flash {
+        border-radius: 22px;
+        border-color: rgba(120, 220, 205, 0.9);
+      }
+      .seed {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 16px;
+        height: 13px;
+        border-radius: 50%;
+        pointer-events: none;
+        will-change: transform;
+        box-shadow: 0 2px 4px rgba(28, 15, 4, 0.5);
+      }
+      .seed.g1 {
+        background: radial-gradient(circle at 32% 28%, #f2fffb 0 8%, #58b9ac 42%, #1e6b60 100%);
+      }
+      .seed.g2 {
+        background: radial-gradient(circle at 32% 28%, #fff3d0 0 8%, #d99b3a 42%, #8f5c12 100%);
+      }
+      .seed.g3 {
+        background: radial-gradient(circle at 32% 28%, #f7dcec 0 8%, #a05a83 42%, #5d2c49 100%);
+      }
+      .seed.g4 {
+        background: radial-gradient(circle at 32% 28%, #fffbe6 0 8%, #decfa4 42%, #978351 100%);
+      }
+      .grain {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+        opacity: 0.07;
+        mix-blend-mode: multiply;
+        background: url('/assets/noise.png') repeat;
+        background-size: 320px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="table">
+      <header class="copy">
+        <p class="kicker">Kalah · Tap a house to sow it</p>
+        <h1>Sow the <em>row</em></h1>
+        <p class="lede">
+          Eleven glass seeds leave one house and travel the row one by one. The last, falling
+          into an empty house, sweeps its opposite across into your store.
+        </p>
+      </header>
+
+      <div class="chip" aria-live="polite">
+        <i data-dot></i><span data-chip>House 3 holds 11 · tap to sow</span>
+      </div>
+
+      <div class="board" data-board>
+        <div class="store" data-pit="13"><b data-count="13">0</b><span class="tag">Foe</span><span class="flash"></span></div>
+        <div class="store" data-pit="6"><b data-count="6">0</b><span class="tag">You</span><span class="flash"></span></div>
+        <div class="pit" data-pit="0" role="button" tabindex="0" aria-label="Sow house 1"><b data-count="0">0</b><span class="flash"></span></div>
+        <div class="pit" data-pit="1" role="button" tabindex="0" aria-label="Sow house 2"><b data-count="1">3</b><span class="flash"></span></div>
+        <div class="pit" data-pit="2" role="button" tabindex="0" aria-label="Sow house 3"><b data-count="2">11</b><span class="flash"></span></div>
+        <div class="pit" data-pit="3" role="button" tabindex="0" aria-label="Sow house 4"><b data-count="3">0</b><span class="flash"></span></div>
+        <div class="pit" data-pit="4" role="button" tabindex="0" aria-label="Sow house 5"><b data-count="4">0</b><span class="flash"></span></div>
+        <div class="pit" data-pit="5" role="button" tabindex="0" aria-label="Sow house 6"><b data-count="5">0</b><span class="flash"></span></div>
+        <div class="well" data-pit="12" aria-hidden="true"><b data-count="12">5</b><span class="flash"></span></div>
+        <div class="well" data-pit="11" aria-hidden="true"><b data-count="11">0</b><span class="flash"></span></div>
+        <div class="well" data-pit="10" aria-hidden="true"><b data-count="10">0</b><span class="flash"></span></div>
+        <div class="well" data-pit="9" aria-hidden="true"><b data-count="9">0</b><span class="flash"></span></div>
+        <div class="well" data-pit="8" aria-hidden="true"><b data-count="8">0</b><span class="flash"></span></div>
+        <div class="well" data-pit="7" aria-hidden="true"><b data-count="7">0</b><span class="flash"></span></div>
+      </div>
+
+      <div class="grain" aria-hidden="true"></div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

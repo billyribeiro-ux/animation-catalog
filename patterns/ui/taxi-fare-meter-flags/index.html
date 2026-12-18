@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Taxi Fare Flags</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a120d;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        color: #e9efe9;
+        font-family: var(--sans);
+        background: radial-gradient(120% 90% at 78% 4%, #14231a 0%, #0a120d 52%, #060a07 100%);
+      }
+      .city {
+        position: absolute;
+        inset: 0;
+      }
+      .city i {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(16px);
+      }
+      .city i:nth-child(1) { left: 58vw; top: 6vh; width: 150px; height: 90px; background: rgba(255, 178, 84, 0.4); }
+      .city i:nth-child(2) { left: 74vw; top: 16vh; width: 90px; height: 70px; background: rgba(255, 106, 77, 0.34); }
+      .city i:nth-child(3) { left: 44vw; top: 22vh; width: 110px; height: 60px; background: rgba(255, 227, 176, 0.22); }
+      .city i:nth-child(4) { left: 8vw; top: 8vh; width: 70px; height: 54px; background: rgba(148, 200, 255, 0.16); }
+      .city i:nth-child(5) { left: 88vw; top: 36vh; width: 120px; height: 70px; background: rgba(255, 150, 60, 0.2); }
+      .city i:nth-child(6) { left: 30vw; top: 4vh; width: 56px; height: 40px; background: rgba(255, 196, 120, 0.24); }
+      .dash {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 21vh;
+        background: linear-gradient(180deg, #1b1510 0%, #0e0b08 70%, #080604 100%);
+        box-shadow: 0 -1px 0 rgba(255, 190, 110, 0.16), 0 -14px 40px rgba(0, 0, 0, 0.5);
+      }
+      .copy {
+        position: absolute;
+        left: 6vw;
+        top: 13vh;
+        width: 33rem;
+        z-index: 6;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0 0 1.4rem;
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #7d8f81;
+      }
+      .kicker::before {
+        content: '';
+        width: 28px;
+        height: 2px;
+        background: #ffb14a;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(3.1rem, 5.4vw, 5.9rem) / 0.98 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+      }
+      h1 em {
+        font: italic 400 0.9em/0.98 var(--serif);
+        letter-spacing: -0.02em;
+        color: #ffb14a;
+      }
+      .lede {
+        margin: 1.4rem 0 0;
+        max-width: 42ch;
+        font: 400 1.05rem/1.6 var(--sans);
+        color: #a3b0a4;
+      }
+      .glow {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 1.7s ease;
+        background:
+          radial-gradient(42% 48% at 66% 64%, rgba(255, 164, 52, 0.3), rgba(255, 140, 30, 0.1) 48%, transparent 72%),
+          radial-gradient(24% 18% at 66% 90%, rgba(255, 150, 40, 0.22), transparent 75%);
+      }
+      .stage.hired .glow {
+        opacity: 1;
+      }
+
+      .meterwrap {
+        position: absolute;
+        right: 5.5vw;
+        bottom: 11vh;
+        z-index: 5;
+      }
+      .arm {
+        position: absolute;
+        top: -14px;
+        right: 54px;
+        width: 148px;
+        height: 16px;
+        z-index: 1;
+        transform-origin: 8px 100%;
+      }
+      .arm .stem {
+        position: absolute;
+        inset: 0 0 4px 0;
+        border-radius: 8px;
+        background: linear-gradient(90deg, #454b54, #9aa2ac 18%, #e8ecf1 34%, #ffffff 42%, #aeb5bf 58%, #e2e6ec 70%, #585f69 90%, #2e333a);
+      }
+      .arm .stem::before {
+        content: '';
+        position: absolute;
+        left: -6px;
+        top: -3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 32% 30%, #6d7580, #2e333a 65%);
+      }
+      .arm .flag {
+        position: absolute;
+        right: -4px;
+        top: -42px;
+        width: 78px;
+        height: 46px;
+        border-radius: 6px;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        background: linear-gradient(180deg, #8a2a20, #6d1e16);
+        box-shadow: inset 0 0 0 1px rgba(255, 210, 160, 0.35), 0 4px 12px rgba(0, 0, 0, 0.45);
+        font: 800 10px/1.3 var(--sans);
+        letter-spacing: 0.14em;
+        color: #ffd9a4;
+      }
+      .meter {
+        position: relative;
+        z-index: 2;
+        width: 560px;
+        padding: 12px;
+        border-radius: 20px;
+        background: linear-gradient(150deg, #eceef1 0%, #8f959d 20%, #dde0e4 42%, #666b73 60%, #cdd0d5 78%, #848a92 100%);
+        box-shadow: 0 34px 70px rgba(0, 0, 0, 0.6), inset 0 2px 3px rgba(255, 255, 255, 0.8);
+      }
+      .meter::before {
+        content: '';
+        position: absolute;
+        top: 5px;
+        right: 62px;
+        width: 18px;
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(0, 0, 0, 0.4);
+      }
+      .screw {
+        position: absolute;
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #cfd3d8, #5d626a 60%, #3a3e45);
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+      }
+      .screw.tl { left: 7px; top: 7px; }
+      .screw.tr { right: 7px; top: 7px; }
+      .screw.bl { left: 7px; bottom: 7px; }
+      .screw.br { right: 7px; bottom: 7px; }
+      .face {
+        position: relative;
+        border-radius: 12px;
+        padding: 20px 24px 16px;
+        background: linear-gradient(180deg, #12211a 0%, #0d1813 55%, #0a130e 100%);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 10px 30px rgba(0, 0, 0, 0.55);
+      }
+      .toprow {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+      }
+      .brand {
+        font: 800 14px/1 var(--wide);
+        font-stretch: 116%;
+        letter-spacing: 0.2em;
+        color: #d9e2d8;
+      }
+      .brand span {
+        font: 600 10px/1 var(--sans);
+        letter-spacing: 0.2em;
+        color: #5f7263;
+        margin-left: 8px;
+      }
+      .status {
+        position: relative;
+        width: 118px;
+        height: 30px;
+        border-radius: 6px;
+        overflow: hidden;
+        background: #07100b;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+      .status span {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font: 800 13px/1 var(--sans);
+        letter-spacing: 0.3em;
+        text-indent: 0.3em;
+        transition: opacity 0.25s ease;
+      }
+      .status .vac {
+        color: #cfe6d8;
+        text-shadow: 0 0 8px rgba(190, 235, 210, 0.5);
+      }
+      .status .hir {
+        color: #ffb14a;
+        text-shadow: 0 0 10px rgba(255, 170, 60, 0.75);
+        opacity: 0;
+      }
+      .stage.hired .status .vac { opacity: 0; }
+      .stage.hired .status .hir { opacity: 1; }
+      .farebox {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+      .wlabel {
+        width: 52px;
+        font: 700 11px/1 var(--sans);
+        letter-spacing: 0.22em;
+        color: #b98a4a;
+      }
+      .win {
+        display: flex;
+        align-items: center;
+        padding: 0 10px;
+        border-radius: 8px;
+        background: linear-gradient(180deg, #241304, #190d02);
+        box-shadow: inset 0 0 0 1px rgba(255, 178, 84, 0.28), inset 0 6px 18px rgba(0, 0, 0, 0.65);
+        transition: box-shadow 1.7s ease, background 1.7s ease;
+      }
+      .stage.hired .win {
+        background: linear-gradient(180deg, #33200a, #1f1003);
+        box-shadow: inset 0 0 0 1px rgba(255, 190, 100, 0.5), inset 0 0 26px rgba(255, 150, 40, 0.28), 0 0 22px rgba(255, 150, 40, 0.14);
+      }
+      .win.big { height: 84px; }
+      .win.small { height: 52px; }
+      .wheel {
+        position: relative;
+        width: 52px;
+        height: 100%;
+        overflow: hidden;
+      }
+      .win.small .wheel { width: 38px; }
+      .wheel::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent 30%, transparent 70%, rgba(0, 0, 0, 0.55));
+      }
+      .strip {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        will-change: transform;
+      }
+      .strip b {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        font: 700 46px/1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        color: #ffb14a;
+        text-shadow: 0 0 14px rgba(255, 165, 60, 0.75);
+      }
+      .win.small .strip b { font-size: 28px; }
+      .dot {
+        font: 700 46px/1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        color: #ffb14a;
+        text-shadow: 0 0 14px rgba(255, 165, 60, 0.75);
+        margin: 0 1px;
+      }
+      .win.small .dot { font-size: 28px; }
+      .distrow {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .unit {
+        font: 700 12px/1 var(--sans);
+        letter-spacing: 0.2em;
+        color: #b98a4a;
+        margin-left: 2px;
+      }
+      .lamp {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-left: auto;
+      }
+      .lamp i {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 36% 32%, #4a3320, #221708 68%);
+        box-shadow: inset 0 0 0 1px rgba(255, 178, 84, 0.25);
+        transition: background 1.7s ease, box-shadow 1.7s ease;
+      }
+      .stage.hired .lamp i {
+        background: radial-gradient(circle at 36% 32%, #ffe2ae, #ff9b2e 55%, #d97a16);
+        box-shadow: 0 0 24px rgba(255, 165, 55, 0.85), 0 0 60px rgba(255, 150, 40, 0.4), inset 0 0 0 1px rgba(255, 220, 160, 0.6);
+      }
+      .lamp span {
+        font: 700 10px/1 var(--sans);
+        letter-spacing: 0.2em;
+        color: #8a6a3e;
+        transition: color 1.7s ease;
+      }
+      .stage.hired .lamp span { color: #ffb14a; }
+      .hirekey {
+        width: 92px;
+        height: 40px;
+        border: 0;
+        border-radius: 7px;
+        cursor: pointer;
+        background: linear-gradient(180deg, #2e3a30, #1c2620);
+        box-shadow: 0 3px 0 #0a0f0b, inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        font: 800 12px/1 var(--sans);
+        letter-spacing: 0.22em;
+        color: #ffd9a4;
+      }
+      .hirekey:active {
+        transform: translateY(1px);
+      }
+      .rates {
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(255, 190, 110, 0.14);
+        font: 600 10.5px/1 var(--sans);
+        letter-spacing: 0.14em;
+        color: #7a6a4c;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <div class="city" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="dash" aria-hidden="true"></div>
+
+      <section class="copy">
+        <p class="kicker">Cab 214 · night fleet</p>
+        <h1>Flag drops, <em>fare rolls</em></h1>
+        <p class="lede">
+          Hiring the cab drops the flag arm and wakes the backlit drums — the fare wheel turns
+          twice for every pass of the distance wheel while the on-hire lamp glows amber.
+        </p>
+      </section>
+
+      <div class="glow" aria-hidden="true"></div>
+
+      <div class="meterwrap">
+        <div class="arm" data-arm aria-hidden="true">
+          <div class="stem"></div>
+          <div class="flag">FOR<br />HIRE</div>
+        </div>
+        <div class="meter">
+          <div class="screw tl"></div><div class="screw tr"></div>
+          <div class="screw bl"></div><div class="screw br"></div>
+          <div class="face">
+            <div class="toprow">
+              <div class="brand">TAXIMETRE <span>MK IV</span></div>
+              <div class="status"><span class="vac">VACANT</span><span class="hir">HIRED</span></div>
+            </div>
+            <div class="farebox">
+              <div class="wlabel">FARE&nbsp;$</div>
+              <div class="win big">
+                <div class="wheel"><div class="strip" data-w="f0"></div></div>
+                <div class="wheel"><div class="strip" data-w="f1"></div></div>
+                <div class="dot">.</div>
+                <div class="wheel"><div class="strip" data-w="f2"></div></div>
+                <div class="wheel"><div class="strip" data-w="f3"></div></div>
+              </div>
+            </div>
+            <div class="distrow">
+              <div class="wlabel">DIST</div>
+              <div class="win small">
+                <div class="wheel"><div class="strip" data-w="d0"></div></div>
+                <div class="dot">.</div>
+                <div class="wheel"><div class="strip" data-w="d1"></div></div>
+              </div>
+              <div class="unit">KM</div>
+              <div class="lamp"><i></i><span>ON HIRE</span></div>
+              <button class="hirekey" type="button" data-hire>HIRE</button>
+            </div>
+            <div class="rates">FLAG DROP $2.50 · $0.35 PER 1/5 KM · TIME &amp; DISTANCE MERGED</div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
