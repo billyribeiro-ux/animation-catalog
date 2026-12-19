@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tally Light Live Handover</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #101318;
+      }
+      .studio {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        color: #dfe4ec;
+        display: flex;
+        flex-direction: column;
+        padding: 2.4vh 4vw 2.2vh;
+      }
+      .roomglow {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        background:
+          radial-gradient(52% 44% at 30% 36%, rgba(255, 178, 96, 0.1), transparent 70%),
+          radial-gradient(46% 40% at 76% 30%, rgba(120, 160, 255, 0.08), transparent 70%),
+          linear-gradient(#141922, #0c0f15);
+      }
+      .dim {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(120% 95% at 50% 42%, rgba(3, 5, 9, 0.52), rgba(1, 2, 4, 0.82));
+      }
+      .bar {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+        margin-bottom: 1.6vh;
+      }
+      .brand {
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #9aa6b8;
+      }
+      .tclock {
+        margin-left: auto;
+        font: 500 15px / 1 var(--sans);
+        color: #e8ecf4;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.06em;
+      }
+      .chiponair {
+        padding: 0.45rem 0.8rem;
+        border-radius: 7px;
+        background: rgba(200, 39, 31, 0.16);
+        border: 1px solid rgba(255, 72, 58, 0.55);
+        color: #ff7a6a;
+        font: 700 11.5px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .wall {
+        position: relative;
+        z-index: 3;
+        display: flex;
+        gap: 1.4vw;
+        align-items: flex-start;
+      }
+      .monitor {
+        margin: 0;
+        position: relative;
+      }
+      .program {
+        flex: 1.62;
+      }
+      .shell {
+        background: #1a1e26;
+        border: 1px solid #2c333f;
+        border-radius: 12px;
+        padding: 10px;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+      }
+      .livewrap .shell {
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(255, 58, 45, 0.75),
+          0 0 46px rgba(255, 46, 36, 0.4);
+      }
+      .lamp {
+        position: absolute;
+        top: -9px;
+        left: 18px;
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background: #ff3527;
+        box-shadow: 0 0 12px 4px rgba(255, 53, 39, 0.65), inset 0 -3px 4px rgba(120, 0, 0, 0.5);
+        z-index: 5;
+      }
+      .screen {
+        position: relative;
+        overflow: hidden;
+        border-radius: 6px;
+        aspect-ratio: 16 / 9;
+        background: #06080c;
+      }
+      .screen img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .bug {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        padding: 0.3rem 0.55rem;
+        border-radius: 5px;
+        background: rgba(8, 10, 14, 0.8);
+        font: 700 10.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #ff6a58;
+      }
+      .pcard {
+        position: absolute;
+        left: 5.5%;
+        bottom: 9%;
+        width: 52%;
+        padding: 0.8rem 0.95rem;
+        background: rgba(11, 13, 19, 0.9);
+        border-left: 3px solid #e8a04c;
+        border-radius: 4px;
+      }
+      .pageb .pcard {
+        border-left-color: #7aa7ff;
+      }
+      .pk {
+        margin: 0 0 0.35rem;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #b99d6d;
+      }
+      .pageb .pk {
+        color: #8fa8d8;
+      }
+      .pcard h2 {
+        margin: 0 0 0.4rem;
+        font: 550 26px / 1.05 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.02em;
+        color: #f2f0ea;
+      }
+      .pp {
+        margin: 0;
+        font: 400 13px / 1.45 var(--sans);
+        color: #b9c1ce;
+      }
+      .pageb {
+        position: absolute;
+        inset: 0;
+        clip-path: inset(0% 100% 0% 0%);
+      }
+      .divider {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 3px;
+        transform: translateX(-1.5px);
+        background: linear-gradient(#ffe3b0, #ffb45e);
+        box-shadow: 0 0 16px 5px rgba(255, 180, 94, 0.55);
+        opacity: 0;
+        z-index: 4;
+      }
+      .mlabel {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin: 0.55rem 2px 0;
+        font: 500 11.5px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8d99ac;
+      }
+      .mlabel b {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        color: #ffd9a2;
+        text-transform: none;
+      }
+      .sidecol {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 1.6vh;
+      }
+      .thumb {
+        position: absolute;
+        inset: 0;
+      }
+      .thumba {
+        opacity: 0;
+      }
+      .tchip {
+        position: absolute;
+        left: 10px;
+        top: 10px;
+        padding: 0.3rem 0.55rem;
+        border-radius: 5px;
+        background: rgba(8, 10, 14, 0.8);
+        color: #ffd9a2;
+        font: 700 10.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+      }
+      .standby {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+      }
+      .sbars {
+        position: absolute;
+        inset: 0 0 20% 0;
+        background: linear-gradient(
+          90deg,
+          #b9bdc3 0 14.3%, #b9b900 0 28.6%, #00b9b9 0 42.9%, #00b900 0 57.2%,
+          #b900b9 0 71.5%, #b90000 0 85.8%, #0000b9 0 100%
+        );
+      }
+      .sbottom {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 20%;
+        background: #0b0e14;
+      }
+      .stag {
+        position: absolute;
+        left: 50%;
+        bottom: 4.5%;
+        transform: translateX(-50%);
+        padding: 0.3rem 0.7rem;
+        background: #10131a;
+        border: 1px solid #2c333f;
+        border-radius: 5px;
+        font: 700 10.5px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #e8ecf4;
+      }
+      .rack {
+        background: #171b23;
+        border: 1px solid #2c333f;
+        border-radius: 10px;
+        padding: 0.9rem 1rem;
+        display: grid;
+        gap: 0.75rem;
+      }
+      .tallypanel {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+      }
+      .tlamp {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #ff3527;
+        box-shadow: 0 0 12px 4px rgba(255, 53, 39, 0.6), inset 0 -3px 4px rgba(110, 0, 0, 0.5);
+      }
+      .ttext {
+        font: 500 11px / 1.3 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #9aa6b8;
+      }
+      .meters {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.45rem 0.7rem;
+        align-items: center;
+      }
+      .mlab {
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6e7a8c;
+      }
+      .mtrack {
+        height: 7px;
+        background: #232935;
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .mfill {
+        display: block;
+        height: 100%;
+        width: 100%;
+        transform-origin: 0 50%;
+        background: linear-gradient(90deg, #3fae6a 60%, #e8c35a);
+      }
+      .m1 {
+        animation: aud 2.2s ease-in-out infinite alternate;
+      }
+      .m2 {
+        animation: aud 3.1s ease-in-out infinite alternate;
+      }
+      @keyframes aud {
+        from {
+          transform: scaleX(0.35);
+        }
+        to {
+          transform: scaleX(0.85);
+        }
+      }
+      .desk {
+        position: relative;
+        z-index: 1;
+        margin-top: auto;
+        display: flex;
+        align-items: flex-end;
+        gap: 2vw;
+        padding-top: 1.6vh;
+      }
+      .dcopy h1 {
+        margin: 0 0 0.5rem;
+        font: 350 clamp(2.4rem, 4.7vw, 4.2rem) / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+      }
+      .dcopy h1 em {
+        font: italic 400 0.85em / 1 var(--serif);
+        color: #ff6a58;
+      }
+      .dcopy p {
+        margin: 0;
+        max-width: 58ch;
+        font: 400 15px / 1.5 var(--sans);
+        color: #9aa6b8;
+      }
+      .take {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 1.15rem 1.7rem;
+        border: none;
+        border-radius: 12px;
+        background: #c8271f;
+        color: #fff;
+        font: 700 15.5px / 1 var(--sans);
+        letter-spacing: 0.06em;
+        cursor: pointer;
+        box-shadow: 0 14px 34px rgba(200, 39, 31, 0.35);
+        white-space: nowrap;
+      }
+      .tled {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #ffd9a2;
+        box-shadow: 0 0 8px 2px rgba(255, 217, 162, 0.6);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="studio">
+      <div class="roomglow" aria-hidden="true"></div>
+      <div class="dim" data-dim aria-hidden="true"></div>
+
+      <header class="bar">
+        <span class="brand">Master control · Studio 2</span>
+        <span class="tclock" data-tc>00:00:00:00</span>
+        <span class="chiponair">On air</span>
+      </header>
+
+      <section class="wall">
+        <figure class="monitor program livewrap" data-progmon>
+          <span class="lamp" data-lamp aria-hidden="true"></span>
+          <div class="shell">
+            <div class="screen">
+              <div class="pagea">
+                <img src="/assets/abstract-02.jpg" alt="" />
+                <span class="bug">Live</span>
+                <div class="pcard">
+                  <p class="pk">Programme A · 21:00 slot</p>
+                  <h2>The Late Session</h2>
+                  <p class="pp">Talks from the long table, after the house lights fall.</p>
+                </div>
+              </div>
+              <div class="pageb" data-pageb>
+                <img src="/assets/abstract-01.jpg" alt="" />
+                <div class="pcard">
+                  <p class="pk">Programme B · 23:30 slot</p>
+                  <h2>Night Signal</h2>
+                  <p class="pp">Ambient sets from the harbour room, carried on camera two.</p>
+                </div>
+              </div>
+              <div class="divider" data-divider aria-hidden="true"></div>
+            </div>
+          </div>
+          <figcaption class="mlabel">
+            <span>Programme · on air</span>
+            <b data-progchip>A</b>
+          </figcaption>
+        </figure>
+
+        <aside class="sidecol">
+          <figure class="monitor preview">
+            <div class="shell">
+              <div class="screen">
+                <div class="thumb thumba" data-thumba>
+                  <img src="/assets/abstract-02.jpg" alt="" />
+                  <span class="tchip">A</span>
+                </div>
+                <div class="thumb thumbb" data-thumbb>
+                  <img src="/assets/abstract-01.jpg" alt="" />
+                  <span class="tchip">B</span>
+                </div>
+                <div class="standby" data-standby>
+                  <span class="sbars"></span>
+                  <span class="sbottom"></span>
+                  <span class="stag">Standby</span>
+                </div>
+              </div>
+            </div>
+            <figcaption class="mlabel">
+              <span>Preview · next source</span>
+              <b data-prevchip>Cue B</b>
+            </figcaption>
+          </figure>
+          <div class="rack">
+            <div class="tallypanel">
+              <span class="tlamp" data-tlamp></span>
+              <span class="ttext">Tally · programme live</span>
+            </div>
+            <div class="meters">
+              <span class="mlab">Aud 1</span>
+              <span class="mtrack"><span class="mfill m1"></span></span>
+              <span class="mlab">Aud 2</span>
+              <span class="mtrack"><span class="mfill m2"></span></span>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <section class="desk">
+        <div class="dcopy">
+          <h1>Cut to B, <em>live</em></h1>
+          <p>
+            The tally lamp burns red while B waits in preview. One take dims the room, sweeps the
+            programme over and leaves B on air — the preview drops to standby behind it.
+          </p>
+        </div>
+        <button class="take" data-take>
+          <span class="tled" aria-hidden="true"></span>
+          <span data-takelabel>Take — put B on air</span>
+        </button>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

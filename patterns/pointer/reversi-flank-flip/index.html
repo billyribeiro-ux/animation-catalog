@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reversi Flank Flip</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #17110a;
+      }
+      .stage {
+        position: relative;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 3vw;
+        padding: 0 6vw;
+      }
+      .copy {
+        max-width: 28rem;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin: 0 0 1.5rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8f7f5f;
+      }
+      .kicker::before {
+        content: '';
+        width: 26px;
+        height: 2px;
+        background: #c2571f;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.7rem, 4.9vw, 4.4rem) / 1.04 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+        color: #f0e7d4;
+      }
+      h1 em {
+        font: italic 400 0.88em / 1.04 var(--serif);
+        letter-spacing: -0.02em;
+        color: #d98e4a;
+        transition: color 0.45s ease;
+      }
+      body.tide h1 em {
+        color: #f2ebdb;
+      }
+      .lede {
+        margin: 1.4rem 0 0;
+        max-width: 30rem;
+        font: 400 clamp(1.02rem, 1.4vw, 1.2rem) / 1.6 var(--serif);
+        color: #c6b896;
+      }
+      .hint {
+        margin: 1rem 0 0;
+        font: 400 0.9rem / 1.5 var(--sans);
+        color: #8f7f5f;
+      }
+      .score {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.8rem;
+        margin-top: 2.1rem;
+      }
+      .chip {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.65rem 1rem;
+        border: 1px solid rgba(240, 231, 212, 0.18);
+        background: rgba(31, 22, 12, 0.65);
+        transition: border-color 0.45s ease, background-color 0.45s ease;
+      }
+      .chip i {
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        flex: none;
+        transition: border-color 0.45s ease;
+      }
+      .chip.black i {
+        background: #16161b;
+        border: 1px solid rgba(240, 231, 212, 0.3);
+      }
+      .chip.ivory i {
+        background: #ede4d0;
+        border: 1px solid rgba(122, 100, 64, 0.6);
+      }
+      body.tide .chip {
+        border-color: rgba(240, 233, 214, 0.8);
+        background: rgba(52, 42, 26, 0.55);
+      }
+      body.tide .chip.black i {
+        border-color: rgba(240, 233, 214, 0.55);
+      }
+      .chip span {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8f7f5f;
+        transition: color 0.45s ease;
+      }
+      body.tide .chip span {
+        color: #ded2b6;
+      }
+      .chip b {
+        font: 600 1.45rem / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        color: #f0e7d4;
+        transition: color 0.45s ease;
+      }
+      body.tide .chip b {
+        color: #f6efdd;
+      }
+      .status {
+        margin: 0 0 0 0.5rem;
+        font: 500 13px / 1.3 var(--sans);
+        letter-spacing: 0.06em;
+        color: #d98e4a;
+      }
+      .board-wrap {
+        position: relative;
+        width: min(86vh, 42vw);
+        height: min(86vh, 42vw);
+        flex: none;
+      }
+      .board-wrap canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        cursor: pointer;
+      }
+      @media (max-width: 880px) {
+        .stage {
+          flex-direction: column;
+          justify-content: center;
+          padding: 6vh 6vw;
+        }
+        .board-wrap {
+          width: min(88vw, 62vh);
+          height: min(88vw, 62vh);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="copy">
+        <p class="kicker">Parlour games &middot; black to play</p>
+        <h1>Flank, and <em>the tide turns</em></h1>
+        <p class="lede">
+          Click the board to set a stone: every run it brackets turns in a marching wave &mdash;
+          and the rival answers, taking the corner as the tide turns.
+        </p>
+        <p class="hint">Hover previews the run a stone would flip; click commits it.</p>
+        <div class="score">
+          <div class="chip black"><i></i><span>Black</span><b data-black>13</b></div>
+          <div class="chip ivory"><i></i><span>Ivory</span><b data-ivory>8</b></div>
+          <p class="status" data-status>Black to play</p>
+        </div>
+      </section>
+      <div class="board-wrap" data-board-wrap><canvas data-board></canvas></div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

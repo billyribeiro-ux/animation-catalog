@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Toy Theatre — Cutout Slots</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f0e7d4;
+      }
+      body {
+        color: #2c2214;
+      }
+      .page {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(340px, 36vw) 1fr;
+      }
+      .copycol {
+        position: relative;
+        padding: 0 3vw 0 5vw;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        z-index: 2;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin: 0 0 1.1rem;
+        font: 500 11.5px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #8a6a3a;
+      }
+      .kicker::before {
+        content: '';
+        width: 26px;
+        height: 2px;
+        background: #b8451a;
+      }
+      .blockwrap {
+        display: grid;
+      }
+      .blocka,
+      .blockb {
+        grid-area: 1 / 1;
+        align-self: start;
+      }
+      .blocka h1,
+      .blockb h1 {
+        margin: 0 0 1.1rem;
+        font: 350 clamp(2.8rem, 6vw, 5.4rem) / 0.97 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.85em / 0.97 var(--serif);
+        color: #b8451a;
+      }
+      .lede {
+        margin: 0 0 1.5rem;
+        max-width: 40ch;
+        font: 400 16px / 1.6 var(--sans);
+        color: #4d4130;
+      }
+      .raise,
+      .strike {
+        padding: 0.95rem 1.4rem;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        background: #b8451a;
+        color: #fdf6e8;
+        font: 700 15px / 1 var(--sans);
+        letter-spacing: 0.02em;
+        box-shadow: 0 10px 26px rgba(184, 69, 26, 0.28);
+      }
+      .strike {
+        background: #2c2214;
+        box-shadow: 0 10px 26px rgba(44, 34, 20, 0.25);
+      }
+      .rail {
+        position: absolute;
+        left: 5vw;
+        right: 3vw;
+        bottom: 6vh;
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6e5a38;
+      }
+      .rtrack {
+        flex: 1;
+        height: 4px;
+        background: #d9cbae;
+        border-radius: 2px;
+        overflow: hidden;
+      }
+      .rfill {
+        display: block;
+        height: 100%;
+        width: 100%;
+        background: #b8451a;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .rnum {
+        font: 600 14px / 1 var(--sans);
+        color: #2c2214;
+        font-variant-numeric: tabular-nums;
+      }
+      .stagewrap {
+        padding: 6vh 4vw 6vh 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .theatre {
+        position: relative;
+        aspect-ratio: 720 / 620;
+        width: min(100%, 93vh);
+        margin-left: auto;
+        border-radius: 10px;
+        background: #221a12;
+        box-shadow: 0 24px 60px rgba(60, 40, 20, 0.4);
+      }
+      .stage {
+        position: absolute;
+        left: 28.05%;
+        top: 9.68%;
+        width: 43.9%;
+        height: 66.1%;
+        overflow: hidden;
+        background: radial-gradient(120% 100% at 50% 0%, #33271a 0%, #241a10 60%, #1a120a 100%);
+      }
+      .slotbar {
+        position: absolute;
+        left: -3%;
+        width: 106%;
+        height: 5px;
+        border-radius: 3px;
+        background: linear-gradient(#9a7448, #63462a);
+        box-shadow: 0 2px 3px rgba(0, 0, 0, 0.55);
+      }
+      .layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        filter: drop-shadow(4px 5px 0 rgba(46, 26, 10, 0.4));
+      }
+      .l-sky { z-index: 1; }
+      .l-hills { z-index: 2; }
+      .l-tower { z-index: 3; }
+      .l-far { z-index: 4; }
+      .l-mid { z-index: 5; }
+      .l-figures { z-index: 6; }
+      .l-placard { z-index: 7; }
+      .sky {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 56%;
+        background:
+          radial-gradient(2px 2px at 14% 32%, rgba(255, 233, 184, 0.9) 40%, transparent 60%),
+          radial-gradient(2px 2px at 32% 18%, rgba(255, 233, 184, 0.8) 40%, transparent 60%),
+          radial-gradient(2px 2px at 55% 40%, rgba(255, 233, 184, 0.75) 40%, transparent 60%),
+          radial-gradient(2px 2px at 72% 24%, rgba(255, 233, 184, 0.85) 40%, transparent 60%),
+          radial-gradient(2px 2px at 88% 44%, rgba(255, 233, 184, 0.7) 40%, transparent 60%),
+          linear-gradient(#1d2c44, #3a5578);
+      }
+      .moon {
+        position: absolute;
+        right: 12%;
+        top: 16%;
+        width: 11%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: #f2e3b4;
+        box-shadow: 0 0 24px 8px rgba(242, 227, 180, 0.35);
+      }
+      .hillsbox {
+        position: absolute;
+        left: 0;
+        top: 40%;
+        width: 100%;
+        height: 28%;
+      }
+      .hill {
+        position: absolute;
+        bottom: 0;
+      }
+      .h1l {
+        left: -4%;
+        width: 64%;
+        height: 74%;
+        background: #61694b;
+        border-radius: 50% 60% 0 0 / 90% 100% 0 0;
+      }
+      .h2l {
+        left: 38%;
+        width: 66%;
+        height: 100%;
+        background: #4d5a48;
+        border-radius: 55% 50% 0 0 / 100% 85% 0 0;
+      }
+      .tower {
+        position: absolute;
+        right: 7%;
+        bottom: 22%;
+        height: 46%;
+        aspect-ratio: 90 / 170;
+        color: #a05a44;
+      }
+      .pines-far {
+        position: absolute;
+        left: 3%;
+        bottom: 24%;
+        width: 40%;
+        height: 44%;
+      }
+      .pines-mid {
+        position: absolute;
+        right: 4%;
+        bottom: 16%;
+        width: 52%;
+        height: 56%;
+      }
+      .pne {
+        position: absolute;
+        bottom: 0;
+        aspect-ratio: 3 / 5;
+        height: auto;
+      }
+      .figures {
+        position: absolute;
+        left: 18%;
+        bottom: 2.5%;
+        width: 46%;
+        height: 30%;
+      }
+      .fig {
+        position: absolute;
+        bottom: 0;
+        aspect-ratio: 70 / 130;
+        height: 92%;
+      }
+      .placard {
+        position: absolute;
+        left: 6%;
+        top: 19%;
+        width: 62%;
+        padding: 0.6rem 0.75rem;
+        background: #f3e9d2;
+        border: 2px solid #a8793e;
+        border-radius: 3px;
+        transform: rotate(-1.2deg);
+      }
+      .placard .pk {
+        margin: 0 0 0.25rem;
+        font: 600 9.5px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8a5a26;
+      }
+      .placard .pt {
+        margin: 0;
+        font: 600 19px / 1.05 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.01em;
+        color: #33240f;
+      }
+      .prosc {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 10;
+        pointer-events: none;
+      }
+      .stand {
+        position: relative;
+        width: min(100%, 99vh);
+        height: 24px;
+        margin: 0 auto 0 0.4vw;
+        background: linear-gradient(#6b4a2e, #4e3620);
+        border-radius: 4px 4px 10px 10px;
+        box-shadow: 0 16px 30px rgba(60, 40, 20, 0.35);
+      }
+      .stand::before,
+      .stand::after {
+        content: '';
+        position: absolute;
+        bottom: -12px;
+        width: 16px;
+        height: 12px;
+        background: #3d2b18;
+        border-radius: 0 0 4px 4px;
+      }
+      .stand::before { left: 10%; }
+      .stand::after { right: 10%; }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="sym-pine" viewBox="0 0 60 100">
+          <rect x="26" y="82" width="8" height="16" fill="#5d4326" />
+          <path d="M30 0 L50 30 H38 L56 58 H42 L62 86 H-2 L18 58 H4 L22 30 H10 Z" fill="currentColor" />
+        </symbol>
+        <symbol id="sym-tower" viewBox="0 0 90 170">
+          <rect x="16" y="34" width="58" height="136" fill="currentColor" />
+          <rect x="12" y="20" width="66" height="16" fill="currentColor" />
+          <rect x="18" y="6" width="10" height="14" fill="currentColor" />
+          <rect x="40" y="6" width="10" height="14" fill="currentColor" />
+          <rect x="62" y="6" width="10" height="14" fill="currentColor" />
+          <path d="M45 78 C57 78 62 88 62 96 H28 C28 88 33 78 45 78 Z" fill="#2c2214" opacity="0.55" />
+          <rect x="38" y="110" width="14" height="26" fill="#2c2214" opacity="0.4" />
+        </symbol>
+        <symbol id="sym-knight" viewBox="0 0 70 130">
+          <path d="M30 8 C30 1 40 1 40 8 L40 15 H30 Z" fill="#b8451a" />
+          <circle cx="35" cy="21" r="10" fill="#8a8f9c" />
+          <rect x="23" y="32" width="24" height="42" rx="7" fill="#b8451a" />
+          <rect x="26" y="74" width="7" height="42" rx="2" fill="#4d4130" />
+          <rect x="37" y="74" width="7" height="42" rx="2" fill="#4d4130" />
+          <rect x="4" y="47" width="20" height="26" rx="4" fill="#d8b46a" />
+          <path d="M14 51 V69 M7 60 H21" stroke="#8a5a26" stroke-width="2.5" fill="none" />
+          <rect x="52" y="20" width="3.5" height="70" rx="1.5" fill="#5d4326" />
+          <path d="M53.7 8 L59.5 20 H48 Z" fill="#d8b46a" />
+        </symbol>
+        <symbol id="sym-lantern" viewBox="0 0 70 130">
+          <circle cx="38" cy="17" r="9" fill="#e8d8c0" />
+          <path d="M24 31 C24 25 52 25 52 31 L48 75 H28 Z" fill="#55624f" />
+          <rect x="29" y="75" width="7" height="44" rx="2" fill="#33291c" />
+          <rect x="40" y="75" width="7" height="44" rx="2" fill="#33291c" />
+          <rect x="10" y="39" width="16" height="18" rx="3" fill="#3f4a3e" />
+          <rect x="16.5" y="52" width="3" height="7" fill="#5d4326" />
+          <circle cx="18" cy="64" r="7" fill="#ffd98a" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <main class="page">
+      <section class="copycol">
+        <p class="kicker">Playbill · slot theatre</p>
+        <div class="blockwrap">
+          <div class="blocka" data-blocka>
+            <h1>The stage is <em>bare</em></h1>
+            <p class="lede">
+              Seven painted layers wait in the wings. Raise the scene and each slides home along
+              its wooden slot — trees, a tower, figures — until the flat paper stands in full depth.
+            </p>
+            <button class="raise" data-raise>Raise the scene</button>
+          </div>
+          <div class="blockb" data-blockb>
+            <h1>Assembled <em>in depth</em></h1>
+            <p class="lede">
+              Trees, tower and paper figures seated — seven painted layers deep, with the
+              proscenium holding the front.
+            </p>
+            <button class="strike" data-strike>Strike the set</button>
+          </div>
+        </div>
+        <p class="rail">
+          <span>Layers seated</span>
+          <span class="rtrack"><span class="rfill" data-rfill></span></span>
+          <b class="rnum"><span data-seated>0</span>/7</b>
+        </p>
+      </section>
+
+      <section class="stagewrap">
+        <div class="theatre">
+          <div class="stage">
+            <div class="slotbar" style="top: 22%"></div>
+            <div class="slotbar" style="top: 48%"></div>
+            <div class="slotbar" style="top: 76%"></div>
+
+            <div class="layer l-sky" data-l>
+              <div class="sky"></div>
+              <div class="moon"></div>
+            </div>
+            <div class="layer l-hills" data-l>
+              <div class="hillsbox">
+                <div class="hill h1l"></div>
+                <div class="hill h2l"></div>
+              </div>
+            </div>
+            <div class="layer l-tower" data-l>
+              <svg class="tower"><use href="#sym-tower" /></svg>
+            </div>
+            <div class="layer l-far" data-l>
+              <div class="pines-far">
+                <svg class="pne" style="left: 0; width: 26%; color: #4d6a45"><use href="#sym-pine" /></svg>
+                <svg class="pne" style="left: 28%; width: 32%; color: #54754b"><use href="#sym-pine" /></svg>
+                <svg class="pne" style="left: 62%; width: 24%; color: #456041"><use href="#sym-pine" /></svg>
+                <svg class="pne" style="left: 88%; width: 29%; color: #577a4d"><use href="#sym-pine" /></svg>
+              </div>
+            </div>
+            <div class="layer l-mid" data-l>
+              <div class="pines-mid">
+                <svg class="pne" style="left: 0; width: 30%; color: #3f5c3c"><use href="#sym-pine" /></svg>
+                <svg class="pne" style="left: 36%; width: 38%; color: #466544"><use href="#sym-pine" /></svg>
+                <svg class="pne" style="left: 78%; width: 27%; color: #3a5337"><use href="#sym-pine" /></svg>
+              </div>
+            </div>
+            <div class="layer l-figures" data-l>
+              <div class="figures">
+                <svg class="fig" style="left: 12%; color: #b8451a"><use href="#sym-knight" /></svg>
+                <svg class="fig" style="left: 55%; height: 82%; color: #55624f"><use href="#sym-lantern" /></svg>
+              </div>
+            </div>
+            <div class="layer l-placard" data-l>
+              <div class="placard">
+                <p class="pk">Scene one · raised</p>
+                <p class="pt">The Paper Court</p>
+              </div>
+            </div>
+          </div>
+
+          <svg class="prosc" viewBox="0 0 720 620" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <path
+                id="curtL"
+                d="M186 60 C170 140 158 240 154 330 C151 398 158 442 172 464 Q160 498 142 466 Q128 500 110 466 Q96 500 78 466 Q64 498 48 466 Q36 494 26 466 C18 430 14 350 18 260 C22 160 30 96 42 60 Z"
+                fill="#7d1f2a"
+              />
+            </defs>
+            <use href="#curtL" />
+            <use href="#curtL" transform="matrix(-1 0 0 1 720 0)" />
+            <path d="M60 62 C48 200 46 330 54 460" stroke="#571520" stroke-width="7" fill="none" opacity="0.55" />
+            <path d="M110 62 C98 210 96 340 104 462" stroke="#571520" stroke-width="6" fill="none" opacity="0.5" />
+            <path d="M152 62 C142 210 140 340 148 462" stroke="#571520" stroke-width="6" fill="none" opacity="0.5" />
+            <g transform="matrix(-1 0 0 1 720 0)">
+              <path d="M60 62 C48 200 46 330 54 460" stroke="#571520" stroke-width="7" fill="none" opacity="0.55" />
+              <path d="M110 62 C98 210 96 340 104 462" stroke="#571520" stroke-width="6" fill="none" opacity="0.5" />
+            </g>
+            <rect x="186" y="60" width="16" height="410" fill="#4a3524" />
+            <rect x="518" y="60" width="16" height="410" fill="#4a3524" />
+            <rect x="180" y="52" width="28" height="16" fill="#5d442c" />
+            <rect x="512" y="52" width="28" height="16" fill="#5d442c" />
+            <rect x="180" y="462" width="28" height="14" fill="#5d442c" />
+            <rect x="512" y="462" width="28" height="14" fill="#5d442c" />
+            <rect x="0" y="466" width="720" height="8" fill="#8a6a3e" />
+            <rect x="0" y="470" width="720" height="150" fill="#4a3524" />
+            <path d="M0 508 H720 M0 546 H720 M0 584 H720" stroke="#3a2a18" stroke-width="3" fill="none" />
+            <path
+              d="M0 60 H720 V88 Q708 122 684 88 Q660 122 636 88 Q612 122 588 88 Q564 122 540 88 Q516 122 492 88 Q468 122 444 88 Q420 122 396 88 Q372 122 348 88 Q324 122 300 88 Q276 122 252 88 Q228 122 204 88 Q180 122 156 88 Q132 122 108 88 Q84 122 60 88 Q36 122 12 88 Q4 106 0 88 Z"
+              fill="#8f2530"
+            />
+            <path
+              d="M0 60 H720 M720 88 Q708 122 684 88 Q660 122 636 88 Q612 122 588 88 Q564 122 540 88 Q516 122 492 88 Q468 122 444 88 Q420 122 396 88 Q372 122 348 88 Q324 122 300 88 Q276 122 252 88 Q228 122 204 88 Q180 122 156 88 Q132 122 108 88 Q84 122 60 88 Q36 122 12 88 Q4 106 0 88"
+              stroke="#d3a94f"
+              stroke-width="4"
+              fill="none"
+            />
+            <rect x="0" y="0" width="720" height="56" fill="#3a2a1a" />
+            <rect x="0" y="52" width="720" height="10" fill="#8a6a3e" />
+            <text x="360" y="37" text-anchor="middle" style="font: 600 19px var(--wide); letter-spacing: 0.34em" fill="#d8b46a">ROYAL SLOT THEATRE</text>
+          </svg>
+        </div>
+        <div class="stand" aria-hidden="true"></div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
