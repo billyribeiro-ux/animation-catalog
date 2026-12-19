@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Elevator Floor Finger</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #141a16;
+      }
+      .lobby {
+        position: relative;
+        min-height: 100vh;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding-right: 7vw;
+        background: linear-gradient(180deg, #1b231e, #131915);
+      }
+      .lobby::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 96px);
+      }
+      .lobby::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 15vh;
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0.34));
+        border-top: 2px solid rgba(201, 162, 90, 0.25);
+      }
+      .copy {
+        position: absolute;
+        z-index: 2;
+        left: 6vw;
+        top: 50%;
+        transform: translateY(-50%);
+        max-width: 30rem;
+      }
+      .kicker {
+        margin: 0 0 1.3rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #9a7c42;
+      }
+      h1 {
+        margin: 0 0 1.5rem;
+        font: 300 clamp(2.6rem, 6.6vw, 5.6rem) / 1.02 var(--wide);
+        font-stretch: 114%;
+        letter-spacing: -0.03em;
+        color: #ece7da;
+      }
+      h1 em {
+        font: italic 400 0.9em / 1.02 var(--serif);
+        letter-spacing: -0.01em;
+        color: #d9b26a;
+      }
+      .lede {
+        margin: 0;
+        max-width: 36ch;
+        font: italic 400 1.18rem / 1.6 var(--serif);
+        color: #b9bdb2;
+      }
+      .panel {
+        position: relative;
+        z-index: 1;
+        padding: 18px;
+        border-radius: 14px;
+        background: linear-gradient(160deg, #dcb873, #8a6a34 30%, #c9a25a 55%, #6f5426);
+        box-shadow:
+          0 30px 60px rgba(0, 0, 0, 0.55),
+          inset 0 1px 0 rgba(255, 235, 180, 0.65);
+      }
+      .face {
+        border-radius: 8px;
+        padding: 16px;
+        background: #171008;
+        box-shadow:
+          inset 0 0 0 1px rgba(0, 0, 0, 0.6),
+          inset 0 2px 16px rgba(0, 0, 0, 0.7);
+      }
+      .crest {
+        position: relative;
+        height: 102px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        overflow: hidden;
+        border-radius: 8px 8px 4px 4px;
+        background: #100a04;
+        box-shadow: inset 0 0 0 2px #8a6a34;
+      }
+      .crest::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: repeating-conic-gradient(
+          from 268deg at 50% 120%,
+          rgba(217, 178, 106, 0.5) 0deg 1.4deg,
+          transparent 1.4deg 7deg
+        );
+      }
+      .bellwrap {
+        position: relative;
+        z-index: 1;
+        margin-bottom: 6px;
+      }
+      .bell {
+        display: block;
+        color: #6b5227;
+        transition: color 0.3s, filter 0.3s;
+      }
+      .bell.lit {
+        color: #ffd98a;
+        filter: drop-shadow(0 0 10px rgba(255, 205, 110, 0.95));
+      }
+      .crestlabel {
+        position: relative;
+        z-index: 1;
+        padding-bottom: 9px;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.34em;
+        color: #7a5f30;
+        transition: color 0.3s;
+      }
+      .crestlabel.lit {
+        color: #ffe4ae;
+      }
+      .ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 44px;
+        height: 44px;
+        margin: -22px 0 0 -22px;
+        border: 2px solid rgba(255, 216, 138, 0.85);
+        border-radius: 50%;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .body {
+        --cell: 46px;
+        position: relative;
+        display: grid;
+        grid-template-columns: 92px 60px 104px;
+        column-gap: 8px;
+        padding: 14px 0 6px;
+      }
+      .cell {
+        height: var(--cell);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow:
+          inset 0 -1px 0 rgba(217, 178, 106, 0.3),
+          inset 0 1px 0 rgba(217, 178, 106, 0.14);
+      }
+      .cell span {
+        font: 600 24px / 1 var(--wide);
+        font-stretch: 110%;
+        color: #c9a25a;
+        font-variant-numeric: tabular-nums;
+      }
+      .pointer {
+        position: absolute;
+        left: 86px;
+        top: 14px;
+        width: 72px;
+        z-index: 2;
+        filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
+      }
+      .bank {
+        display: flex;
+        flex-direction: column;
+      }
+      .lamp {
+        height: var(--cell);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .bulb {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        font: 600 14px / 1 var(--sans);
+        color: #7a5f30;
+        font-variant-numeric: tabular-nums;
+        background: radial-gradient(circle at 35% 30%, #3a2c15, #1d150a 70%);
+        box-shadow:
+          inset 0 0 0 2px #8a6a34,
+          inset 0 2px 6px rgba(0, 0, 0, 0.8);
+        transition: background 0.22s, color 0.22s, box-shadow 0.22s;
+      }
+      .lamp.lit .bulb {
+        color: #2a1c08;
+        background: radial-gradient(circle at 35% 30%, #ffe6ae, #f2a93c 62%, #c47a1e);
+        box-shadow:
+          inset 0 0 0 2px #d9b26a,
+          0 0 14px rgba(255, 190, 90, 0.75),
+          0 0 3px rgba(255, 220, 150, 0.9);
+      }
+      .plate {
+        margin-top: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 9px 12px;
+        border-radius: 6px;
+        background: linear-gradient(180deg, #20170b, #171008);
+        box-shadow: inset 0 0 0 2px #8a6a34;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        color: #9a7c42;
+      }
+      .plate b {
+        font: 700 15px / 1 var(--wide);
+        letter-spacing: 0.08em;
+        color: #f3e2b8;
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="lobby">
+      <section class="copy">
+        <p class="kicker">The Halsted · East Wing · Car A</p>
+        <h1>The brass <em>finger</em> climbs</h1>
+        <p class="lede">
+          Floor by floor the old indicator climbs, each button lamp dying as the car
+          passes, until the bell chimes the arrival at seven.
+        </p>
+      </section>
+
+      <section class="panel" data-panel aria-label="Elevator floor indicator">
+        <div class="face">
+          <div class="crest">
+            <div class="bellwrap">
+              <span class="ring" data-ring></span>
+              <span class="ring" data-ring></span>
+              <svg class="bell" data-bell viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+                <path
+                  d="M12 3c3.2 0 5.4 2.3 5.6 5.2l.3 3.9c.1 1.2.5 2.3 1.2 3.2l.9 1.2H4l.9-1.2c.7-.9 1.1-2 1.2-3.2l.3-3.9C6.6 5.3 8.8 3 12 3Z"
+                  fill="currentColor"
+                />
+                <path d="M9.8 19.5a2.3 2.3 0 0 0 4.4 0Z" fill="currentColor" />
+              </svg>
+            </div>
+            <span class="crestlabel" data-crestlabel>Arrival</span>
+          </div>
+
+          <div class="body" data-body>
+            <div class="tape" data-tape>
+              <div class="cell" data-f="7"><span>7</span></div>
+              <div class="cell" data-f="6"><span>6</span></div>
+              <div class="cell" data-f="5"><span>5</span></div>
+              <div class="cell" data-f="4"><span>4</span></div>
+              <div class="cell" data-f="3"><span>3</span></div>
+              <div class="cell" data-f="2"><span>2</span></div>
+              <div class="cell" data-f="1"><span>1</span></div>
+            </div>
+            <svg class="pointer" data-pointer viewBox="0 0 72 30" width="72" height="30" aria-hidden="true">
+              <polygon
+                points="0,15 30,3 30,10 64,10 64,20 30,20 30,27"
+                fill="#0c0906"
+                stroke="#8a6d3f"
+                stroke-width="1.5"
+              />
+              <circle cx="52" cy="15" r="4.5" fill="#c9a25a" />
+            </svg>
+            <div class="bank" data-bank>
+              <div class="lamp" data-lamp="7"><span class="bulb">7</span></div>
+              <div class="lamp" data-lamp="6"><span class="bulb">6</span></div>
+              <div class="lamp" data-lamp="5"><span class="bulb">5</span></div>
+              <div class="lamp" data-lamp="4"><span class="bulb">4</span></div>
+              <div class="lamp" data-lamp="3"><span class="bulb">3</span></div>
+              <div class="lamp" data-lamp="2"><span class="bulb">2</span></div>
+              <div class="lamp" data-lamp="1"><span class="bulb">1</span></div>
+            </div>
+          </div>
+
+          <div class="plate">
+            <span>Elco Lift · Car A</span>
+            <span>FLOOR&nbsp;<b data-floor>1</b></span>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

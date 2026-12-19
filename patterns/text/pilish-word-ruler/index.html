@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pi Word Ruler</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f1ebdc;
+      }
+      body {
+        color: #211c13;
+        font-family: var(--sans);
+      }
+      .page {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        padding: 5.5vh 6vw 4.5vh;
+        overflow: hidden;
+      }
+      .kicker {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2.6vh;
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8a8272;
+      }
+      .meter {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 0.55rem;
+        padding: 0.55rem 0.95rem;
+        border: 1px solid rgba(33, 28, 19, 0.24);
+        border-radius: 999px;
+        background: #e9e1cc;
+        color: #5c5647;
+        letter-spacing: 0.08em;
+        font-feature-settings: 'tnum' 1;
+      }
+      .meter b {
+        font: 600 15px/1 var(--sans);
+        color: #b23a17;
+        font-feature-settings: 'tnum' 1;
+      }
+      .meter i {
+        font-style: normal;
+        color: #b1a992;
+      }
+      .head {
+        display: grid;
+        grid-template-columns: auto minmax(0, 46ch);
+        gap: 4vw;
+        align-items: end;
+        margin-bottom: 4vh;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 6.6vw, 5.4rem) / 0.98 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.92em / 0.98 var(--serif);
+        color: #b23a17;
+      }
+      .lede {
+        margin: 0 0 0.4rem;
+        font: 400 clamp(1.02rem, 1.5vw, 1.25rem) / 1.55 var(--serif);
+        color: #4c4636;
+      }
+      .stage {
+        flex: 1;
+        min-height: 0;
+      }
+      .slate {
+        height: 100%;
+        background: #241e12;
+        border-radius: 18px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 220px;
+        gap: 2.5vw;
+        align-items: center;
+        padding: 3.5vh 2.5vw;
+      }
+      .rig {
+        min-width: 0;
+      }
+      .topline {
+        height: 2px;
+        background: #ede4cf;
+        transform-origin: left center;
+      }
+      .ticks {
+        position: relative;
+        height: 34px;
+      }
+      .ticks span {
+        position: absolute;
+        top: 0;
+        width: 1.5px;
+        background: rgba(237, 228, 207, 0.55);
+        transform-origin: top center;
+      }
+      .ticks span.major {
+        width: 2.5px;
+        background: #ede4cf;
+      }
+      .ticks i {
+        position: absolute;
+        top: 16px;
+        transform: translateX(-50%);
+        font: 500 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-style: normal;
+        color: rgba(237, 228, 207, 0.5);
+        font-feature-settings: 'tnum' 1;
+      }
+      .row {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(6, auto);
+        justify-content: space-between;
+        align-items: end;
+      }
+      .baseline {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(3.4rem * 0.86);
+        height: 2px;
+        background: #ede4cf;
+        transform-origin: left center;
+      }
+      .cell {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2.8vh;
+      }
+      .word {
+        display: block;
+        font: 500 3.4rem/1 var(--serif);
+        color: #f2ecdb;
+        opacity: 0;
+        transform: translateY(-56px);
+        white-space: nowrap;
+      }
+      .coin {
+        position: relative;
+        width: 52px;
+        height: 52px;
+        border-radius: 13px;
+        border: 1.5px solid rgba(237, 228, 207, 0.32);
+        display: grid;
+        place-items: center;
+        font: 600 24px/1 var(--sans);
+        font-feature-settings: 'tnum' 1;
+        color: rgba(237, 228, 207, 0.62);
+      }
+      .coin .ring {
+        position: absolute;
+        inset: -2px;
+        border-radius: 15px;
+        border: 2px solid #e8703f;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .medal {
+        text-align: center;
+      }
+      .medal .disc {
+        position: relative;
+      }
+      .medal svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .guide {
+        fill: none;
+        stroke: rgba(237, 228, 207, 0.35);
+        stroke-width: 1.5;
+        stroke-dasharray: 3 7;
+      }
+      .ring {
+        fill: none;
+        stroke: #e8703f;
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-dasharray: 641;
+        stroke-dashoffset: 641;
+      }
+      .pi {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font: italic 400 6.2rem/1 'Times New Roman', Georgia, serif;
+        color: #f2ecdb;
+        opacity: 0;
+      }
+      .cap {
+        margin: 1.6vh 0 0;
+        font: 500 11px/1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(237, 228, 207, 0.55);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <div class="kicker">
+        <span>Pilish · words for π</span>
+        <span class="meter">Digits <b data-count>0 / 6</b><i>·</i><span data-value>—</span></span>
+      </div>
+      <header class="head">
+        <h1>A poem that<br />measures <em>π</em></h1>
+        <p class="lede">
+          &ldquo;How I wish I could calculate pi&rdquo; — six words whose letters count 3, 1, 4,
+          1, 5, 9. Each word seats itself on the pica rule and strikes its digit, until the
+          circle closes on 3.14159.
+        </p>
+      </header>
+      <section class="stage">
+        <div class="slate">
+          <div class="rig">
+            <div class="topline" data-topline></div>
+            <div class="ticks" data-ticks aria-hidden="true"></div>
+            <div class="row" data-row>
+              <div class="baseline" data-baseline></div>
+              <div class="cell"><span class="word">How</span><span class="coin" data-coin>3<i class="ring"></i></span></div>
+              <div class="cell"><span class="word">I</span><span class="coin" data-coin>1<i class="ring"></i></span></div>
+              <div class="cell"><span class="word">wish</span><span class="coin" data-coin>4<i class="ring"></i></span></div>
+              <div class="cell"><span class="word">I</span><span class="coin" data-coin>1<i class="ring"></i></span></div>
+              <div class="cell"><span class="word">could</span><span class="coin" data-coin>5<i class="ring"></i></span></div>
+              <div class="cell"><span class="word">calculate</span><span class="coin" data-coin>9<i class="ring"></i></span></div>
+            </div>
+          </div>
+          <div class="medal">
+            <div class="disc">
+              <svg viewBox="0 0 240 240" aria-hidden="true">
+                <circle class="guide" cx="120" cy="120" r="102" />
+                <circle class="ring" data-ring cx="120" cy="120" r="102" transform="rotate(-90 120 120)" />
+              </svg>
+              <span class="pi" data-pi>π</span>
+            </div>
+            <p class="cap">Circumference ÷ diameter</p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
