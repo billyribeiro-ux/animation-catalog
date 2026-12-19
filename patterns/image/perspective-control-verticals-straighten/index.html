@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Perspective Control</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #dfe4e8;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .plate {
+        position: fixed;
+        z-index: 2;
+        left: 6vw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(30rem, 42vw);
+        padding: 1.9rem 2.1rem 1.6rem;
+        background: #eef1f3;
+        border: 1px solid #c7cfd5;
+        box-shadow: 0 24px 60px rgba(40, 52, 62, 0.18);
+      }
+      .kicker {
+        display: flex;
+        justify-content: space-between;
+        margin: 0;
+        font: 600 10.5px / 1.4 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #5d6a72;
+      }
+      h1 {
+        margin: 1rem 0 0;
+        font: 350 clamp(2.6rem, 5.4vw, 4.8rem) / 0.99 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+        color: #1d2429;
+      }
+      h1 em {
+        font: italic 400 0.85em / 0.99 var(--serif);
+        letter-spacing: -0.02em;
+        color: #38627e;
+      }
+      .lede {
+        margin: 1.05rem 0 0;
+        max-width: 34ch;
+        font: 400 0.98rem / 1.58 var(--serif);
+        color: #465158;
+      }
+      .readouts {
+        margin-top: 1.5rem;
+        border-top: 1px solid #ccd3d9;
+      }
+      .readout {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding: 0.55rem 0;
+        border-bottom: 1px solid #d8dee3;
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #5d6a72;
+      }
+      .readout b {
+        font: 600 0.95rem / 1 var(--sans);
+        font-feature-settings: 'tnum';
+        letter-spacing: 0;
+        text-transform: none;
+        color: #1d2429;
+      }
+      .stages {
+        position: relative;
+        height: 1.6rem;
+        margin-top: 1.3rem;
+      }
+      .stages span {
+        position: absolute;
+        left: 0;
+        top: 0;
+        opacity: 0;
+        transition: opacity 0.35s ease;
+        font: 600 12px / 1.5 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #38627e;
+      }
+      .stages span.on {
+        opacity: 1;
+      }
+      .rail {
+        position: fixed;
+        z-index: 2;
+        left: 6vw;
+        bottom: 5vh;
+        width: 200px;
+      }
+      .rail .label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 9px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #5d6a72;
+      }
+      .rail .label b {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #1d2429;
+      }
+      .rail .trackline {
+        position: relative;
+        height: 1px;
+        background: rgba(29, 36, 41, 0.22);
+      }
+      .rail .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #38627e;
+      }
+      .track {
+        position: relative;
+        z-index: 1;
+        height: 620vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"><canvas data-canvas></canvas></div>
+
+    <section class="plate">
+      <p class="kicker"><span>PC plate 04</span><span>24mm f/3.5 · shift 11mm</span></p>
+      <h1>The shift that <em>straightens</em> a skyline</h1>
+      <p class="lede">
+        A perspective-control lens slides the frame up instead of tilting it: the towers stop
+        falling inward, the street crops out of the bottom, and the sky widens over true
+        verticals.
+      </p>
+      <div class="readouts">
+        <div class="readout"><span>Lens shift</span><b data-shift>+0.0 mm</b></div>
+        <div class="readout"><span>Camera pitch</span><b data-pitch>24.0°</b></div>
+        <div class="readout"><span>Verticals</span><b data-verts>Converging</b></div>
+      </div>
+      <div class="stages" aria-hidden="true">
+        <span data-stage class="on">01 — Keystone, falling towers</span>
+        <span data-stage>02 — Mid shift, keystone dying</span>
+        <span data-stage>03 — True verticals, wider sky</span>
+      </div>
+    </section>
+
+    <div class="rail" aria-hidden="true">
+      <div class="label"><span>Shift</span><b data-readout>000</b></div>
+      <div class="trackline"><div class="fill" data-fill></div></div>
+    </div>
+
+    <div class="track"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

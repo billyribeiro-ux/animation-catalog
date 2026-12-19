@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>E-Ink Capsule Redraw</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #161713;
+      }
+      .room {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(120% 90% at 50% 8%, #23241f, #121310 70%);
+      }
+      .device {
+        position: relative;
+        width: min(92vw, 1240px);
+        height: 86vh;
+        background: linear-gradient(180deg, #2b2b26, #1d1d19);
+        border-radius: 26px;
+        padding: 16px 16px 0;
+        box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      }
+      .bezel {
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: 0;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 10px;
+      }
+      .brand {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #6d6d64;
+      }
+      .bezel button {
+        font: 600 11.5px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        cursor: pointer;
+        border-radius: 999px;
+        padding: 11px 24px;
+      }
+      .back-btn {
+        background: transparent;
+        border: 1px solid rgba(236, 232, 218, 0.35);
+        color: #cfcbbd;
+      }
+      .go-btn {
+        background: #ece8da;
+        border: 1px solid #ece8da;
+        color: #16150f;
+      }
+      .screen {
+        position: relative;
+        width: 100%;
+        height: calc(100% - 60px);
+        background: #edeae0;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: inset 0 0 0 1px rgba(20, 20, 16, 0.35);
+      }
+      .status {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 20px;
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6b685f;
+        border-bottom: 1px solid rgba(28, 27, 24, 0.14);
+        z-index: 1;
+      }
+      .sheet {
+        position: absolute;
+        inset: 34px 0 0 0;
+        padding: 3.2% 5%;
+        display: none;
+        flex-direction: column;
+        color: #1c1b18;
+      }
+      .sheet.active {
+        display: flex;
+      }
+      .kicker {
+        display: flex;
+        justify-content: space-between;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #77735f;
+      }
+      h1 {
+        margin: 0.32em 0 0.22em;
+        font: 400 clamp(2.3rem, 4.9vw, 4rem) / 1.04 var(--serif);
+        letter-spacing: -0.015em;
+      }
+      .byline {
+        font: 600 11.5px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6f6b5e;
+      }
+      .plate {
+        position: relative;
+        margin: 2% 0;
+        height: 27%;
+        min-height: 120px;
+        overflow: hidden;
+        border: 1px solid rgba(28, 27, 24, 0.25);
+      }
+      .plate img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: grayscale(1) contrast(1.06);
+      }
+      .lede {
+        margin: 0 0 2%;
+        font: italic 400 clamp(0.95rem, 1.55vw, 1.25rem) / 1.45 var(--serif);
+        color: #33312a;
+        max-width: 62ch;
+      }
+      .cols {
+        columns: 2;
+        column-gap: 2.6em;
+        font: 400 13.5px / 1.6 var(--sans);
+        color: #3a382f;
+      }
+      .cols p {
+        margin: 0 0 0.8em;
+      }
+      .folio {
+        margin-top: auto;
+        text-align: center;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.34em;
+        color: #6f6b5e;
+      }
+      canvas[data-overlay] {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 3;
+        visibility: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="room">
+      <div class="device">
+        <div class="screen" data-screen>
+          <div class="status">
+            <span>MONO A5 · 300 DPI · 16 GREYS</span>
+            <span>PAGE <b data-page>01</b> / 02 · BAT 84% · 11:42</span>
+          </div>
+
+          <article class="sheet active" data-sheet>
+            <div class="kicker"><span data-ink-text>Field Essay</span><span data-ink-text>No. 12</span></div>
+            <h1 data-ink-text>The quiet machine</h1>
+            <p class="byline" data-ink-text>Ada Verne · fourteen minutes</p>
+            <div class="plate" data-plate><img src="/assets/abstract-05.jpg" alt="" /></div>
+            <p class="lede" data-ink-block>
+              E paper holds its picture without power. Every few pages it lets go of everything
+              at once, and the whole surface flashes grey while the ink finds its new lines.
+            </p>
+            <div class="cols" data-ink-block>
+              <p>
+                The refresh is not a flaw the engineers failed to remove. It is the material
+    telling the truth: millions of microcapsules, each carrying charged white and
+                black pigment, turning over in a thin film of oil.
+              </p>
+              <p>
+                Watch a page change and you watch the paper decide. Capsules near the gutter
+                settle first, the field resolves upward, and for a moment the sheet is both
+                sentences at once.
+              </p>
+            </div>
+            <p class="folio" data-ink-text>— 1 —</p>
+          </article>
+
+          <article class="sheet" data-sheet>
+            <div class="kicker"><span data-ink-text>Field Essay</span><span data-ink-text>No. 13</span></div>
+            <h1 data-ink-text>Paper remembers</h1>
+            <p class="byline" data-ink-text>Ivo Lanz · nine minutes</p>
+            <div class="plate" data-plate><img src="/assets/abstract-07.jpg" alt="" /></div>
+            <p class="lede" data-ink-block>
+              A refresh is the only time the page admits it was ever a screen. The flash is
+              the cost of holding still, paid all at once.
+            </p>
+            <div class="cols" data-ink-block>
+              <p>
+                Older readers flashed black before they flashed white, a full negative of the
+                coming page. The grey wash that replaced it asks less of the eye and hides
+                less of the trick.
+              </p>
+              <p>
+                Turn the page slowly and the capsules are yours: a winter of grey, then type,
+                arriving from the bottom of the sheet like tide coming in over sand.
+              </p>
+            </div>
+            <p class="folio" data-ink-text>— 2 —</p>
+          </article>
+
+          <canvas data-overlay aria-hidden="true"></canvas>
+        </div>
+
+        <div class="bezel">
+          <button class="back-btn" type="button">Prev page</button>
+          <span class="brand">MONO · E READER</span>
+          <button class="go-btn" type="button">Next page</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
