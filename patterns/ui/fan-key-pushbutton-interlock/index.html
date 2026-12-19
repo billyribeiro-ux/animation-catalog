@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pushbutton Interlock</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b1a13;
+      }
+      .scene {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .copy {
+        position: fixed;
+        z-index: 3;
+        left: 6vw;
+        top: 20vh;
+        width: 30rem;
+      }
+      .kicker {
+        margin: 0 0 1.1rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #84a898;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.6rem, 5vw, 4.5rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+        color: #eaf3ed;
+      }
+      h1 em {
+        font: italic 400 0.9em / 0.98 var(--serif);
+        color: #e0b45c;
+      }
+      .lede {
+        margin: 1.3rem 0 0;
+        font: 400 1.05rem / 1.62 var(--sans);
+        color: #b9cbc0;
+        max-width: 42ch;
+      }
+      .rig {
+        position: fixed;
+        z-index: 3;
+      }
+      .plate {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px 14px 14px;
+        border-radius: 16px;
+        background: linear-gradient(160deg, #e8ede9, #b6c0ba 55%, #93a099);
+        box-shadow:
+          0 14px 30px rgba(0, 0, 0, 0.5),
+          inset 0 1px 0 rgba(255, 255, 255, 0.8),
+          inset 0 -2px 6px rgba(0, 0, 0, 0.35);
+      }
+      .plate .tag {
+        position: absolute;
+        top: -22px;
+        left: 16px;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.28em;
+        color: #9fc0b0;
+      }
+      .bar-window {
+        position: relative;
+        height: 16px;
+        border-radius: 8px;
+        background: #17241d;
+        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7);
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .bar {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 52px;
+        height: 10px;
+        border-radius: 5px;
+        background: linear-gradient(#f0d488, #a87f22);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+      }
+      .keys {
+        display: flex;
+        gap: 10px;
+      }
+      .key {
+        position: relative;
+        width: 86px;
+        height: 88px;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        background: #1d2b23;
+        border-radius: 12px;
+        box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.55);
+      }
+      .cap {
+        position: absolute;
+        inset: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9px;
+        background: linear-gradient(175deg, #f2f6f2, #c3ccc6 60%, #9aa69e);
+        box-shadow:
+          0 5px 0 #38463d,
+          0 8px 12px rgba(0, 0, 0, 0.45),
+          inset 0 1px 0 rgba(255, 255, 255, 0.85);
+        font: 700 15px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        color: #2c3a32;
+        transition: background 0.45s, color 0.45s;
+        will-change: transform;
+      }
+      .key.is-down .cap {
+        background: linear-gradient(175deg, #dde4de, #a9b4ac);
+        color: #46564c;
+        box-shadow:
+          0 1px 0 #38463d,
+          inset 0 2px 6px rgba(0, 0, 0, 0.35);
+      }
+      .readout {
+        position: absolute;
+        display: flex;
+        align-items: baseline;
+        gap: 0.7rem;
+        white-space: nowrap;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: rgba(9, 20, 15, 0.75);
+        border: 1px solid rgba(214, 232, 222, 0.18);
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #a9c6b8;
+      }
+      .readout b {
+        font: 600 21px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f0d488;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas class="scene" data-scene aria-hidden="true"></canvas>
+
+    <section class="copy">
+      <p class="kicker">Mercury Works · desk fan · model 48</p>
+      <h1>One key down<br /><em>at a time</em></h1>
+      <p class="lede">
+        Press HIGH and the interlock bar slides — MEDIUM pops out as HIGH sinks, and the
+        brass blades climb from a lazy idle into a full-speed blur.
+      </p>
+    </section>
+
+    <div class="rig" data-rig>
+      <div class="plate">
+        <span class="tag">SPEED</span>
+        <div class="bar-window"><div class="bar" data-bar></div></div>
+        <div class="keys">
+          <button class="key" data-key="low" type="button"><span class="cap">LOW</span></button>
+          <button class="key is-down" data-key="med" type="button"><span class="cap">MED</span></button>
+          <button class="key key-high" data-key="high" type="button"><span class="cap">HIGH</span></button>
+        </div>
+      </div>
+      <div class="readout"><b data-rpm>1170</b><span data-label>MEDIUM</span></div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

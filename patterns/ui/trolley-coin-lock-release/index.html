@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trolley Coin Lock</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e9ebe6;
+      }
+      body {
+        color: #1e211d;
+        font-family: var(--sans);
+        overflow: hidden;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .panel {
+        position: fixed;
+        z-index: 3;
+        left: 5vw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(500px, 42vw);
+        background: #f8f7f2;
+        border: 1px solid #d9d5c9;
+        border-radius: 16px;
+        padding: 30px 34px 26px;
+        box-shadow: 0 30px 70px rgba(32, 35, 30, 0.16);
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6e6b60;
+      }
+      .kicker::before {
+        content: '';
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        background: #b3392e;
+      }
+      h1 {
+        margin: 16px 0 14px;
+        font: 300 clamp(3rem, 6.4vw, 5.2rem) / 0.98 var(--wide);
+        font-stretch: 102%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.92em / 0.98 var(--serif);
+        letter-spacing: -0.02em;
+        color: #2e7d4f;
+      }
+      .lede {
+        margin: 0 0 20px;
+        max-width: 40ch;
+        font: 400 1.06rem / 1.55 var(--serif);
+        color: #454840;
+      }
+      .steps {
+        margin: 0 0 18px;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 10px;
+      }
+      .steps li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font: 500 13px / 1 var(--sans);
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: #8f8b7e;
+      }
+      .steps li .n {
+        width: 24px;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #b3afa2;
+      }
+      .steps li .tick {
+        position: relative;
+        width: 16px;
+        height: 16px;
+        border: 1.5px solid #c9c5b8;
+        border-radius: 50%;
+      }
+      .steps li.done {
+        color: #1e211d;
+      }
+      .steps li.done .n {
+        color: #2e7d4f;
+      }
+      .steps li.done .tick {
+        border-color: #2e7d4f;
+        background: #2e7d4f;
+      }
+      .steps li.done .tick::after {
+        content: '✓';
+        position: absolute;
+        inset: 0;
+        font: 700 10px / 15px var(--sans);
+        color: #f2f4ee;
+        text-align: center;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        margin: 0 0 18px;
+        padding: 8px 13px;
+        border: 1px solid currentColor;
+        border-radius: 999px;
+        font: 600 11.5px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.13em;
+        color: #a8322a;
+      }
+      .chip.free {
+        color: #2e7d4f;
+      }
+      .chip .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .insert-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        height: 56px;
+        border: 0;
+        border-radius: 10px;
+        background: #b3392e;
+        color: #fdf9f4;
+        font: 600 15px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .insert-btn:active {
+        transform: translateY(1px);
+      }
+      .insert-btn .coin-ico {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #f0d894, #d6a844 60%, #a87a20);
+        border: 1px solid #8a651c;
+      }
+      .insert-btn.done {
+        background: #6f726c;
+        cursor: default;
+      }
+      .spec {
+        margin: 14px 0 0;
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8f8b7e;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"><canvas data-canvas></canvas></div>
+
+    <section class="panel">
+      <div class="panel-in">
+        <p class="kicker">Bay hardware · Deposit locks</p>
+        <h1>Coin in.<br /><em>Chain off.</em></h1>
+        <p class="lede">
+          Push a one-euro coin into the red slot. The latch turns with a clunk, the chain's
+          end link slips its stud, the trolley behind rolls clear — the window flips to green.
+        </p>
+        <ol class="steps">
+          <li data-step><span class="n">01</span><span class="tick"></span><span>Coin inserted</span></li>
+          <li data-step><span class="n">02</span><span class="tick"></span><span>Latch turned</span></li>
+          <li data-step><span class="n">03</span><span class="tick"></span><span>Chain released</span></li>
+        </ol>
+        <p class="chip" data-chip><span class="dot"></span><span data-chip-text>LOCKED · CHAIN ENGAGED</span></p>
+        <button class="insert-btn" type="button">
+          <span class="coin-ico"></span><span data-btn-label>Insert coin · €1</span>
+        </button>
+        <p class="spec">MK II · Zinc die-cast · 25–32 mm tube</p>
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

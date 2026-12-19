@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Intercom Buzz Door Release</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #8e8574;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+      }
+      canvas.layer {
+        position: fixed;
+        inset: 0;
+      }
+      .layer--bg {
+        z-index: 0;
+      }
+      .layer--fg {
+        z-index: 2;
+        pointer-events: none;
+      }
+      .card {
+        position: fixed;
+        z-index: 3;
+        left: 4vw;
+        top: 5vh;
+        width: 25vw;
+        min-width: 300px;
+        box-sizing: border-box;
+        padding: 24px 26px;
+        background: #f0e9da;
+        border: 1px solid rgba(50, 42, 28, 0.3);
+        border-radius: 3px;
+        box-shadow: 0 16px 36px rgba(30, 26, 16, 0.22);
+      }
+      .kicker {
+        margin: 0 0 12px;
+        font: 600 11px/1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #84775d;
+      }
+      h1 {
+        margin: 0 0 12px;
+        font: 400 58px/1 var(--serif);
+        letter-spacing: -0.02em;
+        color: #2e2917;
+      }
+      h1 em {
+        font: italic 400 0.92em/1 var(--serif);
+        color: #a4502a;
+      }
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        margin: 0 0 12px;
+        padding: 9px 14px;
+        background: #e6ddc9;
+        border: 1px solid rgba(50, 42, 28, 0.22);
+        border-radius: 999px;
+        font: 500 13.5px/1 var(--sans);
+        color: #4a4232;
+      }
+      .status .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #7a7266;
+        transition: background 0.2s;
+      }
+      .status.buzz .dot,
+      .status.opening .dot {
+        background: #d98a2e;
+      }
+      .status.open .dot {
+        background: #7d9c4e;
+      }
+      .lede {
+        margin: 0;
+        font: 400 15px/1.5 var(--sans);
+        color: #57503f;
+      }
+      .panel {
+        position: fixed;
+        z-index: 1;
+        left: 7vw;
+        top: 46vh;
+        width: 24vw;
+        min-width: 292px;
+        box-sizing: border-box;
+        padding: 13px 15px 15px;
+        background: linear-gradient(180deg, #c2c7cb, #a9afb4 60%, #9ba1a7);
+        border: 1px solid #6f757b;
+        border-radius: 10px;
+        box-shadow: 0 14px 30px rgba(25, 22, 14, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      }
+      .screw {
+        position: absolute;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 32%, #d7dbde, #7c8287 65%, #5c6266);
+        box-shadow: inset 0 0 1px rgba(0, 0, 0, 0.6);
+      }
+      .grille {
+        height: 32px;
+        border: 1px solid rgba(60, 66, 72, 0.5);
+        border-radius: 4px;
+        background-image: radial-gradient(circle, #454e56 1.8px, rgba(0, 0, 0, 0) 2.4px);
+        background-size: 12px 10px;
+        background-position: 6px 5px;
+        box-shadow: inset 0 1px 3px rgba(30, 34, 38, 0.45);
+      }
+      .plaque {
+        margin: 7px 0 9px;
+        text-align: center;
+        font: 600 10px/1 var(--sans);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #5d646a;
+        text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 30px;
+      }
+      .row + .row {
+        margin-top: 5px;
+      }
+      .led {
+        flex: 0 0 auto;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #454b50;
+        box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.4);
+        transition: background 0.15s, box-shadow 0.15s;
+      }
+      .led.on {
+        background: #ffb35c;
+        box-shadow: 0 0 9px rgba(255, 179, 92, 0.9), inset 0 0 2px rgba(255, 240, 200, 0.8);
+      }
+      .num {
+        flex: 0 0 auto;
+        width: 15px;
+        font: 700 13px/1 var(--sans);
+        color: #4a5054;
+        text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+      }
+      .bbtn {
+        flex: 0 0 auto;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 1px solid #565b60;
+        cursor: pointer;
+        padding: 0;
+        font: 700 12px/1 var(--sans);
+        color: #3d4145;
+        text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+        background: radial-gradient(circle at 34% 30%, #cfd3d7, #8f959a 62%, #676d72);
+        box-shadow: 0 2px 3px rgba(30, 34, 38, 0.4), inset 0 -2px 3px rgba(0, 0, 0, 0.25),
+          inset 0 2px 2px rgba(255, 255, 255, 0.3);
+        transition: transform 0.08s, filter 0.08s;
+      }
+      .bbtn:active {
+        transform: translateY(1.5px) scale(0.96);
+        filter: brightness(0.85);
+      }
+      .bbtn.down {
+        transform: translateY(1.5px) scale(0.96);
+        filter: brightness(0.85);
+      }
+      .bbtn.faded {
+        color: rgba(74, 80, 84, 0.55);
+      }
+      .bbtn--4 {
+        color: #503c12;
+        font-weight: 800;
+        background: radial-gradient(circle at 34% 30%, #e3bd7d, #b18a48 60%, #8a6a30);
+        border-color: #7a5d26;
+      }
+      .namecard {
+        flex: 1 1 auto;
+        height: 26px;
+        box-sizing: border-box;
+        padding: 6px 9px 0;
+        border-radius: 2px;
+        background: linear-gradient(105deg, #dbd2b9, #c8bc9d 72%, #b1a37f);
+        box-shadow: inset 0 -2px 3px rgba(80, 66, 36, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+        font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #4a4436;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+        transform: rotate(-0.4deg);
+      }
+      .row:nth-child(odd) .namecard {
+        transform: rotate(0.35deg);
+      }
+      .namecard--4 {
+        background: linear-gradient(105deg, #e8dfc4, #d8cba6 72%, #c2b38a);
+        color: #3c3524;
+        font-weight: 700;
+        transition: background 0.2s;
+      }
+      .namecard--4.lit {
+        background: linear-gradient(105deg, #f2e2b4, #e4cd96 72%, #cbb27a);
+      }
+    </style>
+  </head>
+  <body>
+    <canvas class="layer layer--bg" data-bg aria-hidden="true"></canvas>
+
+    <section class="panel">
+      <div class="screw" style="left: 6px; top: 6px"></div>
+      <div class="screw" style="right: 6px; top: 6px"></div>
+      <div class="screw" style="left: 6px; bottom: 6px"></div>
+      <div class="screw" style="right: 6px; bottom: 6px"></div>
+      <div class="grille" data-grille></div>
+      <p class="plaque">Push — wait — enter</p>
+      <div class="row">
+        <span class="led"></span><span class="num">1</span
+        ><button class="bbtn faded" type="button">1</button
+        ><span class="namecard">SUPER</span>
+      </div>
+      <div class="row">
+        <span class="led"></span><span class="num">2</span
+        ><button class="bbtn faded" type="button">2</button
+        ><span class="namecard">K. AUER</span>
+      </div>
+      <div class="row">
+        <span class="led"></span><span class="num">3</span
+        ><button class="bbtn faded" type="button">3</button
+        ><span class="namecard">—</span>
+      </div>
+      <div class="row">
+        <span class="led" data-led></span><span class="num">4</span
+        ><button class="bbtn bbtn--4" type="button">4</button
+        ><span class="namecard namecard--4" data-card4>STUDIO 4R</span>
+      </div>
+      <div class="row">
+        <span class="led"></span><span class="num">5</span
+        ><button class="bbtn faded" type="button">5</button
+        ><span class="namecard">M. OKABE</span>
+      </div>
+      <div class="row">
+        <span class="led"></span><span class="num">6</span
+        ><button class="bbtn faded" type="button">6</button
+        ><span class="namecard">VACANT</span>
+      </div>
+    </section>
+
+    <canvas class="layer layer--fg" data-fg aria-hidden="true"></canvas>
+
+    <section class="card">
+      <p class="kicker">The Coop — Street door</p>
+      <h1>Ring <em>four</em></h1>
+      <p class="status" data-status>
+        <span class="dot" data-dot></span>
+        <span data-status-text>Panel idle — press No. 4</span>
+      </p>
+      <p class="lede">
+        A finger finds flat 4, the speaker crackles, and the heavy door swings open on
+        its closer.
+      </p>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

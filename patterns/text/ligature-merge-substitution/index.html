@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ligature Merge Substitution</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #14121a;
+      }
+      body {
+        color: #efe9dc;
+        overflow: hidden;
+      }
+      .page {
+        position: relative;
+        height: 100vh;
+      }
+      .masthead {
+        position: absolute;
+        left: 64px;
+        right: 64px;
+        top: 30px;
+        display: flex;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8f8878;
+      }
+      .card {
+        position: absolute;
+        left: 150px;
+        top: 104px;
+        width: 980px;
+        padding: 56px 0 36px;
+        background: #f3efe6;
+        color: #1d1a14;
+      }
+      .stage {
+        position: relative;
+      }
+      h1 {
+        margin: 0;
+        text-align: center;
+        font: 480 clamp(52px, 8.2vw, 106px) / 1.06 var(--serif);
+        letter-spacing: -0.015em;
+        color: #1d1a14;
+      }
+      .pair {
+        display: inline-block;
+        font-variant-ligatures: none;
+      }
+      .lp {
+        display: inline-block;
+      }
+      .pair.fused {
+        font-variant-ligatures: common-ligatures;
+        color: #b8451a;
+      }
+      .rule {
+        position: absolute;
+        top: -26px;
+        bottom: -14px;
+        left: 0;
+        width: 2px;
+        background: #b8451a;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .rule::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: 2px;
+        width: 90px;
+        background: linear-gradient(to right, rgba(184, 69, 26, 0), rgba(184, 69, 26, 0.16));
+      }
+      .rule em {
+        position: absolute;
+        top: -22px;
+        left: 0;
+        font: 500 11px / 1 var(--sans);
+        font-style: normal;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #b8451a;
+        white-space: nowrap;
+      }
+      .legend {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        margin-top: 34px;
+      }
+      .tags {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 12px;
+      }
+      .tag {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        padding: 10px 16px;
+        border: 1px solid rgba(29, 26, 20, 0.28);
+        transition: color 0.2s, background 0.2s, border-color 0.2s;
+      }
+      .tag b {
+        font: 700 16px / 1 var(--sans);
+        color: #1d1a14;
+      }
+      .tag [data-state] {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6b6455;
+      }
+      .tag[data-state='ligature'] {
+        background: #b8451a;
+        border-color: #b8451a;
+      }
+      .tag[data-state='ligature'] b,
+      .tag[data-state='ligature'] [data-state] {
+        color: #f3efe6;
+      }
+      .tag[data-state='restored'] {
+        border-color: rgba(184, 69, 26, 0.7);
+      }
+      .tag[data-state='restored'] [data-state] {
+        color: #b8451a;
+      }
+      .rail {
+        display: flex;
+        gap: 8px;
+      }
+      .rail i {
+        width: 96px;
+        height: 7px;
+        background: rgba(29, 26, 20, 0.12);
+        transition: background 0.2s, box-shadow 0.2s;
+      }
+      .rail i[data-mode='moving'] {
+        background: rgba(184, 69, 26, 0.4);
+      }
+      .rail i[data-mode='fused'] {
+        background: #b8451a;
+      }
+      .rail i[data-mode='restored'] {
+        background: rgba(184, 69, 26, 0.08);
+        box-shadow: inset 0 0 0 1.5px rgba(184, 69, 26, 0.75);
+      }
+      .meter {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 542px;
+        text-align: center;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #b9b2a4;
+        font-variant-numeric: tabular-nums;
+      }
+      .note {
+        position: absolute;
+        left: 64px;
+        bottom: 42px;
+        max-width: 56ch;
+        margin: 0;
+        font: 400 17px / 1.6 var(--sans);
+        color: #a59d8d;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="masthead">
+        <span>Typographics · OpenType substitution</span>
+        <span>liga — standard ligatures</span>
+      </header>
+
+      <section class="card" data-setting>
+        <div class="stage">
+          <div class="rule" data-rule><em>reading line</em></div>
+          <h1 data-headline>
+            <span class="hl">E<span class="pair" data-pair="ff"><span class="lp">f</span><span class="lp">f</span></span>ortless, <span class="pair" data-pair="fi"><span class="lp">f</span><span class="lp">i</span></span>ne,</span><br />
+            <span class="hl">and <span class="pair" data-pair="fl"><span class="lp">f</span><span class="lp">l</span></span>uid type</span>
+          </h1>
+        </div>
+        <div class="legend">
+          <div class="tags">
+            <div class="tag" data-tag="ff" data-state="awaiting"><b>ff</b><span data-state>awaiting</span></div>
+            <div class="tag" data-tag="fl" data-state="awaiting"><b>fl</b><span data-state>awaiting</span></div>
+            <div class="tag" data-tag="fi" data-state="awaiting"><b>fi</b><span data-state>awaiting</span></div>
+          </div>
+          <div class="rail">
+            <i data-seg="ff" data-mode="awaiting"></i>
+            <i data-seg="fl" data-mode="awaiting"></i>
+            <i data-seg="fi" data-mode="awaiting"></i>
+          </div>
+        </div>
+      </section>
+
+      <div class="meter" data-meter>ligatures set 0 / 3</div>
+
+      <p class="note">
+        A reading line crosses the setting. Each f-pair it meets slides shut; OpenType swaps
+        the two letters for one true ligature glyph, and the line's wake releases them again.
+      </p>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

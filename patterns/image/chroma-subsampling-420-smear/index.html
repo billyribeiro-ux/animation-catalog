@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chroma Subsampling Smear</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f2ecdf;
+      }
+      body {
+        color: #201b12;
+        font-family: var(--sans);
+      }
+      .page {
+        display: grid;
+        grid-template-columns: minmax(340px, 36vw) 1fr;
+        gap: 3vw;
+        height: 100vh;
+        padding: 5vh 3vw;
+        box-sizing: border-box;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin: 0;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8a7f68;
+      }
+      .kicker::before {
+        content: '';
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+        background: #d60f96;
+      }
+      h1 {
+        margin: 1.4rem 0 0;
+        font: 350 clamp(3rem, 6.4vw, 5.6rem) / 0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font: italic 400 0.88em / 0.98 var(--serif);
+        letter-spacing: -0.02em;
+        color: #b8451a;
+      }
+      .lede {
+        margin: 1.3rem 0 0;
+        max-width: 38ch;
+        font: 400 clamp(1rem, 1.35vw, 1.22rem) / 1.55 var(--serif);
+        color: #45402f;
+      }
+      .rows {
+        margin-top: 1.8rem;
+        display: grid;
+        gap: 0.55rem;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        border-top: 1px solid #d9d0bb;
+        padding-top: 0.6rem;
+      }
+      .row .k {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8a7f68;
+      }
+      .row .v {
+        font: 600 15px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.06em;
+        color: #201b12;
+      }
+      .row .v.locked {
+        color: #1d7a4f;
+      }
+      .slider {
+        margin-top: 1.5rem;
+        user-select: none;
+      }
+      .slabel {
+        display: block;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8a7f68;
+        margin-bottom: 0.7rem;
+      }
+      .rail {
+        position: relative;
+        height: 30px;
+        cursor: ew-resize;
+        touch-action: none;
+      }
+      .trackline {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 14px;
+        height: 2px;
+        background: #d9d0bb;
+      }
+      .done {
+        position: absolute;
+        left: 0;
+        top: 14px;
+        height: 2px;
+        width: 0;
+        background: #b8451a;
+      }
+      .thumb {
+        position: absolute;
+        top: 4px;
+        left: 0;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #201b12;
+        border: 3px solid #f2ecdf;
+        box-shadow: 0 1px 5px rgba(32, 24, 10, 0.35);
+        transform: translateX(-50%);
+      }
+      .ticks {
+        position: relative;
+        height: 15px;
+        margin-top: 3px;
+      }
+      .ticks span {
+        position: absolute;
+        transform: translateX(-50%);
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.04em;
+        color: #8a7f68;
+      }
+      .ticks .t0 {
+        left: 0;
+        transform: none;
+      }
+      .ticks .t100 {
+        left: 100%;
+        transform: translateX(-100%);
+      }
+      .foot {
+        margin: 1.5rem 0 0;
+        max-width: 40ch;
+        font: 400 0.92rem / 1.5 var(--sans);
+        color: #6e6552;
+      }
+      .art {
+        position: relative;
+        min-height: 0;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #d9d1bd;
+        border: 1px solid #c9bfa6;
+        box-shadow: 0 18px 44px rgba(41, 32, 16, 0.16);
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+      }
+      .art:active {
+        cursor: grabbing;
+      }
+      .art canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .chip {
+        position: absolute;
+        z-index: 2;
+        pointer-events: none;
+        padding: 0.5rem 0.7rem;
+        border-radius: 7px;
+        background: rgba(24, 20, 12, 0.88);
+        color: #f4efe2;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        font-variant-numeric: tabular-nums;
+      }
+      .chip.tr {
+        top: 14px;
+        right: 14px;
+      }
+      .chip.bl {
+        left: 14px;
+        bottom: 14px;
+      }
+      .chip.br {
+        right: 14px;
+        bottom: 14px;
+        font-weight: 500;
+        color: #d9cfb9;
+      }
+      .chip .dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: #5eea7a;
+        margin-right: 0.5rem;
+      }
+      @media (max-width: 900px) {
+        .page {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 1fr;
+          height: auto;
+          min-height: 100vh;
+        }
+        .art {
+          height: 54vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <section class="panel">
+        <p class="kicker">Prepress · Chroma subsampling</p>
+        <h1>Hue drifts. <em>Detail doesn&rsquo;t.</em></h1>
+        <p class="lede">
+          Drag the plate and the sampling ratio falls from 4:4:4: colour breaks into soft
+          blocks that lag every edge, while the luma plane carries each outline at full
+          resolution.
+        </p>
+        <div class="rows">
+          <div class="row"><span class="k">Luma plane</span><span class="v locked">1/1 · SHARP</span></div>
+          <div class="row"><span class="k">Chroma plane</span><span class="v" data-chroma>1/1</span></div>
+        </div>
+        <div class="slider" data-slider>
+          <span class="slabel">Sampling ratio — drag</span>
+          <div class="rail" data-rail>
+            <div class="trackline"></div>
+            <div class="done" data-fill></div>
+            <div class="thumb" data-thumb></div>
+          </div>
+          <div class="ticks">
+            <span class="t0">1/1</span>
+            <span style="left: 13%">1/4</span>
+            <span style="left: 30.4%">1/8</span>
+            <span style="left: 65.2%">1/16</span>
+            <span class="t100">1/24</span>
+          </div>
+        </div>
+        <p class="foot">
+          Each block takes the average hue of its neighbourhood. The luma plane is never
+          averaged — drag right to re-register the colour and watch every outline hold its
+          edge throughout.
+        </p>
+      </section>
+      <section class="art" data-art>
+        <canvas data-view aria-hidden="true"></canvas>
+        <span class="chip tr">CHROMA <b data-chroma2>1/1</b></span>
+        <span class="chip bl"><i class="dot"></i>LUMA 1/1 · LOCKED</span>
+        <span class="chip br">DRAG TO SUBSAMPLE</span>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

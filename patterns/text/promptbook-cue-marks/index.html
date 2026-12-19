@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Promptbook Cue Marks</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #14100c;
+      }
+      .room {
+        position: relative;
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: minmax(360px, 34vw) 1fr;
+        overflow: hidden;
+      }
+      .copy {
+        position: relative;
+        z-index: 2;
+        padding: 12vh 3vw 0 6vw;
+      }
+      .kicker {
+        margin: 0 0 1.4rem;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #9b8a6e;
+      }
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.9rem, 6.2vw, 5.4rem) / 1.02 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+        color: #f1e7d2;
+      }
+      h1 em {
+        font: italic 400 0.9em / 1.02 var(--serif);
+        color: #dd9a55;
+      }
+      .lede {
+        margin: 1.6rem 0 0;
+        max-width: 30ch;
+        font: 400 1.04rem / 1.62 var(--sans);
+        color: #b3a488;
+      }
+      .board {
+        display: flex;
+        gap: 0.8rem;
+        margin-top: 2.4rem;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.72rem 1rem;
+        border: 1px solid #3a2f21;
+        border-radius: 9px;
+        background: #221b13;
+      }
+      .chip span {
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #a08e6d;
+      }
+      .chip b {
+        font: 600 15px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        color: #ecdcb8;
+      }
+      .lamp-chip i {
+        display: block;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #453524;
+        box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.6);
+      }
+      .desk {
+        position: relative;
+      }
+      .glow {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(58% 62% at 60% 34%, rgba(255, 186, 110, 0.13), transparent 68%);
+      }
+      .book {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 668px;
+        height: 548px;
+        margin: -274px 0 0 -314px;
+        perspective: 2100px;
+        transform-style: preserve-3d;
+      }
+      .leaf,
+      .page {
+        position: absolute;
+        top: 0;
+        width: 332px;
+        height: 544px;
+      }
+      .leaf {
+        left: 0;
+        background: linear-gradient(115deg, #efe8d6, #e3dbc5 78%);
+        box-shadow: -10px 12px 24px rgba(0, 0, 0, 0.45);
+      }
+      .leaf.l3 {
+        transform: translateZ(-0.2px);
+      }
+      .leaf.l2 {
+        transform: translate(-4px, 3px) translateZ(-0.6px);
+      }
+      .leaf.l1 {
+        transform: translate(-8px, 6px) translateZ(-1px);
+        opacity: 0.94;
+      }
+      .tab {
+        position: absolute;
+        left: -11px;
+        width: 22px;
+        padding: 5px 0;
+        background: #a63017;
+        color: #f4e7d4;
+        font: 700 10px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        text-align: center;
+        border-radius: 3px 0 0 3px;
+      }
+      .leaf.l3 .tab {
+        top: 64px;
+      }
+      .leaf.l2 .tab {
+        top: 118px;
+      }
+      .leaf.l1 .tab {
+        top: 172px;
+      }
+      .page {
+        left: 336px;
+        background: #f7f2e3;
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+      }
+      .page.under {
+        transform: translateZ(-0.4px);
+        padding: 26px 26px 22px;
+      }
+      .page.top {
+        transform-origin: left center;
+        transform-style: preserve-3d;
+        box-shadow: none;
+        background: none;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        backface-visibility: hidden;
+        background: #f7f2e3;
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+        padding: 26px 26px 22px;
+        overflow: hidden;
+      }
+      .face.back {
+        transform: rotateY(180deg);
+        background: linear-gradient(115deg, #efe8d6, #e6dec8 80%);
+      }
+      .bleed-text {
+        transform: scaleX(-1);
+        opacity: 0.08;
+        filter: blur(1.2px);
+        font: 400 15px / 1.7 var(--serif);
+        color: #4a4234;
+      }
+      .face.back .tab {
+        top: 64px;
+      }
+      .running {
+        display: flex;
+        justify-content: space-between;
+        margin: 0 0 18px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #d9d0b8;
+        font: 500 10.5px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8d8265;
+      }
+      .ln {
+        position: relative;
+        margin: 0 0 13px;
+        font: 400 16.5px / 1.55 var(--serif);
+        color: #38342b;
+      }
+      .ln.stage {
+        font-style: italic;
+        color: #6e6753;
+      }
+      .txt {
+        position: relative;
+        z-index: 1;
+      }
+      .cue .txt {
+        font-weight: 600;
+      }
+      .cuetag {
+        color: #7c3a1e;
+      }
+      .mark {
+        position: absolute;
+        left: -3%;
+        top: 1px;
+        bottom: 1px;
+        width: 0;
+        background: rgba(242, 205, 84, 0.75);
+        border-radius: 3px;
+      }
+      .tick {
+        position: absolute;
+        right: 6px;
+        top: -14px;
+        font: 700 22px / 1 var(--sans);
+        color: #6e6753;
+        transform: rotate(-6deg);
+        opacity: 0;
+      }
+      .pencil {
+        margin: 18px 0 0;
+        font: italic 400 14px / 1.5 var(--serif);
+        color: #7a6f57;
+        transform: rotate(-1.5deg);
+      }
+      .foot {
+        margin-top: 22px;
+      }
+      .stamp {
+        position: absolute;
+        font: 800 20px / 1 var(--wide);
+        letter-spacing: 0.16em;
+        color: #a63017;
+        border: 3px solid #a63017;
+        border-radius: 7px;
+        padding: 9px 14px 8px;
+        opacity: 0;
+        mix-blend-mode: multiply;
+        background: rgba(166, 48, 23, 0.06);
+        box-shadow: inset 0 0 0 1.5px rgba(166, 48, 23, 0.35);
+      }
+      .stamp.standby {
+        right: 14px;
+        top: 282px;
+      }
+      .stamp.go {
+        right: 14px;
+        top: 44px;
+        font-size: 48px;
+        padding: 14px 24px 12px;
+        border-width: 4px;
+        letter-spacing: 0.1em;
+        border-radius: 10px;
+      }
+      .stamp.small {
+        right: 14px;
+        bottom: 46px;
+        font-size: 16px;
+        padding: 7px 11px 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="room">
+      <section class="copy">
+        <p class="kicker">The promptbook · Act II, Scene 4</p>
+        <h1>Standby,<br /><em>then go</em></h1>
+        <p class="lede">
+          A stage manager's calling script runs the show: the cue line takes its marker, the
+          STANDBY stamp falls, the page turns on the line, and GO lands where the next page
+          waits.
+        </p>
+        <div class="board">
+          <div class="chip lamp-chip"><i data-lamp></i><span>LX 12</span></div>
+          <div class="chip"><span>Show</span><b data-clock>00:00</b></div>
+        </div>
+      </section>
+      <section class="desk">
+        <div class="glow" aria-hidden="true"></div>
+        <div class="book" data-book>
+          <div class="leaf l1"><span class="tab">20</span></div>
+          <div class="leaf l2"><span class="tab">22</span></div>
+          <div class="leaf l3"><span class="tab">23</span></div>
+
+          <div class="page under" data-page25>
+            <header class="running"><span>Act II · Scene 4</span><span>p. 25</span></header>
+            <p class="ln cue">
+              <span class="txt"><span class="cuetag">LX 12 · GO</span> — livings warm to
+              sixty, dead slow.</span>
+              <i class="tick" data-tick>✓</i>
+            </p>
+            <p class="ln stage">(The window takes the light; the sea shows far out.)</p>
+            <p class="ln">MARGARET. Now the harbour, as promised.</p>
+            <p class="ln stage">(Wheels on the quay. A gull, twice.)</p>
+            <p class="ln cue foot">
+              <span class="mark" data-mark2></span>
+              <span class="txt">SND 4 · standby — gulls, wheels</span>
+            </p>
+            <div class="stamp small" data-stamp-next>STANDBY</div>
+            <div class="stamp go" data-stamp-go>GO</div>
+          </div>
+
+          <div class="page top" data-page24>
+            <div class="face front">
+              <header class="running"><span>Act II · Scene 4</span><span>p. 24</span></header>
+              <p class="ln">MARGARET. The tide is out; the lamps are cold.</p>
+              <p class="ln stage">She crosses to the window and listens.</p>
+              <p class="ln">MARGARET. He said he would come by water.</p>
+              <p class="ln stage">(A door slams below the stage.)</p>
+              <p class="ln cue">
+                <span class="mark" data-mark></span>
+                <span class="txt">MARGARET. Then let it be tonight —</span>
+              </p>
+              <p class="ln stage">(She lifts the wick. Darkness keeps the room.)</p>
+              <p class="pencil">LX 12 · standby here — the livings warm slow</p>
+              <div class="stamp standby" data-stamp-standby>STANDBY</div>
+            </div>
+            <div class="face back">
+              <div class="bleed-text">
+                MARGARET. The tide is out; the lamps are cold. She crosses to the window and
+                listens. He said he would come by water. A door slams below the stage. Then let
+                it be tonight — she lifts the wick, and darkness keeps the room until the
+                harbour answers.
+              </div>
+              <span class="tab">24</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Multiviewer Tally Hop</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0e1116;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(120% 100% at 50% 40%, #151a21 0%, #0e1116 60%, #0a0d11 100%);
+      }
+      .hud {
+        position: fixed;
+        left: 4vw;
+        top: 5.5vh;
+        z-index: 5;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin: 0 0 12px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7d8794;
+      }
+      .kicker::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #ff3b30;
+        box-shadow: 0 0 0 4px rgba(255, 59, 48, 0.16);
+        animation: pulse 1.4s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.25;
+        }
+      }
+      .chips {
+        display: flex;
+        gap: 0.6rem;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.55rem 0.75rem;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 7px;
+        background: rgba(20, 24, 30, 0.92);
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        color: #8d95a1;
+      }
+      .chip b {
+        font-weight: 600;
+        color: #eef1f6;
+        font-variant-numeric: tabular-nums;
+      }
+      .chip.warn b {
+        color: #ffb659;
+      }
+      .chip.alert b {
+        color: #ff7a70;
+      }
+      .chip .pulse {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #6b7683;
+        animation: pulse 1.4s ease-in-out infinite;
+      }
+      .chip.alert .pulse {
+        background: #ff3b30;
+      }
+      .chip.warn .pulse {
+        background: #ffb659;
+      }
+      .foot {
+        position: fixed;
+        right: 4vw;
+        bottom: 5vh;
+        margin: 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #5b6572;
+      }
+      .rig {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        width: min(64vw, 850px);
+      }
+      .mon {
+        position: relative;
+        aspect-ratio: 1.9;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        border: 1px solid #262d38;
+        border-radius: 10px;
+        background: linear-gradient(180deg, #191e25, #141920);
+        transition: background 0.35s, border-color 0.35s, box-shadow 0.35s;
+      }
+      .mon::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 32%);
+        pointer-events: none;
+      }
+      .mon::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, rgba(255, 255, 255, 0) 1px 3px);
+        opacity: 0;
+        transition: opacity 0.35s;
+        pointer-events: none;
+      }
+      .mon.live {
+        background: linear-gradient(180deg, #2a3442, #1e2632);
+        border-color: #41566f;
+        box-shadow: 0 0 34px rgba(90, 140, 210, 0.22);
+      }
+      .mon.live::after {
+        opacity: 1;
+      }
+      .mark {
+        position: relative;
+        z-index: 1;
+        color: #49525f;
+        font-size: var(--mk, 44px);
+        line-height: 0.95;
+        white-space: nowrap;
+        transition: color 0.35s, text-shadow 0.35s, -webkit-text-stroke-color 0.35s;
+      }
+      .rig.haslive .mon:not(.live) .mark {
+        color: #3d4550;
+      }
+      .mon.live .mark {
+        color: #edf2f8;
+        text-shadow: 0 0 18px rgba(160, 200, 255, 0.25);
+      }
+      .t1 {
+        font-family: var(--wide);
+        font-weight: 250;
+        font-stretch: 125%;
+        letter-spacing: 0.3em;
+      }
+      .t2 {
+        font-family: var(--wide);
+        font-weight: 900;
+        font-stretch: 75%;
+        letter-spacing: -0.02em;
+      }
+      .t3 {
+        font-family: var(--serif);
+        font-style: italic;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+      .t4 {
+        color: transparent;
+        -webkit-text-stroke: 1.5px #49525f;
+      }
+      .mon.live .t4 {
+        -webkit-text-stroke-color: #e8eef6;
+      }
+      .t5 {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-weight: 500;
+        letter-spacing: 0.4em;
+        text-transform: lowercase;
+      }
+      .t6 {
+        font-family: var(--sans);
+        font-weight: 800;
+        letter-spacing: -0.05em;
+      }
+      .t7 {
+        font-family: var(--serif);
+        font-weight: 400;
+        letter-spacing: 0.48em;
+      }
+      .t8 {
+        font-family: var(--wide);
+        font-weight: 650;
+        font-stretch: 95%;
+        transform: skewX(-10deg);
+      }
+      .t9 {
+        font-family: var(--sans);
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        line-height: 0.9;
+        text-align: center;
+        font-size: calc(var(--mk, 44px) * 0.82);
+      }
+      .num {
+        position: absolute;
+        left: 10px;
+        top: 8px;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #39414c;
+        transition: color 0.35s;
+      }
+      .src {
+        position: absolute;
+        left: 10px;
+        bottom: 8px;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #3d4550;
+        transition: color 0.35s;
+      }
+      .mon.live .num,
+      .mon.live .src {
+        color: #8d99a8;
+      }
+      .livechip {
+        position: absolute;
+        right: 8px;
+        top: 8px;
+        padding: 3px 7px;
+        border-radius: 4px;
+        background: #d92419;
+        font: 700 9px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        color: #fff;
+        opacity: 0;
+        transform: translateY(-4px);
+        transition: opacity 0.3s, transform 0.3s;
+      }
+      .mon.live .livechip {
+        opacity: 1;
+        transform: none;
+        animation: livepulse 1.2s ease-in-out infinite;
+      }
+      @keyframes livepulse {
+        50% {
+          box-shadow: 0 0 14px rgba(255, 59, 48, 0.8);
+        }
+      }
+      .dock {
+        width: calc((min(64vw, 850px) - 28px) / 3);
+        align-self: stretch;
+        display: grid;
+        place-items: center;
+      }
+      .slot {
+        width: 100%;
+        display: grid;
+        place-items: center;
+        border: 1.5px dashed #2c3441;
+        border-radius: 12px;
+      }
+      .slot span {
+        font: 600 9px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        color: #465061;
+        writing-mode: vertical-rl;
+      }
+      .ghost {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 3;
+        border: 2px solid rgba(255, 59, 48, 0.6);
+        border-radius: 13px;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .tally {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 4;
+        border: 3px solid #ff3b30;
+        border-radius: 13px;
+        opacity: 0;
+        pointer-events: none;
+        box-shadow: 0 0 0 1px rgba(255, 59, 48, 0.25), 0 0 22px rgba(255, 59, 48, 0.4), inset 0 0 18px rgba(255, 59, 48, 0.14);
+      }
+      .tally .cue {
+        position: absolute;
+        left: 50%;
+        top: -26px;
+        transform: translateX(-50%);
+        padding: 3px 8px;
+        border-radius: 4px;
+        background: #c11d13;
+        font: 700 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        color: #ffd9d5;
+        opacity: 0;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <div class="hud">
+        <p class="kicker">MCR · Monitor wall 3</p>
+        <div class="chips">
+          <span class="chip" data-state-chip><span class="pulse"></span><b data-state>STANDBY</b></span>
+          <span class="chip">SHOT <b data-shot>00/09</b></span>
+        </div>
+      </div>
+      <div class="rig" data-rig>
+        <div class="grid" data-grid>
+          <div class="mon"><span class="num">01</span><span class="mark t1">APEX</span><span class="src">CAM 1</span><span class="livechip">LIVE</span></div>
+          <div class="mon"><span class="num">02</span><span class="mark t2">APEX</span><span class="src">GFX A</span><span class="livechip">LIVE</span></div>
+          <div class="mon"><span class="num">03</span><span class="mark t3">APEX</span><span class="src">KEYER</span><span class="livechip">LIVE</span></div>
+          <div class="mon"><span class="num">04</span><span class="mark t4">APEX</span><span class="src">REPLAY</span><span class="livechip">LIVE</span></div>
+          <div class="mon"><span class="num">05</span><span class="mark t5">APEX</span><span class="src">REMOTE</span><span class="livechip">LIVE</span></div>
+          <div class="mon"><span class="num">06</span><span class="mark t6">APEX</span><span class="src">STUDIO B</span><span class="livechip">LIVE</span></div>
+          <div class="mon"><span class="num">07</span><span class="mark t7">APEX</span><span class="src">STREAM</span><span class="livechip">LIVE</span></div>
+          <div class="mon"><span class="num">08</span><span class="mark t8">APEX</span><span class="src">TEST</span><span class="livechip">LIVE</span></div>
+          <div class="mon"><span class="num">09</span><span class="mark t9">AP<br />EX</span><span class="src">SPARE</span><span class="livechip">LIVE</span></div>
+        </div>
+        <div class="dock"><div class="slot" data-slot><span>CUE</span></div></div>
+        <div class="ghost" aria-hidden="true"></div>
+        <div class="ghost" aria-hidden="true"></div>
+        <div class="ghost" aria-hidden="true"></div>
+        <div class="tally" data-tally><span class="cue">CUE 01</span></div>
+      </div>
+      <p class="foot">Rundown · 9 shots · auto-tally</p>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
