@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Contactless Terminal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f2ede3;
+      }
+      .hero {
+        position: relative;
+        min-height: 100vh;
+        overflow: hidden;
+      }
+      .masthead {
+        position: absolute;
+        z-index: 3;
+        left: 6vw;
+        right: 6vw;
+        top: 7vh;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 3vw;
+      }
+      .kicker {
+        margin: 0 0 1.3rem;
+        font: 600 clamp(9px, 1.6vh, 12px) / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #8a7f68;
+      }
+      h1 {
+        margin: 0;
+        font: 600 clamp(2.1rem, 9vh, 4.3rem) / 1.04 var(--serif);
+        letter-spacing: -0.02em;
+        color: #211d15;
+      }
+      .lede {
+        margin: 0 0 0.6rem;
+        max-width: 22ch;
+        font: 400 clamp(0.9rem, 2.1vh, 1.05rem) / 1.55 var(--sans);
+        color: #5c5544;
+        text-align: right;
+      }
+      .terminal-area {
+        position: absolute;
+        z-index: 2;
+        left: 66%;
+        bottom: 4vh;
+        width: min(44vh, 26vw);
+        transform: translateX(-50%);
+      }
+      .receipt-wrap {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: calc(100% - 0.8vh);
+        width: 74%;
+        z-index: 1;
+      }
+      .receipt-clip {
+        overflow: hidden;
+        height: 0;
+      }
+      .receipt {
+        background: #f7f3ea;
+        box-shadow: 0 8px 24px rgba(32, 26, 14, 0.2);
+        padding: 0 1.8vh 1vh;
+      }
+      .curl {
+        height: 2.6vh;
+        margin: 0 -1.8vh 1.2vh;
+        border-radius: 14px 14px 0 0 / 100% 100% 0 0;
+        background: linear-gradient(180deg, #fffdf6, #efe8d8);
+        box-shadow: inset 0 -5px 8px rgba(140, 115, 70, 0.22);
+      }
+      .line {
+        font: 500 clamp(7px, 1.55vh, 12px) / 1.9 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #3c3428;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+        display: flex;
+        justify-content: space-between;
+      }
+      .line.rule {
+        justify-content: center;
+        color: #b3a88f;
+        letter-spacing: 0;
+      }
+      .line.total b {
+        font-weight: 700;
+      }
+      .terminal {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        height: min(64vh, 38vw);
+        background: linear-gradient(178deg, #2d343d, #21262d 65%);
+        border: 1px solid #4a525e;
+        border-radius: 20px;
+        box-shadow: 0 34px 70px rgba(24, 20, 12, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        padding: 1.4vh 1.6vh 1.6vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .slot {
+        position: absolute;
+        z-index: 4;
+        top: -2px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 70%;
+        height: 1.6vh;
+        background: #0b0d10;
+        border-radius: 0 0 8px 8px;
+        box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.9);
+      }
+      .screen {
+        position: relative;
+        margin-top: 2.2vh;
+        height: 29%;
+        background: #0d1712;
+        border: 1px solid #0a0f0c;
+        border-radius: 10px;
+        box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(120, 255, 170, 0.08);
+        overflow: hidden;
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.7vh;
+      }
+      .face .amt {
+        font: 600 clamp(10px, 2vh, 15px) ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9fe8b8;
+        letter-spacing: 0.1em;
+      }
+      .face .prompt {
+        font: 700 clamp(13px, 2.9vh, 24px) var(--sans);
+        letter-spacing: 0.18em;
+        color: #e7f5ea;
+        animation: breathe 2.4s ease-in-out infinite;
+      }
+      .prompt.reading {
+        display: none;
+        color: #9fe8b8;
+        animation: none;
+      }
+      .is-reading .prompt[data-idle] {
+        display: none;
+      }
+      .is-reading .prompt.reading {
+        display: block;
+      }
+      .face.ok {
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.18s;
+      }
+      .face.ok b {
+        font: 800 clamp(12px, 2.4vh, 19px) var(--sans);
+        letter-spacing: 0.22em;
+        color: #d9f5e2;
+      }
+      .is-approved .face.idle {
+        opacity: 0;
+        visibility: hidden;
+      }
+      .is-approved .face.ok {
+        opacity: 1;
+        visibility: visible;
+      }
+      .check {
+        width: 36%;
+        display: block;
+        filter: drop-shadow(0 0 10px rgba(61, 220, 132, 0.6));
+      }
+      .flash {
+        position: absolute;
+        left: 50%;
+        top: 40%;
+        width: 56%;
+        aspect-ratio: 1;
+        margin: -28% 0 0 -28%;
+        border: 2px solid rgba(61, 220, 132, 0.8);
+        border-radius: 50%;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .tap-zone {
+        position: relative;
+        height: 28%;
+        aspect-ratio: 1;
+        margin: 1.2vh auto 0.6vh;
+        border-radius: 50%;
+        cursor: pointer;
+      }
+      .tap-zone::before {
+        content: '';
+        position: absolute;
+        inset: 6%;
+        border-radius: 50%;
+        border: 3px solid rgba(61, 220, 132, 0.35);
+        box-shadow: 0 0 10px rgba(61, 220, 132, 0.15);
+      }
+      .is-reading .tap-zone::before {
+        border-color: rgba(61, 220, 132, 0.9);
+        animation: ring-pulse 1s ease-in-out infinite;
+      }
+      .is-approved .tap-zone::before {
+        border-color: #3ddc84;
+        box-shadow: 0 0 26px rgba(61, 220, 132, 0.7), inset 0 0 16px rgba(61, 220, 132, 0.35);
+        animation: none;
+      }
+      .waves {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 0;
+        height: 0;
+        pointer-events: none;
+        z-index: 2;
+      }
+      .wave {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 19vh;
+        height: 19vh;
+        margin: -9.5vh 0 0 -9.5vh;
+        border: 3.5px solid #52e89a;
+        border-radius: 50%;
+        box-shadow: 0 0 9px rgba(82, 232, 154, 0.5);
+        opacity: 0;
+      }
+      .is-reading .wave {
+        animation: wave-pulse 0.96s linear infinite;
+      }
+      .wave:nth-child(1) {
+        animation-delay: 0s;
+      }
+      .wave:nth-child(2) {
+        animation-delay: 0.24s;
+      }
+      .wave:nth-child(3) {
+        animation-delay: 0.48s;
+      }
+      .wave:nth-child(4) {
+        animation-delay: 0.72s;
+      }
+      .card {
+        position: absolute;
+        left: 50%;
+        top: 30%;
+        width: 140%;
+        height: 80%;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #39418f, #1c2148 70%);
+        box-shadow: 0 14px 30px rgba(10, 12, 30, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        pointer-events: none;
+        z-index: 6;
+      }
+      .card .chip {
+        position: absolute;
+        left: 9%;
+        top: 20%;
+        width: 20%;
+        height: 26%;
+        background: linear-gradient(#e8c56a, #b8933c);
+        border-radius: 4px;
+      }
+      .card .num {
+        position: absolute;
+        left: 9%;
+        bottom: 14%;
+        font: 600 clamp(8px, 1.8vh, 13px) ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #e8ebff;
+      }
+      .keypad {
+        position: relative;
+        z-index: 3;
+        flex: 1;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1vh;
+        margin-top: 1.2vh;
+      }
+      .keypad span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(#343b45, #262c34);
+        border: 1px solid #171b21;
+        border-radius: 8px;
+        font: 600 clamp(9px, 1.9vh, 14px) var(--sans);
+        color: #c9d1dc;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      }
+      @keyframes breathe {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.65;
+        }
+      }
+      @keyframes ring-pulse {
+        0%,
+        100% {
+          box-shadow: 0 0 8px rgba(61, 220, 132, 0.25);
+        }
+        50% {
+          box-shadow: 0 0 22px rgba(61, 220, 132, 0.75);
+        }
+      }
+      @keyframes wave-pulse {
+        from {
+          transform: scale(0.3);
+          opacity: 0.95;
+        }
+        to {
+          transform: scale(1.4);
+          opacity: 0;
+        }
+      }
+      @media (max-width: 640px) {
+        .lede {
+          display: none;
+        }
+        h1 {
+          font-size: clamp(1rem, 9vh, 1.6rem);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="hero">
+      <div class="masthead">
+        <div class="mh-left">
+          <p class="kicker">Terminal MK II · Contactless</p>
+          <h1>Tap. Beep. Approved.</h1>
+        </div>
+        <p class="lede">
+          The reader waits with a dim ring; a tap sets four arcs pulsing; the checkmark blooms
+          and the printer chatters out the receipt.
+        </p>
+      </div>
+
+      <div class="terminal-area">
+        <div class="receipt-wrap">
+          <div class="receipt-clip" data-clip>
+            <div class="receipt" data-receipt>
+              <div class="curl"></div>
+              <div class="line">OAKMONT GRILL</div>
+              <div class="line">42 LANTERN ROW</div>
+              <div class="line rule">·· ···· ··</div>
+              <div class="line">VISA •••• 4417</div>
+              <div class="line">CONTACTLESS</div>
+              <div class="line total"><span>TOTAL</span><b data-amount></b></div>
+              <div class="line">APPROVED · AUTH 05</div>
+              <div class="line">THANK YOU</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="terminal" data-term>
+          <div class="slot"></div>
+          <div class="screen">
+            <div class="face idle">
+              <span class="amt" data-amount></span>
+              <span class="prompt" data-idle>TAP CARD</span>
+              <span class="prompt reading">READING ···</span>
+            </div>
+            <div class="face ok">
+              <svg class="check" data-check viewBox="0 0 96 96" aria-hidden="true">
+                <circle cx="48" cy="48" r="42" fill="none" stroke="#3ddc84" stroke-width="5"></circle>
+                <path d="M30 50 L44 63 L68 36" fill="none" stroke="#3ddc84" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+              <div class="flash" data-flash></div>
+              <b>APPROVED</b>
+              <span class="amt" data-amount></span>
+            </div>
+          </div>
+          <div class="tap-zone">
+            <div class="waves" aria-hidden="true">
+              <span class="wave"></span>
+              <span class="wave"></span>
+              <span class="wave"></span>
+              <span class="wave"></span>
+            </div>
+            <div class="card" data-card aria-hidden="true">
+              <span class="chip"></span>
+              <span class="num">•• 4417</span>
+            </div>
+          </div>
+          <div class="keypad">
+            <span>1</span><span>2</span><span>3</span>
+            <span>4</span><span>5</span><span>6</span>
+            <span>7</span><span>8</span><span>9</span>
+            <span>C</span><span>0</span><span>OK</span>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

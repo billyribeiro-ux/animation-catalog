@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Newsstand Coin Drawer</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #f3ecdc;
+      }
+      .scene {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      .ghost {
+        position: absolute;
+        right: 3vw;
+        top: 5vh;
+        font: 800 9vh / 1 var(--wide);
+        font-stretch: 118%;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: rgba(90, 60, 20, 0.08);
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      .noise {
+        position: absolute;
+        inset: 0;
+        background: url('/assets/noise.png') repeat;
+        background-size: 280px;
+        opacity: 0.05;
+        pointer-events: none;
+      }
+      .copy {
+        position: absolute;
+        z-index: 5;
+        left: 3.6vw;
+        top: 4vh;
+        max-width: 26rem;
+        pointer-events: none;
+      }
+      .kicker {
+        margin: 0;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8a6a33;
+      }
+      h1 {
+        margin: 0.9rem 0 0;
+        font: 350 clamp(2.4rem, 6.6vw, 5.6rem) / 0.98 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+        color: #221a12;
+      }
+      h1 em {
+        font: italic 400 0.9em / 0.98 var(--serif);
+        letter-spacing: -0.02em;
+        color: #c8372d;
+      }
+      .lede {
+        margin: 1.2rem 0 0;
+        max-width: 30ch;
+        font: 400 1.05rem / 1.55 var(--sans);
+        color: #5c5140;
+      }
+      .counter {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 58vh;
+        bottom: 0;
+        background: linear-gradient(#8a5530, #5d371b 32%, #4a2b13 70%, #3a2110);
+        box-shadow: inset 0 6px 0 rgba(255, 214, 150, 0.25), inset 0 10px 24px rgba(0, 0, 0, 0.25);
+      }
+      .counter::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0 2px, transparent 2px 130px);
+        pointer-events: none;
+      }
+      .slot {
+        position: absolute;
+        left: 7vw;
+        top: -9.5vh;
+        width: 9vw;
+        min-width: 104px;
+        height: 9.5vh;
+        border: 0;
+        border-radius: 10px;
+        background: linear-gradient(160deg, #dcb968, #b3873a 60%, #8a6423);
+        box-shadow: 0 8px 18px rgba(30, 15, 4, 0.45), inset 0 2px 0 rgba(255, 240, 200, 0.6);
+        cursor: pointer;
+        padding: 0;
+      }
+      .slot::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 56%;
+        width: 44%;
+        height: 15%;
+        transform: translateX(-50%);
+        border-radius: 4px;
+        background: #17100a;
+        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8);
+      }
+      .coin {
+        position: absolute;
+        left: 50%;
+        top: 20%;
+        width: 4.6vh;
+        height: 4.6vh;
+        margin-left: -2.3vh;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #f0d78a, #c9a24a 62%, #93702c);
+        box-shadow: 0 3px 7px rgba(30, 15, 4, 0.4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font: 700 2vh / 1 var(--serif);
+        color: #6b4a12;
+        z-index: 1;
+      }
+      .plaque {
+        position: absolute;
+        left: calc(7vw + 11.5vw);
+        top: -8vh;
+        padding: 0.62rem 0.85rem;
+        background: #33200d;
+        border: 1px solid rgba(201, 162, 74, 0.45);
+        border-radius: 6px;
+        color: #e8d9b0;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .drawer-well {
+        position: absolute;
+        left: 36vw;
+        top: 5vh;
+        width: 40vw;
+        height: 24vh;
+      }
+      .interior {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(#1d1108, #2e1c0d);
+        box-shadow: inset 0 14px 26px rgba(0, 0, 0, 0.6);
+      }
+      .drawer-front {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        border-radius: 6px;
+        background: linear-gradient(#9a6a3a, #6b3f1e 70%, #552f13);
+        box-shadow: 0 14px 30px rgba(20, 8, 2, 0.5), inset 0 2px 0 rgba(255, 220, 170, 0.35);
+      }
+      .drawer-front::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 6px;
+        background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 90px);
+      }
+      .drawer-front::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 9vw;
+        height: 1.8vh;
+        transform: translate(-50%, -50%);
+        border-radius: 999px;
+        background: linear-gradient(#e5c476, #a5791f);
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+      }
+      .roll {
+        position: absolute;
+        left: 50%;
+        top: 2.2vh;
+        transform: translateX(-50%);
+        width: 26vw;
+        height: 4.6vh;
+        border-radius: 2.3vh;
+        z-index: 3;
+        background: linear-gradient(#e9dfc8, #cbbfa2 45%, #9a8d6f);
+        box-shadow: inset 0 -4px 8px rgba(60, 45, 20, 0.45);
+      }
+      .band {
+        position: absolute;
+        top: 1.7vh;
+        width: 6.4vw;
+        height: 5.6vh;
+        border-radius: 3px;
+        background: linear-gradient(#d84338, #b02c22);
+        box-shadow: 0 2px 6px rgba(20, 8, 2, 0.4);
+        z-index: 3;
+      }
+      .band-l {
+        left: 50%;
+        margin-left: -6.6vw;
+      }
+      .band-r {
+        left: 50%;
+        margin-left: 0.2vw;
+      }
+      .paper-wrap {
+        position: absolute;
+        left: 50%;
+        bottom: 19.5vh;
+        transform: translateX(-50%);
+        width: 30vw;
+        height: 0;
+        overflow: hidden;
+        z-index: 2;
+      }
+      .paper {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        height: 52vh;
+        box-sizing: border-box;
+        background: #f7f0de;
+        border: 1px solid #d8cbb0;
+        box-shadow: 0 10px 34px rgba(40, 20, 5, 0.3);
+        padding: 1.4vh 1.1vw;
+        display: flex;
+        flex-direction: column;
+      }
+      .masthead {
+        font: 800 clamp(18px, 2.5vw, 34px) / 1 var(--serif);
+        text-align: center;
+        color: #1d150c;
+        border-bottom: 3px solid #1d150c;
+        padding-bottom: 0.9vh;
+        white-space: nowrap;
+      }
+      .dateline {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.6rem;
+        font: 600 clamp(8px, 0.9vw, 12px) / 1.4 var(--sans);
+        letter-spacing: 0.12em;
+        color: #6b5a3e;
+        padding: 0.8vh 0;
+        border-bottom: 1px solid #1d150c;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .cols {
+        flex: 1;
+        display: flex;
+        gap: 1vw;
+        margin-top: 1.1vh;
+        min-height: 0;
+      }
+      .cols div {
+        flex: 1;
+        background: repeating-linear-gradient(#b5a888 0 2px, transparent 2px 9px);
+      }
+      .cols .head {
+        background: repeating-linear-gradient(#3a2c18 0 4px, transparent 4px 13px);
+        margin-bottom: 7px;
+        height: 16%;
+      }
+      @media (max-width: 760px) {
+        .copy {
+          left: 4vw;
+          top: 3vh;
+          max-width: 44vw;
+        }
+        .lede,
+        .plaque,
+        .ghost {
+          display: none;
+        }
+        h1 {
+          font-size: clamp(1.6rem, 7.2vw, 2.4rem);
+        }
+        .drawer-well {
+          left: 42vw;
+          width: 44vw;
+        }
+        .paper-wrap {
+          width: 34vw;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scene">
+      <div class="ghost">Daily&nbsp;Papers</div>
+      <section class="copy">
+        <p class="kicker">Corner Kiosk · Est. 1931</p>
+        <h1>Slot a coin, <em>take the day</em></h1>
+        <p class="lede">
+          One nickle springs the drawer, snaps the band and slides the morning out.
+        </p>
+      </section>
+
+      <div class="counter">
+        <button class="slot" data-slot aria-label="Insert a five-cent coin">
+          <span class="coin" data-coin>5</span>
+        </button>
+        <div class="plaque" data-plaque>INSERT COIN · 5¢</div>
+
+        <div class="drawer-well">
+          <div class="interior">
+            <div class="paper-wrap" data-wrap>
+              <div class="paper">
+                <div class="masthead">THE MORNING LEDGER</div>
+                <div class="dateline"><span>Friday, Dec 19</span><span>Final Edition · 5¢</span></div>
+                <div class="cols">
+                  <div></div>
+                  <div class="head"></div>
+                  <div></div>
+                </div>
+              </div>
+            </div>
+            <div class="roll"></div>
+            <div class="band band-l" data-band-l></div>
+            <div class="band band-r" data-band-r></div>
+          </div>
+          <div class="drawer-front" data-drawer></div>
+        </div>
+      </div>
+      <div class="noise"></div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

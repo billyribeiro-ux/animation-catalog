@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RK-4 Survey Meter</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0c0d10;
+      }
+      .hero {
+        position: relative;
+        min-height: 100vh;
+        overflow: hidden;
+      }
+      .hero::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(52% 60% at 68% 52%, rgba(255, 150, 60, 0.09), transparent 70%);
+      }
+      .copy {
+        position: absolute;
+        z-index: 2;
+        left: 6vw;
+        top: 50%;
+        transform: translateY(-50%);
+        max-width: 30rem;
+      }
+      .kicker {
+        margin: 0;
+        font: 600 clamp(9px, 1.6vh, 12px) / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #7d8492;
+      }
+      h1 {
+        margin: 1.2rem 0 0;
+        font: 300 clamp(2.3rem, 9.4vh, 4.8rem) / 1.02 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+        color: #ece5d6;
+      }
+      .lede {
+        margin: 1.5rem 0 0;
+        max-width: 32ch;
+        font: 400 clamp(0.95rem, 2.2vh, 1.06rem) / 1.6 var(--sans);
+        color: #a3a8b3;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 1.7rem;
+      }
+      .chips span {
+        border: 1px solid #2e333c;
+        border-radius: 999px;
+        padding: 7px 14px;
+        font: 500 clamp(9px, 1.5vh, 11px) / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8b919d;
+      }
+      .device {
+        position: absolute;
+        z-index: 1;
+        right: 6vw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(72vh, 42vw);
+        background: linear-gradient(175deg, #242931, #171a20 70%);
+        border: 1px solid #3d4450;
+        border-radius: 24px;
+        padding: clamp(14px, 3vh, 26px);
+        box-shadow: 0 40px 80px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      }
+      .brandplate {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding: 0 4px 1.4vh;
+        border-bottom: 1px solid #333944;
+        margin-bottom: 1.6vh;
+      }
+      .brandplate span {
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        color: #79818e;
+      }
+      .brandplate b {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        color: #d9d2c2;
+      }
+      #gauge {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .dial-label {
+        font: 600 15px var(--sans);
+        fill: #241f16;
+      }
+      .dial-brand {
+        font: 700 13px var(--sans);
+        letter-spacing: 0.22em;
+        fill: #241f16;
+      }
+      .dial-unit {
+        font: italic 500 16px var(--serif);
+        fill: #4a4232;
+      }
+      .console {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: clamp(10px, 1.8vh, 20px);
+        align-items: stretch;
+        margin-top: 1.8vh;
+      }
+      .module label {
+        display: block;
+        text-align: center;
+        margin-top: 7px;
+        font: 500 9px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        color: #6d7480;
+      }
+      .neon-module {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      .neon-wrap {
+        position: relative;
+        width: 30px;
+        height: 30px;
+      }
+      .neon-base {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: #4a3018;
+        box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.7);
+      }
+      .neon {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: radial-gradient(circle at 40% 35%, #ffe0ae, #ff953d 55%, #c65a1a 80%);
+        opacity: 0.2;
+      }
+      .lcd {
+        background: #0d0f0b;
+        border: 1px solid #2c3138;
+        border-radius: 10px;
+        padding: 10px 16px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ffb45e;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+      }
+      .lcd-main {
+        font-size: clamp(15px, 2.6vh, 24px);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+      }
+      .lcd-main span {
+        font-size: 0.55em;
+        color: #c98d4a;
+        margin-left: 6px;
+      }
+      .lcd-sub {
+        font-size: clamp(10px, 1.5vh, 13px);
+        color: #d8a86a;
+        letter-spacing: 0.08em;
+      }
+      .lcd-foot {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: clamp(9px, 1.3vh, 11px);
+        letter-spacing: 0.16em;
+        color: #8f9aa6;
+      }
+      .over {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #3a2020;
+      }
+      .over.on {
+        background: #ff5340;
+        box-shadow: 0 0 10px rgba(255, 83, 64, 0.8);
+      }
+      .bank-module {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      .bank {
+        display: flex;
+        gap: 5px;
+        padding-top: 6px;
+      }
+      .bank i {
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: #2a241b;
+      }
+      .bank i.on {
+        background: #ffb45e;
+        box-shadow: 0 0 9px rgba(255, 164, 80, 0.75);
+        animation: shimmer 2.2s ease-in-out infinite alternate;
+      }
+      @keyframes shimmer {
+        from {
+          opacity: 0.82;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      @media (max-width: 640px) {
+        .lede,
+        .chips {
+          display: none;
+        }
+        .copy {
+          max-width: 44vw;
+        }
+        h1 {
+          font-size: clamp(1.1rem, 9vh, 2rem);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="hero">
+      <div class="copy">
+        <p class="kicker">Field survey · Unit RK-4</p>
+        <h1>The count climbs as we close in</h1>
+        <p class="lede">
+          Walking the line toward a buried source, the meter twitches on background ticks, then
+          pins: the neon lamp crowds into a steady glow and the dose bank fills.
+        </p>
+        <div class="chips"><span>Log scale · 0.1–100 µSv/h</span><span>Pancake tube</span></div>
+      </div>
+
+      <div class="device">
+        <div class="brandplate"><span>RADIANT INSTRUMENTS</span><b>RK-4 SURVEY METER</b></div>
+        <svg id="gauge" viewBox="0 0 460 310" aria-hidden="true">
+          <g id="dial"></g>
+          <g id="needle">
+            <line x1="230" y1="285" x2="230" y2="112" stroke="#17130d" stroke-width="4.5" stroke-linecap="round"></line>
+            <line x1="230" y1="285" x2="230" y2="304" stroke="#17130d" stroke-width="8" stroke-linecap="round"></line>
+          </g>
+          <circle cx="230" cy="285" r="11" fill="#241f16"></circle>
+          <circle cx="230" cy="285" r="4.5" fill="#ffb45e"></circle>
+        </svg>
+        <div class="console">
+          <div class="module neon-module">
+            <div class="neon-wrap"><span class="neon-base"></span><span class="neon" id="neon"></span></div>
+            <label>CLICKS</label>
+          </div>
+          <div class="module lcd">
+            <div class="lcd-main"><b id="rateVal">0.19</b><span>µSv/h</span></div>
+            <div class="lcd-sub" id="distVal">SRC 18.0 m</div>
+            <div class="lcd-foot"><span class="over" id="overLamp"></span><span id="statusVal">BACKGROUND</span></div>
+          </div>
+          <div class="module bank-module">
+            <div class="bank" id="bank"></div>
+            <label>DOSE ACCUM</label>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

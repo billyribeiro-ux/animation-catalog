@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Live Multi-Caret Edit</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #ece6d8;
+      }
+      .hero {
+        position: relative;
+        min-height: 100vh;
+        overflow: hidden;
+      }
+      .hero::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(85vw 55vw at 80% 12%, rgba(251, 248, 240, 0.9), transparent 62%),
+          radial-gradient(60vw 48vw at 8% 90%, rgba(214, 204, 180, 0.55), transparent 65%);
+      }
+      .copy {
+        position: absolute;
+        z-index: 2;
+        left: 5vw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 38vw;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.6vw;
+        margin: 0 0 1.4vw;
+        font: 600 0.95vw / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7a7261;
+      }
+      .kicker::before {
+        content: '';
+        width: 0.55vw;
+        height: 0.55vw;
+        border-radius: 50%;
+        background: #c2571f;
+      }
+      h1 {
+        margin: 0;
+        font: 300 6.3vw / 1.04 var(--wide);
+        font-stretch: 104%;
+        letter-spacing: -0.03em;
+        color: #211d15;
+      }
+      h1 em {
+        font: italic 500 0.9em / 1.04 var(--serif);
+        color: #b0431c;
+      }
+      .lede {
+        margin: 1.5vw 0 0;
+        max-width: 32vw;
+        font: 400 1.25vw / 1.6 var(--serif);
+        color: #57503f;
+      }
+      .sheet {
+        position: absolute;
+        z-index: 2;
+        right: 5vw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 42vw;
+        background: #fbf8f0;
+        border: 1px solid #d8cfba;
+        border-radius: 0.5vw;
+        box-shadow: 0 1.6vw 3.4vw rgba(74, 62, 38, 0.16);
+        padding: 1.8vw 2.2vw 2vw;
+      }
+      .doc-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1vw;
+        padding-bottom: 1.1vw;
+        border-bottom: 1px solid #e6ddc8;
+      }
+      .doc-title {
+        font: 600 1vw / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6e6753;
+        white-space: nowrap;
+      }
+      .chips {
+        display: flex;
+        gap: 0.55vw;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4vw;
+        padding: 0.42vw 0.7vw;
+        border: 1px solid rgba(38, 33, 21, 0.16);
+        border-radius: 2vw;
+        background: #f4efe2;
+        font: 600 0.8vw / 1 var(--sans);
+        letter-spacing: 0.12em;
+        color: #3a3426;
+        opacity: 0.25;
+        white-space: nowrap;
+      }
+      .chip .dot {
+        width: 0.5vw;
+        height: 0.5vw;
+        border-radius: 50%;
+        background: var(--c);
+      }
+      .chip b {
+        font-weight: 700;
+        color: var(--c);
+        letter-spacing: 0;
+      }
+      .doc-body {
+        height: 12.9vw;
+        margin-top: 1.5vw;
+        font: 400 1.9vw / 1.62 var(--serif);
+        color: #241f15;
+      }
+      .doc-body .w {
+        opacity: 0.38;
+      }
+      .ins {
+        opacity: 0;
+        border-radius: 0.25vw;
+      }
+      .ins.done {
+        background: var(--tint);
+        box-shadow: 0 0.2vw 0 var(--tint);
+      }
+      .caret {
+        display: inline-block;
+        width: 0.16vw;
+        min-width: 2px;
+        height: 1em;
+        margin-left: 0.12vw;
+        vertical-align: -0.12em;
+        border-radius: 1px;
+        background: var(--c);
+        box-shadow: 0 0 0.7vw var(--c);
+        animation: blink 1.05s steps(1, end) infinite;
+      }
+      @keyframes blink {
+        0%,
+        58% {
+          opacity: 1;
+        }
+        59%,
+        100% {
+          opacity: 0.12;
+        }
+      }
+      @media (max-width: 640px) {
+        .copy {
+          position: static;
+          width: auto;
+          padding: 9vw 6vw 0;
+          transform: none;
+        }
+        .kicker {
+          font-size: 2.6vw;
+        }
+        h1 {
+          font-size: 11vw;
+        }
+        .lede {
+          max-width: none;
+          font-size: 3.6vw;
+        }
+        .sheet {
+          position: static;
+          width: auto;
+          margin: 6vw 6vw 8vw;
+          transform: none;
+          padding: 4vw;
+        }
+        .doc-title {
+          font-size: 2.8vw;
+        }
+        .chip {
+          font-size: 2.4vw;
+        }
+        .doc-body {
+          font-size: 4.4vw;
+          height: 34vw;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="hero">
+      <div class="copy">
+        <p class="kicker">Draftroom · shared paragraph</p>
+        <h1>Three hands,<br />one <em>page</em></h1>
+        <p class="lede">
+          Three editors type into the same paragraph at once. Watch the words nudge aside, the
+          lines rewrap around each insert, and every phrase keep the tint of its author.
+        </p>
+      </div>
+      <div class="sheet">
+        <div class="doc-head">
+          <span class="doc-title">Keeper's log · shared draft</span>
+          <div class="chips" data-chips></div>
+        </div>
+        <p class="doc-body" data-body></p>
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tote Board</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bulb: clamp(3px, 1.02vh, 9px);
+        --gap: calc(var(--bulb) * 0.44);
+        --charw: calc(var(--bulb) * 3 + var(--gap) * 2);
+        --cellw: calc(var(--charw) * 4 + var(--gap) * 3.9);
+      }
+      html,
+      body {
+        background: #131110;
+      }
+      .hero {
+        position: relative;
+        min-height: 100vh;
+        overflow: hidden;
+      }
+      .hero::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(55% 65% at 62% 55%, rgba(255, 158, 66, 0.08), transparent 72%);
+      }
+      .copy {
+        position: absolute;
+        z-index: 2;
+        left: 6vw;
+        top: 50%;
+        transform: translateY(-50%);
+        max-width: 26rem;
+      }
+      .kicker {
+        margin: 0;
+        font: 600 clamp(9px, 1.6vh, 12px) / 1 var(--sans);
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #9a8b6d;
+      }
+      h1 {
+        margin: 1.1rem 0 0;
+        font: 700 clamp(2rem, 8.8vh, 4.4rem) / 1.05 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.02em;
+        color: #f0e6d2;
+      }
+      .lede {
+        margin: 1.3rem 0 0;
+        max-width: 34ch;
+        font: 400 clamp(0.92rem, 2.2vh, 1.06rem) / 1.6 var(--sans);
+        color: #a89c85;
+      }
+      .board {
+        position: absolute;
+        z-index: 1;
+        right: 5vw;
+        top: 50%;
+        transform: translateY(-50%);
+        border-radius: 16px;
+        padding: clamp(8px, 1.6vh, 14px);
+        background: linear-gradient(155deg, #a3813f, #6b5225 30%, #93763a 55%, #55411f 85%, #7a5f2c);
+        box-shadow: 0 40px 90px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 224, 160, 0.35),
+          inset 0 -2px 6px rgba(0, 0, 0, 0.5);
+      }
+      .face {
+        background: #0b0a08;
+        border-radius: 9px;
+        box-shadow: inset 0 0 46px rgba(0, 0, 0, 0.85), inset 0 0 2px rgba(255, 190, 110, 0.25);
+        padding: clamp(8px, 2vh, 20px) clamp(10px, 2.4vh, 24px);
+      }
+      .board-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 1.8vh;
+        padding-bottom: 1.2vh;
+        border-bottom: 1px solid rgba(255, 190, 110, 0.14);
+      }
+      .board-head b {
+        font: 700 clamp(10px, 1.9vh, 16px) var(--wide);
+        letter-spacing: 0.3em;
+        color: #ffc06a;
+        text-shadow: 0 0 12px rgba(255, 160, 70, 0.45);
+      }
+      .board-head span {
+        font: 500 clamp(8px, 1.4vh, 12px) / 1 var(--sans);
+        letter-spacing: 0.22em;
+        color: #8a7a5c;
+      }
+      .headrow,
+      .row {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--gap) * 3);
+      }
+      .headrow {
+        margin-bottom: 1.2vh;
+      }
+      .headrow span {
+        font: 600 clamp(7px, 1.2vh, 10px) / 1 var(--sans);
+        letter-spacing: 0.2em;
+        color: #77683f;
+      }
+      .w-no {
+        width: var(--charw);
+      }
+      .w-name {
+        width: 17vh;
+      }
+      .w-win,
+      .w-place {
+        width: var(--cellw);
+      }
+      .w-fav {
+        width: calc(var(--bulb) * 2.6);
+        text-align: center;
+      }
+      .row {
+        margin-bottom: calc(var(--gap) * 2.2);
+      }
+      .row:last-child {
+        margin-bottom: 0;
+      }
+      .name {
+        width: 17vh;
+        font: 600 clamp(8px, 1.5vh, 13px) / 1 var(--sans);
+        letter-spacing: 0.14em;
+        color: #c8b892;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .cell {
+        display: flex;
+        gap: calc(var(--gap) * 1.3);
+      }
+      .char {
+        display: grid;
+        grid-template-columns: repeat(3, var(--bulb));
+        grid-template-rows: repeat(5, var(--bulb));
+        gap: var(--gap);
+      }
+      .char i,
+      .fav i {
+        border-radius: 50%;
+        background: #2b2318;
+      }
+      .char i.on,
+      .fav i.on {
+        background: #ffb45e;
+        box-shadow: 0 0 calc(var(--bulb) * 1.3) rgba(255, 158, 66, 0.6);
+        animation: shimmer 2.3s ease-in-out infinite alternate;
+      }
+      .char i.bloom,
+      .fav i.bloom {
+        background: #ffe0a8;
+        box-shadow: 0 0 calc(var(--bulb) * 2.2) rgba(255, 190, 100, 0.95);
+      }
+      .fav {
+        width: calc(var(--bulb) * 2.6);
+        height: calc(var(--bulb) * 5 + var(--gap) * 4);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+      .fav i {
+        width: calc(var(--bulb) * 1.5);
+        height: calc(var(--bulb) * 1.5);
+      }
+      @keyframes shimmer {
+        from {
+          opacity: 0.8;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      @media (max-width: 640px) {
+        .lede {
+          display: none;
+        }
+        h1 {
+          font-size: clamp(1rem, 8.5vh, 1.7rem);
+        }
+        .name,
+        .w-name {
+          display: none;
+        }
+        .w-name {
+          width: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="hero">
+      <div class="copy">
+        <p class="kicker">Lingfield Park · Tote board</p>
+        <h1>Odds on the move</h1>
+        <p class="lede">
+          Eight runners on a wall of warm lamps. The board steps its numbers value by value as
+          the money lands, and the favourite's price crashes to 4/5 under a surge of bloom.
+        </p>
+      </div>
+
+      <div class="board">
+        <div class="face">
+          <div class="board-head"><b>LINGFIELD PARK</b><span>RACE 6 · 3:40 · TOTE</span></div>
+          <div class="headrow">
+            <span class="w-no">NO</span>
+            <span class="w-name">RUNNER</span>
+            <span class="w-win">WIN</span>
+            <span class="w-place">PLACE</span>
+            <span class="w-fav">FAV</span>
+          </div>
+          <div class="rows" id="rows"></div>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

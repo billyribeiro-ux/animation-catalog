@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RAW to RGB &mdash; Bayer Demosaic</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0b0d10;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .frame {
+        position: fixed;
+        z-index: 1;
+        left: 38vw;
+        top: 8vh;
+        width: 57vw;
+        height: 84vh;
+        pointer-events: none;
+      }
+      .corner {
+        position: absolute;
+        width: 26px;
+        height: 26px;
+        border: 2px solid rgba(121, 242, 160, 0.55);
+      }
+      .corner.tl { top: 0; left: 0; border-right: 0; border-bottom: 0; }
+      .corner.tr { top: 0; right: 0; border-left: 0; border-bottom: 0; }
+      .corner.bl { bottom: 0; left: 0; border-right: 0; border-top: 0; }
+      .corner.br { bottom: 0; right: 0; border-left: 0; border-top: 0; }
+      .badge {
+        position: absolute;
+        top: -17px;
+        right: 16px;
+        height: 34px;
+        padding: 0 14px;
+        background: #10141a;
+        border: 1px solid rgba(121, 242, 160, 0.4);
+        perspective: 300px;
+      }
+      .badge .flip {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+        transition: transform 0.45s ease;
+      }
+      .badge.demuxed .flip {
+        transform: rotateX(180deg);
+      }
+      .face {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        backface-visibility: hidden;
+        font: 700 13px / 1 var(--sans);
+        letter-spacing: 0.22em;
+      }
+      .face .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+      .face.raw { color: #ffb35a; }
+      .face.raw .dot { background: #ff6b3d; }
+      .face.rgb { color: #79f2a0; transform: rotateX(180deg); }
+      .face.rgb .dot { background: #35d97e; }
+      .copy {
+        position: fixed;
+        z-index: 2;
+        left: 5vw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(29vw, 400px);
+        box-sizing: border-box;
+        background: #10141a;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        padding: clamp(14px, 2vw, 28px);
+      }
+      .kicker {
+        margin: 0 0 1em;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #6f7d8c;
+      }
+      h1 {
+        margin: 0;
+        font: 600 clamp(28px, 6vw, 76px) / 1.04 var(--sans);
+        letter-spacing: -0.03em;
+        color: #eef3f6;
+      }
+      h1 em {
+        font-style: normal;
+        color: #79f2a0;
+      }
+      .lede {
+        margin: 1.2em 0 0;
+        max-width: 38ch;
+        font: 400 clamp(13px, 1.2vw, 15.5px) / 1.55 var(--sans);
+        color: #9daebb;
+      }
+      .chips {
+        display: flex;
+        gap: 8px;
+        margin-top: 1.6em;
+      }
+      .chip {
+        flex: 1;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.04);
+        padding: 8px 10px;
+      }
+      .chip b {
+        display: block;
+        margin-bottom: 6px;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        color: #6f7d8c;
+      }
+      .chip span {
+        font: 600 14px / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        color: #eef3f6;
+        white-space: nowrap;
+      }
+      .track {
+        position: relative;
+        height: 420vh;
+      }
+      @media (max-width: 640px), (max-height: 300px) {
+        .copy {
+          left: 4vw;
+          top: 5vh;
+          transform: none;
+          width: 44vw;
+          padding: 10px 12px;
+        }
+        .kicker { margin-bottom: 6px; font-size: 8px; }
+        h1 { font-size: 16px; }
+        .lede,
+        .chips { display: none; }
+        .corner { width: 14px; height: 14px; }
+        .badge { height: 22px; top: -11px; padding: 0 9px; }
+        .face { font-size: 9px; gap: 5px; }
+        .face .dot { width: 5px; height: 5px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"><canvas data-canvas></canvas></div>
+    <div class="frame" aria-hidden="true">
+      <span class="corner tl"></span>
+      <span class="corner tr"></span>
+      <span class="corner bl"></span>
+      <span class="corner br"></span>
+      <div class="badge" data-badge>
+        <div class="flip">
+          <div class="face raw"><span class="dot"></span>RAW</div>
+          <div class="face rgb"><span class="dot"></span>RGB</div>
+        </div>
+      </div>
+    </div>
+    <section class="copy">
+      <p class="kicker">Sensor pipeline &middot; Bayer RGGB</p>
+      <h1>The lattice<br /><em>blooms</em></h1>
+      <p class="lede">
+        Every sensel records a single green, red or blue site. Scroll drives a bilinear
+        interpolation front across the raw mosaic until true colour blooms out of the
+        green-weighted lattice &mdash; the corner badge flips when the demosaic completes.
+      </p>
+      <div class="chips">
+        <div class="chip"><b>DEMOSAIC</b><span data-demux>0%</span></div>
+        <div class="chip"><b>SITES</b><span>320 &times; 200</span></div>
+        <div class="chip"><b>CFA</b><span>RGGB</span></div>
+      </div>
+    </section>
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

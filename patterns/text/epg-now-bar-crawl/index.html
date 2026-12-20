@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EPG Now Bar Crawl</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <style>
+      html,
+      body {
+        background: #0b0e14;
+      }
+      .app {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        color: #e8ecf4;
+        font-family: var(--sans);
+        overflow: hidden;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 1.1rem;
+        padding: 1.6vh 2vw 1.2vh;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      }
+      .brand {
+        font: 800 clamp(13px, 1.5vw, 21px) / 1 var(--wide);
+        letter-spacing: 0.18em;
+      }
+      .brand b {
+        color: #ff3b47;
+      }
+      .topnote {
+        margin: 0;
+        font: 400 clamp(10px, 1vw, 13px) / 1.3 var(--sans);
+        color: #8791a3;
+      }
+      .clock {
+        margin-left: auto;
+        font: 600 clamp(20px, 2.7vw, 38px) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.02em;
+      }
+      .gridwrap {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        margin: 1.6vh 2vw 0.6vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .gridhead {
+        display: flex;
+        justify-content: space-between;
+        padding: 0 2px 1vh;
+        font: 600 clamp(9px, 0.85vw, 11px) / 1 var(--sans);
+        letter-spacing: 0.24em;
+        color: #6f7a92;
+        text-transform: uppercase;
+      }
+      .rows {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .row {
+        flex: 1 1 0;
+        min-height: 0;
+        display: flex;
+        align-items: stretch;
+        gap: 12px;
+      }
+      .chan {
+        flex: 0 0 106px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .chan b {
+        font: 700 clamp(10px, 1.05vw, 14px) / 1.15 var(--sans);
+        letter-spacing: 0.05em;
+      }
+      .chan i {
+        font: 500 clamp(9px, 0.8vw, 11px) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-style: normal;
+        color: #71809a;
+      }
+      .row.sel .chan b {
+        color: #ffd166;
+      }
+      .row.sel .strip {
+        box-shadow: 0 0 0 1.5px rgba(255, 209, 102, 0.5);
+      }
+      .strip {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+        border-radius: 8px;
+      }
+      .block {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        border-radius: 7px;
+        background: #1a2331;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-sizing: border-box;
+        padding: clamp(5px, 0.9vh, 9px) 11px;
+        overflow: hidden;
+      }
+      .block .tl {
+        font: 600 clamp(10px, 1.15vw, 15px) / 1.2 var(--sans);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .block .tm {
+        margin-top: 0.35em;
+        font: 500 clamp(9px, 0.8vw, 11px) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8b98ad;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .block.now {
+        background: #24324a;
+        border-color: rgba(255, 255, 255, 0.16);
+      }
+      .block.open {
+        background: #2b3552;
+        border-color: rgba(255, 209, 102, 0.4);
+      }
+      .syn {
+        margin-top: 0.5em;
+        padding-top: 0.5em;
+        border-top: 1px solid rgba(255, 255, 255, 0.16);
+        opacity: 0;
+      }
+      .syn .sm {
+        font: 600 clamp(9px, 0.85vw, 12px) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ffd166;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .syn p {
+        margin: 0.45em 0 0;
+        font: 400 clamp(10px, 1.05vw, 14px) / 1.45 var(--sans);
+        color: #d7dde9;
+      }
+      .nowbar {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        margin-left: -1.5px;
+        background: #ff3b47;
+        box-shadow: 0 0 14px rgba(255, 59, 71, 0.55);
+        z-index: 6;
+        pointer-events: none;
+      }
+      .nowflag {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #ff3b47;
+        color: #fff;
+        font: 800 clamp(9px, 0.8vw, 11px) / 1 var(--sans);
+        letter-spacing: 0.16em;
+        padding: 4px 7px 3px;
+        border-radius: 3px;
+      }
+      .legend {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 1vh 2vw 1.5vh;
+        font: 600 clamp(9px, 0.8vw, 11px) / 1 var(--sans);
+        letter-spacing: 0.16em;
+        color: #6f7a92;
+        text-transform: uppercase;
+      }
+      .legend .key {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .legend .l1 {
+        width: 16px;
+        height: 3px;
+        background: #ff3b47;
+      }
+      .legend .l2 {
+        width: 11px;
+        height: 11px;
+        border-radius: 3px;
+        background: rgba(255, 209, 102, 0.25);
+        box-shadow: 0 0 0 1.5px rgba(255, 209, 102, 0.6);
+      }
+      .legend .rate {
+        margin-left: auto;
+      }
+      @media (max-width: 640px) {
+        .topnote,
+        .legend,
+        .syn p {
+          display: none;
+        }
+        .chan {
+          flex-basis: 72px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app" data-app>
+      <header class="topbar">
+        <div class="brand">PILOT<b>·</b>GUIDE</div>
+        <p class="topnote">Tuesday evening · six channels</p>
+        <div class="clock" data-clock>20:00</div>
+      </header>
+      <main class="gridwrap">
+        <div class="gridhead">
+          <span>Channel</span>
+          <span>Tonight’s line-up — ended programmes slide off left</span>
+        </div>
+        <div class="rows" data-rows>
+          <div class="nowbar" data-bar aria-hidden="true"><span class="nowflag">NOW</span></div>
+        </div>
+      </main>
+      <footer class="legend">
+        <span class="key"><i class="l1"></i> NOW line</span>
+        <span class="key"><i class="l2"></i> Selected — its cell opens into a synopsis</span>
+        <span class="rate">About 30 virtual minutes per second</span>
+      </footer>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

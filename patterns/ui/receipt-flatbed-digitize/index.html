@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Receipt Scan</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #e9edf3;
+      }
+      .hero {
+        position: relative;
+        min-height: 100vh;
+        overflow: hidden;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .col {
+        position: absolute;
+        z-index: 2;
+        left: 5vw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(480px, 42vw);
+        display: grid;
+        gap: 20px;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin: 0;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7d8ea0;
+      }
+      .kicker::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #d97706;
+      }
+      h1 {
+        margin: 0;
+        font: 600 clamp(2.6rem, 4.9vw, 4.7rem) / 1.02 var(--sans);
+        letter-spacing: -0.04em;
+        color: #1c2733;
+        text-wrap: balance;
+      }
+      h1 em {
+        font: italic 400 0.94em / 1.02 var(--serif);
+        color: #c46a0a;
+      }
+      .lede {
+        margin: 0;
+        max-width: 40ch;
+        font: 400 1.04rem / 1.6 var(--sans);
+        color: #47586c;
+      }
+      .panel {
+        position: relative;
+        background: #fbfcfe;
+        border: 1px solid rgba(28, 39, 51, 0.14);
+        border-radius: 14px;
+        padding: 18px 20px 14px;
+        box-shadow: 0 18px 44px rgba(28, 39, 51, 0.1);
+      }
+      .ph-title {
+        margin: 0;
+        font: 700 15px / 1.2 var(--sans);
+        letter-spacing: 0.06em;
+        color: #1c2733;
+      }
+      .ph-sub {
+        margin: 4px 0 0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7d8ea0;
+      }
+      .lines {
+        list-style: none;
+        margin: 10px 0 0;
+        padding: 0;
+      }
+      .line {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        padding: 6px 2px;
+        border-bottom: 1px solid #e3eaf2;
+        font: 500 14px / 1.2 var(--sans);
+        color: #1c2733;
+      }
+      .line .nm {
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+        opacity: 0;
+        transition: opacity 0.18s ease;
+      }
+      .line .ld {
+        flex: 1;
+        border-bottom: 2px dotted #ccd6e0;
+        transform: translateY(-3px);
+      }
+      .line .amt {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        opacity: 0;
+        transition: opacity 0.18s ease;
+      }
+      .line.item.in .nm,
+      .line.item.in .amt {
+        opacity: 1;
+      }
+      .line.item.in {
+        animation: wash 0.7s ease-out;
+      }
+      @keyframes wash {
+        0% {
+          background: rgba(217, 119, 6, 0.2);
+        }
+        100% {
+          background: rgba(217, 119, 6, 0);
+        }
+      }
+      .line.total {
+        border-top: 2px solid #1c2733;
+        border-bottom: none;
+        margin-top: 6px;
+        font-weight: 700;
+      }
+      .line.total.in .nm,
+      .line.total.in .amt {
+        opacity: 1;
+      }
+      .stamp {
+        position: absolute;
+        right: 18px;
+        top: 16px;
+        transform: rotate(-7deg) scale(1.6);
+        opacity: 0;
+        border: 2.5px solid #1d7a4a;
+        color: #1d7a4a;
+        border-radius: 6px;
+        padding: 4px 10px;
+        font: 700 13px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        background: rgba(29, 122, 74, 0.07);
+        transition: transform 0.16s ease, opacity 0.16s ease;
+        pointer-events: none;
+      }
+      .stamp.in {
+        transform: rotate(-7deg) scale(1);
+        opacity: 1;
+      }
+      .chips {
+        display: flex;
+        gap: 10px;
+        margin-top: 12px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.55rem 0.9rem;
+        border: 1px solid rgba(28, 39, 51, 0.16);
+        border-radius: 999px;
+        background: #eef2f7;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #47586c;
+      }
+      .chip b {
+        font-variant-numeric: tabular-nums;
+      }
+      .chip .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #aeb9c6;
+      }
+      .chip[data-mode='scan'] {
+        background: #f7ecd9;
+        border-color: rgba(217, 119, 6, 0.4);
+        color: #8a4d0d;
+      }
+      .chip[data-mode='scan'] .dot {
+        background: #d97706;
+        animation: blinkled 0.6s steps(2) infinite;
+      }
+      .chip[data-mode='done'] {
+        background: #e2f2e9;
+        border-color: rgba(47, 158, 99, 0.4);
+        color: #14663c;
+      }
+      .chip[data-mode='done'] .dot {
+        background: #2f9e63;
+      }
+      @keyframes blinkled {
+        50% {
+          opacity: 0.35;
+        }
+      }
+      @media (max-width: 700px) {
+        .col {
+          left: 0;
+          right: 0;
+          top: 0;
+          transform: none;
+          width: auto;
+          padding: 16px 18px;
+          gap: 10px;
+          background: rgba(233, 237, 243, 0.95);
+          border-bottom: 1px solid rgba(28, 39, 51, 0.12);
+        }
+        h1 {
+          font-size: 1.6rem;
+        }
+        .lede,
+        .panel {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="hero">
+      <canvas class="scene" data-scene aria-hidden="true"></canvas>
+      <div class="col">
+        <p class="kicker">Ledger · Expense Intake</p>
+        <h1>Paper in, <em>table</em> out</h1>
+        <p class="lede">
+          Drop a crumpled receipt on the glass: the lid swings shut, a warm lamp bar sweeps
+          the dark bed, and each of the seven paper rows lands in the ledger as a crisp line.
+        </p>
+        <div class="panel">
+          <div class="stamp" data-stamp>Scanned</div>
+          <p class="ph-title">RECEIPT #0042</p>
+          <p class="ph-sub">Harbor Market · Card</p>
+          <ol class="lines" data-lines>
+            <li class="line item"><span class="nm">Drip filter ×2</span><span class="ld"></span><span class="amt">7.80</span></li>
+            <li class="line item"><span class="nm">Oat milk 1 l</span><span class="ld"></span><span class="amt">4.20</span></li>
+            <li class="line item"><span class="nm">Sourdough loaf</span><span class="ld"></span><span class="amt">12.60</span></li>
+            <li class="line item"><span class="nm">Butter, unsalted</span><span class="ld"></span><span class="amt">3.35</span></li>
+            <li class="line item"><span class="nm">Eggs, free range</span><span class="ld"></span><span class="amt">9.45</span></li>
+            <li class="line item"><span class="nm">Tomato passata</span><span class="ld"></span><span class="amt">6.10</span></li>
+            <li class="line item"><span class="nm">Bag + paper fee</span><span class="ld"></span><span class="amt">5.50</span></li>
+            <li class="line total" data-total><span class="nm">Total</span><span class="ld"></span><span class="amt">49.00</span></li>
+          </ol>
+          <div class="chips">
+            <span class="chip" data-status data-mode="idle"><i class="dot"></i><span>Status</span><b data-status-word>Idle</b></span>
+            <span class="chip">Lines <b data-count>0 / 7 lines</b></span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

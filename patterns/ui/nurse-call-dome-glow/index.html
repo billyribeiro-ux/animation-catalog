@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nurse Call Dome Glow</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #0a0f15;
+      }
+      .stage {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        width: 1280px;
+        height: 720px;
+        overflow: hidden;
+        background: #0a0f15;
+        color: #e8eef5;
+        font-family: var(--sans);
+        transform: translate(-50%, -50%) scale(var(--fit, 1));
+      }
+      .stage span {
+        display: block;
+      }
+
+      /* ---- header ---- */
+      .mast {
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 272px;
+        z-index: 5;
+      }
+      .kicker {
+        position: absolute;
+        left: 56px;
+        top: 60px;
+        margin: 0;
+        font: 600 12px/1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #7e8ea0;
+      }
+      .kicker::before {
+        content: '';
+        display: inline-block;
+        width: 22px;
+        height: 3px;
+        margin: 0 12px 3px 0;
+        background: #ffb020;
+      }
+      .headline {
+        position: absolute;
+        left: 56px;
+        top: 92px;
+        margin: 0;
+        max-width: 640px;
+        font: 300 78px/0.98 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+        color: #eef3f9;
+      }
+      .headline em {
+        font: italic 400 0.94em/0.98 var(--serif);
+        letter-spacing: -0.02em;
+        color: #ffbe45;
+      }
+
+      /* ---- nurses' desk console ---- */
+      .console {
+        position: absolute;
+        left: 700px;
+        top: 40px;
+        width: 524px;
+        z-index: 5;
+        padding: 14px 18px 16px;
+        border-radius: 14px;
+        background: #0e131b;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        box-shadow: 0 18px 40px rgba(3, 6, 10, 0.5);
+      }
+      .console-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .console-title {
+        font: 700 11px/1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8d99a8;
+      }
+      .clock {
+        font: 500 14px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        color: #e8eef5;
+      }
+      .rows {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 38px;
+        padding: 0 12px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0);
+      }
+      .rows.stack .row[data-room='306'] {
+        order: -1;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #2e3c4d;
+      }
+      .num {
+        width: 32px;
+        font: 600 14px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        color: #dde6ef;
+      }
+      .state {
+        font: 700 12px/1 var(--sans);
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: #8fa0b2;
+      }
+      .spacer {
+        flex: 1;
+      }
+      .elapsed {
+        min-width: 46px;
+        text-align: right;
+        font: 500 12.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        color: #dfe9f2;
+      }
+      .chip {
+        visibility: hidden;
+        padding: 5px 9px;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 176, 32, 0.55);
+        font: 700 10.5px/1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #ffb020;
+      }
+
+      /* ---- the hall ---- */
+      .hall {
+        position: absolute;
+        inset: 272px 0 0 0;
+        overflow: hidden;
+        z-index: 1;
+      }
+      .ceiling {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 28px;
+        background: linear-gradient(180deg, #1c2532, #141c28);
+      }
+      .cove {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 24px;
+        height: 4px;
+        background: linear-gradient(180deg, rgba(255, 238, 214, 0.1), rgba(255, 238, 214, 0));
+      }
+      .wallface {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 28px;
+        height: 340px;
+        background: linear-gradient(180deg, #16202d, #131b26);
+      }
+      .wainscot {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 248px;
+        height: 120px;
+        background: linear-gradient(180deg, #182231, #141d2a);
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
+      }
+      .handrail {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 240px;
+        height: 10px;
+        border-radius: 2px;
+        background: linear-gradient(180deg, #42516a, #2b3648);
+        box-shadow: 0 2px 3px rgba(0, 0, 0, 0.35);
+      }
+      .floor {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 368px;
+        height: 80px;
+        background: linear-gradient(180deg, #131b28, #0b1017);
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
+      }
+      .sheen {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 376px;
+        height: 12px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0));
+      }
+      .lede {
+        position: absolute;
+        left: 56px;
+        top: 72px;
+        width: 300px;
+        margin: 0;
+        font: 400 18px/1.56 var(--serif);
+        color: #b6c2cf;
+      }
+
+      /* ---- door bays ---- */
+      .bay {
+        position: absolute;
+        bottom: 80px;
+        width: 340px;
+        height: 340px;
+        transform: translateX(-50%);
+        transform-origin: 50% 100%;
+      }
+      .bay-302 {
+        left: 505px;
+        transform: translateX(-50%) scale(0.78);
+      }
+      .bay-304 {
+        left: 760px;
+        transform: translateX(-50%) scale(0.88);
+      }
+      .bay-306 {
+        left: 1060px;
+      }
+      .recess {
+        position: absolute;
+        left: 50px;
+        top: 0;
+        width: 240px;
+        height: 340px;
+        background: #182132;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+      .module {
+        position: absolute;
+        left: 102px;
+        top: 10px;
+        width: 136px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background: #0d131b;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      }
+      .lens {
+        position: relative;
+        width: 112px;
+        height: 22px;
+        border-radius: 7px;
+        background: #151d29;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55);
+      }
+      .lens::after {
+        content: '';
+        position: absolute;
+        left: 6px;
+        right: 6px;
+        top: 2px;
+        height: 6px;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .fill {
+        position: absolute;
+        inset: 0;
+        border-radius: 7px;
+        opacity: 0;
+      }
+      .fill-white {
+        background: #edf3fc;
+        box-shadow: 0 0 16px 4px rgba(233, 241, 255, 0.85);
+      }
+      .fill-red {
+        background: #ff3546;
+        box-shadow: 0 0 18px 5px rgba(255, 64, 76, 0.9);
+      }
+      .door {
+        position: absolute;
+        left: 85px;
+        top: 66px;
+        width: 170px;
+        height: 274px;
+        border-radius: 3px 3px 0 0;
+        background: linear-gradient(180deg, #26334a, #1e2a3d);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+      }
+      .vision {
+        position: absolute;
+        left: 50%;
+        top: 26px;
+        width: 40px;
+        height: 110px;
+        transform: translateX(-50%);
+        border-radius: 20px;
+        background: linear-gradient(160deg, #0e1622, #0a1019);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .kick {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 58px;
+        background: linear-gradient(180deg, #39465c, #2a3547);
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .handle {
+        position: absolute;
+        right: 14px;
+        top: 150px;
+        width: 7px;
+        height: 58px;
+        border-radius: 4px;
+        background: linear-gradient(180deg, #4a5a72, #333f52);
+      }
+      .plate {
+        position: absolute;
+        left: 262px;
+        top: 190px;
+        width: 46px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 5px;
+        background: #1b2534;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        font: 600 14px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.06em;
+        color: #c6d2e0;
+      }
+      .gshadow {
+        position: absolute;
+        left: 55px;
+        right: 55px;
+        bottom: -7px;
+        height: 14px;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.4);
+        filter: blur(6px);
+      }
+
+      /* ---- glow passes over the hero bay ---- */
+      .fx {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .light {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+      }
+      .light .wash {
+        position: absolute;
+        left: 780px;
+        top: -42px;
+        width: 560px;
+        height: 400px;
+        background: radial-gradient(
+          50% 50% at 50% 50%,
+          rgba(217, 231, 252, 0.32) 0%,
+          rgba(217, 231, 252, 0.1) 42%,
+          rgba(217, 231, 252, 0) 72%
+        );
+      }
+      .light .bloom {
+        position: absolute;
+        left: 800px;
+        top: 12px;
+        width: 520px;
+        height: 96px;
+        background: radial-gradient(
+          50% 50% at 50% 50%,
+          rgba(236, 244, 255, 0.75) 0%,
+          rgba(228, 238, 255, 0.28) 45%,
+          rgba(228, 238, 255, 0) 76%
+        );
+      }
+      .light .pool {
+        position: absolute;
+        left: 830px;
+        top: 362px;
+        width: 460px;
+        height: 104px;
+        background: radial-gradient(
+          50% 50% at 50% 50%,
+          rgba(219, 234, 255, 0.5) 0%,
+          rgba(219, 234, 255, 0.16) 45%,
+          rgba(219, 234, 255, 0) 72%
+        );
+      }
+      .light .streak {
+        position: absolute;
+        left: 1005px;
+        top: 368px;
+        width: 110px;
+        height: 80px;
+        background: linear-gradient(180deg, rgba(214, 230, 255, 0.26), rgba(214, 230, 255, 0) 88%);
+      }
+      .light.red .wash {
+        background: radial-gradient(
+          50% 50% at 50% 50%,
+          rgba(255, 70, 82, 0.38) 0%,
+          rgba(255, 70, 82, 0.12) 42%,
+          rgba(255, 70, 82, 0) 72%
+        );
+      }
+      .light.red .bloom {
+        background: radial-gradient(
+          50% 50% at 50% 50%,
+          rgba(255, 96, 106, 0.8) 0%,
+          rgba(255, 64, 76, 0.3) 45%,
+          rgba(255, 64, 76, 0) 76%
+        );
+      }
+      .light.red .pool {
+        background: radial-gradient(
+          50% 50% at 50% 50%,
+          rgba(255, 70, 78, 0.55) 0%,
+          rgba(255, 70, 78, 0.18) 45%,
+          rgba(255, 70, 78, 0) 72%
+        );
+      }
+      .light.red .streak {
+        background: linear-gradient(180deg, rgba(255, 76, 86, 0.3), rgba(255, 76, 86, 0) 88%);
+      }
+
+      .vignette {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+        background: radial-gradient(120% 100% at 50% 42%, transparent 58%, rgba(4, 7, 11, 0.42));
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header class="mast">
+        <p class="kicker">St. Alder Medical · Wing 3 North · Night shift</p>
+        <h1 class="headline">The dome speaks<br /><em>first.</em></h1>
+      </header>
+
+      <aside class="console">
+        <div class="console-head">
+          <span class="console-title">Nurses&rsquo; desk · 3 North</span>
+          <span class="clock" data-clock>02:14:00</span>
+        </div>
+        <div class="rows">
+          <div class="row" data-room="302">
+            <span class="dot"></span>
+            <span class="num">302</span>
+            <span class="state">Quiet</span>
+            <span class="spacer"></span>
+            <span class="elapsed"></span>
+            <span class="chip">Reset</span>
+          </div>
+          <div class="row" data-room="304">
+            <span class="dot"></span>
+            <span class="num">304</span>
+            <span class="state">Quiet</span>
+            <span class="spacer"></span>
+            <span class="elapsed"></span>
+            <span class="chip">Reset</span>
+          </div>
+          <div class="row" data-room="306">
+            <span class="dot"></span>
+            <span class="num">306</span>
+            <span class="state">Quiet</span>
+            <span class="spacer"></span>
+            <span class="elapsed"></span>
+            <span class="chip">Reset</span>
+          </div>
+        </div>
+      </aside>
+
+      <section class="hall" aria-hidden="true">
+        <span class="ceiling"></span>
+        <span class="cove"></span>
+        <span class="wallface"></span>
+        <span class="wainscot"></span>
+        <span class="handrail"></span>
+        <span class="floor"></span>
+        <span class="sheen"></span>
+
+        <p class="lede">
+          A bedside call wakes the dome above the door in white. Unanswered, it deepens to red
+          &mdash; and the desk stacks the room in amber until a nurse resets it.
+        </p>
+
+        <div class="bay bay-302">
+          <span class="recess"></span>
+          <span class="door">
+            <span class="vision"></span>
+            <span class="kick"></span>
+            <span class="handle"></span>
+          </span>
+          <span class="module"><span class="lens"></span></span>
+          <span class="plate">302</span>
+          <span class="gshadow"></span>
+        </div>
+
+        <div class="bay bay-304">
+          <span class="recess"></span>
+          <span class="door">
+            <span class="vision"></span>
+            <span class="kick"></span>
+            <span class="handle"></span>
+          </span>
+          <span class="module"><span class="lens"></span></span>
+          <span class="plate">304</span>
+          <span class="gshadow"></span>
+        </div>
+
+        <div class="bay bay-306">
+          <span class="recess"></span>
+          <span class="door">
+            <span class="vision"></span>
+            <span class="kick"></span>
+            <span class="handle"></span>
+          </span>
+          <span class="module">
+            <span class="lens">
+              <span class="fill fill-white" data-lens-white></span>
+              <span class="fill fill-red" data-lens-red></span>
+            </span>
+          </span>
+          <span class="plate">306</span>
+          <span class="gshadow"></span>
+        </div>
+
+        <div class="fx">
+          <div class="light" data-light-white>
+            <span class="wash"></span>
+            <span class="bloom"></span>
+            <span class="pool"></span>
+            <span class="streak"></span>
+          </div>
+          <div class="light red" data-light-red>
+            <span class="wash"></span>
+            <span class="bloom"></span>
+            <span class="pool"></span>
+            <span class="streak"></span>
+          </div>
+        </div>
+      </section>
+
+      <div class="vignette" aria-hidden="true"></div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
