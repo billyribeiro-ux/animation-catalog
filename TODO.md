@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_4,800 of 5,142 patterns pass the gate. Generated 2026-12-20 02:54 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_4,800 of 5,142 patterns pass the gate. Generated 2026-12-20 03:52 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -1236,7 +1236,6 @@ _Nothing left._
 - [x] `gl.shou-sugi-ban-char-brush` — A cedar plank is scorched until its surface alligator-cracks, then wire-brushed so soft grain burns away and ridged grain stands proud. Stills: flame pass, black crackle, brushed silver-black board. Charcoal relief, ember undertone.
 - [x] `gl.heliostat-field-tower-glare` — Scroll sweeps a solar field: ten thousand heliostats tilt in tracking waves, converged glare climbs the receiver tower, steam bleeds white. Stills: flat mirrors, tracking waves, tower bloom. Salt-white glass, desert ochre.
 - [x] `gl.silk-cocoon-reel-filament` — A cocoon floats in hot water while one endless filament is reeled off in a figure-eight, the shell tumbling smaller until it fades. Stills: floating cocoon, thread pull, empty shell and spooled silk. Pearl sheen on a single thread.
-- [x] `gl.hump-yard-wagon-shunt` — A shunt loop: freight wagons crest the hump one by one, retarders grip and squeal, each finds its siding and couples with a clasp. Stills: queue, retarder grip, coupling clasp. Rust liveries, sodium yard lamps, ballast.
 - [x] `gl.tig-weld-bead-travel` — A TIG torch travels a seam: the arc flares, a molten puddle ripples behind it, and the bead cools through straw into blue heat-tint. Stills: striking arc, rippling pool, finished ripple bead. Orange melt on steel, traveling sparks.
 - [x] `gl.mammatus-cloud-pouches` — The underside of a storm wears mammatus: hundreds of hanging pouches billow, merge and smooth away in volumetric light. Stills: flat base, pouches swelling, drained sunset sky. Amber rims on slate-blue lobes, extreme relief.
 - [x] `gl.epoxy-river-pour-table` — Clear resin pours into the river gap between two walnut slabs, self-levels, burps bubbles and cures to glass over deep glow. Stills: bare gap and pour line, flooded mirror, cured transparent river. Amber wood against water-clear resin.
@@ -1282,6 +1281,7 @@ _Nothing left._
 - [x] `gl.jetstream-planetary-ribbon` — The jet stream circles a globe as a luminous ribbon river, ridging and dipping as weather systems braid into it and pinch off. Stills: flat zonal flow, deep Rossby wave, cut-off eddy. Cold cyan core, warm trailing edge.
 - [x] `gl.orographic-rain-shadow` — Moist air climbs a range: clouds wring out into rain on the windward slope while the lee side bakes dry and golden. Stills: uniform flow, windward downpour, rain-shadow desert. Lush teal west wall, straw east.
 - [x] `gl.tea-leaf-unfurl-amber-bloom` — Rolled tea leaves drop into a glass pot, unfurl and tumble as amber color blooms outward and settles. Stills: rolled pellets, unfurling swirl, full amber brew. Glass clarity, gradient of gold, slow leaf ballet.
+- [x] `gl.ship-side-launch-roll` — A hull on greased ways at the edge of a harbour basin in 3D: scroll releases the triggers and the ship slides sideways, hits the water with a wall of spray, rolls deep to one side, rights itself and settles bobbing among the fading waves. Stills: on the ways, the wall of spray, rolling and righting.
 
 </details>
 
@@ -2597,7 +2597,6 @@ _Nothing left._
 - [x] `image.zone-system-stair-print` — An eleven-zone stair maps a print: scroll places shadows on Zone III and highlights on VIII while the photograph re-exposes to match. Stills: flat print, zoned bands, placed print with stair graphic in ivory. Ansel-grade tonality.
 - [x] `image.color-checker-patches-calibrate` — A ColorChecker's patches drift off-hue, then snap to true one by one as a calibration sweep crosses; the cast lifts off the whole frame in step. Stills: polluted patches, mid-snap, calibrated print with black swatch crisp.
 - [x] `image.siemens-star-resolve-focus` — A Siemens star target resolves: wedges blur into a grey disc, then focus racks and spokes sharpen outward from the hub. Stills: mushed star, mid resolve, crisp spokes with MTF wedge bars. Laboratory ivory on graphite.
-- [x] `image.anthotype-pigment-fade-print` — An emulsion of plant pigment prints the photograph by fading: sun bleaches the coated paper until only the masked image's pigment survives. Stills: fully coated violet, mid-fade, bleached print. Organic pigment staining the deckle.
 - [x] `image.perspective-control-verticals-straighten` — A PC lens shifts up: converging building verticals straighten as the frame crops down, keystone dying out of the architecture. Stills: falling towers, mid shift, true verticals with wider sky. Architectural plate, cool concrete palette.
 - [x] `image.split-diopter-two-plane-seam` — A split diopter holds near and far sharp at once with a visible seam bisecting the frame; the seam glides as the diopter shifts. Stills: blurred far, split focus, both planes crisp with seam shimmer. Cinematic teal grading.
 - [x] `image.pounce-bag-prick-dust` — A prick-hole cartoon lies over the plate; the pounce bag dusts charcoal through the perforations, outlines surface first, then tone fills between. Stills: perforated sheet, dusted outline, developed image. Drifting charcoal dust.
@@ -2640,6 +2639,7 @@ _Nothing left._
 - [x] `image.metameric-swatches-light-split` — Metamerism: swatches and the plate match perfectly under the tungsten spot; swing the daylight lamp across and their spectra part, one holding and one betraying itself. Stills: perfect match, mid-swap split, the mismatch exposed.
 - [x] `image.benham-disc-phantom-colour` — Benham's disc: the plate renders as spinning black-and-white arcs the eye reads as phantom blues and oranges; drag the spin rate and the hues shift. Stills: mono arcs, spinning colour, the plate resolved. Colour made by the eye alone.
 - [x] `image.cd-rom-diffraction-read` — A compact disc spins under a read head: iridescent diffraction shifts across the data side as tracks pass, sectors of the photograph lighting up radially under the lens. Scroll walks the head inward; the rainbow collapses to the flat label photo at rest.
+- [x] `image.ishihara-plate-hidden-numeral` — An Ishihara plate fills the frame: a few thousand round dots in orange, olive and rust, with a big numeral hidden among them by colour alone. A dragged dial walks from full colour vision to red-green blindness: as it turns, the dots that make the numeral drift towards their neighbours' hues until the figure melts into the field, and the readout names the vision it shows. Stills: the numeral plain, half dissolved, gone into the dots.
 
 </details>
 
@@ -3844,7 +3844,6 @@ _Nothing left._
 - [x] `canvas.amber-sap-encase-inclusion` — Resin beads swell from a conifer cut, drip down the bark and trap an insect mid-stride before hardening over ages into gold amber. Stills: glistening bead, encased fly, polished gem. Honeyed backlight, sharp inclusion.
 - [x] `canvas.fossil-ammonite-strata-burial` — An ammonite is buried grain by grain: seabed strata lap over it, the shell mineralises seam by seam, then erosion halves it to show the chambered spiral. Stills: settling silt, mineralised shell, cut fossil. Limestone strata palette.
 - [x] `canvas.impact-crater-ejecta-curtain` — A bolide strikes a desert plain: shock rings race out, an ejecta curtain arcs skyward, and the floor rebounds into a rimmed crater with a central peak. Stills: fireball, hanging curtain, cold crater. White flash to dusty ochre.
-- [x] `canvas.soil-liquefaction-sand-boils` — An earthquake liquefies a filled lot: sand boils spit water and pulse grey slurry, buildings tilt as foundations flow, then the ground sets. Stills: first boils, tilting blocks, settled ruins. Brick facades, cracked paving.
 - [x] `canvas.sinkhole-ground-collapse` — The ground gives way: a sinkhole lip cracks in a ring, the plug slumps into the void, and a pothole of swallowed asphalt settles in the lot. Stills: hairline ring, slumping plug, settled hole. Chalky limestone walls, tilted fence.
 - [x] `canvas.brinicle-ice-finger-seafloor` — Super-cold brine sinks from pack ice and spins a brinicle: an ice tube grows down through dark water, touches bottom and freezes a spilling pool as a starfish flees. Stills: forming tube, descending tip, frozen apron. Deep blue-black stage.
 - [x] `canvas.ice-core-light-table-bands` — A light table reads climate in ice: a core slides past a scanning head, annual bands glow, an ash horizon flashes, and the CO2 readout ticks down the column. Stills: whole core, ash band, deep old ice. Translucent blue cylinders.
@@ -3917,6 +3916,7 @@ _Nothing left._
 - [x] `canvas.pugmill-wire-cut-bricks` — A pugmill extrudes bricks: tempered clay is forced through a die as one ribbed column, cutter wires slice it into bricks that carry away on the table. Stills: clay column emerging, wires slicing, stacked wet bricks.
 - [x] `canvas.millstone-grist-flour` — Millstones grind the grist: grain funnels through the eye, the runner turns on grooved furrows, warm flour dusts out of the chute. Stills: grain pouring, turning stones, flour cloud and dressed sack.
 - [x] `canvas.gasometer-frame-rise` — A gasometer fills: the telescopic bell rises from its water tank through guide columns as counterweights pay out, then sinks as the town draws gas. Stills: empty tank, half-risen bell, full frame with guide wheels.
+- [x] `canvas.patterned-ground-sorted-circles` — Arctic ground in timelapse on canvas: each freeze heaves ice lenses under the stones and each thaw lets them slip, so a scatter of lone stones across the fine soil slowly gathers into rings with bare centres, polygons closing side by side as the winters pass; a slope turns the rings into stripes. Stills: lone scatter, first rings, polygons closed.
 
 </details>
 
