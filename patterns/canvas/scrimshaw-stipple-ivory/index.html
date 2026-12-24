@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scrimshaw Stipple</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #16110d;
+        --ink-ivory: #f3e8d2;
+        --ink-muted: rgba(235, 220, 194, 0.72);
+        --ink-dim: rgba(235, 220, 194, 0.45);
+        --brass: #d4a65e;
+        --rule: rgba(232, 212, 176, 0.16);
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink-ivory);
+        overflow-x: hidden;
+      }
+
+      .track {
+        position: relative;
+        height: 450vh;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: var(--bg);
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .scrim {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: min(44vw, 540px);
+        background: linear-gradient(
+          90deg,
+          rgba(20, 15, 11, 0.94) 0%,
+          rgba(20, 15, 11, 0.72) 66%,
+          rgba(20, 15, 11, 0) 100%
+        );
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      .copy {
+        position: fixed;
+        left: clamp(28px, 4.8vw, 68px);
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(30vw, 370px);
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--brass);
+        margin: 0 0 18px;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 18px;
+        height: 1px;
+        background: var(--brass);
+        opacity: 0.85;
+      }
+
+      h1 {
+        font-family: var(--serif);
+        font-size: clamp(36px, 4.2vw, 60px);
+        font-weight: 500;
+        line-height: 0.98;
+        letter-spacing: -0.02em;
+        margin: 0 0 18px;
+        color: #f7efe0;
+      }
+
+      .lead {
+        font-family: var(--sans);
+        font-size: clamp(13.5px, 1.05vw, 15.5px);
+        line-height: 1.56;
+        color: var(--ink-muted);
+        margin: 0 0 28px;
+        max-width: 34ch;
+      }
+
+      .phase-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 7px 12px;
+        border: 1px solid rgba(212, 166, 94, 0.34);
+        background: rgba(24, 18, 13, 0.82);
+        border-radius: 999px;
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        color: #f6ede0;
+        margin-bottom: 18px;
+      }
+
+      .phase-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #ede1c9;
+      }
+
+      .metrics {
+        display: flex;
+        gap: 24px;
+        padding-top: 16px;
+        border-top: 1px solid var(--rule);
+        margin-bottom: 22px;
+      }
+
+      .metric {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .metric-label {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-dim);
+      }
+
+      .metric-val {
+        font-family: var(--sans);
+        font-variant-numeric: tabular-nums;
+        font-size: 16px;
+        font-weight: 500;
+        color: #f6eee0;
+      }
+
+      .steps {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+
+      .step {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--ink-dim);
+        transition: color 0.25s ease;
+      }
+
+      .step.active {
+        color: #f7efe0;
+      }
+
+      .step-bar {
+        height: 2px;
+        background: rgba(232, 212, 176, 0.16);
+        overflow: hidden;
+      }
+
+      .step-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #b89868, #f4e6cb);
+      }
+
+      .scroll-hint {
+        position: fixed;
+        left: clamp(28px, 4.8vw, 68px);
+        bottom: 26px;
+        z-index: 2;
+        font-size: 10.5px;
+        font-weight: 500;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(235, 220, 194, 0.44);
+        pointer-events: none;
+      }
+
+      @media (max-width: 780px) {
+        .scrim {
+          inset: 0 0 auto 0;
+          width: 100%;
+          height: 44%;
+          background: linear-gradient(
+            180deg,
+            rgba(20, 15, 11, 0.94) 0%,
+            rgba(20, 15, 11, 0.72) 70%,
+            rgba(20, 15, 11, 0) 100%
+          );
+        }
+
+        .copy {
+          left: 20px;
+          right: 20px;
+          top: 22px;
+          transform: none;
+          width: auto;
+        }
+
+        .lead {
+          margin-bottom: 14px;
+        }
+
+        .metrics,
+        .steps,
+        .scroll-hint {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <canvas id="scene" aria-label="Scroll-driven whaler's scrimshaw stipple engraving into ivory"></canvas>
+    </div>
+    <div class="scrim"></div>
+
+    <section class="copy" aria-label="Craft description">
+      <p class="eyebrow">Maritime Craft &middot; 1848</p>
+      <h1>Scrimshaw<br />stipple</h1>
+      <p class="lead">
+        A steel sail-needle pricks a three-masted whaling bark into polished
+        whale ivory dot by dot, then lampblack soot darkens every pit to crisp ink.
+      </p>
+      <div class="phase-chip">
+        <span class="phase-dot" id="phaseDot"></span>
+        <span id="phaseLabel">01 / Blank Ivory</span>
+      </div>
+      <div class="metrics">
+        <div class="metric">
+          <span class="metric-label">Pits</span>
+          <span class="metric-val" id="dotsVal">0</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Soot Ink</span>
+          <span class="metric-val" id="inkVal">0%</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Depth</span>
+          <span class="metric-val" id="depthVal">0.00 mm</span>
+        </div>
+      </div>
+      <div class="steps" aria-hidden="true">
+        <div class="step active" id="step0">
+          <div class="step-bar"><div class="step-fill" id="fill0"></div></div>
+          <span>Ivory</span>
+        </div>
+        <div class="step" id="step1">
+          <div class="step-bar"><div class="step-fill" id="fill1"></div></div>
+          <span>Stipple</span>
+        </div>
+        <div class="step" id="step2">
+          <div class="step-bar"><div class="step-fill" id="fill2"></div></div>
+          <span>Soot</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="scroll-hint" id="scrollHint">Scroll to engrave the tooth</div>
+    <main class="track" aria-hidden="true"></main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

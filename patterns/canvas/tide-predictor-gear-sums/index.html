@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tide Predictor — Harmonic Gear Sums</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0b1118;
+        --brass: #dfb35a;
+        --brass-dim: rgba(223, 179, 90, 0.32);
+        --cream: #f2ead8;
+        --muted: rgba(242, 234, 216, 0.68);
+        --chip-bg: rgba(11, 17, 24, 0.84);
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--cream);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: var(--bg);
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .scrim {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(ellipse 46% 42% at 14% 16%, rgba(11, 17, 24, 0.92) 0%, rgba(11, 17, 24, 0.56) 58%, rgba(11, 17, 24, 0) 100%),
+          linear-gradient(180deg, rgba(11, 17, 24, 0.25) 0%, rgba(11, 17, 24, 0) 24%, rgba(11, 17, 24, 0) 78%, rgba(11, 17, 24, 0.72) 100%);
+      }
+
+      .copy {
+        position: absolute;
+        top: 28px;
+        left: 36px;
+        max-width: 318px;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.19em;
+        text-transform: uppercase;
+        color: var(--brass);
+        margin: 0 0 8px;
+      }
+
+      h1 {
+        font-family: var(--wide);
+        font-size: clamp(30px, 3.3vw, 44px);
+        font-weight: 650;
+        font-stretch: 108%;
+        line-height: 0.98;
+        letter-spacing: -0.025em;
+        margin: 0 0 10px;
+        color: var(--cream);
+      }
+
+      .lead {
+        font-family: var(--serif);
+        font-size: 13.5px;
+        line-height: 1.48;
+        color: var(--muted);
+        margin: 0;
+      }
+
+      .hud {
+        position: absolute;
+        left: 36px;
+        bottom: 24px;
+        z-index: 2;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-width: 288px;
+      }
+
+      .chip {
+        background: var(--chip-bg);
+        border: 1px solid rgba(223, 179, 90, 0.26);
+        border-radius: 8px;
+        padding: 10px 13px;
+        backdrop-filter: blur(8px);
+      }
+
+      .stage-line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 6px;
+      }
+
+      .stage-label {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 650;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--brass);
+      }
+
+      .day-readout {
+        font-family: var(--wide);
+        font-size: 12px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--cream);
+      }
+
+      .tide-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .tide-height {
+        font-family: var(--wide);
+        font-size: 24px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+        color: var(--cream);
+      }
+
+      .tide-state {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #7cc0c9;
+      }
+
+      .constituents {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 5px;
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(242, 234, 216, 0.1);
+      }
+
+      .const-item {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+
+      .const-name {
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        color: rgba(242, 234, 216, 0.56);
+      }
+
+      .const-val {
+        font-family: var(--sans);
+        font-size: 10.5px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--brass);
+      }
+
+      .progress-track {
+        height: 2px;
+        width: 100%;
+        background: rgba(242, 234, 216, 0.14);
+        border-radius: 99px;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #9b7028, #f2cf80);
+      }
+
+      .scroll-cue {
+        position: absolute;
+        right: 34px;
+        bottom: 24px;
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(242, 234, 216, 0.56);
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      @media (max-width: 720px) {
+        .copy {
+          top: 18px;
+          left: 18px;
+          max-width: 240px;
+        }
+        .lead {
+          font-size: 12px;
+        }
+        .hud {
+          left: 18px;
+          bottom: 16px;
+          max-width: 240px;
+        }
+        .scroll-cue {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Harmonic tide predictor scroll story">
+      <div class="stage">
+        <canvas id="scene" aria-hidden="true"></canvas>
+        <div class="scrim"></div>
+
+        <header class="copy">
+          <p class="eyebrow">Harmonic Engine · 1872</p>
+          <h1>Tide Predictor</h1>
+          <p class="lead">
+            Meshing brass gear trains turn lunar and solar cranks whose vertical throws sum through one tensioned wire to ink a month of tides.
+          </p>
+        </header>
+
+        <aside class="hud" aria-live="polite">
+          <div class="chip">
+            <div class="stage-line">
+              <span class="stage-label" id="stageLabel">01 / Cranks Turning</span>
+              <span class="day-readout" id="dayReadout">DAY 02.0 / 31</span>
+            </div>
+            <div class="tide-row">
+              <span class="tide-height" id="tideHeight">+0.00 m</span>
+              <span class="tide-state" id="tideState">Rising</span>
+            </div>
+            <div class="constituents" id="constituents"></div>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </aside>
+
+        <div class="scroll-cue" id="scrollCue">Scroll through 30 days ↓</div>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

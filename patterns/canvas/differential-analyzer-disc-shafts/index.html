@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Differential Analyzer — Wheel & Disc Integrators</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #13171d;
+        --copper: #de9662;
+        --ink-paper: #f1e9d8;
+        --muted: rgba(241, 233, 216, 0.68);
+        --vermilion: #d64e3d;
+        --teal: #58a6c4;
+        --chip-bg: rgba(19, 23, 29, 0.86);
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink-paper);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: var(--bg);
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .scrim {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(ellipse 46% 42% at 14% 16%, rgba(19, 23, 29, 0.94) 0%, rgba(19, 23, 29, 0.62) 56%, rgba(19, 23, 29, 0) 100%),
+          linear-gradient(180deg, rgba(19, 23, 29, 0.22) 0%, rgba(19, 23, 29, 0) 24%, rgba(19, 23, 29, 0) 80%, rgba(19, 23, 29, 0.72) 100%);
+      }
+
+      .copy {
+        position: absolute;
+        top: 28px;
+        left: 36px;
+        max-width: 312px;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 650;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--copper);
+        margin: 0 0 8px;
+      }
+
+      h1 {
+        font-family: var(--wide);
+        font-size: clamp(28px, 3vw, 40px);
+        font-weight: 650;
+        font-stretch: 106%;
+        line-height: 0.98;
+        letter-spacing: -0.025em;
+        margin: 0 0 10px;
+        color: var(--ink-paper);
+      }
+
+      .lead {
+        font-family: var(--serif);
+        font-size: 13.5px;
+        line-height: 1.48;
+        color: var(--muted);
+        margin: 0;
+      }
+
+      .hud {
+        position: absolute;
+        left: 36px;
+        bottom: 24px;
+        z-index: 2;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: 286px;
+      }
+
+      .chip {
+        background: var(--chip-bg);
+        border: 1px solid rgba(222, 150, 98, 0.28);
+        border-radius: 8px;
+        padding: 10px 13px;
+        backdrop-filter: blur(8px);
+      }
+
+      .stage-line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 7px;
+      }
+
+      .stage-label {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 650;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--copper);
+      }
+
+      .tau-readout {
+        font-family: var(--wide);
+        font-size: 11.5px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-paper);
+      }
+
+      .eq {
+        font-family: var(--serif);
+        font-size: 12px;
+        color: rgba(241, 233, 216, 0.8);
+        padding-bottom: 7px;
+        margin-bottom: 7px;
+        border-bottom: 1px solid rgba(241, 233, 216, 0.1);
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+
+      .metric {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .m-name {
+        font-size: 9px;
+        font-weight: 650;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: rgba(241, 233, 216, 0.56);
+      }
+
+      .m-val {
+        font-family: var(--wide);
+        font-size: 14px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .m-val.y {
+        color: #ee6c58;
+      }
+
+      .m-val.dy {
+        color: #6bb5d4;
+      }
+
+      .m-val.amp {
+        color: var(--copper);
+      }
+
+      .progress-track {
+        height: 2px;
+        width: 100%;
+        background: rgba(241, 233, 216, 0.14);
+        border-radius: 99px;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #9a5a2d, #e4a16a);
+      }
+
+      .scroll-cue {
+        position: absolute;
+        right: 34px;
+        bottom: 24px;
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(241, 233, 216, 0.56);
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      @media (max-width: 720px) {
+        .copy {
+          top: 18px;
+          left: 18px;
+          max-width: 240px;
+        }
+        .hud {
+          left: 18px;
+          bottom: 16px;
+          width: 236px;
+        }
+        .scroll-cue {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Differential analyzer scroll simulation">
+      <div class="stage">
+        <canvas id="scene" aria-hidden="true"></canvas>
+        <div class="scrim"></div>
+
+        <header class="copy">
+          <p class="eyebrow">Analog Computer · 1931</p>
+          <h1>Differential Analyzer</h1>
+          <p class="lead">
+            Spinning wheel-and-disc integrators couple through capstan amplifiers and helical bus shafts to plot a damped differential equation live.
+          </p>
+        </header>
+
+        <aside class="hud" aria-live="polite">
+          <div class="chip">
+            <div class="stage-line">
+              <span class="stage-label" id="stageLabel">01 / Disc Spinning</span>
+              <span class="tau-readout" id="tauReadout">x = 0.0 / 16.0</span>
+            </div>
+            <div class="eq">y″ + 0.30 y′ + 2.56 y = 0</div>
+            <div class="metrics">
+              <div class="metric">
+                <span class="m-name">y (disp)</span>
+                <span class="m-val y" id="valY">+1.00</span>
+              </div>
+              <div class="metric">
+                <span class="m-name">y′ (vel)</span>
+                <span class="m-val dy" id="valDY">+0.00</span>
+              </div>
+              <div class="metric">
+                <span class="m-name">Torque</span>
+                <span class="m-val amp" id="valTau">18%</span>
+              </div>
+            </div>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </aside>
+
+        <div class="scroll-cue" id="scrollCue">Scroll to integrate ↓</div>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

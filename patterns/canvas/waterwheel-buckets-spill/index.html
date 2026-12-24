@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Overshot Waterwheel &amp; Mill Gearing</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #111619;
+        --paper-ink: #f3efe6;
+        --muted: rgba(243, 239, 230, 0.72);
+        --water: #56c2c8;
+        --lantern: #ebaa52;
+        --chip-bg: rgba(14, 18, 21, 0.78);
+        --chip-line: rgba(86, 194, 200, 0.28);
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--paper-ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: var(--bg);
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .copy-scrim {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: min(44vw, 490px);
+        height: min(36vh, 220px);
+        background: radial-gradient(
+          ellipse 90% 85% at 15% 18%,
+          rgba(13, 18, 21, 0.86) 0%,
+          rgba(13, 18, 21, 0.44) 55%,
+          rgba(13, 18, 21, 0) 100%
+        );
+        pointer-events: none;
+      }
+
+      .hud {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        padding: clamp(20px, 3vw, 34px) clamp(22px, 3.2vw, 42px);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .copy {
+        max-width: 420px;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--water);
+        margin: 0 0 8px;
+      }
+
+      h1 {
+        font-family: var(--wide);
+        font-weight: 620;
+        font-stretch: 92%;
+        font-size: clamp(24px, 2.75vw, 37px);
+        line-height: 1.02;
+        letter-spacing: -0.025em;
+        margin: 0 0 10px;
+        color: var(--paper-ink);
+      }
+
+      .lead {
+        font-family: var(--serif);
+        font-size: clamp(12px, 1vw, 14px);
+        line-height: 1.48;
+        color: var(--muted);
+        margin: 0;
+      }
+
+      .readouts {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        max-width: 600px;
+      }
+
+      .chip {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 7px;
+        padding: 7px 12px;
+        border-radius: 3px;
+        background: var(--chip-bg);
+        border: 1px solid var(--chip-line);
+        backdrop-filter: blur(6px);
+      }
+
+      .chip .k {
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(243, 239, 230, 0.56);
+      }
+
+      .chip .v {
+        font-family: var(--wide);
+        font-variant-numeric: tabular-nums;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--paper-ink);
+        min-width: 44px;
+      }
+
+      .chip.phase .v {
+        color: var(--lantern);
+        min-width: 96px;
+      }
+
+      .scroll-rail {
+        position: absolute;
+        right: clamp(14px, 2vw, 26px);
+        top: 50%;
+        transform: translateY(-50%);
+        width: 2px;
+        height: 132px;
+        background: rgba(243, 239, 230, 0.14);
+        pointer-events: none;
+      }
+
+      .scroll-rail i {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(180deg, var(--water), var(--lantern));
+        transform-origin: top center;
+        transform: scaleY(0);
+      }
+
+      @media (max-width: 640px) {
+        .lead {
+          display: none;
+        }
+        .readouts {
+          gap: 6px;
+        }
+        .chip {
+          padding: 4px 8px;
+        }
+        .chip .k {
+          font-size: 8px;
+        }
+        .chip .v {
+          font-size: 10px;
+          min-width: 0;
+        }
+        .scroll-rail {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true">
+      <canvas id="scene"></canvas>
+      <div class="copy-scrim"></div>
+      <div class="hud">
+        <header class="copy">
+          <p class="eyebrow">Grist Mill · Overshot Race</p>
+          <h1>Waterwheel &amp; Gearing</h1>
+          <p class="lead">
+            The timber launder fills the crown buckets, tipping water down the arc
+            while the axle turns interlocking mill gears inside.
+          </p>
+        </header>
+
+        <div class="readouts" aria-hidden="true">
+          <div class="chip phase">
+            <span class="k">Stage</span>
+            <span class="v" id="out-state">Filling crown</span>
+          </div>
+          <div class="chip">
+            <span class="k">Flow</span>
+            <span class="v" id="out-cfs">12 cfs</span>
+          </div>
+          <div class="chip">
+            <span class="k">Wheel</span>
+            <span class="v" id="out-rpm">0 rpm</span>
+          </div>
+          <div class="chip">
+            <span class="k">Stone</span>
+            <span class="v" id="out-stone">0 rpm</span>
+          </div>
+        </div>
+      </div>
+      <div class="scroll-rail"><i id="rail-fill"></i></div>
+    </div>
+
+    <main class="track"></main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

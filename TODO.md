@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_5,077 of 5,306 patterns pass the gate. Generated 2026-12-24 23:23 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_5,092 of 5,306 patterns pass the gate. Generated 2026-12-24 23:29 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -11,10 +11,10 @@ _5,077 of 5,306 patterns pass the gate. Generated 2026-12-24 23:23 UTC by `node 
 | **now** | text | 625 | 0 | 0 | 0 | 52 | 677 | 92% |
 |  | image | 625 | 0 | 0 | 0 | 71 | 696 | 90% |
 | done | transition | 642 | 0 | 0 | 0 | 0 | 642 | 100% |
-|  | canvas | 625 | 0 | 0 | 0 | 30 | 655 | 95% |
+|  | canvas | 640 | 0 | 0 | 0 | 15 | 655 | 98% |
 |  | pointer | 625 | 0 | 0 | 0 | 36 | 661 | 95% |
 |  | ui | 625 | 0 | 0 | 0 | 40 | 665 | 94% |
-| | **All** | 5,077 | 0 | 0 | 0 | 229 | 5,306 | 96% |
+| | **All** | 5,092 | 0 | 0 | 0 | 214 | 5,306 | 96% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -3386,23 +3386,8 @@ _Nothing left._
 
 </details>
 
-## 6. canvas — 30 to do of 655
+## 6. canvas — 15 to do of 655
 
-- [ ] `canvas.tailor-shears-pattern-cloth` — A tailor cuts a coat from tweed: chalk marks the pattern lines, long shears glide leaving one clean cut, pattern pieces lift away. Stills: chalked cloth, shears mid-cut, separated pieces on the board.
-- [ ] `canvas.crosscut-saw-kerf-log` — A crosscut saw bucks a log: the blade draws back and forth, the kerf opens dark, sawdust showers each stroke, the half drops at the end. Stills: taut saw, deep kerf and dust, two parted halves.
-- [ ] `canvas.electroplating-bath-sheen` — An electroplating bath brightens brass: copper dissolves from the anode, ions drift across the green-blue bath, a bright metal front creeps over the dull piece. Stills: dull in bath, creeping shine, plated and rinsed.
-- [ ] `canvas.mirror-silvering-sheen-sweep` — A mirror is silvered: treated glass floods with silvering solution, a cloudy film develops, a bright sheen sweeps across as silver deposits. Stills: plain glass, developing cloud, sweeping reflective finish.
-- [ ] `canvas.scrimshaw-stipple-ivory` — A whaler's scrimshaw: a scribe stipple-engraves a ship into whale ivory dot by dot, soot worked into the lines darkens the scene to crisp ink. Stills: blank tooth, growing stipple field, soot-blackened engraved scene.
-- [ ] `canvas.bricklaying-course-string-line` — A brick wall rises course by course: mortar buttered with the trowel, bricks laid to a taut string line, joints struck flush before the next bed. Stills: mortar bed, courses climbing, struck wall with crisp joints.
-- [ ] `canvas.beam-engine-parallel-motion` — A beam engine walks its piston: the beam pivots overhead, Watt's parallel motion keeps the rod straight, the flywheel turns, steam exhausts in puffs. Stills: beam at rest, mid-stroke linkage, running engine with exhaust.
-- [ ] `canvas.pumpjack-nodding-donkey` — A pumpjack nods oil up: the walking beam swings on its saddle bearing, crank counterweights balance each downstroke, crude pulses into the tank. Stills: idle beam, nodding stroke, flowing oil and pump room.
-- [ ] `canvas.waterwheel-buckets-spill` — An overshot waterwheel turns: the launder feeds buckets at the crown, each tips and spills at the bottom, the axle drives mill gearing inside. Stills: filling buckets, spill streaming, geared rotation in the mill.
-- [ ] `canvas.log-flume-timber-run` — A timber flume carries logs to the mill: sprays wet the channel, cut logs ride the rushing current in single file, splashing at each bend into the log pond. Stills: dry flume, first log riding, jam splashing into the pond.
-- [ ] `canvas.taffy-pull-reciprocating-arms` — A taffy puller works molten sugar: two reciprocating hook arms stretch the mass longer every cycle, folding it over itself until it pales to satin. Stills: glossy lump, stretched loops, pale satin rope.
-- [ ] `canvas.gunter-chain-baseline-links` — A Gunter chain surveys a baseline: two chainmen stretch the hundred-link band taut, arrows plant each length, flags mark every tally across the field. Stills: first chain stretched, arrows planted, flagged baseline done.
-- [ ] `canvas.tide-predictor-gear-sums` — A tide predictor sums the sea: gear trains and crank throws of different periods drive wires over pulleys, the pen draws months of tides on the drum. Stills: cranks turning, wire linkage, inked tide curve.
-- [ ] `canvas.differential-analyzer-disc-shafts` — A differential analyzer solves by rotation: wheel-and-disc integrators couple through shafts and torque amplifiers, the output table draws the solution curve live. Stills: disc spinning, shafts churning, curve inked on the board.
-- [ ] `canvas.moniac-water-economy-tanks` — The MONIAC models an economy in water: coloured streams pump between transparent tanks as income, savings and taxes, floats set valve flows, levels seek balance. Stills: tanks filling, flows crossing, settled levels.
 - [ ] `canvas.stepped-drum-calculator-crank` — A Curta adds by crank: the top crank spins, stepped drums shift under each digit column, carries ripple up the result rings, the dials settle. Stills: zeroed rings, mid-crank shift, result showing the sum.
 - [ ] `canvas.teletype-typebars-page-feed` — A teletype prints the wire: code pulses select typebars that snap to the platen, the carriage steps letter by letter, the page feeds up line by line. Stills: striking typebars, carriage stepping, printed column growing.
 - [ ] `canvas.clepsydra-float-hour-pointer` — A clepsydra keeps hours by water: the upper bowl drips at a steady beat, a cork float rises in the receiver, its pointer climbs a notched column. Stills: first drips, float mid-climb, pointer at the hour.
@@ -3419,7 +3404,7 @@ _Nothing left._
 - [ ] `canvas.salt-pans-rake-crystallize` — Salt pans harvest the sea: brine deepens across evaporation basins, crystals crust pink in the heat, rakes windrow the salt into white pyramids. Stills: brine shimmer, crystallizing crust, raked salt heaps.
 - [ ] `canvas.pigment-mulling-slab-paint` — Pigment is mulled by hand: dry colour heaps on a glass slab, oil is folded in, the muller's circles grind the paint until it sits glossy in a piped mound. Stills: dry heap, grinding circles, piped tubes of finished paint.
 
-<details><summary>Done (625)</summary>
+<details><summary>Done (640)</summary>
 
 - [x] `canvas.flow-field-particles` — 2D canvas particles following a noise flow field, bending toward the pointer.
 - [x] `canvas.image-particles` — An image dissolves into particles and reforms from canvas pixel sampling (click to trigger).
@@ -4019,17 +4004,32 @@ _Nothing left._
 - [x] `canvas.knitting-machine-carriage-loops` — A flat-bed knitting machine runs its carriage across the needle bed: each pass forms a row of loops, the yarn guide zigzags, fabric grows downward. Stills: bare needles, carriage mid-pass, hanging knit with stitch crowns.
 - [x] `canvas.spinning-wheel-flyer-twist` — A treadle spinning wheel turns fleece into thread: the flyer twists the drafted wool, the bobbin winds it in layers, the drive band keeps rhythm. Stills: loose fleece, yarn twisting on, wound cop growing on the spindle.
 - [x] `canvas.cocoon-reeling-bath` — Silk reeling: cocoons simmer in a hot basin, filaments from several cocoons merge through a guide eye, and the reel winds one gossamer thread. Stills: floating cocoons, merging filaments, wound skein with husks shedding.
+- [x] `canvas.tailor-shears-pattern-cloth` — A tailor cuts a coat from tweed: chalk marks the pattern lines, long shears glide leaving one clean cut, pattern pieces lift away. Stills: chalked cloth, shears mid-cut, separated pieces on the board.
 - [x] `canvas.luthier-plate-purfling` — A luthier carves a violin plate: arching rises under gouges, purfling slots take the black-and-white inlay, f-holes are cut last. Stills: flat spruce, arched plate with purfling, finished plate with cut f-holes.
 - [x] `canvas.woodturning-gouge-shavings` — A bowl blank turns green on the lathe: the gouge peels ribbon shavings that curl and drop, the profile transforms from cylinder to bowl. Stills: spinning blank, ribbon flight, finished green bowl, wet shavings curled.
 - [x] `canvas.brace-auger-bore-shaving` — A brace and bit bores oak: the crank sweeps circles, the screw lead pulls the auger in, a tight shaving spirals up the flute into a corkscrew. Stills: poised screw, spiral shaving climbing, clean bore with the curl falling.
+- [x] `canvas.crosscut-saw-kerf-log` — A crosscut saw bucks a log: the blade draws back and forth, the kerf opens dark, sawdust showers each stroke, the half drops at the end. Stills: taut saw, deep kerf and dust, two parted halves.
 - [x] `canvas.broadaxe-hewing-timber` — A broadaxe hews a squared beam from a round trunk: scoring lines struck, broad strokes knock off junks of wood, a flat face of axe facets emerges. Stills: round log, chips flying, hewn face with scarfed edges.
+- [x] `canvas.electroplating-bath-sheen` — An electroplating bath brightens brass: copper dissolves from the anode, ions drift across the green-blue bath, a bright metal front creeps over the dull piece. Stills: dull in bath, creeping shine, plated and rinsed.
 - [x] `canvas.wire-drawing-plate-gauge` — Wire is drawn through a drawplate: annealed copper enters one hole, stretches thinner with each pass, coils onto a spool as the gauge steps down. Stills: thick rod, plate reduction, fine bright coil on the winder.
 - [x] `canvas.spring-coiling-mandrel-pitch` — A coiling machine winds a compression spring: music wire feeds onto a spinning mandrel, pitch pins set the coil gap, the finished spring snips into a tray. Stills: wire feeding, helix forming, cut spring bouncing off.
 - [x] `canvas.dry-stone-wall-course` — A dry-stone wall climbs without mortar: foundations set hearting-deep, each course keys into the last, cope stones close the top. Stills: laid foundation, keying courses rising, finished wall with through-stones.
 - [x] `canvas.gem-faceting-lap-brilliance` — A gem is faceted on the lap: the dopped stone swings into the spinning charged wheel, index gears cut each facet to the degree, polish snaps the pavilion into brilliance. Stills: rough crystal, cut facets, blazing brilliant.
+- [x] `canvas.mirror-silvering-sheen-sweep` — A mirror is silvered: treated glass floods with silvering solution, a cloudy film develops, a bright sheen sweeps across as silver deposits. Stills: plain glass, developing cloud, sweeping reflective finish.
+- [x] `canvas.scrimshaw-stipple-ivory` — A whaler's scrimshaw: a scribe stipple-engraves a ship into whale ivory dot by dot, soot worked into the lines darkens the scene to crisp ink. Stills: blank tooth, growing stipple field, soot-blackened engraved scene.
+- [x] `canvas.bricklaying-course-string-line` — A brick wall rises course by course: mortar buttered with the trowel, bricks laid to a taut string line, joints struck flush before the next bed. Stills: mortar bed, courses climbing, struck wall with crisp joints.
 - [x] `canvas.pugmill-wire-cut-bricks` — A pugmill extrudes bricks: tempered clay is forced through a die as one ribbed column, cutter wires slice it into bricks that carry away on the table. Stills: clay column emerging, wires slicing, stacked wet bricks.
 - [x] `canvas.millstone-grist-flour` — Millstones grind the grist: grain funnels through the eye, the runner turns on grooved furrows, warm flour dusts out of the chute. Stills: grain pouring, turning stones, flour cloud and dressed sack.
+- [x] `canvas.beam-engine-parallel-motion` — A beam engine walks its piston: the beam pivots overhead, Watt's parallel motion keeps the rod straight, the flywheel turns, steam exhausts in puffs. Stills: beam at rest, mid-stroke linkage, running engine with exhaust.
 - [x] `canvas.gasometer-frame-rise` — A gasometer fills: the telescopic bell rises from its water tank through guide columns as counterweights pay out, then sinks as the town draws gas. Stills: empty tank, half-risen bell, full frame with guide wheels.
+- [x] `canvas.pumpjack-nodding-donkey` — A pumpjack nods oil up: the walking beam swings on its saddle bearing, crank counterweights balance each downstroke, crude pulses into the tank. Stills: idle beam, nodding stroke, flowing oil and pump room.
+- [x] `canvas.waterwheel-buckets-spill` — An overshot waterwheel turns: the launder feeds buckets at the crown, each tips and spills at the bottom, the axle drives mill gearing inside. Stills: filling buckets, spill streaming, geared rotation in the mill.
+- [x] `canvas.log-flume-timber-run` — A timber flume carries logs to the mill: sprays wet the channel, cut logs ride the rushing current in single file, splashing at each bend into the log pond. Stills: dry flume, first log riding, jam splashing into the pond.
+- [x] `canvas.taffy-pull-reciprocating-arms` — A taffy puller works molten sugar: two reciprocating hook arms stretch the mass longer every cycle, folding it over itself until it pales to satin. Stills: glossy lump, stretched loops, pale satin rope.
+- [x] `canvas.gunter-chain-baseline-links` — A Gunter chain surveys a baseline: two chainmen stretch the hundred-link band taut, arrows plant each length, flags mark every tally across the field. Stills: first chain stretched, arrows planted, flagged baseline done.
+- [x] `canvas.tide-predictor-gear-sums` — A tide predictor sums the sea: gear trains and crank throws of different periods drive wires over pulleys, the pen draws months of tides on the drum. Stills: cranks turning, wire linkage, inked tide curve.
+- [x] `canvas.differential-analyzer-disc-shafts` — A differential analyzer solves by rotation: wheel-and-disc integrators couple through shafts and torque amplifiers, the output table draws the solution curve live. Stills: disc spinning, shafts churning, curve inked on the board.
+- [x] `canvas.moniac-water-economy-tanks` — The MONIAC models an economy in water: coloured streams pump between transparent tanks as income, savings and taxes, floats set valve flows, levels seek balance. Stills: tanks filling, flows crossing, settled levels.
 - [x] `canvas.patterned-ground-sorted-circles` — Arctic ground in timelapse on canvas: each freeze heaves ice lenses under the stones and each thaw lets them slip, so a scatter of lone stones across the fine soil slowly gathers into rings with bare centres, polygons closing side by side as the winters pass; a slope turns the rings into stripes. Stills: lone scatter, first rings, polygons closed.
 - [x] `canvas.walking-droplet-pilot-wave` — Time. A silicone droplet bounces on a vibrating bath, each bounce leaving a decaying wave that guides its next bounce, so it drifts into orbits and locks onto a ring-shaped path; a readout gives the bounce count. Stills: first bounce with one ring spreading; the droplet between rings, its path traced; the droplet orbiting with a woven path behind it. Bath filling the frame. Deep blue bath, silver-blue droplet, pale traces.
 - [x] `canvas.hele-shaw-viscous-fingers` — Time. Air is pushed into a thin layer of paint between two plates: a Saffman–Taylor branching of fingers spreads from the inlet, each finger splitting as it widens, the widest finger racing ahead. Stills: first bud at the inlet; six fingers; a branching tree reaching the far edge. Plates filling the frame. Scarlet paint, white fingers, ink plate rim.
