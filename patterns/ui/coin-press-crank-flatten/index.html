@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Souvenir Coin Press</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg-deep: #121417;
+        --bg-mid: #1d2126;
+        --ink: #f1ece2;
+        --muted: #989389;
+        --brass: #d4a857;
+        --brass-hi: #f0d28b;
+        --copper: #c9774b;
+        --rule: rgba(241, 236, 226, 0.14);
+      }
+      html,
+      body {
+        background: var(--bg-deep);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+      .track {
+        height: 450vh;
+        position: relative;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background:
+          radial-gradient(62% 76% at 68% 46%, rgba(212, 168, 87, 0.09), transparent 64%),
+          radial-gradient(85% 90% at 66% 52%, #23272d 0%, #16191d 54%, #101215 100%);
+      }
+      /* Subtle brushed workshop grain overlay via CSS */
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image: repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.012) 0px,
+          rgba(255, 255, 255, 0.012) 1px,
+          transparent 1px,
+          transparent 4px
+        );
+      }
+      .copy {
+        position: absolute;
+        left: 52px;
+        top: 58px;
+        width: 356px;
+        z-index: 4;
+      }
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--brass);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 18px;
+      }
+      .kicker::before {
+        content: '';
+        width: 22px;
+        height: 1px;
+        background: var(--brass);
+      }
+      h1 {
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: 46px;
+        line-height: 1.03;
+        letter-spacing: -0.02em;
+        margin: 0 0 18px;
+        color: var(--ink);
+      }
+      .lead {
+        font-family: var(--sans);
+        font-size: 14.5px;
+        line-height: 1.58;
+        color: #b7b1a6;
+        margin: 0 0 28px;
+        max-width: 326px;
+      }
+      .readout-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 18px;
+        border-top: 1px solid var(--rule);
+        padding-top: 18px;
+      }
+      .metric {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .metric-label {
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .metric-val {
+        font-family: var(--wide);
+        font-size: 19px;
+        font-weight: 600;
+        font-stretch: 92%;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      .metric-val.brass {
+        color: var(--brass-hi);
+      }
+      .phase-bar {
+        position: absolute;
+        left: 52px;
+        bottom: 42px;
+        width: 332px;
+        z-index: 4;
+      }
+      .phase-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 10px;
+      }
+      .phase-title {
+        font-family: var(--sans);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ink);
+      }
+      .phase-pct {
+        font-family: var(--sans);
+        font-size: 11px;
+        color: var(--brass);
+        font-variant-numeric: tabular-nums;
+      }
+      .rail-track {
+        height: 2px;
+        background: rgba(241, 236, 226, 0.14);
+        position: relative;
+        overflow: hidden;
+      }
+      .rail-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: linear-gradient(90deg, var(--copper), var(--brass-hi));
+      }
+      .phase-steps {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 9px;
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #77736a;
+      }
+      .phase-steps span.active {
+        color: var(--ink);
+      }
+
+      .machine-wrap {
+        position: absolute;
+        right: 26px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 810px;
+        height: 660px;
+        z-index: 2;
+      }
+      .machine-wrap svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      @media (max-width: 900px) {
+        .copy {
+          left: 24px;
+          top: 24px;
+          width: auto;
+          right: 24px;
+        }
+        h1 {
+          font-size: 30px;
+        }
+        .machine-wrap {
+          right: 0;
+          width: 100%;
+          height: 60%;
+          top: auto;
+          bottom: 24px;
+          transform: none;
+        }
+        .phase-bar {
+          left: 24px;
+          bottom: 16px;
+          width: calc(100% - 48px);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track">
+      <section class="stage" aria-label="Souvenir penny press elevation">
+        <div class="copy">
+          <div class="kicker">NO. 04 · Brass Die Press</div>
+          <h1>Hardened rollers,<br />elongated coin.</h1>
+          <p class="lead">
+            A copper penny drops down the brass rail, catches between meshed cast gears and an
+            engraved die sleeve, and exits oval-stamped with the coastal headland.
+          </p>
+          <div class="readout-grid">
+            <div class="metric">
+              <span class="metric-label">Crank Sweep</span>
+              <span class="metric-val" id="m-angle">-140°</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Die Pressure</span>
+              <span class="metric-val brass" id="m-force">0.0 t</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Coin Axis</span>
+              <span class="metric-val" id="m-axis">19.0 mm</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Gear Ratio</span>
+              <span class="metric-val">1 : 1.50</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="phase-bar">
+          <div class="phase-row">
+            <span class="phase-title" id="phase-name">Drop Feed Rail</span>
+            <span class="phase-pct" id="phase-pct">00%</span>
+          </div>
+          <div class="rail-track">
+            <div class="rail-fill" id="rail-fill"></div>
+          </div>
+          <div class="phase-steps">
+            <span id="step-0" class="active">01 · Rail Drop</span>
+            <span id="step-1">02 · Gear Roll</span>
+            <span id="step-2">03 · Emboss Exit</span>
+          </div>
+        </div>
+
+        <div class="machine-wrap">
+          <svg
+            id="press-svg"
+            viewBox="0 0 820 660"
+            width="820"
+            height="660"
+            role="img"
+            aria-label="Mechanical souvenir penny press with cast gears, brass engraving die, crank arm, and embossed oval coin"
+          >
+            <defs>
+              <!-- Metals & materials -->
+              <linearGradient id="cast-dark" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#363c44" />
+                <stop offset="48%" stop-color="#22262c" />
+                <stop offset="100%" stop-color="#14171b" />
+              </linearGradient>
+              <linearGradient id="cast-face" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#414851" />
+                <stop offset="35%" stop-color="#292e35" />
+                <stop offset="100%" stop-color="#191c21" />
+              </linearGradient>
+              <linearGradient id="gear-metal" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#7c858e" />
+                <stop offset="42%" stop-color="#4d545c" />
+                <stop offset="100%" stop-color="#2c3137" />
+              </linearGradient>
+              <linearGradient id="gear-brass" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f0d188" />
+                <stop offset="45%" stop-color="#b88a3c" />
+                <stop offset="100%" stop-color="#6c4d1e" />
+              </linearGradient>
+              <linearGradient id="brass-body" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#efd086" />
+                <stop offset="35%" stop-color="#c99c4a" />
+                <stop offset="78%" stop-color="#9e742d" />
+                <stop offset="100%" stop-color="#6b4b1a" />
+              </linearGradient>
+              <linearGradient id="brass-horiz" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#7a5720" />
+                <stop offset="28%" stop-color="#e9c87a" />
+                <stop offset="56%" stop-color="#c59745" />
+                <stop offset="100%" stop-color="#694a18" />
+              </linearGradient>
+              <linearGradient id="steel-roller" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#4f565f" />
+                <stop offset="24%" stop-color="#d7dee5" />
+                <stop offset="50%" stop-color="#8b949e" />
+                <stop offset="80%" stop-color="#3c424a" />
+                <stop offset="100%" stop-color="#22262b" />
+              </linearGradient>
+              <linearGradient id="die-roller" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#5a3f15" />
+                <stop offset="28%" stop-color="#f6da94" />
+                <stop offset="52%" stop-color="#c6953f" />
+                <stop offset="82%" stop-color="#6f4f1c" />
+                <stop offset="100%" stop-color="#3e2a0c" />
+              </linearGradient>
+              <radialGradient id="copper-coin" cx="34%" cy="32%" r="72%">
+                <stop offset="0%" stop-color="#f5be91" />
+                <stop offset="40%" stop-color="#ce7e4e" />
+                <stop offset="78%" stop-color="#8f4b27" />
+                <stop offset="100%" stop-color="#572913" />
+              </radialGradient>
+              <linearGradient id="oak-bench" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#523926" />
+                <stop offset="30%" stop-color="#3d291b" />
+                <stop offset="100%" stop-color="#21160f" />
+              </linearGradient>
+              <linearGradient id="wood-knob" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#b76c41" />
+                <stop offset="45%" stop-color="#7c4223" />
+                <stop offset="100%" stop-color="#3d1e0e" />
+              </linearGradient>
+              <linearGradient id="felt-tray" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#192520" />
+                <stop offset="100%" stop-color="#0e1512" />
+              </linearGradient>
+              <linearGradient id="glint-grad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+                <stop offset="50%" stop-color="#fff4d6" stop-opacity="0.72" />
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+              </linearGradient>
+              <radialGradient id="nip-heat" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffb86c" stop-opacity="0.85" />
+                <stop offset="55%" stop-color="#e07a38" stop-opacity="0.32" />
+                <stop offset="100%" stop-color="#e07a38" stop-opacity="0" />
+              </radialGradient>
+              <filter id="drop-soft" x="-18%" y="-18%" width="136%" height="142%">
+                <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000" flood-opacity="0.55" />
+              </filter>
+              <filter id="coin-shadow" x="-30%" y="-30%" width="160%" height="160%">
+                <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity="0.52" />
+              </filter>
+              <clipPath id="cavity-clip">
+                <rect x="448" y="216" width="142" height="196" rx="14" />
+              </clipPath>
+              <clipPath id="oval-glint-clip">
+                <ellipse cx="0" cy="0" rx="58" ry="34" />
+              </clipPath>
+            </defs>
+
+            <!-- Workshop ambient floor/bench -->
+            <rect x="36" y="564" width="750" height="32" rx="3" fill="url(#oak-bench)" />
+            <line x1="36" y1="565" x2="786" y2="565" stroke="#7c5b40" stroke-opacity="0.45" stroke-width="1.5" />
+            <rect x="36" y="596" width="750" height="12" fill="#120d09" opacity="0.6" />
+            <!-- Contact shadow beneath base -->
+            <ellipse cx="428" cy="566" rx="268" ry="12" fill="#000" opacity="0.62" />
+
+            <!-- Rear machine cast frame silhouette -->
+            <g filter="url(#drop-soft)">
+              <!-- Heavy pedestal base -->
+              <path
+                d="M174,564 L188,522 L666,522 L680,564 Z"
+                fill="url(#cast-dark)"
+                stroke="#4d5661"
+                stroke-width="1.2"
+              />
+              <!-- Main arch housing -->
+              <path
+                d="M214,522 L214,224 C214,142 292,98 412,98 L544,98 C608,98 648,142 648,218 L648,522 Z"
+                fill="url(#cast-face)"
+                stroke="#535c67"
+                stroke-width="1.4"
+              />
+              <!-- Inset housing recess for gear train -->
+              <rect
+                x="236"
+                y="138"
+                width="386"
+                height="356"
+                rx="28"
+                fill="#15181c"
+                stroke="#323840"
+                stroke-width="2"
+              />
+            </g>
+
+            <!-- Top brass oil-cup finial -->
+            <g transform="translate(518, 56)">
+              <rect x="-12" y="28" width="24" height="14" rx="2" fill="url(#brass-horiz)" />
+              <path d="M-16,12 L16,12 L12,28 L-12,28 Z" fill="url(#brass-body)" />
+              <ellipse cx="0" cy="12" rx="16" ry="5" fill="#f3d68f" />
+              <circle cx="0" cy="4" r="5" fill="url(#brass-body)" />
+            </g>
+
+            <!-- Brass nameplate bolted across top housing -->
+            <g transform="translate(302, 108)">
+              <rect x="0" y="0" width="240" height="28" rx="4" fill="url(#brass-horiz)" stroke="#5c4015" />
+              <circle cx="11" cy="14" r="3" fill="#463010" />
+              <circle cx="229" cy="14" r="3" fill="#463010" />
+              <text
+                x="120"
+                y="18"
+                text-anchor="middle"
+                fill="#201607"
+                font-family="'Mona Sans Var', 'Inter Var', sans-serif"
+                font-size="10.5"
+                font-weight="700"
+                letter-spacing="2.2"
+              >
+                HEADLAND PRESS · NO. 04
+              </text>
+            </g>
+
+            <!-- Upper angled brass coin feed rail (entering top right toward roller nip) -->
+            <g id="feed-chute">
+              <path
+                d="M666,118 L734,118 L734,136 L678,136 L588,246 L556,232 Z"
+                fill="url(#brass-body)"
+                stroke="#583c14"
+                stroke-width="1.2"
+              />
+              <!-- Chute inner channel groove -->
+              <path
+                d="M726,126 L674,126 L574,240"
+                fill="none"
+                stroke="#2c1d07"
+                stroke-width="8"
+                stroke-linecap="round"
+              />
+              <!-- Slot guard lips -->
+              <path
+                d="M728,122 L670,122 L566,236"
+                fill="none"
+                stroke="#f4d892"
+                stroke-width="1.6"
+                opacity="0.7"
+              />
+              <text
+                x="706"
+                y="108"
+                text-anchor="middle"
+                fill="#b89860"
+                font-family="'Inter Var', sans-serif"
+                font-size="9.5"
+                font-weight="600"
+                letter-spacing="1.8"
+              >
+                FEED RAIL
+              </text>
+            </g>
+
+            <!-- Lower curved exit chute leading to velvet collector tray -->
+            <g id="exit-chute">
+              <path
+                d="M524,418 L556,428 L506,496 C488,518 462,528 424,528 L330,528 L330,512 L424,512 C452,512 474,504 489,485 Z"
+                fill="url(#brass-body)"
+                stroke="#583c14"
+                stroke-width="1.2"
+              />
+              <!-- Collector tray pedestal box -->
+              <path
+                d="M178,512 L344,512 L352,554 L170,554 Z"
+                fill="url(#cast-dark)"
+                stroke="#6b4e1e"
+                stroke-width="1.4"
+              />
+              <rect x="184" y="506" width="154" height="14" rx="3" fill="url(#felt-tray)" stroke="#8c6829" stroke-width="1.2" />
+              <!-- Brass tray rim label -->
+              <text
+                x="261"
+                y="540"
+                text-anchor="middle"
+                fill="#d4a857"
+                font-family="'Inter Var', sans-serif"
+                font-size="9"
+                font-weight="600"
+                letter-spacing="2"
+              >
+                COLLECTOR TRAY
+              </text>
+            </g>
+
+            <!-- Gear train layer (built procedurally with exact involute-style pitch tangency) -->
+            <g id="gear-train">
+              <!-- Back depth plate behind gear meshing zone -->
+              <circle cx="384" cy="368" r="98" fill="#101215" opacity="0.7" />
+              <g id="gear-upper-group" transform="translate(384, 224)"></g>
+              <g id="gear-main-group" transform="translate(384, 368)"></g>
+              <g id="gear-pinion-group" transform="translate(262, 368)"></g>
+            </g>
+
+            <!-- Center cutaway roller press cavity -->
+            <g id="roller-window">
+              <!-- Heavy brass bezel around die inspection window -->
+              <rect
+                x="442"
+                y="208"
+                width="154"
+                height="212"
+                rx="18"
+                fill="#101215"
+                stroke="url(#brass-body)"
+                stroke-width="3.2"
+              />
+              <!-- Corner bezel bolts -->
+              <circle cx="456" cy="222" r="3.2" fill="#d4a857" />
+              <circle cx="582" cy="222" r="3.2" fill="#d4a857" />
+              <circle cx="456" cy="406" r="3.2" fill="#d4a857" />
+              <circle cx="582" cy="406" r="3.2" fill="#d4a857" />
+
+              <!-- Clipped roller press chamber -->
+              <g clip-path="url(#cavity-clip)">
+                <!-- Chamber dark background -->
+                <rect x="448" y="216" width="142" height="196" fill="#0d0f12" />
+                <!-- Vertical guide rails inside chamber -->
+                <rect x="466" y="216" width="8" height="196" fill="#252a30" />
+                <rect x="564" y="216" width="8" height="196" fill="#252a30" />
+
+                <!-- Pressure heat glow right at the roller nip -->
+                <ellipse id="nip-glow" cx="519" cy="314" rx="54" ry="28" fill="url(#nip-heat)" opacity="0" />
+
+                <!-- Upper Engraved Brass Die Roller -->
+                <g id="upper-die-roller" transform="translate(460, 240)">
+                  <rect x="0" y="0" width="118" height="62" rx="8" fill="url(#die-roller)" stroke="#4f3711" />
+                  <!-- Horizontal turning ribs that slide smoothly vertically to show cylinder rotation -->
+                  <g id="die-ribs" opacity="0.65"></g>
+                  <!-- Center engraved cavity mark -->
+                  <ellipse cx="59" cy="31" rx="22" ry="11" fill="#5e3e12" opacity="0.55" />
+                  <ellipse cx="59" cy="31" rx="18" ry="8" fill="none" stroke="#f6dd9c" stroke-width="1" opacity="0.7" />
+                  <text
+                    x="59"
+                    y="34"
+                    text-anchor="middle"
+                    fill="#fbe8b5"
+                    font-family="'Lora Var', serif"
+                    font-size="7"
+                    letter-spacing="1"
+                  >
+                    DIE
+                  </text>
+                </g>
+
+                <!-- Lower Hardened Steel Anvil Roller -->
+                <g id="lower-anvil-roller" transform="translate(460, 324)">
+                  <rect x="0" y="0" width="118" height="62" rx="8" fill="url(#steel-roller)" stroke="#23282e" />
+                  <g id="anvil-ribs" opacity="0.5"></g>
+                </g>
+
+                <!-- Active pressing coin shown inside roller nip during mid-phase -->
+                <g id="coin-in-nip" opacity="0">
+                  <ellipse
+                    id="coin-nip-body"
+                    cx="519"
+                    cy="313"
+                    rx="18"
+                    ry="18"
+                    fill="url(#copper-coin)"
+                    stroke="#6b3419"
+                    stroke-width="1.4"
+                  />
+                  <ellipse
+                    id="coin-nip-rim"
+                    cx="519"
+                    cy="313"
+                    rx="13"
+                    ry="13"
+                    fill="none"
+                    stroke="#f7cca4"
+                    stroke-width="1"
+                    stroke-dasharray="2 2.5"
+                    opacity="0.75"
+                  />
+                </g>
+
+                <!-- Stress shimmer lines around nip during crush -->
+                <g id="stress-sparks" opacity="0" stroke="#ffd28a" stroke-width="1.4" stroke-linecap="round">
+                  <line x1="472" y1="300" x2="486" y2="306" />
+                  <line x1="470" y1="324" x2="484" y2="319" />
+                  <line x1="566" y1="300" x2="552" y2="306" />
+                  <line x1="568" y1="324" x2="554" y2="319" />
+                </g>
+              </g>
+
+              <!-- Roller shaft bridge bars connecting gears to rollers -->
+              <rect x="384" y="216" width="76" height="16" rx="4" fill="#3a4048" opacity="0.88" />
+              <rect x="384" y="360" width="76" height="16" rx="4" fill="#3a4048" opacity="0.88" />
+              <!-- Shaft brass end-caps -->
+              <text
+                x="519"
+                y="198"
+                text-anchor="middle"
+                fill="#b89860"
+                font-family="'Inter Var', sans-serif"
+                font-size="9.5"
+                font-weight="600"
+                letter-spacing="1.8"
+              >
+                DIE &amp; ANVIL
+              </text>
+            </g>
+
+            <!-- Incoming round copper coin on feed rail (visible p=0..0.38) -->
+            <g id="coin-feed" filter="url(#coin-shadow)">
+              <circle cx="0" cy="0" r="19" fill="url(#copper-coin)" stroke="#5b2c15" stroke-width="1.5" />
+              <circle cx="0" cy="0" r="14.5" fill="none" stroke="#f7caa1" stroke-width="1.2" opacity="0.72" />
+              <circle cx="0" cy="0" r="11" fill="none" stroke="#6c361a" stroke-width="1" opacity="0.55" />
+              <text
+                x="0"
+                y="4"
+                text-anchor="middle"
+                fill="#592811"
+                font-family="'Lora Var', serif"
+                font-size="11"
+                font-weight="700"
+              >
+                1¢
+              </text>
+            </g>
+
+            <!-- Swept motion arc behind crank handle during rotation -->
+            <path
+              id="crank-arc"
+              d=""
+              fill="none"
+              stroke="url(#brass-body)"
+              stroke-width="3"
+              stroke-dasharray="6 6"
+              stroke-linecap="round"
+              opacity="0"
+            />
+
+            <!-- Foreground Hand Crank Arm on pinion shaft (256, 368) -->
+            <g id="crank-group" transform="translate(256, 368) rotate(-140)">
+              <!-- Heavy cast arm shadow -->
+              <path
+                d="M-15,0 L15,0 L10,130 C9,140 -9,140 -10,130 Z"
+                fill="#0a0c0e"
+                opacity="0.45"
+                transform="translate(4, 8)"
+              />
+              <!-- Contoured forged crank arm -->
+              <path
+                d="M-15,0 C-15,-14 15,-14 15,0 L10,130 C9,140 -9,140 -10,130 Z"
+                fill="url(#cast-face)"
+                stroke="#6c7580"
+                stroke-width="1.3"
+              />
+              <!-- Recessed rib along arm -->
+              <rect x="-4" y="22" width="8" height="88" rx="4" fill="#171b20" stroke="#454d56" stroke-width="0.8" />
+              <!-- Brass center axle hub & hex nut -->
+              <circle cx="0" cy="0" r="19" fill="url(#brass-body)" stroke="#4c3511" stroke-width="1.4" />
+              <polygon
+                points="0,-10 8.7,-5 8.7,5 0,10 -8.7,5 -8.7,-5"
+                fill="#30363e"
+                stroke="#f0d28b"
+                stroke-width="1"
+              />
+              <circle cx="0" cy="0" r="3.5" fill="#d4a857" />
+              <!-- Turned hardwood handle knob at outer tip -->
+              <g id="crank-knob" transform="translate(0, 124)">
+                <circle cx="0" cy="0" r="17" fill="url(#wood-knob)" stroke="#d99a6c" stroke-width="1.2" />
+                <circle cx="0" cy="0" r="6.5" fill="url(#brass-body)" stroke="#3d290c" stroke-width="1" />
+                <circle cx="0" cy="0" r="2.2" fill="#2b1d08" />
+              </g>
+            </g>
+
+            <!-- Housing perimeter rivets -->
+            <g fill="#5b646f" stroke="#181b20" stroke-width="0.8">
+              <circle cx="228" cy="194" r="3.5" />
+              <circle cx="228" cy="316" r="3.5" />
+              <circle cx="228" cy="442" r="3.5" />
+              <circle cx="634" cy="194" r="3.5" />
+              <circle cx="634" cy="316" r="3.5" />
+              <circle cx="634" cy="442" r="3.5" />
+              <circle cx="206" cy="542" r="3.8" />
+              <circle cx="648" cy="542" r="3.8" />
+            </g>
+
+            <!-- Finished elongated embossed souvenir coin exiting & seated above tray (featured hero reveal!) -->
+            <g id="coin-exit" opacity="0" filter="url(#coin-shadow)">
+              <!-- Rim thickness shadow edge -->
+              <ellipse cx="0" cy="4" rx="58" ry="34" fill="#4f2511" />
+              <!-- Polished elongated copper face -->
+              <ellipse cx="0" cy="0" rx="58" ry="34" fill="url(#copper-coin)" stroke="#f6caa1" stroke-width="1.6" />
+              <!-- Beaded oval border -->
+              <ellipse
+                cx="0"
+                cy="0"
+                rx="51"
+                ry="27.5"
+                fill="none"
+                stroke="#f5c699"
+                stroke-width="1.8"
+                stroke-dasharray="2.4 3.4"
+              />
+              <ellipse cx="0" cy="0" rx="46.5" ry="23.5" fill="none" stroke="#6c361a" stroke-width="1.1" opacity="0.6" />
+
+              <!-- Embossed coastal lighthouse & headland landmark -->
+              <g transform="translate(0, 1)">
+                <!-- Ocean horizon ripples -->
+                <path d="M-36,12 Q-20,9 0,12 T36,12" fill="none" stroke="#623017" stroke-width="1.3" />
+                <path d="M-26,16 Q-8,13 12,16 T30,15" fill="none" stroke="#f7cca4" stroke-width="0.9" opacity="0.7" />
+                <!-- Headland cliff -->
+                <path
+                  d="M-34,12 L-22,2 L-4,0 L12,4 L24,12 Z"
+                  fill="#9b542f"
+                  stroke="#f4c294"
+                  stroke-width="0.9"
+                />
+                <!-- Lighthouse tower -->
+                <path d="M-11,1 L-8,-14 L-2,-14 L1,1 Z" fill="#f5c89e" stroke="#6b3419" stroke-width="0.9" />
+                <rect x="-9" y="-17.5" width="8" height="3.5" rx="0.8" fill="#6b3419" />
+                <path d="M-10,-17.5 L-5,-22 L0,-17.5 Z" fill="#f6d5b2" />
+                <!-- Light rays -->
+                <line x1="-1" y1="-15.5" x2="18" y2="-19" stroke="#ffe5b8" stroke-width="1.2" opacity="0.85" />
+                <line x1="-1" y1="-15.5" x2="21" y2="-12" stroke="#ffe5b8" stroke-width="1" opacity="0.65" />
+                <!-- Engraved landmark text -->
+                <text
+                  x="16"
+                  y="-1"
+                  text-anchor="middle"
+                  fill="#4e230e"
+                  font-family="'Lora Var', serif"
+                  font-size="6.4"
+                  font-weight="700"
+                  letter-spacing="0.6"
+                >
+                  POINT
+                </text>
+                <text
+                  x="16"
+                  y="6"
+                  text-anchor="middle"
+                  fill="#4e230e"
+                  font-family="'Lora Var', serif"
+                  font-size="6.4"
+                  font-weight="700"
+                  letter-spacing="0.6"
+                >
+                  REYES
+                </text>
+                <text
+                  x="-2"
+                  y="20.5"
+                  text-anchor="middle"
+                  fill="#f8d2ae"
+                  font-family="'Inter Var', sans-serif"
+                  font-size="5.2"
+                  font-weight="600"
+                  letter-spacing="1.4"
+                >
+                  EST. 1871
+                </text>
+              </g>
+
+              <!-- Diagonal specular shine sweep -->
+              <g clip-path="url(#oval-glint-clip)">
+                <rect
+                  id="coin-exit-glint"
+                  x="-110"
+                  y="-50"
+                  width="38"
+                  height="100"
+                  transform="rotate(24)"
+                  fill="url(#glint-grad)"
+                />
+              </g>
+            </g>
+
+            <!-- Callout pointer label for finished souvenir coin (visible when seated) -->
+            <g id="exit-callout" opacity="0">
+              <line x1="158" y1="414" x2="198" y2="444" stroke="#d4a857" stroke-width="1.2" />
+              <circle cx="198" cy="444" r="2.8" fill="#f0d28b" />
+              <text
+                x="152"
+                y="408"
+                text-anchor="end"
+                fill="#f0d28b"
+                font-family="'Inter Var', sans-serif"
+                font-size="9.5"
+                font-weight="600"
+                letter-spacing="1.6"
+              >
+                31.4 MM EMBOSSED OVAL
+              </text>
+            </g>
+          </svg>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

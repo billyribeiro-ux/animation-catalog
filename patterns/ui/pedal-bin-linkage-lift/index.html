@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pedal Bin Linkage</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #eae5dc;
+        --panel: #f3efe8;
+        --ink-dark: #18181a;
+        --muted: rgba(24, 24, 26, 0.58);
+        --line: rgba(24, 24, 26, 0.13);
+        --copper: #c85c1f;
+        --steel-dark: #25282c;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink-dark);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: clamp(20px, 2.8vw, 34px) clamp(24px, 4vw, 56px) clamp(14px, 2vw, 24px);
+        gap: 12px;
+        background:
+          radial-gradient(circle at 68% 42%, rgba(255, 255, 255, 0.65), transparent 52%),
+          linear-gradient(180deg, #ede9e2 0%, #e1dbd1 100%);
+      }
+
+      .topbar {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .eyebrow {
+        font-size: 11px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 5px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 18px;
+        height: 1.5px;
+        background: var(--copper);
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 92%;
+        font-size: clamp(28px, 3.6vw, 44px);
+        letter-spacing: -0.025em;
+        line-height: 1.0;
+        color: var(--ink-dark);
+      }
+
+      .subtitle {
+        margin: 6px 0 0;
+        font-size: 13.5px;
+        line-height: 1.4;
+        color: var(--muted);
+        max-width: 56ch;
+      }
+
+      .phase-chip {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 9px 16px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(255, 253, 249, 0.78);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .phase-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #5f666c;
+      }
+
+      .phase-label {
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .phase-angle {
+        font-family: var(--wide);
+        font-size: 17px;
+        font-weight: 700;
+        min-width: 44px;
+        text-align: right;
+      }
+
+      .canvas-panel {
+        position: relative;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background:
+          linear-gradient(180deg, #f6f3ed 0%, #eae4da 78%, #dcd5c9 100%);
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+      }
+
+      .hero-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .hud-card {
+        position: absolute;
+        left: 24px;
+        bottom: 20px;
+        width: 246px;
+        padding: 12px 14px 10px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: rgba(250, 247, 241, 0.88);
+      }
+
+      .hud-title {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+
+      .hud-title strong {
+        color: var(--ink-dark);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hud-metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        border-top: 1px solid var(--line);
+        margin-top: 6px;
+        padding-top: 7px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .metric span {
+        display: block;
+        font-size: 9px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .metric b {
+        font-family: var(--wide);
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink-dark);
+      }
+
+      .footer-rail {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 18px;
+        padding-top: 2px;
+      }
+
+      .rail-label {
+        font-size: 10.5px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .rail-track {
+        position: relative;
+        height: 2px;
+        background: rgba(24, 24, 26, 0.14);
+        border-radius: 99px;
+      }
+
+      .rail-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: linear-gradient(90deg, #4b5158, #c85c1f, #ff6a22);
+        border-radius: 99px;
+      }
+
+      .rail-stops {
+        position: absolute;
+        inset: -18px 0 auto 0;
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(24, 24, 26, 0.42);
+      }
+
+      .rail-stops span.is-active {
+        color: var(--ink-dark);
+        font-weight: 600;
+      }
+
+      .rail-meta {
+        font-size: 11px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" aria-label="Pedal bin linkage cutaway animation">
+      <div class="stage">
+        <header class="topbar">
+          <div>
+            <div class="eyebrow">Industrial Section · 30L Step Can</div>
+            <h1>Twin-Bar Pedal Linkage</h1>
+            <p class="subtitle">
+              A side-elevation cutaway reveals how a short foot press lifts a wide brushed-steel lid, then returns gently against a pneumatic damper catch.
+            </p>
+          </div>
+          <div class="phase-chip">
+            <span class="phase-dot" id="phaseDot"></span>
+            <span class="phase-label" id="phaseLabel">Foot Approach</span>
+            <span class="phase-angle" id="phaseAngle">0°</span>
+          </div>
+        </header>
+
+        <section class="canvas-panel">
+          <svg class="hero-svg" viewBox="0 0 1040 498" role="img" aria-label="Side elevation cutaway of a brushed steel pedal bin revealing its twin-bar lifting linkage and pneumatic damper">
+            <defs>
+              <!-- Brushed stainless steel shell horizontal gradient -->
+              <linearGradient id="steelBody" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#8b9096" />
+                <stop offset="16%" stop-color="#cdd2d6" />
+                <stop offset="32%" stop-color="#eff1f3" />
+                <stop offset="48%" stop-color="#bfc5ca" />
+                <stop offset="76%" stop-color="#8d9399" />
+                <stop offset="92%" stop-color="#aeb4b9" />
+                <stop offset="100%" stop-color="#6c7177" />
+              </linearGradient>
+
+              <!-- Brushed steel grain lines -->
+              <pattern id="brushGrain" width="60" height="8" patternUnits="userSpaceOnUse">
+                <line x1="0" y1="2" x2="60" y2="2" stroke="rgba(255,255,255,0.2)" stroke-width="0.6" />
+                <line x1="0" y1="6" x2="60" y2="6" stroke="rgba(30,34,38,0.08)" stroke-width="0.7" />
+              </pattern>
+
+              <!-- Domed lid stainless steel gradient -->
+              <linearGradient id="lidSteel" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#a2a8ae" />
+                <stop offset="28%" stop-color="#f2f4f6" />
+                <stop offset="66%" stop-color="#adb3b9" />
+                <stop offset="100%" stop-color="#6d7278" />
+              </linearGradient>
+
+              <!-- Dark interior cutaway cavity -->
+              <linearGradient id="cavityGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#1d2024" />
+                <stop offset="50%" stop-color="#2a2e33" />
+                <stop offset="100%" stop-color="#17191c" />
+              </linearGradient>
+
+              <!-- Chrome linkage rod -->
+              <linearGradient id="chromeRod" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#a7aeb4" />
+                <stop offset="42%" stop-color="#ffffff" />
+                <stop offset="100%" stop-color="#757c83" />
+              </linearGradient>
+
+              <!-- Pneumatic damper cylinder -->
+              <linearGradient id="damperBody" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#35383d" />
+                <stop offset="45%" stop-color="#5e646c" />
+                <stop offset="100%" stop-color="#23262a" />
+              </linearGradient>
+
+              <!-- Shoe leather gradient -->
+              <linearGradient id="shoeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#3a332f" />
+                <stop offset="100%" stop-color="#1d1917" />
+              </linearGradient>
+
+              <clipPath id="binCutClip">
+                <rect x="498" y="264" width="234" height="190" rx="8" />
+              </clipPath>
+            </defs>
+
+            <!-- Architectural drafting grid lines behind subject -->
+            <g stroke="rgba(24,24,26,0.065)" stroke-width="1">
+              <line x1="330" y1="30" x2="330" y2="466" stroke-dasharray="3 5" />
+              <line x1="726" y1="30" x2="726" y2="466" stroke-dasharray="3 5" />
+              <line x1="312" y1="254" x2="900" y2="254" stroke-dasharray="3 5" />
+            </g>
+
+            <!-- Floor plane & grounded studio shadow -->
+            <line x1="20" y1="464" x2="1020" y2="464" stroke="rgba(24,24,26,0.22)" stroke-width="1.2" />
+            <ellipse cx="606" cy="466" rx="188" ry="11" fill="rgba(24,24,26,0.16)" />
+            <ellipse id="footShadow" cx="386" cy="465" rx="68" ry="7" fill="rgba(24,24,26,0.12)" />
+
+            <!-- Approach trajectory hint arc (visible at idle) -->
+            <path id="approachArc" d="M 380 342 Q 418 368 438 416" fill="none" stroke="#c85c1f" stroke-width="1.6" stroke-dasharray="5 5" opacity="0.85" />
+            <polygon id="approachHead" points="434,409 441,422 446,408" fill="#c85c1f" opacity="0.85" />
+
+            <!-- Lid swing trajectory arc -->
+            <path id="lidArcGuide" d="M 498 250 A 216 216 0 0 1 674 42" fill="none" stroke="rgba(24,24,26,0.18)" stroke-width="1.2" stroke-dasharray="4 5" />
+            <path id="lidArcActive" d="" fill="none" stroke="#c85c1f" stroke-width="2.2" />
+            <text id="lidArcLabel" x="518" y="88" font-family="Mona Sans Var, sans-serif" font-size="13" font-weight="700" fill="#c85c1f" opacity="0">78°</text>
+
+            <!-- Damped closing deceleration chevron curves (visible on release/catch) -->
+            <g id="dampArcs" opacity="0">
+              <path d="M 526 178 A 208 208 0 0 1 564 114" fill="none" stroke="#c85c1f" stroke-width="2" stroke-linecap="round" />
+              <path d="M 546 196 A 188 188 0 0 1 578 140" fill="none" stroke="#c85c1f" stroke-width="1.4" stroke-linecap="round" opacity="0.65" />
+              <path d="M 566 212 A 168 168 0 0 1 592 164" fill="none" stroke="#c85c1f" stroke-width="1" stroke-linecap="round" opacity="0.4" />
+            </g>
+
+            <!-- Brushed steel outer shell -->
+            <g id="binShell">
+              <!-- Inner removable liner visible peeking out when lid is open -->
+              <rect x="510" y="250" width="160" height="16" rx="2" fill="#23262a" />
+              <rect x="512" y="252" width="156" height="5" fill="#464b52" />
+
+              <!-- Outer stainless body -->
+              <rect x="498" y="258" width="234" height="196" rx="6" fill="url(#steelBody)" stroke="#5b6066" stroke-width="1.2" />
+              <rect x="498" y="258" width="234" height="196" rx="6" fill="url(#brushGrain)" opacity="0.85" />
+
+              <!-- Top rolled rim collar -->
+              <rect x="492" y="252" width="246" height="11" rx="5.5" fill="url(#lidSteel)" stroke="#53585e" stroke-width="1.1" />
+              <!-- Rubber sealing gasket -->
+              <rect x="500" y="249" width="228" height="4" rx="2" fill="#2b2d30" />
+
+              <!-- Lower matte base ring & rubber feet -->
+              <rect x="494" y="446" width="242" height="14" rx="4" fill="#2a2d31" />
+              <rect x="508" y="458" width="32" height="6" rx="2" fill="#181a1c" />
+              <rect x="692" y="458" width="32" height="6" rx="2" fill="#181a1c" />
+              <rect x="520" y="442" width="184" height="4" fill="rgba(255,255,255,0.12)" />
+
+              <!-- Front brushed-steel vertical badge strip -->
+              <rect x="512" y="280" width="2" height="140" fill="rgba(255,255,255,0.4)" />
+            </g>
+
+            <!-- Architectural Cutaway Window exposing the Mechanism Cavity -->
+            <g id="cutawayGroup">
+              <!-- Cutaway frame (rear spine + bottom pedal bay) -->
+              <path id="cutawayBg"
+                d="M 526 394 L 626 394 L 626 270 L 722 270 L 722 448 L 526 448 Z"
+                fill="url(#cavityGrad)"
+                stroke="#43474d"
+                stroke-width="1.5"
+              />
+              <!-- Cutaway rim highlight border -->
+              <path id="cutawayHighlight"
+                d="M 526 394 L 626 394 L 626 270 L 722 270 L 722 448 L 526 448 Z"
+                fill="none"
+                stroke="#c85c1f"
+                stroke-width="2"
+                opacity="0.18"
+              />
+
+              <!-- Cutaway subtle technical hatching inside back wall -->
+              <g stroke="rgba(255,255,255,0.05)" stroke-width="1">
+                <line x1="636" y1="270" x2="636" y2="448" />
+                <line x1="664" y1="270" x2="664" y2="448" />
+                <line x1="692" y1="270" x2="692" y2="448" />
+                <line x1="626" y1="312" x2="722" y2="312" />
+                <line x1="626" y1="358" x2="722" y2="358" />
+                <line x1="526" y1="418" x2="722" y2="418" />
+              </g>
+
+              <!-- Fixed pivot bracket plates -->
+              <rect x="541" y="424" width="22" height="22" rx="4" fill="#3b4046" stroke="#646a72" stroke-width="1" />
+              <rect x="702" y="248" width="24" height="32" rx="4" fill="#3b4046" stroke="#646a72" stroke-width="1" />
+
+              <!-- Pneumatic Soft-Close Damper Cylinder (fixed lower anchor at 646,438) -->
+              <g id="damperAssembly">
+                <!-- Air-bleed valve chamber glow (lights up during damped catch) -->
+                <rect id="damperGlow" x="633" y="348" width="26" height="90" rx="6" fill="#ff7326" opacity="0" />
+                <!-- Piston rod moving inside cylinder -->
+                <line id="damperRod" x1="646" y1="358" x2="646" y2="296" stroke="#e4e8ec" stroke-width="5" stroke-linecap="round" />
+                <line id="damperRodHi" x1="644.8" y1="358" x2="644.8" y2="296" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity="0.85" />
+                <!-- Cylinder body -->
+                <rect x="637" y="352" width="18" height="84" rx="3" fill="url(#damperBody)" stroke="#1b1d20" stroke-width="1" />
+                <!-- Brass seal collar & bleed valve -->
+                <rect x="635" y="349" width="22" height="7" rx="1.5" fill="#d39b57" stroke="#5b3d17" stroke-width="0.9" />
+                <rect id="damperChamber" x="640" y="388" width="12" height="42" rx="2" fill="#4f565f" opacity="0.7" />
+                <!-- Bottom anchor lug -->
+                <circle cx="646" cy="434" r="4.5" fill="#d39b57" stroke="#221912" stroke-width="1" />
+              </g>
+
+              <!-- Dynamic bellcrank lever + pedal arm (drawn via JS for exact kinematics) -->
+              <g id="leverGroup">
+                <path id="bellcrankArm" d="" fill="none" stroke="#b9c0c6" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" />
+                <path id="bellcrankHi" d="" fill="none" stroke="#f0f2f4" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" opacity="0.85" />
+                <!-- Rubber-treaded pedal pad -->
+                <g id="pedalPad">
+                  <rect x="-40" y="-7" width="80" height="11" rx="4" fill="#23262a" stroke="#555b62" stroke-width="1" />
+                  <line x1="-30" y1="-6" x2="-30" y2="-1" stroke="#6f757d" stroke-width="2" />
+                  <line x1="-18" y1="-6" x2="-18" y2="-1" stroke="#6f757d" stroke-width="2" />
+                  <line x1="-6" y1="-6" x2="-6" y2="-1" stroke="#6f757d" stroke-width="2" />
+                  <line x1="6" y1="-6" x2="6" y2="-1" stroke="#6f757d" stroke-width="2" />
+                  <line x1="18" y1="-6" x2="18" y2="-1" stroke="#6f757d" stroke-width="2" />
+                  <line x1="30" y1="-6" x2="30" y2="-1" stroke="#6f757d" stroke-width="2" />
+                </g>
+                <!-- Fulcrum pin -->
+                <circle cx="552" cy="434" r="7" fill="#d39b57" stroke="#261b12" stroke-width="1.3" />
+                <circle cx="552" cy="434" r="2.6" fill="#2b2119" />
+              </g>
+
+              <!-- Twin Chrome Push-Bars connecting clevis pins (C1,C2) to lid horn pins (L1,L2) -->
+              <g id="twinBars">
+                <!-- Damper clevis cross-arm -->
+                <line id="damperBridge" x1="646" y1="300" x2="682" y2="300" stroke="#9ea6ad" stroke-width="6" stroke-linecap="round" />
+                <circle id="damperPin" cx="646" cy="300" r="4.2" fill="#d39b57" stroke="#1e1b18" stroke-width="1" />
+
+                <!-- Primary Bar (front bar) -->
+                <line id="bar1Shadow" x1="674" y1="436" x2="674" y2="264" stroke="rgba(0,0,0,0.52)" stroke-width="11" stroke-linecap="round" />
+                <line id="bar1" x1="674" y1="436" x2="674" y2="264" stroke="#e4e8ec" stroke-width="7.2" stroke-linecap="round" />
+
+                <!-- Secondary Bar (rear parallel stabilizer bar) -->
+                <line id="bar2Shadow" x1="696" y1="436" x2="696" y2="264" stroke="rgba(0,0,0,0.52)" stroke-width="11" stroke-linecap="round" />
+                <line id="bar2" x1="696" y1="436" x2="696" y2="264" stroke="#c7cfd6" stroke-width="6.5" stroke-linecap="round" />
+
+                <!-- Lower Twin-Hole Clevis Pins -->
+                <circle id="pinC1" cx="680" cy="436" r="5" fill="#d39b57" stroke="#1d1812" stroke-width="1.2" />
+                <circle id="pinC2" cx="698" cy="436" r="5" fill="#d39b57" stroke="#1d1812" stroke-width="1.2" />
+              </g>
+
+              <!-- Dynamic force arrow inside spine cavity (highlights lift vs damped return) -->
+              <g id="forceArrow" opacity="0">
+                <line id="fArrowLine" x1="709" y1="396" x2="709" y2="332" stroke="#ff7a2d" stroke-width="2.2" stroke-linecap="round" />
+                <polygon id="fArrowHead" points="704,340 709,326 714,340" fill="#ff7a2d" />
+              </g>
+            </g>
+
+            <!-- Hinged Domed Steel Lid + Integral Dual-Horn Crank -->
+            <g id="lidGroup" transform="rotate(0 714 252)">
+              <!-- Horn crank bracket extending inside rear spine -->
+              <path d="M 714 252 L 674 260 L 674 274 L 714 266 Z" fill="#8b9299" stroke="#2c3035" stroke-width="1" />
+              <!-- Upper hinge knuckle -->
+              <circle cx="714" cy="252" r="8.5" fill="#3a3f45" stroke="#aeb4ba" stroke-width="1.2" />
+              <circle cx="714" cy="252" r="3.4" fill="#d39b57" />
+
+              <!-- Domed brushed steel lid body -->
+              <path d="M 494 250 L 724 250 L 724 242 C 724 228 708 220 688 220 L 524 220 C 504 220 494 229 494 242 Z"
+                fill="url(#lidSteel)" stroke="#555a60" stroke-width="1.2" />
+              <!-- Specular crown ridge -->
+              <path d="M 526 225 L 686 225" stroke="rgba(255,255,255,0.72)" stroke-width="2" stroke-linecap="round" />
+              <!-- Dark underside lip -->
+              <rect x="494" y="246" width="230" height="5" rx="2" fill="#2e3136" />
+            </g>
+
+            <!-- Upper Lid Horn Pins (drawn above lid bracket so always sharp) -->
+            <circle id="pinL1" cx="680" cy="264" r="5" fill="#d39b57" stroke="#1d1812" stroke-width="1.2" />
+            <circle id="pinL2" cx="698" cy="264" r="5" fill="#d39b57" stroke="#1d1812" stroke-width="1.2" />
+
+            <!-- Press ripple ring around pedal contact point -->
+            <circle id="pressRing" cx="432" cy="436" r="14" fill="none" stroke="#c85c1f" stroke-width="2" opacity="0" />
+
+            <!-- Minimalist Leather Shoe / Foot silhouette -->
+            <g id="footGroup" transform="translate(332, 330) rotate(-18)">
+              <!-- Ankle / trouser cuff -->
+              <path d="M -26 -96 L 12 -96 L 8 -20 L -34 -24 Z" fill="#2b2e33" />
+              <line x1="-30" y1="-34" x2="10" y2="-32" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" />
+              <!-- Sock hint -->
+              <path d="M -28 -24 L 6 -21 L 4 -10 L -30 -12 Z" fill="#d7cfc2" />
+              <!-- Shoe upper -->
+              <path d="M -38 -14 C -40 4 -40 20 -26 22 L 58 22 C 74 22 86 17 86 10 C 86 3 68 -4 44 -6 L 12 -14 C 0 -17 -10 -12 -22 -14 Z"
+                fill="url(#shoeGrad)" stroke="#110f0e" stroke-width="1.1" />
+              <!-- Subtle shoelace dashes -->
+              <line x1="16" y1="-8" x2="24" y2="-4" stroke="#d9d1c5" stroke-width="1.5" stroke-linecap="round" />
+              <line x1="26" y1="-5" x2="34" y2="-1" stroke="#d9d1c5" stroke-width="1.5" stroke-linecap="round" />
+              <!-- Outsole & heel -->
+              <path d="M -38 20 L 84 20 L 86 25 C 86 28 74 29 58 29 L -26 29 C -36 29 -40 26 -38 20 Z" fill="#e5ddd0" stroke="#82786a" stroke-width="0.9" />
+            </g>
+
+            <!-- Crisp architectural callout annotations on the right -->
+            <g font-family="Inter Var, sans-serif" font-size="10.5" letter-spacing="0.06em" fill="#18181a">
+              <!-- Hinge callout -->
+              <line x1="726" y1="252" x2="778" y2="252" stroke="rgba(24,24,26,0.34)" stroke-width="1" />
+              <circle cx="726" cy="252" r="2.2" fill="#c85c1f" />
+              <text x="786" y="250" font-weight="700" font-size="10.5">DUAL-HORN HINGE</text>
+              <text x="786" y="264" fill="rgba(24,24,26,0.56)" font-size="10">Rear crank converts push to arc</text>
+
+              <!-- Twin-bar callout -->
+              <line x1="704" y1="330" x2="778" y2="330" stroke="rgba(24,24,26,0.34)" stroke-width="1" />
+              <circle cx="704" cy="330" r="2.2" fill="#c85c1f" />
+              <text x="786" y="328" font-weight="700" font-size="10.5">TWIN-BAR LINKAGE</text>
+              <text x="786" y="342" fill="rgba(24,24,26,0.56)" font-size="10">Parallel chrome push rods</text>
+
+              <!-- Damper callout -->
+              <line id="damperCallLine" x1="656" y1="398" x2="778" y2="398" stroke="rgba(24,24,26,0.34)" stroke-width="1" />
+              <circle id="damperCallDot" cx="656" cy="398" r="2.2" fill="#5b6066" />
+              <text id="damperCallTitle" x="786" y="396" font-weight="700" font-size="10.5">SOFT-CLOSE DAMPER</text>
+              <text id="damperCallSub" x="786" y="410" fill="rgba(24,24,26,0.56)" font-size="10">Air-bleed cylinder · idle</text>
+            </g>
+          </svg>
+
+          <!-- Compact HUD Curve Card (bottom-left clear zone) -->
+          <div class="hud-card">
+            <div class="hud-title">
+              <span>Lid Response Curve</span>
+              <strong id="hudState">IDLE</strong>
+            </div>
+            <svg viewBox="0 0 218 68" role="img" aria-label="Lid lift and damped closing response curve">
+              <line x1="6" y1="58" x2="212" y2="58" stroke="rgba(24,24,26,0.16)" stroke-width="1" />
+              <line x1="6" y1="10" x2="212" y2="10" stroke="rgba(24,24,26,0.08)" stroke-dasharray="3 3" />
+              <path id="curveTarget" d="" fill="none" stroke="rgba(24,24,26,0.2)" stroke-width="1.5" stroke-dasharray="3 3" />
+              <path id="curveLive" d="" fill="none" stroke="#c85c1f" stroke-width="2.4" stroke-linecap="round" />
+              <circle id="curveDot" cx="6" cy="58" r="4" fill="#c85c1f" stroke="#faf7f1" stroke-width="1.4" />
+            </svg>
+            <div class="hud-metrics">
+              <div class="metric"><span>Pedal</span><b id="mPedal">0%</b></div>
+              <div class="metric"><span>Lid Arc</span><b id="mLid">0°</b></div>
+              <div class="metric"><span>Damper</span><b id="mDamp">Idle</b></div>
+            </div>
+          </div>
+        </section>
+
+        <footer class="footer-rail">
+          <span class="rail-label">Scroll cycle</span>
+          <div class="rail-track">
+            <div class="rail-stops">
+              <span id="stop0" class="is-active">Approach</span>
+              <span id="stop1">Lift</span>
+              <span id="stop2">Damped Catch</span>
+            </div>
+            <div class="rail-fill" id="railFill"></div>
+          </div>
+          <span class="rail-meta" id="footerMeta">Step Travel 28 mm · Hinge 78° Max</span>
+        </footer>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

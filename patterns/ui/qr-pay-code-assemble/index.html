@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Meridian Pay — QR Code Assembly</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f6f6f3;
+        --surface: #ffffff;
+        --line: #dfdfd8;
+        --line-strong: #c2c2b8;
+        --text: #0f1012;
+        --muted: #5d6066;
+        --faint: #8a8d94;
+        --ok: #0a8f54;
+        --ok-soft: #e6f6ee;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: clamp(20px, 4vw, 56px);
+        background-color: var(--bg);
+        background-image: radial-gradient(rgba(15, 16, 18, 0.08) 1px, transparent 1px);
+        background-size: 24px 24px;
+      }
+
+      .layout {
+        width: min(1120px, 100%);
+        display: grid;
+        grid-template-columns: minmax(280px, 1fr) minmax(320px, 500px);
+        gap: clamp(32px, 5vw, 84px);
+        align-items: center;
+      }
+
+      .copy {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 22px;
+        height: 1px;
+        background: var(--text);
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 106%;
+        font-size: clamp(38px, 4.8vw, 64px);
+        line-height: 0.98;
+        letter-spacing: -0.03em;
+        color: var(--text);
+      }
+
+      .lead {
+        margin: 0;
+        max-width: 40ch;
+        font-size: clamp(14px, 1.3vw, 17px);
+        line-height: 1.55;
+        color: var(--muted);
+      }
+
+      .ledger {
+        margin-top: 6px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 18px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        box-shadow: 0 18px 40px -28px rgba(15, 16, 18, 0.2);
+      }
+
+      .ledger-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-size: 13px;
+        gap: 16px;
+      }
+
+      .ledger-row + .ledger-row {
+        border-top: 1px solid #efefe9;
+        padding-top: 11px;
+      }
+
+      .ledger-label {
+        color: var(--faint);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .ledger-val {
+        font-weight: 600;
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .ledger-amount {
+        font-family: var(--wide);
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .progress-block {
+        margin-top: 4px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+
+      .progress-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        border: 1px solid var(--line-strong);
+        background: var(--surface);
+        color: var(--text);
+        transition: none;
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--text);
+      }
+
+      .status-pill.is-wave .status-dot {
+        background: #0a8f54;
+      }
+
+      .status-pill.is-locked {
+        background: var(--ok-soft);
+        border-color: rgba(10, 143, 84, 0.35);
+        color: #06633a;
+      }
+
+      .status-pill.is-locked .status-dot {
+        background: var(--ok);
+      }
+
+      .module-readout {
+        font-size: 12px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+      }
+
+      .meter-track {
+        height: 4px;
+        width: 100%;
+        border-radius: 999px;
+        background: #e4e4dc;
+        overflow: hidden;
+      }
+
+      .meter-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--text);
+        border-radius: 999px;
+        transform-origin: left center;
+      }
+
+      .qr-panel {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        max-width: 492px;
+        margin-inline: auto;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        box-shadow:
+          0 32px 64px -36px rgba(15, 16, 18, 0.24),
+          0 2px 6px rgba(15, 16, 18, 0.04);
+        display: flex;
+        flex-direction: column;
+        padding: 18px;
+      }
+
+      .qr-topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--faint);
+        margin-bottom: 10px;
+        padding: 0 4px;
+      }
+
+      .qr-topbar .verified-tag {
+        color: var(--ok);
+        opacity: 0;
+        font-weight: 700;
+      }
+
+      .canvas-wrap {
+        position: relative;
+        flex: 1;
+        width: 100%;
+        min-height: 0;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .corner {
+        position: absolute;
+        width: 24px;
+        height: 24px;
+        border: 2.5px solid var(--text);
+        pointer-events: none;
+      }
+
+      .corner.tl {
+        top: 6px;
+        left: 6px;
+        border-right: 0;
+        border-bottom: 0;
+        border-top-left-radius: 6px;
+      }
+      .corner.tr {
+        top: 6px;
+        right: 6px;
+        border-left: 0;
+        border-bottom: 0;
+        border-top-right-radius: 6px;
+      }
+      .corner.bl {
+        bottom: 6px;
+        left: 6px;
+        border-right: 0;
+        border-top: 0;
+        border-bottom-left-radius: 6px;
+      }
+      .corner.br {
+        bottom: 6px;
+        right: 6px;
+        border-left: 0;
+        border-top: 0;
+        border-bottom-right-radius: 6px;
+      }
+
+      .qr-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 10px;
+        padding: 0 4px;
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--faint);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hint {
+        position: fixed;
+        bottom: 18px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--faint);
+        pointer-events: none;
+      }
+
+      @media (max-width: 820px) {
+        .layout {
+          grid-template-columns: 1fr;
+          gap: 20px;
+        }
+        .qr-panel {
+          max-width: 340px;
+        }
+      }
+
+      @media (max-height: 460px) {
+        .stage {
+          padding: 12px 20px;
+        }
+        .layout {
+          grid-template-columns: 1fr 190px;
+          gap: 18px;
+        }
+        .copy {
+          gap: 8px;
+        }
+        h1 {
+          font-size: 26px;
+        }
+        .lead,
+        .ledger,
+        .hint {
+          display: none;
+        }
+        .qr-panel {
+          padding: 8px;
+          border-radius: 12px;
+        }
+        .qr-topbar,
+        .qr-foot {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track"></div>
+    <main class="stage">
+      <section class="layout" aria-label="Payment QR Code Assembly">
+        <div class="copy">
+          <div class="eyebrow">Meridian Pay · INV-4829</div>
+          <h1>Scan to settle</h1>
+          <p class="lead">
+            Scattered code modules drift into a crisp grid in regional waves, locking the finder squares last before the scan beam verifies payment.
+          </p>
+
+          <div class="ledger">
+            <div class="ledger-row">
+              <span class="ledger-label">Merchant</span>
+              <span class="ledger-val">Studio Kōbō Press</span>
+            </div>
+            <div class="ledger-row">
+              <span class="ledger-label">Reference</span>
+              <span class="ledger-val">MP-8841-2026</span>
+            </div>
+            <div class="ledger-row">
+              <span class="ledger-label">Total Due</span>
+              <span class="ledger-val ledger-amount">$184.00</span>
+            </div>
+          </div>
+
+          <div class="progress-block">
+            <div class="progress-head">
+              <span class="status-pill" id="statusPill">
+                <span class="status-dot"></span>
+                <span id="statusText">Scattered</span>
+              </span>
+              <span class="module-readout" id="moduleReadout">0 / 0 modules</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill" id="meterFill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="qr-panel" id="qrPanel">
+          <div class="qr-topbar">
+            <span>EMV · QR v2-H</span>
+            <span class="verified-tag" id="verifiedTag">● Verified</span>
+          </div>
+          <div class="canvas-wrap" id="canvasWrap">
+            <canvas id="qrCanvas"></canvas>
+            <div class="corner tl" data-corner></div>
+            <div class="corner tr" data-corner></div>
+            <div class="corner bl" data-corner></div>
+            <div class="corner br" data-corner></div>
+          </div>
+          <div class="qr-foot">
+            <span id="phaseLabel">Stage 01 · Unaligned</span>
+            <span id="crcReadout">CRC 7F4A</span>
+          </div>
+        </div>
+      </section>
+      <div class="hint" id="scrollHint">Scroll to assemble</div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

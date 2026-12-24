@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Banknote UV Verification</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --desk: #06070c;
+        --uv: #a855f7;
+        --uv-cyan: #3df4ff;
+        --uv-pink: #ff4ed8;
+        --ink-soft: rgba(244, 241, 234, 0.65);
+      }
+
+      html,
+      body {
+        background: var(--desk);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: radial-gradient(circle at 68% 48%, #101220 0%, #07080f 56%, #030407 100%);
+      }
+
+      .mat-grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(to right, rgba(168, 128, 255, 0.045) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(168, 128, 255, 0.045) 1px, transparent 1px);
+        background-size: 48px 48px;
+        pointer-events: none;
+      }
+
+      .uv-ambient {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 66% 52%, rgba(139, 92, 246, 0.34) 0%, rgba(91, 33, 182, 0.14) 38%, transparent 72%);
+        opacity: 0;
+        pointer-events: none;
+        will-change: opacity, transform;
+      }
+
+      .copy {
+        position: absolute;
+        left: clamp(28px, 5vw, 68px);
+        top: clamp(32px, 8vh, 72px);
+        width: min(380px, 33vw);
+        z-index: 20;
+        pointer-events: none;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 11px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #c084fc;
+        font-weight: 600;
+        margin: 0 0 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 22px;
+        height: 1px;
+        background: #c084fc;
+      }
+
+      h1 {
+        font-family: var(--wide);
+        font-weight: 600;
+        font-variation-settings: 'wdth' 106;
+        font-size: clamp(30px, 3.9vw, 52px);
+        line-height: 0.99;
+        letter-spacing: -0.025em;
+        margin: 0 0 16px;
+        color: #f4f2fa;
+      }
+
+      .lede {
+        font-family: var(--sans);
+        font-size: clamp(13px, 1.02vw, 15px);
+        line-height: 1.56;
+        color: var(--ink-soft);
+        margin: 0 0 26px;
+        max-width: 34ch;
+      }
+
+      .hud {
+        display: inline-flex;
+        flex-direction: column;
+        gap: 9px;
+        padding: 13px 15px;
+        border: 1px solid rgba(192, 132, 252, 0.26);
+        background: rgba(11, 10, 20, 0.82);
+        backdrop-filter: blur(8px);
+        border-radius: 6px;
+        min-width: 266px;
+      }
+
+      .hud-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hud-state {
+        color: #e9d5ff;
+        font-weight: 700;
+      }
+
+      .hud-nm {
+        color: #3df4ff;
+      }
+
+      .meter-track {
+        height: 4px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 99px;
+        overflow: hidden;
+      }
+
+      .meter-fill {
+        height: 100%;
+        width: 100%;
+        transform-origin: left center;
+        transform: scaleX(0.08);
+        background: linear-gradient(90deg, #6d28d9, #c084fc, #3df4ff);
+      }
+
+      .hud-meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        color: rgba(244, 241, 234, 0.56);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .scene-wrap {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+      }
+
+      svg.uv-svg {
+        width: 100%;
+        height: 100%;
+      }
+
+      .scroll-hint {
+        position: absolute;
+        left: clamp(28px, 5vw, 68px);
+        bottom: clamp(24px, 4vh, 38px);
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.44);
+        z-index: 20;
+      }
+
+      @media (max-width: 720px) {
+        .copy {
+          width: 44vw;
+          top: 16px;
+          left: 16px;
+        }
+        h1 {
+          font-size: 18px;
+        }
+        .lede,
+        .scroll-hint {
+          display: none;
+        }
+        .hud {
+          min-width: 142px;
+          padding: 7px 9px;
+        }
+        .hud-top,
+        .hud-meta {
+          font-size: 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" id="track">
+      <section class="stage" aria-label="Blacklight UV forgery check revealing glowing fibers, security strip, and verification stamp">
+        <div class="mat-grid"></div>
+        <div class="uv-ambient" id="uvAmbient"></div>
+
+        <header class="copy">
+          <p class="eyebrow">365 nm · Currency Forensic</p>
+          <h1>Violet spill wakes the hidden fibers.</h1>
+          <p class="lede">
+            A blacklight lamp swings across an engraved banknote. Inside the ultraviolet cone,
+            embedded security fibers and the holographic strip flare before the verdict stamp lands.
+          </p>
+          <div class="hud">
+            <div class="hud-top">
+              <span class="hud-state" id="hudState">Approaching</span>
+              <span class="hud-nm">365 nm UV</span>
+            </div>
+            <div class="meter-track"><div class="meter-fill" id="meterFill"></div></div>
+            <div class="hud-meta">
+              <span id="hudFibers">0 / 26 fibers lit</span>
+              <span id="hudVerdict">Scan pending</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="scene-wrap">
+          <svg
+            class="uv-svg"
+            id="uvSvg"
+            viewBox="0 0 1280 720"
+            preserveAspectRatio="xMidYMid slice"
+            role="img"
+            aria-label="Dark examiner desk with a swinging ultraviolet lamp passing over an engraved banknote to illuminate security fibers and a strip, followed by an inked verification stamp"
+          >
+            <defs>
+              <!-- Base banknote dark parchment paper -->
+              <linearGradient id="notePaper" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#3f434a" />
+                <stop offset="48%" stop-color="#2f343c" />
+                <stop offset="100%" stop-color="#21252c" />
+              </linearGradient>
+
+              <!-- Illuminated UV banknote tint inside beam -->
+              <linearGradient id="noteUVTint" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#321f5e" />
+                <stop offset="50%" stop-color="#211a47" />
+                <stop offset="100%" stop-color="#191636" />
+              </linearGradient>
+
+              <!-- Ultraviolet lamp beam cone -->
+              <linearGradient id="beamCone" x1="0.5" y1="0" x2="0.5" y2="1">
+                <stop offset="0%" stop-color="#e9d5ff" stop-opacity="0.88" />
+                <stop offset="18%" stop-color="#a855f7" stop-opacity="0.58" />
+                <stop offset="68%" stop-color="#7c3aed" stop-opacity="0.22" />
+                <stop offset="100%" stop-color="#4c1d95" stop-opacity="0" />
+              </linearGradient>
+
+              <radialGradient id="uvPool" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#c084fc" stop-opacity="0.56" />
+                <stop offset="45%" stop-color="#7c3aed" stop-opacity="0.28" />
+                <stop offset="78%" stop-color="#3b0764" stop-opacity="0.08" />
+                <stop offset="100%" stop-color="#3b0764" stop-opacity="0" />
+              </radialGradient>
+
+              <linearGradient id="securityStripGlow" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#3df4ff" />
+                <stop offset="28%" stop-color="#c084fc" />
+                <stop offset="54%" stop-color="#4ade80" />
+                <stop offset="78%" stop-color="#ff4ed8" />
+                <stop offset="100%" stop-color="#3df4ff" />
+              </linearGradient>
+
+              <linearGradient id="lampMetal" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#1f232b" />
+                <stop offset="40%" stop-color="#4e5663" />
+                <stop offset="75%" stop-color="#282d37" />
+                <stop offset="100%" stop-color="#111318" />
+              </linearGradient>
+
+              <filter id="neonGlow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+
+              <filter id="softPoolBlur" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="16" />
+              </filter>
+
+              <!-- Dynamic UV reveal clip circle moved in JS with the swinging lamp -->
+              <clipPath id="uvBeamClip">
+                <ellipse id="beamClipEllipse" cx="490" cy="405" rx="185" ry="155" />
+              </clipPath>
+            </defs>
+
+            <!-- Desk subtle ruler scale along bottom right edge -->
+            <g opacity="0.26" stroke="#c084fc" stroke-width="1">
+              <line x1="500" y1="678" x2="1200" y2="678" />
+              <g id="rulerTicks"></g>
+            </g>
+
+            <!-- Dark forensic loupe accent resting off corner -->
+            <g opacity="0.45" transform="translate(1152, 608)">
+              <circle cx="0" cy="0" r="38" fill="rgba(18,20,30,0.7)" stroke="#626b7d" stroke-width="6" />
+              <circle cx="0" cy="0" r="32" fill="none" stroke="#a855f7" stroke-width="1" opacity="0.45" />
+            </g>
+
+            <!-- ===== BANKNOTE BASE GROUP (slightly rotated on desk) ===== -->
+            <g id="noteGroup" transform="translate(838, 412) rotate(-3)">
+              <!-- Contact shadow beneath banknote -->
+              <rect x="-326" y="-158" width="656" height="328" rx="8" fill="#000000" opacity="0.65" transform="translate(8, 16)" />
+
+              <!-- Outer paper note sheet -->
+              <rect x="-328" y="-164" width="656" height="328" rx="6" fill="url(#notePaper)" stroke="#69717e" stroke-width="1.5" />
+
+              <!-- Inner engraved guilloché double border -->
+              <rect x="-306" y="-142" width="612" height="284" rx="4" fill="none" stroke="#7d8694" stroke-width="2" />
+              <rect x="-296" y="-132" width="592" height="264" rx="3" fill="none" stroke="#5f6775" stroke-width="0.9" stroke-dasharray="4 3" />
+
+              <!-- Subtle unlit watermark medallion -->
+              <circle cx="0" cy="0" r="76" fill="rgba(255,255,255,0.03)" stroke="#707885" stroke-width="1.4" />
+              <circle cx="0" cy="0" r="58" fill="none" stroke="#626a77" stroke-width="0.9" stroke-dasharray="3 3" />
+
+              <!-- Subtle unlit vertical security strip track -->
+              <rect x="-126" y="-158" width="20" height="316" fill="rgba(255,255,255,0.04)" />
+
+              <!-- Central engraved geometric prism crest -->
+              <polygon points="0,-54 44,12 0,48 -44,12" fill="rgba(255,255,255,0.04)" stroke="#8c95a3" stroke-width="1.2" />
+              <line x1="0" y1="-54" x2="0" y2="48" stroke="#77808f" stroke-width="0.9" />
+
+              <!-- Base typography on note -->
+              <text x="-276" y="-102" fill="#b4bcc8" font-family="Serif" font-size="14" letter-spacing="0.2em">VERITAS RESERVE</text>
+              <text x="-276" y="-82" fill="#7c8491" font-family="Inter Var, sans-serif" font-size="9.5" letter-spacing="0.18em">SERIES 2026 · CENTRAL ISSUE</text>
+
+              <text x="276" y="-92" text-anchor="end" fill="#c3cbd6" font-family="Mona Sans Var, sans-serif" font-size="38" font-weight="700" letter-spacing="-0.02em">100</text>
+              <text x="-276" y="112" fill="#c3cbd6" font-family="Mona Sans Var, sans-serif" font-size="34" font-weight="700">100</text>
+
+              <text x="0" y="92" text-anchor="middle" fill="#a2aab6" font-family="Inter Var, sans-serif" font-size="10.5" letter-spacing="0.26em">ONE HUNDRED UNITS</text>
+
+              <!-- Unlit serial numbers -->
+              <text x="-276" y="-44" fill="#828b99" font-family="Inter Var, sans-serif" font-size="11" letter-spacing="0.16em">VR 48201944 K</text>
+              <text x="276" y="-44" text-anchor="end" fill="#828b99" font-family="Inter Var, sans-serif" font-size="11" letter-spacing="0.16em">VR 48201944 K</text>
+
+              <!-- Corner rosettes -->
+              <g id="rosettes" fill="none" stroke="#6f7887" stroke-width="0.9"></g>
+
+              <!-- Unlit guilloché wave lines -->
+              <g id="guillocheLines" fill="none" stroke="rgba(180,190,206,0.14)" stroke-width="0.8"></g>
+
+              <!-- ===== UV FLUORESCENT OVERLAY (strictly clipped to beam ellipse!) ===== -->
+              <g id="uvLayer" clip-path="url(#uvBeamClip)">
+                <!-- Deep violet lit paper sheen -->
+                <rect x="-328" y="-164" width="656" height="328" rx="6" fill="url(#noteUVTint)" opacity="0.48" />
+
+                <!-- Illuminated guilloché frame lines -->
+                <rect x="-306" y="-142" width="612" height="284" rx="4" fill="none" stroke="#c084fc" stroke-width="2" opacity="0.88" filter="url(#neonGlow)" />
+
+                <!-- Glowing duplicate banknote titles inside UV light so contrast stays crisp -->
+                <text x="-276" y="-102" fill="#e9d5ff" font-family="Serif" font-size="14" letter-spacing="0.2em" opacity="0.9">VERITAS RESERVE</text>
+                <text x="-276" y="-82" fill="#c4b5fd" font-family="Inter Var, sans-serif" font-size="9.5" letter-spacing="0.18em" opacity="0.85">SERIES 2026 · CENTRAL ISSUE</text>
+                <text x="0" y="92" text-anchor="middle" fill="#e9d5ff" font-family="Inter Var, sans-serif" font-size="10.5" letter-spacing="0.26em" opacity="0.92">ONE HUNDRED UNITS</text>
+
+                <!-- Iridescent blazing holographic security strip -->
+                <rect x="-126" y="-158" width="20" height="316" fill="url(#securityStripGlow)" opacity="0.95" filter="url(#neonGlow)" />
+                <g fill="#0b081a" font-family="Inter Var, sans-serif" font-size="7.5" font-weight="800" opacity="0.72">
+                  <text x="-116" y="-110" text-anchor="middle">100</text>
+                  <text x="-116" y="-50" text-anchor="middle">UV</text>
+                  <text x="-116" y="10" text-anchor="middle">100</text>
+                  <text x="-116" y="70" text-anchor="middle">VR</text>
+                  <text x="-116" y="130" text-anchor="middle">100</text>
+                </g>
+
+                <!-- Glowing hidden fluorescent central eagle/prism seal & 100 -->
+                <circle cx="0" cy="0" r="76" fill="none" stroke="#3df4ff" stroke-width="2.2" filter="url(#neonGlow)" opacity="0.92" />
+                <circle cx="0" cy="0" r="58" fill="none" stroke="#ff4ed8" stroke-width="1.6" stroke-dasharray="6 4" opacity="0.9" />
+                <polygon points="0,-54 44,12 0,48 -44,12" fill="rgba(61,244,255,0.16)" stroke="#3df4ff" stroke-width="2.6" filter="url(#neonGlow)" />
+                <text x="0" y="12" text-anchor="middle" fill="#f3faff" font-family="Mona Sans Var, sans-serif" font-size="26" font-weight="800" filter="url(#neonGlow)">100</text>
+
+                <!-- Glowing green UV serial numbers -->
+                <text x="-276" y="-44" fill="#4ade80" font-family="Inter Var, sans-serif" font-size="11.5" font-weight="700" letter-spacing="0.16em" filter="url(#neonGlow)">VR 48201944 K</text>
+                <text x="276" y="-44" text-anchor="end" fill="#4ade80" font-family="Inter Var, sans-serif" font-size="11.5" font-weight="700" letter-spacing="0.16em" filter="url(#neonGlow)">VR 48201944 K</text>
+
+                <!-- Glowing latent verification micro-label -->
+                <text x="128" y="-106" text-anchor="middle" fill="#c084fc" font-family="Inter Var, sans-serif" font-size="9" font-weight="700" letter-spacing="0.24em" filter="url(#neonGlow)">AUTH · 365NM · OK</text>
+
+                <!-- Scattered fluorescent micro security fibers populated via JS -->
+                <g id="uvFibers" filter="url(#neonGlow)"></g>
+              </g>
+
+              <!-- ===== VERDICT INK STAMP IMPRESSION (lands at lower-right margin!) ===== -->
+              <g id="stampImpression" opacity="0" transform="translate(184, 72) rotate(-9)">
+                <rect x="-86" y="-34" width="172" height="68" rx="8" fill="rgba(16, 185, 129, 0.14)" stroke="#34d399" stroke-width="3.5" filter="url(#neonGlow)" />
+                <rect x="-78" y="-26" width="156" height="52" rx="5" fill="none" stroke="#6ee7b7" stroke-width="1.2" stroke-dasharray="5 3" />
+                <text x="0" y="-2" text-anchor="middle" fill="#6ee7b7" font-family="Mona Sans Var, sans-serif" font-size="22" font-weight="800" letter-spacing="0.1em">VERIFIED</text>
+                <text x="0" y="16" text-anchor="middle" fill="#d1fae5" font-family="Inter Var, sans-serif" font-size="9" font-weight="700" letter-spacing="0.18em">365 NM · AUTHENTIC</text>
+              </g>
+            </g>
+
+            <!-- Soft ground violet pool spilled onto cutting mat beneath lamp -->
+            <ellipse id="groundPool" cx="560" cy="400" rx="220" ry="170" fill="url(#uvPool)" filter="url(#softPoolBlur)" opacity="0.2" pointer-events="none" />
+
+            <!-- ===== SWINGING UV LAMP CONE & FIXTURE ===== -->
+            <g id="lampBeamGroup" pointer-events="none">
+              <polygon id="beamPoly" points="0,0 0,0 0,0 0,0" fill="url(#beamCone)" opacity="0.5" />
+            </g>
+
+            <!-- Articulated overhead lamp arm anchored off upper-right frame -->
+            <g id="lampArmGroup" transform="translate(1060, 0)">
+              <line id="armStrut" x1="0" y1="0" x2="-220" y2="148" stroke="#2d3340" stroke-width="12" stroke-linecap="round" />
+              <line id="armHighlight" x1="0" y1="0" x2="-220" y2="148" stroke="#5b6578" stroke-width="2" stroke-linecap="round" />
+              <circle cx="0" cy="0" r="14" fill="#1b1f27" stroke="#4f5766" stroke-width="2" />
+            </g>
+
+            <!-- Lamp head wand housing -->
+            <g id="lampHead" transform="translate(840, 148) rotate(0)">
+              <rect x="-56" y="-20" width="112" height="36" rx="10" fill="url(#lampMetal)" stroke="#626b7d" stroke-width="1.4" />
+              <rect x="-44" y="10" width="88" height="9" rx="4" fill="#e9d5ff" filter="url(#neonGlow)" />
+              <rect x="-40" y="12" width="80" height="5" rx="2" fill="#8b5cf6" />
+              <!-- Small violet status LED -->
+              <circle cx="38" cy="-4" r="3.5" fill="#c084fc" filter="url(#neonGlow)" />
+              <text x="-38" y="-1" fill="#c8d0de" font-family="Inter Var, sans-serif" font-size="8" font-weight="700" letter-spacing="0.16em">UV-365</text>
+            </g>
+
+            <!-- Wooden/brass verdict stamper body (drops gently onto right side & lifts slightly settled) -->
+            <g id="stamperTool" opacity="0" transform="translate(1024, 340)">
+              <!-- Handle -->
+              <path d="M-18 -86 Q0 -114 18 -86 L12 -32 L-12 -32 Z" fill="#5c3824" stroke="#8a5a3c" stroke-width="1.2" />
+              <!-- Brass collar -->
+              <rect x="-24" y="-34" width="48" height="12" rx="3" fill="#c89d4e" stroke="#f3d691" stroke-width="1" />
+              <!-- Rubber stamp die block -->
+              <rect x="-38" y="-22" width="76" height="18" rx="4" fill="#1e222b" stroke="#475166" stroke-width="1.2" />
+              <rect x="-36" y="-5" width="72" height="5" rx="2" fill="#10b981" opacity="0.85" />
+            </g>
+          </svg>
+        </div>
+
+        <p class="scroll-hint">Scroll to sweep the blacklight</p>
+      </section>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

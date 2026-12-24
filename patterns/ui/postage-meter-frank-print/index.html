@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Precision Post — Postage Meter</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #e7eaef;
+        --ink-dark: #16181d;
+        --muted: #525763;
+        --faint: #7c828f;
+        --rule: #cbd0da;
+        --red: #c91e28;
+        --emerald: #137a4e;
+        --amber: #c2780c;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink-dark);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        background:
+          linear-gradient(180deg, #eff1f5 0%, #e4e8ee 62%, #d8dde6 100%);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: clamp(20px, 3.2vw, 44px) clamp(20px, 4vw, 56px) clamp(18px, 2.8vw, 32px);
+      }
+
+      .header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        flex-wrap: wrap;
+        z-index: 2;
+      }
+
+      .title-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--red);
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 105%;
+        font-size: clamp(32px, 3.8vw, 52px);
+        line-height: 0.98;
+        letter-spacing: -0.03em;
+        color: var(--ink-dark);
+      }
+
+      .lead {
+        margin: 2px 0 0;
+        font-size: 14px;
+        line-height: 1.45;
+        color: var(--muted);
+        max-width: 48ch;
+      }
+
+      .telemetry {
+        display: flex;
+        align-items: stretch;
+        background: #f8f9fb;
+        border: 1px solid var(--rule);
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 12px 28px -20px rgba(22, 24, 29, 0.25);
+      }
+
+      .tel-cell {
+        padding: 12px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 106px;
+      }
+
+      .tel-cell + .tel-cell {
+        border-left: 1px solid var(--rule);
+      }
+
+      .tel-label {
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+
+      .tel-val {
+        font-family: var(--wide);
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--ink-dark);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .tel-val.is-red {
+        color: var(--red);
+      }
+
+      .tel-val.is-emerald {
+        color: var(--emerald);
+      }
+
+      .tel-val.is-amber {
+        color: var(--amber);
+      }
+
+      .machine-wrap {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+      }
+
+      .machine-svg {
+        width: min(1160px, 100%);
+        height: auto;
+        max-height: 100%;
+        display: block;
+        overflow: visible;
+      }
+
+      .footer-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        border-top: 1px solid rgba(22, 24, 29, 0.12);
+        padding-top: 12px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .progress-line {
+        flex: 1;
+        max-width: 320px;
+        height: 4px;
+        background: rgba(22, 24, 29, 0.12);
+        border-radius: 99px;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--red);
+        border-radius: 99px;
+      }
+
+      @media (max-height: 420px) {
+        .stage {
+          padding: 10px 18px;
+        }
+        .lead,
+        .footer-bar,
+        .telemetry {
+          display: none;
+        }
+        h1 {
+          font-size: 22px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track"></div>
+    <main class="stage">
+      <header class="header">
+        <div class="title-group">
+          <div class="eyebrow">Precision Post · Model PM-400</div>
+          <h1>Metered franking</h1>
+          <p class="lead">
+            Rate wheels lock the denomination, envelopes drive through twin rubber rollers, and a wavy red-ink indicium stamps every corner.
+          </p>
+        </div>
+
+        <div class="telemetry" aria-label="Meter telemetry">
+          <div class="tel-cell">
+            <span class="tel-label">Postage Rate</span>
+            <span class="tel-val is-red" id="rateReadout">$1.42</span>
+          </div>
+          <div class="tel-cell">
+            <span class="tel-label">Franked</span>
+            <span class="tel-val" id="countReadout">0 / 4</span>
+          </div>
+          <div class="tel-cell">
+            <span class="tel-label">Status</span>
+            <span class="tel-val is-amber" id="stageReadout">Value Set</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="machine-wrap">
+        <svg
+          id="scene"
+          class="machine-svg"
+          viewBox="0 0 1160 410"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-label="Chrome postage meter franking a stack of four envelopes"
+        >
+          <defs>
+            <!-- Brushed Chrome Gradients -->
+            <linearGradient id="chromeBody" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f6f8fb" />
+              <stop offset="16%" stop-color="#dfe4ec" />
+              <stop offset="34%" stop-color="#b4bcc8" />
+              <stop offset="52%" stop-color="#eef1f6" />
+              <stop offset="76%" stop-color="#8b94a3" />
+              <stop offset="100%" stop-color="#616977" />
+            </linearGradient>
+
+            <linearGradient id="chromeTop" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#cbd2dc" />
+              <stop offset="28%" stop-color="#f8f9fc" />
+              <stop offset="68%" stop-color="#d5dbe4" />
+              <stop offset="100%" stop-color="#a5aebc" />
+            </linearGradient>
+
+            <linearGradient id="chromeSide" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#7c8594" />
+              <stop offset="50%" stop-color="#c9d0da" />
+              <stop offset="100%" stop-color="#697180" />
+            </linearGradient>
+
+            <linearGradient id="deckGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#d8dde5" />
+              <stop offset="30%" stop-color="#bec5d1" />
+              <stop offset="100%" stop-color="#9ca4b3" />
+            </linearGradient>
+
+            <linearGradient id="darkBay" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#111318" />
+              <stop offset="50%" stop-color="#1f232b" />
+              <stop offset="100%" stop-color="#0f1115" />
+            </linearGradient>
+
+            <linearGradient id="wheelShade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#000000" stop-opacity="0.72" />
+              <stop offset="26%" stop-color="#000000" stop-opacity="0.05" />
+              <stop offset="74%" stop-color="#000000" stop-opacity="0.05" />
+              <stop offset="100%" stop-color="#000000" stop-opacity="0.78" />
+            </linearGradient>
+
+            <linearGradient id="redAnodized" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ec3a44" />
+              <stop offset="50%" stop-color="#c91e28" />
+              <stop offset="100%" stop-color="#8c1118" />
+            </linearGradient>
+
+            <linearGradient id="rubberGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#484e59" />
+              <stop offset="35%" stop-color="#1c1f25" />
+              <stop offset="100%" stop-color="#0e1013" />
+            </linearGradient>
+
+            <linearGradient id="paperGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fffdf8" />
+              <stop offset="100%" stop-color="#f2ece0" />
+            </linearGradient>
+
+            <filter id="softShadow" x="-15%" y="-20%" width="130%" height="150%">
+              <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#181c24" flood-opacity="0.18" />
+            </filter>
+
+            <filter id="envShadow" x="-10%" y="-15%" width="120%" height="140%">
+              <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#181c24" flood-opacity="0.14" />
+            </filter>
+
+            <!-- Clip for tumbler wheel window -->
+            <clipPath id="wheelWindowClip">
+              <rect x="466" y="106" width="166" height="58" rx="6" />
+            </clipPath>
+
+            <!-- Clip for spinning upper/lower roller grooves -->
+            <clipPath id="upperRollerClip">
+              <rect x="454" y="198" width="124" height="24" rx="12" />
+            </clipPath>
+            <clipPath id="lowerRollerClip">
+              <rect x="526" y="330" width="118" height="22" rx="11" />
+            </clipPath>
+
+            <!-- Red ink indicium printing clip paths (updated per envelope in JS) -->
+            <clipPath id="stampClip0"><rect id="stampRect0" x="0" y="0" width="0" height="72" /></clipPath>
+            <clipPath id="stampClip1"><rect id="stampRect1" x="0" y="0" width="0" height="72" /></clipPath>
+            <clipPath id="stampClip2"><rect id="stampRect2" x="0" y="0" width="0" height="72" /></clipPath>
+            <clipPath id="stampClip3"><rect id="stampRect3" x="0" y="0" width="0" height="72" /></clipPath>
+
+            <!-- Reusable red ink wavy-line indicium mark -->
+            <g id="indiciumMark">
+              <!-- 5 wavy cancellation ink lines -->
+              <path d="M0 14 Q9 8 18 14 T36 14 T54 14 T72 14" stroke="#c91e28" stroke-width="1.9" fill="none" stroke-linecap="round" opacity="0.92" />
+              <path d="M0 22 Q9 16 18 22 T36 22 T54 22 T72 22" stroke="#c91e28" stroke-width="1.9" fill="none" stroke-linecap="round" opacity="0.9" />
+              <path d="M0 30 Q9 24 18 30 T36 30 T54 30 T72 30" stroke="#c91e28" stroke-width="1.9" fill="none" stroke-linecap="round" opacity="0.92" />
+              <path d="M0 38 Q9 32 18 38 T36 38 T54 38 T72 38" stroke="#c91e28" stroke-width="1.9" fill="none" stroke-linecap="round" opacity="0.88" />
+              <path d="M0 46 Q9 40 18 46 T36 46 T54 46 T72 46" stroke="#c91e28" stroke-width="1.9" fill="none" stroke-linecap="round" opacity="0.92" />
+              <!-- Circular postmark town ring -->
+              <circle cx="94" cy="30" r="20" stroke="#c91e28" stroke-width="1.6" fill="none" opacity="0.92" />
+              <circle cx="94" cy="30" r="16.2" stroke="#c91e28" stroke-width="0.65" fill="none" opacity="0.65" />
+              <text x="94" y="23" text-anchor="middle" fill="#c91e28" font-size="5.6" font-weight="700" font-family="sans-serif" letter-spacing="0.06em">METRO CTR</text>
+              <line x1="78" y1="26" x2="110" y2="26" stroke="#c91e28" stroke-width="0.7" />
+              <text x="94" y="34" text-anchor="middle" fill="#c91e28" font-size="6.4" font-weight="800" font-family="sans-serif" letter-spacing="0.04em">MAY 26</text>
+              <line x1="78" y1="36.5" x2="110" y2="36.5" stroke="#c91e28" stroke-width="0.7" />
+              <text x="94" y="43" text-anchor="middle" fill="#c91e28" font-size="5" font-weight="700" font-family="sans-serif">2026 PM</text>
+              <!-- Metered postage boxed eagle/value die -->
+              <rect x="119" y="8" width="55" height="44" rx="2.5" stroke="#c91e28" stroke-width="1.6" fill="none" opacity="0.95" />
+              <rect x="122" y="11" width="49" height="38" rx="1" stroke="#c91e28" stroke-width="0.65" fill="none" opacity="0.6" />
+              <text x="146.5" y="18.5" text-anchor="middle" fill="#c91e28" font-size="5.4" font-weight="800" font-family="sans-serif" letter-spacing="0.08em">U.S. POSTAGE</text>
+              <text x="146.5" y="34" text-anchor="middle" fill="#c91e28" font-size="14.5" font-weight="800" font-family="sans-serif" letter-spacing="-0.02em">$1.42</text>
+              <line x1="125" y1="38" x2="168" y2="38" stroke="#c91e28" stroke-width="0.7" />
+              <text x="146.5" y="45" text-anchor="middle" fill="#c91e28" font-size="4.8" font-weight="700" font-family="sans-serif" letter-spacing="0.05em">METER 041892</text>
+            </g>
+          </defs>
+
+          <!-- Ground floor contact shadow -->
+          <ellipse cx="580" cy="378" rx="518" ry="18" fill="#181c24" opacity="0.1" />
+
+          <!-- Horizontal brushed aluminum conveyor deck -->
+          <rect x="44" y="334" width="1072" height="30" rx="8" fill="url(#deckGrad)" stroke="#8b94a4" stroke-width="1.2" />
+          <line x1="54" y1="340" x2="1106" y2="340" stroke="#f7f9fc" stroke-width="1.2" opacity="0.65" />
+          <!-- Left feed guide rails -->
+          <rect x="52" y="318" width="352" height="16" rx="4" fill="#d3d8e2" stroke="#969fae" stroke-width="1" />
+          <!-- Right catch tray lip & guide -->
+          <rect x="756" y="318" width="352" height="16" rx="4" fill="#d3d8e2" stroke="#969fae" stroke-width="1" />
+          <rect x="1096" y="294" width="14" height="40" rx="3" fill="url(#chromeSide)" stroke="#6f7786" stroke-width="1" />
+
+          <!-- Tray label plates -->
+          <text x="216" y="354" text-anchor="middle" fill="#4f5562" font-size="9.5" font-weight="700" font-family="sans-serif" letter-spacing="0.14em" id="leftTrayLabel">FEED QUEUE · 4 READY</text>
+          <text x="932" y="354" text-anchor="middle" fill="#4f5562" font-size="9.5" font-weight="700" font-family="sans-serif" letter-spacing="0.14em" id="rightTrayLabel">FRANKED STACK · 0 DONE</text>
+
+          <!-- Dashed target landing zones -->
+          <rect x="66" y="200" width="300" height="114" rx="5" stroke="#9aa2b2" stroke-width="1.2" stroke-dasharray="5 5" fill="rgba(255,255,255,0.22)" />
+          <rect x="786" y="200" width="300" height="114" rx="5" stroke="#9aa2b2" stroke-width="1.2" stroke-dasharray="5 5" fill="rgba(255,255,255,0.22)" />
+
+          <!-- Subtle directional feed arrows on deck -->
+          <g opacity="0.45" stroke="#4f5562" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M206 258 L226 258 M220 252 L226 258 L220 264" />
+            <path d="M926 258 L946 258 M940 252 L946 258 L940 264" />
+          </g>
+
+          <!-- Meter BACK shell (behind envelopes) -->
+          <g id="meterBack" filter="url(#softShadow)">
+            <rect x="410" y="50" width="340" height="292" rx="18" fill="url(#darkBay)" stroke="#4c5361" stroke-width="1.5" />
+            <!-- Feed throat recessed dark channel -->
+            <rect x="404" y="196" width="352" height="126" fill="#0d0f13" />
+            <!-- Back inner light bar above envelopes -->
+            <rect x="418" y="200" width="324" height="5" fill="#2c313b" />
+          </g>
+
+          <!-- Lower rubber roller (sits below envelope travel plane) -->
+          <g id="lowerRollerGroup">
+            <rect x="526" y="330" width="118" height="22" rx="11" fill="url(#rubberGrad)" stroke="#111317" stroke-width="1" />
+            <g clip-path="url(#lowerRollerClip)" id="lowerGrooves"></g>
+            <circle cx="526" cy="341" r="4" fill="#b8c0ce" />
+            <circle cx="644" cy="341" r="4" fill="#b8c0ce" />
+          </g>
+
+          <!-- ENVELOPES LAYER (dynamically positioned & stamped via JS) -->
+          <g id="envelopesLayer"></g>
+
+          <!-- Subtle red ink glow emitted while actively stamping -->
+          <ellipse id="inkGlow" cx="634" cy="236" rx="64" ry="26" fill="#d91e28" opacity="0" />
+
+          <!-- Meter FRONT chrome housing (wraps cleanly over the feed throat) -->
+          <g id="meterFront">
+            <!-- Top brushed chrome crown -->
+            <path d="M402 68 Q402 44 426 44 L734 44 Q758 44 758 68 L758 196 L402 196 Z" fill="url(#chromeBody)" stroke="#5c6473" stroke-width="1.4" />
+            <!-- Top specular bevel -->
+            <rect x="418" y="50" width="324" height="12" rx="6" fill="url(#chromeTop)" opacity="0.82" />
+            <!-- Left & right vertical chrome jaws flanking the throat -->
+            <rect x="402" y="186" width="30" height="148" rx="6" fill="url(#chromeSide)" stroke="#5c6473" stroke-width="1.2" />
+            <rect x="728" y="186" width="30" height="148" rx="6" fill="url(#chromeSide)" stroke="#5c6473" stroke-width="1.2" />
+
+            <!-- Machined hex bolts -->
+            <circle cx="422" cy="68" r="4" fill="#8b94a4" stroke="#4f5664" stroke-width="1" />
+            <circle cx="738" cy="68" r="4" fill="#8b94a4" stroke="#4f5664" stroke-width="1" />
+            <circle cx="417" cy="316" r="3.5" fill="#8b94a4" stroke="#4f5664" stroke-width="1" />
+            <circle cx="743" cy="316" r="3.5" fill="#8b94a4" stroke="#4f5664" stroke-width="1" />
+
+            <!-- Recessed dark instrument panel -->
+            <rect x="444" y="84" width="272" height="92" rx="10" fill="url(#darkBay)" stroke="#3e4452" stroke-width="1.2" />
+            <text x="466" y="100" fill="#8e96a6" font-size="8.5" font-weight="700" font-family="sans-serif" letter-spacing="0.14em">RATE DIAL · USD</text>
+            <text x="698" y="100" text-anchor="end" fill="#8e96a6" font-size="8.5" font-weight="700" font-family="sans-serif" letter-spacing="0.14em">PM-400</text>
+
+            <!-- Mechanical Value Wheels Window -->
+            <rect x="466" y="106" width="166" height="58" rx="6" fill="#090b0e" stroke="#4f5766" stroke-width="1.2" />
+            <g clip-path="url(#wheelWindowClip)" id="wheelsGroup"></g>
+            <!-- Wheel divider bars -->
+            <line x1="504" y1="106" x2="504" y2="164" stroke="#2c323d" stroke-width="1.5" />
+            <line x1="548" y1="106" x2="548" y2="164" stroke="#2c323d" stroke-width="1.5" />
+            <line x1="566" y1="106" x2="566" y2="164" stroke="#2c323d" stroke-width="1.5" />
+            <line x1="600" y1="106" x2="600" y2="164" stroke="#2c323d" stroke-width="1.5" />
+            <!-- Curved glass drum vignette shading -->
+            <rect x="466" y="106" width="166" height="58" rx="6" fill="url(#wheelShade)" pointer-events="none" />
+            <line x1="470" y1="135" x2="628" y2="135" stroke="#ffffff" stroke-width="0.6" opacity="0.14" />
+
+            <!-- Right Instrument Sub-panel: Batch Counter & Status LED -->
+            <rect x="644" y="106" width="56" height="28" rx="4" fill="#090b0e" stroke="#3c4350" stroke-width="1" />
+            <text x="672" y="125" text-anchor="middle" fill="#e7edf5" font-size="13" font-weight="700" font-family="monospace" id="batchCounter">0000</text>
+            <text x="672" y="146" text-anchor="middle" fill="#8b93a3" font-size="7.2" font-weight="700" font-family="sans-serif" letter-spacing="0.12em">COUNT</text>
+            <circle cx="656" cy="158" r="5" fill="#d98216" id="statusLed" />
+            <text x="666" y="161" fill="#c7cdd8" font-size="7.6" font-weight="700" font-family="sans-serif" letter-spacing="0.08em" id="ledLabel">READY</text>
+
+            <!-- Red anodized ink cartridge bar above feed cutaway -->
+            <rect x="598" y="180" width="108" height="24" rx="5" fill="url(#redAnodized)" stroke="#6e0e14" stroke-width="1.1" />
+            <text x="652" y="195" text-anchor="middle" fill="#ffecee" font-size="8.2" font-weight="800" font-family="sans-serif" letter-spacing="0.14em">RED INK DIE</text>
+
+            <!-- Upper spinning vulcanized rubber roller housing (cutaway window view) -->
+            <g id="upperRollerGroup">
+              <rect x="444" y="192" width="144" height="30" rx="6" fill="#2b303a" stroke="#535b6a" stroke-width="1" />
+              <rect x="454" y="198" width="124" height="24" rx="12" fill="url(#rubberGrad)" stroke="#0d0f13" stroke-width="1.1" />
+              <g clip-path="url(#upperRollerClip)" id="upperGrooves"></g>
+              <line x1="464" y1="205" x2="568" y2="205" stroke="#ffffff" stroke-width="1.2" opacity="0.18" />
+            </g>
+
+            <!-- Descending red ink roller wheel die over right throat -->
+            <g id="inkDieHead" transform="translate(652, 210)">
+              <rect x="-32" y="-8" width="64" height="16" rx="3" fill="#20242c" stroke="#586070" stroke-width="1" />
+              <rect x="-26" y="2" width="52" height="10" rx="5" fill="url(#redAnodized)" />
+              <line x1="-22" y1="7" x2="22" y2="7" stroke="#ffd8db" stroke-width="1" opacity="0.6" stroke-dasharray="3 3" />
+            </g>
+
+            <!-- Small machined chrome throat lip -->
+            <rect x="432" y="180" width="296" height="6" rx="3" fill="#cfd6e1" opacity="0.7" />
+          <!-- Feed direction chevron etched into front (centered cleanly between labels) -->
+            <path d="M566 72 L592 72 M586 68.5 L592 72 L586 75.5" stroke="#4f5664" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+            <text x="466" y="75" fill="#444b58" font-size="8.5" font-weight="800" font-family="sans-serif" letter-spacing="0.16em">AUTOMATIC FEED</text>
+            <text x="698" y="75" text-anchor="end" fill="#444b58" font-size="8.5" font-weight="800" font-family="sans-serif" letter-spacing="0.16em">WAVY CANCEL</text>
+
+            <!-- Subtle chrome center seam highlight -->
+            <line x1="418" y1="196" x2="742" y2="196" stroke="#ffffff" stroke-width="1" opacity="0.45" />
+          </g>
+        </svg>
+      </div>
+
+      <footer class="footer-bar">
+        <span id="phaseFooter">Phase 01 · Rate wheels locked at $1.42</span>
+        <div class="progress-line">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <span id="inkReadout">Red ink · 0 impressions</span>
+      </footer>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

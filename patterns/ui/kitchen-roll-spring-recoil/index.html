@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kitchen Roll Spring Recoil</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --wall-hi: #ede7dc;
+        --wall-lo: #d6ccbb;
+        --ink: #1d1a16;
+        --muted: #6e6659;
+        --accent: #9c6b43;
+        --rule: rgba(29, 26, 22, 0.14);
+      }
+      html,
+      body {
+        background: var(--wall-lo);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+      .track {
+        height: 450vh;
+        position: relative;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background:
+          linear-gradient(124deg, rgba(255, 252, 244, 0.65) 0%, rgba(255, 250, 238, 0.08) 42%, transparent 62%),
+          linear-gradient(180deg, var(--wall-hi) 0%, #e4dcd0 68%, var(--wall-lo) 79%, #edeae4 79%, #dcd6cb 100%);
+      }
+      /* Morning window diagonal light shafts across the plaster wall */
+      .sun-shaft {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          linear-gradient(118deg, transparent 36%, rgba(255, 250, 234, 0.42) 45%, rgba(255, 250, 234, 0.14) 55%, transparent 62%),
+          linear-gradient(118deg, transparent 62%, rgba(255, 249, 230, 0.28) 69%, transparent 78%);
+      }
+      /* Marble counter horizon rule */
+      .counter-edge {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 79%;
+        height: 1px;
+        background: rgba(255, 255, 255, 0.7);
+        box-shadow: 0 -1px 0 rgba(88, 76, 58, 0.2);
+        pointer-events: none;
+      }
+      .copy {
+        position: absolute;
+        left: 52px;
+        top: 58px;
+        width: 356px;
+        z-index: 4;
+      }
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--accent);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 18px;
+      }
+      .kicker::before {
+        content: '';
+        width: 22px;
+        height: 1px;
+        background: var(--accent);
+      }
+      h1 {
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: 46px;
+        line-height: 1.03;
+        letter-spacing: -0.02em;
+        margin: 0 0 18px;
+        color: var(--ink);
+      }
+      .lead {
+        font-family: var(--sans);
+        font-size: 14.5px;
+        line-height: 1.58;
+        color: #544d43;
+        margin: 0 0 28px;
+        max-width: 326px;
+      }
+      .readout-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 18px;
+        border-top: 1px solid var(--rule);
+        padding-top: 18px;
+      }
+      .metric {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .metric-label {
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .metric-val {
+        font-family: var(--wide);
+        font-size: 19px;
+        font-weight: 600;
+        font-stretch: 92%;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      .metric-val.accent {
+        color: var(--accent);
+      }
+      .phase-bar {
+        position: absolute;
+        left: 52px;
+        bottom: 42px;
+        width: 332px;
+        z-index: 4;
+      }
+      .phase-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 10px;
+      }
+      .phase-title {
+        font-family: var(--sans);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ink);
+      }
+      .phase-pct {
+        font-family: var(--sans);
+        font-size: 11px;
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+      }
+      .rail-track {
+        height: 2px;
+        background: rgba(29, 26, 22, 0.14);
+        position: relative;
+        overflow: hidden;
+      }
+      .rail-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: linear-gradient(90deg, #747d86, var(--accent));
+      }
+      .phase-steps {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 9px;
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #847b6e;
+      }
+      .phase-steps span.active {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .scene-wrap {
+        position: absolute;
+        right: 26px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 820px;
+        height: 660px;
+        z-index: 2;
+      }
+      .scene-wrap svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      @media (max-width: 900px) {
+        .copy {
+          left: 24px;
+          top: 24px;
+          width: auto;
+          right: 24px;
+        }
+        h1 {
+          font-size: 30px;
+        }
+        .scene-wrap {
+          right: 0;
+          width: 100%;
+          height: 60%;
+          top: auto;
+          bottom: 24px;
+          transform: none;
+        }
+        .phase-bar {
+          left: 24px;
+          bottom: 16px;
+          width: calc(100% - 48px);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track">
+      <section class="stage" aria-label="Kitchen roll spring holder recoil">
+        <div class="sun-shaft"></div>
+        <div class="counter-edge"></div>
+
+        <div class="copy">
+          <div class="kicker">NO. 02 · Spring-Tension Holder</div>
+          <h1>Free spin,<br />sharp recoil.</h1>
+          <p class="lead">
+            A sharp downward pull flexes the chrome retention arm clear of the quilted roll. The
+            sheet unspools in a whiplash curve before the torsion spring winds the roll taut again.
+          </p>
+          <div class="readout-grid">
+            <div class="metric">
+              <span class="metric-label">Arm Deflection</span>
+              <span class="metric-val" id="m-arm">0.0°</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Spin Velocity</span>
+              <span class="metric-val accent" id="m-spin">0 rpm</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Tail Drop</span>
+              <span class="metric-val" id="m-drop">11 cm</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Spring Load</span>
+              <span class="metric-val" id="m-spring">0.4 N</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="phase-bar">
+          <div class="phase-row">
+            <span class="phase-title" id="phase-name">Seated & Held</span>
+            <span class="phase-pct" id="phase-pct">00%</span>
+          </div>
+          <div class="rail-track">
+            <div class="rail-fill" id="rail-fill"></div>
+          </div>
+          <div class="phase-steps">
+            <span id="step-0" class="active">01 · Gripped</span>
+            <span id="step-1">02 · Whiplash</span>
+            <span id="step-2">03 · Recoil</span>
+          </div>
+        </div>
+
+        <div class="scene-wrap">
+          <svg
+            id="roll-svg"
+            viewBox="0 0 820 660"
+            width="820"
+            height="660"
+            role="img"
+            aria-label="Countertop chrome spring-arm kitchen roll holder showing unspooling paper sheet and recoil"
+          >
+            <defs>
+              <!-- Quilted paper diamond embossing pattern -->
+              <pattern id="quilt-pat" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path
+                  d="M10,0 L20,10 L10,20 L0,10 Z"
+                  fill="none"
+                  stroke="#d1c8b8"
+                  stroke-width="0.9"
+                  opacity="0.7"
+                />
+                <circle cx="10" cy="10" r="1.1" fill="#bfb5a3" opacity="0.65" />
+              </pattern>
+              <!-- Polished tubular chrome -->
+              <linearGradient id="chrome-tube" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#4e555d" />
+                <stop offset="22%" stop-color="#e9edf0" />
+                <stop offset="38%" stop-color="#ffffff" />
+                <stop offset="60%" stop-color="#8b939c" />
+                <stop offset="86%" stop-color="#3c4249" />
+                <stop offset="100%" stop-color="#7c848d" />
+              </linearGradient>
+              <linearGradient id="chrome-horiz" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#5d646d" />
+                <stop offset="26%" stop-color="#f2f5f7" />
+                <stop offset="44%" stop-color="#ffffff" />
+                <stop offset="72%" stop-color="#767e87" />
+                <stop offset="100%" stop-color="#3c4248" />
+              </linearGradient>
+              <linearGradient id="chrome-base" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#606770" />
+                <stop offset="32%" stop-color="#d5dbe0" />
+                <stop offset="56%" stop-color="#8f97a0" />
+                <stop offset="85%" stop-color="#474d54" />
+                <stop offset="100%" stop-color="#6f7780" />
+              </linearGradient>
+              <!-- Paper roll shading -->
+              <linearGradient id="paper-side" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#e3dccf" />
+                <stop offset="28%" stop-color="#fbf9f3" />
+                <stop offset="64%" stop-color="#fffdf8" />
+                <stop offset="88%" stop-color="#dcd4c4" />
+                <stop offset="100%" stop-color="#c3b9a7" />
+              </linearGradient>
+              <linearGradient id="paper-sheet" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#e9e2d4" />
+                <stop offset="35%" stop-color="#fdfbf6" />
+                <stop offset="78%" stop-color="#f4eee2" />
+                <stop offset="100%" stop-color="#d6cec0" />
+              </linearGradient>
+              <radialGradient id="paper-end" cx="46%" cy="44%" r="54%">
+                <stop offset="0%" stop-color="#ede6d8" />
+                <stop offset="60%" stop-color="#f9f6ee" />
+                <stop offset="100%" stop-color="#d6cdbe" />
+              </radialGradient>
+              <linearGradient id="core-kraft" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#9e7a56" />
+                <stop offset="60%" stop-color="#7c5b3b" />
+                <stop offset="100%" stop-color="#5a3f26" />
+              </linearGradient>
+              <linearGradient id="marble-slab" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f6f4f0" />
+                <stop offset="100%" stop-color="#e0dbd1" />
+              </linearGradient>
+              <filter id="soft-wall-shadow" x="-25%" y="-20%" width="150%" height="150%">
+                <feDropShadow dx="-18" dy="20" stdDeviation="16" flood-color="#4e4437" flood-opacity="0.22" />
+              </filter>
+              <filter id="sheet-shadow" x="-25%" y="-20%" width="150%" height="150%">
+                <feDropShadow dx="-10" dy="14" stdDeviation="10" flood-color="#4d4335" flood-opacity="0.24" />
+              </filter>
+              <filter id="counter-shadow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="-4" dy="8" stdDeviation="8" flood-color="#3a3126" flood-opacity="0.2" />
+              </filter>
+            </defs>
+
+            <!-- Soft sunlit marble veining near bottom (matches counter horizon ~545) -->
+            <g opacity="0.5">
+              <path d="M0,564 Q140,552 290,574 T610,562 T820,580" fill="none" stroke="#b9b0a1" stroke-width="1.8" />
+              <path d="M120,618 Q280,596 420,616 T780,602" fill="none" stroke="#c7bfb0" stroke-width="1.2" />
+              <path d="M360,548 Q510,572 670,556" fill="none" stroke="#fff" stroke-width="1.4" opacity="0.7" />
+            </g>
+
+            <!-- Cast daylight shadows on wall & counter -->
+            <ellipse cx="324" cy="560" rx="166" ry="22" fill="#5e5243" opacity="0.20" />
+            <ellipse cx="590" cy="574" rx="126" ry="13" fill="#5e5243" opacity="0" id="torn-shadow" />
+
+            <!-- Rear brushed steel wall-style horizontal cantilever stand (mounted cleanly right on marble counter) -->
+            <g id="stand-back" filter="url(#soft-wall-shadow)">
+              <!-- Heavy circular weighted chrome base -->
+              <ellipse cx="320" cy="552" rx="124" ry="20" fill="#2d3238" />
+              <path
+                d="M196,544 L196,552 A124,20 0 0 0 444,552 L444,544 Z"
+                fill="url(#chrome-horiz)"
+              />
+              <ellipse cx="320" cy="544" rx="124" ry="20" fill="url(#chrome-base)" stroke="#f6f8fa" stroke-width="0.9" />
+              <!-- Recessed rubber ring groove -->
+              <ellipse cx="320" cy="544" rx="108" ry="14" fill="none" stroke="#454b52" stroke-width="1" opacity="0.35" />
+
+              <!-- Curved rear vertical upright column rising from base to roll axle -->
+              <path
+                d="M206,536 C204,440 206,292 222,226 C230,196 260,184 316,184"
+                fill="none"
+                stroke="#30363c"
+                stroke-width="26"
+                stroke-linecap="round"
+              />
+              <path
+                d="M206,536 C204,440 206,292 222,226 C230,196 260,184 316,184"
+                fill="none"
+                stroke="url(#chrome-tube)"
+                stroke-width="22"
+                stroke-linecap="round"
+              />
+              <!-- Specular ridge along chrome upright -->
+              <path
+                d="M202,520 C200,432 203,290 218,226 C225,200 250,188 296,186"
+                fill="none"
+                stroke="#ffffff"
+                stroke-width="3"
+                opacity="0.72"
+                stroke-linecap="round"
+              />
+              <!-- Base mounting collar -->
+              <rect x="190" y="518" width="32" height="22" rx="6" fill="url(#chrome-tube)" stroke="#4c535b" stroke-width="0.8" />
+            </g>
+
+            <!-- Paper Roll side-elevation cylinder + exposed concentric end face -->
+            <g id="paper-roll-group" filter="url(#soft-wall-shadow)">
+              <!-- Roll horizontal body (rear perspective barrel) -->
+              <path
+                id="roll-barrel"
+                d="M292,98 L452,98 A58,108 0 0 1 452,314 L292,314 A58,108 0 0 1 292,98 Z"
+                fill="url(#paper-side)"
+                stroke="#cfc5b3"
+                stroke-width="1"
+              />
+              <!-- Embossed quilt texture overlaid on cylindrical barrel -->
+              <path
+                id="roll-barrel-quilt"
+                d="M292,98 L452,98 A58,108 0 0 1 452,314 L292,314 A58,108 0 0 1 292,98 Z"
+                fill="url(#quilt-pat)"
+                opacity="0.65"
+              />
+              <!-- Rotating horizontal ply seam bars shifted as roll spins -->
+              <g id="roll-ply-lines" opacity="0.55"></g>
+
+              <!-- End face facing slightly right-front (center 452, 206) -->
+              <g id="roll-end-face" transform="translate(452, 206)">
+                <ellipse id="roll-face-outer" cx="0" cy="0" rx="58" ry="108" fill="url(#paper-end)" stroke="#c7bdab" stroke-width="1.2" />
+                <!-- Concentric wound ply spiral rings (generated in JS) -->
+                <g id="roll-rings"></g>
+                <!-- Radial spin indicator ticks (rotated fast during mid-unspool!) -->
+                <g id="roll-spin-group"></g>
+                <!-- Cardboard core tube -->
+                <ellipse cx="0" cy="0" rx="18" ry="34" fill="url(#core-kraft)" stroke="#4f3720" stroke-width="1.4" />
+                <ellipse cx="2" cy="0" rx="12" ry="23" fill="#2c241d" opacity="0.68" />
+                <!-- Exposed chrome axle cap inside cardboard core -->
+                <ellipse cx="4" cy="0" rx="8" ry="15" fill="url(#chrome-base)" stroke="#3e444a" stroke-width="1" />
+              </g>
+            </g>
+
+            <!-- Fast-spin motion blur arcs orbiting roll end face (visible mid-unspool) -->
+            <g id="spin-arcs" transform="translate(452, 206)" opacity="0" fill="none" stroke="#9c6b43" stroke-linecap="round">
+              <path d="M-24,-120 A68,124 0 0 1 62,-62" stroke-width="2.4" stroke-dasharray="14 10" />
+              <path d="M68,42 A68,124 0 0 1 -16,122" stroke-width="2" stroke-dasharray="10 12" />
+              <path d="M-74,-34 A76,136 0 0 1 -48,-108" stroke-width="1.5" opacity="0.7" />
+            </g>
+
+            <!-- Dynamic Unspooling Paper Ribbon (rendered cleanly as curved quilted SVG sheet in JS) -->
+            <g id="ribbon-group" filter="url(#sheet-shadow)">
+              <path id="ribbon-back" d="" fill="#d8d0c0" opacity="0.9" />
+              <path id="ribbon-face" d="" fill="url(#paper-sheet)" stroke="#cbc1b0" stroke-width="1.1" />
+              <path id="ribbon-quilt" d="" fill="url(#quilt-pat)" opacity="0.78" />
+              <!-- Perforation dotted tear line across active sheet seam -->
+              <path
+                id="ribbon-perf"
+                d=""
+                fill="none"
+                stroke="#a89e8c"
+                stroke-width="1.6"
+                stroke-dasharray="4 5"
+                stroke-linecap="round"
+              />
+              <!-- Bottom serrated edge shadow detail -->
+              <path id="ribbon-edge-hi" d="" fill="none" stroke="#ffffff" stroke-width="1.6" opacity="0.85" />
+            </g>
+
+            <!-- Spring-tension whiplash directional callout arc (visible at mid-phase) -->
+            <g id="whiplash-guide" opacity="0">
+              <path
+                d="M558,266 C600,318 616,396 582,458"
+                fill="none"
+                stroke="#9c6b43"
+                stroke-width="1.6"
+                stroke-dasharray="5 5"
+                stroke-linecap="round"
+              />
+              <polygon points="576,465 588,457 577,450" fill="#9c6b43" />
+              <text
+                x="624"
+                y="344"
+                fill="#7d5330"
+                font-family="'Inter Var', sans-serif"
+                font-size="9.5"
+                font-weight="600"
+                letter-spacing="1.6"
+              >
+                WHIPLASH PULL
+              </text>
+            </g>
+
+            <!-- Foreground Chrome Spring-Loaded Retention Arm (pivots around base bracket at 322, 536) -->
+            <g id="spring-arm-group">
+              <!-- Coiled torsion spring housing at pivot joint -->
+              <g transform="translate(322, 526)">
+                <circle cx="0" cy="0" r="18" fill="#2d3238" stroke="#858e97" stroke-width="1.2" />
+                <g id="spring-coils" fill="none" stroke="url(#chrome-horiz)" stroke-width="2.6" stroke-linecap="round"></g>
+                <circle cx="0" cy="0" r="6" fill="url(#chrome-base)" stroke="#30353b" stroke-width="1" />
+              </g>
+
+              <!-- Pivoting curved chrome tension arm + silicone-tipped roll brake lip -->
+              <g id="chrome-arm-pivot" transform="translate(322, 526) rotate(0)">
+                <!-- Soft shadow -->
+                <path
+                  d="M8,-6 C58,-78 68,-182 42,-272 L16,-276"
+                  fill="none"
+                  stroke="#3b352c"
+                  stroke-width="14"
+                  stroke-linecap="round"
+                  opacity="0.16"
+                  transform="translate(-6, 8)"
+                />
+                <!-- Main tubular chrome arm -->
+                <path
+                  id="arm-outer"
+                  d="M8,-6 C58,-78 68,-182 42,-272 L6,-278"
+                  fill="none"
+                  stroke="#353b42"
+                  stroke-width="15"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M8,-6 C58,-78 68,-182 42,-272 L6,-278"
+                  fill="none"
+                  stroke="url(#chrome-tube)"
+                  stroke-width="12"
+                  stroke-linecap="round"
+                />
+                <!-- Specular chrome highlight -->
+                <path
+                  d="M6,-12 C52,-80 62,-182 38,-268 L10,-275"
+                  fill="none"
+                  stroke="#ffffff"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  opacity="0.82"
+                />
+                <!-- Wide horizontal tear-bar roller resting against roll face -->
+                <g transform="translate(-82, -288)">
+                  <rect x="0" y="0" width="96" height="16" rx="8" fill="url(#chrome-horiz)" stroke="#484f57" stroke-width="1" />
+                  <!-- Dark friction tip pad -->
+                  <rect x="86" y="3" width="14" height="10" rx="5" fill="#2c3035" />
+                </g>
+              </g>
+            </g>
+
+            <!-- Torn-off quilted sheet resting softly on the marble counter (revealed at recoil p=0.68..1.0) -->
+            <g id="torn-sheet" opacity="0" filter="url(#counter-shadow)">
+              <!-- Gently folded paper towel sheet with curved corners -->
+              <path
+                d="M474,558 L692,542 C706,554 714,572 708,592 L486,608 C472,592 466,574 474,558 Z"
+                fill="url(#paper-sheet)"
+                stroke="#c8beac"
+                stroke-width="1.2"
+              />
+              <path
+                d="M474,558 L692,542 C706,554 714,572 708,592 L486,608 C472,592 466,574 474,558 Z"
+                fill="url(#quilt-pat)"
+                opacity="0.72"
+              />
+              <!-- Soft inner fold shadow ridge -->
+              <path d="M482,581 Q590,564 704,568" fill="none" stroke="#c8beab" stroke-width="1.8" opacity="0.7" />
+              <path d="M482,578 Q590,561 704,565" fill="none" stroke="#ffffff" stroke-width="1.4" opacity="0.8" />
+              <!-- Torn perforation edge -->
+              <path
+                d="M474,558 L692,542"
+                fill="none"
+                stroke="#a59a87"
+                stroke-width="1.5"
+                stroke-dasharray="3 4"
+              />
+              <!-- Editorial callout label -->
+              <text
+                x="592"
+                y="632"
+                text-anchor="middle"
+                fill="#7d5330"
+                font-family="'Inter Var', sans-serif"
+                font-size="9.5"
+                font-weight="600"
+                letter-spacing="1.6"
+              >
+                TORN SHEET · RECOIL COMPLETE
+              </text>
+            </g>
+
+            <!-- Recoil settled snap indicator rings near roll lip (visible near 100%) -->
+            <g id="recoil-rings" opacity="0" fill="none" stroke="#9c6b43" stroke-width="1.4" stroke-linecap="round">
+              <path d="M312,216 C322,202 338,196 356,196" />
+              <path d="M306,204 C318,188 338,181 360,181" opacity="0.55" />
+            </g>
+          </svg>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

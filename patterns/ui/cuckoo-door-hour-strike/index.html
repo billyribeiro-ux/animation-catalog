@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cuckoo Door Hour Strike</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg-deep: #120d09;
+        --bg-mid: #1d140e;
+        --walnut: #3a2315;
+        --walnut-dark: #23140b;
+        --brass: #d5a24a;
+        --brass-dim: #8a662b;
+        --cream: #f2e8d5;
+        --muted: #b39d82;
+        --amber-glow: #ffbe5c;
+      }
+
+      html,
+      body {
+        background: var(--bg-deep);
+        color: var(--cream);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(62% 76% at 68% 48%, rgba(213, 162, 74, 0.14) 0%, rgba(29, 20, 14, 0.35) 52%, rgba(18, 13, 9, 0.96) 100%),
+          repeating-linear-gradient(
+            90deg,
+            rgba(255, 224, 178, 0.018) 0px,
+            rgba(255, 224, 178, 0.018) 1px,
+            transparent 1px,
+            transparent 118px
+          ),
+          linear-gradient(180deg, #1b130d 0%, #110c08 100%);
+        display: grid;
+        grid-template-columns: minmax(280px, 41%) minmax(340px, 59%);
+        align-items: center;
+        padding: clamp(20px, 4.5vw, 60px) clamp(24px, 5.5vw, 80px);
+        gap: clamp(16px, 3vw, 48px);
+      }
+
+      .wall-glow {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(38% 48% at 68% 36%, rgba(255, 190, 92, 0.28), transparent 72%);
+        opacity: 0;
+        mix-blend-mode: screen;
+      }
+
+      .copy {
+        position: relative;
+        z-index: 2;
+        max-width: 460px;
+      }
+
+      .kicker {
+        font-family: var(--wide);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--brass);
+        margin: 0 0 14px;
+      }
+
+      h1 {
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: clamp(38px, 5.6vw, 76px);
+        line-height: 0.98;
+        letter-spacing: -0.02em;
+        margin: 0 0 18px;
+        color: var(--cream);
+      }
+
+      .lead {
+        font-family: var(--sans);
+        font-size: clamp(14px, 1.3vw, 16px);
+        line-height: 1.58;
+        color: var(--muted);
+        margin: 0 0 28px;
+        max-width: 39ch;
+      }
+
+      .readout-card {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1px;
+        background: rgba(213, 162, 74, 0.22);
+        border: 1px solid rgba(213, 162, 74, 0.26);
+        border-radius: 3px;
+        overflow: hidden;
+        max-width: 420px;
+      }
+
+      .readout-cell {
+        background: rgba(20, 14, 10, 0.9);
+        padding: 12px 13px;
+      }
+
+      .readout-label {
+        display: block;
+        font-family: var(--wide);
+        font-size: 9px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--brass-dim);
+        margin-bottom: 5px;
+      }
+
+      .readout-val {
+        display: block;
+        font-family: var(--wide);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: var(--cream);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .bellows-meter {
+        margin-top: 14px;
+        max-width: 420px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .bellows-label {
+        font-family: var(--wide);
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .bellows-track {
+        flex: 1;
+        height: 4px;
+        background: rgba(242, 232, 213, 0.1);
+        border-radius: 99px;
+        overflow: hidden;
+      }
+
+      .bellows-fill {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, #9a6e2d, var(--amber-glow));
+        transform-origin: left center;
+        transform: scaleX(0.08);
+      }
+
+      .clock-wrap {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        height: min(88vh, 660px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .clock-svg {
+        width: 100%;
+        height: 100%;
+        max-width: 640px;
+        overflow: visible;
+        filter: drop-shadow(0 28px 46px rgba(0, 0, 0, 0.65));
+      }
+
+      .progress-rail {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background: rgba(213, 162, 74, 0.12);
+        z-index: 5;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, var(--brass-dim), var(--amber-glow));
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      @media (max-width: 780px) {
+        .stage {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 1fr;
+          padding: 18px 20px;
+          gap: 10px;
+        }
+        .lead,
+        .bellows-meter {
+          display: none;
+        }
+        .clock-wrap {
+          height: 62vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track">
+      <section class="stage" aria-label="Black Forest cuckoo clock strike">
+        <div class="wall-glow" id="wallGlow"></div>
+
+        <header class="copy">
+          <p class="kicker">Schwarzwald · Triberg</p>
+          <h1>On the<br />hour.</h1>
+          <p class="lead">
+            As the minute hand clears XII, the carved shutter springs clear, the cuckoo pitches
+            forward over twin wooden bellows, and the cast-iron pinecones drop a measured notch.
+          </p>
+
+          <div class="readout-card" role="status" aria-live="polite">
+            <div class="readout-cell">
+              <span class="readout-label">Chime</span>
+              <span class="readout-val" id="readTime">02:58</span>
+            </div>
+            <div class="readout-cell">
+              <span class="readout-label">Shutter</span>
+              <span class="readout-val" id="readDoor">SHUT</span>
+            </div>
+            <div class="readout-cell">
+              <span class="readout-label">Drop</span>
+              <span class="readout-val" id="readNotch">0 / 3</span>
+            </div>
+          </div>
+
+          <div class="bellows-meter">
+            <span class="bellows-label">Bellows</span>
+            <div class="bellows-track">
+              <div class="bellows-fill" id="bellowsFill"></div>
+            </div>
+          </div>
+        </header>
+
+        <div class="clock-wrap">
+          <svg
+            class="clock-svg"
+            id="clockSvg"
+            viewBox="0 0 600 660"
+            role="img"
+            aria-label="Carved Black Forest cuckoo clock with shutter door, bird, bellows, and three pinecone weights"
+          >
+            <defs>
+              <linearGradient id="woodDark" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#4e2e1b" />
+                <stop offset="50%" stop-color="#351f12" />
+                <stop offset="100%" stop-color="#1e110a" />
+              </linearGradient>
+              <linearGradient id="woodTrim" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#7c4f2c" />
+                <stop offset="100%" stop-color="#3c2314" />
+              </linearGradient>
+              <linearGradient id="woodLight" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#6b4225" />
+                <stop offset="50%" stop-color="#8b5a34" />
+                <stop offset="100%" stop-color="#4c2d19" />
+              </linearGradient>
+              <linearGradient id="roofGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#5d3820" />
+                <stop offset="100%" stop-color="#27160c" />
+              </linearGradient>
+              <linearGradient id="brassGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f2cf7e" />
+                <stop offset="55%" stop-color="#c69138" />
+                <stop offset="100%" stop-color="#7b561b" />
+              </linearGradient>
+              <linearGradient id="ironGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#6b5c4d" />
+                <stop offset="45%" stop-color="#332c25" />
+                <stop offset="100%" stop-color="#161310" />
+              </linearGradient>
+              <radialGradient id="cavityGlow" cx="50%" cy="55%" r="60%">
+                <stop offset="0%" stop-color="#ffca6b" stop-opacity="0.88" />
+                <stop offset="55%" stop-color="#784214" stop-opacity="0.72" />
+                <stop offset="100%" stop-color="#0b0603" stop-opacity="1" />
+              </radialGradient>
+              <linearGradient id="birdBody" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#7da0be" />
+                <stop offset="55%" stop-color="#486882" />
+                <stop offset="100%" stop-color="#273c4d" />
+              </linearGradient>
+              <linearGradient id="birdBreast" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#e8c89c" />
+                <stop offset="100%" stop-color="#9e7144" />
+              </linearGradient>
+              <linearGradient id="chainGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#8b6626" />
+                <stop offset="50%" stop-color="#e8bd67" />
+                <stop offset="100%" stop-color="#6d4c16" />
+              </linearGradient>
+              <clipPath id="doorClip">
+                <path d="M262 172 V116 A38 38 0 0 1 338 116 V172 Z" />
+              </clipPath>
+            </defs>
+
+            <!-- Measurement Rail for Notch Drop (clearly right of clock chains) -->
+            <g id="notchRail" transform="translate(476, 372)">
+              <line x1="0" y1="0" x2="0" y2="232" stroke="rgba(213,162,74,0.34)" stroke-width="1.5" />
+              <g id="notch0">
+                <line x1="-10" y1="12" x2="10" y2="12" stroke="#d5a24a" stroke-width="2" />
+                <text x="18" y="16" fill="#d5a24a" font-family="'Mona Sans Var', sans-serif" font-size="11" letter-spacing="1.8" font-weight="600">0 · SET</text>
+              </g>
+              <g id="notch1">
+                <line x1="-8" y1="82" x2="8" y2="82" stroke="rgba(213,162,74,0.5)" stroke-width="1.5" />
+                <text x="18" y="86" fill="#9c876c" font-family="'Mona Sans Var', sans-serif" font-size="11" letter-spacing="1.6" font-weight="600">I</text>
+              </g>
+              <g id="notch2">
+                <line x1="-8" y1="152" x2="8" y2="152" stroke="rgba(213,162,74,0.5)" stroke-width="1.5" />
+                <text x="18" y="156" fill="#9c876c" font-family="'Mona Sans Var', sans-serif" font-size="11" letter-spacing="1.6" font-weight="600">II</text>
+              </g>
+              <g id="notch3">
+                <line x1="-10" y1="222" x2="10" y2="222" stroke="rgba(213,162,74,0.5)" stroke-width="2" />
+                <text x="18" y="226" fill="#9c876c" font-family="'Mona Sans Var', sans-serif" font-size="11" letter-spacing="1.6" font-weight="600">III · DROP</text>
+              </g>
+              <!-- Sliding brass marker showing live descent -->
+              <polygon id="notchPointer" points="-18,12 -6,6 -6,18" fill="#ffbe5c" />
+            </g>
+
+            <!-- Pendulum (behind weights, gently swings) -->
+            <g id="pendulumGroup" transform="translate(300, 352)">
+              <line x1="0" y1="0" x2="0" y2="195" stroke="#dfb05c" stroke-width="3.6" />
+              <!-- Carved maple leaf bob -->
+              <path d="M0 170 C-18 184 -24 205 0 222 C24 205 18 184 0 170 Z" fill="url(#woodTrim)" stroke="#d5a24a" stroke-width="1.6" />
+              <line x1="0" y1="176" x2="0" y2="215" stroke="#d5a24a" stroke-width="1.2" opacity="0.7" />
+              <path d="M0 192 L-11 186 M0 202 L11 196 M0 192 L11 186 M0 202 L-11 196" stroke="#d5a24a" stroke-width="1" opacity="0.55" />
+            </g>
+
+            <!-- Chains + 3 Cast-Iron Pinecone Weights -->
+            <g id="weightLeft">
+              <line id="chainL" x1="216" y1="358" x2="216" y2="394" stroke="#d8a852" stroke-width="3.8" stroke-dasharray="6 3.5" stroke-linecap="round" />
+              <g id="coneL" transform="translate(216, 394)">
+                <circle cx="0" cy="-4" r="5" fill="none" stroke="#d5a24a" stroke-width="2" />
+                <path d="M0 0 C-14 8 -18 28 -12 52 C-7 66 -2 72 0 74 C2 72 7 66 12 52 C18 28 14 8 0 0 Z" fill="url(#ironGrad)" stroke="#75614e" stroke-width="1.2" />
+                <path d="M-11 16 Q0 24 11 16 M-13 28 Q0 37 13 28 M-12 41 Q0 49 12 41 M-9 53 Q0 60 9 53" fill="none" stroke="rgba(213,162,74,0.34)" stroke-width="1.2" />
+              </g>
+            </g>
+
+            <g id="weightMid">
+              <line id="chainM" x1="300" y1="358" x2="300" y2="412" stroke="#e4b761" stroke-width="3.8" stroke-dasharray="6 3.5" stroke-linecap="round" />
+              <g id="coneM" transform="translate(300, 412)">
+                <circle cx="0" cy="-4" r="5" fill="none" stroke="#d5a24a" stroke-width="2" />
+                <path d="M0 0 C-15 8 -19 29 -13 55 C-8 69 -2 75 0 78 C2 75 8 69 13 55 C19 29 15 8 0 0 Z" fill="url(#ironGrad)" stroke="#8b7157" stroke-width="1.3" />
+                <path d="M-12 16 Q0 25 12 16 M-14 29 Q0 38 14 29 M-13 43 Q0 52 13 43 M-10 56 Q0 63 10 56" fill="none" stroke="rgba(213,162,74,0.38)" stroke-width="1.2" />
+              </g>
+            </g>
+
+            <g id="weightRight">
+              <line id="chainR" x1="384" y1="358" x2="384" y2="394" stroke="#d8a852" stroke-width="3.8" stroke-dasharray="6 3.5" stroke-linecap="round" />
+              <g id="coneR" transform="translate(384, 394)">
+                <circle cx="0" cy="-4" r="5" fill="none" stroke="#d5a24a" stroke-width="2" />
+                <path d="M0 0 C-14 8 -18 28 -12 52 C-7 66 -2 72 0 74 C2 72 7 66 12 52 C18 28 14 8 0 0 Z" fill="url(#ironGrad)" stroke="#75614e" stroke-width="1.2" />
+                <path d="M-11 16 Q0 24 11 16 M-13 28 Q0 37 13 28 M-12 41 Q0 49 12 41 M-9 53 Q0 60 9 53" fill="none" stroke="rgba(213,162,74,0.34)" stroke-width="1.2" />
+              </g>
+            </g>
+
+            <!-- Clock Case / Carved Chalet -->
+            <g id="chaletBody">
+              <!-- Outer carved oak foliage crest / side scrolls -->
+              <path d="M168 214 C134 226 116 266 130 304 C138 326 154 338 176 346 L176 214 Z" fill="url(#woodTrim)" stroke="#1e110a" stroke-width="2" />
+              <path d="M432 214 C466 226 484 266 470 304 C462 326 446 338 424 346 L424 214 Z" fill="url(#woodTrim)" stroke="#1e110a" stroke-width="2" />
+              <!-- Decorative carved leaves -->
+              <path d="M150 250 Q130 264 146 286 M158 294 Q138 310 156 326" fill="none" stroke="#a66f3e" stroke-width="2" opacity="0.6" />
+              <path d="M450 250 Q470 264 454 286 M442 294 Q462 310 444 326" fill="none" stroke="#a66f3e" stroke-width="2" opacity="0.6" />
+
+              <!-- Main Chalet Housing -->
+              <path d="M174 166 L300 72 L426 166 V362 H174 Z" fill="url(#woodDark)" stroke="#6f4627" stroke-width="2.5" />
+              <!-- Vertical plank grooves -->
+              <g stroke="rgba(0,0,0,0.32)" stroke-width="1.2">
+                <line x1="208" y1="142" x2="208" y2="362" />
+                <line x1="242" y1="116" x2="242" y2="362" />
+                <line x1="358" y1="116" x2="358" y2="362" />
+                <line x1="392" y1="142" x2="392" y2="362" />
+              </g>
+
+              <!-- Lower Base Plinth with Bellows Cutaway Bay -->
+              <rect x="160" y="346" width="280" height="22" rx="4" fill="url(#woodLight)" stroke="#1e110a" stroke-width="2" />
+              <line x1="172" y1="353" x2="428" y2="353" stroke="rgba(255,220,165,0.28)" stroke-width="1" />
+
+              <!-- Steep Gable Roof -->
+              <path d="M132 178 L300 50 L468 178 L452 198 L300 84 L148 198 Z" fill="url(#roofGrad)" stroke="#1d1008" stroke-width="2.5" />
+              <!-- Shingle edge highlight lines -->
+              <path d="M164 176 L300 72 L436 176" fill="none" stroke="#966238" stroke-width="2" opacity="0.6" />
+              <!-- Scalloped bargeboard -->
+              <path d="M148 198 L300 84 L452 198" fill="none" stroke="#d5a24a" stroke-width="1.4" stroke-dasharray="6 8" opacity="0.55" />
+
+              <!-- Crest Pediment / Carved Finial -->
+              <path d="M300 18 C286 30 278 46 300 56 C322 46 314 30 300 18 Z" fill="url(#woodLight)" stroke="#d5a24a" stroke-width="1.5" />
+              <circle cx="300" cy="40" r="5" fill="url(#brassGrad)" />
+              <!-- Small carved antlers flanking crest -->
+              <path d="M276 58 Q254 42 246 22 M264 46 L268 30 M324 58 Q346 42 354 22 M336 46 L332 30" fill="none" stroke="#8e6238" stroke-width="4" stroke-linecap="round" />
+
+              <!-- Twin Exposed Bellows Inspection Windows (flanking door sill!) -->
+              <g id="bellowsLeft" transform="translate(188, 128)">
+                <rect x="0" y="0" width="52" height="44" rx="3" fill="#120b07" stroke="#8e5e32" stroke-width="1.6" />
+                <text x="26" y="56" text-anchor="middle" fill="#cfb089" font-family="'Mona Sans Var', sans-serif" font-size="8.5" font-weight="600" letter-spacing="1.2">LOW</text>
+                <!-- Animated accordion wedge -->
+                <g id="bellowsPlateL">
+                  <polygon points="8,36 44,36 44,12 8,24" fill="#d4b487" stroke="#63401f" stroke-width="1.2" />
+                  <line x1="8" y1="28" x2="44" y2="20" stroke="#7d532b" stroke-width="1" />
+                  <line x1="8" y1="32" x2="44" y2="28" stroke="#7d532b" stroke-width="1" />
+                  <rect x="6" y="34" width="40" height="4" rx="1" fill="#5e3a1e" />
+                </g>
+              </g>
+              <g id="bellowsRight" transform="translate(360, 128)">
+                <rect x="0" y="0" width="52" height="44" rx="3" fill="#120b07" stroke="#8e5e32" stroke-width="1.6" />
+                <text x="26" y="56" text-anchor="middle" fill="#cfb089" font-family="'Mona Sans Var', sans-serif" font-size="8.5" font-weight="600" letter-spacing="1.2">HIGH</text>
+                <g id="bellowsPlateR">
+                  <polygon points="8,36 44,36 44,24 8,12" fill="#d4b487" stroke="#63401f" stroke-width="1.2" />
+                  <line x1="8" y1="20" x2="44" y2="28" stroke="#7d532b" stroke-width="1" />
+                  <line x1="8" y1="28" x2="44" y2="32" stroke="#7d532b" stroke-width="1" />
+                  <rect x="6" y="34" width="40" height="4" rx="1" fill="#5e3a1e" />
+                </g>
+              </g>
+
+              <!-- Clock Dial -->
+              <g id="dial" transform="translate(300, 272)">
+                <circle r="76" fill="#21140c" stroke="url(#brassGrad)" stroke-width="3.5" />
+                <circle r="68" fill="#160d08" stroke="rgba(213,162,74,0.45)" stroke-width="1.2" />
+                <circle r="44" fill="none" stroke="rgba(242,232,213,0.18)" stroke-width="1" />
+
+                <!-- Roman numerals -->
+                <g fill="#f2e8d5" font-family="'Lora Var', serif" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">
+                  <text x="0" y="-56">XII</text>
+                  <text x="28" y="-48">I</text>
+                  <text x="48" y="-28">II</text>
+                  <text x="56" y="0">III</text>
+                  <text x="48" y="28">IV</text>
+                  <text x="28" y="48">V</text>
+                  <text x="0" y="56">VI</text>
+                  <text x="-28" y="48">VII</text>
+                  <text x="-48" y="28">VIII</text>
+                  <text x="-56" y="0">IX</text>
+                  <text x="-48" y="-28">X</text>
+                  <text x="-28" y="-48">XI</text>
+                </g>
+
+                <!-- Hour Hand (set at III) -->
+                <g id="hourHand" transform="rotate(90)">
+                  <path d="M0 10 L-4.5 -8 L-2 -34 L0 -42 L2 -34 L4.5 -8 Z" fill="#f2e8d5" />
+                </g>
+                <!-- Minute Hand (sweeps from 11:58 past XII) -->
+                <g id="minuteHand" transform="rotate(-12)">
+                  <path d="M0 12 L-3.5 -10 L-1.5 -52 L0 -62 L1.5 -52 L3.5 -10 Z" fill="#f2e8d5" />
+                </g>
+                <circle r="5.5" fill="url(#brassGrad)" stroke="#1e110a" stroke-width="1.2" />
+              </g>
+
+              <!-- Arched Cuckoo Doorway Frame -->
+              <path d="M255 178 V116 A45 45 0 0 1 345 116 V178 Z" fill="#1b1008" stroke="url(#brassGrad)" stroke-width="2.5" />
+              <!-- Interior glowing cavity -->
+              <path id="cavity" d="M262 172 V116 A38 38 0 0 1 338 116 V172 Z" fill="#0d0805" />
+              <path id="cavityLight" d="M262 172 V116 A38 38 0 0 1 338 116 V172 Z" fill="url(#cavityGlow)" opacity="0" />
+
+              <!-- Miniature Bellows Shelf inside doorway sill -->
+              <rect x="252" y="172" width="96" height="9" rx="2" fill="url(#woodLight)" stroke="#d5a24a" stroke-width="1.2" />
+
+              <!-- Sliding brass rail behind bird -->
+              <g clip-path="url(#doorClip)">
+                <rect id="birdSlide" x="296" y="156" width="8" height="22" fill="url(#brassGrad)" opacity="0" />
+              </g>
+
+              <!-- Hinged Carved Door (pivots open from left hinge x=262) -->
+              <g id="shutterDoor">
+                <path d="M262 172 V116 A38 38 0 0 1 338 116 V172 Z" fill="url(#woodTrim)" stroke="#d5a24a" stroke-width="1.5" />
+                <path d="M271 164 V118 A29 29 0 0 1 329 118 V164 Z" fill="none" stroke="rgba(242,232,213,0.28)" stroke-width="1.2" />
+                <!-- Carved floral emblem on door -->
+                <path d="M300 120 C290 128 290 144 300 152 C310 144 310 128 300 120 Z" fill="#5e371d" stroke="#d5a24a" stroke-width="1" />
+                <circle cx="300" cy="136" r="4" fill="#d5a24a" />
+                <!-- Brass latch knob on right edge -->
+                <circle cx="330" cy="144" r="3.5" fill="url(#brassGrad)" />
+              </g>
+
+              <!-- Cuckoo Bird Assembly (emerges cleanly out over sill & bellows!) -->
+              <g id="cuckooBird" transform="translate(300, 152) scale(0.3)" opacity="0">
+                <!-- Underside brass pivot lever & mini bellows perch -->
+                <rect x="-12" y="18" width="24" height="8" rx="2" fill="url(#brassGrad)" />
+                <polygon points="-24,26 24,26 18,36 -18,36" fill="#d4b487" stroke="#63401f" stroke-width="1.2" />
+                <!-- Tail feathers -->
+                <path d="M-16 8 L-58 26 L-52 34 L-12 18 Z" fill="#2c4457" stroke="#8fb3cf" stroke-width="1" />
+                <path d="M-16 14 L-48 38 L-40 42 L-8 20 Z" fill="#1f3140" />
+                <!-- Body -->
+                <ellipse cx="0" cy="4" rx="30" ry="22" fill="url(#birdBody)" stroke="#1b2a36" stroke-width="1.5" />
+                <!-- Breast -->
+                <path d="M-6 20 C12 24 26 14 26 2 C22 8 10 14 -6 20 Z" fill="url(#birdBreast)" />
+                <!-- Flared wing -->
+                <g id="birdWing">
+                  <path d="M-10 -2 C-26 -24 -44 -20 -46 -4 C-32 4 -18 8 -10 -2 Z" fill="#5e829f" stroke="#223545" stroke-width="1.3" />
+                  <path d="M-18 -8 L-38 -10 M-16 -2 L-34 -1" stroke="#a6cae6" stroke-width="1.2" stroke-linecap="round" />
+                </g>
+                <!-- Head -->
+                <circle cx="24" cy="-16" r="16" fill="url(#birdBody)" stroke="#1b2a36" stroke-width="1.5" />
+                <!-- Bright eye -->
+                <circle cx="29" cy="-18" r="3.4" fill="#f8f2e4" />
+                <circle cx="30" cy="-18" r="1.7" fill="#10151a" />
+                <!-- Articulated Beak (opens wide mid-pipe!) -->
+                <path id="beakTop" d="M36 -20 L62 -26 L38 -13 Z" fill="#f5b84b" stroke="#6c450d" stroke-width="1.1" />
+                <path id="beakBot" d="M36 -14 L60 -4 L35 -7 Z" fill="#e09a2b" stroke="#6c450d" stroke-width="1.1" />
+              </g>
+
+              <!-- Acoustic Call Arcs ("CUCK-OO" wave rings) -->
+              <g id="callArcs" transform="translate(362, 128)" opacity="0">
+                <path d="M8 -22 A28 28 0 0 1 8 22" fill="none" stroke="#ffbe5c" stroke-width="2.8" stroke-linecap="round" />
+                <path d="M22 -36 A48 48 0 0 1 22 36" fill="none" stroke="#ffbe5c" stroke-width="2.2" stroke-linecap="round" opacity="0.72" />
+                <path d="M36 -50 A66 66 0 0 1 36 50" fill="none" stroke="#f2e8d5" stroke-width="1.6" stroke-linecap="round" opacity="0.48" />
+                <text x="64" y="-22" fill="#ffbe5c" font-family="'Mona Sans Var', sans-serif" font-size="13.5" font-weight="700" letter-spacing="2.2">CUCK-OO</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+      </section>
+    </main>
+
+    <div class="progress-rail"><div class="progress-fill" id="progressFill"></div></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Grass-Strip Windsock Gust &amp; Droop</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --sky-ink: #112433;
+        --sky-muted: rgba(17, 36, 51, 0.68);
+        --sock-orange: #ec511a;
+      }
+
+      html,
+      body {
+        background: #bcd5e6;
+        color: var(--sky-ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: linear-gradient(180deg, #98bdd9 0%, #c8dfee 58%, #e4eff5 76%, #597c46 76.2%, #39552d 100%);
+      }
+
+      .sky-overlay {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(44, 92, 134, 0.25) 0%, rgba(112, 168, 210, 0.08) 55%, transparent 74%);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .copy {
+        position: absolute;
+        left: clamp(28px, 5vw, 68px);
+        top: clamp(32px, 8vh, 68px);
+        width: min(380px, 34vw);
+        z-index: 20;
+        pointer-events: none;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 11px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #b8370f;
+        font-weight: 700;
+        margin: 0 0 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 20px;
+        height: 2px;
+        background: #b8370f;
+      }
+
+      h1 {
+        font-family: var(--wide);
+        font-weight: 600;
+        font-variation-settings: 'wdth' 106;
+        font-size: clamp(30px, 3.9vw, 52px);
+        line-height: 0.99;
+        letter-spacing: -0.025em;
+        margin: 0 0 14px;
+        color: var(--sky-ink);
+      }
+
+      .lede {
+        font-family: var(--sans);
+        font-size: clamp(13px, 1.02vw, 15px);
+        line-height: 1.54;
+        color: var(--sky-muted);
+        margin: 0 0 22px;
+        max-width: 34ch;
+      }
+
+      .status-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 9px 14px;
+        border-radius: 6px;
+        background: rgba(246, 250, 253, 0.84);
+        border: 1px solid rgba(17, 36, 51, 0.14);
+        backdrop-filter: blur(6px);
+        font-size: 11px;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--sock-orange);
+      }
+
+      .status-label {
+        font-weight: 700;
+        color: var(--sky-ink);
+      }
+
+      .status-val {
+        color: var(--sky-muted);
+      }
+
+      .airfield-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 10;
+      }
+
+      .scroll-hint {
+        position: absolute;
+        left: clamp(28px, 5vw, 68px);
+        bottom: clamp(22px, 4vh, 36px);
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(244, 248, 240, 0.82);
+        z-index: 20;
+      }
+
+      @media (max-width: 720px) {
+        .copy {
+          width: 44vw;
+          top: 16px;
+          left: 16px;
+        }
+        h1 {
+          font-size: 18px;
+        }
+        .lede,
+        .scroll-hint {
+          display: none;
+        }
+        .status-chip {
+          padding: 5px 8px;
+          gap: 6px;
+          font-size: 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" id="track">
+      <section class="stage" aria-label="Grass-strip airfield windsock answering gusts and lulls ring by ring">
+        <div class="sky-overlay" id="skyOverlay"></div>
+
+        <header class="copy">
+          <p class="eyebrow">RWY 27 · Field Anemometry</p>
+          <h1>Ring by ring, the gust fills.</h1>
+          <p class="lede">
+            An international-orange cone hangs flat in calm air, snaps horizontal under a 22-knot
+            gust, and twists into a half-mast spiral as the eddy drops.
+          </p>
+          <div class="status-chip">
+            <span class="status-dot" id="statusDot"></span>
+            <span class="status-label" id="statusState">Calm</span>
+            <span class="status-val" id="statusVal">02 KT · 10% fill</span>
+          </div>
+        </header>
+
+        <svg
+          class="airfield-svg"
+          id="scene"
+          viewBox="0 0 1280 720"
+          preserveAspectRatio="xMidYMid slice"
+          role="img"
+          aria-label="Aviation windsock on a grass airfield mast transitioning from drooped calm, to full horizontal fill in a gust, to half-mast spiral lull with a wind gauge needle"
+        >
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#87b2d4" />
+              <stop offset="56%" stop-color="#c3dced" />
+              <stop offset="100%" stop-color="#e5f0f6" />
+            </linearGradient>
+
+            <linearGradient id="grassGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#698b51" />
+              <stop offset="45%" stop-color="#4e703b" />
+              <stop offset="100%" stop-color="#2e4522" />
+            </linearGradient>
+
+            <linearGradient id="poleGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#4c5761" />
+              <stop offset="42%" stop-color="#c8d2dc" />
+              <stop offset="76%" stop-color="#7c8791" />
+              <stop offset="100%" stop-color="#374048" />
+            </linearGradient>
+
+            <linearGradient id="gaugeFace" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#19222b" />
+              <stop offset="100%" stop-color="#0d1318" />
+            </linearGradient>
+
+            <linearGradient id="cloudGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72" />
+              <stop offset="100%" stop-color="#d5e5f0" stop-opacity="0.18" />
+            </linearGradient>
+
+            <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#102030" flood-opacity="0.22" />
+            </filter>
+          </defs>
+
+          <!-- Sky backdrop -->
+          <rect x="0" y="0" width="1280" height="532" fill="url(#skyGrad)" />
+
+          <!-- Subtle drifting high clouds -->
+          <g id="clouds" fill="url(#cloudGrad)">
+            <path d="M120 130 Q180 86 250 112 Q310 92 365 128 Q420 124 445 148 L95 148 Z" opacity="0.58" />
+            <path d="M680 112 Q745 64 832 94 Q912 68 978 106 Q1048 102 1082 134 L638 134 Z" opacity="0.65" />
+            <path d="M980 220 Q1035 186 1105 204 Q1165 190 1212 220 L955 220 Z" opacity="0.45" />
+          </g>
+
+          <!-- Translucent wind streaks (visible in strong gust) -->
+          <g id="windStreaks" stroke="#ffffff" stroke-linecap="round" opacity="0"></g>
+
+          <!-- Distant horizon treeline & small airfield hangar -->
+          <g fill="#455f44" opacity="0.56">
+            <path d="M0 532 L0 494 Q55 480 120 496 Q178 476 248 498 Q326 482 396 502 Q488 478 576 500 L640 506 L640 532 Z" />
+            <path d="M840 532 L840 504 Q930 480 1018 498 Q1112 478 1196 496 Q1242 486 1280 498 L1280 532 Z" />
+          </g>
+          <!-- Tiny distant hangar roof -->
+          <g opacity="0.52">
+            <rect x="920" y="498" width="110" height="34" fill="#d3d9df" />
+            <path d="M914 498 Q975 474 1036 498 Z" fill="#5b6975" />
+            <rect x="952" y="510" width="46" height="22" fill="#3a454f" />
+          </g>
+
+          <!-- Mowed grass airfield strip -->
+          <rect x="0" y="532" width="1280" height="188" fill="url(#grassGrad)" />
+          <!-- Perspective lawn mower bands -->
+          <g fill="#7da061" opacity="0.22">
+            <polygon points="0,552 1280,552 1280,574 0,574" />
+            <polygon points="0,602 1280,602 1280,632 0,632" />
+            <polygon points="0,670 1280,670 1280,710 0,710" />
+          </g>
+
+          <!-- White painted segmented circle pad at mast foot -->
+          <ellipse cx="576" cy="594" rx="146" ry="26" fill="none" stroke="#f0efe6" stroke-width="5" stroke-dasharray="28 18" opacity="0.78" />
+          <ellipse cx="576" cy="594" rx="34" ry="8" fill="#465249" stroke="#d9d7cc" stroke-width="2" />
+
+          <!-- Dynamic ground shadow of mast + sock -->
+          <path id="groundShadow" d="M576 594 L620 600" stroke="#1e2f16" stroke-width="10" stroke-linecap="round" opacity="0.28" />
+
+          <!-- Bent airfield grass blades populated via JS -->
+          <g id="grassBlades" stroke-linecap="round"></g>
+
+          <!-- Galvanized steel windsock mast -->
+          <g id="mast">
+            <rect x="570" y="196" width="12" height="398" fill="url(#poleGrad)" stroke="#39434c" stroke-width="1" />
+            <!-- Red/white aviation collar bands on upper pole -->
+            <rect x="570" y="218" width="12" height="22" fill="#e64d19" />
+            <rect x="570" y="240" width="12" height="22" fill="#f3f1ea" />
+            <rect x="570" y="262" width="12" height="22" fill="#e64d19" />
+            <!-- Top obstruction lamp cap -->
+            <rect x="568" y="188" width="16" height="9" rx="2" fill="#3a434c" />
+            <circle cx="576" cy="184" r="6" fill="#ff5426" stroke="#851b09" stroke-width="1" />
+            <!-- Swivel yoke bracket extending toward sock mouth -->
+            <line x1="576" y1="210" x2="606" y2="210" stroke="#455059" stroke-width="5" stroke-linecap="round" />
+            <circle cx="606" cy="210" r="5" fill="#d0dae3" stroke="#39434c" stroke-width="1.2" />
+            <!-- Guy wire braces at base -->
+            <path d="M570 500 L534 590 M582 500 L618 590" stroke="#53606c" stroke-width="1.5" opacity="0.65" />
+          </g>
+
+          <!-- Procedural ring-by-ring windsock sleeve -->
+          <g id="sockGroup" filter="url(#softShadow)">
+            <g id="sockShroudLines" stroke="#2d343b" stroke-width="1.4" opacity="0.85"></g>
+            <g id="sockBands"></g>
+            <g id="sockRibs"></g>
+            <g id="sockCreases"></g>
+            <g id="sockTailFringe"></g>
+          </g>
+
+          <!-- Compact aviation anemometer gauge (bottom right) -->
+          <g id="windGauge" transform="translate(1090, 566)">
+            <circle cx="0" cy="0" r="98" fill="#18222c" stroke="#cdd6df" stroke-width="3.5" />
+            <circle cx="0" cy="0" r="88" fill="url(#gaugeFace)" stroke="rgba(255,255,255,0.1)" stroke-width="1" />
+            <!-- Gust warning arc (18..30 KT) -->
+            <path id="gustArc" d="" fill="none" stroke="#ec511a" stroke-width="6" stroke-linecap="round" opacity="0.82" />
+            <!-- Tick marks populated via JS -->
+            <g id="gaugeTicks"></g>
+            <!-- Peak gust trailing ghost bead -->
+            <circle id="peakBead" cx="0" cy="0" r="5" fill="#ff8455" opacity="0" />
+            <!-- Glowing live wind speed bead running along outer rim -->
+            <circle id="liveBead" cx="0" cy="0" r="6" fill="#ff5e26" stroke="#fff3ed" stroke-width="2" />
+            <!-- Needle -->
+            <g id="gaugeNeedle">
+              <line x1="0" y1="16" x2="0" y2="-66" stroke="#f6f2eb" stroke-width="3" stroke-linecap="round" />
+              <line x1="0" y1="-22" x2="0" y2="-66" stroke="#ff5e26" stroke-width="3.6" stroke-linecap="round" />
+              <circle cx="0" cy="0" r="8" fill="#d8e0e8" stroke="#18222c" stroke-width="2" />
+            </g>
+            <!-- Center digital readout -->
+            <text id="gaugeKnots" x="0" y="34" text-anchor="middle" fill="#f4f1ea" font-family="Mona Sans Var, sans-serif" font-size="22" font-weight="700">02</text>
+            <text x="0" y="50" text-anchor="middle" fill="rgba(244,241,234,0.62)" font-family="Inter Var, sans-serif" font-size="9" letter-spacing="0.18em">KNOTS</text>
+          </g>
+        </svg>
+
+        <p class="scroll-hint">Scroll through gust &amp; lull</p>
+      </section>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Chronicle Review — Metered Paywall</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f6f3ec;
+        --paper-card: #fffdf9;
+        --ink-dark: #191715;
+        --ink-muted: #5a544c;
+        --ink-soft: #888076;
+        --rule: #ddd7cb;
+        --crimson: #b83227;
+        --crimson-soft: #f9e9e6;
+        --emerald: #176b47;
+        --emerald-soft: #e3f2eb;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink-dark);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        background: var(--bg);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Persistent sharp masthead above blur and scrim */
+      .masthead {
+        position: relative;
+        z-index: 30;
+        background: rgba(246, 243, 236, 0.96);
+        border-bottom: 1px solid var(--rule);
+        padding: 14px clamp(20px, 4vw, 56px);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        flex-shrink: 0;
+      }
+
+      .brand {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        min-width: 0;
+      }
+
+      .brand-name {
+        text-wrap: balance;
+        font-family: var(--serif);
+        font-weight: 700;
+        font-size: clamp(16px, 1.5vw, 20px);
+        letter-spacing: -0.01em;
+        color: var(--ink-dark);
+        white-space: nowrap;
+      }
+
+      .brand-section {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+        white-space: nowrap;
+      }
+
+      .meter-widget {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-shrink: 0;
+      }
+
+      .meter-meta {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 4px;
+      }
+
+      .meter-label {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ink-dark);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .meter-bar {
+        width: 148px;
+        height: 6px;
+        background: #e1dbd0;
+        border-radius: 999px;
+        overflow: hidden;
+      }
+
+      .meter-fill {
+        height: 100%;
+        width: 100%;
+        background: var(--ink-dark);
+        border-radius: 999px;
+      }
+
+      .access-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--rule);
+        background: var(--paper-card);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--ink-dark);
+        white-space: nowrap;
+      }
+
+      .access-badge .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--ink-dark);
+      }
+
+      .access-badge.is-low {
+        background: var(--crimson-soft);
+        border-color: rgba(184, 50, 39, 0.35);
+        color: var(--crimson);
+      }
+
+      .access-badge.is-low .dot {
+        background: var(--crimson);
+      }
+
+      .access-badge.is-sub {
+        background: var(--emerald-soft);
+        border-color: rgba(23, 107, 71, 0.35);
+        color: var(--emerald);
+      }
+
+      .access-badge.is-sub .dot {
+        background: var(--emerald);
+      }
+
+      /* Unlocked confirmation strip */
+      .unlock-strip {
+        position: relative;
+        z-index: 25;
+        background: var(--emerald);
+        color: #f4faf7;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        height: 0;
+        overflow: hidden;
+        opacity: 0;
+        flex-shrink: 0;
+      }
+
+      /* Article viewport */
+      .article-viewport {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+      }
+
+      .article-surface {
+        width: min(760px, 100%);
+        padding: 36px clamp(22px, 4vw, 48px) 64px;
+        transform-origin: center 30%;
+        will-change: filter, transform, opacity;
+      }
+
+      .kicker {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--crimson);
+        margin-bottom: 12px;
+      }
+
+      h1 {
+        margin: 0 0 14px;
+        text-wrap: balance;
+        font-family: var(--serif);
+        font-weight: 700;
+        font-size: clamp(30px, 3.8vw, 48px);
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+        color: var(--ink-dark);
+      }
+
+      .byline {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 18px;
+        font-size: 12px;
+        color: var(--ink-muted);
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--rule);
+        margin-bottom: 22px;
+      }
+
+      .byline strong {
+        color: var(--ink-dark);
+        font-weight: 600;
+      }
+
+      /* Architectural elevation inline SVG figure */
+      .figure {
+        margin: 0 0 22px;
+        background: #efeae0;
+        border: 1px solid var(--rule);
+        border-radius: 4px;
+        padding: 16px 20px 12px;
+      }
+
+      .figure svg {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+
+      .figcaption {
+        margin-top: 8px;
+        font-size: 11px;
+        color: var(--ink-soft);
+        display: flex;
+        justify-content: space-between;
+        letter-spacing: 0.02em;
+      }
+
+      .body-serif {
+        font-family: var(--serif);
+        font-size: clamp(16px, 1.35vw, 18.5px);
+        line-height: 1.66;
+        color: #24211e;
+      }
+
+      .body-serif p {
+        margin: 0 0 16px;
+      }
+
+      .dropcap::first-letter {
+        font-family: var(--serif);
+        font-weight: 700;
+        float: left;
+        font-size: 3.35em;
+        line-height: 0.84;
+        padding: 4px 10px 0 0;
+        color: var(--ink-dark);
+      }
+
+      .pullquote {
+        margin: 24px 0 22px;
+        padding: 16px 0 16px 22px;
+        border-left: 3px solid var(--emerald);
+        text-wrap: balance;
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: clamp(20px, 2vw, 25px);
+        line-height: 1.35;
+        color: var(--ink-dark);
+      }
+
+      .pullquote cite {
+        display: block;
+        margin-top: 8px;
+        font-family: var(--sans);
+        font-style: normal;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--emerald);
+      }
+
+      .section-sub {
+        font-family: var(--wide);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+        margin: 24px 0 10px;
+      }
+
+      .light-diagram {
+        margin: 20px 0 18px;
+        border-top: 1px solid var(--rule);
+        border-bottom: 1px solid var(--rule);
+        padding: 16px 0;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+      }
+
+      .stat-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .stat-num {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-size: 28px;
+        letter-spacing: -0.03em;
+        color: var(--ink-dark);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stat-cap {
+        font-size: 11px;
+        color: var(--ink-muted);
+        line-height: 1.35;
+      }
+
+      /* Rising cream scrim */
+      .scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        pointer-events: none;
+        background: linear-gradient(
+          to bottom,
+          rgba(246, 243, 236, 0.08) 0%,
+          rgba(246, 243, 236, 0.56) 38%,
+          rgba(246, 243, 236, 0.94) 64%,
+          rgba(246, 243, 236, 0.99) 100%
+        );
+        opacity: 0;
+        transform: translateY(34%);
+      }
+
+      /* Floating subscription prompt */
+      .paywall-card {
+        position: absolute;
+        left: 50%;
+        bottom: clamp(22px, 6vh, 52px);
+        transform: translate(-50%, 60px);
+        width: min(520px, calc(100% - 40px));
+        z-index: 20;
+        background: var(--paper-card);
+        border: 1px solid #d5cfc2;
+        border-radius: 10px;
+        padding: 26px 30px;
+        box-shadow:
+          0 28px 60px -24px rgba(25, 23, 21, 0.24),
+          0 4px 12px rgba(25, 23, 21, 0.06);
+        opacity: 0;
+        pointer-events: none;
+        text-align: center;
+      }
+
+      .pw-eyebrow {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--crimson);
+        margin-bottom: 10px;
+      }
+
+      .pw-title {
+        margin: 0 0 10px;
+        text-wrap: balance;
+        font-family: var(--serif);
+        font-weight: 700;
+        font-size: clamp(21px, 2.2vw, 27px);
+        line-height: 1.2;
+        color: var(--ink-dark);
+      }
+
+      .pw-copy {
+        margin: 0 auto 18px;
+        max-width: 38ch;
+        font-size: 13.5px;
+        line-height: 1.5;
+        color: var(--ink-muted);
+      }
+
+      .pw-meter-mini {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        margin-bottom: 18px;
+      }
+
+      .pw-pip {
+        width: 24px;
+        height: 4px;
+        border-radius: 99px;
+        background: var(--crimson);
+      }
+
+      .pw-pip.used {
+        background: #e1dbd0;
+      }
+
+      .pw-cta {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        padding: 13px 20px;
+        border-radius: 6px;
+        background: var(--crimson);
+        color: #fffdf9;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+
+      .pw-meta {
+        margin-top: 12px;
+        font-size: 11px;
+        color: var(--ink-soft);
+      }
+
+      @media (max-width: 680px) {
+        .brand-section,
+        .meter-bar {
+          display: none;
+        }
+        .light-diagram {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+      }
+
+      @media (max-height: 420px) {
+        .masthead {
+          padding: 8px 16px;
+        }
+        .article-surface {
+          padding: 14px 18px 24px;
+        }
+        .figure {
+          display: none;
+        }
+        h1 {
+          font-size: 22px;
+        }
+        .body-serif {
+          font-size: 13px;
+        }
+        .paywall-card {
+          padding: 12px 16px;
+          bottom: 10px;
+        }
+        .pw-copy,
+        .pw-meta,
+        .pw-meter-mini {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track"></div>
+    <main class="stage">
+      <header class="masthead">
+        <div class="brand">
+          <span class="brand-name">The Chronicle Review</span>
+          <span class="brand-section">Architecture · Essay</span>
+        </div>
+
+        <div class="meter-widget">
+          <div class="meter-meta">
+            <span class="meter-label" id="meterLabel">5 of 5 free reads</span>
+            <div class="meter-bar">
+              <div class="meter-fill" id="meterFill"></div>
+            </div>
+          </div>
+          <div class="access-badge" id="accessBadge">
+            <span class="dot"></span>
+            <span id="badgeText">Free Meter</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="unlock-strip" id="unlockStrip">
+        <span>✓ Subscribed · Meter reset to unlimited archive access</span>
+      </div>
+
+      <div class="article-viewport">
+        <article class="article-surface" id="articleSurface">
+          <div class="kicker">Spring Monograph · No. 14</div>
+          <h1>Glass Pavilions and the Quiet Economy of Daylight</h1>
+          <div class="byline">
+            <span>By <strong>Henrik Lindholm</strong></span>
+            <span>9 min read</span>
+            <span>Copenhagen &amp; Basel</span>
+          </div>
+
+          <figure class="figure">
+            <svg viewBox="0 0 680 148" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Architectural elevation drawing of a daylight pavilion">
+              <rect x="0" y="0" width="680" height="148" fill="#efeae0" />
+              <!-- Sun angle rays -->
+              <line x1="88" y1="10" x2="275" y2="118" stroke="#c89a42" stroke-width="1" stroke-dasharray="4 4" />
+              <line x1="158" y1="10" x2="365" y2="118" stroke="#c89a42" stroke-width="1" stroke-dasharray="4 4" />
+              <line x1="228" y1="10" x2="455" y2="118" stroke="#c89a42" stroke-width="1" stroke-dasharray="4 4" />
+              <circle cx="88" cy="18" r="10" fill="#d9a84e" opacity="0.55" />
+              <!-- Ground line -->
+              <line x1="28" y1="122" x2="652" y2="122" stroke="#191715" stroke-width="1.5" />
+              <!-- Pavilion slab & roof -->
+              <rect x="128" y="42" width="424" height="8" fill="#191715" />
+              <rect x="112" y="114" width="456" height="8" fill="#4f4a43" />
+              <!-- Glazed curtain wall -->
+              <rect x="160" y="50" width="360" height="64" fill="#dfeae6" fill-opacity="0.72" stroke="#191715" stroke-width="1.2" />
+              <line x1="232" y1="50" x2="232" y2="114" stroke="#191715" stroke-width="1" />
+              <line x1="304" y1="50" x2="304" y2="114" stroke="#191715" stroke-width="1" />
+              <line x1="376" y1="50" x2="376" y2="114" stroke="#191715" stroke-width="1" />
+              <line x1="448" y1="50" x2="448" y2="114" stroke="#191715" stroke-width="1" />
+              <!-- Interior sunlit wash -->
+              <polygon points="184,114 252,50 416,50 470,114" fill="#f3dfb0" opacity="0.45" />
+              <!-- Dimension callouts -->
+              <line x1="572" y1="42" x2="572" y2="122" stroke="#888076" stroke-width="0.9" />
+              <line x1="567" y1="42" x2="577" y2="42" stroke="#888076" stroke-width="0.9" />
+              <line x1="567" y1="122" x2="577" y2="122" stroke="#888076" stroke-width="0.9" />
+              <text x="584" y="85" fill="#5a544c" font-size="10" font-family="sans-serif" letter-spacing="0.06em">4.2 M</text>
+              <text x="552" y="34" text-anchor="end" fill="#5a544c" font-size="9" font-family="sans-serif" letter-spacing="0.1em">CANTILEVER 18.6 M · SOUTH SECTION</text>
+            </svg>
+            <figcaption class="figcaption">
+              <span>Fig. 01 — Low-angle winter daylight penetrates 78% of the floor plate.</span>
+              <span>Scale 1:100</span>
+            </figcaption>
+          </figure>
+
+          <div class="body-serif">
+            <p class="dropcap">
+              Across northern Europe, a quiet generation of civic pavilions is trading deep mechanical cores for shallow glazed rooms tuned strictly to the arc of the sun. By trimming overhangs to the millimeter, architects cut artificial lighting loads in half without sacrificing acoustic stillness.
+            </p>
+            <p>
+              When you walk into a well-proportioned north-facing gallery at ten in the morning, the ceiling stops reading as a fixture and begins to behave like a lens. Timber louvers temper glare into an even, matte wash across limestone walls, shifting gently with passing cloud cover.
+            </p>
+
+            <blockquote class="pullquote">
+              “Light is the only building material that carries no structural weight, yet dictates every wall you decide to remove.”
+              <cite>From Section II · Thermal &amp; Optical Restraint</cite>
+            </blockquote>
+
+            <div class="section-sub">Measured Performance · Field Notes</div>
+            <div class="light-diagram">
+              <div class="stat-item">
+                <span class="stat-num">78%</span>
+                <span class="stat-cap">Daylight factor across reading tables at solar noon</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-num">-42%</span>
+                <span class="stat-cap">Annual electrical lighting demand versus deep plans</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-num">3.1 m</span>
+                <span class="stat-cap">Minimum soffit overhang calibrated for July shade</span>
+              </div>
+            </div>
+
+            <p>
+              In Basel, the municipal reading pavilion demonstrates how narrow structural columns free the perimeter completely. Readers migrate naturally from warm southern benches in February to cool, recessed concrete alcoves beneath the northern canopy in August.
+            </p>
+            <p>
+              The real economy lies not in exotic triple-glazed curtain walls, but in orientation disciplined enough to work passively for seventy years. Once calibrated to local latitude, the building performs its quiet choreography without a single motor or dimmer switch.
+            </p>
+          </div>
+        </article>
+
+        <div class="scrim" id="scrim"></div>
+
+        <aside class="paywall-card" id="paywallCard" aria-label="Subscription prompt">
+          <div class="pw-eyebrow">Meter Nearly Empty · 1 Read Remaining</div>
+          <h2 class="pw-title">Continue reading with full archive access</h2>
+          <p class="pw-copy">
+            You have reached 4 of 5 complimentary essays this month. Subscribe to pull the full monograph back into crisp focus.
+          </p>
+          <div class="pw-meter-mini" aria-hidden="true">
+            <span class="pw-pip used"></span>
+            <span class="pw-pip used"></span>
+            <span class="pw-pip used"></span>
+            <span class="pw-pip used"></span>
+            <span class="pw-pip"></span>
+          </div>
+          <div class="pw-cta">Subscribe — $8 / month</div>
+          <div class="pw-meta">Cancel anytime · Print &amp; digital archive included</div>
+        </aside>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

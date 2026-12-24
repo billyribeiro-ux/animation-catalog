@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ID Card Laminator — Thermal Pull</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #12161f;
+        --bg-mid: #1a202d;
+        --ink: #f1f4f9;
+        --muted: #939eb2;
+        --amber: #ff9a3c;
+        --coral: #ff5e3a;
+        --ready: #36d399;
+        --rule: rgba(241, 244, 249, 0.12);
+        --panel: rgba(24, 30, 42, 0.78);
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100vh;
+        display: grid;
+        grid-template-columns: minmax(320px, 410px) 1fr;
+        align-items: center;
+        gap: 28px;
+        padding: 38px 56px 34px;
+        background:
+          radial-gradient(ellipse 65% 70% at 68% 48%, rgba(44, 56, 78, 0.55) 0%, rgba(18, 22, 31, 0.25) 60%, rgba(11, 14, 20, 0.96) 100%),
+          linear-gradient(155deg, #171c27 0%, #0f131b 100%);
+        overflow: hidden;
+      }
+
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+        background-size: 44px 44px;
+        mask-image: radial-gradient(circle at 66% 50%, black 22%, transparent 82%);
+        pointer-events: none;
+      }
+
+      .copy-col {
+        position: relative;
+        z-index: 4;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--amber);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 24px;
+        height: 1.5px;
+        background: var(--amber);
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-stretch: 110%;
+        font-weight: 650;
+        font-size: clamp(34px, 3.8vw, 48px);
+        line-height: 1.04;
+        letter-spacing: -0.025em;
+        color: var(--ink);
+      }
+
+      .lede {
+        margin: 0;
+        font-size: 15px;
+        line-height: 1.56;
+        color: var(--muted);
+        max-width: 36ch;
+      }
+
+      .status-chip {
+        align-self: flex-start;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--rule);
+        background: var(--panel);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ink);
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #9fb0c9;
+        box-shadow: 0 0 10px rgba(255, 154, 60, 0.35);
+      }
+
+      .rail-block {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding-top: 4px;
+      }
+
+      .rail-track {
+        height: 3px;
+        width: 100%;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+      }
+
+      .rail-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 2px;
+        background: linear-gradient(90deg, #9fb0c9, var(--amber), var(--ready));
+      }
+
+      .rail-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(241, 244, 249, 0.38);
+      }
+
+      .rail-labels span.active {
+        color: var(--ink);
+      }
+
+      .readouts {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--rule);
+      }
+
+      .metric {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .metric-label {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .metric-val {
+        font-family: var(--wide);
+        font-stretch: 105%;
+        font-weight: 600;
+        font-size: 19px;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .metric-unit {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--muted);
+        margin-left: 2px;
+      }
+
+      .scroll-hint {
+        font-size: 11px;
+        color: rgba(241, 244, 249, 0.45);
+        letter-spacing: 0.04em;
+      }
+
+      .art-col {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .press-frame {
+        position: relative;
+        width: min(100%, 740px);
+        aspect-ratio: 740 / 620;
+      }
+
+      .press-svg,
+      .press-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .press-canvas {
+        pointer-events: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .scroll-track {
+          height: 100vh;
+        }
+        .scroll-hint {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" aria-label="ID card thermal laminator scroll sequence">
+      <section class="stage">
+        <div class="copy-col">
+          <div class="eyebrow">Security Press · LAM-09</div>
+          <h1>Sealed under<br />heat and<br />chrome.</h1>
+          <p class="lede">
+            An open milky thermal pouch enters dual quartz-heated rollers, fuses into an
+            optically clear shield with a diagonal glass sheen, and exits trimmed on its lanyard.
+          </p>
+
+          <div class="status-chip">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Open Pouch · Infeed</span>
+          </div>
+
+          <div class="rail-block">
+            <div class="rail-track"><div class="rail-fill" id="railFill"></div></div>
+            <div class="rail-labels">
+              <span id="lbl0" class="active">01 Pouch</span>
+              <span id="lbl1">02 Rollers</span>
+              <span id="lbl2">03 Badge</span>
+            </div>
+          </div>
+
+          <div class="readouts">
+            <div class="metric">
+              <span class="metric-label">Rollers</span>
+              <span class="metric-val"><span id="tempVal">118</span><span class="metric-unit">°C</span></span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Feed</span>
+              <span class="metric-val"><span id="feedVal">0</span><span class="metric-unit">%</span></span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Clarity</span>
+              <span class="metric-val"><span id="clarityVal">24</span><span class="metric-unit">%</span></span>
+            </div>
+          </div>
+
+          <div class="scroll-hint">Scroll to draw pouch through rollers</div>
+        </div>
+
+        <div class="art-col">
+          <div class="press-frame">
+            <svg class="press-svg" viewBox="0 0 740 620" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cutaway thermal ID card laminator with chrome heated rollers">
+              <defs>
+                <linearGradient id="chromeRoller" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#3c4452" />
+                  <stop offset="16%" stop-color="#d8e0ec" />
+                  <stop offset="30%" stop-color="#ffffff" />
+                  <stop offset="46%" stop-color="#7c879a" />
+                  <stop offset="68%" stop-color="#2c3340" />
+                  <stop offset="86%" stop-color="#a8b4c8" />
+                  <stop offset="100%" stop-color="#323a48" />
+                </linearGradient>
+                <linearGradient id="chromeRollerHot" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#4d3629" />
+                  <stop offset="18%" stop-color="#f0dccb" />
+                  <stop offset="34%" stop-color="#fff4e6" />
+                  <stop offset="56%" stop-color="#9e745c" />
+                  <stop offset="78%" stop-color="#3f2d22" />
+                  <stop offset="100%" stop-color="#a67e63" />
+                </linearGradient>
+                <linearGradient id="chassisGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#313949" />
+                  <stop offset="50%" stop-color="#212734" />
+                  <stop offset="100%" stop-color="#141821" />
+                </linearGradient>
+                <linearGradient id="chassisLip" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#525d73" />
+                  <stop offset="50%" stop-color="#8794ad" />
+                  <stop offset="100%" stop-color="#495368" />
+                </linearGradient>
+                <linearGradient id="heatCore" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#ff6a1a" />
+                  <stop offset="50%" stop-color="#ffbe6b" />
+                  <stop offset="100%" stop-color="#ff6a1a" />
+                </linearGradient>
+                <linearGradient id="heatGlow" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="rgba(255,144,54,0)" />
+                  <stop offset="50%" stop-color="rgba(255,144,54,0.42)" />
+                  <stop offset="100%" stop-color="rgba(255,144,54,0)" />
+                </linearGradient>
+                <linearGradient id="cardPaper" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#f7f8fb" />
+                  <stop offset="100%" stop-color="#dde3ee" />
+                </linearGradient>
+                <linearGradient id="cardBand" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#16355a" />
+                  <stop offset="65%" stop-color="#1f5388" />
+                  <stop offset="100%" stop-color="#e05633" />
+                </linearGradient>
+                <linearGradient id="glassSheen" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="rgba(255,255,255,0)" />
+                  <stop offset="32%" stop-color="rgba(255,255,255,0)" />
+                  <stop offset="44%" stop-color="rgba(255,255,255,0.68)" />
+                  <stop offset="52%" stop-color="rgba(220,242,255,0.22)" />
+                  <stop offset="62%" stop-color="rgba(255,255,255,0.52)" />
+                  <stop offset="68%" stop-color="rgba(255,255,255,0)" />
+                  <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+                </linearGradient>
+                <linearGradient id="milkyFilm" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="rgba(232,240,252,0.72)" />
+                  <stop offset="100%" stop-color="rgba(210,224,242,0.58)" />
+                </linearGradient>
+                <linearGradient id="lanyardRibbon" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#d84727" />
+                  <stop offset="48%" stop-color="#ff6e42" />
+                  <stop offset="100%" stop-color="#b8361a" />
+                </linearGradient>
+                <linearGradient id="metalClip" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#eef3f9" />
+                  <stop offset="48%" stop-color="#8b96a8" />
+                  <stop offset="100%" stop-color="#485060" />
+                </linearGradient>
+                <linearGradient id="foilHolo" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#6ef2e8" />
+                  <stop offset="45%" stop-color="#ffd97d" />
+                  <stop offset="100%" stop-color="#ff7ea8" />
+                </linearGradient>
+                <clipPath id="aboveNipClip">
+                  <rect x="0" y="0" width="740" height="288" />
+                </clipPath>
+                <clipPath id="belowNipClip">
+                  <rect x="0" y="288" width="740" height="332" />
+                </clipPath>
+                <clipPath id="cardFaceClip">
+                  <rect x="276" y="0" width="188" height="136" rx="8" />
+                </clipPath>
+                <clipPath id="lanyardClip">
+                  <rect x="240" y="314" width="260" height="296" />
+                </clipPath>
+              </defs>
+
+              <!-- Subtle callout ruler lines (kept clear of copy & machine) -->
+              <g font-family="Inter Var, sans-serif" font-size="10" font-weight="600" letter-spacing="0.1em" fill="rgba(218,228,244,0.52)">
+                <text x="58" y="114">INFEED</text>
+                <line x1="112" y1="110" x2="236" y2="110" stroke="rgba(218,228,244,0.22)" stroke-dasharray="3 4" />
+                <text x="58" y="291">HEATED NIP</text>
+                <line x1="138" y1="287" x2="178" y2="287" stroke="rgba(255,154,60,0.45)" stroke-dasharray="3 4" />
+                <text x="58" y="514">OUTFEED</text>
+                <line x1="118" y1="510" x2="246" y2="510" stroke="rgba(54,211,153,0.34)" stroke-dasharray="3 4" />
+              </g>
+
+              <!-- Guide rails / feed tray backing -->
+              <rect x="228" y="22" width="284" height="232" rx="10" fill="rgba(255,255,255,0.035)" stroke="rgba(255,255,255,0.12)" stroke-width="1.2" />
+              <line x1="256" y1="34" x2="256" y2="246" stroke="rgba(255,255,255,0.08)" stroke-dasharray="6 6" />
+              <line x1="484" y1="34" x2="484" y2="246" stroke="rgba(255,255,255,0.08)" stroke-dasharray="6 6" />
+
+              <!-- Woven coral lanyard extending upward from badge slot once it exits (clipped below roller nip!) -->
+              <g clip-path="url(#lanyardClip)">
+                <g id="lanyardGroup" transform="translate(370, 456)" opacity="0">
+                  <!-- Dual woven fabric strap loop going straight up out of the rollers -->
+                  <path id="strapBack" d="M-9,-195 L-18,-24 Q-16,-14 -6,-14 L6,-14 Q16,-14 18,-24 L9,-195" fill="none" stroke="#9e2d16" stroke-width="15" stroke-linecap="round" />
+                  <path id="strapLeft" d="M-12,-195 L-14,-24" fill="none" stroke="url(#lanyardRibbon)" stroke-width="13" stroke-linecap="round" />
+                  <path id="strapRight" d="M12,-195 L14,-24" fill="none" stroke="url(#lanyardRibbon)" stroke-width="13" stroke-linecap="round" />
+                  <!-- Subtle woven diagonal stitch accents -->
+                  <g stroke="rgba(255,232,205,0.34)" stroke-width="1.5" stroke-dasharray="3 5">
+                    <line x1="-12" y1="-175" x2="-13" y2="-32" />
+                    <line x1="12" y1="-175" x2="13" y2="-32" />
+                  </g>
+                  <!-- Silver crimp buckle & swivel lobster clasp -->
+                  <rect x="-14" y="-30" width="28" height="10" rx="2.5" fill="url(#metalClip)" stroke="#2c3340" stroke-width="1" />
+                  <circle cx="0" cy="-14" r="6" fill="none" stroke="url(#metalClip)" stroke-width="3.2" />
+                  <path d="M-4,-10 L4,-10 L5,6 C5,9 2,11 0,11 C-2,11 -5,9 -5,6 Z" fill="url(#metalClip)" stroke="#2c3340" stroke-width="0.9" />
+                </g>
+              </g>
+
+              <!-- === THE BADGE & THERMAL POUCH (moves vertically from y=44 -> y=219 -> y=446) === -->
+              <!-- Layer A: Back / matte milky pouch state (visible above nip & full at Stop 0) -->
+              <g id="cardPouchGroup">
+                <!-- Flared open milky thermal pouch margins (retract / trim cleanly as it exits!) -->
+                <g id="pouchFlapsGroup">
+                  <!-- Outer milky frosted pouch sleeve -->
+                  <rect id="pouchOuter" x="254" y="-14" width="232" height="164" rx="11" fill="rgba(232,240,252,0.22)" stroke="rgba(240,246,255,0.72)" stroke-width="2" />
+                  <!-- Split/parted upper open flap wings visibly flaring open before heat sealing -->
+                  <path id="flapTopLeft" d="M254,-6 L236,-22 L276,-14 Z" fill="rgba(238,244,255,0.44)" stroke="rgba(255,255,255,0.75)" stroke-width="1.2" />
+                  <path id="flapTopRight" d="M486,-6 L504,-22 L464,-14 Z" fill="rgba(238,244,255,0.44)" stroke="rgba(255,255,255,0.75)" stroke-width="1.2" />
+                  <!-- Trailing open air-gap highlight lip -->
+                  <path id="pouchOpenLip" d="M256,-14 Q370,-34 484,-14" fill="rgba(240,246,255,0.26)" stroke="rgba(255,255,255,0.78)" stroke-width="1.8" stroke-dasharray="6 4" />
+                  <!-- Milky unsealed edge bevel glow -->
+                  <rect x="260" y="-8" width="220" height="152" rx="9" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="6" />
+                </g>
+
+                <!-- The actual printed ID Card (base crisp graphics) -->
+                <g id="idCardBody">
+                  <!-- Shadow under badge when dropped clear -->
+                  <rect id="cardShadow" x="280" y="6" width="188" height="136" rx="8" fill="rgba(0,0,0,0.42)" opacity="0" />
+                  <!-- Crisp white PVC card core -->
+                  <rect x="276" y="0" width="188" height="136" rx="8" fill="url(#cardPaper)" stroke="#b8c3d4" stroke-width="1.2" />
+                  <g clip-path="url(#cardFaceClip)">
+                    <!-- Header security stripe -->
+                    <rect x="276" y="0" width="188" height="32" fill="url(#cardBand)" />
+                    <text x="290" y="21" font-family="Inter Var, sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.14em" fill="#f7f9fc">ARCHIVE ACCESS</text>
+                    <text x="415" y="21" font-family="Inter Var, sans-serif" font-size="9" font-weight="600" letter-spacing="0.06em" fill="rgba(255,255,255,0.85)">LV-04</text>
+
+                    <!-- Crisp geometric portrait photo box -->
+                    <rect x="290" y="44" width="48" height="68" rx="4" fill="#d3dce8" stroke="#9aa8be" stroke-width="1" />
+                    <circle cx="314" cy="68" r="11" fill="#2c3d55" />
+                    <path d="M296,111 C296,90 332,90 332,111 Z" fill="#1f5388" />
+
+                    <!-- Card identity typography -->
+                    <text x="348" y="57" font-family="Mona Sans Var, Inter Var, sans-serif" font-size="14" font-weight="700" letter-spacing="-0.02em" fill="#162130">MIRA SATO</text>
+                    <text x="348" y="72" font-family="Inter Var, sans-serif" font-size="8.5" font-weight="600" letter-spacing="0.08em" fill="#52647d">PRINT ENGINEER</text>
+                    <line x1="348" y1="82" x2="448" y2="82" stroke="#cbd5e1" stroke-width="1" />
+                    <text x="348" y="96" font-family="Inter Var, sans-serif" font-size="8" font-weight="600" letter-spacing="0.08em" fill="#708198">NO. 0482 · 2026</text>
+
+                    <!-- Holographic seal foil disc -->
+                    <circle cx="436" cy="56" r="9.5" fill="url(#foilHolo)" opacity="0.88" />
+                    <circle cx="436" cy="56" r="5" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1" />
+
+                    <!-- Crisp barcode footer strip -->
+                    <g fill="#1c2738">
+                      <rect x="348" y="104" width="2.2" height="19" />
+                      <rect x="352" y="104" width="4" height="19" />
+                      <rect x="358" y="104" width="1.6" height="19" />
+                      <rect x="362" y="104" width="3" height="19" />
+                      <rect x="367" y="104" width="1.6" height="19" />
+                      <rect x="371" y="104" width="5" height="19" />
+                      <rect x="379" y="104" width="2" height="19" />
+                      <rect x="383" y="104" width="3" height="19" />
+                      <rect x="389" y="104" width="1.6" height="19" />
+                      <rect x="393" y="104" width="4" height="19" />
+                      <rect x="400" y="104" width="2" height="19" />
+                      <rect x="405" y="104" width="3.5" height="19" />
+                      <rect x="411" y="104" width="1.6" height="19" />
+                      <rect x="416" y="104" width="4" height="19" />
+                      <rect x="423" y="104" width="2" height="19" />
+                      <rect x="428" y="104" width="3" height="19" />
+                      <rect x="434" y="104" width="5" height="19" />
+                      <rect x="442" y="104" width="2.2" height="19" />
+                    </g>
+
+                    <!-- Diagonal glassy specular reflection (revealed crisp below heated rollers!) -->
+                    <rect id="cardGlassSheen" x="210" y="-12" width="320" height="160" fill="url(#glassSheen)" opacity="0" />
+                  </g>
+
+                  <!-- Die-cut lanyard slot punch centered along top edge -->
+                  <rect x="355" y="5" width="30" height="6" rx="3" fill="#171e2b" stroke="rgba(255,255,255,0.6)" stroke-width="0.8" />
+                </g>
+
+                <!-- Milky matte unheated veil sitting strictly over the UN-LAMINATED part above the nip -->
+                <rect id="milkyOverlayTop" x="260" y="-8" width="220" height="152" rx="9" fill="url(#milkyFilm)" opacity="0.62" />
+                <!-- Sharp crisp clear glass border outline revealed strictly BELOW the rollers -->
+                <rect id="clearRimBottom" x="272" y="-4" width="196" height="144" rx="10" fill="none" stroke="rgba(218,245,255,0.85)" stroke-width="2.6" opacity="0" />
+              </g>
+
+              <!-- === CUTAWAY THERMAL LAMINATOR HOUSING & TWIN CHROME ROLLERS (compact low-profile cross-section so card visibly spans BOTH sides!) === -->
+              <g id="laminatorUnit">
+                <!-- Soft amber heat radiation band across roller nip -->
+                <rect id="nipHeatGlow" x="206" y="264" width="328" height="46" fill="url(#heatGlow)" opacity="0.45" />
+
+                <!-- Sleek Front Chrome Heated Roller bar (y = 266..286, 20px tall so card top + bottom protrude boldly!) -->
+                <g id="rollerTop">
+                  <rect x="206" y="266" width="328" height="20" rx="5" fill="url(#chromeRoller)" stroke="#232a38" stroke-width="1.2" />
+                  <rect x="220" y="273" width="300" height="5" rx="2.5" fill="url(#heatCore)" id="heaterCoreTop" opacity="0.55" />
+                  <g id="rollerTopStreaks" opacity="0.55">
+                    <line x1="214" y1="270" x2="526" y2="270" stroke="#ffffff" stroke-width="1.8" />
+                  </g>
+                </g>
+
+                <!-- Sleek Rear Chrome Heated Roller bar (y = 289..309, 20px tall) -->
+                <g id="rollerBottom">
+                  <rect x="206" y="289" width="328" height="20" rx="5" fill="url(#chromeRoller)" stroke="#232a38" stroke-width="1.2" />
+                  <rect x="220" y="296" width="300" height="5" rx="2.5" fill="url(#heatCore)" id="heaterCoreBot" opacity="0.55" />
+                  <g id="rollerBotStreaks" opacity="0.55">
+                    <line x1="214" y1="293" x2="526" y2="293" stroke="#ffffff" stroke-width="1.6" />
+                  </g>
+                </g>
+
+                <!-- Solid brushed aluminum left & right end-cap housings with coil springs & gears -->
+                <rect x="164" y="232" width="46" height="110" rx="10" fill="url(#chassisGrad)" stroke="#62708a" stroke-width="1.6" />
+                <rect x="530" y="232" width="46" height="110" rx="10" fill="url(#chassisGrad)" stroke="#62708a" stroke-width="1.6" />
+                <!-- Compression springs pressing top roller down -->
+                <g stroke="#9fb0c8" stroke-width="2" fill="none" stroke-linecap="round">
+                  <path d="M181,240 L193,245 L181,250 L193,255 L181,260" />
+                  <path d="M547,240 L559,245 L547,250 L559,255 L547,260" />
+                </g>
+                <!-- Rotating end-cap brass drive gears -->
+                <g id="gearLeft" transform="translate(187, 287)">
+                  <circle r="14" fill="#2c3445" stroke="#aebad0" stroke-width="2.2" stroke-dasharray="5 3.5" />
+                  <circle r="4.5" fill="#ff9a3c" />
+                </g>
+                <g id="gearRight" transform="translate(553, 287)">
+                  <circle r="14" fill="#2c3445" stroke="#aebad0" stroke-width="2.2" stroke-dasharray="5 3.5" />
+                  <circle r="4.5" fill="#ff9a3c" />
+                </g>
+
+                <!-- Status LED & compact digital readout built into right endcap -->
+                <circle id="machineLed" cx="553" cy="246" r="4.5" fill="#ff9a3c" />
+                <rect x="537" y="314" width="34" height="16" rx="3" fill="#0d1118" stroke="#485368" stroke-width="1" />
+                <text id="machineTemp" x="554" y="325" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="8.5" font-weight="700" fill="#ffae5c">118</text>
+              </g>
+
+              <!-- Curled translucent trimmings drifting symmetrically off exit once sealed -->
+              <g id="trimShavings" opacity="0">
+                <path id="trimLeft" d="M248,370 C230,382 224,404 238,416 C246,422 252,412 246,404" fill="none" stroke="rgba(225,240,255,0.72)" stroke-width="3.4" stroke-linecap="round" />
+                <path id="trimRight" d="M492,370 C510,382 516,404 502,416 C494,422 488,412 494,404" fill="none" stroke="rgba(225,240,255,0.72)" stroke-width="3.4" stroke-linecap="round" />
+              </g>
+
+              <!-- Finished badge micro callout pill at Stop 2 -->
+              <g id="sealedBadgeChip" transform="translate(502, 496)" opacity="0">
+                <rect x="0" y="0" width="142" height="30" rx="15" fill="rgba(16, 28, 25, 0.9)" stroke="rgba(54,211,153,0.55)" stroke-width="1.2" />
+                <circle cx="15" cy="15" r="4" fill="#36d399" />
+                <text x="26" y="19" font-family="Inter Var, sans-serif" font-size="10.5" font-weight="600" letter-spacing="0.08em" fill="#d9faec">TRIMMED · GLOSS</text>
+              </g>
+
+              <!-- Open pouch callout pill at Stop 0 -->
+              <g id="openPouchChip" transform="translate(508, 92)" opacity="1">
+                <rect x="0" y="0" width="136" height="30" rx="15" fill="rgba(24, 30, 42, 0.88)" stroke="rgba(240,246,255,0.34)" stroke-width="1.2" />
+                <circle cx="15" cy="15" r="4" fill="#dce7f7" />
+                <text x="26" y="19" font-family="Inter Var, sans-serif" font-size="10.5" font-weight="600" letter-spacing="0.08em" fill="#e9eff8">MILKY POUCH</text>
+              </g>
+            </svg>
+            <canvas class="press-canvas" id="fxCanvas" width="740" height="620"></canvas>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

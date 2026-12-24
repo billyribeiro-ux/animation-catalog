@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Witness Cones</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #110e0c;
+        --panel: #191513;
+        --line: rgba(244, 236, 222, 0.12);
+        --cream: #f4ecde;
+        --muted: rgba(244, 236, 222, 0.62);
+        --ember: #ff6e24;
+        --gold: #ffcf72;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--cream);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: clamp(20px, 3vw, 36px) clamp(24px, 4vw, 56px) clamp(16px, 2.2vw, 26px);
+        gap: 14px;
+        background:
+          radial-gradient(circle at 36% 52%, rgba(255, 118, 36, var(--bg-glow, 0.03)), transparent 54%),
+          radial-gradient(circle at 80% 18%, rgba(255, 200, 120, 0.035), transparent 45%),
+          linear-gradient(180deg, #15110f 0%, #0e0c0b 100%);
+      }
+
+      .topbar {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .eyebrow {
+        font-size: 11px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 18px;
+        height: 1px;
+        background: var(--ember);
+        display: inline-block;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: clamp(28px, 3.6vw, 44px);
+        letter-spacing: -0.02em;
+        line-height: 1.02;
+        color: var(--cream);
+      }
+
+      .subtitle {
+        margin: 6px 0 0;
+        font-size: 13.5px;
+        line-height: 1.4;
+        color: var(--muted);
+        max-width: 52ch;
+      }
+
+      .status-chip {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 10px 16px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(25, 20, 18, 0.85);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #5a6268;
+        box-shadow: 0 0 0 3px rgba(90, 98, 104, 0.2);
+      }
+
+      .status-phase {
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .status-temp {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-size: 18px;
+        color: var(--cream);
+        min-width: 72px;
+        text-align: right;
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1.52fr) minmax(300px, 0.92fr);
+        gap: clamp(18px, 2.5vw, 32px);
+        align-items: stretch;
+        min-height: 0;
+      }
+
+      .chamber-card {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: linear-gradient(160deg, #1b1614 0%, #100d0b 100%);
+        overflow: hidden;
+        padding: 8px 16px;
+      }
+
+      .chamber-svg {
+        width: 100%;
+        height: 100%;
+        max-height: 100%;
+        display: block;
+      }
+
+      .chamber-caption {
+        position: absolute;
+        left: 20px;
+        bottom: 14px;
+        right: 20px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 10.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(244, 236, 222, 0.56);
+        pointer-events: none;
+      }
+
+      .side-stack {
+        display: grid;
+        grid-template-rows: 1fr 1.04fr;
+        gap: clamp(12px, 1.6vw, 18px);
+        min-height: 0;
+      }
+
+      .instrument {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: linear-gradient(180deg, #1b1614 0%, #141110 100%);
+        padding: 12px 16px 10px;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      .inst-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 4px;
+      }
+
+      .inst-title {
+        font-size: 10.5px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .inst-val {
+        font-family: var(--wide);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--cream);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .instrument svg {
+        width: 100%;
+        height: 100%;
+        flex: 1;
+        min-height: 0;
+      }
+
+      .footer-rail {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 18px;
+        padding-top: 2px;
+      }
+
+      .rail-label {
+        font-size: 10.5px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .rail-track {
+        position: relative;
+        height: 2px;
+        background: rgba(244, 236, 222, 0.14);
+        border-radius: 99px;
+      }
+
+      .rail-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: linear-gradient(90deg, #9a4a1c, #ff7a29, #ffe08a);
+        border-radius: 99px;
+      }
+
+      .rail-stops {
+        position: absolute;
+        inset: -18px 0 auto 0;
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(244, 236, 222, 0.45);
+      }
+
+      .rail-stops span.is-active {
+        color: var(--cream);
+      }
+
+      .cone-meta {
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" aria-label="Kiln witness cone firing sequence">
+      <div class="stage" id="stage">
+        <header class="topbar">
+          <div>
+            <div class="eyebrow">Kiln Log · Cone Pack 06–04</div>
+            <h1>Witness Cones</h1>
+            <p class="subtitle">
+              Heat-work softens each triangular ceramic cone in turn while the pyrometer climbs the ramp and the drum recorder inks the firing curve.
+            </p>
+          </div>
+          <div class="status-chip">
+            <span class="status-dot" id="statusDot"></span>
+            <span class="status-phase" id="statusPhase">Candling</span>
+            <span class="status-temp" id="statusTemp">185 °C</span>
+          </div>
+        </header>
+
+        <section class="workspace">
+          <!-- Kiln Chamber & Witness Cones -->
+          <div class="chamber-card">
+            <svg class="chamber-svg" id="chamberSvg" viewBox="0 0 740 460" role="img" aria-label="Kiln spyhole chamber showing three ceramic witness cones bending with heat">
+              <defs>
+                <radialGradient id="chamberGlow" cx="50%" cy="56%" r="58%">
+                  <stop offset="0%" id="glowCore" stop-color="#4e4742" />
+                  <stop offset="48%" id="glowMid" stop-color="#2c2725" />
+                  <stop offset="86%" id="glowOuter" stop-color="#191615" />
+                  <stop offset="100%" stop-color="#120f0e" />
+                </radialGradient>
+                <radialGradient id="ambientSpill" cx="50%" cy="52%" r="60%">
+                  <stop offset="0%" stop-color="#ffbb52" id="spill0" stop-opacity="0" />
+                  <stop offset="55%" stop-color="#ff5e18" id="spill1" stop-opacity="0" />
+                  <stop offset="100%" stop-color="#ff3b08" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="steelBezel" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#5d5854" />
+                  <stop offset="30%" stop-color="#2b2725" />
+                  <stop offset="68%" stop-color="#413c38" />
+                  <stop offset="100%" stop-color="#1a1715" />
+                </linearGradient>
+                <linearGradient id="plaqueTop" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" id="plaqueTop0" stop-color="#8b7d6d" />
+                  <stop offset="100%" id="plaqueTop1" stop-color="#6a5c4d" />
+                </linearGradient>
+                <linearGradient id="plaqueFront" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" id="plaqueFront0" stop-color="#594c3f" />
+                  <stop offset="100%" id="plaqueFront1" stop-color="#3c332a" />
+                </linearGradient>
+                <linearGradient id="coneLitGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" id="coneLit0" stop-color="#ddd2c2" />
+                  <stop offset="60%" id="coneLit1" stop-color="#b9aa96" />
+                  <stop offset="100%" id="coneLit2" stop-color="#968673" />
+                </linearGradient>
+                <linearGradient id="coneShadeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" id="coneShade0" stop-color="#9e8f7c" />
+                  <stop offset="100%" id="coneShade1" stop-color="#635648" />
+                </linearGradient>
+                <clipPath id="chamberClip">
+                  <rect x="64" y="42" width="612" height="366" rx="18" />
+                </clipPath>
+              </defs>
+
+              <!-- Outer kiln steel casing -->
+              <rect x="34" y="16" width="672" height="418" rx="30" fill="url(#steelBezel)" stroke="rgba(255,255,255,0.12)" stroke-width="1.2" />
+              <rect x="46" y="28" width="648" height="394" rx="22" fill="#171311" />
+
+              <!-- Chamber Interior -->
+              <g clip-path="url(#chamberClip)">
+                <rect x="64" y="42" width="612" height="366" fill="url(#chamberGlow)" />
+
+                <!-- Insulating firebrick courses -->
+                <g id="brickWall" opacity="0.55"></g>
+
+                <!-- Recessed Kanthal heating coil grooves -->
+                <g id="coilsGroup"></g>
+
+                <!-- Incandescent wash over interior -->
+                <rect x="64" y="42" width="612" height="366" fill="url(#ambientSpill)" style="mix-blend-mode: screen" />
+
+                <!-- Soft radiant halos rising from back hearth -->
+                <ellipse cx="370" cy="316" rx="270" ry="90" id="hearthGlow" fill="#ff9e3d" opacity="0" />
+
+                <!-- Kiln shelf stilt & support slab -->
+                <rect x="328" y="362" width="84" height="54" fill="#2c241f" stroke="rgba(0,0,0,0.45)" />
+                <polygon points="88,364 652,364 622,340 118,340" id="shelfTop" fill="#51463d" />
+                <rect x="88" y="364" width="564" height="18" id="shelfFront" fill="#322a24" />
+                <line x1="88" y1="364" x2="652" y2="364" id="shelfRim" stroke="rgba(255,232,190,0.22)" stroke-width="1.4" />
+
+                <!-- Witness clay plaque / patty -->
+                <g id="plaque">
+                  <ellipse cx="370" cy="347" rx="212" ry="18" fill="rgba(0,0,0,0.38)" />
+                  <polygon points="154,328 586,328 560,294 180,294" fill="url(#plaqueTop)" stroke="rgba(255,244,224,0.2)" stroke-width="1" />
+                  <rect x="154" y="328" width="432" height="22" rx="2" fill="url(#plaqueFront)" />
+                  <!-- Engraved pack rule lines -->
+                  <line x1="184" y1="312" x2="556" y2="312" stroke="rgba(40,30,22,0.3)" stroke-width="1" stroke-dasharray="4 6" />
+                  <!-- Plaque stamped numbers -->
+                  <text x="236" y="343" fill="#e9dcc8" opacity="0.86" font-family="Inter Var, sans-serif" font-size="11" font-weight="600" letter-spacing="0.1em" text-anchor="middle">06 · 999°</text>
+                  <text x="370" y="343" fill="#e9dcc8" opacity="0.86" font-family="Inter Var, sans-serif" font-size="11" font-weight="600" letter-spacing="0.1em" text-anchor="middle">05 · 1046°</text>
+                  <text x="504" y="343" fill="#e9dcc8" opacity="0.86" font-family="Inter Var, sans-serif" font-size="11" font-weight="600" letter-spacing="0.1em" text-anchor="middle">04 · 1060°</text>
+                </g>
+
+                <!-- Dynamic cast shadows of cones -->
+                <g id="coneShadows"></g>
+
+                <!-- Three sculptural witness cones (drawn dynamically via JS) -->
+                <g id="conesLayer"></g>
+
+                <!-- Subtle shimmering heat waves (visible at peak temp) -->
+                <g id="heatWaves" opacity="0">
+                  <path d="M160 150 Q210 132 260 150 T360 150 T460 150 T560 150" fill="none" stroke="#ffe49c" stroke-width="1.2" opacity="0.32" />
+                  <path d="M140 112 Q200 96 260 112 T380 112 T500 112 T600 112" fill="none" stroke="#ffd27c" stroke-width="1" opacity="0.22" />
+                </g>
+
+                <!-- Corner vignette frame inside chamber -->
+                <rect x="64" y="42" width="612" height="366" fill="none" stroke="rgba(0,0,0,0.68)" stroke-width="20" />
+              </g>
+
+              <!-- Machined frame inner lip -->
+              <rect x="64" y="42" width="612" height="366" rx="18" fill="none" stroke="rgba(255,235,208,0.16)" stroke-width="1.5" />
+
+              <!-- Rivets on steel bezel -->
+              <g fill="#6c655e" stroke="#181412" stroke-width="1">
+                <circle cx="51" cy="34" r="3.2" />
+                <circle cx="689" cy="34" r="3.2" />
+                <circle cx="51" cy="416" r="3.2" />
+                <circle cx="689" cy="416" r="3.2" />
+                <circle cx="370" cy="29" r="3" />
+                <circle cx="370" cy="421" r="3" />
+              </g>
+
+              <!-- Minimal cone callout tags perched cleanly above the pack -->
+              <g id="coneTags" font-family="Inter Var, sans-serif" font-size="11" letter-spacing="0.08em">
+                <g id="tag0">
+                  <rect x="196" y="64" width="76" height="22" rx="11" fill="rgba(16,13,11,0.72)" stroke="rgba(244,236,222,0.22)" />
+                  <text x="234" y="79" text-anchor="middle" fill="#f4ecde" font-weight="600">06 · GUARD</text>
+                </g>
+                <g id="tag1">
+                  <rect x="330" y="64" width="80" height="22" rx="11" fill="rgba(16,13,11,0.72)" stroke="rgba(244,236,222,0.22)" />
+                  <text x="370" y="79" text-anchor="middle" fill="#f4ecde" font-weight="600">05 · FIRING</text>
+                </g>
+                <g id="tag2">
+                  <rect x="467" y="64" width="76" height="22" rx="11" fill="rgba(16,13,11,0.72)" stroke="rgba(244,236,222,0.22)" />
+                  <text x="505" y="79" text-anchor="middle" fill="#f4ecde" font-weight="600">04 · GUIDE</text>
+                </g>
+              </g>
+            </svg>
+            <div class="chamber-caption">
+              <span id="chamberNote">Spyhole · Insulating Brick 2300°F</span>
+              <span id="coneStatusLine">3 Upright · 0 Dropped</span>
+            </div>
+          </div>
+
+          <!-- Right Instruments: Pyrometer Dial & Drum Firing Chart -->
+          <div class="side-stack">
+            <div class="instrument">
+              <div class="inst-head">
+                <span class="inst-title">Type-K Pyrometer</span>
+                <span class="inst-val" id="pyroRate">Ramp 112 °C/hr</span>
+              </div>
+              <svg id="pyroSvg" viewBox="0 0 380 206" role="img" aria-label="Analog kiln pyrometer gauge">
+                <defs>
+                  <linearGradient id="dialFace" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#191614" />
+                    <stop offset="100%" stop-color="#0f0d0c" />
+                  </linearGradient>
+                  <radialGradient id="dialWarmth" cx="50%" cy="76%" r="58%">
+                    <stop offset="0%" stop-color="#ff6e24" id="dialGlow0" stop-opacity="0" />
+                    <stop offset="100%" stop-color="#ff6e24" stop-opacity="0" />
+                  </radialGradient>
+                </defs>
+                <!-- Curved bezel housing -->
+                <path d="M36 186 A154 154 0 0 1 344 186 Z" fill="url(#dialFace)" stroke="rgba(244,236,222,0.16)" stroke-width="1.5" />
+                <path d="M36 186 A154 154 0 0 1 344 186 Z" fill="url(#dialWarmth)" />
+
+                <!-- Thermal band arcs -->
+                <path d="M62 178 A128 128 0 0 1 130 70" fill="none" stroke="#5b788e" stroke-width="6" opacity="0.6" />
+                <path d="M134 68 A128 128 0 0 1 246 68" fill="none" stroke="#cc7b2c" stroke-width="6" opacity="0.72" />
+                <path d="M250 70 A128 128 0 0 1 318 178" fill="none" stroke="#e8491d" stroke-width="6" opacity="0.88" />
+
+                <!-- Ticks built in JS -->
+                <g id="pyroTicks"></g>
+
+                <!-- Central engraved readout (clear above needle hub) -->
+                <text x="190" y="122" text-anchor="middle" fill="#f4ecde" font-family="Mona Sans Var, sans-serif" font-size="28" font-weight="700" id="pyroBigTemp">185</text>
+                <text x="190" y="138" text-anchor="middle" fill="rgba(244,236,222,0.58)" font-family="Inter Var, sans-serif" font-size="9.5" letter-spacing="0.18em">CELSIUS</text>
+
+                <!-- Needle -->
+                <g id="pyroNeedle" transform="rotate(-82 190 182)">
+                  <polygon points="187.2,184 192.8,184 190.8,60 189.2,60" fill="#ff7326" />
+                  <polygon points="188.6,184 191.4,184 190.5,60 189.5,60" fill="#ffe19e" opacity="0.88" />
+                </g>
+                <circle cx="190" cy="182" r="14" fill="#2c2622" stroke="rgba(244,236,222,0.28)" stroke-width="1.5" />
+                <circle cx="190" cy="182" r="5" fill="#d9a15c" />
+              </svg>
+            </div>
+
+            <div class="instrument">
+              <div class="inst-head">
+                <span class="inst-title">Drum Firing Chart</span>
+                <span class="inst-val" id="chartTime">0.4 / 10.0 hr</span>
+              </div>
+              <svg id="chartSvg" viewBox="0 0 380 210" role="img" aria-label="Paper drum chart recording firing temperature over time">
+                <!-- Warm paper drum background -->
+                <rect x="6" y="4" width="368" height="196" rx="10" fill="#efe6d6" stroke="#cbbeaa" stroke-width="1.2" />
+
+                <!-- Fine millimeter grid drawn via JS -->
+                <g id="chartGrid"></g>
+
+                <!-- Target schedule dashed line -->
+                <path id="chartTarget" d="" fill="none" stroke="rgba(48,40,34,0.28)" stroke-width="1.4" stroke-dasharray="4 4" />
+
+                <!-- Live inked firing curve -->
+                <path id="chartFill" d="" fill="rgba(218,78,24,0.12)" />
+                <path id="chartCurve" d="" fill="none" stroke="#b93610" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+
+                <!-- Cone drop markers (06, 05, 04) -->
+                <g id="chartMarks"></g>
+
+                <!-- Recorder ink arm & nib riding the active curve point -->
+                <g id="inkArm">
+                  <line id="armStem" x1="52" y1="16" x2="52" y2="162" stroke="#2c241f" stroke-width="1.5" opacity="0.48" />
+                  <circle id="nibOuter" cx="52" cy="162" r="6" fill="#ff7426" opacity="0.28" />
+                  <circle id="nibDot" cx="52" cy="162" r="3.8" fill="#8f2408" stroke="#f7eedf" stroke-width="1.2" />
+                </g>
+
+                <!-- Axis labels -->
+                <g font-family="Inter Var, sans-serif" font-size="9.5" fill="#4f4439" font-weight="600">
+                  <text x="42" y="28" text-anchor="end">1200°</text>
+                  <text x="42" y="76" text-anchor="end">800°</text>
+                  <text x="42" y="124" text-anchor="end">400°</text>
+                  <text x="42" y="172" text-anchor="end">0°</text>
+                  <text x="50" y="190" text-anchor="middle">0h</text>
+                  <text x="128" y="190" text-anchor="middle">2.5h</text>
+                  <text x="206" y="190" text-anchor="middle">5.0h</text>
+                  <text x="284" y="190" text-anchor="middle">7.5h</text>
+                  <text x="358" y="190" text-anchor="end">10h</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </section>
+
+        <footer class="footer-rail">
+          <span class="rail-label">Scroll to fire</span>
+          <div class="rail-track">
+            <div class="rail-stops">
+              <span id="stop0" class="is-active">Upright</span>
+              <span id="stop1">First Drop</span>
+              <span id="stop2">Full Soak</span>
+            </div>
+            <div class="rail-fill" id="railFill"></div>
+          </div>
+          <span class="cone-meta" id="footerMeta">06 · 0° &nbsp; 05 · 0° &nbsp; 04 · 0°</span>
+        </footer>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

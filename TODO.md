@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_5,163 of 5,306 patterns pass the gate. Generated 2026-12-24 23:53 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_5,183 of 5,306 patterns pass the gate. Generated 2026-12-24 23:59 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -13,8 +13,8 @@ _5,163 of 5,306 patterns pass the gate. Generated 2026-12-24 23:53 UTC by `node 
 | done | transition | 642 | 0 | 0 | 0 | 0 | 642 | 100% |
 | done | canvas | 655 | 0 | 0 | 0 | 0 | 655 | 100% |
 | done | pointer | 661 | 0 | 0 | 0 | 0 | 661 | 100% |
-|  | ui | 645 | 0 | 0 | 0 | 20 | 665 | 97% |
-| | **All** | 5,163 | 0 | 0 | 0 | 143 | 5,306 | 97% |
+| done | ui | 665 | 0 | 0 | 0 | 0 | 665 | 100% |
+| | **All** | 5,183 | 0 | 0 | 0 | 123 | 5,306 | 98% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -4720,30 +4720,11 @@ _Nothing left._
 
 </details>
 
-## 8. ui — 20 to do of 665
+## 8. ui — 0 to do of 665
 
-- [ ] `ui.cuckoo-door-hour-strike` — A Black Forest clock strikes: the carved door springs open, the cuckoo rocks out over its bellows, and the pinecone weights descend a visible notch per hour. Stills: door shut, cuckoo out mid-pipe, weights dropped.
-- [ ] `ui.contactless-tap-waves` — A contactless payment lands: the card taps the terminal, concentric waves ripple from the contactless glyph, and the screen wipes to an approving green ring. Stills: card hovering, tap ripple, green ring. Frosted card, matte terminal.
-- [ ] `ui.fire-alarm-break-glass` — A fire alarm point is broken: the red box with intact frangible pane, a hand striking as the glass spiders and falls, then the pane gone, lever tripped and strobes beginning. Signal red, BREAK GLASS type, corridor strobe wash.
-- [ ] `ui.qr-pay-code-assemble` — A payment QR code assembles: scattered modules drift in and snap into the structured grid in regional waves, finder squares locking last as a scan line confirms. Stills: scattered, half-formed, locked code with pulse. Crisp black on white.
-- [ ] `ui.paywall-meter-focus-pull` — A metered paywall closes in: the article blurs progressively as the free meter drains, a scrim rises, and subscribing focus-pulls the page sharp as the meter resets. Stills: crisp, soft-blurred with low meter, sharp subscribed. Serif body.
-- [ ] `ui.postage-meter-frank-print` — A postage meter franks a mail stack: wheels set the value, envelopes feed through rubber rollers, and a wavy-line indicium prints on each corner. Stills: value set, mid-feed, franked stack. Red ink waves, chrome meter, queued mail.
-- [ ] `ui.kiln-cones-bend-stage` — A kiln's witness cones: heat-work bends each cone in turn, drooping like slow wax as the pyrometer needle rides the ramp and the firing chart inks its curve. Stills: cones upright, first bent, all bent with interior glow.
-- [ ] `ui.pedal-bin-linkage-lift` — A pedal bin reveals its linkage: foot approaching with lid down, pedal pressed and the twin-bar linkage lifting the lid, then the lid falling with a damped catch. Brushed steel body, mechanism cutaway on the close.
-- [ ] `ui.coin-copy-lamp-sweep` — A coin-op photocopier takes a quarter: the coin clunks, the lamp bar sweeps under the closed lid, and the warm copy curls out ghosting in. Stills: coin dropping, lamp mid-sweep, copy curling out. Warm lamp glass, green toner cast.
-- [ ] `ui.coffee-grinder-crank-burr` — A hand grinder grinds by crank: beans poured into the hopper, the crank spinning as burrs chew and grounds sift below, then the drawer pulled out heaped and dusted. Walnut body, brass burrs, grounds cascade.
-- [ ] `ui.id-card-laminate-pull` — An ID laminates: the open pouch feeds into heated rollers, draws through with a glassy shine forming, exits trimmed and drops lanyard-first. Stills: open pouch, mid-rollers, glossy finished badge. Milky edges, chrome heat rollers.
-- [ ] `ui.tipping-bucket-rain-tip-count` — A tipping-bucket rain gauge: rain slants through the funnel, twin buckets see-saw on each fill with a click, and the event counter steps while the strip chart notches. Stills: dry funnel, bucket mid-tip, counter advanced.
-- [ ] `ui.fridge-door-suction-light` — A midnight fridge raid: door sealed in the dark, the pull fighting gasket suction until it pops, then the cavity flooded with cold interior light, shelves and bottles glowing. Chrome handle, frosty glass, dark kitchen.
-- [ ] `ui.stapler-anvil-fold-drive` — A stapler clinches a receipt stack: the press drives a staple through, the anvil folds both legs under, the strip advances, the stack shifts from the strike. Stills: raised press, staple driving, folded clinch. Red enamel, chrome cap.
-- [ ] `ui.windsock-gust-fill-droop` — A grass-strip windsock answers gusts: the orange sleeve fills and lifts horizontal, sags and spirals in the lulls, ring by ring, while the wind needle beads on the small gauge. Stills: drooped, full fill, half-mast spiral.
-- [ ] `ui.banknote-uv-forgeries-glow` — A blacklight forgery check: the UV lamp swings over a banknote, hidden security fibers and a strip flare violet against the dark, and the verdict stamp settles. Stills: lamp approaching, fibers flaring, stamp placed. Violet spill, ink glow.
-- [ ] `ui.coin-press-crank-flatten` — A souvenir penny press flattens a coin: a coin dropped into the rail, the crank turning hardened rollers with gear teeth meshing, then the oval pressed coin exiting with an embossed landmark. Cast gears, brass die.
-- [ ] `ui.kitchen-roll-spring-recoil` — A kitchen roll torn off its spring holder: sheet gripped and pulled down, the roll spinning free as paper unspools in a whiplash curve, then the recoil winding the roll tight again. Chrome arm, paper texture, counter light.
-- [ ] `ui.coin-album-sleeve-turn` — A collector's coin album takes a new piece: the coin slides into its Mylar sleeve with a shine pass, the heavy page turns, a light bar drifts across the dates. Stills: open album, coin seating, page turned. Mylar glaze, green patina.
-- [ ] `ui.washing-line-pulley-wind` — A garden pulley line brings washing in: the far wheel turning as the line sags with shirts, pulling hand over hand as garments glide in, then the line wound and the pulley stilling. Zinc wheel, sage rope, washed linen.
+_Nothing left._
 
-<details><summary>Done (645)</summary>
+<details><summary>Done (665)</summary>
 
 - [x] `ui.menu-overlay-stagger` — A fullscreen menu: links rise inside masks with stagger; exit reverses with reversed easing; closes on Esc (click the menu button).
 - [x] `ui.tabs-underline-slide` — The tab indicator slides between tabs and panel content crossfades (click the second tab).
@@ -5358,9 +5339,14 @@ _Nothing left._
 - [x] `ui.washer-program-dial-advance` — A washer's program dial advances in servo steps — wash, rinse, spin — while the porthole shows the drum reversing and status lamps hand over in sequence. Stills: dial at wash, mid-advance, spin lamp with blurred drum.
 - [x] `ui.router-led-data-flicker` — A router's status LEDs breathe with traffic: idle power-on self test marching, a data flood with LEDs strobing amber and green, then calm steady-state breathing. Perforated case, cable nest, blue lens glow.
 - [x] `ui.receipt-crumple-throw` — A rejected receipt crumples and bin-shots itself: the flat slip crushes into a paper ball in stages, then arcs off-screen spinning toward a wire basket. Stills: flat slip, mid-crumple, ball in flight. Crease shading, thermal text buckling.
+- [x] `ui.cuckoo-door-hour-strike` — A Black Forest clock strikes: the carved door springs open, the cuckoo rocks out over its bellows, and the pinecone weights descend a visible notch per hour. Stills: door shut, cuckoo out mid-pipe, weights dropped.
 - [x] `ui.ev-charger-plug-handshake` — An EV charger shakes hands with a car: plug offered to the socket, seated with a click as the negotiation LED breathes amber, then charging with the cable glow pulsing green and kWh counting. Gunmetal, coiled cable.
 - [x] `ui.retractable-bollard-rise` — A city bollard rises against traffic: flush road disc with an amber halo warning, the bollard telescoping up with hydraulic patience, then locked tall as a taxi idles at the line. Brushed sleeve, wet asphalt, road arrows.
+- [x] `ui.contactless-tap-waves` — A contactless payment lands: the card taps the terminal, concentric waves ripple from the contactless glyph, and the screen wipes to an approving green ring. Stills: card hovering, tap ripple, green ring. Frosted card, matte terminal.
+- [x] `ui.fire-alarm-break-glass` — A fire alarm point is broken: the red box with intact frangible pane, a hand striking as the glass spiders and falls, then the pane gone, lever tripped and strobes beginning. Signal red, BREAK GLASS type, corridor strobe wash.
+- [x] `ui.qr-pay-code-assemble` — A payment QR code assembles: scattered modules drift in and snap into the structured grid in regional waves, finder squares locking last as a scan line confirms. Stills: scattered, half-formed, locked code with pulse. Crisp black on white.
 - [x] `ui.streetlight-dusk-flicker-on` — A sodium streetlight ignites at dusk: indigo street with the lamp dark, first strikes sputtering pink-white, then full amber flooding the road with long shadows. Cast pole, photocell eye, sodium halo against twilight.
+- [x] `ui.paywall-meter-focus-pull` — A metered paywall closes in: the article blurs progressively as the free meter drains, a scrim rises, and subscribing focus-pulls the page sharp as the meter resets. Stills: crisp, soft-blurred with low meter, sharp subscribed. Serif body.
 - [x] `ui.twin-bell-alarm-shudder` — A twin-bell alarm clock fires: two hammers flick alternately between the domed bells and the whole case shudders on its feet, hands at six sharp. Stills: sleeping clock, hammers mid-strike blur, bells ringing, case rocking.
 - [x] `ui.newsstand-coin-drawer-paper` — A newsstand sells the day's edition: the coin clacks into the oak drawer, it springs open, the paper band snaps off the roll and the copy slides out. Stills: coin at slot, drawer open mid-snap, paper withdrawn. Newsprint, red band.
 - [x] `ui.belisha-beacon-globe-flash` — A zebra crossing beacon flashes its globe: amber globe pulsing off, mid-flash with a halo blooming, then full glow reflected in wet zebra stripes. Black-and-white pole, ribbed globe, night rain street.
@@ -5369,6 +5355,21 @@ _Nothing left._
 - [x] `ui.nurse-call-dome-glow` — A hospital corridor at night: a room's dome light wakes white, deepens to red for urgent, and the desk panel stacks the room in amber until reset. Stills: quiet corridor, dome waking, red dome with desk panel lit.
 - [x] `ui.forklift-crate-stack-settle` — A warehouse bay builds stock: a forklift slots crates onto a pallet tower three high, each landing jostling the stack with settling wobble. Stills: empty pallet, third crate mid-jostle, settled tower. Pallet wood, safety orange.
 - [x] `ui.geiger-click-rate-climb` — A Geiger counter walks toward a source: the needle twitches at random, the neon click lamp flashes faster, and the lamps crowd into a steady glow as the reading pins. Stills: background ticks, mid-climb, hot and pinned.
+- [x] `ui.postage-meter-frank-print` — A postage meter franks a mail stack: wheels set the value, envelopes feed through rubber rollers, and a wavy-line indicium prints on each corner. Stills: value set, mid-feed, franked stack. Red ink waves, chrome meter, queued mail.
+- [x] `ui.kiln-cones-bend-stage` — A kiln's witness cones: heat-work bends each cone in turn, drooping like slow wax as the pyrometer needle rides the ramp and the firing chart inks its curve. Stills: cones upright, first bent, all bent with interior glow.
+- [x] `ui.pedal-bin-linkage-lift` — A pedal bin reveals its linkage: foot approaching with lid down, pedal pressed and the twin-bar linkage lifting the lid, then the lid falling with a damped catch. Brushed steel body, mechanism cutaway on the close.
+- [x] `ui.coin-copy-lamp-sweep` — A coin-op photocopier takes a quarter: the coin clunks, the lamp bar sweeps under the closed lid, and the warm copy curls out ghosting in. Stills: coin dropping, lamp mid-sweep, copy curling out. Warm lamp glass, green toner cast.
+- [x] `ui.coffee-grinder-crank-burr` — A hand grinder grinds by crank: beans poured into the hopper, the crank spinning as burrs chew and grounds sift below, then the drawer pulled out heaped and dusted. Walnut body, brass burrs, grounds cascade.
+- [x] `ui.id-card-laminate-pull` — An ID laminates: the open pouch feeds into heated rollers, draws through with a glassy shine forming, exits trimmed and drops lanyard-first. Stills: open pouch, mid-rollers, glossy finished badge. Milky edges, chrome heat rollers.
+- [x] `ui.tipping-bucket-rain-tip-count` — A tipping-bucket rain gauge: rain slants through the funnel, twin buckets see-saw on each fill with a click, and the event counter steps while the strip chart notches. Stills: dry funnel, bucket mid-tip, counter advanced.
+- [x] `ui.fridge-door-suction-light` — A midnight fridge raid: door sealed in the dark, the pull fighting gasket suction until it pops, then the cavity flooded with cold interior light, shelves and bottles glowing. Chrome handle, frosty glass, dark kitchen.
+- [x] `ui.stapler-anvil-fold-drive` — A stapler clinches a receipt stack: the press drives a staple through, the anvil folds both legs under, the strip advances, the stack shifts from the strike. Stills: raised press, staple driving, folded clinch. Red enamel, chrome cap.
+- [x] `ui.windsock-gust-fill-droop` — A grass-strip windsock answers gusts: the orange sleeve fills and lifts horizontal, sags and spirals in the lulls, ring by ring, while the wind needle beads on the small gauge. Stills: drooped, full fill, half-mast spiral.
+- [x] `ui.banknote-uv-forgeries-glow` — A blacklight forgery check: the UV lamp swings over a banknote, hidden security fibers and a strip flare violet against the dark, and the verdict stamp settles. Stills: lamp approaching, fibers flaring, stamp placed. Violet spill, ink glow.
+- [x] `ui.coin-press-crank-flatten` — A souvenir penny press flattens a coin: a coin dropped into the rail, the crank turning hardened rollers with gear teeth meshing, then the oval pressed coin exiting with an embossed landmark. Cast gears, brass die.
+- [x] `ui.kitchen-roll-spring-recoil` — A kitchen roll torn off its spring holder: sheet gripped and pulled down, the roll spinning free as paper unspools in a whiplash curve, then the recoil winding the roll tight again. Chrome arm, paper texture, counter light.
+- [x] `ui.coin-album-sleeve-turn` — A collector's coin album takes a new piece: the coin slides into its Mylar sleeve with a shine pass, the heavy page turns, a light bar drifts across the dates. Stills: open album, coin seating, page turned. Mylar glaze, green patina.
+- [x] `ui.washing-line-pulley-wind` — A garden pulley line brings washing in: the far wheel turning as the line sags with shirts, pulling hand over hand as garments glide in, then the line wound and the pulley stilling. Zinc wheel, sage rope, washed linen.
 - [x] `ui.liquid-glass-tab-bar-refraction` — Scroll. A floating tab bar of glass lies over the scrolling feed: the icons sit in one refractive capsule that bends and magnifies the posts passing beneath it, with a bright rim and a lensing blob that slides to the active tab. Stills: feed at the top, blob on Home; feed scrolled, a photo bending under the glass, blob moved to Search; feed further, blob on Profile. Bar about two thirds of the frame wide at the foot. Colourful feed, white glass rim, black icons.
 - [x] `ui.base-select-picker-bloom` — Click. A native select in a booking form, styled with appearance: base-select: the closed button and the open option list are one element, so the list blooms straight out of the button, the button's corner shape morphs from a squircle to a scoop, the checkmark slides to the chosen option and the whole thing closes the same way in reverse. Stills: closed select; open, four options fanned below with the check on the current one; closed on the new choice. Select about a third of the frame wide. Ivory form, ink type, cobalt button.
 - [x] `ui.popover-exit-css-only` — Hover. A toolbar of four tools: each popover menu opens with its items rising in a stagger read from sibling-index(), and, for the first time without script, closes the same way in reverse (at-starting-style with allow-discrete) as the pointer moves from one tool to the next. Stills: pointer on the first tool, its menu open; pointer on the second, the first menu leaving and the second arriving; pointer on the last. Toolbar across the frame, menus about a third of the frame high. Slate toolbar, paper menus, one orange item.

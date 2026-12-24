@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Contactless Tap Waves</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg-light: #e7ecef;
+        --bg-edge: #cfd8de;
+        --ink-dark: #121619;
+        --ink-muted: #526069;
+        --terminal-body: #1f2428;
+        --terminal-bezel: #14171a;
+        --nfc-cyan: #0d9488;
+        --approve-green: #10b981;
+        --approve-bright: #34d399;
+        --approve-deep: #064e3b;
+      }
+
+      html,
+      body {
+        background: var(--bg-light);
+        color: var(--ink-dark);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 440vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(66% 80% at 68% 52%, #f4f7f8 0%, #e1e7eb 56%, var(--bg-edge) 100%);
+        display: grid;
+        grid-template-columns: minmax(280px, 40%) minmax(340px, 60%);
+        align-items: center;
+        padding: clamp(20px, 4.5vw, 64px) clamp(24px, 5.5vw, 84px);
+        gap: clamp(16px, 3vw, 48px);
+      }
+
+      /* Subtle architectural surface rule lines */
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(rgba(18, 22, 25, 0.038) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(18, 22, 25, 0.038) 1px, transparent 1px);
+        background-size: 80px 80px;
+      }
+
+      .copy {
+        position: relative;
+        z-index: 3;
+        max-width: 440px;
+      }
+
+      .kicker {
+        font-family: var(--wide);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+        margin: 0 0 14px;
+      }
+
+      h1 {
+        font-family: var(--wide);
+        font-weight: 650;
+        font-stretch: 110%;
+        font-size: clamp(40px, 5.5vw, 72px);
+        line-height: 0.96;
+        letter-spacing: -0.03em;
+        margin: 0 0 18px;
+        color: var(--ink-dark);
+      }
+
+      .lead {
+        font-family: var(--sans);
+        font-size: clamp(14px, 1.25vw, 16px);
+        line-height: 1.56;
+        color: var(--ink-muted);
+        margin: 0 0 28px;
+        max-width: 38ch;
+      }
+
+      .receipt {
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid rgba(18, 22, 25, 0.1);
+        border-radius: 10px;
+        padding: 16px 18px;
+        max-width: 340px;
+        backdrop-filter: blur(12px);
+        box-shadow: 0 12px 30px rgba(18, 22, 25, 0.06);
+      }
+
+      .receipt-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 6px 0;
+        border-bottom: 1px solid rgba(18, 22, 25, 0.07);
+      }
+
+      .receipt-row:last-child {
+        border-bottom: 0;
+        padding-bottom: 0;
+      }
+
+      .r-label {
+        font-family: var(--wide);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+      }
+
+      .r-val {
+        font-family: var(--sans);
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--ink-dark);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-family: var(--wide);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        padding: 5px 10px;
+        border-radius: 99px;
+        background: rgba(18, 22, 25, 0.08);
+        color: var(--ink-dark);
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #64748b;
+      }
+
+      /* Hardware Stage */
+      .hardware-stage {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        height: min(86vh, 620px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* Outer tabletop contactless wave rings (positioned at terminal center) */
+      .table-waves {
+        position: absolute;
+        width: 620px;
+        height: 620px;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      /* Matte Charcoal Terminal */
+      .terminal-wrap {
+        position: relative;
+        z-index: 2;
+        transform: translateX(-30px) rotate(-1.5deg);
+      }
+
+      .terminal-shadow {
+        position: absolute;
+        inset: 14px -18px -26px 18px;
+        border-radius: 34px;
+        background: radial-gradient(ellipse at center, rgba(16, 24, 30, 0.34), rgba(16, 24, 30, 0.08) 65%, transparent 80%);
+        filter: blur(18px);
+        z-index: 0;
+      }
+
+      .terminal {
+        position: relative;
+        z-index: 2;
+        width: 274px;
+        height: 448px;
+        border-radius: 30px;
+        padding: 18px 16px 22px;
+        background:
+          linear-gradient(155deg, #2d3338 0%, #1d2125 46%, #14171a 100%);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.14),
+          inset 0 -3px 8px rgba(0, 0, 0, 0.65),
+          0 28px 54px rgba(13, 18, 22, 0.36),
+          0 2px 6px rgba(13, 18, 22, 0.4);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      /* Subtle matte micro-highlight band */
+      .terminal-top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 8px;
+      }
+
+      .terminal-brand {
+        font-family: var(--wide);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.24em;
+        color: rgba(255, 255, 255, 0.34);
+        text-transform: uppercase;
+      }
+
+      .led-row {
+        display: flex;
+        gap: 6px;
+      }
+
+      .led {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.14);
+      }
+
+      /* Recessed Display Screen */
+      .screen {
+        position: relative;
+        flex: 1;
+        border-radius: 16px;
+        overflow: hidden;
+        background: #0c1013;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.72);
+      }
+
+      .screen-idle,
+      .screen-approved {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        text-align: center;
+      }
+
+      .screen-idle {
+        background: radial-gradient(circle at 50% 42%, #192229 0%, #0b0f12 72%);
+        color: #f3f6f8;
+      }
+
+      .screen-merchant {
+        font-family: var(--wide);
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8fa0ad;
+        margin-bottom: 6px;
+      }
+
+      .screen-amount {
+        font-family: var(--wide);
+        font-size: 36px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+        margin: 0 0 22px;
+      }
+
+      .nfc-zone {
+        position: relative;
+        width: 112px;
+        height: 112px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .nfc-pulse-ring {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 2px solid var(--nfc-cyan);
+        opacity: 0;
+      }
+
+      .screen-hint {
+        margin-top: 20px;
+        font-family: var(--wide);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #9cb0be;
+      }
+
+      /* Emerald Approval Wipe Layer (revealed via circular clip-path!) */
+      .screen-approved {
+        background:
+          radial-gradient(circle at 50% 44%, #065f46 0%, #044735 58%, #022c22 100%);
+        color: #ecfdf5;
+        clip-path: circle(0% at 50% 50%);
+      }
+
+      .approve-ring-svg {
+        width: 122px;
+        height: 122px;
+        overflow: visible;
+      }
+
+      .approve-title {
+        margin: 18px 0 4px;
+        font-family: var(--wide);
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6ee7b7;
+      }
+
+      .approve-sub {
+        font-family: var(--sans);
+        font-size: 13px;
+        font-weight: 600;
+        color: #ecfdf5;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .approve-meta {
+        margin-top: 6px;
+        font-family: var(--wide);
+        font-size: 9px;
+        letter-spacing: 0.14em;
+        color: rgba(209, 250, 229, 0.72);
+      }
+
+      /* Subtle bottom lip / card slot seam on matte terminal */
+      .terminal-chin {
+        height: 44px;
+        border-radius: 10px;
+        background: linear-gradient(180deg, #171a1e 0%, #101215 100%);
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+
+      .chin-slot {
+        width: 128px;
+        height: 4px;
+        border-radius: 99px;
+        background: #060708;
+        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
+      }
+
+      .chin-label {
+        font-family: var(--wide);
+        font-size: 8px;
+        letter-spacing: 0.22em;
+        color: rgba(255, 255, 255, 0.26);
+        text-transform: uppercase;
+      }
+
+      /* Frosted Glass Contactless Card */
+      .card-shadow {
+        position: absolute;
+        width: 280px;
+        height: 176px;
+        border-radius: 16px;
+        background: rgba(12, 20, 26, 0.34);
+        filter: blur(22px);
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      .frosted-card {
+        position: absolute;
+        z-index: 4;
+        width: 286px;
+        height: 180px;
+        border-radius: 16px;
+        padding: 20px 22px;
+        background:
+          linear-gradient(135deg, rgba(255, 255, 255, 0.56) 0%, rgba(226, 238, 245, 0.28) 52%, rgba(190, 214, 224, 0.22) 100%);
+        backdrop-filter: blur(18px) saturate(135%);
+        -webkit-backdrop-filter: blur(18px) saturate(135%);
+        border: 1.25px solid rgba(255, 255, 255, 0.78);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.85),
+          inset 0 -1px 0 rgba(18, 30, 38, 0.14),
+          0 24px 48px rgba(15, 23, 30, 0.22);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        color: #162028;
+        transform-origin: center center;
+        overflow: hidden;
+      }
+
+      /* Dynamic specular sheen across glass card */
+      .card-sheen {
+        position: absolute;
+        inset: -40%;
+        background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.58) 49%, rgba(255, 255, 255, 0.14) 56%, transparent 66%);
+        pointer-events: none;
+        transform: translateX(-20%);
+      }
+
+      /* Mint glow border reaction when card lands on terminal */
+      .card-nfc-glow {
+        position: absolute;
+        inset: 0;
+        border-radius: 16px;
+        border: 2px solid #14b8a6;
+        box-shadow: inset 0 0 24px rgba(20, 184, 166, 0.35), 0 0 26px rgba(20, 184, 166, 0.4);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .card-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        position: relative;
+        z-index: 2;
+      }
+
+      .card-bank {
+        font-family: var(--wide);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #14212b;
+      }
+
+      .card-mid {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        position: relative;
+        z-index: 2;
+      }
+
+      .card-bottom {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        position: relative;
+        z-index: 2;
+      }
+
+      .card-num {
+        font-family: var(--wide);
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        font-variant-numeric: tabular-nums;
+        color: #16222c;
+      }
+
+      .card-holder {
+        font-family: var(--wide);
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(22, 34, 44, 0.68);
+        margin-top: 3px;
+      }
+
+      .card-network {
+        display: flex;
+        align-items: center;
+      }
+
+      .net-c1,
+      .net-c2 {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+      }
+
+      .net-c1 {
+        background: rgba(18, 28, 36, 0.85);
+      }
+
+      .net-c2 {
+        background: rgba(13, 148, 136, 0.72);
+        margin-left: -9px;
+      }
+
+      .progress-rail {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background: rgba(18, 22, 25, 0.08);
+        z-index: 6;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, var(--nfc-cyan), var(--approve-green));
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      @media (max-width: 780px) {
+        .stage {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 1fr;
+          padding: 18px 20px;
+          gap: 6px;
+        }
+        .lead,
+        .receipt {
+          display: none;
+        }
+        .hardware-stage {
+          transform: scale(0.72);
+          height: 58vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track">
+      <section class="stage" aria-label="Contactless NFC payment sequence">
+        <header class="copy">
+          <p class="kicker">NFC · ISO/IEC 14443</p>
+          <h1>Tap to<br />settle.</h1>
+          <p class="lead">
+            A frosted card descends onto the matte terminal. Concentric radio waves couple with
+            the reader coil before the OLED wipes cleanly to an approving green ring.
+          </p>
+
+          <div class="receipt">
+            <div class="receipt-row">
+              <span class="r-label">Merchant</span>
+              <span class="r-val">Nordic Roasters</span>
+            </div>
+            <div class="receipt-row">
+              <span class="r-label">Total</span>
+              <span class="r-val">$18.40</span>
+            </div>
+            <div class="receipt-row">
+              <span class="r-label">Card</span>
+              <span class="r-val">•••• 4829</span>
+            </div>
+            <div class="receipt-row">
+              <span class="r-label">State</span>
+              <span class="status-pill" id="statusPill">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">Ready to tap</span>
+              </span>
+            </div>
+          </div>
+        </header>
+
+        <div class="hardware-stage">
+          <!-- Concentric wave SVG expanding over counter & behind/around card -->
+          <svg class="table-waves" viewBox="0 0 620 620" aria-hidden="true">
+            <g transform="translate(280, 310)">
+              <circle id="wave1" r="56" fill="none" stroke="#0d9488" stroke-width="5" opacity="0" />
+              <circle id="wave2" r="56" fill="none" stroke="#10b981" stroke-width="3.8" opacity="0" />
+              <circle id="wave3" r="56" fill="none" stroke="#0d9488" stroke-width="2.6" opacity="0" />
+              <circle id="wave4" r="56" fill="none" stroke="#14b8a6" stroke-width="1.8" opacity="0" />
+            </g>
+          </svg>
+
+          <!-- Matte Payment Terminal -->
+          <div class="terminal-wrap">
+            <div class="terminal-shadow"></div>
+            <div class="terminal">
+              <div class="terminal-top-bar">
+                <span class="terminal-brand">Vektor Pay</span>
+                <div class="led-row" aria-hidden="true">
+                  <span class="led" id="led1"></span>
+                  <span class="led" id="led2"></span>
+                  <span class="led" id="led3"></span>
+                  <span class="led" id="led4"></span>
+                </div>
+              </div>
+
+              <div class="screen">
+                <!-- Idle / Contactless Prompt Screen -->
+                <div class="screen-idle">
+                  <div class="screen-merchant">Nordic Roasters</div>
+                  <div class="screen-amount">$18.40</div>
+
+                  <div class="nfc-zone">
+                    <div class="nfc-pulse-ring" id="screenPulse1"></div>
+                    <div class="nfc-pulse-ring" id="screenPulse2"></div>
+                    <svg width="72" height="72" viewBox="0 0 72 72" fill="none" aria-hidden="true">
+                      <circle cx="36" cy="36" r="32" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" />
+                      <!-- Contactless 4-arc glyph -->
+                      <g id="nfcGlyph" stroke="#f3f6f8" stroke-width="3.2" stroke-linecap="round">
+                        <path d="M27 28 A12 12 0 0 1 27 44" />
+                        <path d="M33 23 A18 18 0 0 1 33 49" />
+                        <path d="M39 18 A24 24 0 0 1 39 54" />
+                        <path d="M45 13 A30 30 0 0 1 45 59" />
+                      </g>
+                    </svg>
+                  </div>
+
+                  <div class="screen-hint" id="screenHint">Hold card here</div>
+                </div>
+
+                <!-- Approved Screen Wipe Layer -->
+                <div class="screen-approved" id="screenApproved">
+                  <svg class="approve-ring-svg" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+                    <circle cx="60" cy="60" r="46" stroke="rgba(52,211,153,0.22)" stroke-width="8" />
+                    <circle
+                      id="approveCircle"
+                      cx="60"
+                      cy="60"
+                      r="46"
+                      stroke="#34d399"
+                      stroke-width="8"
+                      stroke-linecap="round"
+                      transform="rotate(-90 60 60)"
+                      stroke-dasharray="289.03"
+                      stroke-dashoffset="289.03"
+                    />
+                    <path
+                      id="approveCheck"
+                      d="M40 61 L54 75 L82 46"
+                      stroke="#ecfdf5"
+                      stroke-width="7"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-dasharray="64"
+                      stroke-dashoffset="64"
+                    />
+                  </svg>
+                  <div class="approve-title">Approved</div>
+                  <div class="approve-sub">$18.40</div>
+                  <div class="approve-meta">AUTH 48291 · 0.34s</div>
+                </div>
+              </div>
+
+              <div class="terminal-chin">
+                <div class="chin-slot"></div>
+                <div class="chin-label">Insert · Tap</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Soft Dynamic Card Shadow -->
+          <div class="card-shadow" id="cardShadow"></div>
+
+          <!-- Frosted Glass Payment Card -->
+          <div class="frosted-card" id="frostedCard">
+            <div class="card-sheen" id="cardSheen"></div>
+            <div class="card-nfc-glow" id="cardGlow"></div>
+
+            <div class="card-top">
+              <span class="card-bank">Klara</span>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <g stroke="#16222c" stroke-width="1.8" stroke-linecap="round" opacity="0.72">
+                  <path d="M7 9 A5 5 0 0 1 7 15" />
+                  <path d="M10.5 6.8 A8.5 8.5 0 0 1 10.5 17.2" />
+                  <path d="M14 4.5 A12 12 0 0 1 14 19.5" />
+                </g>
+              </svg>
+            </div>
+
+            <div class="card-mid">
+              <svg width="38" height="28" viewBox="0 0 38 28" fill="none" aria-hidden="true">
+                <rect x="0.75" y="0.75" width="36.5" height="26.5" rx="5" fill="#d9c698" stroke="rgba(22,34,44,0.3)" stroke-width="1.2" />
+                <path d="M12 1V27M26 1V27M1 10H12M26 10H37M1 18H12M26 18H37M12 14H26" stroke="rgba(22,34,44,0.32)" stroke-width="1.1" />
+              </svg>
+            </div>
+
+            <div class="card-bottom">
+              <div>
+                <div class="card-num">•••• 4829</div>
+                <div class="card-holder">Debit · Contactless</div>
+              </div>
+              <div class="card-network" aria-hidden="true">
+                <span class="net-c1"></span>
+                <span class="net-c2"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="progress-rail"><div class="progress-fill" id="progressFill"></div></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

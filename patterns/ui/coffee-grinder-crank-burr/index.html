@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Coffee Grinder — Crank &amp; Burr</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f1e9dc;
+        --bg-deep: #e2d5c1;
+        --espresso: #21150f;
+        --walnut-dark: #3b2316;
+        --walnut-mid: #5d3924;
+        --walnut-light: #7c4e32;
+        --brass: #c99742;
+        --brass-hi: #f0cf82;
+        --brass-lo: #7a5419;
+        --muted: #6c5749;
+        --rule: rgba(33, 21, 15, 0.14);
+        --card: rgba(255, 250, 242, 0.72);
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--espresso);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100vh;
+        display: grid;
+        grid-template-columns: minmax(320px, 410px) 1fr;
+        align-items: center;
+        gap: 28px;
+        padding: 40px 56px 36px;
+        background:
+          radial-gradient(ellipse 68% 72% at 68% 52%, rgba(255, 251, 244, 0.85) 0%, rgba(241, 233, 220, 0.45) 55%, rgba(223, 207, 184, 0.9) 100%),
+          linear-gradient(160deg, #f4ede1 0%, #e7dac6 100%);
+        overflow: hidden;
+      }
+
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(33, 21, 15, 0.032) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(33, 21, 15, 0.032) 1px, transparent 1px);
+        background-size: 48px 48px;
+        pointer-events: none;
+        mask-image: radial-gradient(circle at 65% 50%, black 20%, transparent 80%);
+      }
+
+      .copy-col {
+        position: relative;
+        z-index: 4;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--brass-lo);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 24px;
+        height: 1.5px;
+        background: var(--brass);
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: clamp(34px, 4.1vw, 52px);
+        line-height: 1.04;
+        letter-spacing: -0.025em;
+        color: var(--espresso);
+      }
+
+      .lede {
+        margin: 0;
+        font-size: 15px;
+        line-height: 1.55;
+        color: var(--muted);
+        max-width: 36ch;
+      }
+
+      .status-chip {
+        align-self: flex-start;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--rule);
+        background: var(--card);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--walnut-dark);
+        backdrop-filter: blur(6px);
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--brass);
+        box-shadow: 0 0 0 3px rgba(201, 151, 66, 0.22);
+      }
+
+      .rail-block {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding-top: 6px;
+      }
+
+      .rail-track {
+        height: 3px;
+        width: 100%;
+        border-radius: 2px;
+        background: rgba(33, 21, 15, 0.12);
+        overflow: hidden;
+      }
+
+      .rail-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 2px;
+        background: linear-gradient(90deg, var(--walnut-mid), var(--brass));
+      }
+
+      .rail-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(33, 21, 15, 0.42);
+      }
+
+      .rail-labels span.active {
+        color: var(--espresso);
+      }
+
+      .readouts {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        padding-top: 8px;
+        border-top: 1px solid var(--rule);
+      }
+
+      .metric {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .metric-label {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .metric-val {
+        font-family: var(--wide);
+        font-stretch: 105%;
+        font-weight: 600;
+        font-size: 20px;
+        letter-spacing: -0.02em;
+        color: var(--espresso);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .metric-unit {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--muted);
+        margin-left: 2px;
+      }
+
+      .scroll-hint {
+        margin-top: 4px;
+        font-size: 11px;
+        color: rgba(33, 21, 15, 0.48);
+        letter-spacing: 0.04em;
+      }
+
+      .art-col {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .mill-frame {
+        position: relative;
+        width: min(100%, 740px);
+        aspect-ratio: 740 / 610;
+      }
+
+      .mill-svg,
+      .mill-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .mill-canvas {
+        pointer-events: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .scroll-track {
+          height: 100vh;
+        }
+        .scroll-hint {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" aria-label="Hand coffee grinder scroll sequence">
+      <section class="stage">
+        <div class="copy-col">
+          <div class="eyebrow">Mill &amp; Burr · No. 04</div>
+          <h1>Hand-turned<br />espresso, burr<br />by burr.</h1>
+          <p class="lede">
+            Whole beans tumble into a spun brass hopper, the forged crank sweeps the conical burrs,
+            and fine espresso grounds cascade into the dovetailed walnut drawer.
+          </p>
+
+          <div class="status-chip">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Hopper Filling</span>
+          </div>
+
+          <div class="rail-block">
+            <div class="rail-track"><div class="rail-fill" id="railFill"></div></div>
+            <div class="rail-labels">
+              <span id="lbl0" class="active">01 Fill</span>
+              <span id="lbl1">02 Grind</span>
+              <span id="lbl2">03 Draw</span>
+            </div>
+          </div>
+
+          <div class="readouts">
+            <div class="metric">
+              <span class="metric-label">Turns</span>
+              <span class="metric-val"><span id="turnsVal">0.0</span><span class="metric-unit">rev</span></span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Hopper</span>
+              <span class="metric-val"><span id="hopperVal">18.0</span><span class="metric-unit">g</span></span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Grounds</span>
+              <span class="metric-val"><span id="groundsVal">0.0</span><span class="metric-unit">g</span></span>
+            </div>
+          </div>
+
+          <div class="scroll-hint">Scroll to crank the mill</div>
+        </div>
+
+        <div class="art-col">
+          <div class="mill-frame">
+            <svg class="mill-svg" id="millSvg" viewBox="0 0 740 610" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cutaway walnut and brass coffee grinder">
+              <defs>
+                <linearGradient id="brassBody" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#6c4916" />
+                  <stop offset="22%" stop-color="#c9963f" />
+                  <stop offset="46%" stop-color="#f5d994" />
+                  <stop offset="72%" stop-color="#b9832f" />
+                  <stop offset="100%" stop-color="#5d3c11" />
+                </linearGradient>
+                <linearGradient id="brassRim" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#f8e0a1" />
+                  <stop offset="50%" stop-color="#c38f3a" />
+                  <stop offset="100%" stop-color="#6f4b18" />
+                </linearGradient>
+                <linearGradient id="brassInner" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#3e270b" />
+                  <stop offset="35%" stop-color="#7c5420" />
+                  <stop offset="68%" stop-color="#9e7130" />
+                  <stop offset="100%" stop-color="#352008" />
+                </linearGradient>
+                <linearGradient id="walnutFront" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#331d12" />
+                  <stop offset="16%" stop-color="#5b3722" />
+                  <stop offset="55%" stop-color="#6b422a" />
+                  <stop offset="88%" stop-color="#4e2e1c" />
+                  <stop offset="100%" stop-color="#2c180f" />
+                </linearGradient>
+                <linearGradient id="walnutTop" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#875536" />
+                  <stop offset="55%" stop-color="#623c25" />
+                  <stop offset="100%" stop-color="#3a2214" />
+                </linearGradient>
+                <linearGradient id="walnutSide" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#2d190f" />
+                  <stop offset="50%" stop-color="#4a2b1a" />
+                  <stop offset="100%" stop-color="#27150c" />
+                </linearGradient>
+                <linearGradient id="walnutCavity" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#190e09" />
+                  <stop offset="45%" stop-color="#28160e" />
+                  <stop offset="100%" stop-color="#160c07" />
+                </linearGradient>
+                <linearGradient id="steelShaft" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#4d5258" />
+                  <stop offset="42%" stop-color="#d8dde2" />
+                  <stop offset="72%" stop-color="#8d939a" />
+                  <stop offset="100%" stop-color="#3b3f45" />
+                </linearGradient>
+                <linearGradient id="groundsFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#5d3822" />
+                  <stop offset="48%" stop-color="#3d2314" />
+                  <stop offset="100%" stop-color="#21120a" />
+                </linearGradient>
+                <linearGradient id="tableShadow" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="rgba(42,26,16,0.28)" />
+                  <stop offset="100%" stop-color="rgba(42,26,16,0)" />
+                </linearGradient>
+                <linearGradient id="scoopMetal" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#f5d996" />
+                  <stop offset="55%" stop-color="#be8b36" />
+                  <stop offset="100%" stop-color="#694514" />
+                </linearGradient>
+                <clipPath id="hopperClip">
+                  <path d="M214,196 L396,196 L345,274 L265,274 Z" />
+                </clipPath>
+                <clipPath id="cavityClip">
+                  <rect x="195" y="294" width="220" height="222" rx="4" />
+                </clipPath>
+                <clipPath id="drawerInnerClip">
+                  <polygon points="10,0 184,0 184,116 10,116" />
+                </clipPath>
+              </defs>
+
+              <!-- Countertop grounding line & soft shadow -->
+              <ellipse id="millShadow" cx="315" cy="548" rx="185" ry="22" fill="rgba(36, 22, 14, 0.22)" />
+              <ellipse id="drawerShadow" cx="315" cy="549" rx="90" ry="14" fill="rgba(36, 22, 14, 0.14)" />
+              <line x1="62" y1="546" x2="678" y2="546" stroke="rgba(50,32,20,0.22)" stroke-width="1.5" />
+
+              <!-- Subtle technical annotation ticks -->
+              <g id="techTicks" opacity="0.55" font-family="Inter Var, sans-serif" font-size="10" font-weight="600" letter-spacing="0.1em" fill="#5e493b">
+                <line x1="120" y1="230" x2="176" y2="230" stroke="rgba(58,35,22,0.35)" stroke-dasharray="3 3" />
+                <text x="64" y="233">HOPPER</text>
+                <line x1="120" y1="336" x2="210" y2="336" stroke="rgba(58,35,22,0.35)" stroke-dasharray="3 3" />
+                <text x="64" y="339">BURRS</text>
+                <line x1="120" y1="454" x2="180" y2="454" stroke="rgba(58,35,22,0.35)" stroke-dasharray="3 3" />
+                <text x="64" y="457">CHAMBER</text>
+              </g>
+
+              <!-- Brass dosing scoop (visible at top-left during fill, withdraws smoothly) -->
+              <g id="pourScoop" transform="translate(152, 54) rotate(24)">
+                <path d="M-90,10 C-66,-2 -24,-6 6,-2 C20,0 32,8 48,14 L42,28 C22,30 -16,28 -44,24 C-68,20 -82,16 -90,10 Z" fill="url(#scoopMetal)" stroke="#5c3b11" stroke-width="1.2" />
+                <ellipse cx="44" cy="20" rx="10" ry="8" fill="#4f320d" />
+                <rect x="-132" y="10" width="46" height="10" rx="5" fill="#5a3622" stroke="#2c180f" stroke-width="1.2" />
+              </g>
+
+              <!-- Back wall of brass hopper interior -->
+              <path d="M214,196 Q305,176 396,196 L345,274 L265,274 Z" fill="url(#brassInner)" />
+
+              <!-- Roasted bean mound inside hopper (svg layer; canvas adds lively tumbling beans) -->
+              <g clip-path="url(#hopperClip)">
+                <g id="hopperMoundGroup">
+                  <path d="M210,278 L210,224 Q305,190 400,224 L400,278 Z" fill="#3a2013" />
+                  <g id="hopperBeansSvg"></g>
+                </g>
+              </g>
+
+              <!-- Front brass hopper flared lip -->
+              <path d="M206,194 Q305,214 404,194 L394,205 Q305,222 216,205 Z" fill="url(#brassRim)" opacity="0.92" />
+              <ellipse cx="305" cy="194" rx="99" ry="15" fill="none" stroke="url(#brassRim)" stroke-width="5" />
+              <path d="M206,194 L256,274 L354,274 L404,194" fill="none" stroke="#5f3d12" stroke-width="1.6" opacity="0.6" />
+              <!-- Thin brass collar ring seating hopper into walnut top -->
+              <rect x="245" y="268" width="120" height="14" rx="3" fill="url(#brassBody)" stroke="#4f320d" stroke-width="1.2" />
+
+              <!-- Walnut box body: extruded base & top deck -->
+              <polygon points="154,278 456,278 446,294 164,294" fill="url(#walnutTop)" stroke="#2c180f" stroke-width="1.4" />
+              <!-- Body main wood frame -->
+              <rect x="164" y="294" width="282" height="236" rx="5" fill="url(#walnutFront)" stroke="#26140c" stroke-width="1.6" />
+              <!-- Side subtle wood bevel & grain lines -->
+              <g opacity="0.22" stroke="#1b0d07" stroke-width="1.2" fill="none">
+                <path d="M174,306 C179,360 172,430 178,522" />
+                <path d="M185,302 C182,375 188,440 183,522" />
+                <path d="M425,304 C421,372 428,448 422,522" />
+                <path d="M437,308 C432,378 438,448 434,522" />
+              </g>
+              <!-- Base walnut plinth -->
+              <rect x="150" y="524" width="310" height="22" rx="4" fill="url(#walnutSide)" stroke="#1e0f09" stroke-width="1.5" />
+              <line x1="154" y1="528" x2="456" y2="528" stroke="#966444" stroke-width="1" opacity="0.35" />
+
+              <!-- Brass box-corner decorative plates / dovetail accents -->
+              <g fill="url(#brassBody)" stroke="#4f320d" stroke-width="0.9">
+                <rect x="164" y="296" width="12" height="10" rx="1" />
+                <rect x="164" y="324" width="12" height="10" rx="1" />
+                <rect x="164" y="486" width="12" height="10" rx="1" />
+                <rect x="164" y="510" width="12" height="10" rx="1" />
+                <rect x="434" y="296" width="12" height="10" rx="1" />
+                <rect x="434" y="324" width="12" height="10" rx="1" />
+                <rect x="434" y="486" width="12" height="10" rx="1" />
+                <rect x="434" y="510" width="12" height="10" rx="1" />
+              </g>
+
+              <!-- Cutaway interior cavity of the mill body -->
+              <rect x="195" y="294" width="220" height="222" rx="4" fill="url(#walnutCavity)" stroke="#23120b" stroke-width="2" />
+              <!-- Drawer runner rails inside lower cavity -->
+              <rect x="198" y="498" width="214" height="6" fill="#3f2618" />
+              <rect x="198" y="410" width="214" height="4" fill="#351f13" opacity="0.7" />
+              <!-- Interior brass catch chute walls -->
+              <polygon points="222,368 388,368 362,402 248,402" fill="rgba(164,116,46,0.16)" />
+
+              <!-- Outer conical brass burr ring (fixed) -->
+              <g id="outerBurr">
+                <polygon points="244,294 366,294 352,368 258,368" fill="url(#brassInner)" stroke="#3d240b" stroke-width="1.4" />
+                <!-- Outer left/right flange cross-section -->
+                <polygon points="236,294 252,294 264,368 248,368" fill="url(#brassBody)" stroke="#4c310d" stroke-width="1" />
+                <polygon points="358,294 374,294 362,368 346,368" fill="url(#brassBody)" stroke="#4c310d" stroke-width="1" />
+                <!-- Bottom burr discharge throat plate -->
+                <rect x="242" y="366" width="126" height="8" rx="2" fill="url(#brassRim)" stroke="#4f320d" stroke-width="1" />
+              </g>
+
+              <!-- Rotating inner conical brass burr core -->
+              <g id="innerBurr">
+                <polygon points="274,294 336,294 344,362 266,362" fill="url(#brassBody)" stroke="#4e310d" stroke-width="1.2" />
+                <g id="burrTeeth" stroke="#4f310d" stroke-width="1.5" opacity="0.88"></g>
+              </g>
+
+              <!-- Central steel drive shaft rising from burr core through hopper bridge -->
+              <rect x="299" y="136" width="12" height="162" rx="2" fill="url(#steelShaft)" stroke="#31353a" stroke-width="1" />
+              <!-- Brass center spider bridge supporting shaft -->
+              <path d="M222,194 Q305,180 388,194" fill="none" stroke="url(#brassRim)" stroke-width="6" opacity="0.85" />
+              <ellipse cx="305" cy="187" rx="18" ry="8" fill="url(#brassBody)" stroke="#4f320d" stroke-width="1.2" />
+
+              <!-- Interior cutaway grounds mound (seen when drawer closed/filling inside) -->
+              <g clip-path="url(#cavityClip)">
+                <path id="cavityMound" d="M206,516 Q305,516 404,516 L404,516 L206,516 Z" fill="url(#groundsFill)" opacity="0" />
+              </g>
+
+              <!-- Brass frame bezel around cutaway glass aperture -->
+              <rect x="195" y="294" width="220" height="222" rx="4" fill="none" stroke="url(#brassRim)" stroke-width="3" opacity="0.65" />
+
+              <!-- Sliding dovetailed walnut catch drawer (pulls right up to +190px!) -->
+              <g id="drawerGroup" transform="translate(0, 0)">
+                <!-- Back & interior floor of drawer when pulled out -->
+                <rect x="205" y="420" width="194" height="90" rx="2" fill="#2c1910" stroke="#1d0f09" stroke-width="1.4" />
+                <!-- Tall heaped espresso grounds dome inside the drawer -->
+                <g id="drawerGroundsWrap">
+                  <path id="drawerGroundsDome" d="M210,498 L210,486 Q302,486 394,486 L394,498 Z" fill="url(#groundsFill)" />
+                  <path id="drawerGroundsHighlight" d="M222,485 Q302,478 382,485" fill="none" stroke="rgba(164,114,72,0.45)" stroke-width="2" />
+                </g>
+                <!-- Visible side wall depth when drawer slides right -->
+                <polygon points="205,420 205,510 218,504 218,426" fill="#462817" stroke="#24130b" stroke-width="1" />
+                <!-- Front walnut drawer face -->
+                <rect x="205" y="426" width="194" height="84" rx="3" fill="url(#walnutFront)" stroke="#24130b" stroke-width="1.6" opacity="0.95" />
+                <!-- Subtle cutaway front bevel showing grounds rising over the rim! -->
+                <rect id="drawerFaceCut" x="215" y="436" width="174" height="64" rx="2" fill="url(#walnutCavity)" stroke="#7f5235" stroke-width="1" />
+                <g clip-path="url(#drawerInnerClip)" transform="translate(205, 394)">
+                  <path id="drawerFrontHeap" d="M12,106 Q97,106 182,106 L182,116 L12,116 Z" fill="url(#groundsFill)" />
+                  <g id="drawerSpecks"></g>
+                </g>
+                <!-- Dovetail brass pins on side edge -->
+                <g fill="url(#brassBody)" stroke="#4f320d" stroke-width="0.7">
+                  <rect x="394" y="434" width="6" height="10" />
+                  <rect x="394" y="458" width="6" height="10" />
+                  <rect x="394" y="482" width="6" height="10" />
+                </g>
+                <!-- Solid brass drawer pull knob & escutcheon plate -->
+                <ellipse cx="404" cy="468" rx="6" ry="12" fill="url(#brassRim)" stroke="#4f320d" stroke-width="1" />
+                <circle cx="417" cy="468" r="10.5" fill="url(#brassRim)" stroke="#4f320d" stroke-width="1.2" />
+                <circle cx="414" cy="465" r="3.2" fill="#fff0c1" opacity="0.65" />
+              </g>
+
+              <!-- Orbit ring & directional arrow when cranking -->
+              <g id="crankOrbit" opacity="0">
+                <ellipse cx="305" cy="144" rx="146" ry="26" fill="none" stroke="rgba(164,116,42,0.52)" stroke-width="2" stroke-dasharray="8 7" />
+                <path id="orbitArc" d="M402,126 A146,26 0 0,1 446,144" fill="none" stroke="#c99742" stroke-width="3" stroke-linecap="round" />
+                <polygon points="449,147 438,141 447,135" fill="#c99742" />
+              </g>
+
+              <!-- Rotating forged-brass S-crank assembly & turned walnut knob -->
+              <g id="crankAssembly">
+                <!-- Brass retaining cap nut on shaft -->
+                <polygon points="295,133 315,133 318,144 315,152 295,152 292,144" fill="url(#brassBody)" stroke="#4f320d" stroke-width="1.2" />
+                <!-- Forged crank arm (drawn dynamically in JS for realistic 3D foreshortened spin) -->
+                <path id="crankGhost1" d="" fill="none" stroke="rgba(201,151,66,0.28)" stroke-width="11" stroke-linecap="round" />
+                <path id="crankGhost2" d="" fill="none" stroke="rgba(201,151,66,0.16)" stroke-width="11" stroke-linecap="round" />
+                <path id="crankArmShadow" d="" fill="none" stroke="rgba(45,26,12,0.28)" stroke-width="14" stroke-linecap="round" />
+                <path id="crankArm" d="" fill="none" stroke="url(#brassRim)" stroke-width="12" stroke-linecap="round" />
+                <path id="crankArmHi" d="" fill="none" stroke="rgba(255,244,210,0.65)" stroke-width="3" stroke-linecap="round" />
+                <!-- Turned walnut knob on crank end -->
+                <g id="crankKnob" transform="translate(451, 128)">
+                  <rect x="-4" y="-12" width="8" height="24" rx="2" fill="url(#steelShaft)" />
+                  <path d="M-14,-18 C-17,-34 17,-34 14,-18 L11,-4 C9,4 -9,4 -11,-4 Z" fill="url(#walnutTop)" stroke="#26140c" stroke-width="1.4" />
+                  <ellipse cx="0" cy="-28" rx="7" ry="3.2" fill="url(#brassRim)" stroke="#4f320d" stroke-width="0.9" />
+                  <circle cx="-4" cy="-19" r="3" fill="rgba(240,207,130,0.22)" />
+                </g>
+              </g>
+
+              <!-- Subtle top callout chip on drawer once pulled -->
+              <g id="doseBadge" transform="translate(505, 360)" opacity="0">
+                <rect x="0" y="0" width="128" height="32" rx="16" fill="#21150f" />
+                <circle cx="16" cy="16" r="4" fill="#e5b863" />
+                <text x="27" y="20" font-family="Inter Var, sans-serif" font-size="11" font-weight="600" letter-spacing="0.08em" fill="#f6efe3">18.0 G HEAPED</text>
+              </g>
+            </svg>
+            <canvas class="mill-canvas" id="beanCanvas" width="740" height="610"></canvas>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
