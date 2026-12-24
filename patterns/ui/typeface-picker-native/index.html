@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Typeface Picker Native</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bone: #f3efe6;
+        --bone-deep: #e8e2d5;
+        --bone-card: #fbf8f1;
+        --ink: #161411;
+        --ink-muted: #696257;
+        --rule: rgba(22, 20, 17, 0.14);
+        --red: #c93420;
+        --red-soft: rgba(201, 52, 32, 0.1);
+      }
+
+      html,
+      body {
+        height: 100%;
+        background: var(--bone);
+        color: var(--ink);
+        overflow: hidden;
+      }
+
+      .foundry {
+        position: relative;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        height: 100vh;
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 28px 48px 34px;
+      }
+
+      /* Top editorial masthead */
+      .masthead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--rule);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+      }
+      .masthead-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--ink);
+      }
+      .masthead-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--red);
+      }
+      .masthead-meta {
+        display: flex;
+        gap: 28px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        letter-spacing: 0.1em;
+      }
+
+      /* Specimen stage */
+      .stage {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        padding: 36px 0 0;
+      }
+      .specimen-kicker {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin: 0 0 16px;
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+      }
+      .specimen-kicker .face-tag {
+        padding: 4px 9px;
+        border: 1px solid var(--red);
+        border-radius: 999px;
+        color: var(--red);
+        font-weight: 600;
+      }
+      .specimen-headline {
+        margin: 0;
+        max-width: 15ch;
+        font-family: var(--sans);
+        font-size: clamp(4rem, 7.2vw, 6.3rem);
+        font-weight: 450;
+        font-stretch: 100%;
+        line-height: 0.95;
+        letter-spacing: -0.04em;
+        color: var(--ink);
+        will-change: transform, opacity;
+      }
+      .specimen-headline .accent-word {
+        color: var(--red);
+      }
+      .specimen-sub {
+        margin: 18px 0 0;
+        max-width: 54ch;
+        font: 400 15px / 1.5 var(--sans);
+        color: var(--ink-muted);
+      }
+
+      /* Bottom tester dock */
+      .dock {
+        display: grid;
+        grid-template-columns: 360px 1fr;
+        gap: 24px;
+        align-items: end;
+        padding-top: 22px;
+        border-top: 1px solid var(--rule);
+      }
+
+      .picker-field {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .field-label {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+      }
+
+      /* Native customizable select: appearance base-select */
+      .face-select,
+      .face-select::picker(select) {
+        appearance: base-select;
+      }
+
+      .face-select {
+        position: relative;
+        width: 100%;
+        min-height: 58px;
+        padding: 12px 18px;
+        border: 1.5px solid var(--ink);
+        border-radius: 10px;
+        background: var(--bone-card);
+        color: var(--ink);
+        font: 500 17px / 1.2 var(--sans);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        cursor: pointer;
+        transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+      }
+      .face-select:hover,
+      .face-select:open {
+        border-color: var(--red);
+        box-shadow: 0 8px 24px rgba(22, 20, 17, 0.09);
+      }
+      .face-select::picker-icon {
+        content: '▲';
+        font-size: 10px;
+        color: var(--red);
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .face-select:open::picker-icon {
+        transform: rotate(180deg);
+      }
+
+      /* Picker opens ABOVE the control as a 2x2 specimen grid */
+      .face-select::picker(select) {
+        inset: auto;
+        bottom: anchor(top);
+        left: anchor(left);
+        margin-bottom: 30px;
+        width: 580px;
+        padding: 14px;
+        border: 1.5px solid var(--ink);
+        border-radius: 14px;
+        background: var(--bone-card);
+        box-shadow: 0 22px 54px rgba(22, 20, 17, 0.18);
+        opacity: 0;
+        transform: translateY(14px) scale(0.97);
+        transform-origin: bottom left;
+        transition:
+          opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+          transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+          overlay 0.38s allow-discrete,
+          display 0.38s allow-discrete;
+      }
+      .face-select:open::picker(select) {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+      @starting-style {
+        .face-select:open::picker(select) {
+          opacity: 0;
+          transform: translateY(14px) scale(0.97);
+        }
+      }
+
+      .face-select option {
+        position: relative;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        grid-template-rows: auto auto;
+        column-gap: 12px;
+        row-gap: 4px;
+        align-items: center;
+        padding: 14px 16px;
+        border: 1px solid var(--rule);
+        border-radius: 10px;
+        background: var(--bone);
+        color: var(--ink);
+        cursor: pointer;
+        transition: background-color 0.25s ease, border-color 0.25s ease;
+      }
+      .face-select option:hover {
+        background: var(--bone-deep);
+        border-color: rgba(22, 20, 17, 0.32);
+      }
+      .face-select option:checked {
+        background: var(--red-soft);
+        border-color: var(--red);
+      }
+
+      /* Native ::checkmark styled in vermilion red */
+      .face-select option::checkmark {
+        content: '✓';
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        width: 24px;
+        height: 24px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--red);
+        color: var(--bone-card);
+        font: 700 13px / 1 var(--sans);
+        opacity: 0;
+        transform: scale(0.5) translateY(-10px);
+        transition: opacity 0.28s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .face-select option:checked::checkmark {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+
+      /* Mid-travel state: outgoing check slides down toward Lora while incoming check arrives */
+      .face-select.is-traveling option[data-from]::checkmark {
+        opacity: 0.35;
+        transform: scale(0.82) translateY(34px);
+      }
+      .face-select.is-traveling option[data-to] {
+        border-color: var(--red);
+        background: rgba(201, 52, 32, 0.08);
+      }
+      .face-select.is-traveling option[data-to]::checkmark {
+        opacity: 1;
+        transform: scale(1.08) translateY(-28px);
+        box-shadow: 0 6px 16px rgba(201, 52, 32, 0.36);
+      }
+
+      selectedcontent {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        width: 100%;
+        text-align: left;
+      }
+      selectedcontent .opt-glyph {
+        font-size: 20px;
+        line-height: 1.05;
+      }
+      selectedcontent .opt-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        width: 100%;
+      }
+
+      .opt-glyph {
+        grid-column: 2;
+        font-size: 30px;
+        line-height: 1.05;
+        color: var(--ink);
+      }
+      .opt-meta {
+        grid-column: 2;
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+      }
+
+      .face-inter .opt-glyph {
+        font-family: var(--sans);
+        font-weight: 500;
+        letter-spacing: -0.03em;
+      }
+      .face-mona-wide .opt-glyph {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 122%;
+        letter-spacing: -0.02em;
+      }
+      .face-lora .opt-glyph {
+        font-family: var(--serif);
+        font-weight: 600;
+        letter-spacing: -0.015em;
+      }
+      .face-mona-narrow .opt-glyph {
+        font-family: var(--wide);
+        font-weight: 500;
+        font-stretch: 78%;
+        letter-spacing: 0.01em;
+      }
+
+      .selected-summary {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+      }
+      .selected-name {
+        font-weight: 600;
+        font-size: 18px;
+      }
+      .selected-tag {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--ink-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+
+      /* Rolling metrics chips */
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+      }
+      .metric-chip {
+        padding: 12px 16px;
+        border: 1px solid var(--rule);
+        border-radius: 10px;
+        background: var(--bone-card);
+      }
+      .metric-label {
+        display: block;
+        margin-bottom: 6px;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+      }
+      .metric-slot {
+        position: relative;
+        height: 28px;
+        overflow: hidden;
+      }
+      .metric-track {
+        display: flex;
+        flex-direction: column;
+      }
+      .metric-val {
+        height: 28px;
+        display: flex;
+        align-items: center;
+        font: 600 21px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+      .metric-val.is-accent {
+        color: var(--red);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .face-select::picker(select),
+        .face-select::picker-icon,
+        .face-select option::checkmark {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="foundry">
+      <header class="masthead">
+        <div class="masthead-brand">
+          <span class="masthead-dot" aria-hidden="true"></span>
+          <span>Kronen Type Foundry · Specimen 04</span>
+        </div>
+        <div class="masthead-meta">
+          <span data-axis-readout>WGHT 450 · WDTH 100%</span>
+          <span>110 PT / 0.96</span>
+        </div>
+      </header>
+
+      <section class="stage">
+        <p class="specimen-kicker">
+          <span class="face-tag" data-face-badge>01 · INTER</span>
+          <span data-face-class>Neo-Grotesque Variable · Optical 14–32</span>
+        </p>
+        <h1 class="specimen-headline" data-headline>
+          Sharp ink on <span class="accent-word">bone</span> paper
+        </h1>
+        <p class="specimen-sub" data-subcopy>
+          Variable weight and width axes let a single specimen shift from crisp grotesk utility to
+          high-contrast editorial book serif without breaking the baseline grid.
+        </p>
+      </section>
+
+      <footer class="dock">
+        <div class="picker-field">
+          <label class="field-label" for="face-select">Typeface specimen</label>
+          <select id="face-select" class="face-select" data-select aria-label="Choose typeface">
+            <button>
+              <selectedcontent></selectedcontent>
+            </button>
+            <option value="inter" class="face-inter" selected>
+              <span class="opt-glyph">Inter Aa</span>
+              <span class="opt-meta"><span>01 · Grotesque</span><span>450 / 100%</span></span>
+            </option>
+            <option value="mona-wide" class="face-mona-wide">
+              <span class="opt-glyph">Mona Wide</span>
+              <span class="opt-meta"><span>02 · Extended</span><span>700 / 122%</span></span>
+            </option>
+            <option value="lora" class="face-lora">
+              <span class="opt-glyph">Lora Serif</span>
+              <span class="opt-meta"><span>03 · Editorial</span><span>600 / 100%</span></span>
+            </option>
+            <option value="mona-narrow" class="face-mona-narrow">
+              <span class="opt-glyph">Mona Narrow</span>
+              <span class="opt-meta"><span>04 · Condensed</span><span>500 / 78%</span></span>
+            </option>
+          </select>
+        </div>
+
+        <div class="metrics" aria-label="Typeface metrics">
+          <div class="metric-chip">
+            <span class="metric-label">Weight</span>
+            <div class="metric-slot">
+              <div class="metric-track" data-metric="weight">
+                <span class="metric-val">450</span>
+                <span class="metric-val">450</span>
+              </div>
+            </div>
+          </div>
+          <div class="metric-chip">
+            <span class="metric-label">Width</span>
+            <div class="metric-slot">
+              <div class="metric-track" data-metric="width">
+                <span class="metric-val">100%</span>
+                <span class="metric-val">100%</span>
+              </div>
+            </div>
+          </div>
+          <div class="metric-chip">
+            <span class="metric-label">X-Height</span>
+            <div class="metric-slot">
+              <div class="metric-track" data-metric="xheight">
+                <span class="metric-val">0.72</span>
+                <span class="metric-val">0.72</span>
+              </div>
+            </div>
+          </div>
+          <div class="metric-chip">
+            <span class="metric-label">Contrast</span>
+            <div class="metric-slot">
+              <div class="metric-track" data-metric="contrast">
+                <span class="metric-val is-accent">1.08</span>
+                <span class="metric-val is-accent">1.08</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

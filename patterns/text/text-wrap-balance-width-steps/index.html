@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Text Wrap Balance Width Steps</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --ivory: #f6f3eb;
+        --black: #111110;
+        --muted: #6c685f;
+        --rule: rgba(17, 17, 16, 0.14);
+        --cobalt: #1d4ed8;
+      }
+
+      html,
+      body {
+        background: var(--ivory);
+        color: var(--black);
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 36px 56px 40px;
+        background: var(--ivory);
+        z-index: 1;
+      }
+
+      .masthead {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--rule);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .masthead .readout {
+        display: flex;
+        align-items: baseline;
+        gap: 28px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .masthead .readout b {
+        font-weight: 600;
+        color: var(--black);
+      }
+
+      .masthead .readout .lines-val {
+        color: var(--cobalt);
+      }
+
+      .canvas-area {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+      }
+
+      .column-shell {
+        position: relative;
+        width: 280px;
+        max-width: calc(100vw - 112px);
+        padding: 28px 0 32px;
+      }
+
+      /* Vertical measure guides flanking the widening column */
+      .column-shell::before,
+      .column-shell::after {
+        content: '';
+        position: absolute;
+        top: -28px;
+        bottom: -28px;
+        width: 1px;
+        background: var(--rule);
+        pointer-events: none;
+      }
+
+      .column-shell::before {
+        left: -18px;
+      }
+
+      .column-shell::after {
+        right: -18px;
+      }
+
+      .measure-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 20px;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .blue-line {
+        width: 100%;
+        height: 4px;
+        margin-bottom: 26px;
+        background: var(--cobalt);
+        transform-origin: left center;
+      }
+
+      .headline-mask {
+        overflow: visible;
+      }
+
+      .headline {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 100%;
+        font-size: clamp(2.8rem, 4.4vw, 3.65rem);
+        line-height: 1.06;
+        letter-spacing: -0.035em;
+        color: var(--black);
+        text-wrap: balance;
+        will-change: transform, opacity;
+      }
+
+      .colophon {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: end;
+        gap: 32px;
+        padding-top: 18px;
+        border-top: 1px solid var(--rule);
+      }
+
+      .colophon p {
+        margin: 0;
+        max-width: 58ch;
+        font: 400 14px / 1.55 var(--sans);
+        color: var(--muted);
+      }
+
+      .steps-indicator {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .step-pill {
+        padding: 6px 12px;
+        border: 1px solid var(--rule);
+        border-radius: 999px;
+        color: var(--muted);
+        transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+      }
+
+      .step-pill.is-active {
+        background: var(--cobalt);
+        border-color: var(--cobalt);
+        color: #ffffff;
+      }
+
+      .scroll-track {
+        position: relative;
+        z-index: 0;
+        height: 360vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <header class="masthead">
+        <span>Specimen 04 · Typographic Measure</span>
+        <div class="readout">
+          <span>Measure <b data-width-out>280 px</b></span>
+          <span>Breaks <b class="lines-val" data-lines-out>4 lines</b></span>
+        </div>
+      </header>
+
+      <main class="canvas-area">
+        <div class="column-shell" data-column>
+          <div class="measure-bar">
+            <span>text-wrap: balance</span>
+            <span data-ratio-out>25%</span>
+          </div>
+          <div class="blue-line" aria-hidden="true"></div>
+          <div class="headline-mask">
+            <h1 class="headline" data-headline>Every measure finds its own balance</h1>
+          </div>
+        </div>
+      </main>
+
+      <footer class="colophon">
+        <p>
+          As the column widens with the scroll, the browser recalculates balanced line breaks
+          automatically—stepping from four short lines to two even pairs to a single full-measure line.
+        </p>
+        <div class="steps-indicator" aria-label="Line break states">
+          <span class="step-pill is-active" data-step="4">4 lines</span>
+          <span class="step-pill" data-step="2">2 lines</span>
+          <span class="step-pill" data-step="1">1 line</span>
+        </div>
+      </footer>
+    </div>
+
+    <div class="scroll-track" data-track aria-hidden="true"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

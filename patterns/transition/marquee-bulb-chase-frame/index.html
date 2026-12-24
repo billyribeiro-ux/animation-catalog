@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Marquee Bulb Chase Frame</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #14100e;
+        color: #f3ede2;
+      }
+
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: #14100e;
+      }
+
+      /* Inner stage sits cleanly inside the 56px marquee bulb border */
+      .stage {
+        position: absolute;
+        inset: 56px;
+        overflow: hidden;
+        border: 1px solid rgba(212, 175, 114, 0.28);
+        background: #181412;
+      }
+
+      .view {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 4.5vw;
+        padding: 4.5vh 5vw;
+      }
+
+      .view-a {
+        z-index: 2;
+        background: linear-gradient(135deg, #1b1715 0%, #120f0e 100%);
+        color: #f2ebe0;
+      }
+
+      .view-b {
+        z-index: 1;
+        background: linear-gradient(135deg, #f6efe0 0%, #ebe0ca 100%);
+        color: #1c1611;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .copy {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        max-width: 34rem;
+      }
+
+      .kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin: 0 0 1.4rem;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+
+      .view-a .kicker {
+        color: #b79c73;
+      }
+
+      .view-b .kicker {
+        color: #8f561a;
+      }
+
+      .kicker .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+      }
+
+      .view-a .kicker .dot {
+        background: #645a50;
+      }
+
+      .view-b .kicker .dot {
+        background: #d97a16;
+        box-shadow: 0 0 0 4px rgba(217, 122, 22, 0.18);
+      }
+
+      h1 {
+        margin: 0;
+        font: 300 clamp(2.8rem, 5.2vw, 4.9rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+      }
+
+      h1 em {
+        font: italic 400 0.92em / 0.96 var(--serif);
+        letter-spacing: -0.02em;
+      }
+
+      .view-a h1 em {
+        color: #c8a97e;
+      }
+
+      .view-b h1 em {
+        color: #b34f16;
+      }
+
+      .lede {
+        margin: 1.5rem 0 0;
+        max-width: 36ch;
+        font: 400 1.04rem / 1.6 var(--sans);
+      }
+
+      .view-a .lede {
+        color: #aba193;
+      }
+
+      .view-b .lede {
+        color: #4b4034;
+      }
+
+      .meta-row {
+        display: flex;
+        gap: 2.2rem;
+        margin-top: 1.8rem;
+        padding-top: 1.2rem;
+        width: 100%;
+        border-top: 1px solid currentColor;
+        border-top-color: rgba(255, 255, 255, 0.12);
+        font: 500 12px / 1.4 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .view-b .meta-row {
+        border-top-color: rgba(28, 22, 17, 0.15);
+      }
+
+      .meta-row span {
+        display: block;
+        font-size: 10px;
+        opacity: 0.6;
+        margin-bottom: 0.25rem;
+      }
+
+      .actions {
+        margin-top: 2rem;
+      }
+
+      .trigger-btn,
+      .return-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.95rem 1.7rem;
+        border-radius: 999px;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+      }
+
+      .trigger-btn {
+        border: 1px solid rgba(236, 194, 120, 0.55);
+        background: #e6b25c;
+        color: #18120c;
+      }
+
+      .trigger-btn:hover {
+        background: #f5c97a;
+      }
+
+      .return-btn {
+        border: 1px solid rgba(28, 22, 17, 0.28);
+        background: #1c1611;
+        color: #f6efe0;
+      }
+
+      .return-btn:hover {
+        background: #33271e;
+      }
+
+      .art-frame {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        max-height: 58vh;
+        overflow: hidden;
+        border-radius: 4px;
+      }
+
+      .view-a .art-frame {
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      }
+
+      .view-b .art-frame {
+        border: 1px solid rgba(28, 22, 17, 0.14);
+        box-shadow: 0 24px 60px rgba(84, 52, 18, 0.18);
+      }
+
+      .art-frame img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+        -webkit-user-drag: none;
+      }
+
+      .view-a .art-frame img {
+        filter: brightness(0.76) contrast(1.06) saturate(0.72);
+      }
+
+      .art-caption {
+        position: absolute;
+        left: 1rem;
+        bottom: 1rem;
+        padding: 0.45rem 0.75rem;
+        border-radius: 3px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      .view-a .art-caption {
+        background: rgba(16, 13, 11, 0.82);
+        color: #d8c8b0;
+      }
+
+      .view-b .art-caption {
+        background: rgba(246, 239, 224, 0.9);
+        color: #362719;
+      }
+
+      /* Warm flood wash inside the stage during peak ignition */
+      .flood-veil {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(
+          circle at 50% 50%,
+          rgba(255, 245, 214, 0.98) 0%,
+          rgba(255, 206, 112, 0.94) 55%,
+          rgba(236, 152, 48, 0.92) 100%
+        );
+      }
+
+      /* Marquee bezel & bulb ring canvas drawn around the perimeter */
+      .marquee-canvas {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        width: 100%;
+        height: 100%;
+        display: block;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="viewport">
+      <div class="stage">
+        <section class="view view-a" data-view="a">
+          <div class="copy">
+            <p class="kicker"><span class="dot"></span>Grand Bijou · Dark House</p>
+            <h1>Before the <em>curtain</em> lifts</h1>
+            <p class="lede">
+              Fifty-eight tungsten globes wait in dark brass sockets around the proscenium.
+              Throw the house switch to run the perimeter chase and bring up opening night.
+            </p>
+            <div class="meta-row">
+              <div><span>Circuit</span><b data-circuit-a>00 / 58 Lit</b></div>
+              <div><span>Programme</span>Matinée Standby</div>
+            </div>
+            <div class="actions">
+              <button type="button" class="trigger-btn" data-trigger>
+                Ignite Marquee <span>→</span>
+              </button>
+            </div>
+          </div>
+          <figure class="art-frame">
+            <img src="/assets/abstract-02.jpg" alt="Geometric poster arcs in charcoal and rust" />
+            <figcaption class="art-caption">House Dark · Stage 01</figcaption>
+          </figure>
+        </section>
+
+        <section class="view view-b" data-view="b" aria-hidden="true">
+          <div class="copy">
+            <p class="kicker"><span class="dot"></span>Grand Bijou · Opening Night</p>
+            <h1>Now playing in <em>full light</em></h1>
+            <p class="lede">
+              Every bulb along the surround holds warm tungsten steady while the evening bill
+              takes the stage. Dim the circuit to reset the marquee for another cue.
+            </p>
+            <div class="meta-row">
+              <div><span>Circuit</span><b data-circuit-b>58 / 58 Lit</b></div>
+              <div><span>Programme</span>Evening Feature</div>
+            </div>
+            <div class="actions">
+              <button type="button" class="return-btn" data-return>
+                <span>←</span> Dim the House
+              </button>
+            </div>
+          </div>
+          <figure class="art-frame">
+            <img src="/assets/abstract-05.jpg" alt="Warm golden dune layers" />
+            <figcaption class="art-caption">Marquee Full · Stage 02</figcaption>
+          </figure>
+        </section>
+
+        <div class="flood-veil" data-flood aria-hidden="true"></div>
+      </div>
+
+      <canvas class="marquee-canvas" data-marquee aria-hidden="true"></canvas>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

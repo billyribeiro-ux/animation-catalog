@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Acoustic Chladni Sand Plate</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #100e0c;
+        color: #f4eee1;
+      }
+      .hero {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background:
+          radial-gradient(66% 80% at 64% 50%, rgba(168, 126, 56, 0.14), rgba(16, 14, 12, 0) 70%),
+          linear-gradient(135deg, #15120f 0%, #0d0b0a 100%);
+      }
+      .gl-stage {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+      }
+      .gl-stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .panel {
+        position: relative;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        height: 100%;
+        max-width: 32rem;
+        padding: 0 0 0 5.5vw;
+      }
+      .kicker {
+        margin: 0 0 1.25rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #c9a45c;
+      }
+      h1 {
+        margin: 0;
+        font: 600 clamp(2.4rem, 4.6vw, 4.5rem) / 0.98 var(--sans);
+        letter-spacing: -0.04em;
+        color: #f6f0e4;
+      }
+      .lede {
+        margin: 1.35rem 0 0;
+        max-width: 31ch;
+        font: 400 clamp(0.92rem, 1.2vw, 1.04rem) / 1.6 var(--sans);
+        color: #b4aa99;
+      }
+      .freq-readout {
+        display: flex;
+        align-items: baseline;
+        gap: 1.1rem;
+        margin-top: 2rem;
+        padding: 1rem 1.2rem;
+        max-width: 24.5rem;
+        border: 1px solid rgba(201, 164, 92, 0.26);
+        border-radius: 6px;
+        background: rgba(20, 17, 14, 0.78);
+      }
+      .freq-hz {
+        flex-shrink: 0;
+        white-space: nowrap;
+        font: 600 28px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: -0.02em;
+        color: #f8e5ba;
+        font-variant-numeric: tabular-nums;
+      }
+      .freq-mode {
+        font: 500 12px / 1.35 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #c2b49a;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.65rem;
+        margin-top: 1.25rem;
+      }
+      .step-btn {
+        appearance: none;
+        border: 1px solid #d4af64;
+        border-radius: 4px;
+        background: linear-gradient(180deg, #caa052 0%, #9f7932 100%);
+        color: #14110c;
+        padding: 0.78rem 1.3rem;
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: filter 0.2s ease;
+      }
+      .step-btn:hover {
+        filter: brightness(1.1);
+      }
+      .pills {
+        display: flex;
+        gap: 0.4rem;
+      }
+      .pill {
+        appearance: none;
+        border: 1px solid rgba(244, 238, 225, 0.16);
+        border-radius: 4px;
+        background: rgba(24, 20, 16, 0.72);
+        color: #9e9484;
+        padding: 0.72rem 0.78rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.06em;
+        cursor: pointer;
+      }
+      .pill.is-active {
+        border-color: rgba(212, 175, 100, 0.72);
+        color: #f8e5ba;
+        background: rgba(186, 144, 68, 0.2);
+      }
+      .bench-note {
+        position: absolute;
+        z-index: 3;
+        left: 5.5vw;
+        bottom: 4.5vh;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #796f60;
+        pointer-events: none;
+      }
+      @media (max-width: 640px) {
+        .panel {
+          padding-left: 4.5vw;
+          max-width: 46%;
+        }
+        .lede,
+        .pills,
+        .bench-note {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="hero">
+      <div class="gl-stage" data-stage aria-hidden="true"></div>
+
+      <section class="panel">
+        <p class="kicker">Acoustic Gallery · Plate No. 09</p>
+        <h1>Chladni<br />Eigenmodes</h1>
+        <p class="lede">
+          Fine ivory quartz sand dances off vibrating antinodes on a square brass plate and
+          settles along the zero-amplitude nodal lines of each standing wave.
+        </p>
+
+        <div class="freq-readout">
+          <span class="freq-hz" data-hz>320 Hz</span>
+          <span class="freq-mode" data-mode>Mode (1, 2) · Cross</span>
+        </div>
+
+        <div class="controls">
+          <button type="button" class="step-btn" data-step>Step Harmonic</button>
+          <div class="pills" role="group" aria-label="Harmonic presets">
+            <button type="button" class="pill is-active" data-preset="0">320</button>
+            <button type="button" class="pill" data-preset="1">680</button>
+            <button type="button" class="pill" data-preset="2">1140</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="bench-note">C260 Cartridge Brass · 240 × 240 mm · Fine Quartz</div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

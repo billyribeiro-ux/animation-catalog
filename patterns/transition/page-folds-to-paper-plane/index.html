@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Page Folds to Paper Plane</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #9acae8;
+        color: #16181a;
+      }
+
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      /* Sky-blue next page underneath */
+      .sky-page {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background:
+          radial-gradient(90% 80% at 86% 14%, rgba(255, 255, 255, 0.55), transparent 55%),
+          linear-gradient(180deg, #8ac1e6 0%, #b8dcf2 52%, #dceef9 100%);
+        padding: 52px 76px 56px;
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 56px;
+        align-items: center;
+      }
+
+      .sky-copy {
+        max-width: 580px;
+      }
+
+      .sky-kicker {
+        margin: 0 0 18px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #174566;
+      }
+
+      .sky-title {
+        margin: 0;
+        font: 400 clamp(46px, 5.4vw, 72px) / 0.98 var(--serif);
+        letter-spacing: -0.025em;
+        color: #0e2436;
+      }
+
+      .sky-title em {
+        font-style: italic;
+        color: #1d5780;
+      }
+
+      .sky-lede {
+        margin: 22px 0 32px;
+        max-width: 44ch;
+        font: 400 17px / 1.6 var(--sans);
+        color: #214057;
+      }
+
+      .sky-meta {
+        display: flex;
+        gap: 32px;
+        margin-bottom: 32px;
+        padding-top: 20px;
+        border-top: 1px solid rgba(14, 36, 54, 0.16);
+      }
+
+      .sky-stat strong {
+        display: block;
+        font: 600 22px / 1.1 var(--wide);
+        color: #0e2436;
+      }
+
+      .sky-stat span {
+        font: 500 12px / 1.4 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #2c526e;
+      }
+
+      .unfold-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 24px;
+        border-radius: 999px;
+        border: 1.5px solid #0e2436;
+        background: #0e2436;
+        color: #eef6fb;
+        font: 600 14px / 1 var(--sans);
+        letter-spacing: 0.04em;
+        cursor: pointer;
+        transition: background 0.2s ease, transform 0.2s ease;
+      }
+
+      .unfold-btn:hover {
+        background: #1a3d59;
+      }
+
+      .sky-visual {
+        margin-top: 72px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .sky-card {
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid rgba(14, 36, 54, 0.12);
+        border-radius: 14px;
+        padding: 16px;
+        box-shadow: 0 22px 48px rgba(14, 48, 74, 0.12);
+      }
+
+      .sky-card img {
+        width: 100%;
+        height: 290px;
+        object-fit: cover;
+        border-radius: 8px;
+        display: block;
+      }
+
+      .sky-card-cap {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 12px;
+        font: 500 12px / 1.3 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #264a66;
+      }
+
+      /* Newsprint broadsheet (initial page) */
+      .newsprint-page {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        background: #f2ece0;
+        color: #181714;
+        padding: 34px 64px 40px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      /* Subtle origami crease lines visible on the flat broadsheet */
+      .crease-overlay {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .masthead {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: end;
+        padding-bottom: 14px;
+        border-bottom: 3px double #181714;
+      }
+
+      .masthead-left,
+      .masthead-right {
+        font: 600 11px / 1.3 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #544f46;
+      }
+
+      .masthead-right {
+        text-align: right;
+      }
+
+      .masthead-title {
+        margin: 0;
+        font: 700 36px / 1 var(--serif);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #181714;
+      }
+
+      .paper-grid {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1.35fr 1fr 0.9fr;
+        gap: 30px;
+        padding: 24px 0 20px;
+        min-height: 0;
+      }
+
+      .col-lead {
+        display: flex;
+        flex-direction: column;
+        padding-right: 26px;
+        border-right: 1px solid rgba(24, 23, 20, 0.18);
+      }
+
+      .paper-kicker {
+        margin: 0 0 10px;
+        font: 700 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8c3d22;
+      }
+
+      .paper-headline {
+        margin: 0 0 16px;
+        font: 700 clamp(38px, 4.2vw, 56px) / 0.98 var(--serif);
+        letter-spacing: -0.025em;
+        color: #181714;
+      }
+
+      .paper-photo-lg {
+        flex: 1;
+        min-height: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .paper-photo-lg img {
+        width: 100%;
+        height: 248px;
+        object-fit: cover;
+        filter: sepia(0.22) contrast(1.06) brightness(0.96);
+        border: 1px solid rgba(24, 23, 20, 0.22);
+      }
+
+      .paper-photo-lg figcaption {
+        margin-top: 8px;
+        font: 400 12px / 1.4 var(--sans);
+        color: #575248;
+      }
+
+      .col-mid {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding-right: 26px;
+        border-right: 1px solid rgba(24, 23, 20, 0.18);
+      }
+
+      .col-mid h2 {
+        margin: 0 0 12px;
+        font: 700 22px / 1.18 var(--serif);
+        color: #181714;
+      }
+
+      .col-mid p {
+        margin: 0 0 14px;
+        font: 400 14.5px / 1.62 var(--sans);
+        color: #35322c;
+      }
+
+      .paper-photo-sm {
+        margin: 6px 0 0;
+      }
+
+      .paper-photo-sm img {
+        width: 100%;
+        height: 158px;
+        object-fit: cover;
+        filter: sepia(0.28) contrast(1.04);
+        border: 1px solid rgba(24, 23, 20, 0.22);
+      }
+
+      .paper-photo-sm figcaption {
+        margin-top: 6px;
+        font: 400 11.5px / 1.35 var(--sans);
+        color: #575248;
+      }
+
+      .col-side {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .brief-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .brief-list li {
+        padding-bottom: 14px;
+        border-bottom: 1px solid rgba(24, 23, 20, 0.14);
+      }
+
+      .brief-list strong {
+        display: block;
+        margin-bottom: 4px;
+        font: 700 14px / 1.25 var(--serif);
+        color: #181714;
+      }
+
+      .brief-list span {
+        font: 400 13px / 1.48 var(--sans);
+        color: #4b473e;
+      }
+
+      .fold-action-box {
+        padding: 18px;
+        border: 1.5px dashed rgba(24, 23, 20, 0.34);
+        background: rgba(255, 252, 244, 0.65);
+      }
+
+      .fold-action-box p {
+        margin: 0 0 14px;
+        font: 500 12.5px / 1.45 var(--sans);
+        color: #46423a;
+      }
+
+      .fold-trigger {
+        width: 100%;
+        padding: 14px 18px;
+        border: 1.5px solid #181714;
+        background: #181714;
+        color: #f2ece0;
+        font: 600 14px / 1 var(--sans);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.2s ease;
+      }
+
+      .fold-trigger:hover {
+        background: #8c3d22;
+        border-color: #8c3d22;
+      }
+
+      .paper-foot {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 10px;
+        border-top: 1px solid rgba(24, 23, 20, 0.24);
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #635d52;
+      }
+
+      /* Full-viewport origami folding & flight canvas */
+      .origami-canvas {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="sky-page" data-sky aria-hidden="false">
+        <div class="sky-copy">
+          <p class="sky-kicker">Airmail Dispatch · Edition 119</p>
+          <h1 class="sky-title">Clear skies <em>above the fold</em></h1>
+          <p class="sky-lede">
+            Yesterday’s broadsheet has been creased, folded along its spine, and dispatched across the basin. Today’s weather bureau opens on a clean horizon.
+          </p>
+          <div class="sky-meta">
+            <div class="sky-stat">
+              <strong>14 kt</strong>
+              <span>Tailwind NE</span>
+            </div>
+            <div class="sky-stat">
+              <strong>1,240 m</strong>
+              <span>Ceiling Clear</span>
+            </div>
+            <div class="sky-stat">
+              <strong>19.4° C</strong>
+              <span>Barometer Steady</span>
+            </div>
+          </div>
+          <button type="button" class="unfold-btn" data-unfold>Unfold Previous Edition</button>
+        </div>
+        <div class="sky-visual">
+          <div class="sky-card">
+            <img src="/assets/depth-color.jpg" alt="Coastal mountain ridge under clear morning sky" />
+            <div class="sky-card-cap">
+              <span>Sector 04 · Coastal Ridge</span>
+              <span>Visibility 28 km</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <article class="newsprint-page" data-newsprint>
+        <svg class="crease-overlay" viewBox="0 0 1280 720" preserveAspectRatio="none" aria-hidden="true">
+          <line x1="640" y1="0" x2="640" y2="720" stroke="rgba(24,23,20,0.22)" stroke-width="1.5" stroke-dasharray="8 7" />
+          <line x1="640" y1="0" x2="0" y2="560" stroke="rgba(24,23,20,0.2)" stroke-width="1.5" stroke-dasharray="8 7" />
+          <line x1="640" y1="0" x2="1280" y2="560" stroke="rgba(24,23,20,0.2)" stroke-width="1.5" stroke-dasharray="8 7" />
+          <line x1="640" y1="0" x2="290" y2="720" stroke="rgba(24,23,20,0.13)" stroke-width="1.2" stroke-dasharray="5 7" />
+          <line x1="640" y1="0" x2="990" y2="720" stroke="rgba(24,23,20,0.13)" stroke-width="1.2" stroke-dasharray="5 7" />
+        </svg>
+
+        <header class="masthead">
+          <span class="masthead-left">Vol. XLII · No. 118</span>
+          <h1 class="masthead-title">The Morning Dispatch</h1>
+          <span class="masthead-right">Coastal Edition · 40¢</span>
+        </header>
+
+        <div class="paper-grid">
+          <section class="col-lead">
+            <p class="paper-kicker">Aviation &amp; Weather</p>
+            <h2 class="paper-headline">Trade winds lift early mail across the channel</h2>
+            <figure class="paper-photo-lg">
+              <img src="/assets/depth-color.jpg" alt="Layered coastal ridge at dawn" />
+              <figcaption>Dawn visibility from the eastern signal tower before the morning front cleared.</figcaption>
+            </figure>
+          </section>
+
+          <section class="col-mid">
+            <div>
+              <h2>Paper routes yield to high-altitude relays</h2>
+              <p>
+                Harbor dispatchers recorded the fastest dawn crossing of the autumn season as steady northeastern thermals swept the headland. Light craft departed on the hour with full bundles of the coastal edition.
+              </p>
+              <p>
+                Surveyors note that crisp barometric gradients along the ridge have kept the lower basin free of fog since midnight.
+              </p>
+            </div>
+            <figure class="paper-photo-sm">
+              <img src="/assets/abstract-05.jpg" alt="Layered coastal dunes" />
+              <figcaption>Windward dune contours mapped at 06:15 local time.</figcaption>
+            </figure>
+          </section>
+
+          <aside class="col-side">
+            <ul class="brief-list">
+              <li>
+                <strong>Lighthouse Beacon Upgraded</strong>
+                <span>New Fresnel prisms extend clear-weather range by six nautical miles.</span>
+              </li>
+              <li>
+                <strong>Tidal Ferry Schedule</strong>
+                <span>Departures resume every forty minutes from Pier Three starting at noon.</span>
+              </li>
+              <li>
+                <strong>Observatory Notes</strong>
+                <span>High cirrus clouds expected to dissipate ahead of afternoon sun.</span>
+              </li>
+            </ul>
+
+            <div class="fold-action-box">
+              <p>Crease lines are scored along the spine. Fold this sheet into a dart and send it skyward.</p>
+              <button type="button" class="fold-trigger">Fold &amp; Fly Edition</button>
+            </div>
+          </aside>
+        </div>
+
+        <footer class="paper-foot">
+          <span>Printed on archival 54 gsm newsprint</span>
+          <span>Crease Guide: A–B Center Spine · C–D Wing Diagonals</span>
+        </footer>
+      </article>
+
+      <canvas class="origami-canvas" data-canvas aria-hidden="true"></canvas>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

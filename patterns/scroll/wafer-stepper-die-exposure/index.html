@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wafer Stepper Die Exposure</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #07070c;
+        color: #f2f0fa;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .copy {
+        position: fixed;
+        z-index: 2;
+        left: 4vw;
+        top: 5vh;
+        max-width: 24.5rem;
+        pointer-events: none;
+      }
+      .kicker {
+        margin: 0 0 0.75rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #b486ff;
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.4rem, 4.1vw, 3.7rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.035em;
+        color: #f4f2fc;
+      }
+      h1 em {
+        font: italic 400 0.92em / 0.96 var(--serif);
+        letter-spacing: -0.02em;
+        color: #c59eff;
+      }
+      .lede {
+        margin: 0.9rem 0 0;
+        max-width: 29ch;
+        font: 400 0.94rem / 1.5 var(--sans);
+        color: #9e99b5;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 1.15rem;
+        margin-top: 1.25rem;
+        padding: 0.62rem 0.95rem;
+        border: 1px solid rgba(176, 128, 255, 0.32);
+        border-radius: 6px;
+        background: rgba(12, 11, 22, 0.88);
+        backdrop-filter: blur(8px);
+      }
+      .chip-item {
+        display: flex;
+        flex-direction: column;
+        gap: 0.24rem;
+      }
+      .chip-item + .chip-item {
+        padding-left: 1.15rem;
+        border-left: 1px solid rgba(176, 128, 255, 0.2);
+      }
+      .chip-item span {
+        font: 600 9.5px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #847e9e;
+      }
+      .chip-item b {
+        font: 600 0.98rem / 1.1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f4f1fc;
+        font-variant-numeric: tabular-nums;
+      }
+      .chip-item b.violet {
+        color: #c9a3ff;
+      }
+      .rail {
+        position: fixed;
+        z-index: 2;
+        left: 4vw;
+        bottom: 4.5vh;
+        width: 180px;
+        pointer-events: none;
+      }
+      .rail-head {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7c7696;
+      }
+      .rail-head b {
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #c59eff;
+      }
+      .rail-bar {
+        position: relative;
+        height: 2px;
+        background: rgba(242, 240, 250, 0.14);
+      }
+      .rail-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #a56eff;
+      }
+      .track {
+        position: relative;
+        z-index: 1;
+        height: 540vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true">
+      <canvas data-canvas></canvas>
+    </div>
+
+    <header class="copy">
+      <p class="kicker">DUV Lithography · 193 nm Stepper</p>
+      <h1>Wafer<br /><em>Stepper</em></h1>
+      <p class="lede">
+        The reticle lens steps field by field across bare silicon, imprinting each microcircuit
+        with a violet exposure flash.
+      </p>
+      <div class="chip" aria-live="polite">
+        <div class="chip-item">
+          <span>Field</span>
+          <b class="violet" data-field>01 / 37</b>
+        </div>
+        <div class="chip-item">
+          <span>Printed</span>
+          <b data-printed>00 / 37</b>
+        </div>
+        <div class="chip-item">
+          <span>Stage</span>
+          <b data-status>ALIGNED</b>
+        </div>
+      </div>
+    </header>
+
+    <div class="rail" aria-hidden="true">
+      <div class="rail-head"><span>Exposure pass</span><b data-pct>00%</b></div>
+      <div class="rail-bar"><div class="rail-fill" data-fill></div></div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

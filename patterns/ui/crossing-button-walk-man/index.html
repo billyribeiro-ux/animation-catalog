@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crossing Button & Walk Man</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #080b10;
+        color: #edf1f7;
+        font-family: var(--sans);
+      }
+
+      .scene {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background:
+          radial-gradient(65% 55% at 76% 36%, rgba(28, 42, 62, 0.55), transparent 72%),
+          radial-gradient(50% 45% at 44% 52%, rgba(36, 30, 18, 0.35), transparent 70%),
+          linear-gradient(180deg, #070a10 0%, #0d131d 54%, #11161f 70%, #090c11 100%);
+      }
+
+      /* Wet night asphalt road reflection along bottom */
+      .asphalt {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 29%;
+        pointer-events: none;
+        background:
+          linear-gradient(180deg, rgba(16, 22, 31, 0.92) 0%, rgba(7, 10, 14, 0.98) 100%);
+        border-top: 1px solid rgba(160, 185, 215, 0.12);
+      }
+
+      .asphalt::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        opacity: 0.18;
+        background: url('/assets/noise.png') repeat;
+        background-size: 260px;
+        mix-blend-mode: overlay;
+      }
+
+      .sheen-pool {
+        position: absolute;
+        pointer-events: none;
+        border-radius: 50%;
+        filter: blur(28px);
+        transform: scaleY(0.32);
+      }
+
+      .sheen-red {
+        right: 9%;
+        bottom: -2%;
+        width: 340px;
+        height: 240px;
+        background: radial-gradient(circle, rgba(255, 58, 48, 0.58) 0%, transparent 70%);
+        opacity: 0.85;
+      }
+
+      .sheen-amber {
+        left: 34%;
+        bottom: -3%;
+        width: 340px;
+        height: 230px;
+        background: radial-gradient(circle, rgba(255, 174, 32, 0.62) 0%, transparent 70%);
+        opacity: 0;
+      }
+
+      .sheen-green {
+        right: 9%;
+        bottom: -2%;
+        width: 380px;
+        height: 250px;
+        background: radial-gradient(circle, rgba(36, 238, 138, 0.65) 0%, transparent 70%);
+        opacity: 0;
+      }
+
+      /* Subtle rain streaks */
+      .rain {
+        position: absolute;
+        inset: -20px 0 0 0;
+        pointer-events: none;
+        opacity: 0.22;
+        background-image:
+          repeating-linear-gradient(
+            102deg,
+            transparent 0 46px,
+            rgba(186, 210, 240, 0.34) 46px 47px,
+            transparent 47px 118px
+          ),
+          repeating-linear-gradient(
+            102deg,
+            transparent 0 83px,
+            rgba(186, 210, 240, 0.22) 83px 84px,
+            transparent 84px 164px
+          );
+        animation: rain-fall 1.3s linear infinite;
+      }
+
+      @keyframes rain-fall {
+        from {
+          background-position: 0 0, 20px -40px;
+        }
+        to {
+          background-position: -32px 180px, -12px 140px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .rain {
+          animation: none;
+        }
+      }
+
+      /* Editorial copy column */
+      .copy {
+        position: absolute;
+        left: 48px;
+        top: 52px;
+        width: 316px;
+        z-index: 4;
+      }
+
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin: 0 0 18px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #8f9db2;
+      }
+
+      .kicker-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #ff453a;
+        box-shadow: 0 0 10px rgba(255, 69, 58, 0.8);
+      }
+
+      h1 {
+        margin: 0;
+        font: 500 50px / 0.98 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+        color: #f3f6fa;
+      }
+
+      h1 em {
+        font: italic 400 0.92em / 1 var(--serif);
+        color: #f6b643;
+      }
+
+      .lede {
+        margin: 18px 0 0;
+        font: 400 15px / 1.55 var(--sans);
+        color: #9aa8bc;
+      }
+
+      .status-card {
+        margin-top: 28px;
+        padding: 16px 18px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(13, 18, 27, 0.78);
+        backdrop-filter: blur(8px);
+      }
+
+      .status-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .status-label {
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #7c8aa0;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        background: rgba(255, 69, 58, 0.16);
+        color: #ff7a70;
+        border: 1px solid rgba(255, 69, 58, 0.35);
+      }
+
+      .status-pill.is-wait {
+        background: rgba(255, 179, 36, 0.18);
+        color: #ffd166;
+        border-color: rgba(255, 179, 36, 0.45);
+      }
+
+      .status-pill.is-walk {
+        background: rgba(34, 226, 134, 0.16);
+        color: #5cf2a7;
+        border-color: rgba(34, 226, 134, 0.42);
+      }
+
+      .status-detail {
+        margin: 12px 0 0;
+        font: 500 13px / 1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ced8e6;
+      }
+
+      .hint {
+        margin: 14px 0 0;
+        font: 500 12px / 1.4 var(--sans);
+        color: #7a889e;
+      }
+
+      /* Foreground cast-metal crossing box */
+      .pole-fg {
+        position: absolute;
+        left: 536px;
+        top: 0;
+        bottom: 0;
+        width: 46px;
+        z-index: 2;
+        background: linear-gradient(
+          90deg,
+          #161b22 0%,
+          #2d3540 28%,
+          #46515f 48%,
+          #252c36 74%,
+          #101419 100%
+        );
+        box-shadow: 12px 0 28px rgba(0, 0, 0, 0.55);
+      }
+
+      .cast-box {
+        position: absolute;
+        left: 416px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 286px;
+        padding: 20px 20px 26px;
+        z-index: 3;
+        border-radius: 22px;
+        background:
+          linear-gradient(155deg, rgba(255, 255, 255, 0.16) 0%, transparent 32%),
+          linear-gradient(180deg, #d7a532 0%, #b98720 48%, #8f6413 100%);
+        box-shadow:
+          inset 0 2px 3px rgba(255, 240, 190, 0.42),
+          inset 0 -4px 8px rgba(48, 30, 4, 0.65),
+          0 24px 52px rgba(0, 0, 0, 0.72),
+          0 0 0 2px #5d410d;
+      }
+
+      /* Cast-box rain sheen & corner bolts */
+      .cast-box::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 22px;
+        pointer-events: none;
+        opacity: 0.22;
+        background: url('/assets/noise.png') repeat;
+        background-size: 180px;
+        mix-blend-mode: multiply;
+      }
+
+      .cast-glow {
+        position: absolute;
+        inset: -14px;
+        border-radius: 30px;
+        pointer-events: none;
+        background: radial-gradient(circle at 50% 28%, rgba(255, 174, 24, 0.42), transparent 64%);
+        opacity: 0;
+      }
+
+      .bolt {
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #98a2ae, #3d4550 70%, #1d2228);
+        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4), 0 1px 2px rgba(0, 0, 0, 0.6);
+      }
+      .bolt.tl { top: 12px; left: 12px; }
+      .bolt.tr { top: 12px; right: 12px; }
+      .bolt.bl { bottom: 12px; left: 12px; }
+      .bolt.br { bottom: 12px; right: 12px; }
+
+      /* Amber WAIT lens window */
+      .wait-housing {
+        position: relative;
+        margin: 12px 6px 16px;
+        padding: 10px;
+        border-radius: 10px;
+        background: #171410;
+        box-shadow:
+          inset 0 3px 8px rgba(0, 0, 0, 0.9),
+          0 1px 0 rgba(255, 232, 168, 0.35);
+      }
+
+      .wait-lens {
+        position: relative;
+        height: 76px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background:
+          repeating-linear-gradient(
+            180deg,
+            rgba(0, 0, 0, 0.24) 0 2px,
+            transparent 2px 5px
+          ),
+          radial-gradient(circle at 50% 50%, #412d12 0%, #241809 100%);
+        border: 1px solid #3c2a12;
+      }
+
+      .wait-lens-glow {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        background:
+          repeating-linear-gradient(
+            180deg,
+            rgba(160, 74, 0, 0.14) 0 2px,
+            transparent 2px 5px
+          ),
+          radial-gradient(circle at 50% 50%, #ffe694 0%, #ffb526 42%, #d97606 100%);
+        box-shadow: 0 0 32px rgba(255, 174, 28, 0.9);
+      }
+
+      .wait-word {
+        position: relative;
+        z-index: 2;
+        font: 800 36px / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: 0.14em;
+        padding-left: 0.14em;
+        color: rgba(112, 82, 34, 0.42);
+      }
+
+      .wait-word.lit {
+        color: #1f1102;
+        text-shadow: 0 0 12px rgba(255, 240, 178, 0.85);
+      }
+
+      /* Worn instructional sticker */
+      .sticker {
+        position: relative;
+        margin: 0 6px 20px;
+        padding: 12px 14px;
+        border-radius: 5px;
+        background:
+          linear-gradient(135deg, #efe4c6 0%, #e4d4aa 68%, #cfb983 100%);
+        color: #171512;
+        border: 2px solid #1d1a14;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        transform: rotate(-0.6deg);
+      }
+
+      .sticker::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 18px;
+        height: 18px;
+        background: linear-gradient(225deg, #a6781b 50%, #c8b689 51%);
+        border-bottom-left-radius: 3px;
+      }
+
+      .sticker-title {
+        font: 800 13px / 1.15 var(--wide);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .sticker-sub {
+        margin-top: 5px;
+        font: 600 11px / 1.3 var(--sans);
+        color: #3a3428;
+      }
+
+      /* Steel push button — outer button is stationary click target */
+      .button-plate {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        padding: 14px 0 6px;
+        border-top: 1px solid rgba(58, 39, 6, 0.45);
+      }
+
+      .crossing-btn {
+        position: relative;
+        width: 136px;
+        height: 136px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        cursor: pointer;
+        outline: none;
+      }
+
+      .crossing-btn:focus-visible .btn-collar {
+        box-shadow: 0 0 0 3px #ffd166, 0 8px 18px rgba(0, 0, 0, 0.65);
+      }
+
+      .btn-collar {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background:
+          conic-gradient(
+            from 20deg,
+            #9aa3ad 0deg,
+            #e3e8ee 65deg,
+            #68717c 140deg,
+            #cfd6de 225deg,
+            #555d67 300deg,
+            #9aa3ad 360deg
+          );
+        box-shadow:
+          inset 0 2px 3px rgba(255, 255, 255, 0.65),
+          inset 0 -3px 6px rgba(0, 0, 0, 0.7),
+          0 10px 22px rgba(0, 0, 0, 0.58);
+      }
+
+      .btn-well {
+        position: absolute;
+        inset: 14px;
+        border-radius: 50%;
+        background: #10141a;
+        box-shadow: inset 0 6px 12px rgba(0, 0, 0, 0.95);
+      }
+
+      .plunger-cap {
+        position: absolute;
+        inset: 18px;
+        border-radius: 50%;
+        background:
+          radial-gradient(circle at 38% 32%, #f4f7fa 0%, #c8d0d9 36%, #88929e 78%, #5b636e 100%);
+        box-shadow:
+          inset 0 3px 4px rgba(255, 255, 255, 0.85),
+          inset 0 -5px 8px rgba(18, 22, 28, 0.55),
+          0 10px 14px rgba(0, 0, 0, 0.75);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .plunger-cap::after {
+        content: '';
+        width: 68%;
+        height: 68%;
+        border-radius: 50%;
+        border: 1.5px solid rgba(52, 60, 70, 0.32);
+        box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.6);
+      }
+
+      .plunger-ring {
+        position: absolute;
+        inset: 12px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 190, 64, 0.8);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      /* Across-the-road pedestrian signal head */
+      .far-pole {
+        position: absolute;
+        right: 176px;
+        top: 64px;
+        bottom: 0;
+        width: 24px;
+        z-index: 1;
+        background: linear-gradient(90deg, #12171e, #2a333f 45%, #11151b);
+      }
+
+      .signal-head {
+        position: absolute;
+        right: 68px;
+        top: 50%;
+        transform: translateY(-54%);
+        width: 240px;
+        padding: 18px 20px 20px;
+        z-index: 3;
+        border-radius: 16px;
+        background: linear-gradient(180deg, #1b212a 0%, #10141a 100%);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow:
+          inset 0 2px 3px rgba(255, 255, 255, 0.08),
+          0 26px 56px rgba(0, 0, 0, 0.78);
+      }
+
+      .signal-tag {
+        text-align: center;
+        margin-bottom: 14px;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        color: #6b788b;
+        text-transform: uppercase;
+      }
+
+      .lens-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .lens-box {
+        position: relative;
+        height: 144px;
+        border-radius: 12px;
+        background: #07090d;
+        border: 2px solid #232a35;
+        box-shadow: inset 0 8px 18px rgba(0, 0, 0, 0.95);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+
+      /* Hood/visor shadow at top of each lens */
+      .lens-box::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 22px;
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0.72), transparent);
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      .lens-halo {
+        position: absolute;
+        inset: -16px;
+        border-radius: 50%;
+        pointer-events: none;
+      }
+
+      .lens-halo.red {
+        background: radial-gradient(circle, rgba(255, 62, 50, 0.52) 0%, transparent 66%);
+        opacity: 1;
+      }
+
+      .lens-halo.green {
+        background: radial-gradient(circle, rgba(36, 238, 138, 0.56) 0%, transparent 66%);
+        opacity: 0;
+      }
+
+      .man-svg {
+        position: relative;
+        z-index: 2;
+        width: 84px;
+        height: 112px;
+        max-width: none;
+      }
+
+      .red-man {
+        fill: #ff453a;
+        filter: drop-shadow(0 0 12px rgba(255, 69, 58, 0.95));
+      }
+
+      .green-man {
+        fill: #1b2a22;
+        opacity: 0.28;
+      }
+
+      /* Countdown LED readout */
+      .countdown-box {
+        margin-top: 14px;
+        height: 78px;
+        border-radius: 10px;
+        background: #06080c;
+        border: 2px solid #232a35;
+        box-shadow: inset 0 5px 14px rgba(0, 0, 0, 0.95);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 22px;
+      }
+
+      .countdown-label {
+        font: 600 10px / 1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #5b6778;
+        text-transform: uppercase;
+      }
+
+      .countdown-digits {
+        font: 700 44px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.06em;
+        color: #202a25;
+      }
+
+      .countdown-digits.active {
+        color: #39f298;
+        text-shadow: 0 0 18px rgba(57, 242, 152, 0.85);
+      }
+
+      /* Crosswalk perspective bars across the bottom road */
+      .zebra {
+        position: absolute;
+        left: 380px;
+        right: 40px;
+        bottom: 22px;
+        height: 54px;
+        z-index: 1;
+        pointer-events: none;
+        display: flex;
+        justify-content: space-between;
+        opacity: 0.16;
+        transform: perspective(260px) rotateX(56deg);
+      }
+
+      .zebra span {
+        width: 11%;
+        height: 100%;
+        background: linear-gradient(180deg, #cfd8e3, #778394);
+        border-radius: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scene">
+      <div class="asphalt" aria-hidden="true"></div>
+      <div class="zebra" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="sheen-pool sheen-red" data-sheen-red aria-hidden="true"></div>
+      <div class="sheen-pool sheen-amber" data-sheen-amber aria-hidden="true"></div>
+      <div class="sheen-pool sheen-green" data-sheen-green aria-hidden="true"></div>
+      <div class="rain" aria-hidden="true"></div>
+
+      <section class="copy">
+        <p class="kicker">
+          <span class="kicker-dot" data-kicker-dot></span>
+          <span>Pelican Crossing · Post 04</span>
+        </p>
+        <h1>Press to <em>cross</em></h1>
+        <p class="lede">
+          Spring-loaded steel plunger registers the request in the cast amber box, then clears the
+          far-side walk signal and countdown.
+        </p>
+
+        <div class="status-card">
+          <div class="status-row">
+            <span class="status-label">Signal Phase</span>
+            <span class="status-pill" data-pill>HOLD · RED</span>
+          </div>
+          <p class="status-detail" data-detail>Waiting for pedestrian request.</p>
+        </div>
+        <p class="hint">Click the steel button on the yellow box to request a crossing.</p>
+      </section>
+
+      <div class="pole-fg" aria-hidden="true"></div>
+
+      <section class="cast-box" aria-label="Pedestrian crossing request box">
+        <div class="cast-glow" data-cast-glow aria-hidden="true"></div>
+        <span class="bolt tl" aria-hidden="true"></span>
+        <span class="bolt tr" aria-hidden="true"></span>
+        <span class="bolt bl" aria-hidden="true"></span>
+        <span class="bolt br" aria-hidden="true"></span>
+
+        <div class="wait-housing">
+          <div class="wait-lens">
+            <div class="wait-lens-glow" data-wait-glow></div>
+            <span class="wait-word" data-wait-word>WAIT</span>
+          </div>
+        </div>
+
+        <div class="sticker">
+          <div class="sticker-title">Push Button · Wait for Signal</div>
+          <div class="sticker-sub">Cross only when the green figure lights across the road.</div>
+        </div>
+
+        <div class="button-plate">
+          <button
+            class="crossing-btn"
+            type="button"
+            aria-label="Press pedestrian crossing button"
+            data-trigger
+          >
+            <span class="btn-collar" aria-hidden="true"></span>
+            <span class="btn-well" aria-hidden="true"></span>
+            <span class="plunger-ring" data-plunger-ring aria-hidden="true"></span>
+            <span class="plunger-cap" data-plunger-cap aria-hidden="true"></span>
+          </button>
+        </div>
+      </section>
+
+      <div class="far-pole" aria-hidden="true"></div>
+
+      <section class="signal-head" aria-label="Across-the-road walk signal">
+        <div class="signal-tag">Far-Side Aspect</div>
+        <div class="lens-stack">
+          <div class="lens-box">
+            <div class="lens-halo red" data-red-halo></div>
+            <svg class="man-svg red-man" data-red-man viewBox="0 0 80 108" aria-hidden="true">
+              <circle cx="40" cy="18" r="9.5" />
+              <path
+                d="M27 33c0-3 2.5-5 6-5h14c3.5 0 6 2 6 5v26c0 2.6-2 4.5-4.5 4.5S44 61.6 44 59V41h-1v55c0 3-2.2 5.2-5 5.2s-4.8-2.2-4.8-5.2V65h-2.4v31c0 3-2.1 5.2-4.8 5.2s-5-2.2-5-5.2V41h-1v18c0 2.6-2 4.5-4.5 4.5S11 61.6 11 59V39c0-3.5 2.5-6 6-6h10z"
+                transform="translate(8,0)"
+              />
+            </svg>
+          </div>
+
+          <div class="lens-box">
+            <div class="lens-halo green" data-green-halo></div>
+            <svg class="man-svg green-man" data-green-man viewBox="0 0 80 108" aria-hidden="true">
+              <circle cx="44" cy="17" r="9.5" />
+              <path
+                d="M36 30c2.2-2 5.5-2.2 8.2-1l15.5 7.4c2.4 1.1 3.5 3.8 2.5 6.2-1 2.4-3.7 3.5-6.1 2.4l-9.6-4.5-2.6 15.2 13.8 14.5c1.2 1.3 1.7 3.1 1.3 4.8l-4.2 19.6c-.6 2.8-3.3 4.6-6.1 4-2.8-.6-4.6-3.3-4-6.1l3.6-16.8-12.1-12.1-9.4 14.8-11.2 13.8c-1.8 2.2-5.1 2.5-7.3.7-2.2-1.8-2.5-5.1-.7-7.3l10.6-13.1 11.4-18.3 3.2-18.1-9.4 5.5-5.4 11.4c-1.1 2.4-4 3.4-6.4 2.3-2.4-1.1-3.4-4-2.3-6.4l6.5-13.6c.6-1.2 1.5-2.1 2.6-2.8L36 30z"
+              />
+            </svg>
+          </div>
+        </div>
+
+        <div class="countdown-box">
+          <span class="countdown-label">Walk<br />Timer</span>
+          <span class="countdown-digits" data-countdown>--</span>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

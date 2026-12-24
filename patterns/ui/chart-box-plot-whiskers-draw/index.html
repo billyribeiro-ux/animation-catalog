@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Box Plot Whiskers Draw</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #ffffff;
+        color: #14161a;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 36px 56px 32px;
+        background: #ffffff;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 32px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid rgba(20, 22, 26, 0.14);
+      }
+
+      .title-block .kicker {
+        margin: 0 0 8px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6b707a;
+      }
+
+      .title-block h1 {
+        margin: 0;
+        font: 400 clamp(2.1rem, 3.6vw, 3.3rem) / 0.98 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+        color: #14161a;
+      }
+
+      .title-block h1 em {
+        font: italic 400 0.96em / 0.98 var(--serif);
+        color: #df3a1e;
+      }
+
+      .readout-card {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        padding: 12px 20px;
+        border: 1px solid rgba(20, 22, 26, 0.16);
+        background: #faf9f6;
+        min-width: 310px;
+      }
+
+      .readout-metric {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .readout-label {
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6b707a;
+      }
+
+      .readout-value {
+        font: 600 32px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: -0.04em;
+        color: #df3a1e;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .readout-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding-left: 20px;
+        border-left: 1px solid rgba(20, 22, 26, 0.14);
+      }
+
+      .readout-cohort {
+        font: 600 13px / 1.1 var(--sans);
+        color: #14161a;
+      }
+
+      .readout-detail {
+        font: 500 12px / 1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #5a606b;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .chart-shell {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+        padding: 14px 0 8px;
+      }
+
+      .chart-frame {
+        width: min(960px, 76vw);
+        height: 100%;
+        max-height: 470px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .chart-svg {
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        overflow: visible;
+      }
+
+      .footer-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 12px;
+        border-top: 1px solid rgba(20, 22, 26, 0.12);
+        font: 500 12px / 1 var(--sans);
+        color: #636873;
+      }
+
+      .legend {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .swatch-box {
+        width: 14px;
+        height: 10px;
+        background: #14161a;
+        display: inline-block;
+      }
+
+      .swatch-median {
+        width: 16px;
+        height: 3px;
+        background: #df3a1e;
+        display: inline-block;
+      }
+
+      .swatch-whisker {
+        width: 14px;
+        height: 2px;
+        background: #14161a;
+        display: inline-block;
+      }
+
+      .swatch-outlier {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        border: 2px solid #df3a1e;
+        background: #ffffff;
+        display: inline-block;
+      }
+
+      .phase-pill {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #14161a;
+      }
+
+      .track {
+        position: relative;
+        height: 360vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage" aria-label="Test-score box plot distribution">
+      <header class="topbar">
+        <div class="title-block">
+          <p class="kicker">District Assessment · Spring Cohort (n = 600)</p>
+          <h1>Test-Score <em>Distributions</em></h1>
+        </div>
+
+        <div class="readout-card" aria-live="polite">
+          <div class="readout-metric">
+            <span class="readout-label">Median Readout</span>
+            <span class="readout-value" data-median-value>76.5</span>
+          </div>
+          <div class="readout-meta">
+            <span class="readout-cohort" data-median-cohort>North Ridge</span>
+            <span class="readout-detail" data-median-detail>IQR rising · 0 / 4 settled</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="chart-shell">
+        <div class="chart-frame">
+          <svg
+            class="chart-svg"
+            viewBox="0 0 960 440"
+            role="img"
+            aria-label="Four test-score box plots for North Ridge, Cedar Park, East Valley, and Westbrook"
+            data-chart
+          ></svg>
+        </div>
+      </div>
+
+      <footer class="footer-bar">
+        <div class="legend">
+          <span class="legend-item"><i class="swatch-box"></i>Interquartile range (Q1–Q3)</span>
+          <span class="legend-item"><i class="swatch-median"></i>Median score</span>
+          <span class="legend-item"><i class="swatch-whisker"></i>Min / Max whiskers</span>
+          <span class="legend-item"><i class="swatch-outlier"></i>Outliers</span>
+        </div>
+        <div class="phase-pill" data-phase>STAGE 01 · BOXES RISING</div>
+      </footer>
+    </section>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

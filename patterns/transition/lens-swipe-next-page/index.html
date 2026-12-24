@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lens Swipe Next Page</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0d0f14;
+        color: #f4efe3;
+        user-select: none;
+      }
+
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      /* Shared page shell */
+      .page {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 36px 56px 34px;
+      }
+
+      .page-old {
+        z-index: 1;
+        background:
+          radial-gradient(65% 80% at 72% 45%, rgba(44, 52, 74, 0.42), transparent 70%),
+          linear-gradient(135deg, #0b0d12 0%, #12151e 100%);
+        color: #f2ede2;
+      }
+
+      .page-new {
+        z-index: 2;
+        background:
+          radial-gradient(70% 80% at 24% 35%, rgba(255, 255, 255, 0.7), transparent 65%),
+          #f5f0e3;
+        color: #151411;
+        clip-path: inset(0 100% 0 0);
+        will-change: clip-path;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+
+      .page-old .topbar {
+        color: #8f96a6;
+      }
+
+      .page-new .topbar {
+        color: #6b6457;
+      }
+
+      .hint-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(242, 237, 226, 0.2);
+        background: rgba(242, 237, 226, 0.05);
+        color: #e6dfd0;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+      }
+
+      .reset-btn {
+        appearance: none;
+        border: 1px solid rgba(21, 20, 17, 0.24);
+        background: rgba(255, 255, 255, 0.65);
+        color: #151411;
+        padding: 9px 16px;
+        border-radius: 999px;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.2s ease, border-color 0.2s ease;
+      }
+
+      .reset-btn:hover {
+        background: #151411;
+        border-color: #151411;
+        color: #f5f0e3;
+      }
+
+      /* Old page (Ink) layout — leaves left optical rail clear for the resting lens */
+      .old-body {
+        display: grid;
+        grid-template-columns: 196px minmax(0, 1fr) 400px;
+        align-items: center;
+        gap: 44px;
+      }
+
+      .optical-rail {
+        position: relative;
+        height: 410px;
+        border-right: 1px solid rgba(242, 237, 226, 0.14);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 12px 24px 12px 0;
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7c8496;
+      }
+
+      .optical-rail .ticks {
+        position: absolute;
+        left: 0;
+        right: 24px;
+        top: 50%;
+        height: 1px;
+        background: repeating-linear-gradient(
+          90deg,
+          rgba(242, 237, 226, 0.25) 0 4px,
+          transparent 4px 10px
+        );
+      }
+
+      .old-copy h1 {
+        margin: 0;
+        font: 300 clamp(3rem, 5.2vw, 4.9rem) / 0.96 var(--wide);
+        font-stretch: 110%;
+        letter-spacing: -0.035em;
+        color: #f7f3e8;
+      }
+
+      .old-copy h1 em {
+        font: italic 400 0.88em / 0.96 var(--serif);
+        color: #e89b6c;
+      }
+
+      .old-copy p {
+        margin: 22px 0 0;
+        max-width: 34ch;
+        font: 400 1.02rem / 1.62 var(--sans);
+        color: #a9b0bf;
+      }
+
+      .spec-row {
+        display: flex;
+        gap: 28px;
+        margin-top: 28px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(242, 237, 226, 0.14);
+        font: 500 11px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #8c94a6;
+      }
+
+      .spec-row b {
+        display: block;
+        margin-top: 4px;
+        font-weight: 500;
+        color: #f2ede2;
+      }
+
+      .old-plate {
+        position: relative;
+        aspect-ratio: 4 / 5;
+        max-height: 450px;
+        width: 100%;
+        border-radius: 6px;
+        overflow: hidden;
+        border: 1px solid rgba(242, 237, 226, 0.16);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      }
+
+      .old-plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        pointer-events: none;
+        -webkit-user-drag: none;
+      }
+
+      /* New page (Ivory) layout — right margin keeps room for the parked lens */
+      .new-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) 390px 136px;
+        align-items: center;
+        gap: 44px;
+      }
+
+      .new-copy .issue-tag {
+        display: inline-block;
+        margin-bottom: 18px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: #151411;
+        color: #f5f0e3;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      .new-copy h1 {
+        margin: 0;
+        font: 300 clamp(3.1rem, 5.4vw, 5.1rem) / 0.95 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: -0.04em;
+        color: #151411;
+      }
+
+      .new-copy h1 em {
+        font: italic 400 0.88em / 0.95 var(--serif);
+        color: #c24b27;
+      }
+
+      .new-copy p {
+        margin: 22px 0 0;
+        max-width: 36ch;
+        font: 400 1.04rem / 1.64 var(--sans);
+        color: #464037;
+      }
+
+      .new-specs {
+        display: flex;
+        gap: 30px;
+        margin-top: 28px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(21, 20, 17, 0.16);
+        font: 500 11px / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #776f61;
+      }
+
+      .new-specs b {
+        display: block;
+        margin-top: 4px;
+        font-weight: 600;
+        color: #151411;
+      }
+
+      .new-plate {
+        position: relative;
+        aspect-ratio: 4 / 5;
+        max-height: 450px;
+        width: 100%;
+        border-radius: 6px;
+        overflow: hidden;
+        border: 1px solid rgba(21, 20, 17, 0.16);
+        box-shadow: 0 22px 48px rgba(32, 24, 14, 0.16);
+      }
+
+      .new-plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        pointer-events: none;
+        -webkit-user-drag: none;
+      }
+
+      .new-rail-end {
+        height: 410px;
+        border-left: 1px solid rgba(21, 20, 17, 0.14);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 12px 0 12px 22px;
+        font: 500 11px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #776f61;
+      }
+
+      .footerbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .page-old .footerbar {
+        color: #747c8e;
+      }
+
+      .page-new .footerbar {
+        color: #776f61;
+      }
+
+      /* Roller wipe edge seam */
+      .wipe-seam {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 3px;
+        z-index: 3;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0) 0%,
+          rgba(120, 220, 255, 0.55) 28%,
+          rgba(255, 248, 232, 0.9) 50%,
+          rgba(255, 110, 165, 0.55) 72%,
+          rgba(255, 255, 255, 0) 100%
+        );
+        transform: translateX(-50%);
+      }
+
+      /* Draggable orange-sized optical glass lens */
+      .lens {
+        position: absolute;
+        z-index: 5;
+        width: 168px;
+        height: 168px;
+        border-radius: 50%;
+        cursor: grab;
+        touch-action: none;
+        transform: translate(-50%, -50%);
+        box-shadow:
+          0 24px 52px rgba(0, 0, 0, 0.42),
+          0 4px 14px rgba(0, 0, 0, 0.24),
+          0 0 0 2px rgba(255, 255, 255, 0.65),
+          -3px 0 10px rgba(0, 215, 255, 0.55),
+          3px 0 10px rgba(255, 70, 130, 0.52),
+          0 3px 10px rgba(255, 196, 72, 0.42);
+      }
+
+      .lens.is-dragging {
+        cursor: grabbing;
+      }
+
+      .lens-aperture {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        overflow: hidden;
+        background: #f5f0e3;
+        pointer-events: none;
+      }
+
+      /* Magnified + subtly refracted mirror of the new page */
+      .lens-refracted {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100vw;
+        height: 100vh;
+        transform-origin: 0 0;
+        pointer-events: none;
+        will-change: transform;
+      }
+
+      .lens-refracted .page-new {
+        position: absolute;
+        inset: 0;
+        clip-path: none;
+      }
+
+      /* Chromatic dispersion + curved glass optics overlay */
+      .lens-optics {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        pointer-events: none;
+        background:
+          radial-gradient(
+            circle at 34% 28%,
+            rgba(255, 255, 255, 0.52) 0%,
+            rgba(255, 255, 255, 0.14) 22%,
+            transparent 46%
+          ),
+          radial-gradient(
+            circle at 50% 50%,
+            transparent 58%,
+            rgba(20, 35, 58, 0.14) 84%,
+            rgba(10, 14, 24, 0.34) 100%
+          );
+        box-shadow:
+          inset 0 0 0 2px rgba(255, 255, 255, 0.72),
+          inset 5px 0 9px rgba(0, 224, 255, 0.62),
+          inset -5px 0 9px rgba(255, 68, 136, 0.58),
+          inset 0 -5px 10px rgba(255, 198, 72, 0.52),
+          inset 0 6px 12px rgba(255, 255, 255, 0.45);
+      }
+
+      .lens-optics::before {
+        content: '';
+        position: absolute;
+        inset: 7px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+      }
+
+      .lens-optics::after {
+        content: '';
+        position: absolute;
+        left: 24px;
+        top: 18px;
+        width: 48px;
+        height: 20px;
+        border-radius: 50%;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0));
+        transform: rotate(-28deg);
+      }
+
+      .lens-grip {
+        position: absolute;
+        left: 50%;
+        bottom: -34px;
+        transform: translateX(-50%);
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: rgba(15, 17, 22, 0.82);
+        border: 1px solid rgba(242, 237, 226, 0.22);
+        color: #f4efe3;
+        font: 500 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-stage>
+      <!-- Old page: Ink -->
+      <section class="page page-old" aria-label="Darkroom edition">
+        <header class="topbar">
+          <span>Optica Monograph · No. 07</span>
+          <span class="hint-pill">Drag lens right →</span>
+        </header>
+
+        <div class="old-body">
+          <aside class="optical-rail" aria-hidden="true">
+            <span>0.00×</span>
+            <div class="ticks"></div>
+            <span>CROWN 1.52</span>
+          </aside>
+
+          <div class="old-copy">
+            <h1>Nocturne in <em>silver</em></h1>
+            <p>
+              Before daylight hits the sheet, the plate rests in deep ink. Pull the ground-glass
+              lens across the spread to refract the next folio and roll it open behind its path.
+            </p>
+            <div class="spec-row">
+              <div>Folio<b>07 — Nocturne</b></div>
+              <div>Glass<b>Biconvex · 168mm</b></div>
+              <div>Dispersion<b>Abbe 64.2</b></div>
+            </div>
+          </div>
+
+          <figure class="old-plate" style="margin: 0">
+            <img src="/assets/abstract-04.jpg" alt="Halftone plate in ink" />
+          </figure>
+        </div>
+
+        <footer class="footerbar">
+          <span>Darkroom state</span>
+          <span data-old-progress>000%</span>
+        </footer>
+      </section>
+
+      <!-- New page: Ivory (revealed by the lens trail) -->
+      <section class="page page-new" data-new-page aria-label="Daylight edition">
+        <header class="topbar">
+          <span>Optica Monograph · No. 08</span>
+          <button type="button" class="reset-btn" data-reset>Return to ink</button>
+        </header>
+
+        <div class="new-body">
+          <div class="new-copy">
+            <span class="issue-tag">Folio 08 · Revealed</span>
+            <h1>Daylight through the <em>prism</em></h1>
+            <p>
+              Each pass of the lens bends the next page into view and leaves crisp ivory paper in
+              its wake. Chromatic dispersion hugs the curved rim while the spread settles whole.
+            </p>
+            <div class="new-specs">
+              <div>Paper<b>Ivory Cotton 190g</b></div>
+              <div>Aperture<b>f/1.4 · 50mm</b></div>
+              <div>Refraction<b>1.38× Magnified</b></div>
+            </div>
+          </div>
+
+          <figure class="new-plate" style="margin: 0">
+            <img src="/assets/abstract-02.jpg" alt="Concentric rust and ink arcs on ivory" />
+          </figure>
+
+          <aside class="new-rail-end" aria-hidden="true">
+            <span>1.00×</span>
+            <span>SETTLED</span>
+          </aside>
+        </div>
+
+        <footer class="footerbar">
+          <span>Daylight state</span>
+          <span data-new-progress>100%</span>
+        </footer>
+      </section>
+
+      <!-- Luminous roller seam -->
+      <div class="wipe-seam" data-seam aria-hidden="true"></div>
+
+      <!-- Draggable orange-sized optical glass lens -->
+      <div
+        class="lens"
+        data-lens
+        role="slider"
+        tabindex="0"
+        aria-label="Drag optical lens right to reveal next page"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+      >
+        <div class="lens-aperture">
+          <div class="lens-refracted" data-refracted></div>
+        </div>
+        <div class="lens-optics"></div>
+        <div class="lens-grip" data-grip>Drag →</div>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

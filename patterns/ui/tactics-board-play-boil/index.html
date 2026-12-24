@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tactics Board Play Boil</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --board-deep: #123324;
+        --board-mid: #17402d;
+        --chalk: #f3f0e6;
+        --chalk-soft: rgba(243, 240, 230, 0.72);
+        --chalk-faint: rgba(243, 240, 230, 0.24);
+        --magnet: #d6322b;
+        --magnet-dark: #941c17;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: var(--board-deep);
+        color: var(--chalk);
+        font-family: var(--wide);
+        overflow: hidden;
+      }
+
+      .board-frame {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        max-width: 1280px;
+        max-height: 720px;
+        margin: 0 auto;
+        padding: 20px 28px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        background:
+          radial-gradient(110% 90% at 50% 45%, #1c4c35 0%, var(--board-mid) 56%, var(--board-deep) 100%);
+      }
+
+      .chalk-dust {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.1;
+        background: url('/assets/noise.png') repeat;
+        background-size: 280px;
+        mix-blend-mode: screen;
+      }
+
+      .board-header {
+        position: relative;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+      }
+
+      .play-title {
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+      }
+
+      .play-code {
+        font: 700 12px / 1 var(--wide);
+        font-stretch: 112%;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        padding: 5px 10px;
+        border: 1.5px solid var(--chalk-soft);
+        border-radius: 5px;
+        color: var(--chalk);
+      }
+
+      .play-title h1 {
+        margin: 0;
+        font: 600 30px / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.02em;
+        color: var(--chalk);
+      }
+
+      .board-controls {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .phase-readout {
+        font: 500 13px / 1 var(--wide);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--chalk-soft);
+        padding: 8px 12px;
+        border-radius: 6px;
+        background: rgba(10, 28, 19, 0.35);
+        border: 1px solid var(--chalk-faint);
+      }
+
+      .run-play-btn {
+        appearance: none;
+        border: 2px solid var(--chalk);
+        border-radius: 9px;
+        background: var(--magnet);
+        color: var(--chalk);
+        font: 700 15px / 1 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        padding: 12px 22px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+        transition: background 0.18s ease;
+      }
+
+      .run-play-btn:hover {
+        background: #b92620;
+      }
+
+      .run-play-btn.complete {
+        background: rgba(243, 240, 230, 0.14);
+      }
+
+      /* Pitch canvas container */
+      .pitch-stage {
+        position: relative;
+        z-index: 2;
+        flex: 1;
+        min-height: 0;
+        border: 2px solid rgba(243, 240, 230, 0.32);
+        border-radius: 12px;
+        background: rgba(12, 36, 25, 0.22);
+        overflow: hidden;
+      }
+
+      .pitch-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .chips-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .magnet-chip {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 46px;
+        height: 46px;
+        margin-left: -23px;
+        margin-top: -23px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 34% 30%, #f0524b 0%, var(--magnet) 52%, var(--magnet-dark) 100%);
+        border: 2.5px solid var(--chalk);
+        box-shadow:
+          0 7px 14px rgba(5, 16, 11, 0.48),
+          inset 0 2px 3px rgba(255, 255, 255, 0.35);
+        display: grid;
+        place-items: center;
+        font: 800 18px / 1 var(--wide);
+        color: var(--chalk);
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+        will-change: transform;
+      }
+
+      .magnet-chip::after {
+        content: attr(data-role);
+        position: absolute;
+        top: calc(100% + 5px);
+        left: 50%;
+        transform: translateX(-50%);
+        font: 600 11px / 1 var(--wide);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--chalk-soft);
+        white-space: nowrap;
+        text-shadow: 0 1px 4px rgba(10, 28, 19, 0.85);
+      }
+
+      .board-footer {
+        position: relative;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--wide);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--chalk-soft);
+      }
+
+      .legend {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .swatch-magnet {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: var(--magnet);
+        border: 1.5px solid var(--chalk);
+      }
+
+      .swatch-dash {
+        width: 20px;
+        height: 0;
+        border-top: 2px dashed var(--chalk);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="board-frame">
+      <div class="chalk-dust" aria-hidden="true"></div>
+
+      <header class="board-header">
+        <div class="play-title">
+          <span class="play-code">Play 07</span>
+          <h1>Overlap Cutback</h1>
+        </div>
+        <div class="board-controls">
+          <span class="phase-readout" data-phase>Formation set</span>
+          <button class="run-play-btn" type="button" data-run-btn>
+            <svg width="13" height="14" viewBox="0 0 13 14" fill="currentColor">
+              <path d="M1.5 1.5L11.5 7L1.5 12.5V1.5Z" />
+            </svg>
+            <span data-btn-text>Run play</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="pitch-stage" data-stage>
+        <canvas class="pitch-canvas" data-canvas></canvas>
+        <div class="chips-layer" data-chips-layer>
+          <div class="magnet-chip" data-chip="0" data-role="LW">11</div>
+          <div class="magnet-chip" data-chip="1" data-role="ST">9</div>
+          <div class="magnet-chip" data-chip="2" data-role="AM">10</div>
+          <div class="magnet-chip" data-chip="3" data-role="CM">8</div>
+          <div class="magnet-chip" data-chip="4" data-role="RW">7</div>
+        </div>
+      </section>
+
+      <footer class="board-footer">
+        <div class="legend">
+          <span class="legend-item"><span class="swatch-magnet"></span>Attacking runners</span>
+          <span class="legend-item"><span class="swatch-dash"></span>Chalk route</span>
+          <span class="legend-item">× Back four</span>
+        </div>
+        <span data-footer-note>5 runners · near-post finish</span>
+      </footer>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Print Preview Relayout</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --web-bg: #e4e8ef;
+        --web-surface: #f1f3f7;
+        --web-border: #ccd2dd;
+        --web-ink: #161b26;
+        --web-muted: #525b6d;
+        --paper-cream: #f8f3e6;
+        --paper-ink: #1b1915;
+        --paper-muted: #6c6454;
+        --paper-rule: rgba(27, 25, 21, 0.22);
+        --accent-slate: #2b4c7e;
+        --sheet-duration: 1150ms;
+      }
+
+      html,
+      body {
+        min-height: 100%;
+        background: var(--web-bg);
+        color: var(--web-ink);
+        overflow-x: hidden;
+      }
+
+      .app {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: var(--web-bg);
+        transition: background 0.4s ease;
+      }
+
+      .app.is-print {
+        background: #bfc7d4;
+      }
+
+      .toolbar {
+        position: relative;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 58px;
+        padding: 0 40px;
+        background: var(--web-surface);
+        border-bottom: 1px solid var(--web-border);
+        view-transition-name: journal-toolbar;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--web-ink);
+      }
+
+      .brand .issue {
+        font-weight: 400;
+        color: var(--web-muted);
+      }
+
+      .toolbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .mode-badge {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--web-muted);
+        padding-right: 8px;
+      }
+
+      .btn-print,
+      .btn-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 18px;
+        border-radius: 5px;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .btn-print {
+        background: var(--web-ink);
+        color: #f8f9fb;
+      }
+
+      .btn-print:hover {
+        background: var(--accent-slate);
+      }
+
+      .btn-back {
+        display: none;
+        background: var(--paper-cream);
+        color: var(--paper-ink);
+        border: 1px solid rgba(27, 25, 21, 0.25);
+      }
+
+      .app.is-print .btn-print {
+        display: none;
+      }
+
+      .app.is-print .btn-back {
+        display: inline-flex;
+      }
+
+      .workspace {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 40px 48px 48px;
+      }
+
+      .app.is-print .workspace {
+        padding: 24px 48px 32px;
+        align-items: center;
+      }
+
+      /* Web article column (default) */
+      .sheet {
+        position: relative;
+        width: 100%;
+        max-width: 980px;
+        padding: 12px 0 24px;
+        background: transparent;
+        view-transition-name: print-sheet;
+      }
+
+      /* Print paper sheet overlay */
+      .app.is-print .sheet {
+        max-width: 610px;
+        min-height: 612px;
+        padding: 58px 74px 56px;
+        background: var(--paper-cream);
+        color: var(--paper-ink);
+        box-shadow:
+          0 24px 60px rgba(22, 27, 38, 0.26),
+          0 2px 6px rgba(22, 27, 38, 0.12);
+      }
+
+      /* Print margin rules & crop marks */
+      .print-margins {
+        position: absolute;
+        inset: 34px 44px;
+        pointer-events: none;
+        opacity: 0;
+        border: 1px solid transparent;
+        view-transition-name: print-margins;
+      }
+
+      .app.is-print .print-margins {
+        opacity: 1;
+        border-color: var(--paper-rule);
+      }
+
+      .crop {
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        border-color: rgba(27, 25, 21, 0.45);
+        border-style: solid;
+        border-width: 0;
+      }
+
+      .crop.tl { top: -1px; left: -1px; border-top-width: 1.5px; border-left-width: 1.5px; }
+      .crop.tr { top: -1px; right: -1px; border-top-width: 1.5px; border-right-width: 1.5px; }
+      .crop.bl { bottom: -1px; left: -1px; border-bottom-width: 1.5px; border-left-width: 1.5px; }
+      .crop.br { bottom: -1px; right: -1px; border-bottom-width: 1.5px; border-right-width: 1.5px; }
+
+      .running-head {
+        display: none;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        white-space: nowrap;
+        margin-bottom: 24px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--paper-rule);
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--paper-muted);
+        view-transition-name: running-head;
+      }
+
+      .app.is-print .running-head {
+        display: flex;
+      }
+
+      .article-meta {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 16px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--accent-slate);
+      }
+
+      .app.is-print .article-meta {
+        margin-bottom: 12px;
+        color: var(--paper-muted);
+      }
+
+      .article-title {
+        margin: 0 0 22px;
+        font: 600 clamp(2.5rem, 4.1vw, 3.55rem) / 1.08 var(--serif);
+        letter-spacing: -0.02em;
+        color: var(--web-ink);
+      }
+
+      .app.is-print .article-title {
+        margin: 0 0 18px;
+        font-size: 2.05rem;
+        line-height: 1.15;
+        color: var(--paper-ink);
+      }
+
+      .article-lead {
+        margin: 0 0 26px;
+        max-width: 68ch;
+        font: 400 1.24rem / 1.58 var(--sans);
+        color: #2d3442;
+      }
+
+      .app.is-print .article-lead {
+        margin: 0 0 18px;
+        font-size: 0.96rem;
+        line-height: 1.62;
+        color: #2c2822;
+        text-align: justify;
+        hyphens: auto;
+        -webkit-hyphens: auto;
+      }
+
+      .article-body {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 36px;
+        font: 400 0.98rem / 1.72 var(--sans);
+        color: var(--web-muted);
+        view-transition-name: article-body;
+      }
+
+      .article-body p {
+        margin: 0;
+      }
+
+      .app.is-print .article-body {
+        display: block;
+        font-size: 0.86rem;
+        line-height: 1.68;
+        color: #36322b;
+        text-align: justify;
+        hyphens: auto;
+        -webkit-hyphens: auto;
+      }
+
+      .app.is-print .article-body p + p {
+        margin-top: 12px;
+        text-indent: 1.4em;
+      }
+
+      .folio {
+        display: none;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-top: 26px;
+        padding-top: 10px;
+        border-top: 1px solid var(--paper-rule);
+        font: 500 11px / 1 var(--serif);
+        color: var(--paper-muted);
+        view-transition-name: print-folio;
+      }
+
+      .app.is-print .folio {
+        display: flex;
+      }
+
+      .folio .page-num {
+        font-weight: 600;
+        color: var(--paper-ink);
+      }
+
+      .vt-word {
+        display: inline-block;
+        white-space: pre;
+      }
+
+      /* View Transition timing */
+      ::view-transition-group(print-sheet) {
+        animation-duration: var(--sheet-duration);
+        animation-timing-function: cubic-bezier(0.45, 0.05, 0.55, 0.95);
+      }
+
+      ::view-transition-old(print-sheet),
+      ::view-transition-new(print-sheet) {
+        animation-duration: var(--sheet-duration);
+        animation-timing-function: cubic-bezier(0.45, 0.05, 0.55, 0.95);
+      }
+
+      ::view-transition-group(print-margins) {
+        animation-duration: 950ms;
+        animation-delay: 420ms;
+        animation-timing-function: cubic-bezier(0.45, 0.05, 0.55, 0.95);
+      }
+
+      ::view-transition-new(running-head),
+      ::view-transition-new(print-folio) {
+        animation: stamp-in 460ms cubic-bezier(0.22, 1, 0.36, 1) 1040ms both;
+      }
+
+      @keyframes stamp-in {
+        from {
+          opacity: 0;
+          transform: translateY(-6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        ::view-transition-group(*),
+        ::view-transition-old(*),
+        ::view-transition-new(*) {
+          animation-duration: 0.01ms !important;
+          animation-delay: 0ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app" data-app>
+      <header class="toolbar">
+        <div class="brand">
+          <span>The Typographic Quarterly</span>
+          <span class="issue">Vol. XII · Monograph 09</span>
+        </div>
+        <div class="toolbar-actions">
+          <span class="mode-badge" data-mode-label>Web Measure · 980px</span>
+          <button type="button" class="btn-print" data-print>Print</button>
+          <button type="button" class="btn-back" data-back>Back</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <article class="sheet" lang="en">
+          <div class="print-margins" aria-hidden="true">
+            <span class="crop tl"></span>
+            <span class="crop tr"></span>
+            <span class="crop bl"></span>
+            <span class="crop br"></span>
+          </div>
+
+          <div class="running-head">
+            <span>The Typographic Quarterly</span>
+            <span>Proportional Margins &amp; Hyphenation</span>
+          </div>
+
+          <div class="article-meta">
+            <span>Essay</span>
+            <span>·</span>
+            <span>Clara Lindholm</span>
+          </div>
+
+          <h1 class="article-title" data-fly-words>
+            When a reading column folds itself onto paper
+          </h1>
+
+          <p class="article-lead" data-fly-words>
+            A screen column breathes across wide monitors, while a printed folio tightens its
+            measure, draws generous margins, and lets hyphenation settle every ragged line.
+          </p>
+
+          <div class="article-body">
+            <p>
+              Typesetters have long understood that the ideal line length depends on the physical
+              substrate. On backlit displays, readers scan broader horizontal bands separated by
+              generous vertical rhythm, allowing unhyphenated rag-right composition to remain
+              comfortable across long editorial essays.
+            </p>
+            <p>
+              Transferring the same manuscript to cream book paper requires an immediate recalibration:
+              narrower proportions, justified edges stabilized by dictionary hyphenation, a quiet
+              running head anchoring the top margin, and a numbered folio resting at the foot of
+              the sheet.
+            </p>
+          </div>
+
+          <footer class="folio">
+            <span>Set in Lora &amp; Inter · 610px Folio Sheet</span>
+            <span class="page-num">p. 142</span>
+          </footer>
+        </article>
+      </main>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

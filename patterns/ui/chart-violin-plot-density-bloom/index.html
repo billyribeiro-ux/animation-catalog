@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Violin Plot Density Bloom</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --navy: #0b1628;
+        --navy-card: #101f36;
+        --navy-line: rgba(126, 242, 212, 0.13);
+        --mint: #63e6c4;
+        --mint-bright: #9ff5de;
+        --orange: #ff7a29;
+        --ink: #ecf3fb;
+        --muted: #8ea2be;
+      }
+
+      html,
+      body {
+        background: var(--navy);
+        color: var(--ink);
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 36px 48px 34px;
+        background:
+          radial-gradient(960px 540px at 50% 44%, rgba(30, 62, 102, 0.36), transparent 72%),
+          var(--navy);
+      }
+
+      .frame {
+        width: min(980px, 76vw);
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .heading h1 {
+        margin: 0;
+        font: 400 clamp(1.95rem, 3.3vw, 2.85rem) / 0.98 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+        color: #f4f8fd;
+      }
+
+      .heading p {
+        margin: 8px 0 0;
+        font: 400 0.94rem / 1.4 var(--sans);
+        color: var(--muted);
+      }
+
+      .chips {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .widest-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 16px;
+        border-radius: 999px;
+        background: rgba(99, 230, 196, 0.12);
+        border: 1px solid rgba(99, 230, 196, 0.42);
+        font: 500 12.5px / 1 var(--sans);
+        color: var(--mint-bright);
+        white-space: nowrap;
+      }
+
+      .widest-chip .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--orange);
+        box-shadow: 0 0 0 4px rgba(255, 122, 41, 0.22);
+      }
+
+      .widest-chip strong {
+        color: #ffffff;
+        font-weight: 600;
+      }
+
+      .stage-pill {
+        padding: 10px 13px;
+        border-radius: 999px;
+        border: 1px solid rgba(142, 162, 190, 0.24);
+        background: rgba(16, 31, 54, 0.85);
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #b7c8de;
+        white-space: nowrap;
+      }
+
+      .chart-card {
+        position: relative;
+        border-radius: 18px;
+        background: linear-gradient(180deg, rgba(18, 34, 58, 0.92), rgba(12, 23, 41, 0.96));
+        border: 1px solid rgba(126, 242, 212, 0.16);
+        box-shadow: 0 28px 64px rgba(3, 8, 18, 0.5);
+        padding: 20px 26px 18px;
+      }
+
+      .chart-svg {
+        display: block;
+        width: 100%;
+        height: 450px;
+        max-width: none;
+        overflow: visible;
+      }
+
+      .legend {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 12px;
+        margin-top: 6px;
+        border-top: 1px solid rgba(126, 242, 212, 0.12);
+        font: 500 12px / 1 var(--sans);
+        color: var(--muted);
+      }
+
+      .legend-items {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .swatch {
+        width: 11px;
+        height: 11px;
+        border-radius: 3px;
+      }
+
+      .swatch--mint {
+        background: rgba(99, 230, 196, 0.45);
+        border: 1.5px solid var(--mint);
+      }
+
+      .swatch--box {
+        width: 6px;
+        height: 12px;
+        border-radius: 2px;
+        background: rgba(236, 243, 251, 0.28);
+        border: 1px solid #d5e6f7;
+      }
+
+      .swatch--orange {
+        border-radius: 50%;
+        background: var(--orange);
+      }
+
+      .scroll-track {
+        position: relative;
+        height: 360vh;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="frame">
+        <header class="topbar">
+          <div class="heading">
+            <h1>Latency Density Bloom</h1>
+            <p>Five kernel-density distributions swell from their centre stems on scroll, revealing interquartile boxes and orange medians last.</p>
+          </div>
+          <div class="chips">
+            <div class="widest-chip" data-widest-chip>
+              <span class="dot" aria-hidden="true"></span>
+              <span data-widest-text>Widest · <strong>Parallel</strong> · σ 18.4 ms</span>
+            </div>
+            <div class="stage-pill" data-stage-pill>00%</div>
+          </div>
+        </header>
+
+        <section class="chart-card" aria-label="Violin density chart">
+          <svg class="chart-svg" viewBox="0 0 920 440" data-chart></svg>
+          <div class="legend" aria-hidden="true">
+            <div class="legend-items">
+              <span class="legend-item"><span class="swatch swatch--mint"></span>Density kernel</span>
+              <span class="legend-item"><span class="swatch swatch--box"></span>IQR box &amp; whiskers</span>
+              <span class="legend-item"><span class="swatch swatch--orange"></span>Median value</span>
+            </div>
+            <span data-phase-label>Early bloom · 2 of 5 cohorts</span>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="scroll-track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

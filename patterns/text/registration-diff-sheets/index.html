@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Registration Diff Sheets</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --plate-bg: #d4d8dd;
+        --plate-grid: rgba(58, 66, 77, 0.12);
+        --plate-ink: #1b1e23;
+        --plate-muted: #58616d;
+        --laid: rgba(250, 246, 238, 0.8);
+        --laid-border: #b7b1a5;
+        --rev-red: #c42727;
+        --rev-tint: rgba(196, 39, 39, 0.12);
+      }
+
+      html,
+      body {
+        background: var(--plate-bg);
+        color: var(--plate-ink);
+        margin: 0;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(120% 90% at 50% 48%, #dfe3e8 0%, #cfd4da 72%, #c3c8cf 100%);
+      }
+
+      /* Plate-grey collation bench millimeter grid */
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(to right, var(--plate-grid) 1px, transparent 1px),
+          linear-gradient(to bottom, var(--plate-grid) 1px, transparent 1px);
+        background-size: 48px 48px;
+        pointer-events: none;
+      }
+
+      /* Top bar */
+      .topbar {
+        position: relative;
+        z-index: 20;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: 24px 48px 0;
+        gap: 28px;
+      }
+
+      .title-block h1 {
+        margin: 0;
+        font: 600 clamp(1.75rem, 2.7vw, 2.4rem) / 1.08 var(--serif);
+        letter-spacing: -0.02em;
+        color: var(--plate-ink);
+      }
+
+      .kicker {
+        margin: 0 0 6px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--plate-muted);
+      }
+
+      .title-block p {
+        margin: 6px 0 0;
+        font: 400 14px / 1.45 var(--sans);
+        color: #464e59;
+        max-width: 48ch;
+      }
+
+      /* Scholarly variant counter & registration readout */
+      .counter-card {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        padding: 13px 20px;
+        background: rgba(250, 247, 241, 0.92);
+        border: 1px solid #aeb4bc;
+        border-radius: 3px;
+        box-shadow: 0 10px 24px rgba(32, 38, 46, 0.12);
+      }
+
+      .counter-metric {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .counter-label {
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--plate-muted);
+      }
+
+      .counter-num {
+        font: 700 28px / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.03em;
+        color: var(--plate-ink);
+      }
+
+      .counter-num b {
+        color: var(--rev-red);
+      }
+
+      .counter-divider {
+        width: 1px;
+        height: 36px;
+        background: #c8cdd4;
+      }
+
+      .reg-status {
+        min-width: 146px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .reg-delta {
+        font: 600 13px / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        color: var(--plate-ink);
+      }
+
+      .reg-pill {
+        display: inline-block;
+        width: fit-content;
+        padding: 3px 8px;
+        border-radius: 2px;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        background: #e2e6eb;
+        color: var(--plate-muted);
+      }
+
+      .reg-pill.is-locked {
+        background: var(--rev-red);
+        color: #faf7f0;
+      }
+
+      /* Center bench containing the three translucent sheets */
+      .bench {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 132px;
+        bottom: 108px;
+        z-index: 5;
+      }
+
+      /* Fixed bench optical center reticle */
+      .bench-reticle {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 780px;
+        height: 356px;
+        transform: translate(-50%, -50%);
+        border: 1px dashed rgba(88, 97, 109, 0.34);
+        pointer-events: none;
+      }
+
+      .sheet {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 756px;
+        height: 336px;
+        margin-left: -378px;
+        margin-top: -168px;
+        padding: 46px 56px 42px;
+        background:
+          repeating-linear-gradient(
+            to bottom,
+            rgba(165, 155, 138, 0.08) 0px,
+            rgba(165, 155, 138, 0.08) 1px,
+            transparent 1px,
+            transparent 11px
+          ),
+          var(--laid);
+        border: 1px solid var(--laid-border);
+        border-radius: 2px;
+        box-shadow:
+          0 16px 34px rgba(31, 36, 44, 0.15),
+          0 1px 0 rgba(255, 255, 255, 0.65) inset;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        will-change: transform;
+      }
+
+      .sheet-f1 {
+        background-color: rgba(246, 242, 232, 0.88);
+        z-index: 1;
+      }
+
+      .sheet-q2 {
+        background-color: rgba(250, 247, 240, 0.76);
+        z-index: 2;
+      }
+
+      .sheet-r3 {
+        background-color: rgba(253, 251, 246, 0.72);
+        z-index: 3;
+      }
+
+      /* Witness folio tab */
+      .sheet-tab {
+        position: absolute;
+        top: 14px;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--plate-muted);
+        padding: 4px 8px;
+        background: rgba(212, 216, 221, 0.45);
+        border: 1px solid rgba(138, 146, 157, 0.32);
+        border-radius: 2px;
+      }
+
+      .sheet-f1 .sheet-tab {
+        left: 56px;
+      }
+      .sheet-q2 .sheet-tab {
+        left: 204px;
+      }
+      .sheet-r3 .sheet-tab {
+        left: 356px;
+        color: var(--plate-ink);
+        border-color: rgba(196, 39, 39, 0.35);
+      }
+
+      /* Corner registration crosshairs */
+      .cross {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        pointer-events: none;
+      }
+      .cross::before,
+      .cross::after {
+        content: '';
+        position: absolute;
+        background: var(--plate-muted);
+        transition: background-color 0.2s;
+      }
+      .cross::before {
+        left: 6px;
+        top: 0;
+        width: 1.5px;
+        height: 14px;
+      }
+      .cross::after {
+        left: 0;
+        top: 6px;
+        width: 14px;
+        height: 1.5px;
+      }
+      .stage.is-registered .cross::before,
+      .stage.is-registered .cross::after {
+        background: var(--rev-red);
+      }
+      .cross.tl { left: 16px; top: 16px; }
+      .cross.tr { right: 16px; top: 16px; }
+      .cross.bl { left: 16px; bottom: 16px; }
+      .cross.br { right: 16px; bottom: 16px; }
+
+      /* The collated sentence */
+      .sentence {
+        margin: 14px 0 0;
+        font: 400 35px / 1.88 var(--serif);
+        letter-spacing: -0.005em;
+        color: rgba(27, 30, 35, 0.88);
+      }
+
+      .sheet-f1 .sentence {
+        color: rgba(45, 51, 60, 0.62);
+      }
+      .sheet-q2 .sentence {
+        color: rgba(45, 51, 60, 0.68);
+      }
+
+      /* Variant tokens on the top sheet */
+      .variant {
+        position: relative;
+        display: inline-block;
+        padding: 0 4px;
+        margin: 0 -4px;
+        border-radius: 2px;
+        transition: color 0.22s ease;
+      }
+
+      .variant-box {
+        position: absolute;
+        inset: 4px -3px 5px -3px;
+        border: 2px solid var(--rev-red);
+        background: var(--rev-tint);
+        border-radius: 2px;
+        opacity: 0;
+        transform: scale(1.16) rotate(-2.4deg);
+        pointer-events: none;
+      }
+
+      .variant-tag {
+        position: absolute;
+        left: 50%;
+        top: -20px;
+        transform: translateX(-50%) translateY(6px);
+        padding: 3px 6px;
+        background: var(--rev-red);
+        color: #faf7f0;
+        font: 600 9.5px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        border-radius: 2px;
+        opacity: 0;
+        pointer-events: none;
+        box-shadow: 0 3px 8px rgba(196, 39, 39, 0.28);
+      }
+
+      .variant-tag.is-below {
+        top: auto;
+        bottom: -20px;
+      }
+
+      .variant.is-stamped {
+        color: var(--rev-red);
+        font-weight: 600;
+      }
+
+      .variant-comma {
+        padding: 0 5px;
+        margin: 0 -2px;
+      }
+
+      /* Bottom scholarly apparatus strip */
+      .apparatus {
+        position: absolute;
+        left: 48px;
+        right: 48px;
+        bottom: 24px;
+        z-index: 15;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+      }
+
+      .app-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        background: rgba(250, 247, 241, 0.68);
+        border: 1px dashed #9da4ae;
+        border-radius: 3px;
+        color: var(--plate-muted);
+        transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+      }
+
+      .app-item.is-stamped {
+        background: rgba(250, 247, 241, 0.96);
+        border: 1px solid var(--rev-red);
+        border-left: 4px solid var(--rev-red);
+        color: var(--plate-ink);
+        box-shadow: 0 6px 16px rgba(196, 39, 39, 0.1);
+      }
+
+      .app-code {
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--plate-muted);
+      }
+
+      .app-item.is-stamped .app-code {
+        color: var(--rev-red);
+      }
+
+      .app-diff {
+        font: 500 14px / 1.2 var(--serif);
+      }
+
+      .app-diff del {
+        color: var(--plate-muted);
+        text-decoration-color: rgba(196, 39, 39, 0.65);
+        margin-right: 6px;
+      }
+
+      .app-diff ins {
+        text-decoration: none;
+        font-weight: 600;
+        color: var(--rev-red);
+      }
+
+      .track {
+        position: relative;
+        height: 460vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" data-stage>
+      <header class="topbar">
+        <div class="title-block">
+          <p class="kicker">Textual Apparatus · Three-Witness Collation</p>
+          <h1>Registration Diff Sheets</h1>
+          <p>
+            Scroll slides three translucent printings into register; differing words stamp in
+            revision red on the top sheet.
+          </p>
+        </div>
+
+        <aside class="counter-card" aria-live="polite">
+          <div class="counter-metric">
+            <span class="counter-label">Stamped Variants</span>
+            <span class="counter-num"><b data-count>00</b> / 03</span>
+          </div>
+          <div class="counter-divider" aria-hidden="true"></div>
+          <div class="reg-status">
+            <span class="counter-label">Register Offset</span>
+            <span class="reg-delta" data-delta>Δ 188 px</span>
+            <span class="reg-pill" data-pill>OUT OF REGISTER</span>
+          </div>
+        </aside>
+      </header>
+
+      <main class="bench">
+        <div class="bench-reticle" aria-hidden="true"></div>
+
+        <!-- Bottom witness: 1623 Folio -->
+        <article class="sheet sheet-f1" data-sheet="0">
+          <span class="sheet-tab">F1 · 1623 FOLIO</span>
+          <span class="cross tl"></span><span class="cross tr"></span>
+          <span class="cross bl"></span><span class="cross br"></span>
+          <p class="sentence">
+            The printer binds the proof, and when the ink settles, the page holds its measure.
+          </p>
+        </article>
+
+        <!-- Middle witness: 1632 Quarto -->
+        <article class="sheet sheet-q2" data-sheet="1">
+          <span class="sheet-tab">Q2 · 1632 QUARTO</span>
+          <span class="cross tl"></span><span class="cross tr"></span>
+          <span class="cross bl"></span><span class="cross br"></span>
+          <p class="sentence">
+            The printer seals the proof and, when the ink settles, the page holds its measure.
+          </p>
+        </article>
+
+        <!-- Top witness: 1685 Revised -->
+        <article class="sheet sheet-r3" data-sheet="2">
+          <span class="sheet-tab">R3 · 1685 REVISED</span>
+          <span class="cross tl"></span><span class="cross tr"></span>
+          <span class="cross bl"></span><span class="cross br"></span>
+          <p class="sentence">
+            The printer
+            <span class="variant" data-variant="0"
+              >seals<span class="variant-box" data-vbox="0"></span
+              ><span class="variant-tag" data-vtag="0">V.1 · VERB: BINDS → SEALS</span></span
+            >
+            the proof and<span class="variant variant-comma" data-variant="1"
+              >,<span class="variant-box" data-vbox="1"></span
+              ><span class="variant-tag" data-vtag="1">V.2 · COMMA SHIFT</span></span
+            >
+            when the ink settles, the page
+            <span class="variant" data-variant="2"
+              >keeps<span class="variant-box" data-vbox="2"></span
+              ><span class="variant-tag is-below" data-vtag="2">V.3 · VERB: HOLDS → KEEPS</span></span
+            >
+            its measure.
+          </p>
+        </article>
+      </main>
+
+      <footer class="apparatus" aria-label="Variant apparatus">
+        <div class="app-item" data-app="0">
+          <span class="app-code">V.1 · SWAPPED VERB</span>
+          <span class="app-diff"><del>binds</del><ins>seals</ins></span>
+        </div>
+        <div class="app-item" data-app="1">
+          <span class="app-code">V.2 · MOVED COMMA</span>
+          <span class="app-diff"><del>proof, and</del><ins>proof and,</ins></span>
+        </div>
+        <div class="app-item" data-app="2">
+          <span class="app-code">V.3 · SWAPPED VERB</span>
+          <span class="app-diff"><del>holds</del><ins>keeps</ins></span>
+        </div>
+      </footer>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

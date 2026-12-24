@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Text Reflow: Sentence to Headline</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --ivory: #f6f1e6;
+        --ivory-deep: #ece4d3;
+        --ink-main: #171512;
+        --ink-muted: #6c6558;
+        --rule: rgba(23, 21, 18, 0.14);
+        --vermilion: #d63a1e;
+      }
+
+      html,
+      body {
+        height: 100%;
+        background: var(--ivory);
+        color: var(--ink-main);
+        overflow: hidden;
+      }
+
+      .page {
+        position: relative;
+        width: 100%;
+        height: 100vh;
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 36px 64px 40px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .masthead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--rule);
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+      }
+
+      .masthead .brand {
+        color: var(--ink-main);
+        font-weight: 600;
+      }
+
+      .masthead .edition {
+        display: flex;
+        gap: 28px;
+      }
+
+      .stage {
+        position: relative;
+        flex: 1;
+        width: 100%;
+        margin: 12px 0;
+      }
+
+      /* Editorial lead shown in sentence state */
+      .sentence-chrome {
+        position: absolute;
+        left: 0;
+        top: 130px;
+        max-width: 680px;
+        pointer-events: none;
+      }
+
+      .eyebrow {
+        margin: 0 0 22px;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--vermilion);
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 24px;
+        height: 1px;
+        background: var(--vermilion);
+      }
+
+      .sentence-lead {
+        margin: 0;
+        font: 400 22px / 1.55 var(--serif);
+        color: var(--ink-muted);
+      }
+
+      .sentence-foot {
+        position: absolute;
+        left: 0;
+        top: 318px;
+        max-width: 560px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 32px;
+        padding-top: 22px;
+        border-top: 1px solid var(--rule);
+        pointer-events: none;
+      }
+
+      .sentence-foot dt {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+        margin-bottom: 8px;
+      }
+
+      .sentence-foot dd {
+        margin: 0;
+        font: 400 15px / 1.5 var(--sans);
+        color: var(--ink-main);
+      }
+
+      /* Stacked headline supporting rail shown after landing */
+      .headline-notes {
+        position: absolute;
+        right: 0;
+        top: 26px;
+        width: 390px;
+        display: flex;
+        flex-direction: column;
+        pointer-events: none;
+      }
+
+      .note-row {
+        height: 112px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        border-top: 1px solid var(--rule);
+        opacity: 0;
+      }
+
+      .note-row:last-child {
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .note-num {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--ink-muted);
+        min-width: 26px;
+      }
+
+      .note-row.is-accent .note-num {
+        color: var(--vermilion);
+      }
+
+      .note-copy strong {
+        display: block;
+        font: 600 14px / 1.25 var(--sans);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--ink-main);
+        margin-bottom: 4px;
+      }
+
+      .note-copy span {
+        display: block;
+        font: 400 14px / 1.45 var(--serif);
+        color: var(--ink-muted);
+      }
+
+      /* Flying words & falling commas live on this coordinate layer */
+      .word-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .service-word {
+        position: absolute;
+        left: 0;
+        top: 0;
+        margin: 0;
+        font: 500 104px / 0.94 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.042em;
+        color: var(--ink-main);
+        white-space: nowrap;
+        transform-origin: 0 0;
+        will-change: transform;
+      }
+
+      .service-word.is-vermilion {
+        color: var(--vermilion);
+        font-family: var(--serif);
+        font-style: italic;
+        font-weight: 500;
+        letter-spacing: -0.03em;
+      }
+
+      .service-comma {
+        position: absolute;
+        left: 0;
+        top: 0;
+        font: 400 46px / 1 var(--serif);
+        color: var(--ink-muted);
+        transform-origin: 50% 60%;
+        will-change: transform, opacity;
+      }
+
+      /* Footer bar with stationary trigger */
+      .footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 18px;
+        border-top: 1px solid var(--rule);
+      }
+
+      .colophon {
+        font: 400 14px / 1.4 var(--sans);
+        color: var(--ink-muted);
+      }
+
+      .colophon strong {
+        color: var(--ink-main);
+        font-weight: 600;
+      }
+
+      .trigger-btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 24px;
+        border: 1px solid var(--ink-main);
+        border-radius: 999px;
+        background: var(--ink-main);
+        color: var(--ivory);
+        font: 500 13px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.25s ease, color 0.25s ease;
+      }
+
+      .trigger-btn:hover {
+        background: var(--vermilion);
+        border-color: var(--vermilion);
+      }
+
+      .trigger-btn .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--vermilion);
+      }
+
+      .trigger-btn:hover .dot {
+        background: var(--ivory);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="masthead">
+        <span class="brand">Atelier Kōbō</span>
+        <div class="edition">
+          <span>Capabilities</span>
+          <span>Zurich · Tokyo</span>
+          <span>Index 2026</span>
+        </div>
+      </header>
+
+      <section class="stage" data-stage aria-label="Studio capabilities">
+        <div class="sentence-chrome" data-sentence-chrome>
+          <p class="eyebrow">Practice Overview</p>
+          <p class="sentence-lead">Four interlocking disciplines shaped under one roof:</p>
+        </div>
+
+        <dl class="sentence-foot" data-sentence-foot>
+          <div>
+            <dt>Approach</dt>
+            <dd>Editorial clarity paired with engineered interaction across brand and screen.</dd>
+          </div>
+          <div>
+            <dt>Partners</dt>
+            <dd>Cultural institutions, design-led startups, and independent studios.</dd>
+          </div>
+        </dl>
+
+        <div class="headline-notes" data-headline-notes aria-hidden="true">
+          <div class="note-row">
+            <span class="note-num">01</span>
+            <div class="note-copy">
+              <strong>Identity &amp; Type</strong>
+              <span>Visual systems, editorial grids, and custom wordmarks.</span>
+            </div>
+          </div>
+          <div class="note-row">
+            <span class="note-num">02</span>
+            <div class="note-copy">
+              <strong>Flagship Sites</strong>
+              <span>Bespoke front-end craft engineered for fluid reading.</span>
+            </div>
+          </div>
+          <div class="note-row is-accent">
+            <span class="note-num">03</span>
+            <div class="note-copy">
+              <strong>Kinetic Direction</strong>
+              <span>Choreographed transitions, pacing, and expressive type.</span>
+            </div>
+          </div>
+          <div class="note-row">
+            <span class="note-num">04</span>
+            <div class="note-copy">
+              <strong>Spatial &amp; Realtime</strong>
+              <span>Sculptural shaders, camera rigs, and interactive scenes.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="word-layer" data-word-layer>
+          <span class="service-word" data-word="0">Branding</span>
+          <span class="service-comma" data-comma="0">,</span>
+          <span class="service-word" data-word="1">Web</span>
+          <span class="service-comma" data-comma="1">,</span>
+          <span class="service-word is-vermilion" data-word="2">Motion</span>
+          <span class="service-comma" data-comma="2">,</span>
+          <span class="service-word" data-word="3">3D</span>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <p class="colophon"><strong>Four practices</strong> — select to expand the sentence into display scale.</p>
+        <button class="trigger-btn" type="button" data-trigger>
+          <span class="dot" aria-hidden="true"></span>
+          <span data-btn-label>Expand headline</span>
+        </button>
+      </footer>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

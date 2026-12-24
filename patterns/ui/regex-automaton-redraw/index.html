@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Regex Automaton Redraw</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --paper-bg: #f4f7fb;
+        --grid-minor: rgba(27, 75, 156, 0.065);
+        --grid-major: rgba(27, 75, 156, 0.14);
+        --blue-deep: #0f2957;
+        --blue-ink: #1b4b9c;
+        --blue-soft: #4e73b3;
+        --blue-tint: #e7effc;
+        --amber-ink: #b45309;
+        --amber-stroke: #d97706;
+        --amber-fill: rgba(245, 158, 11, 0.22);
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background-color: var(--paper-bg);
+        background-image:
+          linear-gradient(to right, var(--grid-minor) 1px, transparent 1px),
+          linear-gradient(to bottom, var(--grid-minor) 1px, transparent 1px),
+          linear-gradient(to right, var(--grid-major) 1px, transparent 1px),
+          linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px);
+        background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+        color: var(--blue-deep);
+        font-family: var(--sans);
+        overflow: hidden;
+      }
+
+      .page {
+        width: 100vw;
+        height: 100vh;
+        max-width: 1280px;
+        max-height: 720px;
+        margin: 0 auto;
+        padding: 24px 32px 26px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        padding-bottom: 12px;
+        border-bottom: 1.5px solid rgba(27, 75, 156, 0.22);
+      }
+
+      .title-block .kicker {
+        margin: 0 0 5px;
+        font: 600 11px / 1 var(--mono);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--blue-soft);
+      }
+
+      .title-block h1 {
+        margin: 0;
+        font: 700 28px / 1.05 var(--sans);
+        letter-spacing: -0.03em;
+        color: var(--blue-deep);
+      }
+
+      .readouts {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .readout-pill {
+        padding: 6px 12px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.85);
+        border: 1px solid rgba(27, 75, 156, 0.22);
+        font: 600 12px / 1 var(--mono);
+        color: var(--blue-ink);
+        white-space: nowrap;
+      }
+
+      .readout-pill.amber {
+        border-color: rgba(217, 119, 6, 0.45);
+        background: rgba(254, 243, 199, 0.72);
+        color: var(--amber-ink);
+      }
+
+      /* Pattern input bar */
+      .input-bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 16px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.92);
+        border: 1.5px solid rgba(27, 75, 156, 0.34);
+        box-shadow: 0 4px 18px rgba(15, 41, 87, 0.06);
+      }
+
+      .input-bar:focus-within {
+        border-color: var(--blue-ink);
+        box-shadow: 0 0 0 3px rgba(27, 75, 156, 0.14);
+      }
+
+      .slash {
+        font: 700 22px / 1 var(--mono);
+        color: var(--blue-soft);
+        user-select: none;
+      }
+
+      #regex-input {
+        flex: 1;
+        border: none;
+        outline: none;
+        background: transparent;
+        font: 600 20px / 1.2 var(--mono);
+        color: var(--blue-deep);
+        letter-spacing: 0.01em;
+      }
+
+      #regex-input::placeholder {
+        color: #8ea2c4;
+        font-weight: 400;
+      }
+
+      .flags {
+        padding: 5px 9px;
+        border-radius: 5px;
+        background: var(--blue-tint);
+        font: 700 13px / 1 var(--mono);
+        color: var(--blue-ink);
+      }
+
+      /* Two-column workspace */
+      .workspace {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 1.48fr 1fr;
+        gap: 18px;
+      }
+
+      .panel {
+        background: rgba(255, 255, 255, 0.78);
+        border: 1.5px solid rgba(27, 75, 156, 0.22);
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .panel-head {
+        padding: 11px 16px;
+        border-bottom: 1px solid rgba(27, 75, 156, 0.16);
+        background: rgba(231, 239, 252, 0.55);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font: 600 11px / 1 var(--mono);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--blue-ink);
+      }
+
+      .panel-head .sub {
+        color: var(--blue-soft);
+        letter-spacing: 0.04em;
+        text-transform: none;
+      }
+
+      /* Diagram canvas */
+      .diagram-stage {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+      }
+
+      .diagram-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .groups-footer {
+        padding: 11px 16px;
+        border-top: 1px solid rgba(27, 75, 156, 0.16);
+        background: rgba(244, 247, 251, 0.9);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 48px;
+      }
+
+      .groups-label {
+        font: 600 11px / 1 var(--mono);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--blue-soft);
+        white-space: nowrap;
+      }
+
+      .group-chips {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .group-empty {
+        font: 500 12px / 1 var(--mono);
+        color: #7c92b8;
+      }
+
+      .group-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 5px 10px;
+        border-radius: 6px;
+        background: #ffffff;
+        border: 1.5px solid var(--amber-stroke);
+        font: 600 12px / 1 var(--mono);
+        color: var(--blue-deep);
+        box-shadow: 0 2px 6px rgba(180, 83, 9, 0.1);
+      }
+
+      .group-chip .g-name {
+        color: var(--amber-ink);
+        font-weight: 700;
+      }
+
+      .group-chip .g-val {
+        color: var(--blue-ink);
+        background: var(--blue-tint);
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 11px;
+      }
+
+      /* Sample text pane */
+      .sample-body {
+        flex: 1;
+        padding: 18px 20px;
+        font: 500 15px / 1.85 var(--mono);
+        color: var(--blue-deep);
+        overflow: hidden;
+      }
+
+      .sample-line {
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .match-span {
+        background: var(--amber-fill);
+        color: #7c2d12;
+        border-bottom: 2px solid var(--amber-stroke);
+        border-radius: 3px;
+        padding: 1px 2px;
+        font-weight: 700;
+      }
+
+      .sample-footer {
+        padding: 11px 16px;
+        border-top: 1px solid rgba(27, 75, 156, 0.16);
+        background: rgba(244, 247, 251, 0.9);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font: 500 12px / 1 var(--mono);
+        color: var(--blue-soft);
+      }
+
+      .sample-footer b {
+        color: var(--amber-ink);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="topbar">
+        <div class="title-block">
+          <p class="kicker">Finite Automaton · Reference 04</p>
+          <h1>Live Regex State Diagram</h1>
+        </div>
+        <div class="readouts">
+          <span class="readout-pill" data-state-readout>1 STATE · IDLE</span>
+          <span class="readout-pill amber" data-match-readout>0 MATCHES</span>
+        </div>
+      </header>
+
+      <label class="input-bar" for="regex-input">
+        <span class="slash">/</span>
+        <input
+          id="regex-input"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Type pattern, e.g. (?&lt;yr&gt;\d{4})-(?&lt;mo&gt;\d{2})"
+          aria-label="Regular expression pattern"
+        />
+        <span class="slash">/</span>
+        <span class="flags">gm</span>
+      </label>
+
+      <section class="workspace">
+        <div class="panel">
+          <div class="panel-head">
+            <span>State Automaton</span>
+            <span class="sub" data-token-readout>Waiting for pattern</span>
+          </div>
+          <div class="diagram-stage">
+            <svg class="diagram-svg" viewBox="0 0 700 390" preserveAspectRatio="xMidYMid meet" data-diagram>
+              <defs>
+                <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 1 1.5 L 8.5 5 L 1 8.5" fill="none" stroke="#1b4b9c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </marker>
+                <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 1 1.5 L 8.5 5 L 1 8.5" fill="none" stroke="#d97706" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </marker>
+              </defs>
+              <g data-layer-groups></g>
+              <g data-layer-edges></g>
+              <g data-layer-nodes></g>
+            </svg>
+          </div>
+          <div class="groups-footer">
+            <span class="groups-label">Named groups</span>
+            <div class="group-chips" data-group-chips>
+              <span class="group-empty">None captured yet</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span>Sample Log</span>
+            <span class="sub">release-archive.txt</span>
+          </div>
+          <div class="sample-body" data-sample-body></div>
+          <div class="sample-footer">
+            <span>Span tint: <b>amber ink</b></span>
+            <span data-sample-summary>0 spans matched</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

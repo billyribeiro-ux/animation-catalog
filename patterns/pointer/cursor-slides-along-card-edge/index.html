@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cursor Slides Along Card Edge</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: #f5efe2;
+        color: #1c1d20;
+        font-family: var(--sans);
+        overflow: hidden;
+      }
+
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        display: grid;
+        place-items: center;
+      }
+
+      .hover-zone {
+        position: absolute;
+        left: 51.5%;
+        top: 6%;
+        width: 48.5%;
+        height: 90%;
+        z-index: 4;
+      }
+
+      .card-wrap {
+        position: relative;
+        width: min(840px, 66vw);
+        height: min(420px, 60vh);
+        z-index: 2;
+      }
+
+      .card {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 26px;
+        background: #1c1d21;
+        color: #f4efe4;
+        border: 1.5px solid #35373f;
+        box-shadow: 0 28px 64px rgba(24, 22, 18, 0.22);
+        padding: 46px 56px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .card-kicker {
+        margin: 0;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #9e9a90;
+      }
+
+      .card-index {
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        color: #e84825;
+      }
+
+      .card-body h1 {
+        margin: 0 0 16px;
+        font: 600 54px / 0.98 var(--sans);
+        letter-spacing: -0.04em;
+        color: #f8f4eb;
+      }
+
+      .card-body p {
+        margin: 0;
+        max-width: 44ch;
+        font: 400 16.5px / 1.58 var(--sans);
+        color: #b7b3a8;
+      }
+
+      .card-foot {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        padding-top: 22px;
+        border-top: 1px solid rgba(244, 239, 228, 0.12);
+      }
+
+      .stat-label {
+        display: block;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #848078;
+        margin-bottom: 7px;
+      }
+
+      .stat-val {
+        display: block;
+        font: 600 15px / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        color: #f4efe4;
+      }
+
+      .stat-val.vermilion {
+        color: #f05532;
+      }
+
+      .rail-svg {
+        position: absolute;
+        inset: -24px;
+        width: calc(100% + 48px);
+        height: calc(100% + 48px);
+        max-width: none;
+        pointer-events: none;
+        z-index: 5;
+        overflow: visible;
+      }
+
+      .edge-cursor {
+        position: fixed;
+        left: 0;
+        top: 0;
+        z-index: 10;
+        pointer-events: none;
+        will-change: transform;
+      }
+
+      .cursor-dot {
+        position: absolute;
+        left: -12px;
+        top: -12px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #e63e1c;
+        border: 3px solid #f5efe2;
+        box-shadow:
+          0 0 0 2px rgba(230, 62, 28, 0.35),
+          0 8px 20px rgba(230, 62, 28, 0.35);
+      }
+
+      .cursor-label {
+        position: absolute;
+        left: 0;
+        top: 0;
+        padding: 6px 11px;
+        border-radius: 999px;
+        background: #e63e1c;
+        color: #fff8f2;
+        font: 700 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        box-shadow: 0 8px 20px rgba(28, 29, 33, 0.22);
+        transition: transform 0.22s ease;
+      }
+
+      .cursor-label[data-side='top'] {
+        transform: translate(-50%, -48px);
+      }
+
+      .cursor-label[data-side='right'] {
+        transform: translate(22px, -50%);
+      }
+
+      .cursor-label[data-side='bottom'] {
+        transform: translate(-50%, 22px);
+      }
+
+      .cursor-label[data-side='left'] {
+        transform: translate(calc(-100% - 22px), -50%);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .cursor-label {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <div class="hover-zone" data-hover-zone aria-hidden="true"></div>
+
+      <div class="card-wrap" data-card-wrap>
+        <article class="card" data-card>
+          <div class="card-top">
+            <p class="card-kicker">Perimeter Cursor · Border Lock</p>
+            <span class="card-index">04 / EDGE RAIL</span>
+          </div>
+
+          <div class="card-body">
+            <h1>Perimeter Gravity</h1>
+            <p>
+              The cursor snaps onto the card’s border and glides along the rounded perimeter toward
+              the pointer, rounding each corner smoothly as the active side changes.
+            </p>
+          </div>
+
+          <div class="card-foot">
+            <div>
+              <span class="stat-label">Active Edge</span>
+              <span class="stat-val vermilion" data-side-readout>TOP EDGE</span>
+            </div>
+            <div>
+              <span class="stat-label">Perimeter Arc</span>
+              <span class="stat-val" data-arc-readout>14%</span>
+            </div>
+            <div>
+              <span class="stat-label">Corner Radius</span>
+              <span class="stat-val">26 px</span>
+            </div>
+          </div>
+        </article>
+
+        <svg class="rail-svg" data-rail-svg aria-hidden="true">
+          <path
+            data-trail
+            fill="none"
+            stroke="#e63e1c"
+            stroke-width="3.5"
+            stroke-linecap="round"
+            opacity="0.88"
+          />
+        </svg>
+      </div>
+
+      <div class="edge-cursor" data-cursor aria-hidden="true">
+        <div class="cursor-dot"></div>
+        <div class="cursor-label" data-label data-side="top">TOP</div>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

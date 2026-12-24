@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Search Type Dissolve to Results</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #efe8d8;
+        color: #141c24;
+      }
+
+      .app {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: #efe8d8;
+      }
+
+      /* Sea-blue hero layer */
+      .hero-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: #0d3a54;
+        overflow: hidden;
+        pointer-events: none;
+      }
+
+      .hero-photo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 42%;
+        filter: saturate(0.85) hue-rotate(-14deg) brightness(0.76) contrast(1.08);
+        transform: scale(1.04);
+      }
+
+      .hero-wash {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(180deg, rgba(8, 38, 58, 0.72) 0%, rgba(12, 56, 82, 0.56) 48%, rgba(10, 42, 64, 0.84) 100%),
+          radial-gradient(85% 65% at 50% 35%, rgba(28, 108, 146, 0.28), transparent 72%);
+      }
+
+      .hero-copy {
+        position: absolute;
+        left: 72px;
+        right: 72px;
+        top: 108px;
+        z-index: 2;
+        max-width: 780px;
+      }
+
+      .hero-kicker {
+        margin: 0 0 14px;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #a9d4e8;
+      }
+
+      .hero-title {
+        margin: 0;
+        font: 400 clamp(46px, 5.6vw, 72px) / 0.96 var(--serif);
+        letter-spacing: -0.025em;
+        color: #f6f2e8;
+      }
+
+      .hero-title em {
+        font-style: italic;
+        color: #cde6f2;
+      }
+
+      .hero-sub {
+        margin: 20px 0 0;
+        max-width: 48ch;
+        font: 400 17px / 1.55 var(--sans);
+        color: rgba(235, 243, 248, 0.86);
+      }
+
+      /* Fine grain dissolve canvas */
+      .grain-canvas {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      /* Persistent top masthead */
+      .topbar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 76px;
+        padding: 0 72px;
+        z-index: 8;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+
+      .brand {
+        font: 600 14px / 1 var(--wide);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #f6f2e8;
+        transition: color 0.35s ease;
+      }
+
+      .nav-links {
+        display: flex;
+        gap: 28px;
+        font: 500 13px / 1 var(--sans);
+        color: rgba(246, 242, 232, 0.78);
+        transition: color 0.35s ease;
+      }
+
+      .app.is-sand .brand {
+        color: #141c24;
+      }
+
+      .app.is-sand .nav-links {
+        color: rgba(20, 28, 36, 0.65);
+      }
+
+      /* Search bar container that glides from hero to header */
+      .search-dock {
+        position: absolute;
+        left: 72px;
+        right: 72px;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .search-field {
+        position: relative;
+        flex: 1;
+        max-width: 680px;
+        display: flex;
+        align-items: center;
+        background: #faf6ed;
+        border: 1.5px solid rgba(13, 58, 84, 0.22);
+        border-radius: 999px;
+        padding: 8px 14px 8px 24px;
+        box-shadow: 0 18px 44px rgba(7, 29, 44, 0.26);
+        transition: border-color 0.25s ease, box-shadow 0.25s ease;
+      }
+
+      .search-field:focus-within {
+        border-color: #0f4c6e;
+        box-shadow: 0 0 0 4px rgba(15, 76, 110, 0.16), 0 18px 44px rgba(7, 29, 44, 0.22);
+      }
+
+      .search-icon {
+        width: 18px;
+        height: 18px;
+        margin-right: 14px;
+        flex-shrink: 0;
+        color: #0f4c6e;
+      }
+
+      #search-input {
+        width: 100%;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        font: 500 18px / 1.3 var(--sans);
+        color: #141c24;
+        caret-color: #0f4c6e;
+      }
+
+      #search-input::placeholder {
+        color: #6c7782;
+      }
+
+      .search-badge {
+        flex-shrink: 0;
+        padding: 8px 16px;
+        border-radius: 999px;
+        background: #0f4c6e;
+        color: #f6f2e8;
+        font: 600 12px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .clear-btn {
+        border: 0;
+        background: transparent;
+        color: #5b6670;
+        font: 500 13px / 1 var(--sans);
+        padding: 6px 12px;
+        cursor: pointer;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease, color 0.2s ease;
+      }
+
+      .clear-btn.visible {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .clear-btn:hover {
+        color: #141c24;
+      }
+
+      .status-meta {
+        font: 500 13px / 1 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #46535f;
+        opacity: 0;
+        white-space: nowrap;
+      }
+
+      /* Ranked results grid on warm sand */
+      .results-shell {
+        position: absolute;
+        left: 72px;
+        right: 72px;
+        top: 162px;
+        bottom: 36px;
+        z-index: 5;
+        display: flex;
+        flex-direction: column;
+        pointer-events: none;
+      }
+
+      .results-shell.active {
+        pointer-events: auto;
+      }
+
+      .results-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        gap: 20px 22px;
+        height: 100%;
+      }
+
+      .result-card {
+        display: flex;
+        flex-direction: column;
+        background: #f8f3e7;
+        border: 1px solid rgba(20, 28, 36, 0.12);
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 10px 26px rgba(20, 28, 36, 0.06);
+        opacity: 0;
+        transform: translateY(48px);
+        will-change: transform, opacity;
+      }
+
+      .card-media {
+        position: relative;
+        height: 128px;
+        overflow: hidden;
+        background: #143c52;
+      }
+
+      .card-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .rank-pill {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: rgba(20, 28, 36, 0.86);
+        color: #f6f2e8;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.1em;
+      }
+
+      .match-pill {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        padding: 5px 9px;
+        border-radius: 999px;
+        background: rgba(248, 243, 231, 0.92);
+        color: #0f4c6e;
+        font: 600 11px / 1 var(--sans);
+      }
+
+      .card-body {
+        flex: 1;
+        padding: 14px 16px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .card-region {
+        margin: 0 0 4px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #165678;
+      }
+
+      .card-title {
+        margin: 0;
+        font: 600 18px / 1.2 var(--serif);
+        color: #141c24;
+      }
+
+      .card-footer {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding-top: 10px;
+        border-top: 1px solid rgba(20, 28, 36, 0.08);
+        font: 500 13px / 1 var(--sans);
+        color: #46535f;
+      }
+
+      .card-price {
+        font-weight: 700;
+        color: #141c24;
+      }
+
+      /* Subtle coastal footer strip visible in hero state */
+      .hero-meta {
+        position: absolute;
+        left: 72px;
+        right: 72px;
+        bottom: 42px;
+        z-index: 4;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(235, 243, 248, 0.72);
+        pointer-events: none;
+      }
+
+      .hero-tags {
+        display: flex;
+        gap: 12px;
+      }
+
+      .hero-tag {
+        padding: 7px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(235, 243, 248, 0.28);
+        background: rgba(10, 42, 64, 0.36);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app" data-app>
+      <section class="hero-layer" data-hero aria-hidden="true">
+        <img class="hero-photo" src="/assets/depth-color.jpg" alt="" />
+        <div class="hero-wash"></div>
+        <div class="hero-copy" data-hero-copy>
+          <p class="hero-kicker">Maris Coastal Atlas · Mediterranean Collection</p>
+          <h1 class="hero-title">Salt air &amp; <em>stone terraces</em></h1>
+          <p class="hero-sub">
+            Type any coast, cliffside village, or island to dissolve the horizon and rank forty-eight architectural stays by shoreline proximity.
+          </p>
+        </div>
+      </section>
+
+      <canvas class="grain-canvas" data-grain aria-hidden="true"></canvas>
+
+      <header class="topbar">
+        <span class="brand">Maris</span>
+        <nav class="nav-links" aria-label="Primary">
+          <span>Coastlines</span>
+          <span>Architecture</span>
+          <span>Season 26</span>
+        </nav>
+      </header>
+
+      <div class="search-dock" data-dock>
+        <label class="search-field" for="search-input">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7.5" />
+            <line x1="20" y1="20" x2="16.4" y2="16.4" />
+          </svg>
+          <input
+            id="search-input"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Search a coastline — try Amalfi Coast…"
+            aria-label="Search coastal stays"
+          />
+          <button type="button" class="clear-btn" data-clear>Clear</button>
+          <span class="search-badge" data-badge>Explore</span>
+        </label>
+        <div class="status-meta" data-status>Ranked by shoreline match</div>
+      </div>
+
+      <section class="results-shell" data-results aria-live="polite">
+        <div class="results-grid" data-grid></div>
+      </section>
+
+      <div class="hero-meta" data-hero-meta aria-hidden="true">
+        <span>40.6333° N, 14.6029° E · Tyrrhenian Sea</span>
+        <div class="hero-tags">
+          <span class="hero-tag">Amalfi Coast</span>
+          <span class="hero-tag">Aegean Cliffs</span>
+          <span class="hero-tag">Menorca</span>
+        </div>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

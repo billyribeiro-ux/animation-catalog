@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Select Picker Live Preview</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f3ede0;
+        --surface: #fffdf8;
+        --surface-2: #eae2d1;
+        --ink: #191713;
+        --muted: #655e50;
+        --accent: #225c42;
+        --accent-ink: #faf7f0;
+        --border: rgba(25, 23, 19, 0.14);
+        --shadow: 0 22px 48px rgba(25, 23, 19, 0.1);
+      }
+
+      :root[data-theme='midnight'] {
+        --bg: #0c1220;
+        --surface: #151e33;
+        --surface-2: #1e2a45;
+        --ink: #f1f5fd;
+        --muted: #93a3c2;
+        --accent: #58a6ff;
+        --accent-ink: #09111f;
+        --border: rgba(241, 245, 253, 0.14);
+        --shadow: 0 24px 54px rgba(0, 0, 0, 0.45);
+      }
+
+      :root[data-theme='terracotta'] {
+        --bg: #c65031;
+        --surface: #fdf3eb;
+        --surface-2: #f3dfd0;
+        --ink: #2b140d;
+        --muted: #764434;
+        --accent: #9b2f15;
+        --accent-ink: #fff8f2;
+        --border: rgba(43, 20, 13, 0.16);
+        --shadow: 0 24px 52px rgba(68, 22, 10, 0.28);
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        transition:
+          background-color 0.32s ease,
+          color 0.32s ease;
+        overflow: hidden;
+      }
+
+      :root[data-theme='terracotta'] .topbar,
+      :root[data-theme='terracotta'] .intro {
+        color: #fff6ef;
+      }
+
+      :root[data-theme='terracotta'] .topbar .nav-item,
+      :root[data-theme='terracotta'] .intro p {
+        color: rgba(255, 246, 239, 0.84);
+      }
+
+      :root[data-theme='terracotta'] .topbar {
+        border-bottom-color: rgba(255, 246, 239, 0.22);
+      }
+
+      .app {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: 0 40px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 68px;
+        border-bottom: 1px solid var(--border);
+        transition: border-color 0.32s ease, color 0.32s ease;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .brand-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--accent);
+        transition: background-color 0.32s ease;
+      }
+
+      :root[data-theme='terracotta'] .brand-dot {
+        background: #ffd38a;
+      }
+
+      .nav {
+        display: flex;
+        gap: 28px;
+      }
+
+      .nav-item {
+        font: 500 13px / 1 var(--sans);
+        color: var(--muted);
+        transition: color 0.32s ease;
+      }
+
+      .nav-item.current {
+        color: inherit;
+        font-weight: 600;
+      }
+
+      .badge {
+        padding: 7px 14px;
+        border-radius: 999px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        font: 600 12px / 1 var(--sans);
+        color: var(--ink);
+        transition:
+          background-color 0.32s ease,
+          color 0.32s ease,
+          border-color 0.32s ease;
+      }
+
+      .workspace {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 430px 1fr;
+        gap: 44px;
+        align-items: start;
+        padding-top: 34px;
+      }
+
+      .intro h1 {
+        margin: 0 0 10px;
+        font: 600 38px / 1.04 var(--sans);
+        letter-spacing: -0.035em;
+      }
+
+      .intro p {
+        margin: 0 0 22px;
+        font: 400 15px / 1.5 var(--sans);
+        color: var(--muted);
+      }
+
+      /* Customizable select using modern base-select */
+      .native-select,
+      .native-select::picker(select) {
+        appearance: base-select;
+      }
+
+      .native-select {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .select-shell {
+        position: relative;
+      }
+
+      .select-trigger {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 13px 16px;
+        border-radius: 14px;
+        border: 1.5px solid var(--border);
+        background: var(--surface);
+        color: var(--ink);
+        font: 600 14px / 1 var(--sans);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+        transition:
+          background-color 0.32s ease,
+          color 0.32s ease,
+          border-color 0.32s ease;
+      }
+
+      .trigger-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .trigger-swatch {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .trigger-swatch::after {
+        content: '';
+        position: absolute;
+        inset: 0 0 0 50%;
+        background: var(--accent);
+      }
+
+      .trigger-chevron {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      /* Open picker hanging directly beneath the select trigger */
+      .picker-list {
+        position: relative;
+        margin-top: 10px;
+        padding: 10px;
+        border-radius: 18px;
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        transition:
+          background-color 0.32s ease,
+          border-color 0.32s ease,
+          box-shadow 0.32s ease;
+      }
+
+      .glide-check {
+        position: absolute;
+        right: 22px;
+        top: 0;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: var(--accent-ink);
+        display: grid;
+        place-items: center;
+        z-index: 3;
+        pointer-events: none;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+        transition:
+          background-color 0.28s ease,
+          color 0.28s ease;
+      }
+
+      .glide-check svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .option-card {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 15px 56px 15px 16px;
+        border-radius: 12px;
+        border: 1.5px solid transparent;
+        background: var(--surface-2);
+        color: var(--ink);
+        cursor: pointer;
+        text-align: left;
+        transition:
+          background-color 0.28s ease,
+          border-color 0.24s ease,
+          transform 0.24s ease;
+      }
+
+      .option-card.is-active {
+        border-color: var(--accent);
+        background: var(--surface);
+      }
+
+      .opt-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .opt-name {
+        font: 600 16px / 1.1 var(--sans);
+        letter-spacing: -0.015em;
+      }
+
+      .opt-desc {
+        font: 400 12.5px / 1.2 var(--sans);
+        color: var(--muted);
+      }
+
+      .opt-swatches {
+        display: flex;
+        gap: 6px;
+        margin-top: 4px;
+      }
+
+      .chip {
+        width: 24px;
+        height: 12px;
+        border-radius: 4px;
+        border: 1px solid rgba(0, 0, 0, 0.16);
+      }
+
+      /* Right-side live studio preview */
+      .preview-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding-top: 6px;
+      }
+
+      .specimen-card {
+        padding: 34px 36px;
+        border-radius: 20px;
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        box-shadow: var(--shadow);
+        transition:
+          background-color 0.32s ease,
+          border-color 0.32s ease,
+          box-shadow 0.32s ease;
+      }
+
+      .spec-kicker {
+        margin: 0 0 12px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--accent);
+        transition: color 0.32s ease;
+      }
+
+      .specimen-card h2 {
+        margin: 0 0 12px;
+        font: 600 34px / 1.08 var(--sans);
+        letter-spacing: -0.03em;
+        color: var(--ink);
+      }
+
+      .specimen-card p {
+        margin: 0 0 24px;
+        max-width: 48ch;
+        font: 400 15.5px / 1.6 var(--sans);
+        color: var(--muted);
+      }
+
+      .spec-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .btn-primary {
+        padding: 12px 20px;
+        border-radius: 10px;
+        border: 0;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font: 600 14px / 1 var(--sans);
+        transition:
+          background-color 0.32s ease,
+          color 0.32s ease;
+      }
+
+      .btn-ghost {
+        padding: 11px 18px;
+        border-radius: 10px;
+        border: 1.5px solid var(--border);
+        background: var(--surface-2);
+        color: var(--ink);
+        font: 500 14px / 1 var(--sans);
+        transition:
+          background-color 0.32s ease,
+          color 0.32s ease,
+          border-color 0.32s ease;
+      }
+
+      .token-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+      }
+
+      .token-card {
+        padding: 16px;
+        border-radius: 14px;
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        transition:
+          background-color 0.32s ease,
+          border-color 0.32s ease;
+      }
+
+      .token-well {
+        height: 44px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        margin-bottom: 12px;
+        transition: background-color 0.32s ease;
+      }
+
+      .token-label {
+        display: block;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 5px;
+      }
+
+      .token-hex {
+        display: block;
+        font: 600 14px / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>Atelier · Theme Shop</span>
+        </div>
+        <nav class="nav" aria-label="Settings sections">
+          <span class="nav-item current">Appearance</span>
+          <span class="nav-item">Typography</span>
+          <span class="nav-item">Surface Tokens</span>
+          <span class="nav-item">Export</span>
+        </nav>
+        <div class="badge" data-badge>Theme: Paper Cream</div>
+      </header>
+
+      <main class="workspace">
+        <section class="controls">
+          <div class="intro">
+            <h1>Color Deck</h1>
+            <p>Hover any palette card in the open picker to preview the full workspace live.</p>
+          </div>
+
+          <div class="select-shell">
+            <select class="native-select" data-select aria-label="Workspace color deck">
+              <option value="paper" selected>Paper Cream</option>
+              <option value="midnight">Midnight</option>
+              <option value="terracotta">Terracotta</option>
+            </select>
+
+            <div class="select-trigger" aria-hidden="true">
+              <div class="trigger-left">
+                <span class="trigger-swatch"></span>
+                <span data-trigger-label>Paper Cream</span>
+              </div>
+              <span class="trigger-chevron">▾</span>
+            </div>
+
+            <div class="picker-list" data-picker role="listbox" aria-label="Theme palette options">
+              <div class="glide-check" data-check aria-hidden="true">
+                <svg viewBox="0 0 16 16" fill="none">
+                  <path
+                    d="M3.2 8.4L6.5 11.6L12.8 4.8"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </div>
+
+              <button
+                type="button"
+                class="option-card is-active"
+                role="option"
+                aria-selected="true"
+                data-option="paper"
+              >
+                <div class="opt-meta">
+                  <span class="opt-name">Paper Cream</span>
+                  <span class="opt-desc">Warm archival paper &amp; studio pine</span>
+                  <div class="opt-swatches">
+                    <span class="chip" style="background: #f3ede0"></span>
+                    <span class="chip" style="background: #fffdf8"></span>
+                    <span class="chip" style="background: #191713"></span>
+                    <span class="chip" style="background: #225c42"></span>
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                class="option-card"
+                role="option"
+                aria-selected="false"
+                data-option="midnight"
+              >
+                <div class="opt-meta">
+                  <span class="opt-name">Midnight</span>
+                  <span class="opt-desc">Deep nocturnal navy &amp; cobalt light</span>
+                  <div class="opt-swatches">
+                    <span class="chip" style="background: #0c1220"></span>
+                    <span class="chip" style="background: #151e33"></span>
+                    <span class="chip" style="background: #f1f5fd"></span>
+                    <span class="chip" style="background: #58a6ff"></span>
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                class="option-card"
+                role="option"
+                aria-selected="false"
+                data-option="terracotta"
+              >
+                <div class="opt-meta">
+                  <span class="opt-name">Terracotta</span>
+                  <span class="opt-desc">Sun-baked clay &amp; warm cream cards</span>
+                  <div class="opt-swatches">
+                    <span class="chip" style="background: #c65031"></span>
+                    <span class="chip" style="background: #fdf3eb"></span>
+                    <span class="chip" style="background: #2b140d"></span>
+                    <span class="chip" style="background: #9b2f15"></span>
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="preview-stack" aria-label="Live theme preview">
+          <article class="specimen-card">
+            <p class="spec-kicker" data-spec-kicker>Paper Cream · Archival Light</p>
+            <h2 data-spec-title>Designed for long reading sessions</h2>
+            <p data-spec-body>
+              Every surface, rule, and accent updates in unison as the pointer moves across the
+              picker, letting you judge real contrast before committing the theme.
+            </p>
+            <div class="spec-actions">
+              <button type="button" class="btn-primary">Apply Workspace Deck</button>
+              <button type="button" class="btn-ghost">Reset Tokens</button>
+            </div>
+          </article>
+
+          <div class="token-grid">
+            <div class="token-card">
+              <div class="token-well" style="background: var(--bg)"></div>
+              <span class="token-label">Canvas</span>
+              <span class="token-hex" data-hex-bg>#F3EDE0</span>
+            </div>
+            <div class="token-card">
+              <div class="token-well" style="background: var(--surface)"></div>
+              <span class="token-label">Surface</span>
+              <span class="token-hex" data-hex-surface>#FFFDF8</span>
+            </div>
+            <div class="token-card">
+              <div class="token-well" style="background: var(--ink)"></div>
+              <span class="token-label">Type Ink</span>
+              <span class="token-hex" data-hex-ink>#191713</span>
+            </div>
+            <div class="token-card">
+              <div class="token-well" style="background: var(--accent)"></div>
+              <span class="token-label">Accent</span>
+              <span class="token-hex" data-hex-accent>#225C42</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

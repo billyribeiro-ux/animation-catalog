@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Depth Chromatic Aberration Drift</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #cfd3d8;
+        color: #171a1f;
+        overflow: hidden;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        cursor: crosshair;
+      }
+
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .hud {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 28px 40px;
+      }
+
+      .hud-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+      }
+
+      .eyebrow {
+        margin: 0 0 6px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #4f5660;
+      }
+
+      h1 {
+        margin: 0;
+        font: 300 clamp(2rem, 3.8vw, 3.2rem) / 0.98 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+        color: #16191e;
+      }
+
+      .lede {
+        margin: 8px 0 0;
+        max-width: 34ch;
+        font: 400 14px / 1.45 var(--sans);
+        color: #454c56;
+      }
+
+      .hud-bottom {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px;
+      }
+
+      .focus-readout {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 12px 18px;
+        border-radius: 10px;
+        background: rgba(20, 23, 28, 0.88);
+        color: #f3f5f8;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 12px 30px rgba(15, 18, 24, 0.22);
+      }
+
+      .focus-swatch {
+        width: 12px;
+        height: 32px;
+        border-radius: 4px;
+        background: #557234;
+        flex-shrink: 0;
+      }
+
+      .focus-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .focus-kicker {
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #9ba3b0;
+      }
+
+      .focus-name {
+        font: 600 16px / 1.1 var(--wide);
+        letter-spacing: -0.02em;
+        color: #f7f8fa;
+      }
+
+      .focus-dist {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #c5ccd6;
+      }
+
+      .depth-scale {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-radius: 999px;
+        background: rgba(20, 23, 28, 0.84);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .depth-scale .tick {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        padding: 5px 9px;
+        border-radius: 999px;
+        color: #9ba3b0;
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+
+      .depth-scale .tick.is-focus {
+        background: #f3f5f8;
+        color: #16191e;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" data-stage aria-label="Interactive row of five glass bottles at staggered depths"></div>
+
+    <header class="hud" aria-hidden="true">
+      <div class="hud-top">
+        <div>
+          <p class="eyebrow">Optical Depth · Chromatic Dispersion</p>
+          <h1>Focus Plane Drift</h1>
+          <p class="lede">Move the pointer across the row to pull the colour fringes off one glass bottle and onto the rest.</p>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="focus-readout">
+          <span class="focus-swatch" data-swatch></span>
+          <div class="focus-meta">
+            <span class="focus-kicker">Bottle in Focus</span>
+            <span class="focus-name" data-focus-name>01 · Olive Bordeaux</span>
+          </div>
+          <span class="focus-dist" data-focus-dist>1.6 m · front</span>
+        </div>
+
+        <div class="depth-scale" data-ticks></div>
+      </div>
+    </header>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

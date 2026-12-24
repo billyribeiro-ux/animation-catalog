@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Segmented Corner-Shape Thumb</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #efe8da;
+        --cream: #fbf7ee;
+        --cream-deep: #e4dac5;
+        --vermilion: #df3f20;
+        --vermilion-dark: #b92d12;
+        --ink: #171512;
+        --ink-muted: #655e53;
+      }
+
+      html,
+      body {
+        height: 100%;
+        background: var(--bg);
+        color: var(--ink);
+        overflow: hidden;
+      }
+
+      .stage {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 48px 56px;
+        gap: 36px;
+        background:
+          radial-gradient(960px 480px at 50% 42%, rgba(255, 252, 245, 0.72), transparent 72%),
+          var(--bg);
+      }
+
+      .header {
+        width: min(860px, 68vw);
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .header-copy h1 {
+        margin: 0;
+        font: 400 clamp(2.1rem, 3.8vw, 3.2rem) / 0.98 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.035em;
+        color: var(--ink);
+      }
+
+      .header-copy p {
+        margin: 10px 0 0;
+        font: 400 0.98rem / 1.45 var(--sans);
+        color: var(--ink-muted);
+      }
+
+      .readout {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+        padding: 12px 18px;
+        border-radius: 12px;
+        background: var(--cream);
+        border: 1px solid rgba(23, 21, 18, 0.14);
+        box-shadow: 0 8px 24px rgba(23, 21, 18, 0.06);
+        min-width: 268px;
+        flex-shrink: 0;
+      }
+
+      .readout-label {
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+      }
+
+      .readout-value {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        white-space: nowrap;
+      }
+
+      .readout-name {
+        font: 600 20px / 1 var(--wide);
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+
+      .readout-shape {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--vermilion);
+      }
+
+      /* Segmented control: ~2/3 viewport wide (860px), ~1/5 viewport high (146px) */
+      .control-shell {
+        position: relative;
+        width: min(860px, 68vw);
+        height: 146px;
+        padding: 10px;
+        border-radius: 22px;
+        background: var(--cream);
+        border: 1.5px solid rgba(23, 21, 18, 0.16);
+        box-shadow:
+          0 26px 56px rgba(34, 24, 12, 0.12),
+          inset 0 2px 5px rgba(23, 21, 18, 0.05);
+        user-select: none;
+        touch-action: none;
+      }
+
+      .track {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        align-items: stretch;
+      }
+
+      /* Sliding vermilion thumb whose SVG silhouette morphs square-toothed <-> squircle */
+      .thumb {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 25%;
+        height: 100%;
+        z-index: 2;
+        cursor: grab;
+        will-change: transform;
+        filter: drop-shadow(0 12px 22px rgba(185, 45, 18, 0.28));
+      }
+
+      .thumb.is-dragging {
+        cursor: grabbing;
+      }
+
+      .thumb-svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        overflow: visible;
+      }
+
+      .segment {
+        position: relative;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        background: transparent;
+        border: none;
+        padding: 0 12px;
+        color: var(--ink);
+        pointer-events: none;
+      }
+
+      .segment-chip {
+        position: relative;
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        padding: 12px 20px;
+        min-width: 132px;
+      }
+
+      .chip-bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        pointer-events: none;
+      }
+
+      .segment-title {
+        position: relative;
+        z-index: 1;
+        font: 600 18px / 1 var(--wide);
+        letter-spacing: -0.02em;
+        transition: color 120ms ease;
+      }
+
+      .segment-sub {
+        position: relative;
+        z-index: 1;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.04em;
+        color: var(--ink-muted);
+        transition: color 120ms ease;
+      }
+
+      .segment.is-covered .segment-title {
+        color: #fffaf3;
+      }
+
+      .segment.is-covered .segment-sub {
+        color: rgba(255, 250, 243, 0.82);
+      }
+
+      /* Footer scale showing corner-shape geometry across the travel */
+      .meter {
+        width: min(860px, 68vw);
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        align-items: center;
+        padding-top: 14px;
+        border-top: 1px solid rgba(23, 21, 18, 0.12);
+        font: 500 12px / 1.3 var(--sans);
+        color: var(--ink-muted);
+      }
+
+      .meter span:nth-child(2) {
+        text-align: center;
+      }
+
+      .meter span:nth-child(3) {
+        text-align: right;
+      }
+
+      .meter strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <header class="header">
+        <div class="header-copy">
+          <h1>Corner-Shape Thumb</h1>
+          <p>Drag the vermilion thumb across the cream track: square-toothed at the stops, squircle in the middle, leaving a notch in each departed chip.</p>
+        </div>
+        <div class="readout" aria-live="polite">
+          <span class="readout-label">Active Segment</span>
+          <div class="readout-value">
+            <span class="readout-name" data-readout-name>Draft</span>
+            <span class="readout-shape" data-readout-shape>toothed</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="control-shell" data-shell>
+        <div class="track" data-track role="radiogroup" aria-label="Release channel">
+          <div class="thumb" data-thumb aria-hidden="true">
+            <svg class="thumb-svg" viewBox="0 0 210 126" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="vermilionGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ea4d2d" />
+                  <stop offset="100%" stop-color="#d43518" />
+                </linearGradient>
+              </defs>
+              <path data-thumb-path fill="url(#vermilionGrad)" stroke="#a92710" stroke-width="1.5" />
+            </svg>
+          </div>
+
+          <button class="segment" type="button" data-seg="0" data-name="Draft" role="radio" aria-checked="true">
+            <span class="segment-chip">
+              <svg class="chip-bg" viewBox="0 0 132 58" preserveAspectRatio="none" aria-hidden="true">
+                <path data-chip-path fill="none" stroke="none" />
+              </svg>
+              <span class="segment-title">Draft</span>
+              <span class="segment-sub">01 · tooth</span>
+            </span>
+          </button>
+
+          <button class="segment" type="button" data-seg="1" data-name="Review" role="radio" aria-checked="false">
+            <span class="segment-chip">
+              <svg class="chip-bg" viewBox="0 0 132 58" preserveAspectRatio="none" aria-hidden="true">
+                <path data-chip-path fill="none" stroke="none" />
+              </svg>
+              <span class="segment-title">Review</span>
+              <span class="segment-sub">02 · squircle</span>
+            </span>
+          </button>
+
+          <button class="segment" type="button" data-seg="2" data-name="Stage" role="radio" aria-checked="false">
+            <span class="segment-chip">
+              <svg class="chip-bg" viewBox="0 0 132 58" preserveAspectRatio="none" aria-hidden="true">
+                <path data-chip-path fill="none" stroke="none" />
+              </svg>
+              <span class="segment-title">Stage</span>
+              <span class="segment-sub">03 · squircle</span>
+            </span>
+          </button>
+
+          <button class="segment" type="button" data-seg="3" data-name="Live" role="radio" aria-checked="false">
+            <span class="segment-chip">
+              <svg class="chip-bg" viewBox="0 0 132 58" preserveAspectRatio="none" aria-hidden="true">
+                <path data-chip-path fill="none" stroke="none" />
+              </svg>
+              <span class="segment-title">Live</span>
+              <span class="segment-sub">04 · tooth</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <footer class="meter" aria-hidden="true">
+        <span><strong>0%</strong> · Square-toothed end</span>
+        <span><strong>50%</strong> · Superellipse squircle · <span data-travel>00%</span></span>
+        <span><strong>100%</strong> · Square-toothed end</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

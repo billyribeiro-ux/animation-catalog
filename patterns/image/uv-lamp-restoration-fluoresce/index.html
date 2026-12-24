@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>UV Lamp Restoration Fluoresce</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --lab-bg: #0e0d12;
+        --panel: #16141d;
+        --panel-border: rgba(255, 255, 255, 0.08);
+        --uv-violet: #7c4dff;
+        --fluor-green: #c9ff2e;
+        --varnish-amber: #c78b46;
+      }
+
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: var(--lab-bg);
+        color: #f0ece2;
+        font-family: var(--sans);
+        overflow: hidden;
+      }
+
+      .report {
+        display: grid;
+        grid-template-columns: 360px 1fr;
+        gap: 36px;
+        height: 100vh;
+        padding: 36px 44px;
+        box-sizing: border-box;
+        align-items: center;
+      }
+
+      .legend-col {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        min-width: 0;
+      }
+
+      .kicker {
+        margin: 0;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--varnish-amber);
+      }
+
+      h1 {
+        margin: 0;
+        font: 600 clamp(2.2rem, 3.4vw, 3.2rem) / 1.02 var(--sans);
+        letter-spacing: -0.035em;
+        color: #f6f1e6;
+      }
+
+      .lede {
+        margin: 0;
+        font: 400 14.5px / 1.55 var(--sans);
+        color: #a5a1b3;
+        max-width: 32ch;
+      }
+
+      .tally-card {
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        border-radius: 14px;
+        padding: 18px;
+        box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
+      }
+
+      .tally-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 12px;
+        margin-bottom: 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .tally-title {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #9b96ab;
+      }
+
+      .lamp-badge {
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: rgba(199, 139, 70, 0.16);
+        color: var(--varnish-amber);
+      }
+
+      .lamp-badge.is-uv {
+        background: rgba(124, 77, 255, 0.22);
+        color: #c2adff;
+      }
+
+      .region-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .region-row {
+        display: grid;
+        grid-template-columns: 12px 1fr auto;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.025);
+        border: 1px solid transparent;
+        transition: background 0.18s ease, border-color 0.18s ease;
+      }
+
+      .region-row.is-lit {
+        background: rgba(201, 255, 46, 0.09);
+        border-color: rgba(201, 255, 46, 0.35);
+      }
+
+      .region-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #3d394a;
+        transition: background 0.18s ease, box-shadow 0.18s ease;
+      }
+
+      .region-row.is-lit .region-dot {
+        background: var(--fluor-green);
+        box-shadow: 0 0 10px rgba(201, 255, 46, 0.9);
+      }
+
+      .region-name {
+        font: 500 13.5px / 1.2 var(--sans);
+        color: #c9c4d6;
+      }
+
+      .region-row.is-lit .region-name {
+        color: #f4ffd1;
+        font-weight: 600;
+      }
+
+      .region-count {
+        font: 600 13px / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        color: #7c778c;
+      }
+
+      .region-row.is-lit .region-count {
+        color: var(--fluor-green);
+      }
+
+      .tally-total {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .tally-total span {
+        font: 500 12px / 1 var(--sans);
+        color: #8f8a9f;
+      }
+
+      .tally-total strong {
+        font: 600 20px / 1 var(--sans);
+        font-variant-numeric: tabular-nums;
+        color: #f3efe6;
+      }
+
+      .swatches {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+        font: 500 11px / 1 var(--sans);
+        color: #9994a8;
+      }
+
+      .swatch {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .swatch i {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        display: inline-block;
+      }
+
+      /* Portrait Inspection Stage */
+      .stage-wrap {
+        position: relative;
+        height: min(636px, calc(100vh - 72px));
+        border-radius: 18px;
+        background: #14110f;
+        border: 1px solid rgba(199, 139, 70, 0.25);
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65), inset 0 0 0 10px #1b1612;
+        overflow: hidden;
+        cursor: none;
+      }
+
+      .portrait-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="report">
+      <aside class="legend-col">
+        <p class="kicker">Conservation Report · Cat. 1648</p>
+        <h1>Wood's Lamp<br />Fluorescence</h1>
+        <p class="lede">
+          Sweep the 365 nm UV lamp across the portrait to reveal later inpainting fluorescing
+          green-yellow against aged original varnish.
+        </p>
+
+        <section class="tally-card" aria-label="Fluorescence patch tally">
+          <div class="tally-head">
+            <span class="tally-title">Patch Tally by Region</span>
+            <span class="lamp-badge" data-mode>Ambient 3200K</span>
+          </div>
+
+          <ul class="region-list">
+            <li class="region-row" data-region="cheek">
+              <span class="region-dot"></span>
+              <span class="region-name">Left Cheek &amp; Temple</span>
+              <span class="region-count" data-count="cheek">0 / 3 lit</span>
+            </li>
+            <li class="region-row" data-region="shoulder">
+              <span class="region-dot"></span>
+              <span class="region-name">Right Shoulder &amp; Cloak</span>
+              <span class="region-count" data-count="shoulder">0 / 3 lit</span>
+            </li>
+            <li class="region-row" data-region="collar">
+              <span class="region-dot"></span>
+              <span class="region-name">Linen Collar &amp; Seam</span>
+              <span class="region-count" data-count="collar">0 / 2 lit</span>
+            </li>
+          </ul>
+
+          <div class="tally-total">
+            <span>Active UV Fluorescence</span>
+            <strong data-total>0 / 8 patches</strong>
+          </div>
+        </section>
+
+        <div class="swatches">
+          <span class="swatch"><i style="background: #7c4dff"></i>365 nm UV Pool</span>
+          <span class="swatch"><i style="background: #c9ff2e"></i>Retouching</span>
+          <span class="swatch"><i style="background: #c78b46"></i>Aged Varnish</span>
+        </div>
+      </aside>
+
+      <section class="stage-wrap" data-portrait-stage aria-label="Portrait UV inspection stage">
+        <canvas class="portrait-canvas" data-canvas></canvas>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Typing Dots Bloom into Message</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --backdrop: #eaeff0;
+        --panel: #ffffff;
+        --mint: #b8efd4;
+        --mint-border: #8adbb5;
+        --mint-deep: #1e6e4b;
+        --graphite: #1d2422;
+        --graphite-soft: #596460;
+        --graphite-faint: #8f9a96;
+        --hairline: rgba(29, 36, 34, 0.09);
+      }
+
+      html,
+      body {
+        height: 100%;
+        background: var(--backdrop);
+        color: var(--graphite);
+        overflow: hidden;
+      }
+
+      .viewport {
+        width: 100%;
+        height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 32px;
+      }
+
+      .chat-panel {
+        width: min(860px, 100%);
+        height: min(616px, 100%);
+        background: var(--panel);
+        border: 1px solid var(--hairline);
+        border-radius: 26px;
+        box-shadow:
+          0 24px 60px rgba(20, 32, 28, 0.07),
+          0 2px 8px rgba(20, 32, 28, 0.04);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .chat-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 22px 32px;
+        border-bottom: 1px solid var(--hairline);
+      }
+
+      .peer {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .peer-badge {
+        position: relative;
+        width: 42px;
+        height: 42px;
+        border-radius: 14px;
+        background: var(--graphite);
+        color: var(--mint);
+        display: grid;
+        place-items: center;
+        font: 600 15px / 1 var(--sans);
+        letter-spacing: 0.04em;
+      }
+
+      .peer-badge::after {
+        content: '';
+        position: absolute;
+        right: -2px;
+        bottom: -2px;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #2bc47d;
+        border: 2px solid var(--panel);
+      }
+
+      .peer-info h1 {
+        margin: 0;
+        font: 600 17px / 1.2 var(--sans);
+        color: var(--graphite);
+      }
+
+      .peer-info p {
+        margin: 3px 0 0;
+        font: 400 13px / 1 var(--sans);
+        color: var(--graphite-soft);
+      }
+
+      .channel-tag {
+        padding: 7px 14px;
+        border-radius: 999px;
+        background: #f2f6f4;
+        font: 500 12px / 1 var(--sans);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--graphite-soft);
+      }
+
+      .thread {
+        flex: 1;
+        padding: 28px 34px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .msg-row {
+        display: flex;
+        align-items: flex-end;
+        gap: 16px;
+      }
+
+      .msg-row.outgoing {
+        justify-content: flex-end;
+      }
+
+      .bubble-static {
+        max-width: 520px;
+        padding: 16px 22px;
+        border-radius: 20px 20px 6px 20px;
+        background: #f1f4f3;
+        color: var(--graphite);
+        font: 400 17px / 1.48 var(--sans);
+      }
+
+      .bubble-static.incoming-prev {
+        border-radius: 20px 20px 20px 6px;
+        background: #f6f9f7;
+        border: 1px solid var(--hairline);
+      }
+
+      .mini-avatar {
+        width: 40px;
+        height: 40px;
+        flex: 0 0 40px;
+        border-radius: 13px;
+        background: #e5ece8;
+        color: var(--graphite);
+        display: grid;
+        place-items: center;
+        font: 600 13px / 1 var(--sans);
+      }
+
+      /* Active blooming message row */
+      .live-row {
+        display: flex;
+        align-items: flex-end;
+        gap: 18px;
+        margin-top: 6px;
+      }
+
+      .sender-avatar {
+        width: 56px;
+        height: 56px;
+        flex: 0 0 56px;
+        border-radius: 18px;
+        background: var(--graphite);
+        color: var(--mint);
+        display: grid;
+        place-items: center;
+        box-shadow: 0 10px 24px rgba(29, 36, 34, 0.14);
+        transform-origin: 50% 85%;
+        will-change: transform;
+      }
+
+      .sender-avatar svg {
+        width: 30px;
+        height: 30px;
+      }
+
+      .bloom-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+
+      .bloom-bubble {
+        position: relative;
+        width: 112px;
+        height: 58px;
+        border-radius: 29px;
+        background: var(--mint);
+        border: 1.5px solid var(--mint-border);
+        overflow: hidden;
+        box-shadow: 0 10px 28px rgba(45, 138, 96, 0.14);
+        will-change: width, height, border-radius;
+      }
+
+      /* Three typing dots */
+      .dots {
+        position: absolute;
+        left: 24px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        pointer-events: none;
+      }
+
+      .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 999px;
+        background: var(--graphite);
+        transform-origin: 0% 50%;
+        will-change: transform, opacity, width;
+      }
+
+      /* Incoming message copy inside the blooming bubble */
+      .msg-content {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 556px;
+        padding: 20px 26px;
+        box-sizing: border-box;
+      }
+
+      .msg-line {
+        margin: 0;
+        font: 500 20px / 1.46 var(--sans);
+        letter-spacing: -0.012em;
+        color: var(--graphite);
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+
+      .msg-line + .msg-line {
+        margin-top: 2px;
+      }
+
+      .msg-meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-left: 6px;
+        font: 500 12px / 1 var(--sans);
+        color: var(--graphite-faint);
+        opacity: 0;
+      }
+
+      .msg-meta .status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--mint-deep);
+      }
+
+      .composer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 32px;
+        border-top: 1px solid var(--hairline);
+        background: #fafcfb;
+        color: var(--graphite-faint);
+        font: 400 15px / 1 var(--sans);
+      }
+
+      .composer-pill {
+        padding: 9px 18px;
+        border-radius: 999px;
+        background: var(--graphite);
+        color: #ffffff;
+        font: 500 13px / 1 var(--sans);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="viewport">
+      <section class="chat-panel" aria-label="Studio chat thread">
+        <header class="chat-header">
+          <div class="peer">
+            <div class="peer-badge" aria-hidden="true">MN</div>
+            <div class="peer-info">
+              <h1>Maya Nordin</h1>
+              <p data-status-line>Typing a reply…</p>
+            </div>
+          </div>
+          <span class="channel-tag">Design Review</span>
+        </header>
+
+        <div class="thread">
+          <div class="msg-row outgoing">
+            <div class="bubble-static">
+              Did the new spring timing settle cleanly on the card handoff?
+            </div>
+          </div>
+
+          <div class="msg-row">
+            <div class="mini-avatar" aria-hidden="true">MN</div>
+            <div class="bubble-static incoming-prev">
+              Testing the final build on 120Hz right now — one second.
+            </div>
+          </div>
+
+          <div class="live-row">
+            <div class="sender-avatar" data-avatar aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none">
+                <circle cx="16" cy="12" r="5.2" stroke="currentColor" stroke-width="2.2" />
+                <path
+                  d="M7.5 26.5c1.6-4.4 4.8-6.6 8.5-6.6s6.9 2.2 8.5 6.6"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
+
+            <div class="bloom-wrap">
+              <div class="bloom-bubble" data-bubble>
+                <div class="dots" data-dots aria-hidden="true">
+                  <span class="dot" data-dot="0"></span>
+                  <span class="dot" data-dot="1"></span>
+                  <span class="dot" data-dot="2"></span>
+                </div>
+
+                <div class="msg-content">
+                  <p class="msg-line" data-line="0">Just pushed the revised motion curves —</p>
+                  <p class="msg-line" data-line="1">the card handoff feels twice as crisp now,</p>
+                  <p class="msg-line" data-line="2">and the exit settles with zero bounce.</p>
+                </div>
+              </div>
+
+              <div class="msg-meta" data-meta>
+                <span class="status-dot" aria-hidden="true"></span>
+                <span>14:22 · Received</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="composer">
+          <span>Reply to Maya…</span>
+          <span class="composer-pill">Send</span>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

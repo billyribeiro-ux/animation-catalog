@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Smoke Signal Puff Cluster</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #223447;
+        color: #f6f0e4;
+        overflow: hidden;
+      }
+
+      .scene-wrap {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      .sky-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .header-plate {
+        position: absolute;
+        top: 34px;
+        left: 44px;
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      .kicker {
+        margin: 0 0 8px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #f0c99a;
+      }
+
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.1rem, 3.6vw, 3.2rem) / 0.96 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.03em;
+        color: #fbf7ef;
+        text-shadow: 0 2px 16px rgba(18, 28, 39, 0.45);
+      }
+
+      h1 em {
+        font: italic 400 0.96em / 0.96 var(--serif);
+        color: #f4b375;
+      }
+
+      /* Stitched rawhide signal code chart */
+      .hide-chart {
+        position: absolute;
+        right: 38px;
+        bottom: 34px;
+        z-index: 4;
+        width: 348px;
+        padding: 20px 22px 18px;
+        background:
+          linear-gradient(155deg, #ead8b8 0%, #dfc49a 55%, #d2b282 100%);
+        color: #2a1b12;
+        border: 2px solid #5c3a22;
+        border-radius: 6px;
+        box-shadow:
+          inset 0 0 0 4px rgba(92, 58, 34, 0.16),
+          0 16px 38px rgba(15, 11, 8, 0.46);
+      }
+
+      .hide-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding-bottom: 10px;
+        margin-bottom: 12px;
+        border-bottom: 1.5px dashed rgba(68, 41, 22, 0.42);
+      }
+
+      .hide-title {
+        font: 700 11px / 1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #4f2f1a;
+      }
+
+      .hide-clock {
+        font: 700 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9e3116;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .code-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .code-row {
+        display: grid;
+        grid-template-columns: 78px 1fr auto;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 10px;
+        border-radius: 4px;
+        border: 1px solid rgba(79, 47, 26, 0.18);
+        background: rgba(255, 249, 236, 0.28);
+        transition: background 0.25s ease, border-color 0.25s ease;
+      }
+
+      .code-row.is-active {
+        background: rgba(255, 250, 239, 0.88);
+        border-color: #a83317;
+        box-shadow: inset 3px 0 0 #a83317;
+      }
+
+      .glyphs {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .glyph-col {
+        width: 5px;
+        height: 18px;
+        border-radius: 3px;
+        background: #4f2f1a;
+      }
+
+      .glyph-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #4f2f1a;
+      }
+
+      .code-row.is-active .glyph-col,
+      .code-row.is-active .glyph-dot {
+        background: #a83317;
+      }
+
+      .glyph-gap {
+        width: 8px;
+        height: 2px;
+        background: rgba(79, 47, 26, 0.45);
+      }
+
+      .code-name {
+        font: 700 12.5px / 1.15 var(--sans);
+        color: #2a1b12;
+      }
+
+      .code-meaning {
+        display: block;
+        margin-top: 2px;
+        font: 500 11px / 1.2 var(--serif);
+        font-style: italic;
+        color: #61412b;
+      }
+
+      .code-tag {
+        font: 700 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #7c563a;
+      }
+
+      .code-row.is-active .code-tag {
+        color: #a83317;
+      }
+
+      .tally-strip {
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1.5px dashed rgba(68, 41, 22, 0.38);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #4f2f1a;
+      }
+
+      .tally-marks {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .tally-pip {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        border: 1.5px solid #5c3a22;
+        background: transparent;
+      }
+
+      .tally-pip.is-lit {
+        background: #a83317;
+        border-color: #a83317;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scene-wrap">
+      <canvas class="sky-canvas" data-canvas aria-hidden="true"></canvas>
+
+      <header class="header-plate">
+        <p class="kicker">Red Rim Lookout · Wind 14 kt E</p>
+        <h1>Mesa <em>Signal Fire</em></h1>
+      </header>
+
+      <aside class="hide-chart" aria-label="Hide signal code chart">
+        <div class="hide-header">
+          <span class="hide-title">Hide Code Chart</span>
+          <span class="hide-clock" data-clock>0.0 s · COLUMN</span>
+        </div>
+
+        <div class="code-rows">
+          <div class="code-row is-active" data-row="0">
+            <span class="glyphs" aria-hidden="true"><i class="glyph-col"></i></span>
+            <div>
+              <span class="code-name">Steady Column</span>
+              <span class="code-meaning">Hearth lit, rim clear</span>
+            </div>
+            <span class="code-tag">WAIT</span>
+          </div>
+
+          <div class="code-row" data-row="1">
+            <span class="glyphs" aria-hidden="true"><i class="glyph-dot"></i></span>
+            <div>
+              <span class="code-name">One Puff</span>
+              <span class="code-meaning">Riders in the draw</span>
+            </div>
+            <span class="code-tag">1 · 0</span>
+          </div>
+
+          <div class="code-row" data-row="2">
+            <span class="glyphs" aria-hidden="true">
+              <i class="glyph-dot"></i><i class="glyph-gap"></i><i class="glyph-dot"></i
+              ><i class="glyph-dot"></i><i class="glyph-dot"></i>
+            </span>
+            <div>
+              <span class="code-name">One, Pause, Three</span>
+              <span class="code-meaning">Hold the high pass</span>
+            </div>
+            <span class="code-tag">1 — 3</span>
+          </div>
+        </div>
+
+        <div class="tally-strip">
+          <span data-tally-label>SIGNAL: STEADY COLUMN</span>
+          <span class="tally-marks" aria-hidden="true">
+            <i class="tally-pip" data-pip="0"></i>
+            <i class="tally-pip" data-pip="1"></i>
+            <i class="tally-pip" data-pip="2"></i>
+            <i class="tally-pip" data-pip="3"></i>
+          </span>
+        </div>
+      </aside>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

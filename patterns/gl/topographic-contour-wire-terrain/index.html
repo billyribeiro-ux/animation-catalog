@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Topographic Contour Wire Terrain</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #090e14;
+        color: #ede6d6;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(180deg, rgba(9, 14, 20, 0.62) 0%, transparent 26%, transparent 74%, rgba(9, 14, 20, 0.72) 100%),
+          linear-gradient(90deg, rgba(9, 14, 20, 0.92) 0%, rgba(9, 14, 20, 0.72) 26%, transparent 44%);
+      }
+      .copy {
+        position: fixed;
+        z-index: 2;
+        left: 4.5vw;
+        top: 6vh;
+        max-width: 26rem;
+        pointer-events: none;
+      }
+      .kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        margin: 0 0 0.9rem;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #ff6b35;
+      }
+      .kicker::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #ff5a1f;
+        box-shadow: 0 0 10px rgba(255, 90, 31, 0.9);
+      }
+      h1 {
+        margin: 0;
+        font: 600 clamp(2.2rem, 4.2vw, 3.9rem) / 0.98 var(--sans);
+        letter-spacing: -0.035em;
+        color: #f3ede0;
+      }
+      h1 span {
+        display: block;
+        color: #c9bfac;
+        font-weight: 400;
+      }
+      .lede {
+        margin: 0.95rem 0 0;
+        max-width: 34ch;
+        font: 400 0.95rem / 1.55 var(--sans);
+        color: #a6b2bd;
+      }
+      .hud {
+        position: fixed;
+        z-index: 2;
+        left: 4.5vw;
+        bottom: 5vh;
+        width: min(360px, 86vw);
+        padding: 0.85rem 1.05rem;
+        border: 1px solid rgba(237, 230, 214, 0.18);
+        border-radius: 8px;
+        background: rgba(9, 14, 20, 0.84);
+        pointer-events: none;
+      }
+      .hud-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+      }
+      .hud-stage {
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #ff6b35;
+      }
+      .hud-elev {
+        font: 600 14px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        color: #f3ede0;
+      }
+      .hud-bar {
+        position: relative;
+        height: 2px;
+        margin: 0.65rem 0 0.55rem;
+        background: rgba(237, 230, 214, 0.18);
+      }
+      .hud-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #ff5a1f;
+      }
+      .hud-meta {
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        color: #96a4b3;
+      }
+      .track {
+        position: relative;
+        z-index: 3;
+        height: 440vh;
+      }
+      @media (max-width: 760px) {
+        .lede,
+        .hud {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true"></div>
+    <div class="scrim" aria-hidden="true"></div>
+
+    <header class="copy">
+      <p class="kicker">Alpine Survey · 46°32'N 07°58'E</p>
+      <h1>Massif <span>Contour Grid</span></h1>
+      <p class="lede">
+        Scroll to orbit the ridge as topographic elevation slices illuminate from base camp
+        to the summit beacon.
+      </p>
+    </header>
+
+    <aside class="hud" aria-label="Elevation telemetry">
+      <div class="hud-row">
+        <span class="hud-stage" data-stage>01 · LOW VALLEY BASE</span>
+        <span class="hud-elev" data-elev>2,140 M</span>
+      </div>
+      <div class="hud-bar"><div class="hud-fill" data-fill></div></div>
+      <div class="hud-meta">
+        <span data-azimuth>AZM 038° NE</span>
+        <span data-beacon>BEACON STANDBY</span>
+      </div>
+    </aside>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>State Check Pulse Down List</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --desk: #e8e4da;
+        --paper-sheet: #faf8f2;
+        --ink-dark: #161613;
+        --ink-dormant: #8a877d;
+        --ink-done: #9b988e;
+        --rule: rgba(22, 22, 19, 0.11);
+        --spine: rgba(22, 22, 19, 0.16);
+        --lime: #8be01a;
+        --lime-bright: #b4ff3b;
+        --lime-deep: #4e8c00;
+      }
+
+      html,
+      body {
+        height: 100%;
+        background: var(--desk);
+        color: var(--ink-dark);
+        overflow: hidden;
+      }
+
+      .viewport {
+        width: 100%;
+        height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 32px;
+      }
+
+      .sheet {
+        width: min(820px, 100%);
+        background: var(--paper-sheet);
+        border: 1px solid rgba(22, 22, 19, 0.12);
+        border-radius: 20px;
+        box-shadow:
+          0 24px 60px rgba(22, 22, 19, 0.08),
+          0 2px 6px rgba(22, 22, 19, 0.04);
+        padding: 36px 48px 40px;
+      }
+
+      .sheet-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding-bottom: 24px;
+        border-bottom: 1px solid var(--rule);
+        margin-bottom: 12px;
+      }
+
+      .sheet-kicker {
+        margin: 0 0 8px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--lime-deep);
+      }
+
+      .sheet-title {
+        margin: 0;
+        font: 500 32px / 1.08 var(--wide);
+        letter-spacing: -0.03em;
+        color: var(--ink-dark);
+      }
+
+      .counter {
+        font: 600 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.08em;
+        color: var(--ink-dark);
+        padding: 9px 14px;
+        border-radius: 999px;
+        background: #f0ede4;
+        border: 1px solid var(--rule);
+      }
+
+      .list-wrap {
+        position: relative;
+        padding: 12px 0 4px;
+      }
+
+      /* Vertical spine running directly through every checkbox center */
+      .spine-track {
+        position: absolute;
+        left: 34px;
+        top: 56px;
+        bottom: 56px;
+        width: 3px;
+        transform: translateX(-50%);
+        background: var(--spine);
+        border-radius: 999px;
+        pointer-events: none;
+      }
+
+      .spine-lit {
+        position: absolute;
+        left: 34px;
+        top: 56px;
+        width: 3px;
+        height: 0;
+        transform: translateX(-50%);
+        background: linear-gradient(180deg, var(--lime-deep), var(--lime));
+        border-radius: 999px;
+        pointer-events: none;
+      }
+
+      .spine-pulse {
+        position: absolute;
+        left: 34px;
+        top: 56px;
+        width: 14px;
+        height: 46px;
+        transform: translate(-50%, -50%);
+        border-radius: 999px;
+        background: linear-gradient(180deg, rgba(180, 255, 59, 0.1), var(--lime-bright) 55%, var(--lime-deep));
+        box-shadow:
+          0 0 0 6px rgba(139, 224, 26, 0.26),
+          0 0 24px 6px rgba(139, 224, 26, 0.65);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .checklist {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .check-row {
+        position: relative;
+      }
+
+      .check-btn {
+        appearance: none;
+        width: 100%;
+        height: 98px;
+        padding: 0 22px 0 10px;
+        border: 0;
+        border-radius: 14px;
+        background: transparent;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        text-align: left;
+        cursor: pointer;
+        position: relative;
+        z-index: 2;
+      }
+
+      .row-bg {
+        position: absolute;
+        inset: 4px 0;
+        border-radius: 14px;
+        background: rgba(139, 224, 26, 0.11);
+        border: 1px solid rgba(110, 184, 14, 0.28);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .box-slot {
+        position: relative;
+        width: 48px;
+        height: 48px;
+        flex: 0 0 48px;
+        display: grid;
+        place-items: center;
+        z-index: 3;
+      }
+
+      .box-ring {
+        position: absolute;
+        width: 34px;
+        height: 34px;
+        border-radius: 11px;
+        border: 2px solid var(--lime);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .checkbox {
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        background: var(--paper-sheet);
+        border: 2px solid #b5b1a6;
+        display: grid;
+        place-items: center;
+        will-change: transform, border-color, background-color;
+      }
+
+      .check-row[data-state='ready'] .checkbox {
+        width: 28px;
+        height: 28px;
+        border-color: var(--ink-dark);
+      }
+
+      .checkbox svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .check-mark {
+        stroke: var(--lime-bright);
+        stroke-width: 2.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 24;
+        stroke-dashoffset: 24;
+      }
+
+      .item-body {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .label-wrap {
+        position: relative;
+        display: inline-block;
+      }
+
+      .item-label {
+        display: inline-block;
+        font: 500 23px / 1.25 var(--sans);
+        letter-spacing: -0.02em;
+        color: var(--ink-dormant);
+      }
+
+      .check-row[data-state='ready'] .item-label {
+        color: var(--ink-dark);
+      }
+
+      .strike-line {
+        position: absolute;
+        left: -2px;
+        right: -2px;
+        top: 54%;
+        height: 2.5px;
+        border-radius: 2px;
+        background: var(--ink-dark);
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        pointer-events: none;
+      }
+
+      .item-sub {
+        margin: 4px 0 0;
+        font: 400 14px / 1.3 var(--sans);
+        color: #969288;
+      }
+
+      .item-badge {
+        flex: 0 0 auto;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-dormant);
+        background: #f0ede4;
+      }
+
+      .check-row[data-state='ready'] .item-badge {
+        color: var(--ink-dark);
+        background: #e6e2d6;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="viewport">
+      <section class="sheet" aria-label="Release pre-flight checklist">
+        <header class="sheet-head">
+          <div>
+            <p class="sheet-kicker">Pre-Flight Sequence</p>
+            <h1 class="sheet-title">Release 2.4 Checklist</h1>
+          </div>
+          <div class="counter" data-counter>0 / 4 DONE</div>
+        </header>
+
+        <div class="list-wrap" data-list-wrap>
+          <div class="spine-track" aria-hidden="true"></div>
+          <div class="spine-lit" data-spine-lit aria-hidden="true"></div>
+          <div class="spine-pulse" data-pulse aria-hidden="true"></div>
+
+          <ol class="checklist">
+            <li class="check-row" data-row="0" data-state="ready">
+              <div class="row-bg" data-row-bg></div>
+              <button class="check-btn check-item-first" type="button" data-check-btn="0">
+                <span class="box-slot">
+                  <span class="box-ring" data-ring></span>
+                  <span class="checkbox" data-box>
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path class="check-mark" data-mark d="M4.5 10.5L8.3 14.3L15.8 6.2" />
+                    </svg>
+                  </span>
+                </span>
+                <span class="item-body">
+                  <span class="label-wrap">
+                    <span class="item-label" data-label>Freeze typography and spacing tokens</span>
+                    <span class="strike-line" data-strike></span>
+                  </span>
+                  <p class="item-sub">Lock scale ratios across desktop and mobile breakpoints</p>
+                </span>
+                <span class="item-badge" data-badge>Next</span>
+              </button>
+            </li>
+
+            <li class="check-row" data-row="1" data-state="dormant">
+              <div class="row-bg" data-row-bg></div>
+              <button class="check-btn" type="button" data-check-btn="1">
+                <span class="box-slot">
+                  <span class="box-ring" data-ring></span>
+                  <span class="checkbox" data-box>
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path class="check-mark" data-mark d="M4.5 10.5L8.3 14.3L15.8 6.2" />
+                    </svg>
+                  </span>
+                </span>
+                <span class="item-body">
+                  <span class="label-wrap">
+                    <span class="item-label" data-label>Verify motion curves at 60Hz</span>
+                    <span class="strike-line" data-strike></span>
+                  </span>
+                  <p class="item-sub">Inspect settle timing on list transitions and modals</p>
+                </span>
+                <span class="item-badge" data-badge>Queued</span>
+              </button>
+            </li>
+
+            <li class="check-row" data-row="2" data-state="dormant">
+              <div class="row-bg" data-row-bg></div>
+              <button class="check-btn" type="button" data-check-btn="2">
+                <span class="box-slot">
+                  <span class="box-ring" data-ring></span>
+                  <span class="checkbox" data-box>
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path class="check-mark" data-mark d="M4.5 10.5L8.3 14.3L15.8 6.2" />
+                    </svg>
+                  </span>
+                </span>
+                <span class="item-body">
+                  <span class="label-wrap">
+                    <span class="item-label" data-label>Audit reduced-motion fallbacks</span>
+                    <span class="strike-line" data-strike></span>
+                  </span>
+                  <p class="item-sub">Confirm instant state changes when motion is disabled</p>
+                </span>
+                <span class="item-badge" data-badge>Queued</span>
+              </button>
+            </li>
+
+            <li class="check-row" data-row="3" data-state="dormant">
+              <div class="row-bg" data-row-bg></div>
+              <button class="check-btn" type="button" data-check-btn="3">
+                <span class="box-slot">
+                  <span class="box-ring" data-ring></span>
+                  <span class="checkbox" data-box>
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path class="check-mark" data-mark d="M4.5 10.5L8.3 14.3L15.8 6.2" />
+                    </svg>
+                  </span>
+                </span>
+                <span class="item-body">
+                  <span class="label-wrap">
+                    <span class="item-label" data-label>Tag and publish release bundle</span>
+                    <span class="strike-line" data-strike></span>
+                  </span>
+                  <p class="item-sub">Upload checksums and notify downstream consumers</p>
+                </span>
+                <span class="item-badge" data-badge>Queued</span>
+              </button>
+            </li>
+          </ol>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

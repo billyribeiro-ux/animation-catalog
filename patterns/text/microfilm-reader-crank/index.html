@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Microfilm Reader Crank</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --chassis: #252726;
+        --chassis-hi: #343735;
+        --chassis-dark: #151716;
+        --brass: #c9a663;
+        --brass-dim: #7f673b;
+        --amber-lamp: #f4e2b8;
+        --screen-dark: #181713;
+        --ink-film: #1c1914;
+      }
+
+      html,
+      body {
+        background: #1a1c1b;
+        color: #ebe4d5;
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        user-select: none;
+      }
+
+      .console {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        display: grid;
+        grid-template-columns: 1fr 310px;
+        gap: 28px;
+        padding: 28px 36px;
+        background:
+          radial-gradient(90% 80% at 38% 50%, #343734 0%, #222423 62%, #171918 100%);
+      }
+
+      /* Brushed enamel machine cabinet framing the lightbox */
+      .reader-hood {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        background: linear-gradient(180deg, #2d302e 0%, #212322 100%);
+        border: 2px solid #444946;
+        border-radius: 10px;
+        padding: 18px 22px 20px;
+        box-shadow:
+          0 24px 60px rgba(0, 0, 0, 0.55),
+          0 1px 0 rgba(255, 255, 255, 0.12) inset;
+      }
+
+      .hood-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+      }
+
+      .plaque {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 6px 12px;
+        background: #171918;
+        border: 1px solid var(--brass-dim);
+        border-radius: 3px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--brass);
+      }
+
+      .plaque-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #4e4a3d;
+        box-shadow: none;
+        transition: background-color 0.25s, box-shadow 0.25s;
+      }
+
+      .plaque-dot.is-lit {
+        background: #f2b84b;
+        box-shadow: 0 0 10px #f2b84b;
+      }
+
+      .hood-meta {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.12em;
+        color: #a9a496;
+      }
+
+      /* Glowing archival lightbox screen */
+      .lightbox {
+        position: relative;
+        flex: 1;
+        overflow: hidden;
+        border-radius: 6px;
+        background: var(--screen-dark);
+        border: 8px solid #121413;
+        box-shadow:
+          0 0 0 1px rgba(255, 255, 255, 0.08),
+          0 0 60px rgba(0, 0, 0, 0.8) inset;
+      }
+
+      /* Lamp backlight illumination layer */
+      .lamp-glow {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(88% 82% at 50% 48%, #f8ebd0 0%, #e7d1a4 56%, #b29666 100%);
+        opacity: 0.09;
+        pointer-events: none;
+      }
+
+      /* Film sprocket rails along left & right edges */
+      .sprockets {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 28px;
+        z-index: 6;
+        background: rgba(12, 12, 10, 0.86);
+        pointer-events: none;
+      }
+      .sprockets.left { left: 0; }
+      .sprockets.right { right: 0; }
+
+      .sprocket-strip {
+        position: absolute;
+        left: 7px;
+        top: -200px;
+        width: 14px;
+        height: 1600px;
+        background-image: repeating-linear-gradient(
+          to bottom,
+          rgba(235, 218, 178, 0.34) 0px,
+          rgba(235, 218, 178, 0.34) 18px,
+          transparent 18px,
+          transparent 34px
+        );
+      }
+
+      /* Film strip container that scrolls vertically inside the gate */
+      .film-gate {
+        position: absolute;
+        inset: 0 28px;
+        overflow: hidden;
+        z-index: 3;
+      }
+
+      .film-strip {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        will-change: transform, filter;
+      }
+
+      .film-frame {
+        position: relative;
+        height: 550px;
+        margin-bottom: 36px;
+        padding: 26px 34px;
+        background: rgba(246, 236, 212, 0.92);
+        color: var(--ink-film);
+        box-shadow: 0 0 0 18px #141310;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Frame 0: Dark film leader */
+      .film-frame.is-leader {
+        background: #1d1b16;
+        color: #9e8c68;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 14px;
+      }
+
+      .leader-ring {
+        width: 128px;
+        height: 128px;
+        border: 2px solid rgba(201, 166, 99, 0.45);
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font: 600 32px / 1 var(--serif);
+        color: var(--brass);
+      }
+
+      .leader-code {
+        font: 600 13px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #b7a278;
+      }
+
+      .leader-hint {
+        font: 400 13px / 1.4 var(--sans);
+        color: #8b7f68;
+      }
+
+      /* Mid-reel archive broadsheets */
+      .sheet-masthead {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        border-top: 3px double var(--ink-film);
+        border-bottom: 1.5px solid var(--ink-film);
+        padding: 7px 0 6px;
+        margin-bottom: 12px;
+      }
+
+      .masthead-title {
+        font: 700 19px / 1 var(--serif);
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .masthead-date {
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #3e372c;
+        white-space: nowrap;
+      }
+
+      .headline-banner {
+        margin: 0 0 10px;
+        font: 700 44px / 1.02 var(--serif);
+        letter-spacing: -0.015em;
+        text-transform: uppercase;
+        text-align: center;
+        border-bottom: 2px solid var(--ink-film);
+        padding-bottom: 12px;
+      }
+
+      .subdeck {
+        margin: 0 0 14px;
+        text-align: center;
+        font: 600 14px / 1.3 var(--serif);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #363026;
+      }
+
+      .news-cols {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1.15fr 1.35fr 1fr;
+        gap: 18px;
+        border-top: 1px solid rgba(28, 25, 20, 0.35);
+        padding-top: 12px;
+      }
+
+      .news-col {
+        font: 400 12.5px / 1.52 var(--serif);
+        color: #29241c;
+        border-right: 1px solid rgba(28, 25, 20, 0.25);
+        padding-right: 16px;
+      }
+
+      .news-col:last-child {
+        border-right: none;
+        padding-right: 0;
+      }
+
+      .news-col h3 {
+        margin: 0 0 6px;
+        font: 700 13px / 1.2 var(--serif);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .news-col p {
+        margin: 0 0 8px;
+      }
+
+      .plate-box {
+        border: 1.5px solid var(--ink-film);
+        background: #dfd1b0;
+        padding: 10px;
+        margin-bottom: 8px;
+      }
+
+      .plate-caption {
+        margin-top: 6px;
+        font: 600 9.5px / 1.25 var(--sans);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #3a3327;
+      }
+
+      /* Optical glass vignette, hairline scratch & scanline overlay */
+      .glass-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 8;
+        pointer-events: none;
+        background:
+          radial-gradient(85% 80% at 50% 50%, transparent 56%, rgba(10, 9, 7, 0.62) 100%),
+          linear-gradient(90deg, transparent 22%, rgba(255, 245, 220, 0.08) 22.2%, transparent 22.5%),
+          linear-gradient(90deg, transparent 74%, rgba(20, 16, 10, 0.14) 74.15%, transparent 74.4%);
+      }
+
+      .screen-grain {
+        position: absolute;
+        inset: 0;
+        z-index: 9;
+        pointer-events: none;
+        background: url('/assets/noise.png') repeat;
+        background-size: 260px;
+        opacity: 0.13;
+        mix-blend-mode: multiply;
+      }
+
+      /* Right control tower: reel readout, focus meter, and crank knob */
+      .control-tower {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background: linear-gradient(180deg, #2a2d2b 0%, #1e201f 100%);
+        border: 2px solid #444946;
+        border-radius: 10px;
+        padding: 22px 22px 24px;
+        box-shadow:
+          0 24px 60px rgba(0, 0, 0, 0.55),
+          0 1px 0 rgba(255, 255, 255, 0.1) inset;
+      }
+
+      .tower-head h1 {
+        margin: 6px 0 8px;
+        font: 600 24px / 1.1 var(--serif);
+        letter-spacing: 0.04em;
+        color: #f3ead8;
+      }
+
+      .tower-kicker {
+        margin: 0;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--brass);
+      }
+
+      .tower-desc {
+        margin: 0;
+        font: 400 13px / 1.48 var(--sans);
+        color: #b1aba0;
+      }
+
+      .gauges {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin: 16px 0;
+      }
+
+      .gauge {
+        padding: 10px 12px;
+        background: #141615;
+        border: 1px solid #393d3b;
+        border-radius: 4px;
+      }
+
+      .gauge-label {
+        display: block;
+        margin-bottom: 5px;
+        font: 600 9.5px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8f8a7f;
+      }
+
+      .gauge-val {
+        font: 600 16px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--amber-lamp);
+      }
+
+      .gauge-val.is-locked {
+        color: #7ee08f;
+      }
+
+      /* Stationary drag hit area housing the rotating crank wheel */
+      .crank-pad {
+        position: relative;
+        height: 256px;
+        border-radius: 8px;
+        background:
+          radial-gradient(circle at 50% 48%, #252826 0%, #151716 74%);
+        border: 1px solid #454a47;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        cursor: grab;
+        touch-action: none;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) inset;
+      }
+
+      .crank-pad:active {
+        cursor: grabbing;
+      }
+
+      .crank-ring {
+        position: relative;
+        width: 156px;
+        height: 156px;
+        border-radius: 50%;
+        border: 3px solid var(--brass-dim);
+        background: radial-gradient(circle at 38% 32%, #434744 0%, #232524 68%, #151716 100%);
+        box-shadow:
+          0 12px 26px rgba(0, 0, 0, 0.55),
+          0 1px 0 rgba(255, 255, 255, 0.14) inset;
+        pointer-events: none;
+      }
+
+      .crank-arm {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 66px;
+        height: 14px;
+        margin-top: -7px;
+        background: linear-gradient(180deg, #dfc080 0%, #a48347 100%);
+        border-radius: 7px;
+        transform-origin: 0 50%;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+      }
+
+      .crank-handle {
+        position: absolute;
+        right: -12px;
+        top: -9px;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #f0d7a2 0%, #b5914f 62%, #6d5427 100%);
+        border: 2px solid #2b2112;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+      }
+
+      .crank-hub {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 34px;
+        height: 34px;
+        margin: -17px 0 0 -17px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 35%, #d6b676 0%, #7d6335 100%);
+        border: 2px solid #1b1d1c;
+      }
+
+      .crank-prompt {
+        margin-top: 16px;
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--brass);
+        pointer-events: none;
+      }
+
+      .focus-bar-wrap {
+        margin-top: 14px;
+      }
+
+      .focus-bar-head {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 6px;
+        font: 600 10px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #9e998d;
+      }
+
+      .focus-track {
+        height: 6px;
+        border-radius: 3px;
+        background: #141615;
+        border: 1px solid #393d3b;
+        overflow: hidden;
+      }
+
+      .focus-fill {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, #b88336 0%, #e7c275 75%, #7ee08f 100%);
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="console">
+      <section class="reader-hood" aria-label="Microfilm lightbox">
+        <div class="hood-top">
+          <div class="plaque">
+            <span class="plaque-dot" data-lamp-dot></span>
+            <span>RECORD-A-FILM · MODEL IV</span>
+          </div>
+          <span class="hood-meta" data-reel-meta>REEL 1934-10 · STANDBY</span>
+        </div>
+
+        <div class="lightbox">
+          <div class="lamp-glow" data-lamp></div>
+          <div class="sprockets left"><div class="sprocket-strip" data-sprocket></div></div>
+          <div class="sprockets right"><div class="sprocket-strip" data-sprocket></div></div>
+
+          <div class="film-gate">
+            <div class="film-strip" data-strip>
+              <!-- Frame 0: Dark leader -->
+              <article class="film-frame is-leader">
+                <div class="leader-ring">35</div>
+                <div class="leader-code">ARCHIVE REEL 1934 · LEADER</div>
+                <div class="leader-hint">Drag the brass crank downward to advance film into gate</div>
+              </article>
+
+              <!-- Frame 1: Intermediate rolling frame -->
+              <article class="film-frame">
+                <div class="sheet-masthead">
+                  <span class="masthead-date">VOL. XLII · NO. 241</span>
+                  <span class="masthead-title">THE METROPOLITAN CHRONICLE</span>
+                  <span class="masthead-date">OCT. 15, 1934</span>
+                </div>
+                <h2 class="headline-banner">HARBOR DREDGING CREWS CLEAR NORTH CHANNEL</h2>
+                <p class="subdeck">STEAMSHIP LINES RESUME AUTUMN SCHEDULE AT DAWN</p>
+                <div class="news-cols">
+                  <div class="news-col">
+                    <h3>Port Authority Report</h3>
+                    <p>Engineers confirmed thirty-eight feet of clear draft along the outer breakwater following three weeks of continuous night work.</p>
+                    <p>Pilot boats escorted four freighters before noon.</p>
+                  </div>
+                  <div class="news-col">
+                    <h3>Municipal Bond Issue</h3>
+                    <p>Aldermen adjourned after approving the riverfront pier extension by a margin of fourteen votes.</p>
+                    <p>Contractors expect steel deliveries by rail before the first frost.</p>
+                  </div>
+                  <div class="news-col">
+                    <h3>Weather &amp; Tides</h3>
+                    <p>Fair and brisk; north-west winds fifteen miles per hour. High water at 6:42 A.M.</p>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Frame 2: Intermediate rolling frame -->
+              <article class="film-frame">
+                <div class="sheet-masthead">
+                  <span class="masthead-date">VOL. XLII · NO. 242</span>
+                  <span class="masthead-title">THE METROPOLITAN CHRONICLE</span>
+                  <span class="masthead-date">OCT. 15, 1934 · EVENING</span>
+                </div>
+                <h2 class="headline-banner">RADIO BEACONS GUIDE NIGHT MAIL OVER RIDGE</h2>
+                <p class="subdeck">NEW DIRECTIONAL TOWERS LINK EASTERN TERMINALS</p>
+                <div class="news-cols">
+                  <div class="news-col">
+                    <h3>Signal Stations Active</h3>
+                    <p>Twelve steel lattice masts flashed steady Morse bearings through dense valley fog last night.</p>
+                  </div>
+                  <div class="news-col">
+                    <h3>Dispatch Timing</h3>
+                    <p>Sacks stamped at midnight reached the central sorting hall twenty minutes ahead of the express train.</p>
+                  </div>
+                  <div class="news-col">
+                    <h3>Market Close</h3>
+                    <p>Railroad preferred shares gained two points in light afternoon trading.</p>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Frame 3: Target focused 1930s front page -->
+              <article class="film-frame">
+                <div class="sheet-masthead">
+                  <span class="masthead-date">VOL. XLII · NO. 243</span>
+                  <span class="masthead-title">THE METROPOLITAN CHRONICLE</span>
+                  <span class="masthead-date">TUESDAY, OCT. 16, 1934 · TWO CENTS</span>
+                </div>
+                <h2 class="headline-banner">AIRSHIP CROSSES ATLANTIC IN FORTY HOURS</h2>
+                <p class="subdeck">SILVER DIRIGIBLE MOORS AT DAWN BEFORE TEN THOUSAND SPECTATORS</p>
+                <div class="news-cols">
+                  <div class="news-col">
+                    <h3>Record Ocean Passage</h3>
+                    <p>Riding a steady high-altitude tailwind from Friedrichshafen, the silver hull cleared the coastal lighthouse at 5:18 A.M., shaving six hours from the autumn mark.</p>
+                    <p>Captain Lindner credited the new barometric compass for holding a dead-straight course through squalls.</p>
+                  </div>
+                  <div class="news-col">
+                    <div class="plate-box">
+                      <svg viewBox="0 0 240 104" width="100%" height="92" aria-hidden="true">
+                        <rect width="240" height="104" fill="#d3c29d" />
+                        <path d="M0 78 Q60 70 120 78 T240 76 L240 104 L0 104 Z" fill="#8b7d60" />
+                        <ellipse cx="122" cy="40" rx="76" ry="20" fill="#2c261e" />
+                        <ellipse cx="120" cy="36" rx="68" ry="11" fill="#4f4638" />
+                        <polygon points="46,40 28,24 38,40 28,56" fill="#2c261e" />
+                        <rect x="96" y="57" width="44" height="9" rx="2" fill="#1c1914" />
+                        <line x1="16" y1="88" x2="224" y2="88" stroke="#2c261e" stroke-width="1" stroke-dasharray="4 3" />
+                      </svg>
+                      <div class="plate-caption">FIG. 1 — SILVER HULL APPROACHING MOORING MAST</div>
+                    </div>
+                    <p>Mail pouches stamped in Europe yesterday morning were sorted in the city before nine o'clock.</p>
+                  </div>
+                  <div class="news-col">
+                    <h3>Passengers Greeted</h3>
+                    <p>Twenty-four travelers descended the gangway to brass fanfare and newsreel floodlights.</p>
+                    <p>Return passage is booked full through November.</p>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <div class="glass-overlay" aria-hidden="true"></div>
+          <div class="screen-grain" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <aside class="control-tower">
+        <div class="tower-head">
+          <p class="tower-kicker">Archive Desk · 35mm Reel</p>
+          <h1>Microfilm Crank</h1>
+          <p class="tower-desc">
+            Drag the brass crank downward to roll frames through the lightbox gate until optical
+            focus snaps in.
+          </p>
+        </div>
+
+        <div class="gauges">
+          <div class="gauge">
+            <span class="gauge-label">Frame Gate</span>
+            <span class="gauge-val" data-frame-readout>00 / 03</span>
+          </div>
+          <div class="gauge">
+            <span class="gauge-label">Optics</span>
+            <span class="gauge-val" data-focus-readout>DARK</span>
+          </div>
+        </div>
+
+        <div class="crank-pad" data-crank-pad role="slider" aria-label="Microfilm reel crank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+          <div class="crank-ring">
+            <div class="crank-arm" data-crank-arm>
+              <div class="crank-handle"></div>
+            </div>
+            <div class="crank-hub"></div>
+          </div>
+          <span class="crank-prompt" data-crank-prompt>DRAG CRANK TO ROLL</span>
+        </div>
+
+        <div class="focus-bar-wrap">
+          <div class="focus-bar-head">
+            <span>Focus Resolution</span>
+            <span data-focus-pct>0%</span>
+          </div>
+          <div class="focus-track"><div class="focus-fill" data-focus-fill></div></div>
+        </div>
+      </aside>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

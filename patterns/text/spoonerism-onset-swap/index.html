@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spoonerism Onset Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #120f14;
+        color: #f4eee1;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        overflow: hidden;
+        background:
+          radial-gradient(64% 58% at 50% 46%, rgba(86, 46, 58, 0.34), transparent 72%),
+          radial-gradient(90% 80% at 50% 50%, transparent 48%, rgba(7, 5, 9, 0.72) 100%),
+          #120f14;
+      }
+      .frame-lines {
+        position: absolute;
+        inset: 28px 48px;
+        border: 1px solid rgba(244, 238, 225, 0.1);
+        pointer-events: none;
+      }
+      .chrome {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 44px 72px 42px;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font: 500 11px / 1 var(--sans);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #9e938a;
+      }
+      .topbar .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 12px;
+        border: 1px solid rgba(244, 238, 225, 0.14);
+        border-radius: 999px;
+        background: rgba(24, 19, 27, 0.8);
+        color: #f4eee1;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .topbar .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #e9b95a;
+      }
+      .headline-wrap {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 136px;
+        padding-bottom: 18px;
+      }
+      .line {
+        margin: 0;
+        font: 400 clamp(4.2rem, 7.8vw, 6.6rem) / 1 var(--serif);
+        letter-spacing: -0.025em;
+        color: #f4eee1;
+        white-space: nowrap;
+        position: relative;
+      }
+      .line.upper {
+        transform: translateX(-44px);
+      }
+      .line.lower {
+        transform: translateX(44px);
+      }
+      .slot {
+        display: inline-block;
+        position: relative;
+        vertical-align: baseline;
+      }
+      .slot-placeholder {
+        display: inline-block;
+        opacity: 0;
+        pointer-events: none;
+        user-select: none;
+      }
+      .slot-socket {
+        position: absolute;
+        left: -4px;
+        right: -4px;
+        top: 0.12em;
+        bottom: 0.04em;
+        border: 1.5px dashed rgba(244, 238, 225, 0.34);
+        border-radius: 8px;
+        background: rgba(244, 238, 225, 0.04);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .arcs {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 3;
+        pointer-events: none;
+        overflow: visible;
+      }
+      .flyer {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 5;
+        font: 400 clamp(4.2rem, 7.8vw, 6.6rem) / 1 var(--serif);
+        letter-spacing: -0.025em;
+        white-space: nowrap;
+        pointer-events: none;
+        transform-origin: 50% 55%;
+        will-change: transform;
+      }
+      .flyer-a {
+        color: #f4eee1;
+      }
+      .flyer-b {
+        color: #f4eee1;
+      }
+      .gutter-rule {
+        position: absolute;
+        left: 11%;
+        right: 11%;
+        top: 50%;
+        height: 1px;
+        transform: translateY(-9px);
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(244, 238, 225, 0.16) 18%,
+          rgba(244, 238, 225, 0.16) 82%,
+          transparent
+        );
+        z-index: 1;
+        pointer-events: none;
+      }
+      .footer {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 32px;
+      }
+      .caption {
+        max-width: 34rem;
+      }
+      .caption .kicker {
+        margin: 0 0 6px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #e9b95a;
+      }
+      .caption p {
+        margin: 0;
+        font: 400 0.96rem / 1.5 var(--sans);
+        color: #b7aca2;
+      }
+      .rail {
+        width: 196px;
+      }
+      .rail-head {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        font: 500 10px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #9e938a;
+      }
+      .rail-head b {
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #f4eee1;
+      }
+      .rail-track {
+        height: 2px;
+        background: rgba(244, 238, 225, 0.16);
+        position: relative;
+      }
+      .rail-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        background: #ec6842;
+      }
+      .track {
+        position: relative;
+        z-index: 0;
+        height: 440vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="frame-lines" aria-hidden="true"></div>
+      <div class="gutter-rule" aria-hidden="true"></div>
+
+      <div class="headline-wrap">
+        <h1 class="line upper">
+          A <span class="slot" data-slot-a><span class="slot-socket" data-socket-a></span><span class="slot-placeholder" data-measure-a>cr</span></span>ushing
+        </h1>
+        <h1 class="line lower">
+          winter <span class="slot" data-slot-b><span class="slot-socket" data-socket-b></span><span class="slot-placeholder" data-measure-b>bl</span></span>ow
+        </h1>
+      </div>
+
+      <svg class="arcs" data-arcs aria-hidden="true">
+        <defs>
+          <marker id="arrow-a" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#ec6842" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </marker>
+          <marker id="arrow-b" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#e9b95a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </marker>
+        </defs>
+        <path data-guide-a fill="none" stroke="rgba(236, 104, 66, 0.34)" stroke-width="1.6" stroke-dasharray="6 7" />
+        <path data-guide-b fill="none" stroke="rgba(233, 185, 90, 0.34)" stroke-width="1.6" stroke-dasharray="6 7" />
+        <path data-trail-a fill="none" stroke="#ec6842" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow-a)" />
+        <path data-trail-b fill="none" stroke="#e9b95a" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arrow-b)" />
+      </svg>
+
+      <span class="flyer flyer-a" data-flyer-a aria-hidden="true">cr</span>
+      <span class="flyer flyer-b" data-flyer-b aria-hidden="true">bl</span>
+
+      <div class="chrome">
+        <header class="topbar">
+          <span>New College Lectern · Metathesis Study</span>
+          <span class="badge"><span class="dot" data-dot></span><span data-status>INTACT · ORIGINAL</span></span>
+        </header>
+
+        <footer class="footer">
+          <div class="caption">
+            <p class="kicker" data-kicker>The Kindest Typo</p>
+            <p data-copy>
+              Two word onsets unseat from separate headline lines, arc across the gutter in opposite
+              curves, and lock back in — turning a crushing winter blow into a blushing winter crow.
+            </p>
+          </div>
+          <div class="rail">
+            <div class="rail-head"><span>Exchange</span><b data-pct>00%</b></div>
+            <div class="rail-track"><div class="rail-fill" data-fill></div></div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <div class="track" data-track></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

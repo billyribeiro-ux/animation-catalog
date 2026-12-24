@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Marking Through Ghost Gray</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #f5eee2;
+        color: #151722;
+      }
+
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      /* Wrapper taking animated filter is inset: 0 so containing block stays full-viewport */
+      .stage-layer {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      .stage-a {
+        z-index: 2;
+        background: #f5eee2;
+      }
+
+      .stage-b {
+        z-index: 4;
+        background: #0d2420;
+        clip-path: inset(0 100% 0 0);
+        pointer-events: none;
+      }
+
+      .page-grid {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 5vw;
+        padding: 7vh 7vw;
+      }
+
+      /* View A: vibrant daylight studio palette */
+      .stage-a .page-grid {
+        background:
+          radial-gradient(60% 75% at 88% 18%, rgba(240, 108, 56, 0.16), transparent 65%),
+          radial-gradient(50% 60% at 12% 85%, rgba(28, 124, 96, 0.14), transparent 65%),
+          #f5eee2;
+        color: #151824;
+      }
+
+      /* View B: saturated evening performance palette */
+      .stage-b .page-grid {
+        background:
+          radial-gradient(55% 70% at 82% 24%, rgba(242, 166, 52, 0.22), transparent 65%),
+          radial-gradient(55% 65% at 18% 82%, rgba(230, 82, 54, 0.2), transparent 65%),
+          #0d2420;
+        color: #f7f1e3;
+      }
+
+      .copy {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        max-width: 34rem;
+      }
+
+      .kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin: 0 0 1.4rem;
+        padding: 0.45rem 0.9rem;
+        border-radius: 999px;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+
+      .stage-a .kicker {
+        background: #e2532f;
+        color: #fff8f0;
+      }
+
+      .stage-b .kicker {
+        background: #f2b33d;
+        color: #141c1a;
+      }
+
+      h1 {
+        margin: 0;
+        font: 400 clamp(3rem, 5.8vw, 5.4rem) / 0.94 var(--wide);
+        font-stretch: 108%;
+        letter-spacing: -0.04em;
+      }
+
+      h1 em {
+        font: italic 400 0.92em / 0.94 var(--serif);
+        letter-spacing: -0.02em;
+      }
+
+      .stage-a h1 em {
+        color: #186a53;
+      }
+
+      .stage-b h1 em {
+        color: #f2b33d;
+      }
+
+      .lede {
+        margin: 1.5rem 0 0;
+        max-width: 36ch;
+        font: 400 1.06rem / 1.62 var(--sans);
+      }
+
+      .stage-a .lede {
+        color: #3c4050;
+      }
+
+      .stage-b .lede {
+        color: #c5d6d0;
+      }
+
+      .swatches {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        margin-top: 1.8rem;
+      }
+
+      .swatch {
+        width: 28px;
+        height: 10px;
+        border-radius: 999px;
+      }
+
+      .swatch-label {
+        margin-left: 0.4rem;
+        font: 600 11px / 1 var(--sans);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.72;
+      }
+
+      .actions {
+        margin-top: 2rem;
+      }
+
+      .trigger-btn,
+      .return-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.8rem;
+        padding: 0.95rem 1.75rem;
+        border: 0;
+        border-radius: 999px;
+        font: 600 13px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+
+      .trigger-btn {
+        background: #17244a;
+        color: #f7f1e3;
+      }
+
+      .return-btn {
+        background: #e85532;
+        color: #fff7ef;
+      }
+
+      .art-card {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        max-height: 62vh;
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      .stage-a .art-card {
+        border: 2px solid #17244a;
+        box-shadow: 14px 14px 0 #186a53;
+      }
+
+      .stage-b .art-card {
+        border: 2px solid #f2b33d;
+        box-shadow: 14px 14px 0 #e85532;
+      }
+
+      .art-card img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+        -webkit-user-drag: none;
+      }
+
+      /* Ghost-gray rehearsal HUD & stage floor marks (only visible during marking) */
+      .rehearsal-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        opacity: 0;
+        background: rgba(214, 218, 224, 0.34);
+      }
+
+      .rehearsal-frame {
+        position: absolute;
+        inset: 28px;
+        border: 1.5px dashed rgba(56, 62, 72, 0.48);
+        border-radius: 6px;
+      }
+
+      .rehearsal-badge {
+        position: absolute;
+        top: 44px;
+        right: 48px;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.55rem 1rem;
+        border: 1px solid rgba(56, 62, 72, 0.35);
+        border-radius: 4px;
+        background: rgba(235, 238, 242, 0.92);
+        color: #2f343d;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      .rehearsal-badge i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #6c737f;
+      }
+
+      .rehearsal-ticks {
+        position: absolute;
+        left: 48px;
+        bottom: 42px;
+        right: 48px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #3d434e;
+      }
+
+      .energy-meter {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .energy-track {
+        width: 140px;
+        height: 4px;
+        background: rgba(56, 62, 72, 0.2);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .energy-fill {
+        width: 50%;
+        height: 100%;
+        background: #4e5562;
+      }
+
+      /* Subtle translucent ghost echo of the artwork during half-energy marking */
+      .ghost-echo {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        border: 2px dashed rgba(68, 74, 84, 0.55);
+        border-radius: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="viewport">
+      <div class="stage-layer stage-a" data-stage-a>
+        <div class="page-grid" data-grid-a>
+          <div class="copy">
+            <p class="kicker">Act I · Full Out</p>
+            <h1>Color at <em>full speed</em></h1>
+            <p class="lede">
+              Before the next scene, the whole company drops to a ghost-gray mark—half energy,
+              muted tone—then surges back into full saturation when the real cue lands.
+            </p>
+            <div class="swatches" aria-hidden="true">
+              <span class="swatch" style="background: #e2532f"></span>
+              <span class="swatch" style="background: #186a53"></span>
+              <span class="swatch" style="background: #17244a"></span>
+              <span class="swatch-label">100% Chroma · Tempo 1.0×</span>
+            </div>
+            <div class="actions">
+              <button type="button" class="trigger-btn" data-trigger>
+                Mark Through to Act II <span>→</span>
+              </button>
+            </div>
+          </div>
+
+          <figure class="art-card" data-art-a>
+            <img src="/assets/abstract-07.jpg" alt="Overlapping green, navy, and orange ellipses" />
+            <div class="ghost-echo" data-ghost-echo aria-hidden="true"></div>
+          </figure>
+        </div>
+      </div>
+
+      <div class="rehearsal-overlay" data-rehearsal aria-hidden="true">
+        <div class="rehearsal-frame"></div>
+        <div class="rehearsal-badge"><i></i>Marking · Ghost Gray · 50% Energy</div>
+        <div class="rehearsal-ticks">
+          <span>Cue 02 — Half-Time Walkthrough</span>
+          <span class="energy-meter">
+            <span>Output</span>
+            <span class="energy-track"><span class="energy-fill"></span></span>
+            <span>0.5×</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="stage-layer stage-b" data-stage-b aria-hidden="true">
+        <div class="page-grid" data-grid-b>
+          <div class="copy">
+            <p class="kicker">Act II · Performance</p>
+            <h1>Real show, <em>full colour</em></h1>
+            <p class="lede">
+              Saturation and momentum flood back across the frame as the second act locks into
+              place—every shadow crisp, every accent restored to full performance energy.
+            </p>
+            <div class="swatches" aria-hidden="true">
+              <span class="swatch" style="background: #f2b33d"></span>
+              <span class="swatch" style="background: #e85532"></span>
+              <span class="swatch" style="background: #1e6b5c"></span>
+              <span class="swatch-label">100% Chroma · Full Energy</span>
+            </div>
+            <div class="actions">
+              <button type="button" class="return-btn" data-return>
+                <span>←</span> Mark Back to Act I
+              </button>
+            </div>
+          </div>
+
+          <figure class="art-card">
+            <img src="/assets/depth-color.jpg" alt="Richly layered full-colour landscape" />
+          </figure>
+        </div>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

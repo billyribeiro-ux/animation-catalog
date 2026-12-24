@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Popover Exit CSS Only</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --stagger-step: 58ms;
+        --item-duration: 360ms;
+        --menu-duration: 420ms;
+        --menu-exit-hold: 640ms;
+        --ease-out-expo: cubic-bezier(0.19, 1, 0.22, 1);
+        --ease-in-expo: cubic-bezier(0.7, 0, 0.84, 0);
+
+        --bg-canvas: #161d26;
+        --slate-bar: #232d3b;
+        --slate-bar-hi: #2e3b4d;
+        --slate-border: rgba(226, 232, 240, 0.14);
+        --slate-ink: #e8eef5;
+        --slate-muted: #93a3b8;
+        --paper-menu: #f6f3ec;
+        --paper-hover: #ebe5d8;
+        --paper-ink: #1a212b;
+        --paper-muted: #667080;
+        --orange: #e8581c;
+        --orange-soft: rgba(232, 88, 28, 0.12);
+      }
+
+      html,
+      body {
+        height: 100%;
+        background: var(--bg-canvas);
+        color: var(--slate-ink);
+        overflow: hidden;
+      }
+
+      .workspace {
+        position: relative;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        padding: 46px 56px 40px;
+        background:
+          radial-gradient(900px 520px at 50% 0%, rgba(71, 95, 128, 0.22), transparent 70%),
+          linear-gradient(180deg, #171f2a 0%, #121821 100%);
+      }
+
+      .header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 30px;
+      }
+
+      .title-block h1 {
+        margin: 0;
+        font: 400 clamp(2rem, 3.6vw, 3.1rem) / 1 var(--wide);
+        font-stretch: 106%;
+        letter-spacing: -0.03em;
+        color: #f3f6fa;
+      }
+
+      .title-block p {
+        margin: 10px 0 0;
+        font: 400 0.96rem / 1.45 var(--sans);
+        color: var(--slate-muted);
+        max-width: 52ch;
+      }
+
+      .spec-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--slate-border);
+        background: rgba(35, 45, 59, 0.72);
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.04em;
+        color: #cbd5e1;
+        white-space: nowrap;
+      }
+
+      .spec-pill .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--orange);
+      }
+
+      /* Slate toolbar spanning across the frame */
+      .toolbar {
+        position: relative;
+        z-index: 10;
+        display: grid;
+        grid-template-columns: 0.92fr 1.02fr 1.36fr 1.1fr;
+        align-items: stretch;
+        width: 100%;
+        border-radius: 14px;
+        background: var(--slate-bar);
+        border: 1px solid var(--slate-border);
+        box-shadow:
+          0 22px 48px rgba(4, 8, 15, 0.45),
+          inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      }
+
+      .tool {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 24px;
+        cursor: pointer;
+        user-select: none;
+        border-right: 1px solid rgba(226, 232, 240, 0.09);
+        transition: background-color 220ms ease;
+      }
+
+      .tool:first-child {
+        border-radius: 13px 0 0 13px;
+      }
+
+      .tool:last-child {
+        border-right: none;
+        border-radius: 0 13px 13px 0;
+      }
+
+      .tool:hover,
+      .tool:focus-within,
+      .toolbar:not(:has(.tool:hover)):not(:has(.tool:focus-within)) .tool--default {
+        background: var(--slate-bar-hi);
+      }
+
+      .tool-head {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .tool-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        display: grid;
+        place-items: center;
+        background: rgba(15, 23, 34, 0.52);
+        border: 1px solid rgba(226, 232, 240, 0.12);
+        color: #dce5f0;
+        transition: border-color 220ms ease, color 220ms ease, background-color 220ms ease;
+      }
+
+      .tool:hover .tool-icon,
+      .tool:focus-within .tool-icon,
+      .toolbar:not(:has(.tool:hover)):not(:has(.tool:focus-within)) .tool--default .tool-icon {
+        border-color: rgba(232, 88, 28, 0.55);
+        color: #ffffff;
+        background: rgba(232, 88, 28, 0.16);
+      }
+
+      .tool-name {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .tool-name strong {
+        font: 600 15px / 1.1 var(--sans);
+        letter-spacing: -0.01em;
+        color: #f4f7fb;
+      }
+
+      .tool-name span {
+        font: 400 12px / 1.1 var(--sans);
+        color: var(--slate-muted);
+      }
+
+      .tool-kbd {
+        padding: 4px 8px;
+        border-radius: 6px;
+        border: 1px solid rgba(226, 232, 240, 0.14);
+        background: rgba(12, 18, 28, 0.45);
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #b4c2d4;
+      }
+
+      .tool-indicator {
+        position: absolute;
+        left: 24px;
+        right: 24px;
+        bottom: 0;
+        height: 2px;
+        border-radius: 2px 2px 0 0;
+        background: var(--orange);
+        transform: scaleX(0);
+        transform-origin: center;
+        transition: transform 280ms var(--ease-out-expo);
+      }
+
+      .tool:hover .tool-indicator,
+      .tool:focus-within .tool-indicator,
+      .toolbar:not(:has(.tool:hover)):not(:has(.tool:focus-within)) .tool--default .tool-indicator {
+        transform: scaleX(1);
+      }
+
+      /* Paper popover menu (~1/3 of 720px frame high ≈ 248px) */
+      .menu {
+        position: absolute;
+        top: calc(100% + 14px);
+        left: 0;
+        width: max(100%, 268px);
+        min-height: 252px;
+        padding: 12px;
+        border-radius: 14px;
+        background: var(--paper-menu);
+        color: var(--paper-ink);
+        border: 1px solid rgba(15, 23, 36, 0.12);
+        box-shadow:
+          0 28px 60px rgba(4, 9, 18, 0.48),
+          0 4px 14px rgba(4, 9, 18, 0.22);
+        pointer-events: none;
+
+        /* Closed state — held in layout until items finish reverse exit */
+        display: none;
+        flex-direction: column;
+        justify-content: space-between;
+        opacity: 0;
+        transform: translateY(-10px) scale(0.985);
+        transform-origin: top center;
+        transition:
+          opacity var(--menu-duration) var(--ease-in-expo) 140ms,
+          transform var(--menu-duration) var(--ease-in-expo) 140ms,
+          display var(--menu-exit-hold) allow-discrete,
+          overlay var(--menu-exit-hold) allow-discrete;
+      }
+
+      .tool:last-child .menu {
+        left: auto;
+        right: 0;
+      }
+
+      .menu-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 10px 9px;
+        margin-bottom: 4px;
+        border-bottom: 1px solid rgba(26, 33, 43, 0.1);
+        font: 600 10.5px / 1 var(--sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--paper-muted);
+      }
+
+      .menu-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .menu-item {
+        --i: 0;
+        --n: 5;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 9px 11px;
+        border-radius: 9px;
+        font: 500 13.5px / 1.2 var(--sans);
+        color: var(--paper-ink);
+
+        /* Closed / exiting state: reverse stagger (bottom leaves first) */
+        opacity: 0;
+        transform: translateY(16px);
+        transition:
+          opacity var(--item-duration) var(--ease-in-expo) calc((var(--n) - 1 - var(--i)) * var(--stagger-step)),
+          transform var(--item-duration) var(--ease-in-expo) calc((var(--n) - 1 - var(--i)) * var(--stagger-step)),
+          background-color 160ms ease;
+      }
+
+      .menu-item:nth-child(1) { --i: 0; }
+      .menu-item:nth-child(2) { --i: 1; }
+      .menu-item:nth-child(3) { --i: 2; }
+      .menu-item:nth-child(4) { --i: 3; }
+      .menu-item:nth-child(5) { --i: 4; }
+
+      @supports (z-index: sibling-index()) {
+        .menu-item {
+          transition:
+            opacity var(--item-duration) var(--ease-in-expo) calc((sibling-count() - sibling-index()) * var(--stagger-step)),
+            transform var(--item-duration) var(--ease-in-expo) calc((sibling-count() - sibling-index()) * var(--stagger-step)),
+            background-color 160ms ease;
+        }
+      }
+
+      .menu-item .meta {
+        font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--paper-muted);
+      }
+
+      .menu-item.is-orange {
+        background: var(--orange);
+        color: #fff9f5;
+      }
+
+      .menu-item.is-orange .meta {
+        color: rgba(255, 249, 245, 0.85);
+      }
+
+      .menu-item:not(.is-orange):hover {
+        background: var(--paper-hover);
+      }
+
+      /* Open state: hovered tool, or default first tool when pointer is not on the toolbar */
+      .tool:hover .menu,
+      .tool:focus-within .menu,
+      .toolbar:not(:has(.tool:hover)):not(:has(.tool:focus-within)) .tool--default .menu {
+        display: flex;
+        pointer-events: auto;
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        transition:
+          opacity 320ms var(--ease-out-expo) 0ms,
+          transform 380ms var(--ease-out-expo) 0ms,
+          display var(--menu-exit-hold) allow-discrete,
+          overlay var(--menu-exit-hold) allow-discrete;
+      }
+
+      .tool:hover .menu-item,
+      .tool:focus-within .menu-item,
+      .toolbar:not(:has(.tool:hover)):not(:has(.tool:focus-within)) .tool--default .menu-item {
+        opacity: 1;
+        transform: translateY(0);
+        transition:
+          opacity var(--item-duration) var(--ease-out-expo) calc(var(--i) * var(--stagger-step)),
+          transform var(--item-duration) var(--ease-out-expo) calc(var(--i) * var(--stagger-step)),
+          background-color 160ms ease;
+      }
+
+      @supports (z-index: sibling-index()) {
+        .tool:hover .menu-item,
+        .tool:focus-within .menu-item,
+        .toolbar:not(:has(.tool:hover)):not(:has(.tool:focus-within)) .tool--default .menu-item {
+          transition:
+            opacity var(--item-duration) var(--ease-out-expo) calc((sibling-index() - 1) * var(--stagger-step)),
+            transform var(--item-duration) var(--ease-out-expo) calc((sibling-index() - 1) * var(--stagger-step)),
+            background-color 160ms ease;
+        }
+      }
+
+      /* @starting-style enables first-frame entry from display: none without script */
+      @starting-style {
+        .tool:hover .menu,
+        .tool:focus-within .menu,
+        .toolbar:not(:has(.tool:hover)):not(:has(.tool:focus-within)) .tool--default .menu {
+          opacity: 0;
+          transform: translateY(10px) scale(0.985);
+        }
+
+        .tool:hover .menu-item,
+        .tool:focus-within .menu-item,
+        .toolbar:not(:has(.tool:hover)):not(:has(.tool:focus-within)) .tool--default .menu-item {
+          opacity: 0;
+          transform: translateY(18px);
+        }
+      }
+
+      /* Subtle workspace artboard underneath for product context */
+      .board {
+        position: relative;
+        z-index: 1;
+        margin-top: 28px;
+        flex: 1;
+        border-radius: 16px;
+        border: 1px solid rgba(226, 232, 240, 0.09);
+        background:
+          linear-gradient(rgba(226, 232, 240, 0.035) 1px, transparent 1px) 0 0 / 48px 48px,
+          linear-gradient(90deg, rgba(226, 232, 240, 0.035) 1px, transparent 1px) 0 0 / 48px 48px,
+          rgba(22, 30, 41, 0.65);
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding: 24px 28px;
+      }
+
+      .board-note {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font: 400 13px / 1.4 var(--sans);
+        color: #8899ae;
+      }
+
+      .board-note strong {
+        font-weight: 600;
+        color: #d6e0ec;
+      }
+
+      .board-coords {
+        font: 500 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7c8da3;
+        letter-spacing: 0.06em;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .menu,
+        .menu-item,
+        .tool-indicator,
+        .tool,
+        .tool-icon {
+          transition-duration: 0.01ms !important;
+          transition-delay: 0ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="workspace">
+      <header class="header">
+        <div class="title-block">
+          <h1>Discrete Popover Stagger</h1>
+          <p>Move across the slate toolbar: each paper menu enters from display: none via @starting-style and exits in reverse sibling-index() order with allow-discrete.</p>
+        </div>
+        <div class="spec-pill" aria-hidden="true">
+          <span class="dot"></span>
+          <span>@starting-style · allow-discrete · sibling-index()</span>
+        </div>
+      </header>
+
+      <nav class="toolbar" aria-label="Canvas tools">
+        <div class="tool tool--default" tabindex="0">
+          <div class="tool-head">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 18 18" fill="none">
+                <rect x="2" y="2" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5" />
+                <rect x="10" y="2" width="6" height="14" rx="1.5" stroke="currentColor" stroke-width="1.5" />
+                <rect x="2" y="10" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5" />
+              </svg>
+            </span>
+            <div class="tool-name">
+              <strong>Layout</strong>
+              <span>Frames &amp; columns</span>
+            </div>
+          </div>
+          <span class="tool-kbd">L</span>
+          <span class="tool-indicator" aria-hidden="true"></span>
+
+          <div class="menu" role="menu" aria-label="Layout actions">
+            <div class="menu-header"><span>Layout</span><span>05 items</span></div>
+            <ul class="menu-list">
+              <li class="menu-item" role="menuitem"><span>12-Column Editorial Grid</span><span class="meta">⌘1</span></li>
+              <li class="menu-item" role="menuitem"><span>Auto-Flow Stack</span><span class="meta">⇧A</span></li>
+              <li class="menu-item" role="menuitem"><span>Baseline Rhythm 8px</span><span class="meta">⌘G</span></li>
+              <li class="menu-item" role="menuitem"><span>Safe Frame Guides</span><span class="meta">⌘;</span></li>
+              <li class="menu-item is-orange" role="menuitem"><span>Lock Artboard Bounds</span><span class="meta">⇧L</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="tool" tabindex="0">
+          <div class="tool-head">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 18 18" fill="none">
+                <path d="M3 4.5H15M9 4.5V14.5M6.5 14.5H11.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+            </span>
+            <div class="tool-name">
+              <strong>Type</strong>
+              <span>Scales &amp; axes</span>
+            </div>
+          </div>
+          <span class="tool-kbd">T</span>
+          <span class="tool-indicator" aria-hidden="true"></span>
+
+          <div class="menu" role="menu" aria-label="Typography actions">
+            <div class="menu-header"><span>Typography</span><span>05 items</span></div>
+            <ul class="menu-list">
+              <li class="menu-item" role="menuitem"><span>Display Wide 112%</span><span class="meta">W1</span></li>
+              <li class="menu-item" role="menuitem"><span>Optical Tracking</span><span class="meta">⌥T</span></li>
+              <li class="menu-item is-orange" role="menuitem"><span>Sync Modular Scale</span><span class="meta">⌘K</span></li>
+              <li class="menu-item" role="menuitem"><span>Tabular Numerals</span><span class="meta">0–9</span></li>
+              <li class="menu-item" role="menuitem"><span>Hanging Punctuation</span><span class="meta">“ ”</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="tool" tabindex="0">
+          <div class="tool-head">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 18 18" fill="none">
+                <circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.5" />
+                <path d="M9 2.5V15.5M9 9L14.5 5.8" stroke="currentColor" stroke-width="1.5" />
+              </svg>
+            </span>
+            <div class="tool-name">
+              <strong>Surface</strong>
+              <span>Color &amp; elevation tokens</span>
+            </div>
+          </div>
+          <span class="tool-kbd">S</span>
+          <span class="tool-indicator" aria-hidden="true"></span>
+
+          <div class="menu" role="menu" aria-label="Surface actions">
+            <div class="menu-header"><span>Surface Tokens</span><span>05 items</span></div>
+            <ul class="menu-list">
+              <li class="menu-item" role="menuitem"><span>Paper Warm · #F6F3EC</span><span class="meta">L96</span></li>
+              <li class="menu-item" role="menuitem"><span>Slate Chrome · #232D3B</span><span class="meta">L22</span></li>
+              <li class="menu-item" role="menuitem"><span>Soft Ambient Shadow</span><span class="meta">E2</span></li>
+              <li class="menu-item is-orange" role="menuitem"><span>Accent Signal · #E8581C</span><span class="meta">C18</span></li>
+              <li class="menu-item" role="menuitem"><span>Check Contrast Ratio</span><span class="meta">AAA</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="tool" tabindex="0">
+          <div class="tool-head">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 18 18" fill="none">
+                <path d="M9 3V11.5M5.5 7.5L9 11.5L12.5 7.5M3.5 14.5H14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <div class="tool-name">
+              <strong>Export</strong>
+              <span>Bundles &amp; specs</span>
+            </div>
+          </div>
+          <span class="tool-kbd">E</span>
+          <span class="tool-indicator" aria-hidden="true"></span>
+
+          <div class="menu" role="menu" aria-label="Export actions">
+            <div class="menu-header"><span>Export</span><span>05 items</span></div>
+            <ul class="menu-list">
+              <li class="menu-item" role="menuitem"><span>Design Tokens JSON</span><span class="meta">.json</span></li>
+              <li class="menu-item" role="menuitem"><span>SVG Sprite Sheet</span><span class="meta">.svg</span></li>
+              <li class="menu-item" role="menuitem"><span>CSS Custom Properties</span><span class="meta">.css</span></li>
+              <li class="menu-item" role="menuitem"><span>Print Proof PDF</span><span class="meta">300dpi</span></li>
+              <li class="menu-item is-orange" role="menuitem"><span>Publish Release 4.2</span><span class="meta">⇧⌘P</span></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+
+      <section class="board" aria-hidden="true">
+        <div class="board-note">
+          <strong>Zero script</strong>
+          <span>Items enter in forward sibling-index() order and leave in reverse while display: none waits on allow-discrete.</span>
+        </div>
+        <div class="board-coords">1280 × 720 · 0 JS</div>
+      </section>
+    </main>
+  </body>
+</html>

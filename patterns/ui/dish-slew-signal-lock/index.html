@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dish Slew & Signal Lock</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0a0e14;
+        color: #eaf0f6;
+        font-family: var(--sans);
+      }
+
+      .station {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        display: grid;
+        grid-template-columns: 360px 1fr;
+        grid-template-rows: 1fr 132px;
+        gap: 20px;
+        padding: 32px 40px;
+        box-sizing: border-box;
+        background:
+          radial-gradient(60% 55% at 72% 24%, rgba(30, 56, 82, 0.34), transparent 72%),
+          linear-gradient(180deg, #090d12 0%, #0e141c 100%);
+      }
+
+      /* Left control column */
+      .deck {
+        grid-row: 1 / span 2;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 26px 24px;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        background: linear-gradient(180deg, #131a23 0%, #0d1219 100%);
+        box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55);
+      }
+
+      .kicker {
+        margin: 0 0 12px;
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #7c91a8;
+      }
+
+      h1 {
+        margin: 0;
+        font: 500 44px / 0.98 var(--wide);
+        font-stretch: 105%;
+        letter-spacing: -0.03em;
+        color: #f2f6fb;
+      }
+
+      h1 em {
+        font: italic 400 0.92em / 1 var(--serif);
+        color: #5ee6a8;
+      }
+
+      .lede {
+        margin: 14px 0 0;
+        font: 400 14px / 1.55 var(--sans);
+        color: #93a3b7;
+      }
+
+      /* Telemetry readout grid */
+      .readouts {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 20px;
+      }
+
+      .cell {
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #090d13;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+      }
+
+      .cell-label {
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #6b7d92;
+      }
+
+      .cell-val {
+        margin-top: 7px;
+        font: 700 22px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #eaf1f8;
+      }
+
+      /* Lock lamp + signal bars */
+      .signal-panel {
+        margin-top: 16px;
+        padding: 16px;
+        border-radius: 12px;
+        background: #080c11;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .lock-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+
+      .lock-lamp-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .lock-lamp {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #64512c, #2d220e 70%, #161006);
+        border: 2px solid #2a3340;
+        box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.25);
+      }
+
+      .lock-lamp.slewing {
+        background: radial-gradient(circle at 35% 30%, #ffe699, #f5a623 65%, #9e5d06);
+        box-shadow: 0 0 16px rgba(245, 166, 35, 0.85);
+      }
+
+      .lock-lamp.locked {
+        background: radial-gradient(circle at 35% 30%, #b8ffd9, #29e88c 62%, #0a7a44);
+        box-shadow: 0 0 20px rgba(41, 232, 140, 0.95);
+      }
+
+      .lock-text {
+        font: 700 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #8f9fb2;
+      }
+
+      .lock-text.slewing {
+        color: #f6ba4d;
+      }
+
+      .lock-text.locked {
+        color: #4bf2a2;
+      }
+
+      .dbm {
+        font: 600 12px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #8da0b5;
+      }
+
+      .bars {
+        display: grid;
+        grid-template-columns: repeat(10, 1fr);
+        align-items: end;
+        gap: 6px;
+        height: 72px;
+        padding-top: 6px;
+      }
+
+      .bar-slot {
+        height: 100%;
+        display: flex;
+        align-items: flex-end;
+      }
+
+      .bar {
+        width: 100%;
+        border-radius: 3px 3px 1px 1px;
+        background: #1b2430;
+        transform-origin: bottom center;
+      }
+
+      /* Stationary trigger button */
+      .acquire-btn {
+        position: relative;
+        margin-top: 18px;
+        width: 100%;
+        height: 54px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+        outline: none;
+      }
+
+      .acquire-cap {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        height: 100%;
+        padding: 0 18px;
+        box-sizing: border-box;
+        border-radius: 10px;
+        background: linear-gradient(180deg, #253445 0%, #192431 100%);
+        border: 1px solid rgba(120, 168, 214, 0.34);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 6px 14px rgba(0, 0, 0, 0.45);
+        font: 700 13px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #f0f6fc;
+      }
+
+      .acquire-cap .led {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #f5a623;
+        box-shadow: 0 0 10px rgba(245, 166, 35, 0.8);
+      }
+
+      .acquire-cap.is-locked {
+        border-color: rgba(41, 232, 140, 0.45);
+        background: linear-gradient(180deg, #173428 0%, #10241c 100%);
+      }
+
+      .acquire-cap.is-locked .led {
+        background: #29e88c;
+        box-shadow: 0 0 12px rgba(41, 232, 140, 0.9);
+      }
+
+      /* Main Horizon & Dish Viewport */
+      .viewport {
+        position: relative;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        background: linear-gradient(180deg, #070d16 0%, #0d1a2a 66%, #132231 82%, #0a1017 100%);
+        box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.55);
+      }
+
+      .viewport svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .hud-chip {
+        position: absolute;
+        top: 16px;
+        left: 18px;
+        padding: 7px 12px;
+        border-radius: 8px;
+        background: rgba(9, 14, 22, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.14em;
+        color: #9cb2c9;
+      }
+
+      .hud-chip.right {
+        left: auto;
+        right: 18px;
+        color: #5ee6a8;
+      }
+
+      /* Bottom Data Tape Strip Recorder */
+      .tape-deck {
+        position: relative;
+        display: grid;
+        grid-template-columns: 96px 1fr 96px;
+        align-items: center;
+        gap: 16px;
+        padding: 14px 20px;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        background: linear-gradient(180deg, #131a23 0%, #0c1118 100%);
+      }
+
+      .reel-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .reel-svg {
+        width: 72px;
+        height: 72px;
+        max-width: none;
+      }
+
+      .reel-label {
+        font: 600 9px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        color: #687a90;
+      }
+
+      .tape-window {
+        position: relative;
+        height: 92px;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #060a0e;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.85);
+      }
+
+      .tape-header {
+        position: absolute;
+        top: 8px;
+        left: 14px;
+        right: 14px;
+        display: flex;
+        justify-content: space-between;
+        z-index: 3;
+        font: 600 10px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.16em;
+        color: #6f849c;
+      }
+
+      .tape-state {
+        color: #8798ac;
+      }
+
+      .tape-state.live {
+        color: #3bf09c;
+      }
+
+      .tape-track {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 30px;
+        bottom: 10px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+      }
+
+      .tape-strip {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-left: 14px;
+        white-space: nowrap;
+        opacity: 0.28;
+      }
+
+      .tape-frame {
+        display: inline-flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        min-width: 112px;
+        height: 44px;
+        padding: 0 10px;
+        border-radius: 5px;
+        background: rgba(20, 32, 44, 0.72);
+        border: 1px solid rgba(82, 114, 145, 0.3);
+        font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #7c93ab;
+      }
+
+      .tape-frame b {
+        font-weight: 700;
+        color: #4bf2a2;
+      }
+
+      .read-head {
+        position: absolute;
+        top: 26px;
+        bottom: 6px;
+        left: 50%;
+        width: 2px;
+        background: rgba(75, 242, 162, 0.55);
+        box-shadow: 0 0 10px rgba(75, 242, 162, 0.65);
+        z-index: 4;
+        opacity: 0.25;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="station">
+      <aside class="deck">
+        <div>
+          <p class="kicker">Deep Space · Station 14</p>
+          <h1>Horizon <em>Lock</em></h1>
+          <p class="lede">
+            The parabolic reflector slews in damped mechanical steps onto the orbital pass,
+            climbing to carrier lock before starting the telemetry tape.
+          </p>
+
+          <div class="readouts">
+            <div class="cell">
+              <div class="cell-label">Azimuth</div>
+              <div class="cell-val" data-az>048.0°</div>
+            </div>
+            <div class="cell">
+              <div class="cell-label">Elevation</div>
+              <div class="cell-val" data-el>12.0°</div>
+            </div>
+          </div>
+
+          <div class="signal-panel">
+            <div class="lock-row">
+              <div class="lock-lamp-wrap">
+                <span class="lock-lamp" data-lock-lamp></span>
+                <span class="lock-text" data-lock-text>PARKED</span>
+              </div>
+              <span class="dbm" data-dbm>-112 dBm</span>
+            </div>
+            <div class="bars" data-bars aria-label="Signal strength meter"></div>
+          </div>
+        </div>
+
+        <button class="acquire-btn" type="button" data-trigger>
+          <span class="acquire-cap" data-cap>
+            <span data-btn-label>Slew &amp; Lock</span>
+            <span class="led" aria-hidden="true"></span>
+          </span>
+        </button>
+      </aside>
+
+      <section class="viewport" aria-label="Ground station parabolic dish horizon view">
+        <div class="hud-chip" data-hud-step>MODE: STOW · 0/3 STEPS</div>
+        <div class="hud-chip right" data-hud-sat>TARGET: ORB-09 · 142.8° AZ</div>
+
+        <svg viewBox="0 0 820 500" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <linearGradient id="dishMetal" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#e3ecf5" />
+              <stop offset="52%" stop-color="#9fb0c2" />
+              <stop offset="100%" stop-color="#58697c" />
+            </linearGradient>
+            <linearGradient id="pedestal" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#222d3a" />
+              <stop offset="45%" stop-color="#3c4c5e" />
+              <stop offset="100%" stop-color="#19212b" />
+            </linearGradient>
+            <linearGradient id="rfBeam" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0%" stop-color="#3bf09c" stop-opacity="0.42" />
+              <stop offset="70%" stop-color="#3bf09c" stop-opacity="0.12" />
+              <stop offset="100%" stop-color="#3bf09c" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+
+          <!-- Starfield -->
+          <g fill="#b9d0ea" opacity="0.5">
+            <circle cx="96" cy="68" r="1.4" />
+            <circle cx="174" cy="112" r="1.1" />
+            <circle cx="268" cy="54" r="1.6" />
+            <circle cx="384" cy="86" r="1.2" />
+            <circle cx="490" cy="48" r="1.5" />
+            <circle cx="576" cy="92" r="1.1" />
+            <circle cx="718" cy="64" r="1.6" />
+            <circle cx="764" cy="144" r="1.2" />
+            <circle cx="132" cy="186" r="1.2" />
+            <circle cx="320" cy="154" r="1.1" />
+          </g>
+
+          <!-- Radar elevation guide arcs centered on dish trunnion (290, 340) -->
+          <g fill="none" stroke="#2c445c" stroke-width="1" stroke-dasharray="4 6" opacity="0.65">
+            <circle cx="290" cy="340" r="150" />
+            <circle cx="290" cy="340" r="245" />
+            <circle cx="290" cy="340" r="345" />
+          </g>
+
+          <!-- Orbital pass arc -->
+          <path
+            d="M 110 290 Q 430 60 770 156"
+            fill="none"
+            stroke="#3d6180"
+            stroke-width="1.5"
+            stroke-dasharray="6 6"
+            opacity="0.7"
+          />
+
+          <!-- Swept slew arc indicator -->
+          <path
+            data-slew-arc
+            d="M 290 340"
+            fill="none"
+            stroke="#f5a623"
+            stroke-width="3"
+            stroke-linecap="round"
+            opacity="0.85"
+          />
+
+          <!-- Target satellite reticle at bearing (616, 128) -->
+          <g transform="translate(616, 128)">
+            <circle data-sat-ring cx="0" cy="0" r="22" fill="none" stroke="#5ee6a8" stroke-width="1.5" opacity="0.45" />
+            <circle cx="0" cy="0" r="9" fill="none" stroke="#9beec6" stroke-width="1.4" />
+            <line x1="-28" y1="0" x2="-13" y2="0" stroke="#5ee6a8" stroke-width="1.3" />
+            <line x1="13" y1="0" x2="28" y2="0" stroke="#5ee6a8" stroke-width="1.3" />
+            <line x1="0" y1="-28" x2="0" y2="-13" stroke="#5ee6a8" stroke-width="1.3" />
+            <line x1="0" y1="13" x2="0" y2="28" stroke="#5ee6a8" stroke-width="1.3" />
+            <circle data-sat-dot cx="0" cy="0" r="4.2" fill="#5ee6a8" />
+          </g>
+
+          <!-- Distant horizon mountain silhouette -->
+          <path
+            d="M 0 412 L 118 378 L 214 396 L 348 366 L 474 388 L 610 356 L 732 378 L 820 364 L 820 500 L 0 500 Z"
+            fill="#0d1723"
+          />
+          <line x1="0" y1="418" x2="820" y2="418" stroke="#24384c" stroke-width="1.5" />
+
+          <!-- Ground concrete pad -->
+          <rect x="196" y="424" width="188" height="22" rx="4" fill="#1b2531" stroke="#314152" stroke-width="1.2" />
+
+          <!-- Pedestal & azimuth turret -->
+          <path d="M 244 424 L 260 342 L 320 342 L 336 424 Z" fill="url(#pedestal)" stroke="#4c6075" stroke-width="1.2" />
+          <rect x="252" y="330" width="76" height="18" rx="4" fill="#2c3a4a" stroke="#53687e" stroke-width="1.2" />
+          <circle cx="290" cy="340" r="14" fill="#18212c" stroke="#7d93aa" stroke-width="2" />
+
+          <!-- Articulating parabolic dish group rotated around trunnion (290, 340) -->
+          <g data-dish-pivot transform="translate(290, 340)">
+            <!-- RF lock beam cone (aligned along dish boresight: pointing up-right when rotated) -->
+            <polygon
+              data-rf-beam
+              points="0,-108 -74,-430 74,-430"
+              fill="url(#rfBeam)"
+              opacity="0"
+            />
+            <!-- Counterweight & truss behind reflector -->
+            <rect x="-24" y="10" width="48" height="24" rx="5" fill="#2b3746" stroke="#5a6f85" stroke-width="1.4" />
+            <path d="M -68 -18 L -22 14 M 68 -18 L 22 14 M 0 -22 L 0 14" stroke="#62788f" stroke-width="4" stroke-linecap="round" />
+            <!-- Main parabolic dish bowl -->
+            <path
+              d="M -112 -52 Q 0 18 112 -52 L 102 -36 Q 0 32 -102 -36 Z"
+              fill="url(#dishMetal)"
+              stroke="#dbe6f2"
+              stroke-width="1.5"
+            />
+            <!-- Dish structural ribs -->
+            <path d="M -78 -36 Q 0 14 78 -36" fill="none" stroke="#607387" stroke-width="1.4" />
+            <path d="M -44 -20 Q 0 8 44 -20" fill="none" stroke="#607387" stroke-width="1.2" />
+            <!-- Feed horn tripod struts -->
+            <line x1="-92" y1="-44" x2="0" y2="-114" stroke="#9eb2c7" stroke-width="2.6" />
+            <line x1="92" y1="-44" x2="0" y2="-114" stroke="#9eb2c7" stroke-width="2.6" />
+            <line x1="0" y1="-16" x2="0" y2="-114" stroke="#7d92a8" stroke-width="2.2" />
+            <!-- Focal feed horn receiver -->
+            <rect x="-11" y="-124" width="22" height="16" rx="4" fill="#d7e3ef" stroke="#475a6e" stroke-width="1.5" />
+            <circle data-feed-led cx="0" cy="-124" r="4" fill="#f5a623" />
+          </g>
+        </svg>
+      </section>
+
+      <section class="tape-deck" aria-label="Telemetry data tape recorder">
+        <div class="reel-wrap">
+          <svg class="reel-svg" data-reel-left viewBox="0 0 80 80" aria-hidden="true">
+            <circle cx="40" cy="40" r="34" fill="#17202b" stroke="#53687e" stroke-width="2.5" />
+            <circle cx="40" cy="40" r="24" fill="none" stroke="#2c3d4f" stroke-width="8" />
+            <circle cx="40" cy="40" r="9" fill="#0d131a" stroke="#7d95ad" stroke-width="2" />
+            <line x1="40" y1="10" x2="40" y2="28" stroke="#7d95ad" stroke-width="3" stroke-linecap="round" />
+            <line x1="14" y1="55" x2="29" y2="46" stroke="#7d95ad" stroke-width="3" stroke-linecap="round" />
+            <line x1="66" y1="55" x2="51" y2="46" stroke="#7d95ad" stroke-width="3" stroke-linecap="round" />
+          </svg>
+          <span class="reel-label">SUPPLY</span>
+        </div>
+
+        <div class="tape-window">
+          <div class="tape-header">
+            <span>DATA TAPE · 64 KBPS TELEMETRY</span>
+            <span class="tape-state" data-tape-state>HALTED · NO CARRIER</span>
+          </div>
+          <div class="read-head" data-read-head aria-hidden="true"></div>
+          <div class="tape-track">
+            <div class="tape-strip" data-tape-strip></div>
+          </div>
+        </div>
+
+        <div class="reel-wrap">
+          <svg class="reel-svg" data-reel-right viewBox="0 0 80 80" aria-hidden="true">
+            <circle cx="40" cy="40" r="34" fill="#17202b" stroke="#53687e" stroke-width="2.5" />
+            <circle cx="40" cy="40" r="24" fill="none" stroke="#2c3d4f" stroke-width="8" />
+            <circle cx="40" cy="40" r="9" fill="#0d131a" stroke="#7d95ad" stroke-width="2" />
+            <line x1="40" y1="10" x2="40" y2="28" stroke="#7d95ad" stroke-width="3" stroke-linecap="round" />
+            <line x1="14" y1="55" x2="29" y2="46" stroke="#7d95ad" stroke-width="3" stroke-linecap="round" />
+            <line x1="66" y1="55" x2="51" y2="46" stroke="#7d95ad" stroke-width="3" stroke-linecap="round" />
+          </svg>
+          <span class="reel-label">TAKEUP</span>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
