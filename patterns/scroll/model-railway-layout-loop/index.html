@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Model Railway Layout Loop</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --room: #110f12;
+        --ink-cream: #f4ecdc;
+        --muted: rgba(244, 236, 220, 0.62);
+        --gilt: #e2b453;
+        --amber: #ffa53d;
+        --emerald: #44d07d;
+        --panel-bg: rgba(22, 18, 16, 0.86);
+        --panel-border: rgba(226, 180, 83, 0.24);
+      }
+
+      html,
+      body {
+        background: var(--room);
+        color: var(--ink-cream);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 56%, #231c17 0%, #141112 58%, #0c0a0d 100%);
+      }
+
+      #scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .hud {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: 28px 44px;
+        z-index: 5;
+      }
+
+      .copy {
+        max-width: 520px;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 10.5px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--gilt);
+        font-weight: 600;
+        margin: 0 0 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .kicker::before {
+        content: '';
+        width: 18px;
+        height: 1.5px;
+        background: var(--gilt);
+      }
+
+      h1 {
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: clamp(30px, 3.1vw, 42px);
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+        margin: 0 0 8px;
+        color: var(--ink-cream);
+      }
+
+      .deck {
+        font-family: var(--sans);
+        font-size: 13.5px;
+        line-height: 1.48;
+        color: var(--muted);
+        margin: 0;
+      }
+
+      /* Brass-bezel miniature transformer readout */
+      .controller {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        background: var(--panel-bg);
+        border: 1px solid var(--panel-border);
+        border-radius: 10px;
+        padding: 12px 16px;
+        min-width: 266px;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+      }
+
+      .ctrl-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 14px;
+      }
+
+      .ctrl-title {
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(244, 236, 220, 0.68);
+      }
+
+      .ctrl-volts {
+        font-family: var(--wide);
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--gilt);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .blocks {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+      }
+
+      .block-pill {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 5px 4px;
+        border-radius: 5px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: rgba(244, 236, 220, 0.42);
+      }
+
+      .block-led {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #3d3936;
+      }
+
+      .block-pill.on {
+        color: var(--ink-cream);
+        border-color: rgba(255, 178, 72, 0.45);
+        background: rgba(255, 165, 61, 0.12);
+      }
+
+      .block-pill.on .block-led {
+        background: var(--amber);
+        box-shadow: 0 0 8px var(--amber);
+      }
+
+      .scroll-hint {
+        position: fixed;
+        right: 44px;
+        bottom: 18px;
+        z-index: 6;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(244, 236, 220, 0.5);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .scroll-bar {
+        width: 64px;
+        height: 2px;
+        background: rgba(244, 236, 220, 0.16);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .scroll-bar > span {
+        display: block;
+        height: 100%;
+        width: 100%;
+        background: var(--gilt);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <svg id="scene" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid meet" aria-label="Miniature model railway diorama table energizing section by section">
+        <defs>
+          <!-- Walnut benchwork fascia -->
+          <linearGradient id="walnutTop" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#5d3e26" />
+            <stop offset="100%" stop-color="#3c2616" />
+          </linearGradient>
+          <linearGradient id="walnutFront" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#452d1b" />
+            <stop offset="100%" stop-color="#22140b" />
+          </linearGradient>
+
+          <!-- Moss terrain base -->
+          <linearGradient id="meadowGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#223321" />
+            <stop offset="52%" stop-color="#1c2a1b" />
+            <stop offset="100%" stop-color="#152116" />
+          </linearGradient>
+
+          <!-- Alpine river ravine -->
+          <linearGradient id="riverGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1d3c47" />
+            <stop offset="48%" stop-color="#265463" />
+            <stop offset="100%" stop-color="#183945" />
+          </linearGradient>
+
+          <!-- Ornate gilt brass viaduct gradient -->
+          <linearGradient id="giltGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f2d27d" />
+            <stop offset="48%" stop-color="#c99a3c" />
+            <stop offset="100%" stop-color="#7c5b1b" />
+          </linearGradient>
+
+          <!-- Hillside rock & turf -->
+          <linearGradient id="hillGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2f422b" />
+            <stop offset="55%" stop-color="#202e1f" />
+            <stop offset="100%" stop-color="#161f16" />
+          </linearGradient>
+
+          <!-- Warm tungsten glow for canopy, windows, & tunnel mouths -->
+          <radialGradient id="warmLamp" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffe7a8" stop-opacity="0.95" />
+            <stop offset="38%" stop-color="#ffaa3d" stop-opacity="0.52" />
+            <stop offset="100%" stop-color="#ff841f" stop-opacity="0" />
+          </radialGradient>
+
+          <radialGradient id="tunnelSpillRight" cx="0%" cy="50%" r="100%">
+            <stop offset="0%" stop-color="#ffca6b" stop-opacity="0.96" />
+            <stop offset="36%" stop-color="#e88a28" stop-opacity="0.52" />
+            <stop offset="100%" stop-color="#e88a28" stop-opacity="0" />
+          </radialGradient>
+
+          <radialGradient id="tunnelSpillLeft" cx="100%" cy="50%" r="100%">
+            <stop offset="0%" stop-color="#ffca6b" stop-opacity="0.96" />
+            <stop offset="36%" stop-color="#e88a28" stop-opacity="0.52" />
+            <stop offset="100%" stop-color="#e88a28" stop-opacity="0" />
+          </radialGradient>
+
+          <radialGradient id="boardShadow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#000000" stop-opacity="0.72" />
+            <stop offset="78%" stop-color="#000000" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+          </radialGradient>
+
+          <!-- Headlight cone for tiny locomotive -->
+          <linearGradient id="headBeam" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#fff4c4" stop-opacity="0.88" />
+            <stop offset="55%" stop-color="#ffca6a" stop-opacity="0.24" />
+            <stop offset="100%" stop-color="#ffca6a" stop-opacity="0" />
+          </linearGradient>
+
+          <!-- Viaduct reflection glow on ravine water -->
+          <linearGradient id="waterRefl" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffcb66" stop-opacity="0.55" />
+            <stop offset="100%" stop-color="#ffcb66" stop-opacity="0" />
+          </linearGradient>
+
+          <!-- Clip path for tabletop terrain slab -->
+          <clipPath id="boardClip">
+            <rect x="86" y="190" width="1108" height="432" rx="26" />
+          </clipPath>
+        </defs>
+
+        <!-- Drop shadow under model railway table -->
+        <ellipse cx="640" cy="672" rx="590" ry="30" fill="url(#boardShadow)" />
+
+        <!-- Walnut Benchwork Frame & Front Fascia -->
+        <rect x="74" y="182" width="1132" height="486" rx="30" fill="url(#walnutFront)" stroke="#1a1009" stroke-width="2" />
+        <rect x="74" y="178" width="1132" height="456" rx="30" fill="url(#walnutTop)" stroke="#704d30" stroke-width="1.5" />
+
+        <!-- Corner brass brackets on walnut frame -->
+        <g fill="#c89b44" stroke="#5a4014" stroke-width="0.8">
+          <circle cx="96" cy="200" r="3" />
+          <circle cx="1184" cy="200" r="3" />
+          <circle cx="96" cy="614" r="3" />
+          <circle cx="1184" cy="614" r="3" />
+        </g>
+
+        <!-- Front Fascia Brass Control Panel (mirrors HUD circuit switches!) -->
+        <g transform="translate(465, 638)">
+          <rect x="0" y="0" width="350" height="24" rx="5" fill="#1b1511" stroke="#a67e36" stroke-width="1.2" />
+          <text x="16" y="15.5" font-family="Inter Var, sans-serif" font-size="8.5" font-weight="700" letter-spacing="1.6" fill="#d9b462">HO · LOOP BUS</text>
+          <g transform="translate(132, 12)">
+            <circle id="fLed0" cx="0" cy="0" r="4" fill="#3a332e" />
+            <text x="10" y="3" font-family="Inter Var, sans-serif" font-size="8" fill="#bfb29a">A</text>
+            <circle id="fLed1" cx="56" cy="0" r="4" fill="#3a332e" />
+            <text x="66" y="3" font-family="Inter Var, sans-serif" font-size="8" fill="#bfb29a">B</text>
+            <circle id="fLed2" cx="112" cy="0" r="4" fill="#3a332e" />
+            <text x="122" y="3" font-family="Inter Var, sans-serif" font-size="8" fill="#bfb29a">C</text>
+            <circle id="fLed3" cx="168" cy="0" r="4" fill="#3a332e" />
+            <text x="178" y="3" font-family="Inter Var, sans-serif" font-size="8" fill="#bfb29a">D</text>
+          </g>
+        </g>
+
+        <!-- MODEL RAILWAY TERRAIN SLAB -->
+        <g clip-path="url(#boardClip)">
+          <!-- Base olive-moss meadow -->
+          <rect x="86" y="190" width="1108" height="432" fill="url(#meadowGrad)" />
+
+          <!-- Subtle contour meadow terraces -->
+          <ellipse cx="640" cy="410" rx="340" ry="150" fill="#233422" opacity="0.6" />
+          <ellipse cx="640" cy="418" rx="220" ry="96" fill="#283c26" opacity="0.52" />
+
+          <!-- Carved Alpine Ravine & River running north-south beneath the Gilt Viaduct -->
+          <path d="M 554 185 C 534 252 574 300 598 346 C 624 394 568 430 592 482 L 716 482 C 696 426 734 388 712 342 C 692 296 738 248 724 185 Z" fill="#172420" />
+          <path d="M 578 185 C 562 252 596 298 618 346 C 640 392 596 432 612 482 L 690 482 C 676 430 710 388 692 342 C 676 296 710 248 696 185 Z" fill="url(#riverGrad)" />
+          <!-- Water shimmer lines -->
+          <g stroke="#7bc3d4" stroke-width="1.4" stroke-linecap="round" opacity="0.28" fill="none">
+            <path d="M 616 218 Q 638 224 662 218" />
+            <path d="M 624 338 Q 650 344 676 336" />
+            <path d="M 618 408 Q 642 414 668 406" />
+            <path d="M 622 456 Q 646 462 672 454" />
+          </g>
+          <!-- Warm golden reflection pool beneath gilt viaduct when energized -->
+          <ellipse id="viaductReflection" cx="642" cy="332" rx="68" ry="30" fill="url(#waterRefl)" opacity="0" />
+
+          <!-- Small central alpine pond & footbridge -->
+          <ellipse cx="648" cy="466" rx="68" ry="22" fill="#214c59" stroke="#305d6b" stroke-width="1.2" opacity="0.88" />
+          <rect x="634" y="446" width="28" height="7" rx="2" fill="#8b6540" opacity="0.8" />
+
+          <!-- Miniature village cottages nestled in central valley -->
+          <g id="village">
+            <!-- Cottage 1 (west meadow) -->
+            <g transform="translate(466, 378)">
+              <rect x="0" y="14" width="38" height="24" fill="#6d604e" stroke="#2d251b" stroke-width="1" />
+              <polygon points="-4,15 19,-2 42,15" fill="#5e2e22" stroke="#28120c" stroke-width="1" />
+              <rect class="cWinA" x="7" y="21" width="7" height="8" fill="#23252a" />
+              <rect class="cWinA" x="23" y="21" width="7" height="8" fill="#23252a" />
+            </g>
+            <!-- Cottage 2 (east meadow) -->
+            <g transform="translate(768, 366)">
+              <rect x="0" y="16" width="44" height="26" fill="#635747" stroke="#2b231a" stroke-width="1" />
+              <polygon points="-4,17 22,-2 48,17" fill="#4f2d21" stroke="#22120c" stroke-width="1" />
+              <rect class="cWinB" x="8" y="24" width="8" height="9" fill="#23252a" />
+              <rect class="cWinB" x="27" y="24" width="8" height="9" fill="#23252a" />
+            </g>
+            <!-- Brick Signal Box (south-east valley) -->
+            <g transform="translate(778, 456)">
+              <rect x="0" y="12" width="46" height="28" fill="#6b3b2c" stroke="#2d1610" stroke-width="1" />
+              <polygon points="-4,12 23,-2 50,12" fill="#3a3d42" stroke="#181a1d" stroke-width="1" />
+              <rect class="cWinC" x="5" y="16" width="36" height="10" fill="#25282e" />
+            </g>
+          </g>
+
+          <!-- GRAVEL BALLAST BED & FULL CLOSED TRACK LOOP -->
+          <!-- Hidden track path used by JS getPointAtLength to move train smoothly around the entire loop -->
+          <path
+            id="loopPath"
+            d="M 390 554 L 890 554 C 1020 554 1068 486 1068 410 C 1068 334 1020 266 890 266 L 390 266 C 260 266 212 334 212 410 C 212 486 260 554 390 554 Z"
+            fill="none"
+            stroke="#3a3733"
+            stroke-width="26"
+            opacity="0.7"
+          />
+
+          <!-- Wooden sleeper ties all around visible straights -->
+          <g stroke="#3d2c1e" stroke-width="3.2" opacity="0.88">
+            <!-- Back viaduct/corridor sleepers -->
+            <line x1="380" y1="255" x2="380" y2="277" />
+            <line x1="400" y1="255" x2="400" y2="277" />
+            <line x1="420" y1="255" x2="420" y2="277" />
+            <line x1="440" y1="255" x2="440" y2="277" />
+            <line x1="460" y1="255" x2="460" y2="277" />
+            <line x1="820" y1="255" x2="820" y2="277" />
+            <line x1="840" y1="255" x2="840" y2="277" />
+            <line x1="860" y1="255" x2="860" y2="277" />
+            <line x1="880" y1="255" x2="880" y2="277" />
+            <line x1="900" y1="255" x2="900" y2="277" />
+            <!-- Front station sleepers -->
+            <line x1="390" y1="543" x2="390" y2="565" />
+            <line x1="414" y1="543" x2="414" y2="565" />
+            <line x1="438" y1="543" x2="438" y2="565" />
+            <line x1="462" y1="543" x2="462" y2="565" />
+            <line x1="486" y1="543" x2="486" y2="565" />
+            <line x1="510" y1="543" x2="510" y2="565" />
+            <line x1="534" y1="543" x2="534" y2="565" />
+            <line x1="558" y1="543" x2="558" y2="565" />
+            <line x1="582" y1="543" x2="582" y2="565" />
+            <line x1="606" y1="543" x2="606" y2="565" />
+            <line x1="630" y1="543" x2="630" y2="565" />
+            <line x1="654" y1="543" x2="654" y2="565" />
+            <line x1="678" y1="543" x2="678" y2="565" />
+            <line x1="702" y1="543" x2="702" y2="565" />
+            <line x1="726" y1="543" x2="726" y2="565" />
+            <line x1="750" y1="543" x2="750" y2="565" />
+            <line x1="774" y1="543" x2="774" y2="565" />
+            <line x1="798" y1="543" x2="798" y2="565" />
+            <line x1="822" y1="543" x2="822" y2="565" />
+            <line x1="846" y1="543" x2="846" y2="565" />
+            <line x1="870" y1="543" x2="870" y2="565" />
+            <line x1="894" y1="543" x2="894" y2="565" />
+          </g>
+
+          <!-- Unpowered steel loop track rails (base layer) -->
+          <path d="M 390 554 L 890 554 C 1020 554 1068 486 1068 410 C 1068 334 1020 266 890 266 L 390 266 C 260 266 212 334 212 410 C 212 486 260 554 390 554 Z" fill="none" stroke="#545b66" stroke-width="11" />
+          <path d="M 390 554 L 890 554 C 1020 554 1068 486 1068 410 C 1068 334 1020 266 890 266 L 390 266 C 260 266 212 334 212 410 C 212 486 260 554 390 554 Z" fill="none" stroke="#222529" stroke-width="6.5" />
+
+          <!-- ENERGIZED TRACK CIRCUIT BLOCKS (light up section by section!) -->
+          <g fill="none" stroke-linecap="round">
+            <!-- Block A: Front Station Canopy straight -->
+            <path id="blkA" d="M 390 554 L 890 554" stroke="#ffad42" stroke-width="6" opacity="0" />
+            <path id="blkAGlow" d="M 390 554 L 890 554" stroke="#ffaa3d" stroke-width="20" opacity="0" />
+
+            <!-- Block B: West Curve & Gilt Viaduct back straight -->
+            <path id="blkB" d="M 390 266 L 890 266" stroke="#ffad42" stroke-width="6" opacity="0" />
+            <path id="blkBGlow" d="M 390 266 L 890 266" stroke="#ffaa3d" stroke-width="22" opacity="0" />
+
+            <!-- Block C: East Hillside Arc (visible as luminous bus trace when live) -->
+            <path id="blkC" d="M 890 266 C 1020 266 1068 334 1068 410 C 1068 486 1020 554 890 554" stroke="#ffad42" stroke-width="5" stroke-dasharray="10 8" opacity="0" />
+
+            <!-- Block D: West Hillside Arc -->
+            <path id="blkD" d="M 390 554 C 260 554 212 486 212 410 C 212 334 260 266 390 266" stroke="#ffad42" stroke-width="5" stroke-dasharray="10 8" opacity="0" />
+          </g>
+
+          <!-- ORNATE GILT BRASS VIADUCT (spanning ravine back straight x=470..810) -->
+          <g id="giltViaduct">
+            <!-- Stone abutment piers dipping into river -->
+            <g fill="#5b5449" stroke="#2d2923" stroke-width="1.2">
+              <rect x="466" y="276" width="24" height="62" />
+              <rect x="550" y="276" width="22" height="72" />
+              <rect x="632" y="276" width="22" height="76" />
+              <rect x="714" y="276" width="22" height="72" />
+              <rect x="794" y="276" width="24" height="62" />
+            </g>
+            <!-- Ornate gilded brass arch spans & lattice spandrels -->
+            <g fill="none" stroke="url(#giltGrad)" stroke-width="6">
+              <path d="M 478 326 Q 519 278 561 326" />
+              <path d="M 561 326 Q 602 278 643 326" />
+              <path d="M 643 326 Q 684 278 725 326" />
+              <path d="M 725 326 Q 766 278 806 326" />
+            </g>
+            <!-- Upper gilt bridge girder deck & parapet rails -->
+            <rect x="458" y="273" width="368" height="7" fill="url(#giltGrad)" stroke="#5c4213" stroke-width="1" />
+            <rect x="458" y="254" width="368" height="3.5" fill="url(#giltGrad)" stroke="#5c4213" stroke-width="0.8" />
+            <!-- Soft brass rim sheen intensifying when viaduct circuit lights! -->
+            <rect id="viaductAura" x="462" y="246" width="360" height="44" rx="12" fill="#ffbe55" opacity="0" />
+            <!-- Miniature viaduct bridge globe lamps -->
+            <g id="viaductLamps">
+              <circle cx="519" cy="252" r="3" fill="#4f483b" />
+              <circle cx="602" cy="252" r="3" fill="#4f483b" />
+              <circle cx="684" cy="252" r="3" fill="#4f483b" />
+              <circle cx="766" cy="252" r="3" fill="#4f483b" />
+            </g>
+          </g>
+
+          <!-- ANIMATED MODEL TRAIN (locomotive + 3 burgundy/cream coaches driven smoothly along #loopPath!) -->
+          <g id="trainLayer">
+            <g id="car3">
+              <rect x="-22" y="-8" width="44" height="16" rx="3" fill="#7c282b" stroke="#2c1212" stroke-width="1.2" />
+              <rect x="-18" y="-5" width="36" height="5" rx="1" fill="#2c2420" class="coachWin" />
+              <line x1="-18" y1="2" x2="18" y2="2" stroke="#d9b25f" stroke-width="1.1" />
+            </g>
+            <g id="car2">
+              <rect x="-22" y="-8" width="44" height="16" rx="3" fill="#7c282b" stroke="#2c1212" stroke-width="1.2" />
+              <rect x="-18" y="-5" width="36" height="5" rx="1" fill="#2c2420" class="coachWin" />
+              <line x1="-18" y1="2" x2="18" y2="2" stroke="#d9b25f" stroke-width="1.1" />
+            </g>
+            <g id="car1">
+              <rect x="-22" y="-8" width="44" height="16" rx="3" fill="#7c282b" stroke="#2c1212" stroke-width="1.2" />
+              <rect x="-18" y="-5" width="36" height="5" rx="1" fill="#2c2420" class="coachWin" />
+              <line x1="-18" y1="2" x2="18" y2="2" stroke="#d9b25f" stroke-width="1.1" />
+            </g>
+            <g id="loco">
+              <!-- Headlight beam cone -->
+              <polygon id="headlightCone" points="22,-4 22,4 128,-24 128,24" fill="url(#headBeam)" opacity="0" />
+              <!-- Locomotive body (classic racing green & gilt brass bands) -->
+              <rect x="-24" y="-9" width="48" height="18" rx="4" fill="#234c3a" stroke="#0f2119" stroke-width="1.3" />
+              <rect x="-18" y="-6" width="14" height="12" rx="1.5" fill="#182e24" stroke="#c89e48" stroke-width="0.9" />
+              <!-- Boiler brass rings -->
+              <line x1="2" y1="-8" x2="2" y2="8" stroke="#e2b453" stroke-width="1.6" />
+              <line x1="12" y1="-8" x2="12" y2="8" stroke="#e2b453" stroke-width="1.6" />
+              <!-- Warm glowing cab window -->
+              <rect id="locoCabWin" x="-16" y="-4" width="10" height="8" rx="1" fill="#2b2621" />
+              <!-- Brass chimney dome -->
+              <circle cx="15" cy="0" r="3.4" fill="#c89e48" stroke="#453210" stroke-width="0.8" />
+              <!-- Front headlamp -->
+              <circle id="locoLamp" cx="23" cy="0" r="2.8" fill="#595040" />
+              <!-- Trailing steam puff -->
+              <circle id="locoSteam1" cx="-3" cy="-12" r="5" fill="#f0eadb" opacity="0" />
+              <circle id="locoSteam2" cx="-16" cy="-17" r="7" fill="#e8e0cf" opacity="0" />
+            </g>
+          </g>
+
+          <!-- VICTORIAN STATION CANOPY (front center-left straight, covering track gracefully without blocking train!) -->
+          <g id="stationCanopy">
+            <!-- Brick passenger platform in front of track -->
+            <rect x="498" y="566" width="248" height="28" rx="3" fill="#635147" stroke="#2a201b" stroke-width="1.2" />
+            <line x1="498" y1="569" x2="746" y2="569" stroke="#d4c6ab" stroke-width="1.6" />
+            <!-- Warm platform lantern spill -->
+            <ellipse id="canopyGlow" cx="622" cy="566" rx="145" ry="44" fill="url(#warmLamp)" opacity="0" />
+            <!-- Pitched glass-and-iron canopy roof (slightly translucent so illuminated train reads through!) -->
+            <rect x="506" y="520" width="232" height="24" rx="2" fill="#2d3a40" fill-opacity="0.72" stroke="#8b9ba3" stroke-width="1.3" />
+            <line x1="506" y1="532" x2="738" y2="532" stroke="#c89e48" stroke-width="1.6" />
+            <!-- Iron ridge trusses -->
+            <g stroke="#a0b0b8" stroke-width="1" opacity="0.65">
+              <line x1="536" y1="520" x2="536" y2="544" />
+              <line x1="576" y1="520" x2="576" y2="544" />
+              <line x1="616" y1="520" x2="616" y2="544" />
+              <line x1="656" y1="520" x2="656" y2="544" />
+              <line x1="696" y1="520" x2="696" y2="544" />
+            </g>
+            <!-- Miniature warm pendant platform lights -->
+            <g id="canopyLamps">
+              <circle cx="546" cy="541" r="3" fill="#4f483d" />
+              <circle cx="596" cy="541" r="3" fill="#4f483d" />
+              <circle cx="646" cy="541" r="3" fill="#4f483d" />
+              <circle cx="696" cy="541" r="3" fill="#4f483d" />
+            </g>
+            <!-- Station signboard -->
+            <rect x="582" y="576" width="80" height="12" rx="2" fill="#1e2c26" stroke="#c89e48" stroke-width="0.9" />
+            <text x="622" y="585" font-family="Inter Var, sans-serif" font-size="6.8" font-weight="700" letter-spacing="1.4" text-anchor="middle" fill="#efe2c4">ALDER CROSS</text>
+          </g>
+
+          <!-- WEST HILLSIDE & TWO STONE TUNNEL MOUTHS (covers left semicircular curve cleanly) -->
+          <g id="westHill">
+            <path d="M 86 190 L 384 190 L 384 622 L 86 622 Z" fill="url(#hillGrad)" />
+            <!-- Layered rocky escarpments -->
+            <path d="M 86 300 Q 220 282 365 340 L 365 490 Q 220 536 86 498 Z" fill="#1c271b" opacity="0.72" />
+            <ellipse cx="220" cy="408" rx="112" ry="120" fill="#2d4029" opacity="0.58" />
+
+            <!-- West Upper Tunnel Portal (x=378, y=266, facing RIGHT toward viaduct) -->
+            <g transform="translate(384, 266)">
+              <!-- Warm amber cab-window light spilling out of tunnel mouth! -->
+              <ellipse id="spillWU" cx="26" cy="0" rx="68" ry="28" fill="url(#tunnelSpillRight)" opacity="0" />
+              <!-- Stone masonry arch headwall -->
+              <rect x="-26" y="-28" width="26" height="56" rx="3" fill="#5e574c" stroke="#2c2720" stroke-width="1.5" />
+              <!-- Dark cavernous tunnel mouth -->
+              <path d="M -22 -16 L 0 -16 L 0 16 L -22 16 Z" fill="#0d0b0a" />
+              <!-- Twin warm cab-window glow inside tunnel mouth (lights in end still!) -->
+              <g id="cabWU" opacity="0">
+                <rect x="-18" y="-9" width="12" height="18" rx="2" fill="#e88a28" opacity="0.4" />
+                <rect x="-15" y="-6" width="5" height="5" rx="0.8" fill="#ffe6a1" />
+                <rect x="-15" y="1" width="5" height="5" rx="0.8" fill="#ffe6a1" />
+              </g>
+            </g>
+
+            <!-- West Lower Tunnel Portal (x=384, y=554, facing RIGHT toward station) -->
+            <g transform="translate(384, 554)">
+              <ellipse id="spillWL" cx="26" cy="0" rx="68" ry="28" fill="url(#tunnelSpillRight)" opacity="0" />
+              <rect x="-26" y="-28" width="26" height="56" rx="3" fill="#5e574c" stroke="#2c2720" stroke-width="1.5" />
+              <path d="M -22 -16 L 0 -16 L 0 16 L -22 16 Z" fill="#0d0b0a" />
+              <g id="cabWL" opacity="0">
+                <rect x="-18" y="-9" width="12" height="18" rx="2" fill="#e88a28" opacity="0.4" />
+                <rect x="-15" y="-6" width="5" height="5" rx="0.8" fill="#ffe6a1" />
+                <rect x="-15" y="1" width="5" height="5" rx="0.8" fill="#ffe6a1" />
+              </g>
+            </g>
+
+            <!-- West hillside ridge contours -->
+            <path d="M 106 492 Q 160 398 118 292" fill="none" stroke="#3b5336" stroke-width="1.4" opacity="0.34" />
+            <path d="M 164 522 Q 248 408 176 266" fill="none" stroke="#3b5336" stroke-width="1.2" opacity="0.3" />
+            <path d="M 248 538 Q 320 408 262 276" fill="none" stroke="#3b5336" stroke-width="1" opacity="0.26" />
+
+            <!-- Miniature layered pine clusters atop west ridge -->
+            <g fill="#152417" stroke="#2d472c" stroke-width="1.1">
+              <circle cx="190" cy="240" r="18" />
+              <circle cx="242" cy="222" r="22" />
+              <circle cx="288" cy="252" r="16" />
+              <circle cx="152" cy="360" r="20" />
+              <circle cx="212" cy="340" r="24" />
+              <circle cx="272" cy="382" r="18" />
+              <circle cx="176" cy="456" r="22" />
+              <circle cx="240" cy="472" r="17" />
+              <circle cx="288" cy="512" r="16" />
+              <circle cx="198" cy="566" r="20" />
+            </g>
+            <g fill="#213822" opacity="0.7">
+              <circle cx="190" cy="240" r="8" />
+              <circle cx="242" cy="222" r="10" />
+              <circle cx="212" cy="340" r="11" />
+              <circle cx="176" cy="456" r="9" />
+              <circle cx="198" cy="566" r="8" />
+            </g>
+          </g>
+
+          <!-- EAST HILLSIDE & TWO STONE TUNNEL MOUTHS (covers right semicircular curve cleanly) -->
+          <g id="eastHill">
+            <path d="M 896 190 L 1194 190 L 1194 622 L 896 622 Z" fill="url(#hillGrad)" />
+            <path d="M 1194 294 Q 1060 278 915 344 L 915 486 Q 1060 540 1194 494 Z" fill="#1c271b" opacity="0.72" />
+            <ellipse cx="1062" cy="408" rx="112" ry="120" fill="#2d4029" opacity="0.58" />
+
+            <!-- East Upper Tunnel Portal (x=896, y=266, facing LEFT toward viaduct) -->
+            <g transform="translate(896, 266)">
+              <ellipse id="spillEU" cx="-26" cy="0" rx="68" ry="28" fill="url(#tunnelSpillLeft)" opacity="0" />
+              <rect x="0" y="-28" width="26" height="56" rx="3" fill="#5e574c" stroke="#2c2720" stroke-width="1.5" />
+              <path d="M 0 -16 L 22 -16 L 22 16 L 0 16 Z" fill="#0d0b0a" />
+              <g id="cabEU" opacity="0">
+                <rect x="6" y="-9" width="12" height="18" rx="2" fill="#e88a28" opacity="0.4" />
+                <rect x="10" y="-6" width="5" height="5" rx="0.8" fill="#ffe6a1" />
+                <rect x="10" y="1" width="5" height="5" rx="0.8" fill="#ffe6a1" />
+              </g>
+            </g>
+
+            <!-- East Lower Tunnel Portal (x=896, y=554, facing LEFT toward station) -->
+            <g transform="translate(896, 554)">
+              <ellipse id="spillEL" cx="-26" cy="0" rx="68" ry="28" fill="url(#tunnelSpillLeft)" opacity="0" />
+              <rect x="0" y="-28" width="26" height="56" rx="3" fill="#5e574c" stroke="#2c2720" stroke-width="1.5" />
+              <path d="M 0 -16 L 22 -16 L 22 16 L 0 16 Z" fill="#0d0b0a" />
+              <g id="cabEL" opacity="0">
+                <rect x="6" y="-9" width="12" height="18" rx="2" fill="#e88a28" opacity="0.4" />
+                <rect x="10" y="-6" width="5" height="5" rx="0.8" fill="#ffe6a1" />
+                <rect x="10" y="1" width="5" height="5" rx="0.8" fill="#ffe6a1" />
+              </g>
+            </g>
+
+            <!-- East hillside ridge contours -->
+            <path d="M 1172 492 Q 1118 398 1160 292" fill="none" stroke="#3b5336" stroke-width="1.4" opacity="0.34" />
+            <path d="M 1114 522 Q 1030 408 1102 266" fill="none" stroke="#3b5336" stroke-width="1.2" opacity="0.3" />
+            <path d="M 1030 538 Q 958 408 1016 276" fill="none" stroke="#3b5336" stroke-width="1" opacity="0.26" />
+
+            <!-- Miniature layered pine clusters atop east ridge -->
+            <g fill="#152417" stroke="#2d472c" stroke-width="1.1">
+              <circle cx="1096" cy="242" r="19" />
+              <circle cx="1038" cy="222" r="22" />
+              <circle cx="992" cy="252" r="16" />
+              <circle cx="1126" cy="364" r="20" />
+              <circle cx="1068" cy="340" r="24" />
+              <circle cx="1008" cy="384" r="18" />
+              <circle cx="1102" cy="462" r="22" />
+              <circle cx="1038" cy="474" r="17" />
+              <circle cx="990" cy="512" r="16" />
+              <circle cx="1084" cy="566" r="20" />
+            </g>
+            <g fill="#213822" opacity="0.7">
+              <circle cx="1096" cy="242" r="9" />
+              <circle cx="1038" cy="222" r="10" />
+              <circle cx="1068" cy="340" r="11" />
+              <circle cx="1102" cy="462" r="9" />
+              <circle cx="1084" cy="566" r="8" />
+            </g>
+          </g>
+
+          <!-- Dashed hidden-tunnel circuit indicators drawn ABOVE hillsides only once powered -->
+          <path id="traceC" d="M 896 266 C 1020 266 1068 334 1068 410 C 1068 486 1020 554 896 554" fill="none" stroke="#ffbe55" stroke-width="2.4" stroke-dasharray="6 9" opacity="0" />
+          <path id="traceD" d="M 384 554 C 260 554 212 486 212 410 C 212 334 260 266 384 266" fill="none" stroke="#ffbe55" stroke-width="2.4" stroke-dasharray="6 9" opacity="0" />
+
+          <!-- Track-side Signal Gantries (flip crimson -> emerald green per block!) -->
+          <g id="signals">
+            <g transform="translate(432, 534)">
+              <rect x="-2" y="0" width="4" height="16" fill="#3a3d42" />
+              <circle id="sigA" cx="0" cy="-2" r="4.6" fill="#c93c32" stroke="#181a1d" stroke-width="1" />
+            </g>
+            <g transform="translate(432, 246)">
+              <rect x="-2" y="0" width="4" height="16" fill="#3a3d42" />
+              <circle id="sigB" cx="0" cy="-2" r="4.6" fill="#c93c32" stroke="#181a1d" stroke-width="1" />
+            </g>
+            <g transform="translate(848, 246)">
+              <rect x="-2" y="0" width="4" height="16" fill="#3a3d42" />
+              <circle id="sigC" cx="0" cy="-2" r="4.6" fill="#c93c32" stroke="#181a1d" stroke-width="1" />
+            </g>
+            <g transform="translate(848, 534)">
+              <rect x="-2" y="0" width="4" height="16" fill="#3a3d42" />
+              <circle id="sigD" cx="0" cy="-2" r="4.6" fill="#c93c32" stroke="#181a1d" stroke-width="1" />
+            </g>
+          </g>
+
+          <!-- Clean miniature brass layout annotations nestled in quiet valley -->
+          <g font-family="Inter Var, sans-serif" font-size="9.5" letter-spacing="1.8" fill="#dfd2b4" opacity="0.62">
+            <text x="640" y="232" text-anchor="middle">GILT VIADUCT</text>
+            <text x="240" y="218" text-anchor="middle">WEST PORTALS</text>
+            <text x="1040" y="218" text-anchor="middle">EAST PORTALS</text>
+          </g>
+        </g>
+
+        <!-- Inner tabletop rim hairline -->
+        <rect x="86" y="190" width="1108" height="432" rx="26" fill="none" stroke="#1b120b" stroke-width="2" />
+      </svg>
+    </div>
+
+    <header class="hud">
+      <div class="copy">
+        <p class="kicker">Scale 1:87 · Benchwork</p>
+        <h1 id="headline">Power down, dusk.</h1>
+        <p class="deck" id="deck">Scroll to throw each track circuit in sequence—waking the canopy, gilt viaduct, and every stone tunnel mouth.</p>
+      </div>
+
+      <aside class="controller" aria-label="Track circuit transformer">
+        <div class="ctrl-top">
+          <span class="ctrl-title" id="ctrlStatus">0 / 4 Circuits Live</span>
+          <span class="ctrl-volts" id="ctrlVolts">0.0V</span>
+        </div>
+        <div class="blocks">
+          <div class="block-pill" id="pillA"><span class="block-led"></span>A</div>
+          <div class="block-pill" id="pillB"><span class="block-led"></span>B</div>
+          <div class="block-pill" id="pillC"><span class="block-led"></span>C</div>
+          <div class="block-pill" id="pillD"><span class="block-led"></span>D</div>
+        </div>
+      </aside>
+    </header>
+
+    <div class="scroll-hint">
+      <span id="pctLabel">00%</span>
+      <div class="scroll-bar"><span id="scrollFill"></span></div>
+    </div>
+
+    <div class="scroll-track" aria-hidden="true"></div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

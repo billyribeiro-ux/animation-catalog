@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sand Mandala — Lay &amp; Sweep</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0b0d12;
+        --paper-ink: #f3ede1;
+        --muted: #989389;
+        --lapis: #2d5ec7;
+        --cinnabar: #cc3a2b;
+        --saffron: #dca236;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--paper-ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        position: relative;
+        height: 500vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100vh;
+        overflow: hidden;
+        background: radial-gradient(circle at 64% 50%, #171a22 0%, #0b0d12 72%);
+      }
+
+      #mandala-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .editorial {
+        position: fixed;
+        left: clamp(24px, 4vw, 56px);
+        top: clamp(28px, 6vh, 64px);
+        bottom: clamp(24px, 5vh, 48px);
+        width: min(320px, 32vw);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #c9b796;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .eyebrow-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--cinnabar);
+        box-shadow: 0 0 10px rgba(204, 58, 43, 0.75);
+      }
+
+      .title-block {
+        margin-top: 18px;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 92%;
+        font-size: clamp(32px, 4.1vw, 56px);
+        line-height: 0.96;
+        letter-spacing: -0.025em;
+        color: var(--paper-ink);
+      }
+
+      .lead {
+        margin: 18px 0 0;
+        font-family: var(--serif);
+        font-size: clamp(14px, 1.15vw, 16px);
+        line-height: 1.55;
+        color: #c8c1b4;
+        max-width: 28ch;
+      }
+
+      .pigment-key {
+        margin-top: 26px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .swatch {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .swatch i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+
+      .readout {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px 16px;
+        background: rgba(15, 18, 25, 0.82);
+        border: 1px solid rgba(201, 183, 150, 0.22);
+        border-radius: 2px;
+        backdrop-filter: blur(8px);
+      }
+
+      .readout-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .readout-chapter {
+        color: var(--paper-ink);
+        font-weight: 600;
+      }
+
+      .readout-grains {
+        font-variant-numeric: tabular-nums;
+        color: #d7b269;
+        font-weight: 500;
+      }
+
+      .progress-rail {
+        position: relative;
+        height: 2px;
+        background: rgba(243, 237, 225, 0.14);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: linear-gradient(90deg, var(--lapis), var(--saffron), var(--cinnabar));
+      }
+
+      .hint {
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(200, 193, 180, 0.65);
+      }
+
+      @media (max-width: 720px) {
+        .editorial {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" aria-label="Scroll-driven sand mandala ritual">
+      <div class="stage">
+        <canvas id="mandala-canvas" aria-hidden="true"></canvas>
+      </div>
+
+      <aside class="editorial">
+        <div>
+          <div class="eyebrow">
+            <span class="eyebrow-dot" id="phase-dot"></span>
+            <span id="eyebrow-label">Sacred Geometry · 01 / 04</span>
+          </div>
+          <div class="title-block">
+            <h1>Sand<br />Mandala</h1>
+            <p class="lead" id="chapter-lead">
+              White chalk establishes the four compass lines as the first lapis and cinnabar seed grains settle at the navel.
+            </p>
+          </div>
+          <div class="pigment-key" aria-hidden="true">
+            <span class="swatch"><i style="background:#2d5ec7"></i>Lapis</span>
+            <span class="swatch"><i style="background:#cc3a2b"></i>Cinnabar</span>
+            <span class="swatch"><i style="background:#dca236"></i>Ochre</span>
+          </div>
+        </div>
+
+        <div class="readout">
+          <div class="readout-row">
+            <span class="readout-chapter" id="chapter-name">Ch. I — Chalk &amp; Seed</span>
+            <span class="readout-grains" id="grain-count">410 grains</span>
+          </div>
+          <div class="progress-rail">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <div class="hint" id="phase-hint">Scroll to pour outward · Final drag clears slate</div>
+        </div>
+      </aside>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

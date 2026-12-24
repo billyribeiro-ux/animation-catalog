@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Run-Round Loop Maneuver</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --slate: #101719;
+        --board: #141d20;
+        --grid: rgba(186, 206, 210, 0.055);
+        --steel: #c5d1d3;
+        --steel-dim: #5d6f73;
+        --vermilion: #e45336;
+        --cream: #e8e2d1;
+        --amber: #f0b342;
+        --emerald: #3fd688;
+        --mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+      }
+
+      body {
+        background: var(--slate);
+        color: var(--cream);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 500vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 24px 36px 24px;
+        background:
+          linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 40px 40px,
+          linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 40px 40px,
+          radial-gradient(ellipse 80% 60% at 50% 48%, #182326, #0d1315 80%);
+        overflow: hidden;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid rgba(232, 226, 209, 0.14);
+        z-index: 3;
+      }
+
+      .kicker {
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(232, 226, 209, 0.6);
+        margin-bottom: 6px;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 600;
+        font-stretch: 108%;
+        font-size: clamp(24px, 2.8vw, 34px);
+        line-height: 1.04;
+        letter-spacing: -0.02em;
+        color: var(--cream);
+      }
+
+      .status-bar {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-shrink: 0;
+      }
+
+      .signal-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 7px 14px;
+        border: 1px solid rgba(232, 226, 209, 0.24);
+        background: rgba(12, 18, 20, 0.9);
+        border-radius: 3px;
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .lamp {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--amber);
+        box-shadow: 0 0 10px var(--amber);
+        transition: background-color 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      .move-badge {
+        font-family: var(--wide);
+        font-weight: 600;
+        font-stretch: 112%;
+        font-size: 18px;
+        font-variant-numeric: tabular-nums;
+        color: var(--cream);
+        min-width: 72px;
+        text-align: right;
+      }
+
+      /* Plan-view diagram card */
+      .board {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 14px 0;
+        border: 1px solid rgba(197, 209, 211, 0.18);
+        border-radius: 5px;
+        background: rgba(13, 19, 21, 0.72);
+        box-shadow:
+          inset 0 0 50px rgba(0, 0, 0, 0.45),
+          inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        overflow: hidden;
+      }
+
+      #plan {
+        width: 100%;
+        height: 100%;
+        max-height: 490px;
+        display: block;
+      }
+
+      /* Bottom chess-notation ledger */
+      .ledger {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(232, 226, 209, 0.14);
+        z-index: 3;
+      }
+
+      .move {
+        position: relative;
+        padding: 10px 14px;
+        border: 1px solid rgba(232, 226, 209, 0.12);
+        border-radius: 3px;
+        background: rgba(14, 21, 23, 0.65);
+        opacity: 0.46;
+        transition: opacity 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+      }
+
+      .move.is-active {
+        opacity: 1;
+        border-color: rgba(240, 179, 66, 0.55);
+        background: rgba(24, 34, 37, 0.92);
+      }
+
+      .move.is-done {
+        opacity: 0.78;
+        border-color: rgba(63, 214, 136, 0.34);
+      }
+
+      .move-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        letter-spacing: 0.12em;
+        color: var(--amber);
+        margin-bottom: 4px;
+      }
+
+      .move.is-done .move-top {
+        color: var(--emerald);
+      }
+
+      .move-title {
+        font-family: var(--sans);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--cream);
+        margin-bottom: 2px;
+      }
+
+      .move-desc {
+        font-family: var(--sans);
+        font-size: 11.5px;
+        line-height: 1.35;
+        color: rgba(232, 226, 209, 0.68);
+      }
+
+      @media (max-width: 900px) {
+        .stage { padding: 12px 14px; }
+        .topbar { flex-direction: column; align-items: flex-start; gap: 6px; padding-bottom: 8px; }
+        .ledger { grid-template-columns: repeat(2, 1fr); gap: 6px; padding-top: 8px; }
+        .move { padding: 6px 8px; }
+        .move-desc { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track">
+      <section class="stage" aria-label="Plan-view locomotive run-round loop maneuver">
+        <header class="topbar">
+          <div>
+            <div class="kicker">Plan View &middot; Terminus Box 07 &middot; Signal Diagram</div>
+            <h1>A chess move in steel</h1>
+          </div>
+          <div class="status-bar">
+            <div class="signal-chip">
+              <span class="lamp" id="signal-lamp" aria-hidden="true"></span>
+              <span id="status-text">Inbound · Coupled east</span>
+            </div>
+            <div class="move-badge" id="move-badge">0 / 4</div>
+          </div>
+        </header>
+
+        <div class="board">
+          <svg id="plan" viewBox="0 0 1200 440" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+
+        <footer class="ledger" id="ledger">
+          <div class="move is-active" data-step="0">
+            <div class="move-top"><span>1. HEAD &rarr; E</span><span>P2 NORM</span></div>
+            <div class="move-title">Uncouple &amp; clear points</div>
+            <div class="move-desc">Loco releases from the inbound head and draws into the east headshunt.</div>
+          </div>
+          <div class="move" data-step="1">
+            <div class="move-top"><span>2. E &circlearrowleft; LOOP</span><span>P1/P2 REV</span></div>
+            <div class="move-title">Run round on the loop</div>
+            <div class="move-desc">Points throw reverse; the locomotive passes alongside its own coaches.</div>
+          </div>
+          <div class="move" data-step="2">
+            <div class="move-top"><span>3. LOOP &rarr; W</span><span>P1 NORM</span></div>
+            <div class="move-title">Descend to west road</div>
+            <div class="move-desc">Clears the west turnout onto the open departure line and pauses.</div>
+          </div>
+          <div class="move" data-step="3">
+            <div class="move-top"><span>4. W &rarr; REAR</span><span>RIGHT AWAY</span></div>
+            <div class="move-title">Couple &amp; depart west</div>
+            <div class="move-desc">Sets back onto the former rear carriage; starter clears to emerald.</div>
+          </div>
+        </footer>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

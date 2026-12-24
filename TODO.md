@@ -1,12 +1,12 @@
 # Motion Catalog: what is left
 
-_5,028 of 5,306 patterns pass the gate. Generated 2026-12-24 23:05 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_5,044 of 5,306 patterns pass the gate. Generated 2026-12-24 23:11 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
 | Order | Category | Done | Failing | Written | Assigned | Not started | Total | Finished |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **now** | scroll | 652 | 0 | 0 | 0 | 32 | 684 | 95% |
+| **now** | scroll | 668 | 0 | 0 | 0 | 16 | 684 | 98% |
 | done | gl | 626 | 0 | 0 | 0 | 0 | 626 | 100% |
 |  | text | 625 | 0 | 0 | 0 | 52 | 677 | 92% |
 |  | image | 625 | 0 | 0 | 0 | 71 | 696 | 90% |
@@ -14,28 +14,12 @@ _5,028 of 5,306 patterns pass the gate. Generated 2026-12-24 23:05 UTC by `node 
 |  | canvas | 625 | 0 | 0 | 0 | 30 | 655 | 95% |
 |  | pointer | 625 | 0 | 0 | 0 | 36 | 661 | 95% |
 |  | ui | 625 | 0 | 0 | 0 | 40 | 665 | 94% |
-| | **All** | 5,028 | 0 | 0 | 0 | 278 | 5,306 | 95% |
+| | **All** | 5,044 | 0 | 0 | 0 | 262 | 5,306 | 95% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
-## 1. scroll — 32 to do of 684
+## 1. scroll — 16 to do of 684
 
-- [ ] `scroll.bone-fracture-healing-plates` — Four radiographs tell six months: the fracture's dark gap, callus cloud bridging, the line remodelling smooth, hardware gone in the last plate. Film grain, bone ivory on black, date tags, grease-pencil arrows.
-- [ ] `scroll.run-round-loop-maneuver` — A locomotive runs round its train. Top: train at the platform, engine on the head; mid: the loco passing its own train on the loop; end: coupled to the former rear, ready away. Plan-view geometry - a chess move in steel.
-- [ ] `scroll.micro-apartment-transform` — A pinned axonometric studio flat reconfigures transformer-style on scroll: murphy bed folds away, table telescopes, wardrobe hinges open a desk nook. Stills: bedroom, half-folded hybrid, open living room with sofa at the window.
-- [ ] `scroll.crawler-transporter-rollout` — A crawler carries a rocket to the pad. Top: the stack loaded on its platform; mid: track links the size of cars churning gravel; end: the pad in sight at walking pace. Slow immensity - treads, gravel, a rocket riding steady.
-- [ ] `scroll.cooper-staves-hoops-drive` — A barrel raises itself: staves stand in a ring around the truss hoop, fire toasts the inside, hoops drive down with hammer blows, and the last still taps the bung into a tight cask. Oak gold, iron black, toasty smoke.
-- [ ] `scroll.sideways-hull-launch` — A ship launches sideways. Top: the hull on greased ways; mid: the slide, hull tipping, a wall of wake rising; end: recoil settled, tugs moving in. Mass meeting water sideways - the biggest splash there is.
-- [ ] `scroll.air-raid-shelter-candle-lit` — Scroll sits out a raid in a garden shelter cutaway: bunks, kettle and candle inside, muffled thuds shaking dust from the corrugated roof. End still: the all-clear moon rising, candle low, kettle steaming.
-- [ ] `scroll.ship-bottle-mast-hinge` — The impossible bottle, assembled: the hull slides in on a thread, masts hinge erect through the bottle neck by pull-line, rigging tensions, and a waxed cork seals it. Sea-blue glass, tiny flags, lashed deck.
-- [ ] `scroll.model-railway-layout-loop` — A model railway layout energizes on scroll: track circuits light section by section as a tiny train works the loop through tunnels, canopy and gilt viaduct. End still: full circuit running, cab-window warmth in every tunnel mouth.
-- [ ] `scroll.coffee-roast-crack-curve` — A drum roast tracks its curve: green beans darken through cinnamon to chestnut, the first-crack marker ticks on the chart, chaff whips into the cyclone, the cooling tray settles. Bean gloss, ember glow, graph ink.
-- [ ] `scroll.drone-package-winch-drop` — A delivery drone finishes the last mile. Top: descending over a garden; mid: hovering, the winch lowering the package on a tether; end: released, drone climbing away, box settled. Tether sway and rotor wash rippling the grass.
-- [ ] `scroll.velodrome-banked-lap` — Scroll laps a pinned velodrome cutaway: two riders bank the 45-degree cedar curve drafting close, speed lines spilling off the rim. End still: bell lap, the boards a blur of poster colour behind them.
-- [ ] `scroll.sand-mandala-lay-sweep` — A sand mandala builds grain by grain from the centre outward in sacred geometry — then the final chapter sweeps it to nothing in one drag. Mineral blues and reds, grain sparkle, bare board after.
-- [ ] `scroll.rock-cutting-blast-stage` — A road takes a bite out of a hill. Top: the face drilled, charges set; mid: the blast, rock lifting and falling as rubble; end: spoil wagons hauling away, the cutting deeper each chapter. Shockwave and dust, geology as set dressing.
-- [ ] `scroll.archaeology-trench-dig-grid` — Scroll excavates a pinned trench grid square by square: context numbers chalk up, soil yields a mosaic floor, an amphora rises in section at the base. End still: the full mosaic exposed under string grid and levelling boards.
-- [ ] `scroll.parquet-herringbone-lay` — Scroll lays a herringbone floor: oak tongues click into reversed arrows row by row, a border frames the field, a hand plane skims the last ridge. End still: a full gleaming floor, light raking across the chevrons.
 - [ ] `scroll.ropewalk-strand-lay-twist` — A ropewalk lays a rope its full length: three strands twist tight as the trolley runs away down the walk, then lay back into one hard line, the finished coil landing in the last still. Hemp gold, tar sheen, whorl spin blur.
 - [ ] `scroll.panopticon-plan-radial-watch` — Scroll turns an inspection-house plan: the eye tower pivots at the centre while six radiating cell wings light and darken around it, one ring of shutters at a time. End still: the full radial plan, every cell checked from the hub.
 - [ ] `scroll.house-relocation-roller-move` — Scroll moves a whole house: it lifts off its old foundation onto timber rollers and creeps down the street, wires unhooking ahead of the chimneys. Top: house perched on cribbing. End: it settling onto fresh walls, old cellar open behind.
@@ -53,7 +37,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [ ] `scroll.big-numeral-window-parallax` — Scroll. A studio's three sections are numbered with outlined numerals 600 px tall; each numeral's interior is a window onto the section's photograph, which drifts inside it as the section scrolls, and the outline fills with the accent while its section is in view. Stills: numeral 01 low with its photo drifting up; numeral 02 crossing the middle, filled; numeral 03 arriving with the first gone. Off-white page, ink outlines, cobalt fill.
 - [ ] `scroll.elastic-thread-callouts` — Scroll. A pinned line drawing of a coffee machine with three callout cards: as the page scrolls each card flies to its anchor on the drawing, joined by an elastic SVG thread that stretches, overshoots and sags into place, while the others wait stacked in a corner. Stills: cards stacked, threads slack; the first card anchored with its thread taut and wobbling; all three anchored, threads settled. Cream page, blueprint-blue threads, orange cards, ink line art.
 
-<details><summary>Done (652)</summary>
+<details><summary>Done (668)</summary>
 
 - [x] `scroll.camera-spline` — Reference pattern. Scroll-scrubbed camera on a Catmull-Rom spline with look-at spline and keyed FOV.
 - [x] `scroll.horizontal-gallery` — Vertical scroll drives a horizontal track of large images with captions and a progress line; pinned.
@@ -682,6 +666,22 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `scroll.concert-hall-sightline-study` — Scroll proves a concert hall: the audience fills row by row as sightline cones from the stage test each seat, blocked views tinting red until the rake corrects. End still: every cone green, hall full, conductor mid-bow.
 - [x] `scroll.stand-mixer-planetary-stages` — A stand mixer works a batter in stages: the flour poofs, the whisk orbits its planetary path, ribbons fold glossy, the hook kneads, and the last still pulls a windowpane stretch. Enamel body, dough sheen, flour dust.
 - [x] `scroll.reaction-ferry-current-cross` — A river ferries itself. Top: the reaction ferry moored, cable spanning the water; mid: hull angled to the current, the river pushing it across; end: the far landing, cable slack. The river is the engine - no motor, no oars.
+- [x] `scroll.bone-fracture-healing-plates` — Four radiographs tell six months: the fracture's dark gap, callus cloud bridging, the line remodelling smooth, hardware gone in the last plate. Film grain, bone ivory on black, date tags, grease-pencil arrows.
+- [x] `scroll.run-round-loop-maneuver` — A locomotive runs round its train. Top: train at the platform, engine on the head; mid: the loco passing its own train on the loop; end: coupled to the former rear, ready away. Plan-view geometry - a chess move in steel.
+- [x] `scroll.micro-apartment-transform` — A pinned axonometric studio flat reconfigures transformer-style on scroll: murphy bed folds away, table telescopes, wardrobe hinges open a desk nook. Stills: bedroom, half-folded hybrid, open living room with sofa at the window.
+- [x] `scroll.crawler-transporter-rollout` — A crawler carries a rocket to the pad. Top: the stack loaded on its platform; mid: track links the size of cars churning gravel; end: the pad in sight at walking pace. Slow immensity - treads, gravel, a rocket riding steady.
+- [x] `scroll.cooper-staves-hoops-drive` — A barrel raises itself: staves stand in a ring around the truss hoop, fire toasts the inside, hoops drive down with hammer blows, and the last still taps the bung into a tight cask. Oak gold, iron black, toasty smoke.
+- [x] `scroll.sideways-hull-launch` — A ship launches sideways. Top: the hull on greased ways; mid: the slide, hull tipping, a wall of wake rising; end: recoil settled, tugs moving in. Mass meeting water sideways - the biggest splash there is.
+- [x] `scroll.air-raid-shelter-candle-lit` — Scroll sits out a raid in a garden shelter cutaway: bunks, kettle and candle inside, muffled thuds shaking dust from the corrugated roof. End still: the all-clear moon rising, candle low, kettle steaming.
+- [x] `scroll.ship-bottle-mast-hinge` — The impossible bottle, assembled: the hull slides in on a thread, masts hinge erect through the bottle neck by pull-line, rigging tensions, and a waxed cork seals it. Sea-blue glass, tiny flags, lashed deck.
+- [x] `scroll.model-railway-layout-loop` — A model railway layout energizes on scroll: track circuits light section by section as a tiny train works the loop through tunnels, canopy and gilt viaduct. End still: full circuit running, cab-window warmth in every tunnel mouth.
+- [x] `scroll.coffee-roast-crack-curve` — A drum roast tracks its curve: green beans darken through cinnamon to chestnut, the first-crack marker ticks on the chart, chaff whips into the cyclone, the cooling tray settles. Bean gloss, ember glow, graph ink.
+- [x] `scroll.drone-package-winch-drop` — A delivery drone finishes the last mile. Top: descending over a garden; mid: hovering, the winch lowering the package on a tether; end: released, drone climbing away, box settled. Tether sway and rotor wash rippling the grass.
+- [x] `scroll.velodrome-banked-lap` — Scroll laps a pinned velodrome cutaway: two riders bank the 45-degree cedar curve drafting close, speed lines spilling off the rim. End still: bell lap, the boards a blur of poster colour behind them.
+- [x] `scroll.sand-mandala-lay-sweep` — A sand mandala builds grain by grain from the centre outward in sacred geometry — then the final chapter sweeps it to nothing in one drag. Mineral blues and reds, grain sparkle, bare board after.
+- [x] `scroll.rock-cutting-blast-stage` — A road takes a bite out of a hill. Top: the face drilled, charges set; mid: the blast, rock lifting and falling as rubble; end: spoil wagons hauling away, the cutting deeper each chapter. Shockwave and dust, geology as set dressing.
+- [x] `scroll.archaeology-trench-dig-grid` — Scroll excavates a pinned trench grid square by square: context numbers chalk up, soil yields a mosaic floor, an amphora rises in section at the base. End still: the full mosaic exposed under string grid and levelling boards.
+- [x] `scroll.parquet-herringbone-lay` — Scroll lays a herringbone floor: oak tongues click into reversed arrows row by row, a border frames the field, a hand plane skims the last ridge. End still: a full gleaming floor, light raking across the chevrons.
 - [x] `scroll.wheelwright-hot-tyre-shrink` — Scroll. A wheelwright's page with the trued wheel pinned. Scroll shrinks the tyre: the iron ring heats to orange in the forge, drops over the felloes, is quenched, and contracts with steam wisps and creak marks to grip the wheel tight. Stills: ring off the fire with the wheel bare beside the forge; ring mid-drop glowing orange over the felloes; fitted tyre with quench steam and the fit marks struck. Palette: ember orange, ash grey timber, ink navy; Lora display.
 - [x] `scroll.stuck-price-chip-scroll-state` — Scroll. A product page's tall image column carries a price-and-size chip sticky at its foot. The moment it becomes stuck a CSS scroll-state query restyles it with no script: it lifts on a shadow, takes the accent and shows the price; when its section ends it settles back into a plain caption. Stills: chip resting under the first photo; chip stuck and lit while the third photo passes; chip released under the last photo. Ivory page, rust accent, charcoal sans.
 - [x] `scroll.corner-shape-morph-on-cover` — Scroll. Three large photo cards change their corner shape as they cross the viewport, in a pure-CSS scroll-driven animation on view() over the cover range: a squared-off squircle entering, round at the centre, a scooped notch on the way out, while the scale eases 0.92 to 1 to 1.04. Stills: first card low with square-ish corners; the middle card round and full; the last card leaving with notched corners. Warm paper, deep green photos, black display type.

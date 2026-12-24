@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crawler-Transporter Rollout</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --ink: #f4f1ea;
+        --paper: #0e1318;
+        --accent: #ff6b2c;
+        --muted: rgba(244, 241, 234, 0.72);
+        --rule: rgba(244, 241, 234, 0.18);
+      }
+
+      html,
+      body {
+        background: var(--paper);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 480vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      #scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .scrim {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          linear-gradient(108deg, rgba(11, 16, 23, 0.72) 0%, rgba(11, 16, 23, 0.36) 34%, rgba(11, 16, 23, 0) 60%),
+          linear-gradient(180deg, rgba(11, 16, 23, 0.42) 0%, rgba(11, 16, 23, 0) 24%, rgba(11, 16, 23, 0) 78%, rgba(11, 16, 23, 0.68) 100%);
+      }
+
+      .hud {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        padding: clamp(20px, 3.2vw, 42px) clamp(22px, 3.8vw, 52px);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .hud-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 24px;
+      }
+
+      .copy-block {
+        max-width: min(410px, 38vw);
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin: 0 0 10px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 22px;
+        height: 1px;
+        background: var(--accent);
+      }
+
+      h1 {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-variation-settings: 'wdth' 112, 'wght' 720;
+        font-size: clamp(28px, 3.8vw, 52px);
+        line-height: 0.98;
+        letter-spacing: -0.025em;
+        margin: 0 0 12px;
+        color: var(--ink);
+        text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+      }
+
+      .sub {
+        font-family: var(--sans);
+        font-size: clamp(13px, 1.15vw, 15.5px);
+        line-height: 1.48;
+        color: var(--muted);
+        margin: 0;
+        max-width: 34ch;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
+      }
+
+      .telemetry {
+        text-align: right;
+        background: rgba(12, 16, 22, 0.56);
+        border: 1px solid var(--rule);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        padding: 12px 16px;
+        min-width: 176px;
+      }
+
+      .tele-label {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.58);
+        margin-bottom: 4px;
+      }
+
+      .tele-value {
+        font-family: var(--wide);
+        font-variation-settings: 'wdth' 105, 'wght' 650;
+        font-size: clamp(18px, 1.8vw, 24px);
+        letter-spacing: -0.015em;
+        color: var(--ink);
+        line-height: 1.1;
+      }
+
+      .tele-meta {
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px solid var(--rule);
+        font-size: 11px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hud-bottom {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .route {
+        flex: 1;
+        max-width: 560px;
+      }
+
+      .route-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.62);
+        margin-bottom: 8px;
+      }
+
+      .route-labels span.active {
+        color: var(--ink);
+      }
+
+      .route-rail {
+        position: relative;
+        height: 2px;
+        background: rgba(244, 241, 234, 0.22);
+      }
+
+      .route-fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 100%;
+        background: var(--accent);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      .route-dot {
+        position: absolute;
+        top: 50%;
+        left: 0%;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--ink);
+        border: 2px solid var(--accent);
+        transform: translate(-50%, -50%);
+      }
+
+      .scroll-cue {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.72);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Crawler-transporter rollout to Launch Pad 39A">
+      <div class="stage">
+        <canvas id="scene" aria-hidden="true"></canvas>
+        <div class="scrim" aria-hidden="true"></div>
+        <div class="hud">
+          <div class="hud-top">
+            <header class="copy-block">
+              <p class="eyebrow" id="stage-kicker">Bay 03 · 04:42 EST</p>
+              <h1 id="stage-title">Loaded for the pad.</h1>
+              <p class="sub" id="stage-sub">Eighteen million pounds balanced dead-level on hydraulic jacks as the stack clears the assembly hall doors.</p>
+            </header>
+            <aside class="telemetry" aria-label="Rollout telemetry">
+              <div class="tele-label">Distance to Pad 39A</div>
+              <div class="tele-value" id="tele-dist">3.40 mi</div>
+              <div class="tele-meta" id="tele-meta">0.8 mph · Tilt 0.02°</div>
+            </aside>
+          </div>
+          <div class="hud-bottom">
+            <div class="route">
+              <div class="route-labels">
+                <span id="lbl-0" class="active">Assembly Hall</span>
+                <span id="lbl-1">Gravel Crawlerway</span>
+                <span id="lbl-2">Pad 39A Ramp</span>
+              </div>
+              <div class="route-rail">
+                <div class="route-fill" id="route-fill"></div>
+                <div class="route-dot" id="route-dot"></div>
+              </div>
+            </div>
+            <div class="scroll-cue" id="scroll-cue">STN 00+00 / 180+00</div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

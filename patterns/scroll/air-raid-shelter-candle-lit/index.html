@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Air Raid Shelter — Candle Lit</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0c1220;
+        --paper-ink: #f2ead9;
+        --muted: rgba(242, 234, 217, 0.66);
+        --amber: #f7b65c;
+        --ember: #e87234;
+        --moon: #e9f0ff;
+        --chip-bg: rgba(12, 17, 29, 0.72);
+        --chip-border: rgba(242, 234, 217, 0.16);
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--paper-ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: #0c1220;
+      }
+
+      #scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      /* Editorial HUD — cleanly positioned in the upper quiet sky margins */
+      .hud {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: 32px 44px;
+        z-index: 5;
+      }
+
+      .copy {
+        max-width: 400px;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 10.5px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--amber);
+        font-weight: 600;
+        margin: 0 0 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .kicker::before {
+        content: '';
+        width: 18px;
+        height: 1px;
+        background: currentColor;
+        opacity: 0.75;
+      }
+
+      h1 {
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: clamp(32px, 3.6vw, 48px);
+        line-height: 1.02;
+        letter-spacing: -0.02em;
+        margin: 0 0 10px;
+        color: var(--paper-ink);
+        text-shadow: 0 2px 18px rgba(6, 10, 18, 0.55);
+      }
+
+      .deck {
+        font-family: var(--sans);
+        font-size: 13.5px;
+        line-height: 1.5;
+        color: var(--muted);
+        margin: 0;
+        text-shadow: 0 1px 12px rgba(6, 10, 18, 0.6);
+      }
+
+      .readout {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 10px;
+        background: var(--chip-bg);
+        border: 1px solid var(--chip-border);
+        border-radius: 10px;
+        padding: 12px 16px;
+        backdrop-filter: blur(8px);
+        min-width: 224px;
+      }
+
+      .readout-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        gap: 14px;
+      }
+
+      .phase-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--amber);
+        box-shadow: 0 0 10px var(--amber);
+        flex-shrink: 0;
+      }
+
+      .phase-label {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--paper-ink);
+        flex: 1;
+      }
+
+      .phase-time {
+        font-family: var(--wide);
+        font-size: 12px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--amber);
+      }
+
+      .meters {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        width: 100%;
+        padding-top: 8px;
+        border-top: 1px solid rgba(242, 234, 217, 0.12);
+      }
+
+      .meter {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .meter-label {
+        font-size: 9px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(242, 234, 217, 0.54);
+      }
+
+      .meter-track {
+        height: 3px;
+        background: rgba(242, 234, 217, 0.14);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .meter-fill {
+        height: 100%;
+        width: 100%;
+        border-radius: 2px;
+        background: var(--amber);
+        transform-origin: left center;
+      }
+
+      .scroll-hint {
+        position: fixed;
+        right: 44px;
+        bottom: 20px;
+        z-index: 6;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(242, 234, 217, 0.56);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .scroll-bar {
+        width: 60px;
+        height: 2px;
+        background: rgba(242, 234, 217, 0.18);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .scroll-bar > span {
+        display: block;
+        height: 100%;
+        width: 100%;
+        background: var(--amber);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      .grain {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 4;
+        opacity: 0.06;
+        background-image: url('/assets/noise.png');
+        background-size: 256px 256px;
+        mix-blend-mode: overlay;
+      }
+
+      @media (max-width: 720px) {
+        .hud {
+          padding: 18px 20px;
+          flex-direction: column;
+          gap: 12px;
+        }
+        .readout {
+          min-width: 0;
+          width: 100%;
+        }
+        .scroll-hint {
+          right: 20px;
+          bottom: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <svg id="scene" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-label="Cross-section illustration of a garden Anderson air-raid shelter at night">
+        <defs>
+          <!-- Sky gradient updated dynamically -->
+          <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop id="skyStop0" offset="0%" stop-color="#0b1120" />
+            <stop id="skyStop1" offset="56%" stop-color="#1b263d" />
+            <stop id="skyStop2" offset="100%" stop-color="#2f3c52" />
+          </linearGradient>
+
+          <!-- Distant horizon blast glow -->
+          <radialGradient id="blastGlow" cx="50%" cy="100%" r="55%">
+            <stop offset="0%" stop-color="#ff8d3a" stop-opacity="0.9" />
+            <stop offset="42%" stop-color="#c94b28" stop-opacity="0.45" />
+            <stop offset="100%" stop-color="#2b1724" stop-opacity="0" />
+          </radialGradient>
+
+          <!-- All-clear moon halo -->
+          <radialGradient id="moonHalo" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#eef4ff" stop-opacity="0.9" />
+            <stop offset="28%" stop-color="#b6ccf0" stop-opacity="0.34" />
+            <stop offset="68%" stop-color="#7fa3d9" stop-opacity="0.1" />
+            <stop offset="100%" stop-color="#7fa3d9" stop-opacity="0" />
+          </radialGradient>
+
+          <!-- Searchlight beams -->
+          <linearGradient id="beamGrad" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#dcebff" stop-opacity="0.34" />
+            <stop offset="65%" stop-color="#c8defc" stop-opacity="0.11" />
+            <stop offset="100%" stop-color="#c8defc" stop-opacity="0" />
+          </linearGradient>
+
+          <!-- Earth strata gradient -->
+          <linearGradient id="soilGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2f241b" />
+            <stop offset="26%" stop-color="#251c15" />
+            <stop offset="68%" stop-color="#1b140f" />
+            <stop offset="100%" stop-color="#120d0a" />
+          </linearGradient>
+
+          <linearGradient id="turfGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop id="turfStop0" offset="0%" stop-color="#354834" />
+            <stop id="turfStop1" offset="100%" stop-color="#1f2a1f" />
+          </linearGradient>
+
+          <!-- Corrugated roof gradient -->
+          <linearGradient id="archIron" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#5d6570" />
+            <stop offset="50%" stop-color="#3c434d" />
+            <stop offset="100%" stop-color="#262b32" />
+          </linearGradient>
+
+          <!-- Warm interior candle glow -->
+          <radialGradient id="candlePool" cx="50%" cy="50%" r="50%">
+            <stop id="cp0" offset="0%" stop-color="#ffdfa0" stop-opacity="0.92" />
+            <stop id="cp1" offset="22%" stop-color="#f6a847" stop-opacity="0.54" />
+            <stop id="cp2" offset="56%" stop-color="#b46022" stop-opacity="0.22" />
+            <stop id="cp3" offset="100%" stop-color="#1b120c" stop-opacity="0" />
+          </radialGradient>
+
+          <!-- Flame gradient -->
+          <radialGradient id="flameGrad" cx="50%" cy="68%" r="55%">
+            <stop offset="0%" stop-color="#fffef2" />
+            <stop offset="35%" stop-color="#ffd970" />
+            <stop offset="78%" stop-color="#f07e28" />
+            <stop offset="100%" stop-color="#d44518" stop-opacity="0" />
+          </radialGradient>
+
+          <!-- Moonlight shaft down open hatch -->
+          <linearGradient id="hatchMoon" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#d7e6ff" stop-opacity="0.46" />
+            <stop offset="65%" stop-color="#a8c3ea" stop-opacity="0.14" />
+            <stop offset="100%" stop-color="#88a7d6" stop-opacity="0" />
+          </linearGradient>
+
+          <!-- Steam plume gradient -->
+          <linearGradient id="steamGrad" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#fff3dc" stop-opacity="0.82" />
+            <stop offset="55%" stop-color="#f3e6cf" stop-opacity="0.46" />
+            <stop offset="100%" stop-color="#dce6f5" stop-opacity="0" />
+          </linearGradient>
+
+          <!-- Dust haze soft radial gradient -->
+          <radialGradient id="dustHaze" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#f7cf86" stop-opacity="0.28" />
+            <stop offset="62%" stop-color="#e5aa54" stop-opacity="0.1" />
+            <stop offset="100%" stop-color="#e5aa54" stop-opacity="0" />
+          </radialGradient>
+
+          <!-- Shelter interior clip -->
+          <clipPath id="shelterClip">
+            <path d="M 380 622 L 380 448 C 380 342 486 286 640 286 C 794 286 900 342 900 448 L 900 622 Z" />
+          </clipPath>
+
+          <!-- Sky clip above garden line -->
+          <clipPath id="skyClip">
+            <rect x="0" y="0" width="1280" height="390" />
+          </clipPath>
+        </defs>
+
+        <!-- SKY LAYER -->
+        <rect x="0" y="0" width="1280" height="400" fill="url(#skyGrad)" />
+
+        <!-- Subtle stars -->
+        <g id="stars" fill="#e8effc">
+          <circle cx="520" cy="72" r="1.1" opacity="0.6" />
+          <circle cx="590" cy="48" r="1.4" opacity="0.8" />
+          <circle cx="670" cy="86" r="0.9" opacity="0.55" />
+          <circle cx="745" cy="54" r="1.3" opacity="0.7" />
+          <circle cx="805" cy="96" r="1.0" opacity="0.6" />
+          <circle cx="878" cy="42" r="1.2" opacity="0.75" />
+          <circle cx="945" cy="112" r="0.9" opacity="0.5" />
+          <circle cx="1010" cy="64" r="1.5" opacity="0.85" />
+          <circle cx="1095" cy="88" r="1.1" opacity="0.6" />
+          <circle cx="1175" cy="52" r="1.2" opacity="0.7" />
+          <circle cx="445" cy="118" r="0.9" opacity="0.45" />
+          <circle cx="640" cy="134" r="1.0" opacity="0.55" />
+          <circle cx="122" cy="214" r="1.1" opacity="0.6" />
+          <circle cx="235" cy="192" r="0.9" opacity="0.5" />
+          <circle cx="315" cy="228" r="1.2" opacity="0.65" />
+          <circle cx="1142" cy="196" r="1.0" opacity="0.55" />
+          <circle cx="1220" cy="158" r="1.3" opacity="0.7" />
+        </g>
+
+        <!-- Distant raid flash glow, rising moon & searchlights clipped cleanly to sky band -->
+        <g clip-path="url(#skyClip)">
+          <!-- Distant raid flash glow on skyline -->
+          <g id="raidGlowGroup" opacity="0">
+            <ellipse cx="990" cy="360" rx="280" ry="155" fill="url(#blastGlow)" />
+            <ellipse cx="260" cy="355" rx="190" ry="100" fill="url(#blastGlow)" opacity="0.55" />
+          </g>
+
+          <!-- All-Clear Moon (rises gracefully on right-center clear of chip) -->
+          <g id="moonGroup" transform="translate(865, 315)" opacity="0.15">
+            <circle cx="0" cy="0" r="118" fill="url(#moonHalo)" />
+            <circle cx="0" cy="0" r="40" fill="#eef4ff" />
+            <circle cx="-11" cy="-8" r="7" fill="#d4e0f2" opacity="0.55" />
+            <circle cx="14" cy="9" r="9.5" fill="#cdd9ec" opacity="0.45" />
+            <circle cx="5" cy="-16" r="4.5" fill="#d0dcef" opacity="0.5" />
+            <circle cx="-15" cy="14" r="5" fill="#cfdbed" opacity="0.42" />
+          </g>
+
+          <!-- Searchlights (sweep dramatically during mid raid) -->
+          <g id="searchlights" opacity="0">
+            <g id="beamLeft" transform="translate(180, 365) rotate(22)">
+              <polygon points="-8,0 8,0 84,-420 -84,-420" fill="url(#beamGrad)" />
+            </g>
+            <g id="beamRight" transform="translate(1070, 365) rotate(-32)">
+              <polygon points="-8,0 8,0 92,-430 -92,-430" fill="url(#beamGrad)" />
+            </g>
+          </g>
+        </g>
+
+        <!-- Distant blackout town skyline -->
+        <g id="skyline" fill="#131926">
+          <path d="M0,368 L0,304 L38,304 L38,292 L50,292 L50,304 L76,304 L76,326 L112,326 L112,286 L160,286 L160,272 L176,272 L176,286 L194,286 L194,328 L252,328 L252,306 L312,306 L312,340 L945,340 L945,296 L972,296 L972,276 L984,276 L984,296 L1018,296 L1018,318 L1068,318 L1068,282 L1116,282 L1116,270 L1132,270 L1132,282 L1162,282 L1162,314 L1212,314 L1212,294 L1248,294 L1248,310 L1280,310 L1280,378 L0,378 Z" />
+          <!-- Faint warden red warning beacon on distant chimney -->
+          <circle id="wardenLight" cx="1124" cy="268" r="2.8" fill="#ff5442" opacity="0.25" />
+          <circle id="wardenHalo" cx="1124" cy="268" r="14" fill="#ff5442" opacity="0.08" />
+        </g>
+
+        <!-- Back garden wall & wooden picket fence -->
+        <g id="gardenFence">
+          <rect x="0" y="346" width="1280" height="28" fill="#232125" />
+          <!-- Fence pickets left -->
+          <g fill="#2b2621" stroke="#3c352d" stroke-width="0.6">
+            <rect x="26" y="318" width="12" height="44" rx="2" />
+            <rect x="52" y="318" width="12" height="44" rx="2" />
+            <rect x="78" y="318" width="12" height="44" rx="2" />
+            <rect x="104" y="318" width="12" height="44" rx="2" />
+            <rect x="130" y="318" width="12" height="44" rx="2" />
+            <rect x="156" y="318" width="12" height="44" rx="2" />
+            <rect x="182" y="318" width="12" height="44" rx="2" />
+            <rect x="208" y="318" width="12" height="44" rx="2" />
+            <rect x="234" y="318" width="12" height="44" rx="2" />
+            <rect x="14" y="330" width="244" height="5" />
+          </g>
+          <!-- Fence pickets right -->
+          <g fill="#2b2621" stroke="#3c352d" stroke-width="0.6">
+            <rect x="1028" y="318" width="12" height="44" rx="2" />
+            <rect x="1054" y="318" width="12" height="44" rx="2" />
+            <rect x="1080" y="318" width="12" height="44" rx="2" />
+            <rect x="1106" y="318" width="12" height="44" rx="2" />
+            <rect x="1132" y="318" width="12" height="44" rx="2" />
+            <rect x="1158" y="318" width="12" height="44" rx="2" />
+            <rect x="1184" y="318" width="12" height="44" rx="2" />
+            <rect x="1210" y="318" width="12" height="44" rx="2" />
+            <rect x="1236" y="318" width="12" height="44" rx="2" />
+            <rect x="1018" y="330" width="244" height="5" />
+          </g>
+        </g>
+
+        <!-- Garden apple tree silhouette on right edge -->
+        <g id="gardenTree">
+          <path d="M1132,374 C1130,334 1138,292 1126,256 C1114,222 1084,210 1072,202 C1088,200 1110,208 1128,224 C1138,204 1152,188 1168,180 C1158,198 1148,222 1150,248 C1168,238 1192,236 1212,240 C1190,250 1166,258 1152,276 C1148,308 1152,340 1158,374 Z" fill="#1d1815" />
+          <g fill="#263327" opacity="0.96">
+            <ellipse cx="1104" cy="204" rx="48" ry="30" />
+            <ellipse cx="1156" cy="186" rx="58" ry="36" />
+            <ellipse cx="1208" cy="222" rx="46" ry="28" />
+            <ellipse cx="1076" cy="236" rx="34" ry="22" />
+          </g>
+          <!-- Soft moonlight rim on tree crown -->
+          <path id="treeMoonRim" d="M1066,192 Q1112,158 1160,152 Q1204,148 1236,184" fill="none" stroke="#c8dcf7" stroke-width="2.2" opacity="0" stroke-linecap="round" />
+        </g>
+
+        <!-- EARTH CROSS-SECTION & TURF MOUND (shakes slightly on raid thuds!) -->
+        <g id="earthGroup">
+          <!-- Main earth bank heaped over the Anderson shelter arch -->
+          <path d="M0,362 L210,362 C280,362 320,252 465,244 L815,244 C956,252 996,362 1080,362 L1280,362 L1280,720 L0,720 Z" fill="url(#soilGrad)" />
+
+          <!-- Subtle concentric seismic thud rings in the earth above arch (visible mid raid) -->
+          <g id="shockRings" opacity="0" fill="none" stroke="#f2c48d" stroke-width="1.5">
+            <path d="M 380 288 C 460 228 820 228 900 288" stroke-dasharray="6 8" />
+            <path d="M 340 272 C 440 198 840 198 940 272" stroke-dasharray="4 10" opacity="0.65" />
+          </g>
+
+          <!-- Stratified soil seams & small embedded stones -->
+          <g opacity="0.34" fill="none" stroke="#473628" stroke-width="1.4">
+            <path d="M0,425 Q180,418 330,432" />
+            <path d="M0,505 Q150,516 280,498" />
+            <path d="M0,595 Q190,584 360,604" />
+            <path d="M930,428 Q1100,412 1280,432" />
+            <path d="M920,518 Q1090,504 1280,524" />
+            <path d="M915,612 Q1100,600 1280,618" />
+          </g>
+          <g fill="#3a2d22" opacity="0.65">
+            <ellipse cx="142" cy="462" rx="9" ry="5" />
+            <ellipse cx="212" cy="542" rx="13" ry="6" />
+            <ellipse cx="98" cy="640" rx="11" ry="5" />
+            <ellipse cx="1042" cy="468" rx="10" ry="5" />
+            <ellipse cx="1164" cy="552" rx="14" ry="7" />
+            <ellipse cx="998" cy="656" rx="9" ry="4" />
+            <ellipse cx="520" cy="264" rx="7" ry="4" />
+            <ellipse cx="764" cy="266" rx="8" ry="4" />
+            <ellipse cx="640" cy="258" rx="10" ry="4" />
+          </g>
+
+          <!-- Lush turf grass mound skin -->
+          <path d="M0,362 L210,362 C280,362 320,252 465,244 L815,244 C956,252 996,362 1080,362 L1280,362 L1280,378 L1076,378 C986,378 946,270 812,262 L468,262 C332,270 294,378 214,378 L0,378 Z" fill="url(#turfGrad)" />
+          <!-- Moonlight highlight ridge across the top of the turf mound -->
+          <path id="turfMoonRim" d="M210,362 C280,362 320,252 465,244 L815,244 C956,252 996,362 1080,362" fill="none" stroke="#c9def8" stroke-width="2.6" opacity="0" />
+
+          <!-- Small roof air-vent stovepipe rising out of the earth mound -->
+          <g id="ventPipe" transform="translate(808, 200)">
+            <rect x="-8" y="0" width="16" height="86" fill="#464d56" stroke="#252930" stroke-width="1.2" />
+            <path d="M-18,0 L18,0 L11,-9 L-11,-9 Z" fill="#59616c" stroke="#252930" stroke-width="1.2" />
+            <!-- Soft steam puff rising outside vent when kettle boils! -->
+            <path id="exteriorSteam" d="M0,-12 C-8,-28 14,-44 2,-64 C-10,-82 14,-98 4,-118" fill="none" stroke="url(#steamGrad)" stroke-width="14" stroke-linecap="round" opacity="0" />
+          </g>
+
+          <!-- Sandbag parapet guarding left entrance steps -->
+          <g id="sandbags" fill="#706249" stroke="#3f3425" stroke-width="1.2">
+            <rect x="262" y="346" width="46" height="18" rx="8" />
+            <rect x="302" y="346" width="42" height="18" rx="8" />
+            <rect x="278" y="330" width="48" height="17" rx="8" />
+            <rect x="294" y="314" width="42" height="17" rx="8" />
+          </g>
+
+          <!-- Entrance shaft cutaway (timber steps descending left of shelter) -->
+          <g id="entranceShaft">
+            <path d="M294,376 L380,376 L380,622 L294,622 Z" fill="#17120e" stroke="#423428" stroke-width="2" />
+            <!-- Wooden steps -->
+            <g fill="#5b432b" stroke="#2f2115" stroke-width="1.1">
+              <rect x="294" y="420" width="40" height="10" />
+              <rect x="306" y="458" width="44" height="10" />
+              <rect x="318" y="496" width="46" height="10" />
+              <rect x="330" y="534" width="46" height="10" />
+              <rect x="342" y="572" width="38" height="10" />
+            </g>
+            <!-- Timber door frame -->
+            <rect x="372" y="388" width="12" height="234" fill="#4f3924" stroke="#2a1d11" stroke-width="1.2" />
+            <!-- Slanted moonlight spilling down entrance when hatch opens -->
+            <polygon id="hatchMoonBeam" points="296,376 376,376 476,620 342,620" fill="url(#hatchMoon)" opacity="0" />
+            <!-- Hinged timber hatch door on top of steps -->
+            <g id="hatchDoor" transform="translate(294, 374)">
+              <rect x="0" y="-8" width="84" height="11" rx="2" fill="#5e462d" stroke="#2d1f12" stroke-width="1.2" />
+              <rect x="64" y="-12" width="8" height="4" fill="#8b7d6b" />
+            </g>
+          </g>
+
+          <!-- SHELTER CUTAWAY SHELL -->
+          <g id="shelterShell">
+            <!-- Outer heavy corrugated iron arch -->
+            <path id="roofOuter" d="M 366 626 L 366 446 C 366 326 478 268 640 268 C 802 268 914 326 914 446 L 914 626 Z" fill="url(#archIron)" stroke="#1a1f24" stroke-width="3" />
+            <!-- Inner corrugated vault ribs -->
+            <path id="roofRibs" d="M 380 622 L 380 448 C 380 342 486 286 640 286 C 794 286 900 342 900 448 L 900 622 Z" fill="#1b1510" />
+
+            <!-- Interior clipped scene -->
+            <g clip-path="url(#shelterClip)">
+              <!-- Back timber plank wall -->
+              <rect x="378" y="284" width="524" height="338" fill="#2c2118" />
+              <g stroke="#1b130d" stroke-width="1.5" opacity="0.65">
+                <line x1="378" y1="322" x2="902" y2="322" />
+                <line x1="378" y1="358" x2="902" y2="358" />
+                <line x1="378" y1="394" x2="902" y2="394" />
+                <line x1="378" y1="430" x2="902" y2="430" />
+                <line x1="378" y1="466" x2="902" y2="466" />
+                <line x1="378" y1="502" x2="902" y2="502" />
+                <line x1="378" y1="538" x2="902" y2="538" />
+                <line x1="378" y1="574" x2="902" y2="574" />
+              </g>
+
+              <!-- Radial warm candle illumination wash across entire back wall -->
+              <circle id="candleWash" cx="628" cy="492" r="295" fill="url(#candlePool)" />
+
+              <!-- Faint silver moonlight grazing left wall from open hatch -->
+              <polygon id="interiorMoonWash" points="378,390 480,622 378,622" fill="url(#hatchMoon)" opacity="0" />
+
+              <!-- Corrugated arch steel ribs inside the curved ceiling -->
+              <g id="innerRibs" fill="none" stroke="#4d5560" stroke-width="3" stroke-dasharray="12 10" opacity="0.55">
+                <path d="M 384 446 C 384 348 488 292 640 292 C 792 292 896 348 896 446" />
+                <path d="M 392 446 C 392 358 492 304 640 304 C 788 304 888 358 888 446" opacity="0.55" />
+              </g>
+
+              <!-- Wooden floor boards / duckboards -->
+              <rect x="378" y="600" width="524" height="24" fill="#3a2a1c" stroke="#1e150e" stroke-width="1.2" />
+              <g stroke="#241911" stroke-width="1.2">
+                <line x1="420" y1="600" x2="420" y2="624" />
+                <line x1="472" y1="600" x2="472" y2="624" />
+                <line x1="524" y1="600" x2="524" y2="624" />
+                <line x1="576" y1="600" x2="576" y2="624" />
+                <line x1="628" y1="600" x2="628" y2="624" />
+                <line x1="680" y1="600" x2="680" y2="624" />
+                <line x1="732" y1="600" x2="732" y2="624" />
+                <line x1="784" y1="600" x2="784" y2="624" />
+                <line x1="836" y1="600" x2="836" y2="624" />
+              </g>
+
+              <!-- Small shelf on back wall with provision jars & framed family photo -->
+              <g id="backShelf">
+                <rect x="556" y="394" width="136" height="8" fill="#5e4228" stroke="#2c1d11" stroke-width="1.2" />
+                <rect x="572" y="366" width="16" height="28" rx="3" fill="#8b6b42" stroke="#3c2a17" stroke-width="1" />
+                <rect x="574" y="362" width="12" height="5" fill="#c0c6cf" />
+                <rect x="598" y="372" width="18" height="22" rx="2" fill="#576d56" stroke="#2a3529" stroke-width="1" />
+                <rect x="626" y="362" width="22" height="32" rx="1.5" fill="#d9cbb0" stroke="#4d3724" stroke-width="2" />
+                <rect x="631" y="367" width="12" height="22" fill="#6f5a44" />
+                <rect x="658" y="374" width="20" height="20" rx="2" fill="#9a4b38" stroke="#462218" stroke-width="1" />
+              </g>
+
+              <!-- Swinging tin helmet on wall peg (swings slightly during raid thud) -->
+              <g id="helmetGroup" transform="translate(508, 354)">
+                <circle cx="0" cy="0" r="3" fill="#9aa0a8" />
+                <line x1="0" y1="0" x2="0" y2="18" stroke="#7d6c56" stroke-width="2" />
+                <path d="M-20,30 C-18,12 18,12 20,30 L26,33 L-26,33 Z" fill="#4f5848" stroke="#282e24" stroke-width="1.4" />
+              </g>
+
+              <!-- LEFT DOUBLE BUNK BEDS -->
+              <g id="bunks">
+                <!-- Back timber posts -->
+                <rect x="404" y="388" width="10" height="214" fill="#593f27" stroke="#291b10" stroke-width="1.2" />
+                <rect x="546" y="388" width="10" height="214" fill="#593f27" stroke="#291b10" stroke-width="1.2" />
+                <!-- Lower bunk -->
+                <rect x="410" y="538" width="140" height="14" fill="#6c4d30" stroke="#2c1e12" stroke-width="1.2" />
+                <rect x="414" y="520" width="132" height="18" rx="4" fill="#b7aa93" stroke="#5c5140" stroke-width="1" />
+                <!-- Lower pillow -->
+                <rect x="416" y="508" width="32" height="14" rx="6" fill="#dfd5c3" stroke="#786b56" stroke-width="1" />
+                <!-- Lower wool blanket (deep olive/rust stripe) -->
+                <path d="M446,518 L544,518 Q548,518 548,524 L548,546 L446,546 Z" fill="#5e362c" stroke="#361c16" stroke-width="1" />
+                <rect x="462" y="518" width="8" height="28" fill="#8b5d44" opacity="0.7" />
+                <rect x="518" y="518" width="8" height="28" fill="#8b5d44" opacity="0.7" />
+
+                <!-- Upper bunk -->
+                <rect x="410" y="454" width="140" height="14" fill="#6c4d30" stroke="#2c1e12" stroke-width="1.2" />
+                <rect x="414" y="436" width="132" height="18" rx="4" fill="#b7aa93" stroke="#5c5140" stroke-width="1" />
+                <!-- Upper pillow -->
+                <rect x="416" y="424" width="32" height="14" rx="6" fill="#dfd5c3" stroke="#786b56" stroke-width="1" />
+                <!-- Upper wool blanket (slate teal/cream stripe) -->
+                <path d="M446,434 L544,434 Q548,434 548,440 L548,462 L446,462 Z" fill="#3a525c" stroke="#1e2c32" stroke-width="1" />
+                <rect x="468" y="434" width="7" height="28" fill="#9fb2b4" opacity="0.65" />
+                <rect x="510" y="434" width="7" height="28" fill="#9fb2b4" opacity="0.65" />
+                <!-- Guard rail -->
+                <rect x="414" y="418" width="132" height="5" fill="#7c5938" stroke="#342313" stroke-width="0.8" />
+                <!-- Bunk ladder rungs -->
+                <rect x="536" y="454" width="6" height="148" fill="#6a4b2f" />
+                <rect x="546" y="454" width="6" height="148" fill="#6a4b2f" />
+                <rect x="536" y="486" width="16" height="4" fill="#825f3c" />
+                <rect x="536" y="514" width="16" height="4" fill="#825f3c" />
+                <rect x="536" y="566" width="16" height="4" fill="#825f3c" />
+              </g>
+
+              <!-- CENTER WOODEN CRATE TABLE & CANDLE -->
+              <g id="crateTable">
+                <rect x="580" y="530" width="96" height="70" fill="#6b4b2e" stroke="#2c1d11" stroke-width="1.6" />
+                <line x1="580" y1="554" x2="676" y2="554" stroke="#3b2716" stroke-width="1.6" />
+                <line x1="580" y1="578" x2="676" y2="578" stroke="#3b2716" stroke-width="1.6" />
+                <rect x="574" y="524" width="108" height="9" rx="2" fill="#805b38" stroke="#2c1d11" stroke-width="1.4" />
+                <!-- Enamel tea mug -->
+                <g transform="translate(652, 504)">
+                  <rect x="0" y="4" width="16" height="16" rx="2" fill="#e6decc" stroke="#424952" stroke-width="1.2" />
+                  <path d="M16,7 C22,7 22,17 16,17" fill="none" stroke="#e6decc" stroke-width="2.2" />
+                  <rect x="0" y="4" width="16" height="3" fill="#2c4d73" />
+                </g>
+                <!-- Folded brass pocket watch beside candle -->
+                <circle cx="596" cy="521" r="6" fill="#c9a152" stroke="#5d461d" stroke-width="1.2" />
+                <circle cx="596" cy="521" r="4" fill="#f3ebd8" />
+                <line x1="596" y1="521" x2="596" y2="518" stroke="#222" stroke-width="0.9" />
+                <line x1="596" y1="521" x2="599" y2="521" stroke="#222" stroke-width="0.9" />
+
+                <!-- Tin candle saucer -->
+                <ellipse cx="628" cy="524" rx="18" ry="4.5" fill="#707882" stroke="#2a2e33" stroke-width="1.2" />
+                <!-- Pooled melted wax -->
+                <ellipse id="waxPool" cx="628" cy="523" rx="10" ry="2.8" fill="#efe2c4" opacity="0.5" />
+                <!-- Candle body (height shrinks dynamically as it burns!) -->
+                <rect id="candleBody" x="621" y="476" width="14" height="47" rx="2" fill="#f5e7ca" stroke="#b99c6e" stroke-width="0.9" />
+                <path id="candleDrip" d="M623,477 Q622,492 624,496" stroke="#fbf3df" stroke-width="2.2" stroke-linecap="round" fill="none" />
+                <!-- Wick -->
+                <line id="candleWick" x1="628" y1="476" x2="628" y2="470" stroke="#1e1713" stroke-width="1.8" stroke-linecap="round" />
+                <!-- Animated Flame group -->
+                <g id="flameGroup" transform="translate(628, 469)">
+                  <ellipse cx="0" cy="-10" rx="16" ry="20" fill="#ffae42" opacity="0.28" />
+                  <path d="M0,2 C-8,-6 -5,-19 0,-26 C5,-19 8,-6 0,2 Z" fill="url(#flameGrad)" />
+                  <ellipse cx="0" cy="-6" rx="2.8" ry="6" fill="#fffdf2" opacity="0.95" />
+                </g>
+              </g>
+
+              <!-- RIGHT SIDE: SPIRIT STOVE, BOILING KETTLE & BENCH -->
+              <g id="kettleArea">
+                <!-- Low side stool/crate -->
+                <rect x="734" y="544" width="112" height="56" fill="#5b4027" stroke="#2a1c10" stroke-width="1.5" />
+                <rect x="728" y="538" width="124" height="8" rx="1.5" fill="#705032" stroke="#2a1c10" stroke-width="1.3" />
+                <!-- Spirit ring burner -->
+                <rect x="760" y="520" width="58" height="18" rx="3" fill="#464b52" stroke="#212428" stroke-width="1.3" />
+                <rect x="768" y="524" width="42" height="6" rx="2" fill="#2c2f33" />
+                <!-- Small blue/amber burner flame ring -->
+                <g id="burnerFlame" opacity="0.25">
+                  <ellipse cx="789" cy="519" rx="19" ry="4" fill="#63b5ff" opacity="0.7" />
+                  <ellipse cx="789" cy="518" rx="11" ry="2.5" fill="#ffd98a" opacity="0.85" />
+                </g>
+
+                <!-- Whistling tin kettle -->
+                <g id="kettle" transform="translate(789, 518)">
+                  <!-- Handle -->
+                  <path d="M-22,-22 C-24,-54 24,-54 22,-22" fill="none" stroke="#30353b" stroke-width="5" stroke-linecap="round" />
+                  <path d="M-12,-46 L12,-46" fill="none" stroke="#7c5234" stroke-width="6" stroke-linecap="round" />
+                  <!-- Curved spout -->
+                  <path d="M22,-18 L44,-34 L48,-28 L24,-6 Z" fill="#8b95a1" stroke="#2c3138" stroke-width="1.3" />
+                  <!-- Kettle body -->
+                  <path d="M-28,0 C-30,-24 -18,-36 0,-36 C18,-36 30,-24 28,0 Z" fill="#9ea7b2" stroke="#2c3138" stroke-width="1.5" />
+                  <!-- Specular warm highlight on side facing candle -->
+                  <path d="M-20,-6 C-21,-20 -13,-29 -4,-31" fill="none" stroke="#ffd89c" stroke-width="3.2" stroke-linecap="round" opacity="0.65" />
+                  <!-- Lid & knob -->
+                  <ellipse cx="0" cy="-35" rx="12" ry="3.5" fill="#7c8591" stroke="#2c3138" stroke-width="1.2" />
+                  <circle cx="0" cy="-40" r="3.5" fill="#3a2c22" />
+                </g>
+
+                <!-- Rich curling kettle steam plume (builds to big billowing ribbon in end frame!) -->
+                <g id="kettleSteam" opacity="0.08">
+                  <path d="M835,486 C848,468 824,448 842,426 C858,406 832,380 848,352 C856,336 836,314 816,298" fill="none" stroke="url(#steamGrad)" stroke-width="10" stroke-linecap="round" />
+                  <path d="M836,484 C856,464 844,440 858,418 C870,398 852,374 862,348" fill="none" stroke="url(#steamGrad)" stroke-width="6" stroke-linecap="round" opacity="0.7" />
+                  <circle cx="842" cy="436" r="7" fill="#fff0d4" opacity="0.34" />
+                  <circle cx="848" cy="396" r="9" fill="#f7ebd6" opacity="0.28" />
+                  <circle cx="842" cy="356" r="11" fill="#edf2fb" opacity="0.22" />
+                </g>
+
+                <!-- Wicker provision basket & folded coat on right curve -->
+                <g transform="translate(856, 558)">
+                  <path d="M-12,0 L34,0 L30,42 L-8,42 Z" fill="#8c673c" stroke="#3f2b17" stroke-width="1.2" />
+                  <line x1="-10" y1="12" x2="32" y2="12" stroke="#5c4123" stroke-width="1" />
+                  <line x1="-9" y1="24" x2="31" y2="24" stroke="#5c4123" stroke-width="1" />
+                  <line x1="2" y1="0" x2="4" y2="42" stroke="#5c4123" stroke-width="1" />
+                  <line x1="18" y1="0" x2="18" y2="42" stroke="#5c4123" stroke-width="1" />
+                </g>
+              </g>
+
+              <!-- Falling roof dust motes & debris (peaks dramatically during mid raid thud!) -->
+              <g id="dustLayer" opacity="0">
+                <g id="dustStreaks" stroke="#f0d3a1" stroke-linecap="round" opacity="0.6">
+                  <line x1="468" y1="322" x2="466" y2="358" stroke-width="1.4" />
+                  <line x1="518" y1="306" x2="520" y2="348" stroke-width="1.8" />
+                  <line x1="564" y1="296" x2="562" y2="338" stroke-width="1.3" />
+                  <line x1="604" y1="292" x2="607" y2="364" stroke-width="2.0" />
+                  <line x1="646" y1="294" x2="642" y2="352" stroke-width="1.6" />
+                  <line x1="686" y1="298" x2="689" y2="346" stroke-width="1.9" />
+                  <line x1="734" y1="308" x2="730" y2="358" stroke-width="1.5" />
+                  <line x1="782" y1="322" x2="786" y2="368" stroke-width="1.4" />
+                  <line x1="622" y1="382" x2="624" y2="430" stroke-width="1.5" />
+                  <line x1="666" y1="376" x2="662" y2="422" stroke-width="1.3" />
+                  <line x1="548" y1="374" x2="552" y2="418" stroke-width="1.2" />
+                  <line x1="712" y1="388" x2="708" y2="440" stroke-width="1.5" />
+                </g>
+                <g id="dustSpecks" fill="#f6dca8">
+                  <circle cx="484" cy="368" r="2.1" />
+                  <circle cx="536" cy="384" r="1.6" />
+                  <circle cx="588" cy="354" r="2.4" />
+                  <circle cx="614" cy="402" r="1.9" />
+                  <circle cx="640" cy="378" r="2.6" />
+                  <circle cx="662" cy="414" r="1.7" />
+                  <circle cx="696" cy="372" r="2.2" />
+                  <circle cx="722" cy="408" r="1.8" />
+                  <circle cx="758" cy="382" r="2.3" />
+                  <circle cx="502" cy="432" r="1.5" />
+                  <circle cx="576" cy="442" r="2.0" />
+                  <circle cx="634" cy="448" r="1.8" />
+                  <circle cx="688" cy="436" r="2.2" />
+                  <circle cx="746" cy="446" r="1.6" />
+                  <circle cx="602" cy="472" r="1.4" />
+                  <circle cx="654" cy="482" r="1.7" />
+                  <circle cx="716" cy="476" r="1.5" />
+                  <circle cx="566" cy="496" r="1.9" />
+                </g>
+                <!-- Soft dusty light haze catching roof dust -->
+                <ellipse cx="636" cy="382" rx="220" ry="88" fill="url(#dustHaze)" />
+              </g>
+
+              <!-- Settled dust pile hints along floor after raid -->
+              <g id="settledDust" fill="#a88c6b" opacity="0">
+                <ellipse cx="598" cy="601" rx="26" ry="3.2" />
+                <ellipse cx="656" cy="601" rx="34" ry="3.6" />
+                <ellipse cx="712" cy="601" rx="22" ry="2.8" />
+                <ellipse cx="534" cy="601" rx="18" ry="2.4" />
+              </g>
+            </g>
+
+            <!-- Crisp cutaway arch rim highlight -->
+            <path d="M 380 622 L 380 448 C 380 342 486 286 640 286 C 794 286 900 342 900 448 L 900 622" fill="none" stroke="#808b99" stroke-width="2.2" opacity="0.65" />
+            <!-- Concrete foundation plinth under cutaway -->
+            <rect x="358" y="620" width="564" height="14" rx="2" fill="#3a3d42" stroke="#181a1d" stroke-width="1.5" />
+          </g>
+        </g>
+
+        <!-- Clean architectural annotation callouts along lower left/right outside cutaway -->
+        <g id="annotations" font-family="Inter Var, system-ui, sans-serif" font-size="10.5" letter-spacing="1.8" fill="#d7cbb4" opacity="0.72">
+          <g id="annRoof">
+            <line x1="896" y1="392" x2="968" y2="392" stroke="#c9bc9f" stroke-width="0.9" opacity="0.6" />
+            <circle cx="896" cy="392" r="2.6" fill="#f7b65c" />
+            <text x="976" y="396">CORRUGATED ARCH</text>
+          </g>
+          <g id="annSteps">
+            <line x1="292" y1="490" x2="218" y2="490" stroke="#c9bc9f" stroke-width="0.9" opacity="0.6" />
+            <circle cx="292" cy="490" r="2.6" fill="#f7b65c" />
+            <text x="210" y="494" text-anchor="end">SANDBAG ENTRY</text>
+          </g>
+          <g id="annEarth">
+            <line x1="916" y1="538" x2="972" y2="538" stroke="#c9bc9f" stroke-width="0.9" opacity="0.6" />
+            <circle cx="916" cy="538" r="2.6" fill="#f7b65c" />
+            <text x="980" y="542">3 FT EARTH COVER</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="hud">
+      <div class="copy">
+        <p class="kicker">Night Watch · 1941</p>
+        <h1 id="headline">Wait out the raid.</h1>
+        <p class="deck" id="deck">Scroll through the hours beneath three feet of turf—dust shaken loose from the iron roof, then the silver all-clear.</p>
+      </div>
+
+      <aside class="readout" aria-label="Shelter watch status">
+        <div class="readout-top">
+          <span class="phase-dot" id="phaseDot"></span>
+          <span class="phase-label" id="phaseLabel">Dusk · Blackout</span>
+          <span class="phase-time" id="phaseTime">22:15</span>
+        </div>
+        <div class="meters">
+          <div class="meter">
+            <span class="meter-label">Candle</span>
+            <div class="meter-track"><div class="meter-fill" id="candleBar"></div></div>
+          </div>
+          <div class="meter">
+            <span class="meter-label">Kettle</span>
+            <div class="meter-track"><div class="meter-fill" id="kettleBar" style="background: #a9c7ec;"></div></div>
+          </div>
+        </div>
+      </aside>
+    </header>
+
+    <div class="scroll-hint">
+      <span id="pctLabel">00%</span>
+      <div class="scroll-bar"><span id="scrollFill"></span></div>
+    </div>
+
+    <div class="scroll-track" aria-hidden="true"></div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

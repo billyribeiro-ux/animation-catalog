@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Drone Package Winch Drop</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --sky-ink: #172722;
+        --sky-muted: rgba(23, 39, 34, 0.68);
+        --orange: #e65422;
+        --sage: #3d6b47;
+        --card-bg: rgba(250, 248, 242, 0.84);
+      }
+
+      html,
+      body {
+        background: #d7e8f0;
+        color: var(--sky-ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 440vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: linear-gradient(180deg, #b8d6e6 0%, #dbeaf0 52%, #f4efe0 100%);
+      }
+
+      #scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      /* Editorial HUD layer */
+      .hud {
+        position: relative;
+        z-index: 2;
+        height: 100%;
+        padding: 28px 44px 20px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+
+      .top-bar {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .copy {
+        max-width: 400px;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--orange);
+        margin-bottom: 8px;
+      }
+
+      .headline {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 104%;
+        font-size: clamp(28px, 3.3vw, 42px);
+        line-height: 1.02;
+        letter-spacing: -0.025em;
+        margin: 0 0 8px;
+        color: var(--sky-ink);
+      }
+
+      .subcopy {
+        font-family: var(--serif);
+        font-size: 15px;
+        line-height: 1.38;
+        color: var(--sky-muted);
+        margin: 0;
+      }
+
+      .telemetry {
+        display: flex;
+        gap: 8px;
+        background: var(--card-bg);
+        border: 1px solid rgba(23, 39, 34, 0.14);
+        border-radius: 8px;
+        padding: 9px 14px;
+        backdrop-filter: blur(8px);
+        box-shadow: 0 10px 28px rgba(20, 38, 32, 0.08);
+      }
+
+      .tele-cell {
+        min-width: 78px;
+        padding-right: 12px;
+        border-right: 1px solid rgba(23, 39, 34, 0.12);
+      }
+
+      .tele-cell:last-child {
+        padding-right: 0;
+        border-right: 0;
+        min-width: 96px;
+      }
+
+      .tele-label {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(23, 39, 34, 0.56);
+        margin-bottom: 3px;
+      }
+
+      .tele-val {
+        font-family: var(--wide);
+        font-size: 15px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--sky-ink);
+        line-height: 1.05;
+      }
+
+      .tele-val.status {
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        color: var(--sage);
+      }
+
+      .tele-val.status.active {
+        color: var(--orange);
+      }
+
+      /* Bottom phase bar over dark lawn */
+      .bottom-rail {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+        max-width: 560px;
+        align-items: center;
+        background: rgba(20, 38, 25, 0.62);
+        border: 1px solid rgba(244, 241, 232, 0.16);
+        border-radius: 6px;
+        padding: 9px 14px;
+        backdrop-filter: blur(6px);
+      }
+
+      .phase-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .phase-line {
+        height: 2px;
+        background: rgba(244, 241, 232, 0.24);
+        border-radius: 2px;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .phase-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: #ff7a45;
+      }
+
+      .phase-name {
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 232, 0.65);
+      }
+
+      .phase-item.active .phase-name {
+        color: #fff6ea;
+      }
+
+      @media (max-width: 900px) {
+        .hud {
+          padding: 14px 18px;
+        }
+        .telemetry,
+        .bottom-rail,
+        .subcopy {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" id="track">
+      <div class="stage">
+        <canvas id="scene"></canvas>
+        <div class="hud">
+          <div class="top-bar">
+            <div class="copy">
+              <div class="kicker">Last-Mile Drop &middot; Unit K-07</div>
+              <h1 class="headline" id="headline">Descending over the garden.</h1>
+              <p class="subcopy" id="subcopy">Visual lock acquired; descending clear of the roofline.</p>
+            </div>
+            <div class="telemetry">
+              <div class="tele-cell">
+                <div class="tele-label">Altitude</div>
+                <div class="tele-val" id="val-alt">14.2 m</div>
+              </div>
+              <div class="tele-cell">
+                <div class="tele-label">Tether</div>
+                <div class="tele-val" id="val-tether">0.0 m</div>
+              </div>
+              <div class="tele-cell">
+                <div class="tele-label">Latch</div>
+                <div class="tele-val status" id="val-latch">SECURED</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bottom-rail" id="rail">
+            <div class="phase-item active" data-phase="0">
+              <div class="phase-line"><div class="phase-fill"></div></div>
+              <div class="phase-name">01 Approach</div>
+            </div>
+            <div class="phase-item" data-phase="1">
+              <div class="phase-line"><div class="phase-fill"></div></div>
+              <div class="phase-name">02 Winch Drop</div>
+            </div>
+            <div class="phase-item" data-phase="2">
+              <div class="phase-line"><div class="phase-fill"></div></div>
+              <div class="phase-name">03 Release &amp; Climb</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

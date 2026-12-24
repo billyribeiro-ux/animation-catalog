@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Archaeology Trench — Dig Grid</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #161310;
+        --paper-ink: #f3eee3;
+        --muted: #b8ac99;
+        --terra: #b85335;
+        --chalk: #ebe4d5;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--paper-ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        position: relative;
+        height: 490vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100vh;
+        overflow: hidden;
+        background: radial-gradient(circle at 68% 45%, #231e19 0%, #14110e 78%);
+      }
+
+      #trench-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .rail {
+        position: fixed;
+        left: clamp(22px, 3vw, 40px);
+        top: clamp(28px, 6vh, 52px);
+        bottom: clamp(24px, 5vh, 42px);
+        width: min(312px, 28vw);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.19em;
+        text-transform: uppercase;
+        color: #d0b289;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 14px;
+        height: 2px;
+        background: var(--terra);
+      }
+
+      h1 {
+        margin: 14px 0 0;
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 92%;
+        font-size: clamp(32px, 3.9vw, 52px);
+        line-height: 0.95;
+        letter-spacing: -0.025em;
+        color: var(--paper-ink);
+      }
+
+      .lead {
+        margin: 16px 0 0;
+        font-family: var(--serif);
+        font-size: clamp(13.5px, 1.1vw, 15.5px);
+        line-height: 1.54;
+        color: #cfc4b2;
+        max-width: 28ch;
+      }
+
+      .legend {
+        margin-top: 24px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 12px;
+        padding-top: 16px;
+        border-top: 1px solid rgba(235, 228, 213, 0.16);
+      }
+
+      .leg-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 10.5px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #c8bca8;
+      }
+
+      .leg-swatch {
+        width: 10px;
+        height: 10px;
+        border-radius: 1px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        flex: 0 0 auto;
+      }
+
+      .bottom-block {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .scale-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 10px;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .scale-bar {
+        display: inline-flex;
+        align-items: center;
+        gap: 0;
+        border: 1px solid rgba(235, 228, 213, 0.45);
+        height: 6px;
+        width: 112px;
+      }
+
+      .scale-bar i {
+        flex: 1;
+        height: 100%;
+      }
+
+      .scale-bar i:nth-child(odd) {
+        background: var(--chalk);
+      }
+
+      .readout {
+        padding: 13px 15px;
+        background: rgba(20, 17, 14, 0.88);
+        border: 1px solid rgba(235, 228, 213, 0.2);
+        border-radius: 2px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+
+      .readout-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-size: 11px;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .readout-phase {
+        color: var(--paper-ink);
+        font-weight: 600;
+      }
+
+      .readout-sq {
+        color: #dfa06b;
+        font-weight: 600;
+      }
+
+      .progress-rail {
+        height: 2px;
+        background: rgba(235, 228, 213, 0.15);
+        position: relative;
+      }
+
+      .progress-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: linear-gradient(90deg, #a86b3a, #cf9a4b, #35679b);
+      }
+
+      .elev-row {
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(207, 196, 178, 0.72);
+        display: flex;
+        justify-content: space-between;
+        font-variant-numeric: tabular-nums;
+      }
+
+      @media (max-width: 720px) {
+        .rail {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" aria-label="Scroll-driven archaeological trench excavation">
+      <div class="stage">
+        <canvas id="trench-canvas" aria-hidden="true"></canvas>
+      </div>
+
+      <aside class="rail">
+        <div>
+          <div class="eyebrow" id="eyebrow-text">Site 214-B · Trench IV</div>
+          <h1>Trench<br />Grid</h1>
+          <p class="lead" id="chapter-lead">
+            Corner baulks are pegged and strung; square A1 opens first to reveal context chalk over the outer mosaic band.
+          </p>
+
+          <div class="legend" aria-hidden="true">
+            <span class="leg-item"><i class="leg-swatch" style="background:#5a4332"></i>C-01 Soil</span>
+            <span class="leg-item"><i class="leg-swatch" style="background:#8f6d4f"></i>C-02 Rubble</span>
+            <span class="leg-item"><i class="leg-swatch" style="background:#c9bc9f"></i>C-03 Mortar</span>
+            <span class="leg-item"><i class="leg-swatch" style="background:#b85335"></i>C-04 Mosaic</span>
+          </div>
+        </div>
+
+        <div class="bottom-block">
+          <div class="scale-row">
+            <span class="scale-bar" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span>0 — 2 — 4 m</span>
+            <span>N ↑</span>
+          </div>
+
+          <div class="readout">
+            <div class="readout-row">
+              <span class="readout-phase" id="phase-name">Stripping Topsoil</span>
+              <span class="readout-sq" id="sq-count">01 / 12 SQ</span>
+            </div>
+            <div class="progress-rail">
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <div class="elev-row">
+              <span id="elev-label">Datum EL. −0.35 m</span>
+              <span id="section-label">Section A–A'</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

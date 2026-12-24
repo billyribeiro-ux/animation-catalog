@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Six Months in Bone</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #07090b;
+        --box-edge: #1e242b;
+        --ivory: #e9e4d7;
+        --ivory-dim: rgba(233, 228, 215, 0.56);
+        --pencil: #f2b84b;
+        --pencil-warm: #eb9d3d;
+        --mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--ivory);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 480vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 24px 36px 26px;
+        background:
+          radial-gradient(ellipse 72% 58% at 50% 48%, rgba(168, 194, 214, 0.085), rgba(7, 9, 11, 0) 72%),
+          var(--bg);
+        overflow: hidden;
+      }
+
+      /* Top editorial chrome */
+      .topbar {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        z-index: 4;
+        padding-bottom: 14px;
+        border-bottom: 1px solid rgba(233, 228, 215, 0.12);
+      }
+
+      .kicker {
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ivory-dim);
+        margin-bottom: 6px;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: clamp(24px, 3vw, 34px);
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+        color: var(--ivory);
+      }
+
+      .readout {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-shrink: 0;
+      }
+
+      .stage-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 13px;
+        border: 1px solid rgba(242, 184, 75, 0.42);
+        background: rgba(14, 18, 22, 0.88);
+        border-radius: 3px;
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ivory);
+      }
+
+      .stage-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--pencil);
+        box-shadow: 0 0 10px rgba(242, 184, 75, 0.8);
+      }
+
+      .elapsed {
+        font-family: var(--wide);
+        font-weight: 600;
+        font-stretch: 112%;
+        font-size: 20px;
+        letter-spacing: 0.02em;
+        font-variant-numeric: tabular-nums;
+        color: var(--ivory);
+        min-width: 74px;
+        text-align: right;
+      }
+
+      /* Illuminated radiographic viewing box */
+      .lightbox-shell {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        margin: 18px 0 16px;
+        border: 1px solid var(--box-edge);
+        border-radius: 6px;
+        background:
+          radial-gradient(ellipse 68% 82% at 50% 50%, #171d23 0%, #0b0e11 72%, #07090b 100%);
+        box-shadow:
+          inset 0 0 60px rgba(0, 0, 0, 0.85),
+          inset 0 1px 0 rgba(255, 255, 255, 0.07),
+          0 24px 60px rgba(0, 0, 0, 0.65);
+        overflow: hidden;
+      }
+
+      /* Subtle illuminator rail clips along top edge */
+      .lightbox-shell::before {
+        content: '';
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 6px;
+        background: linear-gradient(180deg, rgba(220, 232, 244, 0.09), transparent);
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      /* Vignette mask inside viewer so side plates recede subtly */
+      .viewer-vignette {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 4;
+        background: linear-gradient(
+          90deg,
+          rgba(7, 9, 11, 0.78) 0%,
+          rgba(7, 9, 11, 0) 9%,
+          rgba(7, 9, 11, 0) 91%,
+          rgba(7, 9, 11, 0.78) 100%
+        );
+      }
+
+      /* Repeating silver-halide film grain layer (canvas PNG generated once) */
+      .grain-layer {
+        position: absolute;
+        inset: -24px;
+        pointer-events: none;
+        z-index: 6;
+        opacity: 0.09;
+        mix-blend-mode: screen;
+        will-change: transform;
+      }
+
+      .rail-viewport {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        overflow: hidden;
+      }
+
+      .film-rail {
+        display: flex;
+        align-items: center;
+        gap: 32px;
+        will-change: transform;
+        padding: 0;
+        flex-shrink: 0;
+      }
+
+      .plate {
+        position: relative;
+        width: 610px;
+        height: 430px;
+        flex: 0 0 610px;
+        border-radius: 5px;
+        border: 1px solid rgba(233, 228, 215, 0.24);
+        background:
+          radial-gradient(ellipse 68% 58% at 50% 49%, rgba(212, 222, 230, 0.13), rgba(10, 13, 17, 0.96) 76%),
+          #0a0d11;
+        box-shadow:
+          0 0 0 1px rgba(0, 0, 0, 0.8),
+          0 16px 40px rgba(0, 0, 0, 0.6);
+        overflow: hidden;
+        transition: border-color 0.2s ease;
+        will-change: opacity, filter, transform;
+      }
+
+      .plate svg {
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        display: block;
+      }
+
+      .plate-clip {
+        position: absolute;
+        top: -2px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 48px;
+        height: 9px;
+        border-radius: 0 0 3px 3px;
+        background: linear-gradient(180deg, #565f68, #2b3138);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        z-index: 3;
+      }
+
+      .lead-marker {
+        position: absolute;
+        top: 16px;
+        left: 18px;
+        width: 24px;
+        height: 24px;
+        border: 1px solid rgba(233, 228, 215, 0.58);
+        background: rgba(233, 228, 215, 0.08);
+        display: grid;
+        place-items: center;
+        font-family: var(--wide);
+        font-weight: 700;
+        font-size: 12px;
+        letter-spacing: 0.04em;
+        color: var(--ivory);
+        z-index: 3;
+      }
+
+      .exposure-tag {
+        position: absolute;
+        top: 18px;
+        right: 18px;
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        color: rgba(233, 228, 215, 0.62);
+        z-index: 3;
+      }
+
+      .date-stamp {
+        position: absolute;
+        bottom: 15px;
+        left: 18px;
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        z-index: 3;
+      }
+
+      .date-stamp .day {
+        font-family: var(--wide);
+        font-weight: 600;
+        font-stretch: 110%;
+        font-size: 15px;
+        letter-spacing: 0.05em;
+        color: var(--ivory);
+      }
+
+      .date-stamp .cal {
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        color: rgba(233, 228, 215, 0.65);
+      }
+
+      .plate-index {
+        position: absolute;
+        bottom: 16px;
+        right: 18px;
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        color: rgba(233, 228, 215, 0.58);
+        z-index: 3;
+      }
+
+      /* Corner registration ticks */
+      .tick {
+        position: absolute;
+        width: 11px;
+        height: 11px;
+        border-color: rgba(233, 228, 215, 0.25);
+        border-style: solid;
+        pointer-events: none;
+        z-index: 3;
+      }
+      .tick.tl { top: 8px; left: 8px; border-width: 1px 0 0 1px; }
+      .tick.tr { top: 8px; right: 8px; border-width: 1px 1px 0 0; }
+      .tick.bl { bottom: 8px; left: 8px; border-width: 0 0 1px 1px; }
+      .tick.br { bottom: 8px; right: 8px; border-width: 0 1px 1px 0; }
+
+      /* Bottom timeline bar */
+      .footer {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        align-items: end;
+        gap: 28px;
+        z-index: 4;
+      }
+
+      .timeline {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .rail-track {
+        position: relative;
+        height: 2px;
+        background: rgba(233, 228, 215, 0.18);
+      }
+
+      .rail-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        background: var(--pencil);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      .stops {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+      }
+
+      .stop {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        opacity: 0.42;
+        transition: opacity 0.18s ease;
+      }
+
+      .stop.is-active {
+        opacity: 1;
+      }
+
+      .stop .s-code {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        color: var(--pencil);
+      }
+
+      .stop .s-name {
+        font-family: var(--sans);
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--ivory);
+      }
+
+      .note-box {
+        border-left: 2px solid var(--pencil);
+        padding-left: 14px;
+      }
+
+      .note-label {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--pencil);
+        margin-bottom: 4px;
+      }
+
+      .note-copy {
+        margin: 0;
+        font-family: var(--sans);
+        font-size: 13px;
+        line-height: 1.42;
+        color: rgba(233, 228, 215, 0.84);
+      }
+
+      @media (max-width: 900px) {
+        .stage { padding: 14px 16px 16px; }
+        .topbar { flex-direction: column; align-items: flex-start; gap: 8px; padding-bottom: 10px; }
+        .footer { grid-template-columns: 1fr; gap: 12px; }
+        .note-box { display: none; }
+        .plate { width: 320px; height: 225px; flex: 0 0 320px; }
+        .lightbox-shell { margin: 10px 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track">
+      <section class="stage" aria-label="Six-month bone fracture healing radiographs">
+        <header class="topbar">
+          <div>
+            <div class="kicker">Case 0419 &middot; Left Tibia &middot; AP Series</div>
+            <h1>Six months in bone</h1>
+          </div>
+          <div class="readout">
+            <div class="stage-pill">
+              <span class="stage-dot" aria-hidden="true"></span>
+              <span id="stage-label">Acute fracture</span>
+            </div>
+            <div class="elapsed" id="elapsed-label">DAY 01</div>
+          </div>
+        </header>
+
+        <div class="lightbox-shell" id="lightbox">
+          <div class="viewer-vignette" aria-hidden="true"></div>
+          <div class="grain-layer" id="grain" aria-hidden="true"></div>
+          <div class="rail-viewport">
+            <div class="film-rail" id="film-rail"></div>
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="timeline">
+            <div class="rail-track">
+              <div class="rail-fill" id="rail-fill"></div>
+            </div>
+            <div class="stops" id="stops-row">
+              <div class="stop is-active" data-idx="0">
+                <span class="s-code">01 &middot; DAY 01</span>
+                <span class="s-name">Dark gap &amp; fixation</span>
+              </div>
+              <div class="stop" data-idx="1">
+                <span class="s-code">02 &middot; WK 05</span>
+                <span class="s-name">Callus cloud bridges</span>
+              </div>
+              <div class="stop" data-idx="2">
+                <span class="s-code">03 &middot; WK 14</span>
+                <span class="s-name">Cortex remodels smooth</span>
+              </div>
+              <div class="stop" data-idx="3">
+                <span class="s-code">04 &middot; MO 06</span>
+                <span class="s-name">Hardware removed</span>
+              </div>
+            </div>
+          </div>
+          <div class="note-box">
+            <div class="note-label" id="note-label">Radiologist note &middot; 12 Mar 2026</div>
+            <p class="note-copy" id="note-copy">
+              Oblique mid-shaft tibial gap measures 3.8 mm. Locking compression plate and six cortical screws align both walls.
+            </p>
+          </div>
+        </footer>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cooperage — Staves to Cask</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --ink: #f4ece0;
+        --paper: #16110e;
+        --accent: #e89b3c;
+        --muted: rgba(244, 236, 224, 0.72);
+        --rule: rgba(244, 236, 224, 0.16);
+      }
+
+      html,
+      body {
+        background: var(--paper);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 480vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      #scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .scrim {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          linear-gradient(90deg, rgba(16, 12, 9, 0.88) 0%, rgba(16, 12, 9, 0.68) 28%, rgba(16, 12, 9, 0.08) 54%, rgba(16, 12, 9, 0) 100%),
+          linear-gradient(180deg, rgba(16, 12, 9, 0.28) 0%, rgba(16, 12, 9, 0) 20%, rgba(16, 12, 9, 0) 80%, rgba(16, 12, 9, 0.56) 100%);
+      }
+
+      .hud {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        padding: clamp(24px, 4vw, 56px);
+        display: grid;
+        grid-template-columns: minmax(260px, 34vw) 1fr;
+        align-items: center;
+      }
+
+      .editorial {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        max-width: 390px;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .kicker::before {
+        content: '';
+        width: 24px;
+        height: 1px;
+        background: var(--accent);
+      }
+
+      h1 {
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: clamp(32px, 4.1vw, 58px);
+        line-height: 1.02;
+        letter-spacing: -0.02em;
+        margin: 0;
+        color: var(--ink);
+      }
+
+      .sub {
+        font-family: var(--sans);
+        font-size: clamp(13.5px, 1.15vw, 15.5px);
+        line-height: 1.56;
+        color: var(--muted);
+        margin: 0;
+        max-width: 32ch;
+      }
+
+      .specs {
+        margin-top: 8px;
+        padding-top: 16px;
+        border-top: 1px solid var(--rule);
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px 18px;
+      }
+
+      .spec-label {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(244, 236, 224, 0.5);
+        margin-bottom: 3px;
+      }
+
+      .spec-val {
+        font-family: var(--wide);
+        font-variation-settings: 'wdth' 104, 'wght' 620;
+        font-size: clamp(15px, 1.35vw, 19px);
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .steps {
+        margin-top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .step-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(244, 236, 224, 0.36);
+        transition: color 0.2s ease;
+      }
+
+      .step-row.active {
+        color: var(--ink);
+      }
+
+      .step-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: rgba(244, 236, 224, 0.28);
+        flex-shrink: 0;
+      }
+
+      .step-row.active .step-dot {
+        background: var(--accent);
+        box-shadow: 0 0 10px rgba(232, 155, 60, 0.75);
+      }
+
+      .step-row.done .step-dot {
+        background: rgba(232, 155, 60, 0.55);
+      }
+
+      .progress-line {
+        position: absolute;
+        left: clamp(24px, 4vw, 56px);
+        right: clamp(24px, 4vw, 56px);
+        bottom: clamp(18px, 3vh, 30px);
+        height: 2px;
+        background: rgba(244, 236, 224, 0.14);
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 100%;
+        background: var(--accent);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Cooperage barrel raising sequence">
+      <div class="stage">
+        <canvas id="scene" aria-hidden="true"></canvas>
+        <div class="scrim" aria-hidden="true"></div>
+        <div class="hud">
+          <section class="editorial">
+            <p class="kicker" id="kicker">Step 01 · Raising</p>
+            <h1 id="headline">Staves around the hoop.</h1>
+            <p class="sub" id="subcopy">Thirty-two quarter-sawn white oak staves stand flared in a single black iron truss hoop, waiting for heat to soften the grain.</p>
+            <div class="specs">
+              <div>
+                <div class="spec-label">Core Temp</div>
+                <div class="spec-val" id="spec-temp">68°F</div>
+              </div>
+              <div>
+                <div class="spec-label">Hoops Seated</div>
+                <div class="spec-val" id="spec-hoops">1 / 6</div>
+              </div>
+            </div>
+            <div class="steps" aria-hidden="true">
+              <div class="step-row active" id="st-0"><span class="step-dot"></span><span>01 · Stave Ring</span></div>
+              <div class="step-row" id="st-1"><span class="step-dot"></span><span>02 · Oak Fire Toast</span></div>
+              <div class="step-row" id="st-2"><span class="step-dot"></span><span>03 · Hoops &amp; Bung</span></div>
+            </div>
+          </section>
+          <div></div>
+        </div>
+        <div class="progress-line" aria-hidden="true">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

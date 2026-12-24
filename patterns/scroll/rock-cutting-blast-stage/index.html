@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rock Cutting — Blast Stage</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --sky-top: #b6c5cf;
+        --ink-dark: #16191e;
+        --ink-mid: #3a4149;
+        --hazard: #d94a26;
+      }
+
+      html,
+      body {
+        background: var(--sky-top);
+        color: var(--ink-dark);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        position: relative;
+        height: 480vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      #blast-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .hero-copy {
+        position: fixed;
+        left: clamp(24px, 3.8vw, 52px);
+        top: clamp(24px, 4.5vh, 44px);
+        max-width: min(410px, 40vw);
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.19em;
+        text-transform: uppercase;
+        color: #2f3842;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .eyebrow-bar {
+        width: 18px;
+        height: 2px;
+        background: var(--hazard);
+      }
+
+      h1 {
+        margin: 10px 0 0;
+        font-family: var(--wide);
+        font-weight: 800;
+        font-stretch: 94%;
+        font-size: clamp(32px, 4.4vw, 58px);
+        line-height: 0.94;
+        letter-spacing: -0.025em;
+        color: var(--ink-dark);
+      }
+
+      .lead {
+        margin: 12px 0 0;
+        font-family: var(--serif);
+        font-size: clamp(13px, 1.12vw, 15.5px);
+        line-height: 1.48;
+        color: #2d343d;
+        max-width: 34ch;
+      }
+
+      .hud-bar {
+        position: fixed;
+        left: clamp(24px, 3.8vw, 52px);
+        right: clamp(24px, 3.8vw, 52px);
+        bottom: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 14px;
+        background: rgba(18, 21, 26, 0.88);
+        color: #f4f1ea;
+        border: 1px solid rgba(244, 241, 234, 0.16);
+        border-radius: 2px;
+        font-size: 11px;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .chip-badge {
+        padding: 2px 6px;
+        background: var(--hazard);
+        color: #fff;
+        font-weight: 700;
+        font-size: 10px;
+        border-radius: 1px;
+      }
+
+      .progress-line {
+        width: 110px;
+        height: 2px;
+        background: rgba(244, 241, 234, 0.22);
+        position: relative;
+      }
+
+      .progress-line i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: #f08b49;
+      }
+
+      @media (max-width: 720px) {
+        .hero-copy,
+        .hud-bar {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" aria-label="Scroll-driven rock cutting blast sequence">
+      <div class="stage">
+        <canvas id="blast-canvas" aria-hidden="true"></canvas>
+      </div>
+
+      <header class="hero-copy">
+        <div class="eyebrow">
+          <span class="eyebrow-bar"></span>
+          <span id="eyebrow-text">Civil Section · Pass 01 / 03</span>
+        </div>
+        <h1>Rock Cutting</h1>
+        <p class="lead" id="chapter-lead">
+          Six rotary boreholes slice into tilted sandstone and shale; delay charges wire back to the firing box.
+        </p>
+      </header>
+
+      <div class="hud-bar">
+        <div class="chip">
+          <span class="chip-badge" id="stage-badge">CH. I</span>
+          <span id="stage-name">Drilled &amp; Charged</span>
+        </div>
+        <div class="chip">
+          <span id="cut-depth">Bench EL. +126.0 m</span>
+          <span class="progress-line"><i id="progress-fill"></i></span>
+          <span id="spoil-metric">0 m³ spoil</span>
+        </div>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

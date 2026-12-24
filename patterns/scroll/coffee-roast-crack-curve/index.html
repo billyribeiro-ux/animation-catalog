@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Coffee Roast Crack Curve</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #15110e;
+        --bg-warm: #221712;
+        --paper-cream: #f4ead7;
+        --paper-grid: rgba(68, 49, 32, 0.14);
+        --ink-dark: #231912;
+        --ink-muted: #705c49;
+        --ember: #ff6a21;
+        --ember-deep: #b83a14;
+        --teal: #1b5c5f;
+        --brass: #c98f4d;
+        --cream: #f4ece0;
+        --cream-dim: rgba(244, 236, 224, 0.62);
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--cream);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(62% 72% at 28% 58%, rgba(255, 106, 33, 0.13), transparent 72%),
+          radial-gradient(50% 60% at 80% 35%, rgba(201, 143, 77, 0.08), transparent 70%),
+          linear-gradient(180deg, #120e0b 0%, #19130f 55%, #120e0c 100%);
+      }
+
+      .grain {
+        position: absolute;
+        inset: 0;
+        background-image: url('/assets/noise.png');
+        background-size: 256px 256px;
+        opacity: 0.045;
+        mix-blend-mode: overlay;
+        pointer-events: none;
+      }
+
+      .layout {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: 26px 40px 24px;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        gap: 14px;
+      }
+
+      /* Header */
+      .header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(244, 236, 224, 0.14);
+      }
+
+      .headline-block {
+        min-width: 0;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--brass);
+        margin-bottom: 6px;
+      }
+
+      .title {
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: clamp(26px, 3vw, 38px);
+        line-height: 1.02;
+        letter-spacing: -0.02em;
+        margin: 0;
+        color: var(--cream);
+      }
+
+      .title .accent-num {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 110%;
+        color: #ff9c54;
+      }
+
+      .readouts {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
+      .chip {
+        background: rgba(244, 236, 224, 0.06);
+        border: 1px solid rgba(244, 236, 224, 0.14);
+        border-radius: 6px;
+        padding: 7px 12px;
+        min-width: 88px;
+      }
+
+      .chip-phase {
+        background: rgba(184, 58, 20, 0.2);
+        border-color: rgba(255, 106, 33, 0.45);
+        min-width: 128px;
+      }
+
+      .chip-label {
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--cream-dim);
+        line-height: 1;
+        margin-bottom: 4px;
+      }
+
+      .chip-val {
+        font-family: var(--wide);
+        font-size: 16px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--cream);
+        line-height: 1;
+      }
+
+      .chip-phase .chip-val {
+        color: #ffab6e;
+        font-size: 13px;
+        letter-spacing: 0.06em;
+      }
+
+      /* Main 2-column split */
+      .content {
+        display: grid;
+        grid-template-columns: minmax(0, 1.38fr) minmax(350px, 0.92fr);
+        gap: 28px;
+        min-height: 0;
+        align-items: stretch;
+      }
+
+      .roaster-pane {
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+        border-radius: 12px;
+        border: 1px solid rgba(244, 236, 224, 0.11);
+        background:
+          radial-gradient(60% 55% at 44% 52%, rgba(255, 120, 48, 0.09), transparent 72%),
+          linear-gradient(180deg, rgba(28, 21, 17, 0.92), rgba(16, 12, 10, 0.96));
+        overflow: hidden;
+      }
+
+      .roaster-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .pane-tag {
+        position: absolute;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: rgba(244, 236, 224, 0.66);
+        background: rgba(18, 13, 10, 0.72);
+        border: 1px solid rgba(244, 236, 224, 0.14);
+        border-radius: 4px;
+        padding: 4px 8px;
+        pointer-events: none;
+      }
+
+      .tag-drum {
+        bottom: 12px;
+        left: 14px;
+      }
+
+      .tag-cyclone {
+        bottom: 12px;
+        right: 14px;
+      }
+
+      /* Right Chart Sheet */
+      .chart-card {
+        background: var(--paper-cream);
+        color: var(--ink-dark);
+        border-radius: 12px;
+        padding: 18px 20px 16px;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        gap: 10px;
+        box-shadow:
+          0 20px 50px rgba(0, 0, 0, 0.42),
+          inset 0 0 0 1px rgba(35, 25, 18, 0.14);
+        min-height: 0;
+        min-width: 0;
+      }
+
+      .chart-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 1.5px solid var(--ink-dark);
+        padding-bottom: 8px;
+      }
+
+      .chart-title {
+        font-family: var(--wide);
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .chart-sub {
+        font-family: var(--serif);
+        font-size: 12px;
+        color: var(--ink-muted);
+      }
+
+      .chart-wrap {
+        position: relative;
+        min-height: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .chart-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .chart-foot {
+        display: grid;
+        grid-template-columns: 1.25fr 0.85fr 0.85fr;
+        gap: 12px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(35, 25, 18, 0.18);
+      }
+
+      .metric-label {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+        margin-bottom: 5px;
+      }
+
+      .swatch-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .bean-swatch {
+        width: 24px;
+        height: 14px;
+        border-radius: 3px;
+        border: 1px solid rgba(35, 25, 18, 0.35);
+        flex-shrink: 0;
+      }
+
+      .metric-val {
+        font-family: var(--wide);
+        font-size: 14px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-dark);
+      }
+
+      /* Bottom timeline rail */
+      .rail {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        align-items: center;
+        padding-top: 2px;
+      }
+
+      .rail-step {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .rail-bar {
+        height: 2px;
+        background: rgba(244, 236, 224, 0.16);
+        position: relative;
+        overflow: hidden;
+        border-radius: 2px;
+      }
+
+      .rail-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: linear-gradient(90deg, var(--brass), var(--ember));
+      }
+
+      .rail-label {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(244, 236, 224, 0.45);
+        transition: color 0.2s ease;
+      }
+
+      .rail-step.active .rail-label {
+        color: #ffab6e;
+      }
+
+      .rail-step.done .rail-label {
+        color: rgba(244, 236, 224, 0.85);
+      }
+
+      @media (max-width: 900px) {
+        .layout {
+          padding: 12px 16px;
+          gap: 8px;
+        }
+        .readouts {
+          display: none;
+        }
+        .content {
+          grid-template-columns: 1.2fr 1fr;
+          gap: 12px;
+        }
+        .chart-card {
+          padding: 10px 12px;
+        }
+        .chart-foot {
+          display: none;
+        }
+        .rail {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" id="track">
+      <div class="stage">
+        <div class="grain"></div>
+        <div class="layout">
+          <header class="header">
+            <div class="headline-block">
+              <div class="kicker">Lot 042 &middot; Washed Huila &middot; 12 kg Cast-Iron Drum</div>
+              <h1 class="title" id="headline">Charge &amp; drying at <span class="accent-num">88.0&deg;C</span></h1>
+            </div>
+            <div class="readouts">
+              <div class="chip">
+                <div class="chip-label">Bean Temp</div>
+                <div class="chip-val" id="val-bt">196.0&deg;</div>
+              </div>
+              <div class="chip">
+                <div class="chip-label">RoR</div>
+                <div class="chip-val" id="val-ror">+4.2&deg;</div>
+              </div>
+              <div class="chip">
+                <div class="chip-label">Elapsed</div>
+                <div class="chip-val" id="val-time">00:15</div>
+              </div>
+              <div class="chip chip-phase">
+                <div class="chip-label">Phase</div>
+                <div class="chip-val" id="val-phase">CHARGE</div>
+              </div>
+            </div>
+          </header>
+
+          <main class="content">
+            <section class="roaster-pane" aria-label="Drum roaster cutaway">
+              <div class="pane-tag tag-drum">Drum Cutaway &middot; 58 RPM</div>
+              <div class="pane-tag tag-cyclone">Chaff Cyclone</div>
+              <canvas class="roaster-canvas" id="roaster"></canvas>
+            </section>
+
+            <aside class="chart-card" aria-label="Roast temperature curve chart">
+              <div class="chart-head">
+                <div class="chart-title">Roast Profile &middot; Log #042</div>
+                <div class="chart-sub" id="chart-sub">Turning point ahead</div>
+              </div>
+              <div class="chart-wrap">
+                <svg class="chart-svg" id="chart" viewBox="0 0 430 370" preserveAspectRatio="xMidYMid meet"></svg>
+              </div>
+              <div class="chart-foot">
+                <div>
+                  <div class="metric-label">Bean Color</div>
+                  <div class="swatch-row">
+                    <span class="bean-swatch" id="bean-swatch"></span>
+                    <span class="metric-val" id="val-color">Green</span>
+                  </div>
+                </div>
+                <div>
+                  <div class="metric-label">Dev Ratio</div>
+                  <div class="metric-val" id="val-dtr">0.0%</div>
+                </div>
+                <div>
+                  <div class="metric-label">Loss</div>
+                  <div class="metric-val" id="val-loss">0.0%</div>
+                </div>
+              </div>
+            </aside>
+          </main>
+
+          <footer class="rail" id="rail">
+            <div class="rail-step active" data-step="0">
+              <div class="rail-bar"><div class="rail-fill"></div></div>
+              <div class="rail-label">01 Charge &middot; 0:00</div>
+            </div>
+            <div class="rail-step" data-step="1">
+              <div class="rail-bar"><div class="rail-fill"></div></div>
+              <div class="rail-label">02 Maillard &middot; 4:50</div>
+            </div>
+            <div class="rail-step" data-step="2">
+              <div class="rail-bar"><div class="rail-fill"></div></div>
+              <div class="rail-label">03 First Crack &middot; 8:48</div>
+            </div>
+            <div class="rail-step" data-step="3">
+              <div class="rail-bar"><div class="rail-fill"></div></div>
+              <div class="rail-label">04 Drop &amp; Cool &middot; 11:20</div>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

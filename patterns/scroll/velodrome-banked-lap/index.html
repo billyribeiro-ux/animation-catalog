@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Velodrome Banked Lap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --vault: #10141c;
+        --cream: #f4efe4;
+        --muted: rgba(244, 239, 228, 0.62);
+        --red: #e03c2f;
+        --gold: #f4b73f;
+        --cobalt: #2358b8;
+        --cedar: #c68745;
+      }
+
+      html,
+      body {
+        background: var(--vault);
+        color: var(--cream);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: radial-gradient(75% 65% at 50% 44%, #1e2433 0%, #0d1018 75%);
+      }
+
+      #velo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .hud {
+        position: relative;
+        z-index: 2;
+        height: 100%;
+        padding: 24px 44px 18px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .masthead {
+        max-width: none;
+        flex: 1;
+        min-width: 0;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--gold);
+        margin-bottom: 5px;
+      }
+
+      .headline {
+        font-family: var(--wide);
+        font-weight: 800;
+        font-stretch: 112%;
+        font-size: clamp(24px, 2.65vw, 35px);
+        line-height: 1;
+        letter-spacing: -0.02em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        margin: 0;
+        color: var(--cream);
+      }
+
+      .scoreboard {
+        display: flex;
+        align-items: stretch;
+        background: rgba(16, 20, 28, 0.86);
+        border: 1px solid rgba(244, 239, 228, 0.22);
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      }
+
+      .sb-cell {
+        padding: 8px 14px;
+        border-right: 1px solid rgba(244, 239, 228, 0.14);
+        min-width: 80px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      .sb-cell:last-child {
+        border-right: 0;
+      }
+
+      .sb-lap {
+        background: #1d2432;
+        min-width: 96px;
+        transition: background 0.25s ease;
+      }
+
+      .sb-lap.bell {
+        background: var(--red);
+      }
+
+      .sb-label {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: rgba(244, 239, 228, 0.65);
+        margin-bottom: 3px;
+      }
+
+      .sb-val {
+        font-family: var(--wide);
+        font-size: 19px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        color: var(--cream);
+      }
+
+      .sb-lap.bell .sb-val {
+        color: #fff6db;
+      }
+
+      /* Bottom track lap bar */
+      .bottom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .lap-rail {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        width: 480px;
+        background: rgba(12, 16, 24, 0.72);
+        border: 1px solid rgba(244, 239, 228, 0.16);
+        border-radius: 6px;
+        padding: 9px 14px;
+      }
+
+      .seg {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .seg-bar {
+        height: 2px;
+        background: rgba(244, 239, 228, 0.2);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .seg-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: linear-gradient(90deg, var(--cedar), var(--red));
+      }
+
+      .seg-lbl {
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: rgba(244, 239, 228, 0.52);
+      }
+
+      .seg.active .seg-lbl {
+        color: #fff3d4;
+      }
+
+      .legend {
+        display: flex;
+        gap: 14px;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(244, 239, 228, 0.74);
+        background: rgba(12, 16, 24, 0.72);
+        border: 1px solid rgba(244, 239, 228, 0.14);
+        border-radius: 6px;
+        padding: 9px 14px;
+      }
+
+      .dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 6px;
+        vertical-align: -1px;
+      }
+
+      @media (max-width: 900px) {
+        .hud {
+          padding: 12px 16px;
+        }
+        .scoreboard,
+        .bottom {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" id="track">
+      <div class="stage">
+        <canvas id="velo"></canvas>
+        <div class="hud">
+          <div class="topbar">
+            <div class="masthead">
+              <div class="kicker">250m Indoor Cedar Track &middot; Cutaway Study</div>
+              <h1 class="headline" id="headline">Banked at 45&deg;</h1>
+            </div>
+            <div class="scoreboard">
+              <div class="sb-cell sb-lap" id="sb-lap-box">
+                <div class="sb-label">To Go</div>
+                <div class="sb-val" id="val-lap">LAP 3</div>
+              </div>
+              <div class="sb-cell">
+                <div class="sb-label">Speed</div>
+                <div class="sb-val" id="val-speed">52.4</div>
+              </div>
+              <div class="sb-cell">
+                <div class="sb-label">Bank</div>
+                <div class="sb-val" id="val-bank">24&deg;</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bottom">
+            <div class="lap-rail" id="rail">
+              <div class="seg active" data-seg="0">
+                <div class="seg-bar"><div class="seg-fill"></div></div>
+                <div class="seg-lbl">01 Entry Straight</div>
+              </div>
+              <div class="seg" data-seg="1">
+                <div class="seg-bar"><div class="seg-fill"></div></div>
+                <div class="seg-lbl">02 Turn 3 &middot; 45&deg;</div>
+              </div>
+              <div class="seg" data-seg="2">
+                <div class="seg-bar"><div class="seg-fill"></div></div>
+                <div class="seg-lbl">03 Bell Lap</div>
+              </div>
+            </div>
+
+            <div class="legend">
+              <span><i class="dot" style="background:#e03c2f"></i>Lead Rider</span>
+              <span><i class="dot" style="background:#2e6ae0"></i>Drafting Wheel</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
