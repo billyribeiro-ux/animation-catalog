@@ -211,7 +211,16 @@ export async function launchChromium(chromium, options) {
     }
   }
   try {
-    const browser = await chromium.launch(options);
+    const chromeApp = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+    const launchOptions = { ...options };
+    if (!launchOptions.executablePath) {
+      if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) {
+        launchOptions.executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+      } else if (fs.existsSync(chromeApp)) {
+        launchOptions.executablePath = chromeApp;
+      }
+    }
+    const browser = await chromium.launch(launchOptions);
     // Hold the lock briefly past the launch so the next launcher does not race the port setup.
     await sleep(1200);
     return browser;

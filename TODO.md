@@ -1,24 +1,24 @@
 # Motion Catalog: what is left
 
-_4,874 of 5,263 patterns pass the gate. Generated 2026-12-21 08:02 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_4,880 of 5,294 patterns pass the gate. Generated 2026-12-24 15:37 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
 | Order | Category | Done | Failing | Written | Assigned | Not started | Total | Finished |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **now** | scroll | 610 | 0 | 0 | 0 | 72 | 682 | 89% |
-|  | gl | 609 | 1 | 0 | 0 | 4 | 614 | 99% |
-|  | text | 610 | 0 | 0 | 0 | 63 | 673 | 91% |
-|  | image | 605 | 0 | 0 | 0 | 81 | 686 | 88% |
+| **now** | scroll | 610 | 0 | 0 | 0 | 74 | 684 | 89% |
+|  | gl | 610 | 0 | 0 | 0 | 4 | 614 | 99% |
+|  | text | 610 | 0 | 0 | 0 | 67 | 677 | 90% |
+|  | image | 610 | 0 | 0 | 0 | 86 | 696 | 88% |
 |  | transition | 610 | 0 | 0 | 0 | 32 | 642 | 95% |
-|  | canvas | 610 | 0 | 0 | 0 | 40 | 650 | 94% |
-|  | pointer | 610 | 0 | 0 | 0 | 46 | 656 | 93% |
-|  | ui | 610 | 0 | 0 | 0 | 50 | 660 | 92% |
-| | **All** | 4,874 | 1 | 0 | 0 | 388 | 5,263 | 93% |
+|  | canvas | 610 | 0 | 0 | 0 | 45 | 655 | 93% |
+|  | pointer | 610 | 0 | 0 | 0 | 51 | 661 | 92% |
+|  | ui | 610 | 0 | 0 | 0 | 55 | 665 | 92% |
+| | **All** | 4,880 | 0 | 0 | 0 | 414 | 5,294 | 92% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
-## 1. scroll — 72 to do of 682
+## 1. scroll — 74 to do of 684
 
 - [ ] `scroll.dougong-bracket-eaves-stack` — Scroll stacks a pagoda tier by tier: dougong bracket sets interlock nail-free, eaves flipping outward as each lands. Stills: one tier, three, the full five-storey silhouette in cinnabar and ink. Brackets cantilever past the wall line.
 - [ ] `scroll.quarry-bench-stone-cut` — Scroll quarries a hillside: benches step down as drill lines score, blocks split free, terraces receding while a crane swings its load to the pit road. End still: a stepped amphitheatre of pale stone, one block mid-air.
@@ -65,7 +65,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [ ] `scroll.parquet-herringbone-lay` — Scroll lays a herringbone floor: oak tongues click into reversed arrows row by row, a border frames the field, a hand plane skims the last ridge. End still: a full gleaming floor, light raking across the chevrons.
 - [ ] `scroll.ropewalk-strand-lay-twist` — A ropewalk lays a rope its full length: three strands twist tight as the trolley runs away down the walk, then lay back into one hard line, the finished coil landing in the last still. Hemp gold, tar sheen, whorl spin blur.
 - [ ] `scroll.panopticon-plan-radial-watch` — Scroll turns an inspection-house plan: the eye tower pivots at the centre while six radiating cell wings light and darken around it, one ring of shutters at a time. End still: the full radial plan, every cell checked from the hub.
-- [ ] `scroll.wheelwright-hot-tyre-shrink` — A wheelwright closes a wheel: spokes seat in the felloe, the iron tyre heats glowing in the ring fire, drops over the rim, and quenches shrieking into fit. The last still, a taut singing wheel. Ash spokes, ember iron, steam.
+- [ ] `scroll.wheelwright-hot-tyre-shrink` — Scroll. A wheelwright's page with the trued wheel pinned. Scroll shrinks the tyre: the iron ring heats to orange in the forge, drops over the felloes, is quenched, and contracts with steam wisps and creak marks to grip the wheel tight. Stills: ring off the fire with the wheel bare beside the forge; ring mid-drop glowing orange over the felloes; fitted tyre with quench steam and the fit marks struck. Palette: ember orange, ash grey timber, ink navy; Lora display.
 - [ ] `scroll.house-relocation-roller-move` — Scroll moves a whole house: it lifts off its old foundation onto timber rollers and creeps down the street, wires unhooking ahead of the chimneys. Top: house perched on cribbing. End: it settling onto fresh walls, old cellar open behind.
 - [ ] `scroll.surveyor-theodolite-fix` — A survey party fixes a ridge: the theodolite pans to two benchmarks, sight lines converge on the sheet, a plotted point stamps a triangle into the net, peaks fixing one by one. Vellum, red sights, brass transit.
 - [ ] `scroll.obelisk-derrick-raising` — Scroll raises a granite obelisk: the derrick tips it from a lying start, capstans take the strain rope by rope, and guys tension as the needle finds its pedestal. End still: the monolith upright, workers tiny against its base.
@@ -92,6 +92,8 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [ ] `scroll.dial-scrub-live-parameter` — Scroll turns a big dial that drives a real parameter: as the knob turns a photograph's grain, contrast and vignette follow it, and a readout prints the value from the knob's angle. Stills: knob low, photo clean; knob at the middle, grain visible and contrast up; knob at its stop, photo coarse and dark at the corners. Knob about half the frame high at the left, photo filling the right. Matte black knob, silver scale, warm still life.
 - [ ] `scroll.big-numeral-window-parallax` — Scroll. A studio's three sections are numbered with outlined numerals 600 px tall; each numeral's interior is a window onto the section's photograph, which drifts inside it as the section scrolls, and the outline fills with the accent while its section is in view. Stills: numeral 01 low with its photo drifting up; numeral 02 crossing the middle, filled; numeral 03 arriving with the first gone. Off-white page, ink outlines, cobalt fill.
 - [ ] `scroll.elastic-thread-callouts` — Scroll. A pinned line drawing of a coffee machine with three callout cards: as the page scrolls each card flies to its anchor on the drawing, joined by an elastic SVG thread that stretches, overshoots and sags into place, while the others wait stacked in a corner. Stills: cards stacked, threads slack; the first card anchored with its thread taut and wobbling; all three anchored, threads settled. Cream page, blueprint-blue threads, orange cards, ink line art.
+- [ ] `scroll.iceberg-capsize-roll` — Scroll. A glaciology page with the berg's profile pinned. Scroll capsizes the berg: the unstable tip rolls through the turn, the sea trough surges, and the berg settles with its blue underside to the sky and its eroded base up. Stills: berg balanced on its waterline with the tip marked; mid-roll at forty-five degrees with the trough surging; settled with the blue ice face up and surge lapping the new waterline. Palette: glacial blue, deep navy, foam white; Lora display.
+- [ ] `scroll.watch-movement-assembly` — Scroll. A watchmaker's product page with the movement cross-section pinned half the frame. Scroll drives the build: the mainspring coils onto its barrel, the wheel train drops tooth by tooth, jewels press into the bridges, the balance spins up and hands mount last. Stills: bare plate with parts laid out on the bench tray; mid-build with the train seated and a bridge being lowered; finished movement beating with hands at ten past ten. Palette: rhodium grey, blush gold, ruby jewels, cream dial; Mona Sans caps, Inter text.
 
 <details><summary>Done (610)</summary>
 
@@ -708,15 +710,14 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 
 </details>
 
-## 2. gl — 5 to do of 614
+## 2. gl — 4 to do of 614
 
 - [ ] `gl.liquid-glass-dock-refraction` — Hover. A floating dock of eight icons lies on a slowly drifting field of colour blobs; the dock is one refractive glass capsule (a plane whose shader samples the field through refracted UVs, with a bright rim highlight and a thin chromatic fringe), and the pointer bends its rim toward itself and drags the highlight along it. Stills: dock idle over the field; pointer at the left end, rim bent and highlight moved; pointer at the right end. Dock about a third of the frame wide, copy above. Coral, violet and teal field; white glass rim; black icons.
 - [ ] `gl.css3d-live-cards-on-ring` — Scroll. Eight live HTML cards (crisp text, a button and a tiny chart in each) stand on a ring in 3D through CSS3DRenderer; the scroll turns the ring so each card comes to the front and grows sharp while a WebGL shadow moves under it. Stills: card one facing, the others receding; the ring turned by one card, card two square on; card four facing with the others behind. Cards about half the frame high. Cream cards on a slate floor, black type, one orange button.
 - [ ] `gl.wet-street-neon-reflections` — Time. A rain-soaked street at night with neon signs: their reflections wobble in the puddles with the ripples of falling rain and fade with distance, and a car's headlights sweep a bright smear across the wet asphalt. Stills: signs lit, reflections still; rain rippling the puddles; headlights sweeping a long smear across. Street from the bottom of the frame to its middle. Ink-blue night, pink and cyan neon.
 - [ ] `gl.depth-chromatic-aberration-drift` — Hover. A row of glass bottles at different distances: the chromatic fringe grows with each bottle's distance from the focus plane, so moving the pointer to refocus pulls the colour fringes off one bottle and onto another, with a readout of the bottle in focus. Stills: front bottle crisp, the back ones fringed; focus in the middle of the row; back bottle crisp, the front ones fringed. Bottles about two thirds of the frame high. Olive and amber glass on a grey table.
-- [!] `gl.skinned-spine-arm-reach` — Hover. A rope-like arm built as a skinned mesh on twelve bones reaches toward the pointer, bending smoothly with follow-through while its tip curls around a target ring; a readout names the angle of the leading vertebra. Stills: arm at rest, curled; arm reaching up-left toward the pointer; arm reaching down-right, tip coiled. Arm about three quarters of the frame long. Indigo rubber, studio grey, lime target ring. _(interaction did not visibly change the frame (0.000% changed); the pointer was on canvas < div.stage < body)_
 
-<details><summary>Done (609)</summary>
+<details><summary>Done (610)</summary>
 
 - [x] `gl.scroll-orbit` — The camera orbits a sculptural 3D object driven by scroll, with eased stops and a caption per stop.
 - [x] `gl.model-rotation` — An object pivots through a full turn as the user scrolls, pinned, with a degree readout.
@@ -1327,10 +1328,11 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `gl.stop-motion-stepped-clay` — Time. A clay figure walks on twos: its pose changes only twelve times a second and each frame sits a hair off the last (registration jitter), with matte clay shading and fingerprint dents, so a real-time 3D figure reads as stop-motion. Stills: mid-stride; the opposite foot forward; a turn of the head. Figure about three quarters of the frame high. Terracotta and sage clay on a warm grey sweep.
 - [x] `gl.click-decal-splat-on-object` — Click. A matte white sculptural object stands under soft light; each click projects a paint splat onto its surface at the point under the pointer, wrapping the paint around the curve, and a counter reads the splats drawn. Stills: clean object; one splat on its shoulder; four splats with drips. Object about three quarters of the frame high. Gallery white, cobalt, vermilion and mustard paint.
 - [x] `gl.rolling-ball-sculpture-loop` — Time. A rolling-ball sculpture in 3D: a marble climbs a spiral lift, drops into a wire track, rounds a loop-the-loop, rings three chimes and returns to the lift, the camera following a quarter turn a lap. Stills: marble at the top of the lift; marble upside down in the loop; marble striking a chime that swings. Sculpture about four fifths of the frame high. Brass wire, steel marble, walnut base.
+- [x] `gl.skinned-spine-arm-reach` — Hover. A rope-like arm built as a skinned mesh on twelve bones reaches toward the pointer, bending smoothly with follow-through while its tip curls around a target ring; a readout names the angle of the leading vertebra. Stills: arm at rest, curled; arm reaching up-left toward the pointer; arm reaching down-right, tip coiled. Arm about three quarters of the frame long. Indigo rubber, studio grey, lime target ring.
 
 </details>
 
-## 3. text — 63 to do of 673
+## 3. text — 67 to do of 677
 
 - [ ] `text.microfilm-reader-crank` — An archive microfilm reader: cranking the knob rolls frames past on the glowing lightbox screen, focus snaps in, and a 1930s headline resolves from jitter to legible. Stills: dark screen, rolling frames, focused front page.
 - [ ] `text.photocopier-generation-loss` — The word feeds through a photocopier again and again; each pass adds a scan-bar sweep and new toner scars, dropouts and banding, until generation ten is barely legible. Stills: clean copy, third generation, tenth-generation wreck.
@@ -1395,6 +1397,10 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [ ] `text.rsvp-speed-read-pivot` — The paragraph collapses into a speed-reading stream: words fly to center one at a time, each held on its red pivot letter, then release back into the page. Stills: full paragraph, one word fixed on its pivot, the stream racing.
 - [ ] `text.cricket-scorebook-over-ink` — A scorer's record fills as the over is bowled: dots ink for dot balls, a W slashes for the wicket, the tally runs in the margin until the over boxes and totals. Stills: blank grid, mid-over ink, boxed over with totals.
 - [ ] `text.text-wrap-balance-width-steps` — Scroll. A headline in a column that widens with the scroll: text-wrap: balance rebreaks it from four lines to two to one, each rebreak stepping in with a slight rise. Stills: narrow column, four lines; wider, two lines; full width, one line. Ivory page, black display type, one blue line.
+- [ ] `text.print-preview-relayout` — Click. A journal article's toolbar. Clicking PRINT runs a same-document View Transition: the web column's words fly into a paper sheet overlay, margins draw, the measure narrows, running head and folio stamp in, and hyphens settle at the new breaks; BACK un-prints. Stills: web article full column; mid-flight with half the words on the sheet; sheet settled with folio and running head seated. Palette: web ink on cool grey, paper cream; Lora display, Inter text.
+- [ ] `text.pageswap-title-handoff` — Click. A festival site's cover with a giant title. Clicking a programme card navigates; `pageswap` and `pagereveal` run a View Transition where the cover title's words fly, per-word groups, into the article's H1 slot at article scale while the cover dims. Stills: cover with the title at poster scale; mid-transition with words stretched between the two layouts; article settled, the same words seated as its H1. Palette: midnight blue, signal yellow; Mona Sans 900.
+- [ ] `text.quire-collation-gathers` — Scroll. A bindery's collation bench. Scroll collates the quire: folded gathers drop onto the stack in order, each carrying its signature letter and catchword at the foot, the stack squaring with a knock-down beat until the booklet is complete and the collation formula reads true. Stills: bench with the gathers fanned; mid-stack with four gathers seated and the fifth dropping; booklet squared with the formula card agreeing. Palette: bindery board, cream leaves, vermilion signatures; Lora caps.
+- [ ] `text.registration-diff-sheets` — Scroll. A textual scholar's collation bench. Scroll slides three translucent printings of the same sentence into register: as they align, the differing words, a swapped verb and a moved comma, stamp in revision red on the top sheet and the variant count ticks; scrolling apart un-stamps. Stills: sheets fanned out of register; mid-align with two variants stamped; sheets in register, every variant stamped, count agreeing. Palette: laid paper, plate grey, revision red; Lora + Inter.
 
 <details><summary>Done (610)</summary>
 
@@ -2011,7 +2017,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 
 </details>
 
-## 4. image — 81 to do of 686
+## 4. image — 86 to do of 696
 
 - [ ] `image.glassine-sleeve-slide-out` — A print slides out of its glassine sleeve with static-cling wobble, sleeve creases catching light as it empties. Stills: sealed sleeve, print half out, naked plate with curled sleeve behind. Translucent paper fold shadows.
 - [ ] `image.infinity-mirror-recursion-shelf` — A lit photograph floats between parallel mirrors, receding into an infinite corridor of itself. Slide the mirror spacing and the recursive grid compresses or dilates, neon edge-light rippling down the depth chain.
@@ -2094,8 +2100,13 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [ ] `image.astro-dark-frame-subtract` — A deep-sky plate calibrates: hot pixels map as red specks, a dark frame subtracts, the flat field divides the vignette away, and the nebula blooms from noise. Stills: raw speckled frame, calibration flash, clean stacked nebula.
 - [ ] `image.geiger-survey-hotspot-map` — A Geiger wand surveys the plate: sweeping the cursor raises the click rate, hot zones bloom speckled red on a contamination overlay stamped with counts. Stills: quiet plate, wand mid-sweep over one hotspot, mapped field of glowing readings.
 - [ ] `image.view-master-reel-click-advance` — Click. A View-Master: pulling its white lever indexes the circular reel by one picture with a ratchet click, the next stereo pair brightens behind the lenses and the caption on the reel changes. Stills: first picture bright with the lever at rest; lever pulled, the reel turned a third, the picture dark; second picture bright with its caption. Viewer about two thirds of the frame wide. Cream and red viewer, turquoise reel, Kodachrome pictures.
+- [ ] `image.rangefinder-coincidence-merge` — Hover. A rangefinder page teaches coincidence focus. A small split patch in the finder carries two offset halves of the hero photo; as the pointer moves the focus lever the halves slide together and lock into one sharp image, the distance drum agreeing. Stills: patch split, two ghosts of the subject; halves mid-merge; coincident, one sharp subject, distance read true. Finder black, patch amber, drum cream; Inter scale.
+- [ ] `image.uv-lamp-restoration-fluoresce` — Hover. A conservator's report page swings a Woods lamp across an old portrait. Wherever the beam passes, later restorations fluoresce as bright green-yellow patches against the darker original paint, and a patch tally updates by region. Stills: portrait in ambient light, lamp parked; beam over the left cheek, restorations glowing and tallied; beam over the right shoulder, a different patch set lit. Violet lamp pool, green-yellow fluorescence, varnish amber; Inter legend.
+- [ ] `image.c-stand-grip-rig` — Drag right. A film-set portfolio rigs a flag overhead. The drag telescopes the riser, the gobo head's knuckle clamps, and the arm swings a black flag into position over the hero photo, its shadow falling true on the set below. Stills: stand base set, riser down; riser mid-telescope, knuckle loose; arm locked, flag seated, shadow cast. Stand black, knuckle chrome, flag black; Inter grip label.
+- [ ] `image.orthorectify-aerial-grid` — Scroll. A survey archive rectifies an aerial photo. A map grid drapes over the tilted frame; as scroll advances the terrain's displacement undoes — leaning rooftops shear to true top-down, and the grid squares square up until photo and map agree. Stills: oblique aerial, grid draped askew; mid-rectification, rooftops shearing; top-down orthophoto, grid square. Survey cream, grid ink blue, terracotta roofs; Inter coordinates.
+- [ ] `image.pad-print-offset-stamp` — Click. A workshop page stamps a logo photo onto a curved mug. The silicone pad presses the inked plate, lifts carrying the whole image, swings across, and lays it onto the curve in one soft strike. Stills: pad down on the plate; pad mid-swing with the image face-down on its belly; mug printed, image wrapped true. Machine grey, pad sky blue, mug cream; Inter part spec.
 
-<details><summary>Done (605)</summary>
+<details><summary>Done (610)</summary>
 
 - [x] `image.liquid-transition` — Reference pattern. A WebGL plane pours one image into the next with a noise-bent seam and RGB split.
 - [x] `image.reveal-clip-scale` — An image reveals through a clip-path inset while scaling from 1.25 down to 1, scrubbed as it enters.
@@ -2702,6 +2713,11 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `image.color-grade-lift-gamma-gain-wheels` — Drag. A film still beside three colour wheels (shadows, midtones, highlights); dragging a wheel's puck toward a hue pushes that tone into its register of the still, a chip reading the shift in degrees. Stills: ungraded still, wheels centred; shadows pushed teal; highlights pushed warm. Still about two thirds of the frame wide. Slate panel, three grey wheels, teal and amber pucks.
 - [x] `image.focus-peaking-edges-highlight` — Scroll. A product photograph racks through focus as the scroll passes while a focus-peaking overlay paints the in-focus edges in red, the patch of red travelling with the focal plane; a chip reads the focal distance. Stills: front of the watch edged in red; middle; back. Watch about half the frame wide. Grey ground, steel watch, red peaking.
 - [x] `image.hologram-plate-laser-reveal` — Scroll. A glass plate that looks blank in white light: as a laser beam sweeps across it the recorded scene appears floating inside it, in shifting rainbow tones, turning from one angle to the next as the scroll passes. Stills: plate blank with the beam entering; the scene half formed where the beam has passed; the whole scene afloat in the plate. Plate about three quarters of the frame high. Dark-room black, emerald beam, magenta and gold scene.
+- [x] `image.halftone-dot-retarget-swap` — Scroll. A news masthead swaps between two front-page portraits. The halftone dot grid stays fixed; as scroll advances every dot flies to a new position and size, so one field of dots re-forms portrait A into portrait B with both ghosts blended mid-flight. Stills: edition A resolved in dots; dots mid-flight carrying both portraits; edition B resolved. Newsprint cream, one press red; Mona Sans condensed headline.
+- [x] `image.film-canister-coil-burst` — Click. A desk hero pops a film canister's lid. The sprung roll bursts out in a coil that unwinds across the blotter with overshoot wobbles, frames landing face-up as it settles into a spiral ready to be read. Stills: sealed canister on the desk; coil mid-burst, strip flying across the blotter; settled spiral, every frame readable. Desk green, film brown-black, chrome lid; Inter memo slip.
+- [x] `image.lens-element-seat-resolve` — Scroll. An optics bench assembles a photographic objective over a test photo. Loose elements descend into the barrel one by one; each seating corrects a fault in the projected image — chromatic fringes collapse, spherical blur pulls in, the field flattens. Stills: elements on the bench, image fringed; mid-assembly, one element airborne, partial correction; finished lens, image clean and square. Oiled steel, brass barrel, glass blue-green; Inter spec table.
+- [x] `image.water-curtain-drop-print` — Time. A fountain wall prints a photograph in falling water. Rows of backlit drops leave the nozzles and fall; nothing settles — the picture exists only in the cascade, thickening to full tone, then thinning as the pump winds down and the last drops scatter. Stills: sparse first rows falling; dense cascade, the photo bright in the fall; thinning tail, drops scattering out. Night black, backlit cyan-white drops; Inter pump readout.
+- [x] `image.morgue-drawer-envelope-fan` — Drag right. An archive's card-catalog page. The drag pulls a photo morgue drawer out on its runners, brass cup handle leading, envelopes sliding into the lamp; one envelope lifts and its prints spread in the light. Stills: drawer closed, label card plain; drawer half-out, envelopes sliding; drawer open, prints spread in the lamp pool. Oak catalog, brass, manila; Mona Sans index caps.
 
 </details>
 
@@ -3355,7 +3371,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 
 </details>
 
-## 6. canvas — 40 to do of 650
+## 6. canvas — 45 to do of 655
 
 - [ ] `canvas.penguin-porpoising-arcs` — A penguin pod porpoises home: each bird leaps clean of the swell in rhythmic arcs, breathes airborne, and knifes back in without losing speed. Stills: submerged run, leap apex, re-entry. Slate sea, white bellies, spray sheets.
 - [ ] `canvas.titration-endpoint-flash` — A burette drips base into an acid flask on a stir plate: each drop blushes and fades locally until the endpoint flashes permanent pink. Stills: steady drip, fading swirls, endpoint pink. Glass and brass bench, sudden flip.
@@ -3397,6 +3413,11 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [ ] `canvas.pipe-bender-former-sweep` — A pipe bender draws tube around a former: the shoe sweeps the arc, the tube flattens minutely through the bend, spring keeps it true as the handle returns. Stills: straight tube, shoe mid-sweep, finished curve off the former.
 - [ ] `canvas.salt-pans-rake-crystallize` — Salt pans harvest the sea: brine deepens across evaporation basins, crystals crust pink in the heat, rakes windrow the salt into white pyramids. Stills: brine shimmer, crystallizing crust, raked salt heaps.
 - [ ] `canvas.pigment-mulling-slab-paint` — Pigment is mulled by hand: dry colour heaps on a glass slab, oil is folded in, the muller's circles grind the paint until it sits glossy in a piped mound. Stills: dry heap, grinding circles, piped tubes of finished paint.
+- [ ] `canvas.viscosity-race-tubes` — Click. A kitchen-science hero: three tall tubes of honey, oil and water over a stopwatch strip. Click drops three steel marbles together and Stokes drag spreads them into a sinking field, each time landing as its marble settles. Stills: marbles at the lip; mid-descent spread across the tubes; all three resting, times set. Amber honey, olive oil, pale water, ink outlines; Inter with tabular mono timers.
+- [ ] `canvas.racetrack-sailing-stones` — Scroll. A national-park story: a playa under a dolomite ridge. Scroll scrubs a winter; thin ice rafts the stones and they glide, each carving a trail that lengthens between captures, driven by scroll percent. Stills: stone freshly grounded, short trail; mid-slide with the ice sheet breaking behind; stone far along, long trail, ice gone. Playa tan, dolomite grey, dawn rose sky; Inter.
+- [ ] `canvas.beaver-dam-pond-rise` — Time. A wetland-trust hero: a stream through alder woodland. A beaver drags and packs branches while the pond climbs behind the dam until overflow spills at one end, with a depth readout following the water. Stills: free stream, first branches laid; half-dam with the pond forming; full dam, deep pond, spill running. Bark umber, pond teal, alder gold; Lora.
+- [ ] `canvas.strangler-fig-lattice-scrub` — Scroll. A rainforest story: a host tree in mist. Scroll scrubs decades; fig roots descend, graft into a lattice and swallow the host until only the hollow lattice stands, scroll percent driving the years. Stills: seedling crown high on the host; roots descending and fusing; lattice trunk complete, host hollow inside. Epiphyte green, bark charcoal, mist grey; Lora.
+- [ ] `canvas.log-drive-jam-break` — Scroll. A logging-heritage hero: a spring river between banks. Scroll scrubs a drive; logs ride the current, jam at the bend, then the key log pulls and the river flushes them through. Stills: logs drifting downriver; jam arch building at the bend; flush after the key log pulls. Pine tan, spring pewter water, spruce green; Inter.
 
 <details><summary>Done (610)</summary>
 
@@ -4013,7 +4034,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 
 </details>
 
-## 7. pointer — 46 to do of 656
+## 7. pointer — 51 to do of 661
 
 - [ ] `pointer.heliostat-glint-focus` — A hillside of heliostat mirrors; each panel steers its glint to the cursor until the whole array concentrates on one white-hot bloom that warps the air. Stills: dull grey panels; glints sweeping across; the focus flare. Hundreds of aligned reflections.
 - [ ] `pointer.flashbulb-negative-ghost` — Click pops a vintage flashbulb: the page whites out, then returns as a photo negative that slowly fades back to normal, leaving a violet ghost. Stills: flash pop; full negative; fading afterimage. One perceptual trick, perfectly clean.
@@ -4061,6 +4082,11 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [ ] `pointer.spring-glove-jab` — A toy boxing glove on a coiled spring is the cursor: it tracks lazily, then on click fires a gloved jab to the press point — the target wobbles and the spring recoils in ringing oscillation. Stills: coil, full jab with blur, recoil wobble.
 - [ ] `pointer.slinky-flip-walk` — A zinc slinky locomotes after the pointer end-over-end, arcing over itself and collapsing coil by coil where it lands; nothing stretches, it walks. Stills: mid-arc helix, collapsed flat, flipped arc. Rainbow zinc sheen.
 - [ ] `pointer.cursor-slides-along-card-edge` — Hover. A custom cursor sticks to the border of the card it is over and glides along that edge toward the pointer, easing around the card's corners; a small label on the cursor names the side it is on. Stills: pointer near the card's top edge, cursor seated on it; pointer at the right edge, cursor rounding the corner; pointer at the bottom edge. Card about two thirds of the frame wide. Charcoal card on cream, vermilion cursor dot.
+- [ ] `pointer.base-isolation-shear` — — Hover. An engineering page: a model tower on two fat rubber isolation bearings over a shake plate. Hovering shakes the plate — the bearings shear visibly side to side while the tower above stays plumb, its drift dial barely twitching; the fast jump raises the magnitude. Stills: tower plumb on square bearings; plate sheared right, bearings skewed parallelograms, tower plumb; further shear at high magnitude, drift dial at 2 mm. Palette: concrete grey, safety-orange bearings, Inter.
+- [ ] `pointer.pop-pop-boat-putt` — — Hover. A pond-side toy page: a tin put-put boat floats on still water, candle lit. The pulse jet cycles while hovered — water gulps into the pipes, shoots out in stuttered jets, and the boat putters across leaving ring wakes. Stills: boat at the near bank, pipes primed, flame tall; mid-pond putt, jet spray and wake rings spreading; moored at the far bank, flame guttering, wake settling. Palette: weathered tin boat, jade-green pond, Lora caption.
+- [ ] `pointer.slide-rule-scales` — — Drag right. A collector's study: a giant Mannheim slide rule lies across a leather blotter. Dragging slides the cursor and the C scale together; log scales align, the hairline lands between graduations, and the result box prints the product. Stills: rule at rest, cursor parked at 1; mid-slide, C scale displaced, hairline crossing; scales seated at 2, hairline at 4, product stamped. Palette: ivory celluloid, brass cursor, Inter tabular figures.
+- [ ] `pointer.fourbar-coupler-curve` — — Drag right. A drafting table: a crank-rocker linkage pinned over cream paper. Dragging the coupler point deforms the four-bar, and a pen riding the coupler traces its closed coupler curve onto the sheet stroke by stroke. Stills: linkage at rest, dotted guide circle only; mid-drag, bars reshaped and half the loop traced in ink; drag ended, coupler curve closed and heavy, pen lifted. Palette: drafting blue ink, cream paper, Inter.
+- [ ] `pointer.select-picker-live-preview` — — Hover. A theme-shop settings page using a customizable select with base-select: the picker hangs open, options are full palette cards. Hovering an option live-applies that theme to the whole page — background, accents, type color — and the checkmark glides to it. Stills: picker open, default paper-cream theme on; pointer on the midnight option, page recolored dark; terracotta theme applied, checkmark seated. Palette: three full theme decks, Inter.
 
 <details><summary>Done (610)</summary>
 
@@ -4677,7 +4703,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 
 </details>
 
-## 8. ui — 50 to do of 660
+## 8. ui — 55 to do of 665
 
 - [ ] `ui.smoke-signal-puff-cluster` — On a mesa rim a signal fire speaks: one puff, pause, three puffs, each cluster lifting and shearing downwind while the code ticks over on a hide chart. Stills: steady column, first cluster, three-puff code.
 - [ ] `ui.crossing-button-walk-man` — A pedestrian crossing request button: the steel button pressed with spring travel, the amber box lighting as it registers, then the green man and countdown appearing across the road. Cast box, worn sticker, night rain sheen.
@@ -4729,6 +4755,11 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [ ] `ui.chart-violin-plot-density-bloom` — Scroll. Five violin plots bloom from a centre line as the scroll passes: each half swells to its density, a thin box sits inside and the median dots land last; a chip names the widest. Stills: the first two blooming; all five at half width; full width with medians. Chart about three quarters of the frame wide. Navy ground, mint violins, orange medians.
 - [ ] `ui.chart-box-plot-whiskers-draw` — Scroll. Four test-score box plots draw themselves as they enter: each box rises, its whiskers extend to the extremes, the median line snaps in and outliers drop as dots, with a readout of the median read from the drawing. Stills: boxes half risen; whiskers extended on two plots; all four complete with outliers. Chart about three quarters of the frame wide. White ground, ink boxes, vermilion medians.
 - [ ] `ui.mindmap-radial-layout-expand` — Click. A mind map in a note app: clicking a node grows its children out radially with an animated layout, branches drawing from the parent and labels fading in after them, while the rest of the map shifts to make room. Stills: three root nodes; one clicked, four children flying out with branches half drawn; the settled map with the other roots pushed aside. Map filling two thirds of the frame. Paper ground, ink branches, cobalt child nodes.
+- [ ] `ui.inbox-morning-triage` — Click. A mail app inbox at dawn. One triage click: newsletters sheet left into the Later drawer, receipts collapse to chips in an expenses tray, two threads pin and rise to the top, three overlapping moves each with its own timing. Stills: full inbox; mid pass, a newsletter half-sheeted and a receipt shrinking; pinned pair on top, chips row, drawer count set. Palette: paper white, stamp red, slate; Inter.
+- [ ] `ui.regex-automaton-redraw` — Type. A developer reference page with a live regex playground. Typing the pattern redraws its state diagram: nodes spring in per token, edges re-route as smooth arcs, and matching spans tint in the sample text beside it. Stills: idle single start node; half-typed pattern, partial graph and amber matches; full automaton, every match tinted, group chips named. Palette: blueprint blue on graph paper, amber ink; mono readouts.
+- [ ] `ui.tactics-board-play-boil` — Click. A coach's tactics board, chalk on a green field. Run the play: five magnet chips glide their dashed routes while the drawn arrows boil like live marker strokes, a two-frame wobble, and complete behind the running chips. Stills: set formation, arrows blank; mid play, chips astride boiling half-drawn arrows; final shape seated, arrows complete, goal chip circled. Palette: chalk white on deep green, red magnet chips; hand-feel Mona Sans.
+- [ ] `ui.typeface-picker-native` — Click. A foundry type tester. The face picker is a native customizable select: appearance base-select, the picker opens above as a specimen grid set in each face, ::checkmark slides to the chosen row, and the giant headline re-sets with a width and weight ease while metrics chips roll. Stills: closed control, Inter headline; picker open, checkmark mid-travel; Lora headline seated, metrics settled. Palette: bone paper, ink, one red accent.
+- [ ] `ui.cable-comb-dress` — Click. A network rack's service page. Dress the loom: the comb makes one pass per click, cables straighten lane by lane, velcro wraps cinch with a snap, and label flags print at each lane's end. Stills: loose cables over the patch field; comb mid-rack, three lanes dressed, ties cinched; fully combed loom, labels set, LEDs lit. Palette: rack black, velcro blue, LED green; mono labels.
 
 <details><summary>Done (610)</summary>
 

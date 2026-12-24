@@ -50,12 +50,84 @@ const IMG_SLOT = {
   1: 'abstract-02.jpg', 2: 'abstract-03.jpg', 3: 'abstract-04.jpg',
   5: 'abstract-05.jpg', 8: 'abstract-07.jpg', 10: 'abstract-08.jpg', 11: 'abstract-01.jpg',
 };
+// Geometric vector patterns drawn into the four non-photo bento panels once landed.
+function drawSunburst(x, y, w, h, ink) {
+  const cx = x + w * 0.5;
+  const cy = y + h * 0.5;
+  const rays = 18;
+  const rInner = Math.min(w, h) * 0.14;
+  const rOuter = Math.hypot(w, h) * 0.55;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2;
+  for (let i = 0; i < rays; i++) {
+    const a = (i / rays) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * rInner, cy + Math.sin(a) * rInner);
+    ctx.lineTo(cx + Math.cos(a) * rOuter, cy + Math.sin(a) * rOuter);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(cx, cy, rInner * 0.65, 0, Math.PI * 2);
+  ctx.fillStyle = ink;
+  ctx.fill();
+}
+
+function drawSteps(x, y, w, h, ink) {
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2;
+  const count = 6;
+  const dx = w / count;
+  const dy = h / count;
+  for (let i = 0; i < count; i++) {
+    ctx.beginPath();
+    ctx.moveTo(x + i * dx, y + h);
+    ctx.lineTo(x + i * dx, y + h - (i + 1) * dy);
+    ctx.lineTo(x + w, y + h - (i + 1) * dy);
+    ctx.stroke();
+  }
+}
+
+function drawChevrons(x, y, w, h, ink) {
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2;
+  const rows = 5;
+  const step = h / (rows + 1);
+  for (let i = 1; i <= rows; i++) {
+    const yy = y + i * step;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.18, yy + 10);
+    ctx.lineTo(x + w * 0.5, yy - 10);
+    ctx.lineTo(x + w * 0.82, yy + 10);
+    ctx.stroke();
+  }
+}
+
+function drawPlusGrid(x, y, w, h, ink) {
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2;
+  const cols = 4;
+  const rows = 3;
+  const arm = 7;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const cx = x + ((c + 0.5) / cols) * w;
+      const cy = y + ((r + 0.5) / rows) * h;
+      ctx.beginPath();
+      ctx.moveTo(cx - arm, cy);
+      ctx.lineTo(cx + arm, cy);
+      ctx.moveTo(cx, cy - arm);
+      ctx.lineTo(cx, cy + arm);
+      ctx.stroke();
+    }
+  }
+}
+
 // The four panels that carry a drawn pattern instead of a photo (keyed by slot index),
 // each with its corner index caption and ink color.
 const PATTERNS = {
-  4: { label: '06', ink: 'rgba(226, 207, 164, 0.85)', draw: drawSunburst },
+  4: { label: '06', ink: 'rgba(21, 16, 9, 0.72)', draw: drawSunburst },
   6: { label: '08', ink: 'rgba(21, 16, 9, 0.75)', draw: drawSteps },
-  7: { label: '05', ink: 'rgba(226, 207, 164, 0.85)', draw: drawChevrons },
+  7: { label: '05', ink: 'rgba(21, 16, 9, 0.72)', draw: drawChevrons },
   9: { label: '10', ink: 'rgba(21, 16, 9, 0.75)', draw: drawPlusGrid },
 };
 
@@ -179,6 +251,7 @@ function render(t) {
       ctx.fillStyle = colr;
       ctx.fillRect(rect[0], rect[1] + rect[3] - fh, rect[2], fh);
       const imgName = IMG_SLOT[SLOT_FOR[i]];
+      const pat = PATTERNS[SLOT_FOR[i]];
       if (imgName) {
         const im = IMGS[imgName];
         const arr = st + FLY_DUR;
@@ -186,6 +259,14 @@ function render(t) {
         if (im && im.complete && ia > 0) {
           ctx.globalAlpha = ia;
           drawCover(im, rect[0], rect[1], rect[2], rect[3]);
+          ctx.globalAlpha = 1;
+        }
+      } else if (pat) {
+        const arr = st + FLY_DUR;
+        const pa = win(t, IMG_IN[0], IMG_IN[1]) * win(t, arr - 0.05, arr + 0.1);
+        if (pa > 0) {
+          ctx.globalAlpha = pa;
+          pat.draw(rect[0], rect[1], rect[2], rect[3], pat.ink);
           ctx.globalAlpha = 1;
         }
       }
@@ -202,8 +283,9 @@ function render(t) {
     }
   }
 
-  // Index chips on the solid panels, once they have landed.
-  SOLID_CHIPS.forEach(([si, lab]) => {
+  // Index chips on the solid pattern panels, once they have landed.
+  Object.entries(PATTERNS).forEach(([siKey, pat]) => {
+    const si = Number(siKey);
     const tile = SLOT_FOR.indexOf(si);
     const arr = FLY0 + RANK[tile] * FLY_STAG + FLY_DUR;
     const a = win(t, arr, arr + 0.25);
@@ -215,7 +297,7 @@ function render(t) {
     ctx.fill();
     ctx.fillStyle = SAND;
     ctx.font = '700 12px "Inter Var", sans-serif';
-    ctx.fillText(lab, s[0] + 24, s[1] + 31);
+    ctx.fillText(pat.label, s[0] + 24, s[1] + 31);
     ctx.globalAlpha = 1;
   });
 
@@ -283,9 +365,12 @@ function render(t) {
   }
 }
 
+const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SETTLED_T = 3.2;
+
 function frame(now) {
-  const t = t0 == null ? 0 : Math.max(0, (now - t0) / 1000);
+  const t = REDUCED_MOTION ? SETTLED_T : t0 == null ? 0 : Math.max(0, (now - t0) / 1000);
   render(t);
-  requestAnimationFrame(frame);
+  if (!REDUCED_MOTION) requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
