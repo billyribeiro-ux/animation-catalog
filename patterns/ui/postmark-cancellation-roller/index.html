@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Postmark Cancellation Roller</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --steel: #1c2227;
+        --steel-mid: #283037;
+        --belt: #161a1e;
+        --paper: #f6efe2;
+        --ink-post: #181a1d;
+        --air-red: #bf362c;
+        --air-blue: #234d86;
+        --brass: #d4a653;
+        --cream: #f1ece2;
+      }
+
+      html,
+      body {
+        background: var(--steel);
+        color: var(--cream);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 28px 46px 24px;
+        gap: 14px;
+        background:
+          radial-gradient(circle at 50% 18%, rgba(212, 166, 83, 0.08), transparent 44%),
+          linear-gradient(180deg, #242b31 0%, #191e23 100%);
+        overflow: hidden;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(241, 236, 226, 0.16);
+        flex-shrink: 0;
+      }
+
+      .title-col {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .eyebrow {
+        font-family: var(--wide);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--brass);
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-size: clamp(26px, 3vw, 40px);
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        line-height: 1.02;
+        color: var(--cream);
+      }
+
+      .lede {
+        margin: 4px 0 0;
+        font-family: var(--sans);
+        font-size: 14px;
+        color: rgba(241, 236, 226, 0.68);
+        max-width: 630px;
+      }
+
+      .hud {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+
+      .hud-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 14px;
+        border-radius: 6px;
+        border: 1px solid rgba(212, 166, 83, 0.34);
+        background: rgba(15, 19, 23, 0.78);
+        font-family: var(--wide);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--cream);
+      }
+
+      .lamp {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--brass);
+      }
+
+      .counter-box {
+        padding: 7px 14px;
+        border-radius: 6px;
+        border: 1px solid rgba(241, 236, 226, 0.18);
+        background: rgba(15, 19, 23, 0.78);
+        font-family: var(--sans);
+        font-variant-numeric: tabular-nums;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: rgba(241, 236, 226, 0.85);
+      }
+
+      .deck-wrap {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .deck-svg {
+        width: 100%;
+        height: 100%;
+        max-width: 1200px;
+        max-height: 510px;
+        overflow: visible;
+      }
+
+      @media (max-width: 860px) {
+        .stage {
+          padding: 16px;
+        }
+        .lede {
+          display: none;
+        }
+        h1 {
+          font-size: 22px;
+        }
+        .hud-chip,
+        .counter-box {
+          font-size: 9.5px;
+          padding: 5px 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" id="track">
+      <section class="stage" aria-label="Postmark cancellation roller conveyor">
+        <header class="topbar">
+          <div class="title-col">
+            <span class="eyebrow">Sorting Line 04 · Canceller Mark II</span>
+            <h1>Cancelled in sequence.</h1>
+            <p class="lede">
+              An airmail cover rides the ribbed conveyor beneath the brass rotary die, receiving
+              circular date marks and wavy killer bars across each stamp with a burst of ink mist.
+            </p>
+          </div>
+          <div class="hud">
+            <span class="hud-chip" id="statusChip">
+              <span class="lamp" id="lamp"></span>
+              <span id="statusText">Entering</span>
+            </span>
+            <span class="counter-box" id="stampCounter">0 / 3</span>
+          </div>
+        </header>
+
+        <div class="deck-wrap">
+          <svg
+            class="deck-svg"
+            id="scene"
+            viewBox="0 0 1200 500"
+            role="img"
+            aria-label="Airmail envelope passing under a mechanical postmark cancellation roller on a sorting conveyor"
+          >
+            <defs>
+              <linearGradient id="envPaper" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fbf5ea" />
+                <stop offset="65%" stop-color="#f2e8d6" />
+                <stop offset="100%" stop-color="#e5d7be" />
+              </linearGradient>
+
+              <linearGradient id="beltGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1b2025" />
+                <stop offset="50%" stop-color="#12161a" />
+                <stop offset="100%" stop-color="#191e22" />
+              </linearGradient>
+
+              <linearGradient id="railMetal" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#b8c1cb" />
+                <stop offset="40%" stop-color="#6c7682" />
+                <stop offset="100%" stop-color="#3c434b" />
+              </linearGradient>
+
+              <linearGradient id="brassDrum" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#8b6524" />
+                <stop offset="30%" stop-color="#e4be73" />
+                <stop offset="65%" stop-color="#b88839" />
+                <stop offset="100%" stop-color="#6f4e18" />
+              </linearGradient>
+
+              <linearGradient id="castIron" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#535c66" />
+                <stop offset="55%" stop-color="#313840" />
+                <stop offset="100%" stop-color="#1c2126" />
+              </linearGradient>
+
+              <pattern id="airmailStripe" width="28" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-40)">
+                <rect x="0" y="0" width="9" height="10" fill="#bf362c" />
+                <rect x="9" y="0" width="5" height="10" fill="#fbf5ea" />
+                <rect x="14" y="0" width="9" height="10" fill="#234d86" />
+                <rect x="23" y="0" width="5" height="10" fill="#fbf5ea" />
+              </pattern>
+
+              <clipPath id="beltClip">
+                <rect x="0" y="212" width="1200" height="252" />
+              </clipPath>
+
+              <filter id="envShadow" x="-12%" y="-14%" width="128%" height="140%">
+                <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#050709" flood-opacity="0.62" />
+              </filter>
+
+              <filter id="rollerShadow" x="-25%" y="-20%" width="150%" height="150%">
+                <feDropShadow dx="0" dy="14" stdDeviation="10" flood-color="#040608" flood-opacity="0.58" />
+              </filter>
+
+              <!-- Perforated stamp shape template clip -->
+              <clipPath id="envBodyClip">
+                <rect x="0" y="0" width="468" height="224" rx="5" />
+              </clipPath>
+            </defs>
+
+            <!-- Conveyor deck side steel rails -->
+            <rect x="0" y="196" width="1200" height="18" fill="url(#railMetal)" />
+            <rect x="0" y="462" width="1200" height="18" fill="url(#railMetal)" />
+            <line x1="0" y1="200" x2="1200" y2="200" stroke="rgba(255,255,255,0.28)" stroke-width="1" />
+            <line x1="0" y1="476" x2="1200" y2="476" stroke="rgba(0,0,0,0.45)" stroke-width="1.5" />
+
+            <!-- Ribbed conveyor belt surface -->
+            <rect x="0" y="214" width="1200" height="248" fill="url(#beltGrad)" />
+
+            <!-- Scrolling belt slats & direction chevrons -->
+            <g clip-path="url(#beltClip)">
+              <g id="beltSlats"></g>
+              <!-- Center guide track -->
+              <line x1="0" y1="338" x2="1200" y2="338" stroke="rgba(212,166,83,0.16)" stroke-dasharray="18 14" stroke-width="1.5" />
+            </g>
+
+            <!-- Subtle direction labels along bottom rail -->
+            <text x="32" y="496" fill="rgba(241,236,226,0.45)" font-size="10" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="700" letter-spacing="2">
+              FEED IN · 1.8 M/S →
+            </text>
+            <text x="600" y="496" text-anchor="middle" fill="rgba(212,166,83,0.72)" font-size="10" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="700" letter-spacing="2">
+              CANCEL ZONE · DEC 24 1968
+            </text>
+            <text x="1168" y="496" text-anchor="end" fill="rgba(241,236,226,0.45)" font-size="10" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="700" letter-spacing="2">
+              → DISPATCH BIN
+            </text>
+
+            <!-- Moving airmail envelope with 3 commemorative stamps -->
+            <g id="envelopeGroup" filter="url(#envShadow)" transform="translate(46, 226)">
+              <!-- Envelope base -->
+              <rect x="0" y="0" width="468" height="224" rx="5" fill="url(#envPaper)" stroke="#b8a88e" stroke-width="1" />
+
+              <!-- Iconic red/blue striped airmail border -->
+              <g clip-path="url(#envBodyClip)">
+                <rect x="0" y="0" width="468" height="8" fill="url(#airmailStripe)" />
+                <rect x="0" y="216" width="468" height="8" fill="url(#airmailStripe)" />
+                <rect x="0" y="0" width="8" height="224" fill="url(#airmailStripe)" />
+                <rect x="460" y="0" width="8" height="224" fill="url(#airmailStripe)" />
+              </g>
+
+              <!-- PAR AVION badge -->
+              <g transform="translate(26, 26)">
+                <rect x="0" y="0" width="96" height="26" rx="2" fill="#234d86" />
+                <text x="48" y="12" text-anchor="middle" fill="#fbf5ea" font-size="9.5" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="800" letter-spacing="1.4">
+                  PAR AVION
+                </text>
+                <text x="48" y="21" text-anchor="middle" fill="#f0d599" font-size="7" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="700" letter-spacing="1.5">
+                  BY AIR MAIL
+                </text>
+              </g>
+
+              <!-- Return corner & recipient address block -->
+              <text x="26" y="76" fill="rgba(24,26,29,0.58)" font-size="9" font-family="Inter Var, sans-serif" font-weight="700" letter-spacing="0.8">
+                FROM: H. VERMEER · NL
+              </text>
+
+              <g transform="translate(28, 128)" fill="#1c273a">
+                <text x="0" y="0" font-size="14" font-family="Lora Var, Georgia, serif" font-weight="700">
+                  Mlle. Claire Moreau
+                </text>
+                <text x="0" y="20" font-size="12.5" font-family="Lora Var, Georgia, serif" fill-opacity="0.82">
+                  48 Rue des Saints-Pères
+                </text>
+                <text x="0" y="40" font-size="12.5" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="700" letter-spacing="1.2">
+                  75007 PARIS · FRANCE
+                </text>
+                <line x1="0" y1="54" x2="210" y2="54" stroke="#234d86" stroke-opacity="0.32" stroke-width="1" />
+                <text x="0" y="68" font-size="9" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="700" letter-spacing="1.4" fill-opacity="0.5">
+                  ROUTE 04 · PRIORITY
+                </text>
+              </g>
+
+              <!-- ===== 3 COMMEMORATIVE POSTAGE STAMPS (x=196, 282, 368) ===== -->
+              <!-- Stamp 1 (leftmost — cancelled LAST as belt travels left→right) -->
+              <g id="stamp1" transform="translate(196, 24)">
+                <rect x="-3" y="-3" width="76" height="90" fill="#fbf5ea" stroke="#c8ba9f" stroke-width="1.2" stroke-dasharray="3 3" />
+                <rect x="0" y="0" width="70" height="84" fill="#234d86" />
+                <rect x="5" y="5" width="60" height="58" fill="#dfe8f4" />
+                <!-- Stylized alpine peak graphic -->
+                <polygon points="8,60 28,24 44,46 54,32 62,60" fill="#234d86" opacity="0.9" />
+                <circle cx="50" cy="18" r="7" fill="#d4a653" />
+                <text x="35" y="76" text-anchor="middle" fill="#fbf5ea" font-size="11" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="800" letter-spacing="1">
+                  15¢
+                </text>
+              </g>
+
+              <!-- Stamp 2 (middle — mid-chop at p=0.5!) -->
+              <g id="stamp2" transform="translate(282, 24)">
+                <rect x="-3" y="-3" width="76" height="90" fill="#fbf5ea" stroke="#c8ba9f" stroke-width="1.2" stroke-dasharray="3 3" />
+                <rect x="0" y="0" width="70" height="84" fill="#b8332a" />
+                <rect x="5" y="5" width="60" height="58" fill="#faece5" />
+                <!-- Stylized sunburst & arch graphic -->
+                <circle cx="35" cy="36" r="16" fill="#d4a653" />
+                <path d="M8,60 Q35,28 62,60 Z" fill="#b8332a" opacity="0.92" />
+                <line x1="35" y1="10" x2="35" y2="18" stroke="#b8332a" stroke-width="2" />
+                <line x1="16" y1="18" x2="22" y2="23" stroke="#b8332a" stroke-width="2" />
+                <line x1="54" y1="18" x2="48" y2="23" stroke="#b8332a" stroke-width="2" />
+                <text x="35" y="76" text-anchor="middle" fill="#fbf5ea" font-size="11" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="800" letter-spacing="1">
+                  25¢
+                </text>
+              </g>
+
+              <!-- Stamp 3 (rightmost — passes under roller FIRST) -->
+              <g id="stamp3" transform="translate(368, 24)">
+                <rect x="-3" y="-3" width="76" height="90" fill="#fbf5ea" stroke="#c8ba9f" stroke-width="1.2" stroke-dasharray="3 3" />
+                <rect x="0" y="0" width="70" height="84" fill="#215642" />
+                <rect x="5" y="5" width="60" height="58" fill="#e4efe9" />
+                <!-- Stylized lighthouse graphic -->
+                <rect x="30" y="20" width="10" height="38" fill="#215642" />
+                <polygon points="27,20 35,11 43,20" fill="#b8332a" />
+                <path d="M8,56 Q22,48 35,56 T62,56" fill="none" stroke="#215642" stroke-width="2.6" />
+                <text x="35" y="76" text-anchor="middle" fill="#fbf5ea" font-size="11" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="800" letter-spacing="1">
+                  40¢
+                </text>
+              </g>
+
+              <!-- ===== POSTMARK CANCELLATION OVERLAYS (circular dial + wavy killer bars) ===== -->
+              <!-- Postmark 3 (rightmost stamp — stamps FIRST) -->
+              <g id="mark3" opacity="0" transform="translate(403, 56)" stroke="#14171c" fill="none">
+                <circle cx="0" cy="0" r="30" stroke-width="2.4" />
+                <circle cx="0" cy="0" r="23" stroke-width="1.1" />
+                <text x="0" y="-11" text-anchor="middle" fill="#14171c" stroke="none" font-size="6.8" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="800" letter-spacing="0.8">
+                  NEW YORK
+                </text>
+                <text x="0" y="3" text-anchor="middle" fill="#14171c" stroke="none" font-size="8.2" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="900">
+                  DEC 24
+                </text>
+                <text x="0" y="13.5" text-anchor="middle" fill="#14171c" stroke="none" font-size="6.4" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="800">
+                  1968 · PM
+                </text>
+                <!-- Wavy killer bars trailing left across stamp edge -->
+                <path d="M -28,-14 Q -40,-20 -52,-14 T -76,-14" stroke-width="2.1" stroke-linecap="round" />
+                <path d="M -30,-4 Q -42,-10 -54,-4 T -78,-4" stroke-width="2.1" stroke-linecap="round" />
+                <path d="M -30,6 Q -42,0 -54,6 T -78,6" stroke-width="2.1" stroke-linecap="round" />
+                <path d="M -28,16 Q -40,10 -52,16 T -76,16" stroke-width="2.1" stroke-linecap="round" />
+              </g>
+
+              <!-- Postmark 2 (middle stamp — struck RIGHT at p=0.5) -->
+              <g id="mark2" opacity="0" transform="translate(317, 56)" stroke="#14171c" fill="none">
+                <circle cx="0" cy="0" r="30" stroke-width="2.5" />
+                <circle cx="0" cy="0" r="23" stroke-width="1.1" />
+                <text x="0" y="-11" text-anchor="middle" fill="#14171c" stroke="none" font-size="6.8" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="800" letter-spacing="0.8">
+                  NEW YORK
+                </text>
+                <text x="0" y="3" text-anchor="middle" fill="#14171c" stroke="none" font-size="8.2" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="900">
+                  DEC 24
+                </text>
+                <text x="0" y="13.5" text-anchor="middle" fill="#14171c" stroke="none" font-size="6.4" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="800">
+                  1968 · PM
+                </text>
+                <path d="M -28,-14 Q -40,-20 -52,-14 T -76,-14" stroke-width="2.1" stroke-linecap="round" />
+                <path d="M -30,-4 Q -42,-10 -54,-4 T -78,-4" stroke-width="2.1" stroke-linecap="round" />
+                <path d="M -30,6 Q -42,0 -54,6 T -78,6" stroke-width="2.1" stroke-linecap="round" />
+                <path d="M -28,16 Q -40,10 -52,16 T -76,16" stroke-width="2.1" stroke-linecap="round" />
+              </g>
+
+              <!-- Postmark 1 (leftmost stamp — stamped LAST) -->
+              <g id="mark1" opacity="0" transform="translate(231, 56)" stroke="#14171c" fill="none">
+                <circle cx="0" cy="0" r="30" stroke-width="2.4" />
+                <circle cx="0" cy="0" r="23" stroke-width="1.1" />
+                <text x="0" y="-11" text-anchor="middle" fill="#14171c" stroke="none" font-size="6.8" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="800" letter-spacing="0.8">
+                  NEW YORK
+                </text>
+                <text x="0" y="3" text-anchor="middle" fill="#14171c" stroke="none" font-size="8.2" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="900">
+                  DEC 24
+                </text>
+                <text x="0" y="13.5" text-anchor="middle" fill="#14171c" stroke="none" font-size="6.4" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="800">
+                  1968 · PM
+                </text>
+                <path d="M -28,-14 Q -40,-20 -52,-14 T -62,-14" stroke-width="2.1" stroke-linecap="round" />
+                <path d="M -30,-4 Q -42,-10 -54,-4 T -64,-4" stroke-width="2.1" stroke-linecap="round" />
+                <path d="M -30,6 Q -42,0 -54,6 T -64,6" stroke-width="2.1" stroke-linecap="round" />
+                <path d="M -28,16 Q -40,10 -52,16 T -62,16" stroke-width="2.1" stroke-linecap="round" />
+              </g>
+            </g>
+
+            <!-- Fixed overhead gantry bridge -->
+            <g transform="translate(600, 0)">
+              <rect x="-118" y="0" width="236" height="34" rx="4" fill="url(#castIron)" stroke="#7b8693" stroke-width="1.2" />
+              <circle cx="-96" cy="17" r="5" fill="#d4a653" stroke="#3f2c0d" stroke-width="1" />
+              <circle cx="96" cy="17" r="5" fill="#d4a653" stroke="#3f2c0d" stroke-width="1" />
+              <text x="0" y="21" text-anchor="middle" fill="#f1ece2" font-size="9.5" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="800" letter-spacing="2.2">
+                ROTARY DIE · HEAD 02
+              </text>
+              <!-- Guide shafts -->
+              <rect x="-46" y="34" width="12" height="170" fill="url(#railMetal)" opacity="0.65" />
+              <rect x="34" y="34" width="12" height="170" fill="url(#railMetal)" opacity="0.65" />
+              <!-- Compression coil spring left & right -->
+              <path id="springL" d="M -40,42 L -28,50 L -52,58 L -28,66 L -52,74 L -28,82 L -40,90" fill="none" stroke="#d4a653" stroke-width="2.6" stroke-linejoin="round" />
+              <path id="springR" d="M 40,42 L 52,50 L 28,58 L 52,66 L 28,74 L 52,82 L 40,90" fill="none" stroke="#d4a653" stroke-width="2.6" stroke-linejoin="round" />
+            </g>
+
+            <!-- Plunging cancellation roller drum assembly -->
+            <g id="rollerHead" filter="url(#rollerShadow)" transform="translate(600, 128)">
+              <!-- Heavy steel yoke -->
+              <path d="M -68,-38 L 68,-38 L 78,4 L 62,4 L 54,-22 L -54,-22 L -62,4 L -78,4 Z" fill="url(#castIron)" stroke="#9aa5b2" stroke-width="1.2" />
+              <!-- Ink felt reservoir pad above drum -->
+              <rect x="-44" y="-56" width="88" height="18" rx="4" fill="#181c20" stroke="#d4a653" stroke-width="1.4" />
+              <text x="0" y="-44" text-anchor="middle" fill="#d4a653" font-size="7.5" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="800" letter-spacing="1.6">
+                INK FELT
+              </text>
+              <!-- Cylindrical brass & rubber cancelling roller -->
+              <rect x="-56" y="-4" width="112" height="54" rx="10" fill="url(#brassDrum)" stroke="#4f370e" stroke-width="1.5" />
+              <!-- Black inked rubber tread band -->
+              <rect x="-44" y="6" width="88" height="36" rx="4" fill="#15181c" stroke="#363c44" stroke-width="1" />
+              <!-- Rotating die ribs (translate horizontally to suggest spinning) -->
+              <g id="drumGrooves" stroke="rgba(212,166,83,0.48)" stroke-width="2">
+                <line x1="-30" y1="12" x2="-30" y2="36" />
+                <line x1="-10" y1="12" x2="-10" y2="36" />
+                <line x1="10" y1="12" x2="10" y2="36" />
+                <line x1="30" y1="12" x2="30" y2="36" />
+              </g>
+              <!-- Side axle bolts -->
+              <circle cx="-64" cy="22" r="9" fill="#d4a653" stroke="#3f2c0d" stroke-width="1.4" />
+              <circle cx="64" cy="22" r="9" fill="#d4a653" stroke="#3f2c0d" stroke-width="1.4" />
+            </g>
+
+            <!-- Ink mist spray & impact ring (peaks at mid-chop p=0.5) -->
+            <g id="inkMistLayer" transform="translate(600, 290)"></g>
+          </svg>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

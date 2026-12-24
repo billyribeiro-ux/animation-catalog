@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fusebox — Blown Toggle & Reset</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --wall: #e6e2d8;
+        --ink-dark: #181b1f;
+        --ink-soft: #595e66;
+        --rule-dark: rgba(24, 27, 31, 0.14);
+        --green: #1ea861;
+        --red: #d6362c;
+        --amber: #d9891f;
+      }
+
+      html,
+      body {
+        background: var(--wall);
+        color: var(--ink-dark);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .track {
+        position: relative;
+        height: 450vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(290px, 31%) 1fr;
+        align-items: center;
+        gap: 24px;
+        padding: 36px 46px;
+        background:
+          radial-gradient(ellipse 68% 72% at 68% 45%, #f4f1ea 0%, #e5e0d4 58%, #d7d1c3 100%);
+      }
+
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(rgba(24, 27, 31, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(24, 27, 31, 0.04) 1px, transparent 1px);
+        background-size: 56px 56px;
+      }
+
+      .editorial {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        max-width: 370px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #464c54;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 22px;
+        height: 2px;
+        background: var(--ink-dark);
+      }
+
+      .headline {
+        margin: 0;
+        font-family: var(--wide);
+        font-size: clamp(32px, 3.5vw, 48px);
+        font-weight: 750;
+        font-stretch: 108%;
+        line-height: 0.98;
+        letter-spacing: -0.03em;
+        color: var(--ink-dark);
+      }
+
+      .copy {
+        margin: 0;
+        font-family: var(--serif);
+        font-size: 15px;
+        line-height: 1.56;
+        color: #3f444b;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        align-self: flex-start;
+        padding: 7px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(24, 27, 31, 0.16);
+        background: #f8f6f0;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-dark);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+      }
+
+      .status-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--green);
+        box-shadow: 0 0 10px rgba(30, 168, 97, 0.65);
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border: 1px solid var(--rule-dark);
+        background: rgba(255, 253, 248, 0.78);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+
+      .metric {
+        padding: 12px 12px;
+        border-right: 1px solid var(--rule-dark);
+      }
+
+      .metric:last-child {
+        border-right: 0;
+      }
+
+      .metric-label {
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+        margin-bottom: 4px;
+      }
+
+      .metric-val {
+        font-family: var(--wide);
+        font-size: 19px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+        color: var(--ink-dark);
+        white-space: nowrap;
+      }
+
+      .metric-unit {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--ink-soft);
+        margin-left: 2px;
+      }
+
+      .phase-rail {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding-top: 6px;
+      }
+
+      .rail-track {
+        position: relative;
+        height: 3px;
+        background: rgba(24, 27, 31, 0.14);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .rail-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: linear-gradient(90deg, var(--green), var(--red), var(--green));
+      }
+
+      .rail-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #777b82;
+      }
+
+      .rail-labels span.active {
+        color: var(--ink-dark);
+      }
+
+      .board-wrap {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 820px;
+        aspect-ratio: 820 / 610;
+        justify-self: center;
+      }
+
+      .board-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        filter: drop-shadow(0 28px 46px rgba(24, 27, 31, 0.24));
+      }
+
+      @media (max-width: 900px) {
+        .stage {
+          grid-template-columns: 1fr;
+          padding: 18px 20px;
+          gap: 12px;
+        }
+        .editorial {
+          max-width: none;
+          gap: 8px;
+        }
+        .copy,
+        .phase-rail {
+          display: none;
+        }
+        .headline {
+          font-size: 24px;
+        }
+        .board-wrap {
+          max-height: 62vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Consumer unit blown fuse and reset sequence">
+      <section class="stage">
+        <div class="editorial">
+          <div class="eyebrow">Distribution Board · DB-03</div>
+          <h1 class="headline">Blown Fuse &amp; Toggle Reset</h1>
+          <p class="copy">
+            Under an overload on Circuit 03, carbon soot clouds the glass fuse window and the breaker toggle snaps down. Once cleared, a fresh cartridge slides home and the circuit lamp relights green.
+          </p>
+
+          <div class="status-pill">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Board Nominal · Online</span>
+          </div>
+
+          <div class="metrics">
+            <div class="metric">
+              <div class="metric-label">Cct 03 Load</div>
+              <div class="metric-val"><span id="ampVal">12.4</span><span class="metric-unit">A</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Voltage</div>
+              <div class="metric-val"><span id="voltVal">230</span><span class="metric-unit">V</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Breaker</div>
+              <div class="metric-val" id="breakerVal" style="color: #168049">ON</div>
+            </div>
+          </div>
+
+          <div class="phase-rail">
+            <div class="rail-track"><div class="rail-fill" id="railFill"></div></div>
+            <div class="rail-labels">
+              <span id="lbl0" class="active">01 Healthy</span>
+              <span id="lbl1">02 Blown</span>
+              <span id="lbl2">03 Reset</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="board-wrap" aria-hidden="true">
+          <svg
+            class="board-svg"
+            id="boardSvg"
+            viewBox="0 0 820 610"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <linearGradient id="cabinetOuter" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f9f7f2" />
+                <stop offset="100%" stop-color="#d7d2c6" />
+              </linearGradient>
+              <linearGradient id="cabinetInner" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1d2126" />
+                <stop offset="100%" stop-color="#2b3038" />
+              </linearGradient>
+              <linearGradient id="moduleFace" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f6f4ef" />
+                <stop offset="100%" stop-color="#e1dcd0" />
+              </linearGradient>
+              <linearGradient id="dinRail" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#b4bac2" />
+                <stop offset="45%" stop-color="#7c848f" />
+                <stop offset="100%" stop-color="#4e545c" />
+              </linearGradient>
+              <linearGradient id="conduit" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#6b7078" />
+                <stop offset="35%" stop-color="#b6bbc2" />
+                <stop offset="70%" stop-color="#878d96" />
+                <stop offset="100%" stop-color="#494d54" />
+              </linearGradient>
+              <linearGradient id="copperCap" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#7d4f20" />
+                <stop offset="38%" stop-color="#e2aa5e" />
+                <stop offset="75%" stop-color="#b57a2e" />
+                <stop offset="100%" stop-color="#5e3a15" />
+              </linearGradient>
+              <linearGradient id="glassTube" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#b9d0d6" stop-opacity="0.45" />
+                <stop offset="28%" stop-color="#ffffff" stop-opacity="0.65" />
+                <stop offset="68%" stop-color="#8fa4ab" stop-opacity="0.22" />
+                <stop offset="100%" stop-color="#dce7ea" stop-opacity="0.45" />
+              </linearGradient>
+              <radialGradient id="sootCloud" cx="50%" cy="48%" r="58%">
+                <stop offset="0%" stop-color="#050506" stop-opacity="0.98" />
+                <stop offset="52%" stop-color="#14110f" stop-opacity="0.94" />
+                <stop offset="78%" stop-color="#2e2017" stop-opacity="0.72" />
+                <stop offset="100%" stop-color="#4d321c" stop-opacity="0.18" />
+              </radialGradient>
+              <radialGradient id="lampGreenGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#28d47a" stop-opacity="0.82" />
+                <stop offset="55%" stop-color="#1ea861" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#1ea861" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="lampRedGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ff4d42" stop-opacity="0.85" />
+                <stop offset="55%" stop-color="#d6362c" stop-opacity="0.32" />
+                <stop offset="100%" stop-color="#d6362c" stop-opacity="0" />
+              </radialGradient>
+              <clipPath id="bay3WindowClip">
+                <rect x="334" y="198" width="54" height="104" rx="5" />
+              </clipPath>
+              <clipPath id="cabinetInnerClip">
+                <rect x="66" y="102" width="688" height="396" rx="8" />
+              </clipPath>
+            </defs>
+
+            <!-- Incoming steel conduits from overhead trunking duct -->
+            <g>
+              <rect x="36" y="4" width="748" height="22" rx="4" fill="#6f7680" stroke="#454a52" stroke-width="1.5" />
+              <rect x="36" y="7" width="748" height="6" fill="#9ea5af" opacity="0.55" />
+              <rect x="132" y="24" width="24" height="48" fill="url(#conduit)" />
+              <rect x="196" y="24" width="18" height="48" fill="url(#conduit)" />
+              <rect x="352" y="24" width="22" height="48" fill="url(#conduit)" />
+              <rect x="524" y="24" width="18" height="48" fill="url(#conduit)" />
+              <rect x="652" y="24" width="26" height="48" fill="url(#conduit)" />
+              <!-- Gland nuts -->
+              <rect x="126" y="54" width="36" height="14" rx="2" fill="#464b52" />
+              <rect x="190" y="54" width="30" height="14" rx="2" fill="#464b52" />
+              <rect x="346" y="54" width="34" height="14" rx="2" fill="#464b52" />
+              <rect x="518" y="54" width="30" height="14" rx="2" fill="#464b52" />
+              <rect x="646" y="54" width="38" height="14" rx="2" fill="#464b52" />
+            </g>
+
+            <!-- Consumer unit outer molded enclosure -->
+            <rect x="36" y="64" width="748" height="468" rx="18" fill="url(#cabinetOuter)" stroke="#b8b2a4" stroke-width="2" />
+            <rect x="46" y="74" width="728" height="448" rx="12" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="1.5" />
+
+            <!-- Header nameplate bar -->
+            <text x="68" y="92" font-family="Mona Sans Var, sans-serif" font-size="11" font-weight="800" letter-spacing="2" fill="#2c3138">CONSUMER UNIT · 230V / 100A MAIN</text>
+            <text x="752" y="92" text-anchor="end" font-family="Inter Var, sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#6f747c">BS EN 61439 · DB-03</text>
+
+            <!-- Recessed dark mounting bay -->
+            <rect x="66" y="102" width="688" height="396" rx="8" fill="url(#cabinetInner)" stroke="#121417" stroke-width="2" />
+
+            <!-- DIN Rail horizontal metal bar -->
+            <rect x="74" y="294" width="672" height="34" fill="url(#dinRail)" />
+            <line x1="74" y1="302" x2="746" y2="302" stroke="#2c3036" stroke-width="2" />
+            <line x1="74" y1="320" x2="746" y2="320" stroke="#2c3036" stroke-width="2" />
+
+            <!-- Subtle spare cartridge chute slot along right wall -->
+            <rect x="708" y="120" width="32" height="360" rx="4" fill="#171a1f" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+            <text
+              transform="translate(728, 300) rotate(-90)"
+              text-anchor="middle"
+              font-family="Inter Var, sans-serif"
+              font-size="8.5"
+              font-weight="700"
+              letter-spacing="1.8"
+              fill="rgba(255,255,255,0.28)"
+            >
+              SPARE CHUTE
+            </text>
+
+            <!-- Static 5 healthy modules (01, 02, 04, 05, 06) rendered by JS -->
+            <g id="healthyModules"></g>
+
+            <!-- FOCUS MODULE 03 (KILN · 16A) — center hero bay x=304..418 (114px wide) -->
+            <g id="bay3">
+              <!-- Active alert frame glow behind bay 03 -->
+              <rect id="bay3Glow" x="298" y="120" width="126" height="344" rx="10" fill="none" stroke="#d6362c" stroke-width="3" opacity="0" />
+
+              <!-- Module housing -->
+              <rect x="304" y="126" width="114" height="332" rx="6" fill="url(#moduleFace)" stroke="#a39d90" stroke-width="1.5" />
+              <!-- Top terminal brass screw recess -->
+              <circle cx="361" cy="146" r="10" fill="#c9c2b2" stroke="#857f72" stroke-width="1" />
+              <circle cx="361" cy="146" r="6" fill="#d3a34e" />
+              <line x1="355" y1="146" x2="367" y2="146" stroke="#5d4214" stroke-width="2" />
+
+              <!-- Circuit ID strip -->
+              <rect x="314" y="164" width="94" height="24" rx="3" fill="#1e2228" />
+              <text x="361" y="180" text-anchor="middle" font-family="Mona Sans Var, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1" fill="#f5f2eb">03 · KILN</text>
+
+              <!-- Recessed glass fuse chamber cavity -->
+              <rect x="328" y="192" width="66" height="116" rx="7" fill="#14181d" stroke="#8e897c" stroke-width="2" />
+              <!-- Copper clip holders top & bottom -->
+              <rect x="339" y="195" width="44" height="12" rx="2" fill="url(#copperCap)" />
+              <rect x="339" y="293" width="44" height="12" rx="2" fill="url(#copperCap)" />
+
+              <!-- Live Fuse Cartridges inside clipped bay window -->
+              <g clip-path="url(#bay3WindowClip)">
+                <!-- OLD FUSE (healthy -> blackened soot -> slides DOWN out when replaced) -->
+                <g id="oldFuseCartridge">
+                  <rect x="342" y="206" width="38" height="88" rx="3" fill="#2b333a" />
+                  <rect x="342" y="204" width="38" height="16" fill="url(#copperCap)" />
+                  <rect x="342" y="280" width="38" height="16" fill="url(#copperCap)" />
+                  <!-- Intact filament -->
+                  <path id="oldFilamentIntact" d="M361 220 C357 236 365 262 361 280" fill="none" stroke="#ffd27a" stroke-width="3.2" stroke-linecap="round" />
+                  <path id="oldFilamentGlow" d="M361 220 C357 236 365 262 361 280" fill="none" stroke="#fff3cd" stroke-width="1.2" opacity="0.9" />
+                  <!-- Ruptured filament (shown on blow) -->
+                  <g id="oldFilamentBroken" opacity="0">
+                    <path d="M361 220 L356 238" stroke="#6d5648" stroke-width="3" stroke-linecap="round" />
+                    <path d="M361 280 L367 262" stroke="#6d5648" stroke-width="3" stroke-linecap="round" />
+                    <circle cx="356" cy="239" r="3" fill="#2a1d17" />
+                    <circle cx="367" cy="261" r="3" fill="#2a1d17" />
+                  </g>
+                  <!-- Soot blackening clouding the glass window (dense matte carbon) -->
+                  <g id="sootOverlay" opacity="0">
+                    <rect x="332" y="196" width="58" height="108" fill="#050506" />
+                    <ellipse cx="352" cy="234" rx="24" ry="30" fill="#000000" opacity="0.98" />
+                    <ellipse cx="372" cy="260" rx="26" ry="32" fill="#050404" opacity="0.98" />
+                    <ellipse cx="361" cy="248" rx="22" ry="24" fill="#000000" />
+                    <ellipse cx="361" cy="212" rx="24" ry="12" fill="#18120e" opacity="0.88" />
+                    <ellipse cx="361" cy="288" rx="24" ry="12" fill="#18120e" opacity="0.88" />
+                  </g>
+                </g>
+
+                <!-- FRESH FUSE (slides straight in from top during reset) -->
+                <g id="freshFuseCartridge" transform="translate(0, -130)">
+                  <rect x="342" y="206" width="38" height="88" rx="3" fill="#eef4f5" opacity="0.22" />
+                  <rect x="342" y="204" width="38" height="16" fill="url(#copperCap)" />
+                  <rect x="342" y="280" width="38" height="16" fill="url(#copperCap)" />
+                  <!-- Bright crisp silver-gold filament -->
+                  <path d="M361 220 L361 280" stroke="#e9f2f7" stroke-width="3.6" stroke-linecap="round" />
+                  <path d="M361 220 L361 280" stroke="#fff9df" stroke-width="1.4" stroke-linecap="round" />
+                  <text
+                    transform="translate(352, 250) rotate(-90)"
+                    text-anchor="middle"
+                    font-family="Inter Var, sans-serif"
+                    font-size="8"
+                    font-weight="800"
+                    letter-spacing="1"
+                    fill="#1ea861"
+                  >
+                    16A
+                  </text>
+                </g>
+              </g>
+
+              <!-- Outer scorch halo lip when blown -->
+              <rect id="windowScorchRing" x="330" y="194" width="62" height="112" rx="6" fill="none" stroke="#18120e" stroke-width="4" opacity="0" />
+              <!-- Glass specular streak over window -->
+              <rect id="bay3GlassSheen" x="334" y="198" width="54" height="104" rx="5" fill="url(#glassTube)" pointer-events="none" />
+              <line x1="343" y1="205" x2="343" y2="292" stroke="rgba(255,255,255,0.45)" stroke-width="2" stroke-linecap="round" />
+
+              <!-- Rating & Circuit Lamp -->
+              <text x="346" y="330" text-anchor="middle" font-family="Mona Sans Var, sans-serif" font-size="14" font-weight="800" fill="#1d2228">16A</text>
+              <!-- Status LED Lamp -->
+              <circle id="lamp3Glow" cx="384" cy="325" r="22" fill="url(#lampGreenGlow)" />
+              <circle cx="384" cy="325" r="9.5" fill="#23282e" stroke="#857f72" stroke-width="1" />
+              <circle id="lamp3Core" cx="384" cy="325" r="6.8" fill="#22c76e" />
+              <circle cx="382" cy="323" r="2.1" fill="#ffffff" opacity="0.65" />
+
+              <!-- Toggle Breaker Slot -->
+              <rect x="336" y="346" width="50" height="72" rx="6" fill="#262b32" stroke="#8f897b" stroke-width="1.5" />
+              <!-- Status Flag Window inside slot (Green when UP, Red when DOWN) -->
+              <rect id="toggleFlag" x="344" y="394" width="34" height="16" rx="2" fill="#1ea861" />
+              <text id="toggleFlagText" x="361" y="405" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="8.5" font-weight="800" fill="#ffffff">I</text>
+
+              <!-- Physical sculpted Toggle Lever (translates between UP=0 and DOWN=+32) -->
+              <g id="toggleHandle">
+                <rect x="330" y="352" width="62" height="28" rx="5" fill="#1a1d22" stroke="#0d0f12" stroke-width="1.5" />
+                <rect x="333" y="355" width="56" height="10" rx="3" fill="#464d57" />
+                <line x1="340" y1="369" x2="382" y2="369" stroke="#0e1013" stroke-width="2" />
+                <line x1="340" y1="373" x2="382" y2="373" stroke="#5d6570" stroke-width="1" />
+              </g>
+
+              <!-- Bottom terminal brass screw recess -->
+              <circle cx="361" cy="438" r="10" fill="#c9c2b2" stroke="#857f72" stroke-width="1" />
+              <circle cx="361" cy="438" r="6" fill="#d3a34e" />
+              <line x1="355" y1="438" x2="367" y2="438" stroke="#5d4214" stroke-width="2" />
+            </g>
+
+            <!-- Incoming fresh spare cartridge traveling above bay 3 before sliding home -->
+            <g id="incomingFuseBadge" opacity="0" transform="translate(332, 108)">
+              <rect x="0" y="0" width="58" height="26" rx="4" fill="#1ea861" stroke="#0c5931" stroke-width="1.2" />
+              <text x="29" y="17" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="10" font-weight="800" letter-spacing="1" fill="#ffffff">NEW 16A</text>
+            </g>
+
+            <!-- Ejected blown cartridge parked cleanly in bottom discard tray after reset -->
+            <g id="spentTrayGroup" opacity="0" transform="translate(274, 466)">
+              <rect x="0" y="0" width="174" height="28" rx="4" fill="#181b20" stroke="rgba(255,255,255,0.14)" stroke-width="1" />
+              <rect x="10" y="6" width="14" height="16" rx="2" fill="url(#copperCap)" />
+              <rect x="24" y="7" width="38" height="14" fill="#100e0d" />
+              <rect x="62" y="6" width="14" height="16" rx="2" fill="url(#copperCap)" />
+              <text x="88" y="18" font-family="Inter Var, sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#d8b9b6">SPENT · SWAPPED</text>
+            </g>
+
+            <!-- Fault overload badge neatly positioned inside bottom rail beneath Bay 03 -->
+            <g id="faultBadge" opacity="0" transform="translate(296, 466)">
+              <rect x="0" y="0" width="130" height="26" rx="4" fill="#d6362c" stroke="#5e130f" stroke-width="1.4" />
+              <text x="65" y="17" text-anchor="middle" font-family="Mona Sans Var, sans-serif" font-size="10.5" font-weight="800" letter-spacing="1.2" fill="#ffffff">FAULT · BLOWN</text>
+            </g>
+
+            <!-- Bottom copper busbar & ground rail inside cabinet -->
+            <g opacity="0.85">
+              <rect x="86" y="476" width="176" height="8" rx="2" fill="url(#copperCap)" />
+              <rect x="558" y="476" width="136" height="8" rx="2" fill="#2f8d58" />
+            </g>
+
+            <!-- Bottom cabinet corner lock screws -->
+            <g fill="#a9a396" stroke="#6f6a5f" stroke-width="1">
+              <circle cx="58" cy="516" r="6" />
+              <circle cx="762" cy="516" r="6" />
+              <line x1="54" y1="516" x2="62" y2="516" stroke="#4d4a42" stroke-width="1.5" />
+              <line x1="758" y1="516" x2="766" y2="516" stroke="#4d4a42" stroke-width="1.5" />
+            </g>
+            <!-- Floor shadow datum -->
+            <text x="410" y="564" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.8" fill="#63666c">
+              CHECK CONTINUITY · ISOLATE LOAD BEFORE RESETTING CARTRIDGE
+            </text>
+          </svg>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

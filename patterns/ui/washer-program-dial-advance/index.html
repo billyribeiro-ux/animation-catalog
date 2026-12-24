@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Washer Program Dial Advance</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #121519;
+        --enamel: #e5e2db;
+        --enamel-shade: #cfcbc2;
+        --console: #21252b;
+        --steel: #9ba3ab;
+        --wash: #2f8fff;
+        --rinse: #16d3b2;
+        --spin: #ff6229;
+        --muted: #939ca6;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(270px, 33%) 1fr;
+        align-items: center;
+        padding: clamp(24px, 4vw, 56px);
+        gap: clamp(20px, 3vw, 48px);
+        background:
+          radial-gradient(circle at 68% 54%, rgba(47, 143, 255, 0.08), transparent 46%),
+          linear-gradient(145deg, #1b2026 0%, #0e1114 100%);
+        overflow: hidden;
+      }
+
+      .copy {
+        position: relative;
+        z-index: 4;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        max-width: 370px;
+      }
+
+      .kicker {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--kicker-col, var(--wash));
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-size: clamp(2.1rem, 3.6vw, 3.45rem);
+        font-weight: 700;
+        font-stretch: 110%;
+        line-height: 0.98;
+        letter-spacing: -0.03em;
+      }
+
+      .lead {
+        margin: 0;
+        font-size: clamp(0.9rem, 1.1vw, 1.02rem);
+        line-height: 1.55;
+        color: var(--muted);
+        max-width: 34ch;
+      }
+
+      .readout-box {
+        margin-top: 8px;
+        border-top: 1px solid rgba(255, 255, 255, 0.14);
+        padding-top: 14px;
+        display: grid;
+        gap: 10px;
+      }
+
+      .readout-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .readout-val {
+        font-weight: 700;
+        color: #f4f5f7;
+      }
+
+      .step-bar {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+
+      .step-pill {
+        border-top: 2px solid rgba(255, 255, 255, 0.14);
+        padding-top: 6px;
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #6b747e;
+      }
+
+      .step-pill.active-wash {
+        color: #dcecff;
+        border-color: var(--wash);
+      }
+
+      .step-pill.active-rinse {
+        color: #d7fff6;
+        border-color: var(--rinse);
+      }
+
+      .step-pill.active-spin {
+        color: #ffe3d8;
+        border-color: var(--spin);
+      }
+
+      .visual {
+        width: 100%;
+        height: min(88vh, 650px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .chassis {
+        position: relative;
+        width: min(100%, 760px);
+        height: min(100%, 600px);
+        border-radius: 26px;
+        background: linear-gradient(160deg, #eeece6 0%, #dcd8cf 70%, #cac5bb 100%);
+        border: 1px solid rgba(255, 255, 255, 0.55);
+        box-shadow:
+          0 38px 80px rgba(0, 0, 0, 0.58),
+          inset 0 2px 0 rgba(255, 255, 255, 0.78),
+          inset 0 -10px 24px rgba(0, 0, 0, 0.08);
+        overflow: hidden;
+        display: grid;
+        grid-template-rows: 176px 1fr;
+      }
+
+      /* Top dark anodized control console */
+      .console {
+        position: relative;
+        background: linear-gradient(180deg, #272c33 0%, #191d22 100%);
+        border-bottom: 3px solid #101317;
+        display: grid;
+        grid-template-columns: 165px 1fr 225px;
+        align-items: center;
+        padding: 0 24px;
+        gap: 16px;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+      }
+
+      .drawer {
+        height: 112px;
+        border-radius: 12px;
+        background: linear-gradient(180deg, #2d333b 0%, #20242a 100%);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .drawer-brand {
+        font-family: var(--wide);
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.18em;
+        color: #f0eee9;
+      }
+
+      .drawer-sub {
+        font-size: 9px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8b949e;
+      }
+
+      .drawer-pull {
+        height: 8px;
+        border-radius: 99px;
+        background: linear-gradient(90deg, #111418, #39414a, #111418);
+      }
+
+      .dial-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+      }
+
+      #dialSvg {
+        width: 248px;
+        height: 168px;
+        overflow: visible;
+      }
+
+      .lamp-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        align-items: stretch;
+      }
+
+      .lcd-strip {
+        background: #0c0f12;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        padding: 8px 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .lcd-time {
+        font-family: var(--wide);
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: #e8f5ff;
+      }
+
+      .lcd-rpm {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        color: #93c8ff;
+      }
+
+      .lamps {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+
+      .lamp {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 4px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+      }
+
+      .lamp-lens {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #2f353d;
+        border: 1.5px solid #0e1013;
+        box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.6);
+      }
+
+      .lamp-name {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8b949e;
+      }
+
+      /* Lower porthole area */
+      .drum-zone {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+
+      .seam-badge {
+        position: absolute;
+        left: 28px;
+        bottom: 24px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #5b5954;
+      }
+
+      .dir-badge {
+        position: absolute;
+        right: 28px;
+        bottom: 24px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #36383b;
+        background: rgba(255, 255, 255, 0.62);
+        padding: 6px 10px;
+        border-radius: 99px;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        font-variant-numeric: tabular-nums;
+      }
+
+      #drumCanvas {
+        width: 392px;
+        height: 392px;
+        max-width: 90%;
+        max-height: 92%;
+        display: block;
+      }
+
+      .hint {
+        position: fixed;
+        right: clamp(24px, 4vw, 56px);
+        bottom: 22px;
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.44);
+        z-index: 5;
+      }
+
+      @media (max-width: 880px) {
+        .stage {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 1fr;
+          padding: 18px;
+          gap: 10px;
+        }
+        .lead,
+        .hint {
+          display: none;
+        }
+        .visual {
+          height: 58vh;
+        }
+        .chassis {
+          grid-template-rows: 132px 1fr;
+        }
+        .console {
+          grid-template-columns: 1fr 180px;
+          padding: 0 14px;
+        }
+        .drawer {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" aria-hidden="true"></div>
+    <main class="stage">
+      <section class="copy" aria-label="Program cycle status">
+        <div class="kicker" id="kickerText">Servo Cycle · Step 01</div>
+        <h1>Program Dial</h1>
+        <p class="lead" id="stageCopy">
+          Detent needle locked on Wash 40° while the drum turns clockwise through soapy water and the cobalt lamp holds steady.
+        </p>
+        <div class="readout-box">
+          <div class="readout-row">
+            <span>Servo Angle</span>
+            <span class="readout-val" id="angleVal">-52°</span>
+          </div>
+          <div class="readout-row">
+            <span>Drum Vector</span>
+            <span class="readout-val" id="dirVal">CW · 48 RPM</span>
+          </div>
+          <div class="step-bar">
+            <div class="step-pill active-wash" data-pill="0">Wash</div>
+            <div class="step-pill" data-pill="1">Rinse</div>
+            <div class="step-pill" data-pill="2">Spin</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="visual" aria-label="Front-load washer fascia and porthole">
+        <div class="chassis" id="chassis">
+          <header class="console">
+            <div class="drawer">
+              <div>
+                <div class="drawer-brand">BRAUNER</div>
+                <div class="drawer-sub">WM-08 Servo</div>
+              </div>
+              <div class="drawer-pull"></div>
+            </div>
+
+            <div class="dial-wrap">
+              <svg id="dialSvg" viewBox="0 0 260 170" role="img" aria-label="Servo program selector dial">
+                <defs>
+                  <radialGradient id="knobFace" cx="42%" cy="32%" r="68%">
+                    <stop offset="0%" stop-color="#4e555e" />
+                    <stop offset="65%" stop-color="#262b31" />
+                    <stop offset="100%" stop-color="#171a1e" />
+                  </radialGradient>
+                  <linearGradient id="knobRim" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#c6cdd4" />
+                    <stop offset="50%" stop-color="#5d656f" />
+                    <stop offset="100%" stop-color="#9ca4ad" />
+                  </linearGradient>
+                </defs>
+
+                <!-- Step track arc -->
+                <path
+                  d="M 74 126 A 68 68 0 1 1 186 126"
+                  fill="none"
+                  stroke="rgba(255,255,255,0.16)"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                />
+                <path
+                  id="dialProgressArc"
+                  d="M 74 126 A 68 68 0 0 1 130 22"
+                  fill="none"
+                  stroke="#2f8fff"
+                  stroke-width="3.5"
+                  stroke-linecap="round"
+                />
+
+                <!-- Detent labels -->
+                <text x="58" y="68" text-anchor="end" fill="#cfd6dd" font-size="11" font-weight="700" letter-spacing="0.12em" id="lblWash">WASH</text>
+                <text x="130" y="13" text-anchor="middle" fill="#8b949e" font-size="11" font-weight="700" letter-spacing="0.12em" id="lblRinse">RINSE</text>
+                <text x="202" y="68" text-anchor="start" fill="#8b949e" font-size="11" font-weight="700" letter-spacing="0.12em" id="lblSpin">SPIN</text>
+
+                <!-- Tick marks -->
+                <g stroke="#7d8690" stroke-width="2" stroke-linecap="round">
+                  <line x1="76" y1="62" x2="86" y2="68" />
+                  <line x1="94" y1="40" x2="101" y2="49" />
+                  <line x1="130" y1="25" x2="130" y2="37" />
+                  <line x1="166" y1="40" x2="159" y2="49" />
+                  <line x1="184" y1="62" x2="174" y2="68" />
+                </g>
+
+                <!-- Outer chrome collar -->
+                <circle cx="130" cy="92" r="52" fill="url(#knobRim)" />
+                <circle cx="130" cy="92" r="46" fill="#14171b" />
+
+                <!-- Rotating dial knob -->
+                <g id="dialRotor" transform="rotate(-58 130 92)">
+                  <circle cx="130" cy="92" r="41" fill="url(#knobFace)" stroke="rgba(255,255,255,0.2)" stroke-width="1" />
+                  <rect x="126.5" y="54" width="7" height="24" rx="3.5" fill="#2f8fff" id="dialNeedle" />
+                  <circle cx="130" cy="92" r="14" fill="#1e2329" stroke="rgba(255,255,255,0.14)" stroke-width="1" />
+                </g>
+
+                <!-- Subtle mid-advance motion arc ghost -->
+                <path
+                  id="servoArc"
+                  d="M 80 58 A 60 60 0 0 1 130 32"
+                  fill="none"
+                  stroke="#16d3b2"
+                  stroke-width="2"
+                  stroke-dasharray="4 5"
+                  opacity="0"
+                />
+              </svg>
+            </div>
+
+            <div class="lamp-panel">
+              <div class="lcd-strip">
+                <span class="lcd-time" id="lcdTime">00:48</span>
+                <span class="lcd-rpm" id="lcdRpm">400 RPM</span>
+              </div>
+              <div class="lamps">
+                <div class="lamp">
+                  <div class="lamp-lens" id="lampWash"></div>
+                  <span class="lamp-name" id="nameWash">Wash</span>
+                </div>
+                <div class="lamp">
+                  <div class="lamp-lens" id="lampRinse"></div>
+                  <span class="lamp-name" id="nameRinse">Rinse</span>
+                </div>
+                <div class="lamp">
+                  <div class="lamp-lens" id="lampSpin"></div>
+                  <span class="lamp-name" id="nameSpin">Spin</span>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          <div class="drum-zone">
+            <canvas id="drumCanvas" width="784" height="784" aria-label="Washing machine porthole drum"></canvas>
+            <div class="seam-badge">A+++ · 9 KG DRUM</div>
+            <div class="dir-badge" id="dirBadge">↻ CW · AGITATE</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="hint">Scroll to advance</div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Router LED Data Flicker</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #07090e;
+        --panel: rgba(16, 21, 30, 0.8);
+        --line: rgba(190, 212, 240, 0.14);
+        --blue: #2f9cff;
+        --amber: #ff9c1f;
+        --green: #22f584;
+        --muted: #8c9ab0;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 440vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: clamp(22px, 3.6vw, 44px) clamp(24px, 4.5vw, 60px) 22px;
+        background:
+          radial-gradient(circle at 50% 62%, rgba(47, 156, 255, 0.12), transparent 46%),
+          linear-gradient(180deg, #090c12 0%, #05070b 68%, #0a0e15 100%);
+        overflow: hidden;
+      }
+
+      .topbar {
+        position: relative;
+        z-index: 4;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: start;
+        gap: 24px;
+      }
+
+      .copy {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-width: 560px;
+      }
+
+      .kicker {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--accent-live, var(--blue));
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-size: clamp(1.9rem, 3.4vw, 3.1rem);
+        font-weight: 700;
+        font-stretch: 112%;
+        line-height: 1;
+        letter-spacing: -0.03em;
+      }
+
+      .lead {
+        margin: 0;
+        font-size: clamp(0.88rem, 1.05vw, 0.98rem);
+        line-height: 1.5;
+        color: var(--muted);
+        max-width: 52ch;
+      }
+
+      .telemetry-card {
+        min-width: 280px;
+        padding: 14px 18px;
+        border-radius: 12px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        display: grid;
+        gap: 8px;
+        backdrop-filter: blur(8px);
+      }
+
+      .tele-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .tele-rate {
+        font-family: var(--wide);
+        font-size: 26px;
+        font-weight: 700;
+        color: #f4f7fb;
+      }
+
+      .tele-state {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--accent-live, var(--blue));
+      }
+
+      #waveSvg {
+        width: 250px;
+        height: 44px;
+        display: block;
+      }
+
+      .steps {
+        display: flex;
+        gap: 14px;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #657286;
+      }
+
+      .step.active {
+        color: #f0f5fc;
+      }
+
+      .hero {
+        position: relative;
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+      }
+
+      #routerSvg {
+        width: 100%;
+        height: 100%;
+        max-width: 1120px;
+        max-height: 500px;
+        overflow: visible;
+      }
+
+      .hint {
+        position: fixed;
+        right: clamp(24px, 4.5vw, 60px);
+        bottom: 18px;
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(226, 236, 250, 0.42);
+        z-index: 5;
+      }
+
+      @media (max-width: 820px) {
+        .topbar {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        .lead,
+        .hint {
+          display: none;
+        }
+        .telemetry-card {
+          min-width: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" aria-hidden="true"></div>
+    <main class="stage">
+      <header class="topbar">
+        <div class="copy">
+          <div class="kicker" id="kicker">AX-9400 · Power-On Self Test</div>
+          <h1>Status LEDs</h1>
+          <p class="lead" id="stageCopy">
+            Boot diagnostics march a single blue pulse across the optical light pipes while downstream ports wait in standby.
+          </p>
+        </div>
+
+        <aside class="telemetry-card" aria-label="Traffic throughput">
+          <div class="tele-head">
+            <span class="tele-rate" id="teleRate">0.4 Mbps</span>
+            <span class="tele-state" id="teleState">POST MARCH</span>
+          </div>
+          <svg id="waveSvg" viewBox="0 0 250 44" aria-hidden="true">
+            <g id="barGroup"></g>
+            <path id="waveLine" fill="none" stroke="#2f9cff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M 0 38 L 250 38" />
+          </svg>
+          <div class="steps">
+            <span class="step active" data-step="0">01 POST</span>
+            <span class="step" data-step="1">02 Flood</span>
+            <span class="step" data-step="2">03 Steady</span>
+          </div>
+        </aside>
+      </header>
+
+      <section class="hero" aria-label="Perforated router chassis with braided cable nest and status LED lenses">
+        <svg id="routerSvg" viewBox="0 0 1080 460" role="img" aria-label="Network router chassis with perforated top grille, Ethernet cable nest, and glowing status LEDs">
+          <defs>
+            <linearGradient id="lidGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#2b313a" />
+              <stop offset="48%" stop-color="#191d24" />
+              <stop offset="100%" stop-color="#11141a" />
+            </linearGradient>
+            <linearGradient id="frontGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#1e232c" />
+              <stop offset="35%" stop-color="#101319" />
+              <stop offset="100%" stop-color="#090b0f" />
+            </linearGradient>
+            <linearGradient id="deskGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#0e131b" />
+              <stop offset="100%" stop-color="#05070a" />
+            </linearGradient>
+            <linearGradient id="antennaGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#0c0f14" />
+              <stop offset="42%" stop-color="#353d48" />
+              <stop offset="100%" stop-color="#0e1217" />
+            </linearGradient>
+            <pattern id="ventDots" width="12" height="10" patternUnits="userSpaceOnUse">
+              <circle cx="6" cy="5" r="2.2" fill="#06080c" stroke="rgba(255,255,255,0.06)" stroke-width="0.4" />
+            </pattern>
+            <radialGradient id="ventGlow" cx="50%" cy="62%" r="55%">
+              <stop id="ventStop0" offset="0%" stop-color="#2f9cff" stop-opacity="0.48" />
+              <stop id="ventStop1" offset="60%" stop-color="#2f9cff" stop-opacity="0.1" />
+              <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="deskPoolBlue" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#2f9cff" stop-opacity="0.52" />
+              <stop offset="55%" stop-color="#1a6ad4" stop-opacity="0.16" />
+              <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="deskPoolAmber" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ff9c1f" stop-opacity="0.62" />
+              <stop offset="55%" stop-color="#ff741f" stop-opacity="0.18" />
+              <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="deskPoolGreen" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#22f584" stop-opacity="0.58" />
+              <stop offset="55%" stop-color="#12b866" stop-opacity="0.16" />
+              <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+            </radialGradient>
+            <filter id="glowBlur" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="14" />
+            </filter>
+            <filter id="tightGlow" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="5" />
+            </filter>
+          </defs>
+
+          <!-- Glossy dark stone desk surface -->
+          <rect x="-40" y="254" width="1160" height="230" fill="url(#deskGrad)" />
+          <line x1="-20" y1="254" x2="1100" y2="254" stroke="rgba(165, 195, 235, 0.14)" stroke-width="1" />
+
+          <!-- Ambient desk light reflections -->
+          <ellipse id="poolBlue" cx="540" cy="316" rx="340" ry="62" fill="url(#deskPoolBlue)" />
+          <ellipse id="poolAmber" cx="465" cy="314" rx="220" ry="52" fill="url(#deskPoolAmber)" opacity="0" />
+          <ellipse id="poolGreen" cx="635" cy="314" rx="220" ry="52" fill="url(#deskPoolGreen)" opacity="0" />
+
+          <!-- Cable nest exiting behind chassis and cascading down off bottom -->
+          <g id="cableNest" fill="none" stroke-linecap="round">
+            <!-- Rear port loops curving out -->
+            <path d="M 290 218 C 210 212, 118 242, 76 368 C 60 416, 48 450, 32 480" stroke="#1e242e" stroke-width="14" />
+            <path d="M 290 218 C 210 212, 118 242, 76 368 C 60 416, 48 450, 32 480" stroke="#364152" stroke-width="3" stroke-dasharray="6 8" opacity="0.55" />
+
+            <path d="M 332 224 C 244 226, 174 282, 166 476" stroke="#2458a6" stroke-width="11" />
+            <path d="M 332 224 C 244 226, 174 282, 166 476" stroke="#5a9bff" stroke-width="2" stroke-dasharray="5 7" opacity="0.45" />
+
+            <path d="M 378 228 C 296 248, 250 326, 266 476" stroke="#1e7d4e" stroke-width="10" />
+            <path d="M 702 228 C 788 246, 846 318, 834 478" stroke="#b86b1a" stroke-width="11" />
+            <path d="M 702 228 C 788 246, 846 318, 834 478" stroke="#ffad42" stroke-width="2" stroke-dasharray="5 7" opacity="0.5" />
+
+            <path d="M 748 224 C 846 226, 926 286, 956 478" stroke="#2b3340" stroke-width="13" />
+            <path d="M 790 218 C 890 218, 976 254, 1026 446" stroke="#8a3f34" stroke-width="9" />
+
+            <!-- Molded RJ45 strain-relief collars visible right at sides -->
+            <g id="bootGlowLeft">
+              <rect x="190" y="216" width="22" height="12" rx="3" fill="#2c3a50" transform="rotate(-10 201 222)" />
+            </g>
+            <g id="bootGlowRight">
+              <rect x="866" y="216" width="22" height="12" rx="3" fill="#463526" transform="rotate(10 877 222)" />
+            </g>
+          </g>
+
+          <!-- Dual matte dipole antennas -->
+          <g id="antennas">
+            <g transform="rotate(-10 240 162)">
+              <rect x="228" y="34" width="20" height="136" rx="9" fill="url(#antennaGrad)" stroke="rgba(255,255,255,0.12)" />
+              <rect x="234" y="42" width="8" height="22" rx="3" fill="#4e5868" opacity="0.4" />
+            </g>
+            <g transform="rotate(10 840 162)">
+              <rect x="832" y="34" width="20" height="136" rx="9" fill="url(#antennaGrad)" stroke="rgba(255,255,255,0.12)" />
+              <rect x="838" y="42" width="8" height="22" rx="3" fill="#4e5868" opacity="0.4" />
+            </g>
+          </g>
+
+          <!-- Router chassis feet + ground shadow -->
+          <ellipse cx="540" cy="288" rx="372" ry="26" fill="#000000" opacity="0.72" />
+          <rect x="220" y="274" width="66" height="12" rx="4" fill="#0b0e12" />
+          <rect x="794" y="274" width="66" height="12" rx="4" fill="#0b0e12" />
+
+          <!-- Angled top lid with perforated dot-matrix grille -->
+          <polygon points="242,148 838,148 914,202 166,202" fill="url(#lidGrad)" stroke="rgba(255,255,255,0.16)" stroke-width="1.2" />
+
+          <!-- Internal glow radiating up through perforated case -->
+          <polygon id="innerVentGlow" points="282,158 798,158 848,194 232,194" fill="url(#ventGlow)" opacity="0.5" />
+          <polygon points="282,158 798,158 848,194 232,194" fill="url(#ventDots)" />
+
+          <!-- Bevel lip seam -->
+          <line x1="168" y1="202" x2="912" y2="202" stroke="rgba(180, 210, 250, 0.24)" stroke-width="1.4" />
+
+          <!-- Front fascia face -->
+          <rect x="166" y="202" width="748" height="74" rx="10" fill="url(#frontGrad)" stroke="rgba(255,255,255,0.12)" stroke-width="1.2" />
+
+          <!-- Recessed smoked acrylic LED lens visor -->
+          <rect x="210" y="216" width="660" height="44" rx="8" fill="#06080c" stroke="rgba(255,255,255,0.1)" stroke-width="1" />
+
+          <!-- Brand badge left -->
+          <text x="234" y="242" fill="#90a0b6" font-family="Mona Sans Var, Inter Var, sans-serif" font-size="11" font-weight="700" letter-spacing="0.2em">NORD / AX</text>
+          <line x1="330" y1="226" x2="330" y2="250" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+
+          <!-- 7 Optical LED lenses populated & animated by main.js -->
+          <g id="ledRow"></g>
+
+          <!-- Desk reflection streaks directly under lenses -->
+          <g id="ledReflections" opacity="0.85"></g>
+
+          <!-- Right model tag -->
+          <line x1="774" y1="226" x2="774" y2="250" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+          <text x="852" y="242" text-anchor="end" fill="#7c8da4" font-size="9.5" font-weight="700" letter-spacing="0.16em">2.5G AX</text>
+        </svg>
+      </section>
+    </main>
+
+    <div class="hint">Scroll to advance</div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

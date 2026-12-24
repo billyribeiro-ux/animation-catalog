@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Conductor's Star Punch</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --mat: #12171e;
+        --mat-hi: #1a222c;
+        --line: rgba(244, 235, 217, 0.11);
+        --cream: #f4ebd9;
+        --cream-dim: #e2d5bc;
+        --ink-dark: #1c2026;
+        --crimson: #a82c2c;
+        --forest: #244b3c;
+        --brass: #d5ab63;
+        --brass-dark: #8e692c;
+      }
+
+      html,
+      body {
+        background: var(--mat);
+        color: var(--cream);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(290px, 34%) 1fr;
+        align-items: center;
+        padding: 40px 52px;
+        gap: 24px;
+        background:
+          radial-gradient(circle at 68% 48%, rgba(213, 171, 99, 0.08), transparent 46%),
+          radial-gradient(circle at 18% 20%, rgba(36, 75, 60, 0.18), transparent 40%),
+          linear-gradient(180deg, #161d26 0%, #10151b 100%);
+        overflow: hidden;
+      }
+
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(to right, rgba(244, 235, 217, 0.035) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(244, 235, 217, 0.035) 1px, transparent 1px);
+        background-size: 48px 48px;
+        pointer-events: none;
+      }
+
+      .copy {
+        position: relative;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        max-width: 390px;
+      }
+
+      .eyebrow {
+        font-family: var(--wide);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--brass);
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--serif);
+        font-size: clamp(36px, 4.2vw, 56px);
+        font-weight: 600;
+        line-height: 1.03;
+        letter-spacing: -0.02em;
+        color: var(--cream);
+      }
+
+      .lede {
+        margin: 0;
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        color: rgba(244, 235, 217, 0.76);
+      }
+
+      .readout-panel {
+        margin-top: 8px;
+        border: 1px solid rgba(213, 171, 99, 0.28);
+        background: rgba(12, 16, 22, 0.72);
+        border-radius: 6px;
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-width: 330px;
+      }
+
+      .status-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .status-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-family: var(--wide);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        background: rgba(244, 235, 217, 0.08);
+        border: 1px solid rgba(244, 235, 217, 0.22);
+        color: var(--cream);
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--brass);
+      }
+
+      .status-meta {
+        font-family: var(--sans);
+        font-variant-numeric: tabular-nums;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        color: rgba(244, 235, 217, 0.62);
+      }
+
+      .progress-rail {
+        height: 3px;
+        border-radius: 999px;
+        background: rgba(244, 235, 217, 0.12);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--brass-dark), var(--brass), #f3d79b);
+      }
+
+      .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        padding-top: 6px;
+        border-top: 1px solid rgba(244, 235, 217, 0.1);
+      }
+
+      .meta-item {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .meta-label {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(244, 235, 217, 0.45);
+      }
+
+      .meta-value {
+        font-family: var(--wide);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: var(--cream);
+      }
+
+      .visual {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .scene-svg {
+        width: 100%;
+        height: 100%;
+        max-width: 820px;
+        max-height: 620px;
+        overflow: visible;
+      }
+
+      @media (max-width: 860px) {
+        .stage {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 1fr;
+          padding: 20px;
+          gap: 10px;
+        }
+        .copy {
+          max-width: none;
+          gap: 8px;
+        }
+        h1 {
+          font-size: 28px;
+        }
+        .lede,
+        .meta-grid {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" id="track">
+      <section class="stage" aria-label="Conductor ticket punch validation">
+        <div class="copy">
+          <span class="eyebrow">Chemins de Fer · Pasteur Pattern</span>
+          <h1>Validated at the carriage door.</h1>
+          <p class="lede">
+            The hinged brass clipper swallows the card margin, shears a clean six-point star through
+            the validation ring, and crimps the border as the ticket clears the die.
+          </p>
+
+          <div class="readout-panel">
+            <div class="status-row">
+              <span class="status-chip" id="statusChip">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">Awaiting clip</span>
+              </span>
+              <span class="status-meta" id="serialProgress">00%</span>
+            </div>
+            <div class="progress-rail">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="meta-grid">
+              <div class="meta-item">
+                <span class="meta-label">Ticket</span>
+                <span class="meta-value">48201-A</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Die Shape</span>
+                <span class="meta-value">Star 6pt</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">State</span>
+                <span class="meta-value" id="stateWord">Blank</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="visual">
+          <svg
+            class="scene-svg"
+            id="scene"
+            viewBox="0 0 820 580"
+            role="img"
+            aria-label="Railway ticket passing through a conductor's Pasteur-pattern star punch"
+          >
+            <defs>
+              <linearGradient id="ticketPaper" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f8f1e2" />
+                <stop offset="55%" stop-color="#efe3cb" />
+                <stop offset="100%" stop-color="#e3d3b5" />
+              </linearGradient>
+
+              <linearGradient id="ticketEdgeGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#c9b694" />
+                <stop offset="100%" stop-color="#9e8968" />
+              </linearGradient>
+
+              <linearGradient id="brassMetal" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f0d59b" />
+                <stop offset="35%" stop-color="#d2a556" />
+                <stop offset="70%" stop-color="#9d732f" />
+                <stop offset="100%" stop-color="#e7c67e" />
+              </linearGradient>
+
+              <linearGradient id="steelJaw" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#dce2ea" />
+                <stop offset="45%" stop-color="#8b96a6" />
+                <stop offset="100%" stop-color="#48515e" />
+              </linearGradient>
+
+              <linearGradient id="steelJawDark" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#7c8796" />
+                <stop offset="50%" stop-color="#444d59" />
+                <stop offset="100%" stop-color="#293038" />
+              </linearGradient>
+
+              <linearGradient id="handleGrip" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#5d3f26" />
+                <stop offset="50%" stop-color="#7a5333" />
+                <stop offset="100%" stop-color="#3e2817" />
+              </linearGradient>
+
+              <radialGradient id="impactGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffe7a8" stop-opacity="0.95" />
+                <stop offset="35%" stop-color="#ff9d42" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#ff9d42" stop-opacity="0" />
+              </radialGradient>
+
+              <filter id="softShadow" x="-20%" y="-25%" width="145%" height="165%">
+                <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#05080b" flood-opacity="0.58" />
+              </filter>
+
+              <filter id="punchShadow" x="-25%" y="-25%" width="160%" height="160%">
+                <feDropShadow dx="-8" dy="18" stdDeviation="12" flood-color="#04070a" flood-opacity="0.6" />
+              </filter>
+
+              <pattern id="guilloche" width="24" height="12" patternUnits="userSpaceOnUse">
+                <path
+                  d="M0 6 Q6 0 12 6 T24 6"
+                  fill="none"
+                  stroke="#a82c2c"
+                  stroke-opacity="0.13"
+                  stroke-width="1"
+                />
+                <path
+                  d="M0 6 Q6 12 12 6 T24 6"
+                  fill="none"
+                  stroke="#244b3c"
+                  stroke-opacity="0.12"
+                  stroke-width="1"
+                />
+              </pattern>
+
+              <!-- 6-point star path centered at (405, 130) inside ticket local coords -->
+              <mask id="ticketPunchMask">
+                <rect x="-20" y="-20" width="560" height="300" fill="#ffffff" />
+                <polygon
+                  id="maskStar"
+                  points="405,94 415,113 436,112 425,130 436,148 415,147 405,166 395,147 374,148 385,130 374,112 395,113"
+                  fill="#000000"
+                  opacity="0"
+                />
+                <!-- Crimped bite notches along the right ticket edge -->
+                <path
+                  id="maskCrimp"
+                  d="M498,84 L483,94 L498,104 L482,114 L498,124 L482,134 L498,144 L483,154 L498,164 L484,174 L498,184 L518,184 L518,84 Z"
+                  fill="#000000"
+                  opacity="0"
+                />
+              </mask>
+            </defs>
+
+            <!-- Desk mat brass corner rule & calibration ticks -->
+            <g opacity="0.5">
+              <line x1="36" y1="510" x2="784" y2="510" stroke="rgba(213,171,99,0.32)" stroke-width="1" />
+              <line x1="36" y1="504" x2="36" y2="516" stroke="rgba(213,171,99,0.5)" stroke-width="1.2" />
+              <line x1="186" y1="506" x2="186" y2="514" stroke="rgba(213,171,99,0.35)" stroke-width="1" />
+              <line x1="336" y1="506" x2="336" y2="514" stroke="rgba(213,171,99,0.35)" stroke-width="1" />
+              <line x1="486" y1="506" x2="486" y2="514" stroke="rgba(213,171,99,0.35)" stroke-width="1" />
+              <line x1="636" y1="506" x2="636" y2="514" stroke="rgba(213,171,99,0.35)" stroke-width="1" />
+              <line x1="784" y1="504" x2="784" y2="516" stroke="rgba(213,171,99,0.5)" stroke-width="1.2" />
+              <text
+                x="36"
+                y="534"
+                fill="rgba(244,235,217,0.48)"
+                font-size="10"
+                font-family="Mona Sans Var, Inter Var, sans-serif"
+                letter-spacing="2"
+                font-weight="700"
+              >
+                PLAT. 04 · PARIS NORD
+              </text>
+              <text
+                x="784"
+                y="534"
+                text-anchor="end"
+                fill="rgba(213,171,99,0.68)"
+                font-size="10"
+                font-family="Mona Sans Var, Inter Var, sans-serif"
+                letter-spacing="2"
+                font-weight="700"
+              >
+                PASTEUR DIE · 6-PT STAR
+              </text>
+            </g>
+
+            <!-- Rest target pad beneath the ticket -->
+            <rect
+              x="54"
+              y="170"
+              width="538"
+              height="278"
+              rx="10"
+              fill="rgba(8,11,15,0.42)"
+              stroke="rgba(213,171,99,0.14)"
+              stroke-dasharray="5 6"
+              stroke-width="1.2"
+            />
+
+            <!-- Railway ticket group -->
+            <g id="ticketGroup" filter="url(#softShadow)" transform="translate(72, 180)">
+              <g mask="url(#ticketPunchMask)">
+                <!-- Base cream cardstock -->
+                <rect x="0" y="0" width="498" height="256" rx="7" fill="url(#ticketPaper)" />
+                <rect x="0" y="0" width="498" height="256" rx="7" fill="url(#guilloche)" />
+
+                <!-- Cardstock bottom bevel thickness -->
+                <rect x="0" y="250" width="498" height="6" rx="3" fill="url(#ticketEdgeGrad)" opacity="0.7" />
+
+                <!-- Top crimson fare stripe -->
+                <path d="M0 7 Q0 0 7 0 H491 Q498 0 498 7 V44 H0 Z" fill="#a82c2c" />
+                <line x1="0" y1="48" x2="498" y2="48" stroke="#a82c2c" stroke-width="1.5" />
+
+                <!-- Bottom forest-green class stripe -->
+                <rect x="0" y="220" width="498" height="24" fill="#244b3c" opacity="0.94" />
+
+                <!-- Inner frame hairline -->
+                <rect
+                  x="14"
+                  y="14"
+                  width="470"
+                  height="228"
+                  rx="4"
+                  fill="none"
+                  stroke="#1c2026"
+                  stroke-opacity="0.22"
+                  stroke-width="1"
+                />
+
+                <!-- Ticket header text -->
+                <text
+                  x="26"
+                  y="28"
+                  fill="#f4ebd9"
+                  font-size="13"
+                  font-family="Mona Sans Var, Inter Var, sans-serif"
+                  font-weight="800"
+                  letter-spacing="2.6"
+                >
+                  EXPRESS NORD · BILLET ALLER
+                </text>
+                <text
+                  x="472"
+                  y="28"
+                  text-anchor="end"
+                  fill="#f4d799"
+                  font-size="12"
+                  font-family="Mona Sans Var, Inter Var, sans-serif"
+                  font-weight="800"
+                  letter-spacing="1.6"
+                >
+                  1re CLASSE
+                </text>
+
+                <!-- Route typography -->
+                <text
+                  x="28"
+                  y="90"
+                  fill="#1c2026"
+                  font-size="28"
+                  font-family="Lora Var, Georgia, serif"
+                  font-weight="700"
+                  letter-spacing="-0.5"
+                >
+                  Paris Nord
+                </text>
+                <text
+                  x="185"
+                  y="88"
+                  fill="#a82c2c"
+                  font-size="18"
+                  font-family="Mona Sans Var, Inter Var, sans-serif"
+                  font-weight="700"
+                >
+                  →
+                </text>
+                <text
+                  x="212"
+                  y="90"
+                  fill="#1c2026"
+                  font-size="28"
+                  font-family="Lora Var, Georgia, serif"
+                  font-weight="700"
+                  letter-spacing="-0.5"
+                >
+                  Bruxelles
+                </text>
+
+                <!-- Horizontal dividing rule -->
+                <line x1="28" y1="108" x2="316" y2="108" stroke="#1c2026" stroke-opacity="0.28" stroke-width="1" />
+
+                <!-- Fare & seat block -->
+                <text
+                  x="28"
+                  y="130"
+                  fill="rgba(28,32,38,0.58)"
+                  font-size="9.5"
+                  font-family="Mona Sans Var, Inter Var, sans-serif"
+                  font-weight="700"
+                  letter-spacing="1.8"
+                >
+                  VOITURE
+                </text>
+                <text
+                  x="28"
+                  y="158"
+                  fill="#1c2026"
+                  font-size="24"
+                  font-family="Mona Sans Var, Inter Var, sans-serif"
+                  font-weight="800"
+                >
+                  07
+                </text>
+
+                <text
+                  x="112"
+                  y="130"
+                  fill="rgba(28,32,38,0.58)"
+                  font-size="9.5"
+                  font-family="Mona Sans Var, Inter Var, sans-serif"
+                  font-weight="700"
+                  letter-spacing="1.8"
+                >
+                  PLACE
+                </text>
+                <text
+                  x="112"
+                  y="158"
+                  fill="#1c2026"
+                  font-size="24"
+                  font-family="Mona Sans Var, Inter Var, sans-serif"
+                  font-weight="800"
+                >
+                  42B
+                </text>
+
+                <text
+                  x="208"
+                  y="130"
+                  fill="rgba(28,32,38,0.58)"
+                  font-size="9.5"
+                  font-family="Mona Sans Var, Inter Var, sans-serif"
+                  font-weight="700"
+                  letter-spacing="1.8"
+                >
+                  TARIF
+                </text>
+                <text
+                  x="208"
+                  y="158"
+                  fill="#a82c2c"
+                  font-size="24"
+                  font-family="Mona Sans Var, Inter Var, sans-serif"
+                  font-weight="800"
+                >
+                  68,50 F
+                </text>
+
+                <!-- Perforated vertical stub divider -->
+                <line
+                  x1="334"
+                  y1="52"
+                  x2="334"
+                  y2="216"
+                  stroke="#1c2026"
+                  stroke-opacity="0.34"
+                  stroke-dasharray="4 5"
+                  stroke-width="1.3"
+                />
+
+                <!-- Serial & date -->
+                <text
+                  x="28"
+                  y="196"
+                  fill="#1c2026"
+                  font-size="13"
+                  font-family="Mona Sans Var, Inter Var, sans-serif"
+                  font-weight="700"
+                  letter-spacing="2"
+                >
+                  Nº 48201-A
+                </text>
+                <text
+                  x="208"
+                  y="196"
+                  fill="rgba(28,32,38,0.68)"
+                  font-size="12"
+                  font-family="Inter Var, sans-serif"
+                  font-weight="600"
+                  letter-spacing="1"
+                >
+                  24 DÉC · 08:40
+                </text>
+
+                <!-- Validation stub label & target ring -->
+                <text
+                  x="405"
+                  y="74"
+                  text-anchor="middle"
+                  fill="rgba(28,32,38,0.6)"
+                  font-size="9.5"
+                  font-family="Mona Sans Var, Inter Var, sans-serif"
+                  font-weight="800"
+                  letter-spacing="2"
+                >
+                  CONTRÔLE
+                </text>
+                <circle
+                  cx="405"
+                  cy="130"
+                  r="42"
+                  fill="rgba(213,171,99,0.12)"
+                  stroke="#8e692c"
+                  stroke-dasharray="4 4"
+                  stroke-width="1.5"
+                />
+                <text
+                  x="405"
+                  y="134"
+                  text-anchor="middle"
+                  fill="rgba(142,105,44,0.85)"
+                  font-size="10"
+                  font-family="Mona Sans Var, Inter Var, sans-serif"
+                  font-weight="800"
+                  letter-spacing="1.6"
+                >
+                  POINÇON
+                </text>
+
+                <!-- Inked validation stamp (reveals after punch) -->
+                <g id="validatedInkStamp" opacity="0" transform="translate(405, 194) rotate(-5)">
+                  <rect
+                    x="-54"
+                    y="-13"
+                    width="108"
+                    height="26"
+                    rx="3"
+                    fill="rgba(244,235,217,0.82)"
+                    stroke="#244b3c"
+                    stroke-width="2"
+                    stroke-opacity="0.92"
+                  />
+                  <text
+                    x="0"
+                    y="4.5"
+                    text-anchor="middle"
+                    fill="#244b3c"
+                    font-size="12"
+                    font-family="Mona Sans Var, Inter Var, sans-serif"
+                    font-weight="900"
+                    letter-spacing="2.2"
+                  >
+                    VALIDÉ ★
+                  </text>
+                </g>
+
+                <!-- Bottom green stripe copy -->
+                <text
+                  x="26"
+                  y="236"
+                  fill="#f4ebd9"
+                  font-size="10"
+                  font-family="Mona Sans Var, Inter Var, sans-serif"
+                  font-weight="700"
+                  letter-spacing="2.2"
+                >
+                  NON TRANSFÉRABLE · ALLER SIMPLE
+                </text>
+                <text
+                  x="472"
+                  y="236"
+                  text-anchor="end"
+                  fill="#d5ab63"
+                  font-size="10"
+                  font-family="Mona Sans Var, Inter Var, sans-serif"
+                  font-weight="800"
+                  letter-spacing="1.6"
+                >
+                  IMP. NORD
+                </text>
+              </g>
+
+              <!-- Beveled dark rim around punched 6-pt star (shows crisp paper thickness) -->
+              <polygon
+                id="starRim"
+                points="405,94 415,113 436,112 425,130 436,148 415,147 405,166 395,147 374,148 385,130 374,112 395,113"
+                fill="none"
+                stroke="#f8f1e2"
+                stroke-width="2.4"
+                stroke-linejoin="round"
+                opacity="0"
+              />
+              <polygon
+                id="starInnerShadow"
+                points="405,94 415,113 436,112 425,130 436,148 415,147 405,166 395,147 374,148 385,130 374,112 395,113"
+                fill="none"
+                stroke="#090c10"
+                stroke-width="1.2"
+                stroke-linejoin="round"
+                opacity="0"
+              />
+
+              <!-- Embossed crimped edge teeth highlight -->
+              <path
+                id="crimpHighlight"
+                d="M498,84 L483,94 L498,104 L482,114 L498,124 L482,134 L498,144 L483,154 L498,164 L484,174 L498,184"
+                fill="none"
+                stroke="#d5ab63"
+                stroke-width="2"
+                stroke-linejoin="miter"
+                opacity="0"
+              />
+            </g>
+
+            <!-- Impact flash burst & concentric shock ring (peaks at 0.5) -->
+            <g id="impactFx" opacity="0" transform="translate(477, 310)">
+              <circle cx="0" cy="0" r="88" fill="url(#impactGlow)" />
+              <circle id="shockRing" cx="0" cy="0" r="34" fill="none" stroke="#f7dca0" stroke-width="3" />
+              <g id="sparkRays" stroke="#ffe7a8" stroke-width="2.4" stroke-linecap="round">
+                <line x1="-58" y1="-22" x2="-82" y2="-34" />
+                <line x1="-38" y1="-52" x2="-52" y2="-76" />
+                <line x1="0" y1="-64" x2="0" y2="-92" />
+                <line x1="38" y1="-52" x2="54" y2="-74" />
+                <line x1="-46" y1="42" x2="-66" y2="62" />
+                <line x1="12" y1="62" x2="18" y2="88" />
+                <line x1="48" y1="40" x2="72" y2="56" />
+              </g>
+            </g>
+
+            <!-- Pasteur-pattern conductor's punch (hinged jaws + brass pivot + walnut handles) -->
+            <g id="punchRig" filter="url(#punchShadow)" transform="translate(668, 224) rotate(-10) scale(0.84)">
+              <!-- Lower jaw assembly (hinges around pivot 0,0) -->
+              <g id="lowerJaw">
+                <!-- Lower handle -->
+                <path
+                  d="M 10,8 C 68,26 146,66 232,126 C 242,133 240,149 226,154 C 214,158 202,152 192,144 C 118,86 58,48 4,24 Z"
+                  fill="url(#handleGrip)"
+                  stroke="#d5ab63"
+                  stroke-width="1.6"
+                />
+                <path
+                  d="M 18,20 C 78,44 148,84 218,136"
+                  fill="none"
+                  stroke="rgba(240,213,155,0.32)"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+                <!-- Lower anvil jaw extending LEFT to swallow card -->
+                <path
+                  d="M 8,-4 L -158,-2 C -176,-2 -184,12 -178,24 C -173,34 -160,36 -140,34 L -12,26 C 8,24 22,12 18,-2 Z"
+                  fill="url(#steelJawDark)"
+                  stroke="#cfd6e0"
+                  stroke-width="1.2"
+                />
+                <!-- Die receiving pocket & crimping teeth -->
+                <rect x="-152" y="-1" width="38" height="8" rx="2" fill="#1b2026" stroke="#d5ab63" stroke-width="1" />
+                <path d="M-98,1 L-92,-5 L-86,1 L-80,-5 L-74,1 L-68,-5 L-62,1" fill="none" stroke="#dce2ea" stroke-width="2" />
+              </g>
+
+              <!-- Leaf return spring anchored inside handle crotch -->
+              <path
+                id="returnSpring"
+                d="M 52,-14 Q 68,0 52,14"
+                fill="none"
+                stroke="#d5ab63"
+                stroke-width="3"
+                stroke-linecap="round"
+              />
+
+              <!-- Upper jaw assembly (hinges around pivot 0,0) -->
+              <g id="upperJaw">
+                <!-- Upper handle -->
+                <path
+                  d="M 8,-10 C 66,-36 144,-78 232,-130 C 244,-137 254,-124 246,-112 C 238,-100 226,-92 214,-84 C 134,-34 70,0 6,10 Z"
+                  fill="url(#handleGrip)"
+                  stroke="#d5ab63"
+                  stroke-width="1.6"
+                />
+                <path
+                  d="M 22,-18 C 82,-48 150,-84 224,-124"
+                  fill="none"
+                  stroke="rgba(240,213,155,0.34)"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+                <!-- Upper cutter jaw extending LEFT -->
+                <path
+                  d="M 10,8 L -14,-24 C -24,-34 -42,-38 -64,-36 L -158,-28 C -176,-26 -184,-14 -178,-2 C -172,8 -160,10 -142,10 L -10,12 C 4,12 16,12 10,8 Z"
+                  fill="url(#steelJaw)"
+                  stroke="#edf2f7"
+                  stroke-width="1.2"
+                />
+                <!-- Pasteur-pattern 6-pt star die piston -->
+                <rect x="-148" y="-36" width="28" height="36" rx="4" fill="url(#brassMetal)" stroke="#4f3711" stroke-width="1.2" />
+                <polygon
+                  points="0,-16 4.5,-7.5 14,-8 9,0 14,8 4.5,7.5 0,16 -4.5,7.5 -14,8 -9,0 -14,-8 -4.5,-7.5"
+                  fill="#f7dca0"
+                  stroke="#5d3f12"
+                  stroke-width="1"
+                  transform="translate(-134, -18) scale(0.7)"
+                />
+                <!-- Crimping wedge -->
+                <path d="M-98,9 L-92,15 L-86,9 L-80,15 L-74,9 L-68,15 L-62,9" fill="none" stroke="#f0d59b" stroke-width="2" />
+              </g>
+
+              <!-- Brass central pivot rivet & embossed maker's mark -->
+              <circle cx="0" cy="0" r="22" fill="url(#brassMetal)" stroke="#4a3310" stroke-width="1.8" />
+              <circle cx="0" cy="0" r="14" fill="#9c722f" stroke="#f7dca0" stroke-width="1.2" />
+              <line x1="-10" y1="0" x2="10" y2="0" stroke="#3a260a" stroke-width="2.4" />
+              <circle cx="0" cy="0" r="4" fill="#f7dca0" />
+            </g>
+
+            <!-- Flying 6-pt star chad rendered ABOVE jaws so mid-clip burst pops unmistakably -->
+            <g id="starChadGroup" transform="translate(477, 310) scale(0)">
+              <ellipse id="chadShadow" cx="0" cy="14" rx="24" ry="6" fill="rgba(4,6,9,0.52)" opacity="0" />
+              <polygon
+                id="starChadShape"
+                points="0,-32 9,-15 28,-16 18,0 28,16 9,15 0,32 -9,15 -28,16 -18,0 -28,-16 -9,-15"
+                fill="url(#ticketPaper)"
+                stroke="#8e692c"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              />
+              <polygon
+                points="0,-19 5,-9 16,-9.5 10,0 16,9.5 5,9 0,19 -5,9 -16,9.5 -10,0 -16,-9.5 -5,-9"
+                fill="none"
+                stroke="#a82c2c"
+                stroke-opacity="0.46"
+                stroke-width="1.3"
+              />
+            </g>
+
+            <!-- Secondary flying micro-chads & crimped paper flecks ABOVE jaws -->
+            <g id="flecksLayer"></g>
+          </svg>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

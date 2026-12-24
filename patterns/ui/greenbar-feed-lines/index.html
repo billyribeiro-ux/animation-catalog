@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Greenbar Line Feed</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #121618;
+        --bg-lit: #1d2427;
+        --paper: #f7faf3;
+        --greenbar: #bddfc0;
+        --greenbar-alt: #b0d6b3;
+        --ink-ribbon: #1c2823;
+        --metal: #8a9498;
+        --led-green: #4ade80;
+        --led-amber: #f59e0b;
+        --led-red: #f0655a;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: #eff3ee;
+      }
+
+      .scroll-track {
+        position: relative;
+        height: 450vh;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 36px 22px;
+        background:
+          radial-gradient(ellipse 74% 62% at 50% 42%, rgba(92, 134, 108, 0.2), transparent 72%),
+          radial-gradient(ellipse 100% 85% at 50% 100%, rgba(5, 8, 9, 0.8), transparent 62%),
+          repeating-linear-gradient(
+            0deg,
+            rgba(255, 255, 255, 0.015) 0px,
+            rgba(255, 255, 255, 0.015) 1px,
+            transparent 1px,
+            transparent 4px
+          ),
+          linear-gradient(180deg, var(--bg-lit), var(--bg) 68%, #0d1012);
+      }
+
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: url('/assets/noise.png');
+        background-size: 320px 320px;
+        opacity: 0.038;
+        pointer-events: none;
+      }
+
+      .hud {
+        position: relative;
+        z-index: 4;
+        width: 100%;
+        max-width: 1120px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(239, 243, 238, 0.14);
+      }
+
+      .hud-copy {
+        display: flex;
+        align-items: baseline;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+
+      .kicker {
+        font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8fd19c;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-size: clamp(24px, 2.5vw, 31px);
+        font-weight: 650;
+        font-stretch: 108%;
+        letter-spacing: -0.02em;
+        line-height: 1.05;
+        color: #f4f7f2;
+      }
+
+      .lead {
+        margin: 0;
+        font-size: 13px;
+        color: rgba(239, 243, 238, 0.66);
+        line-height: 1.35;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 12px;
+        border-radius: 3px;
+        background: rgba(13, 17, 19, 0.8);
+        border: 1px solid rgba(143, 209, 156, 0.34);
+        font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: #e4f0e5;
+        white-space: nowrap;
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--led-green);
+        box-shadow: 0 0 8px rgba(74, 222, 128, 0.78);
+      }
+
+      .printer-wrap {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        max-width: 1080px;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .printer-svg {
+        width: 100%;
+        max-width: 1040px;
+        height: auto;
+        max-height: 556px;
+        overflow: visible;
+      }
+
+      .mono {
+        font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .foot-bar {
+        position: relative;
+        z-index: 4;
+        width: 100%;
+        max-width: 1120px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding-top: 8px;
+      }
+
+      .rail-label {
+        font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(239, 243, 238, 0.5);
+      }
+
+      .progress-track {
+        flex: 1;
+        max-width: 440px;
+        height: 2px;
+        background: rgba(239, 243, 238, 0.14);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, #6dc983, #e6c675);
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+
+      .step-marks {
+        display: flex;
+        gap: 16px;
+        font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgba(239, 243, 238, 0.42);
+      }
+
+      .step-marks span.active {
+        color: #f4f7f2;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track">
+      <section class="stage" aria-label="Mainframe greenbar tractor feed sequence">
+        <header class="hud">
+          <div class="hud-copy">
+            <span class="kicker">SYS/370 &middot; JOB 0842-GL</span>
+            <h1>Greenbar Line Feed</h1>
+            <p class="lead">Continuous tractor paper prints upward row by row before the tear bar snaps it free.</p>
+          </div>
+          <div class="status-pill" aria-live="polite">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">MID-FEED &middot; LN 03</span>
+          </div>
+        </header>
+
+        <div class="printer-wrap">
+          <svg
+            id="printerSvg"
+            class="printer-svg"
+            viewBox="0 0 1040 548"
+            role="img"
+            aria-label="Continuous greenbar ledger paper feeding upward from an industrial line printer"
+          >
+            <defs>
+              <!-- Brushed metal printer chassis -->
+              <linearGradient id="chassisTop" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#4e565a" />
+                <stop offset="28%" stop-color="#363d41" />
+                <stop offset="100%" stop-color="#22272a" />
+              </linearGradient>
+
+              <linearGradient id="chassisFace" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2c3236" />
+                <stop offset="100%" stop-color="#191d20" />
+              </linearGradient>
+
+              <linearGradient id="tearBarGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#cfd6d8" />
+                <stop offset="50%" stop-color="#969fa3" />
+                <stop offset="100%" stop-color="#5d6569" />
+              </linearGradient>
+
+              <linearGradient id="tractorBrass" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#e3ca87" />
+                <stop offset="55%" stop-color="#b49650" />
+                <stop offset="100%" stop-color="#7c632c" />
+              </linearGradient>
+
+              <!-- Fanfold valley crease shading -->
+              <linearGradient id="creaseValley" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="rgba(32, 52, 38, 0.0)" />
+                <stop offset="46%" stop-color="rgba(26, 44, 32, 0.22)" />
+                <stop offset="52%" stop-color="rgba(255, 255, 255, 0.65)" />
+                <stop offset="100%" stop-color="rgba(255, 255, 255, 0.0)" />
+              </linearGradient>
+
+              <!-- Fanfold peak crease shading -->
+              <linearGradient id="creasePeak" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="rgba(255, 255, 255, 0.0)" />
+                <stop offset="45%" stop-color="rgba(255, 255, 255, 0.6)" />
+                <stop offset="54%" stop-color="rgba(26, 44, 32, 0.2)" />
+                <stop offset="100%" stop-color="rgba(32, 52, 38, 0.0)" />
+              </linearGradient>
+
+              <filter id="sheetShadow" x="-10%" y="-8%" width="120%" height="122%">
+                <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#050809" flood-opacity="0.54" />
+              </filter>
+
+              <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="2.5" result="b" />
+                <feMerge>
+                  <feMergeNode in="b" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+
+              <!-- Clip paper cleanly above printer throat while attached -->
+              <clipPath id="throatClip">
+                <rect x="0" y="-120" width="1040" height="568" />
+              </clipPath>
+
+              <!-- Clip interior lines to active printed height -->
+              <clipPath id="printRevealClip">
+                <rect id="printClipRect" x="140" y="0" width="760" height="400" />
+              </clipPath>
+
+              <!-- Punch-hole strip pattern mask via drawn dark circles (fast!) -->
+            </defs>
+
+            <!-- Recessed Rear Platen Backing -->
+            <rect x="86" y="426" width="868" height="32" rx="4" fill="#14181b" stroke="#3c454a" stroke-width="1" />
+
+            <!-- Next Continuous Blank Greenbar Stub Peeking From Printer Throat (visible once torn free!) -->
+            <g id="nextFormStub" opacity="0">
+              <rect x="140" y="416" width="760" height="34" fill="var(--paper)" stroke="#c0ccc2" stroke-width="0.6" />
+              <rect x="140" y="426" width="760" height="14" fill="var(--greenbar)" />
+              <!-- Left & Right intact strip previews -->
+              <rect x="94" y="416" width="46" height="34" fill="#f1f5ec" stroke="#b9c7bc" stroke-width="0.6" />
+              <rect x="900" y="416" width="46" height="34" fill="#f1f5ec" stroke="#b9c7bc" stroke-width="0.6" />
+              <circle cx="117" cy="432" r="5" fill="#1b2124" />
+              <circle cx="923" cy="432" r="5" fill="#1b2124" />
+              <path id="nextStubTeeth" fill="none" stroke="#9aa89c" stroke-width="0.8" />
+            </g>
+
+            <!-- ========================================================= -->
+            <!-- RISING GREENBAR FANFOLD SHEET + DETACHABLE SPROCKET STRIPS -->
+            <!-- ========================================================= -->
+            <g id="feedClipLayer" clip-path="url(#throatClip)">
+              <g id="paperWholeGroup" filter="url(#sheetShadow)">
+                <!-- Main Report Body (x: 140..900, y: 0..388 in local coords) -->
+                <g id="mainReportGroup">
+                  <!-- Jagged outer contour built by JS so side & bottom edges show torn teeth! -->
+                  <path id="mainPaperShape" fill="var(--paper)" stroke="#b6c6b8" stroke-width="0.9" />
+
+                  <!-- Alternating greenbar accounting bands (injected by JS) -->
+                  <g id="greenBarsGroup"></g>
+
+                  <!-- Subtle vertical accounting guide rules -->
+                  <g stroke="rgba(54, 96, 66, 0.14)" stroke-width="0.7">
+                    <line x1="224" y1="68" x2="224" y2="352" />
+                    <line x1="428" y1="68" x2="428" y2="352" />
+                    <line x1="516" y1="68" x2="516" y2="352" />
+                    <line x1="636" y1="68" x2="636" y2="352" />
+                    <line x1="756" y1="68" x2="756" y2="352" />
+                  </g>
+
+                  <!-- Fanfold creases (two realistic horizontal folds!) -->
+                  <rect x="140" y="122" width="760" height="18" fill="url(#creaseValley)" />
+                  <line x1="140" y1="131" x2="900" y2="131" stroke="rgba(68, 92, 74, 0.14)" stroke-width="0.75" stroke-dasharray="6 5" />
+
+                  <rect x="140" y="252" width="760" height="18" fill="url(#creasePeak)" />
+                  <line x1="140" y1="261" x2="900" y2="261" stroke="rgba(68, 92, 74, 0.12)" stroke-width="0.75" stroke-dasharray="6 5" />
+
+                  <!-- Printed Mainframe Report Lines -->
+                  <g id="reportLinesGroup" class="mono" fill="var(--ink-ribbon)"></g>
+
+                  <!-- Vertical perforation dotted seams (shown while strips attached) -->
+                  <line id="perfSeamL" x1="140" y1="2" x2="140" y2="386" stroke="#859c89" stroke-width="1" stroke-dasharray="2.5 4" />
+                  <line id="perfSeamR" x1="900" y1="2" x2="900" y2="386" stroke="#859c89" stroke-width="1" stroke-dasharray="2.5 4" />
+
+                  <!-- Subtle dot-matrix active impact scanline highlight -->
+                  <rect id="activeLineGlow" x="150" y="0" width="740" height="17" fill="rgba(42, 128, 68, 0.12)" opacity="0" />
+                </g>
+
+                <!-- Left Detachable Perforated Sprocket Strip -->
+                <g id="stripLeftGroup">
+                  <path id="stripLeftShape" fill="#f2f6ee" stroke="#b6c6b8" stroke-width="0.85" />
+                  <rect x="96" y="122" width="44" height="18" fill="url(#creaseValley)" />
+                  <rect x="96" y="252" width="44" height="18" fill="url(#creasePeak)" />
+                  <g id="holesLeftGroup"></g>
+                </g>
+
+                <!-- Right Detachable Perforated Sprocket Strip -->
+                <g id="stripRightGroup">
+                  <path id="stripRightShape" fill="#f2f6ee" stroke="#b6c6b8" stroke-width="0.85" />
+                  <rect x="900" y="122" width="44" height="18" fill="url(#creaseValley)" />
+                  <rect x="900" y="252" width="44" height="18" fill="url(#creasePeak)" />
+                  <g id="holesRightGroup"></g>
+                </g>
+
+                <!-- Loose paper chads appearing on strip perforation & tear -->
+                <g id="tearChads" opacity="0"></g>
+              </g>
+            </g>
+
+            <!-- Active Impact Print-Head Carriage (rides across the printing line inside platen throat!) -->
+            <g id="printCarriage" transform="translate(260, 424)">
+              <rect x="-26" y="-8" width="52" height="20" rx="2.5" fill="#181c1f" stroke="#5b666b" stroke-width="0.9" />
+              <rect x="-12" y="-11" width="24" height="6" rx="1" fill="#c7a95f" />
+              <rect x="-18" y="0" width="36" height="4" rx="1" fill="#3a4348" />
+              <circle cx="15" cy="6" r="2.2" fill="#4ade80" filter="url(#softGlow)" />
+            </g>
+
+            <!-- ========================================================= -->
+            <!-- INDUSTRIAL LINE PRINTER CHASSIS, TEAR BAR & SPROCKETS     -->
+            <!-- ========================================================= -->
+            <g id="printerChassis">
+              <!-- Serrated Steel Tear Bar across the throat -->
+              <path id="serratedTearBar" fill="url(#tearBarGrad)" stroke="#4d5559" stroke-width="0.9" />
+
+              <!-- Main Front Bezel Body -->
+              <rect x="52" y="446" width="936" height="90" rx="6" fill="url(#chassisTop)" stroke="#5b656a" stroke-width="1.1" />
+              <rect x="64" y="460" width="912" height="66" rx="3" fill="url(#chassisFace)" stroke="#131618" stroke-width="1" />
+
+              <!-- Left & Right Tractor Sprocket Housings + Brass Drive Pins -->
+              <g id="tractorLeft" transform="translate(94, 434)">
+                <rect x="-8" y="4" width="60" height="34" rx="3" fill="#2c3337" stroke="#626c72" stroke-width="1" />
+                <rect x="17" y="9" width="12" height="24" rx="2" fill="url(#tractorBrass)" stroke="#5c4920" stroke-width="0.7" />
+                <circle id="pinL1" cx="23" cy="14" r="2.6" fill="#f3dfa3" />
+                <circle id="pinL2" cx="23" cy="28" r="2.6" fill="#f3dfa3" />
+                <text x="22" y="52" text-anchor="middle" font-size="8" letter-spacing="1.2" fill="#929ca0" class="mono">TRACTOR L</text>
+              </g>
+
+              <g id="tractorRight" transform="translate(894, 434)">
+                <rect x="-8" y="4" width="60" height="34" rx="3" fill="#2c3337" stroke="#626c72" stroke-width="1" />
+                <rect x="17" y="9" width="12" height="24" rx="2" fill="url(#tractorBrass)" stroke="#5c4920" stroke-width="0.7" />
+                <circle id="pinR1" cx="23" cy="14" r="2.6" fill="#f3dfa3" />
+                <circle id="pinR2" cx="23" cy="28" r="2.6" fill="#f3dfa3" />
+                <text x="22" y="52" text-anchor="middle" font-size="8" letter-spacing="1.2" fill="#929ca0" class="mono">TRACTOR R</text>
+              </g>
+
+              <!-- Lower Recessed Paper Supply Stack Preview -->
+              <g transform="translate(184, 474)">
+                <rect x="0" y="0" width="490" height="40" rx="2" fill="#0f1214" stroke="#30373b" stroke-width="0.9" />
+                <rect x="18" y="6" width="454" height="5" fill="#dfe8df" opacity="0.88" />
+                <rect x="18" y="13" width="454" height="5" fill="#bddbbd" opacity="0.84" />
+                <rect x="18" y="20" width="454" height="5" fill="#dfe8df" opacity="0.8" />
+                <rect x="18" y="27" width="454" height="5" fill="#bddbbd" opacity="0.76" />
+              </g>
+
+              <!-- Front Control Panel & Status LEDs -->
+              <g transform="translate(698, 474)">
+                <rect x="0" y="0" width="174" height="40" rx="3" fill="#161a1d" stroke="#3e474c" stroke-width="0.9" />
+                <text x="14" y="16" font-size="7.5" letter-spacing="1.3" fill="#8f9b9e" class="mono">ONLINE</text>
+                <circle id="ledOnline" cx="28" cy="28" r="4" fill="#4ade80" filter="url(#softGlow)" />
+
+                <text x="68" y="16" font-size="7.5" letter-spacing="1.3" fill="#8f9b9e" class="mono">FEED</text>
+                <circle id="ledFeed" cx="78" cy="28" r="4" fill="#f59e0b" opacity="0.25" />
+
+                <text x="118" y="16" font-size="7.5" letter-spacing="1.3" fill="#8f9b9e" class="mono">TEAR</text>
+                <circle id="ledTear" cx="129" cy="28" r="4" fill="#f0655a" opacity="0.25" />
+              </g>
+
+              <!-- Model badge -->
+              <text x="184" y="469" font-size="8" letter-spacing="2" fill="#8b969b" class="mono">MODEL 3211 &middot; 2000 LPM &middot; 6 LPI</text>
+            </g>
+          </svg>
+        </div>
+
+        <footer class="foot-bar">
+          <span class="rail-label">Scroll to tractor-feed &amp; tear</span>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="step-marks">
+            <span id="mark0" class="active">01 Mid-Feed</span>
+            <span id="mark1">02 Printing</span>
+            <span id="mark2">03 Torn Free</span>
+          </div>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

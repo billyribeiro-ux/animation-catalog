@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parcel Sorter — Scan & Divert</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #101418;
+        --bg-soft: #171d24;
+        --panel: #14191f;
+        --line: rgba(244, 241, 234, 0.11);
+        --muted: #98a2ad;
+        --ink: #f4f1ea;
+        --laser: #ff3b2f;
+        --amber: #f5a623;
+        --ok: #22c55e;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 80% 58% at 50% 42%, rgba(44, 56, 70, 0.34), transparent 72%),
+          linear-gradient(180deg, #0e1216 0%, #13181e 55%, #0c0f13 100%);
+      }
+
+      .grid-bg {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(244, 241, 234, 0.032) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(244, 241, 234, 0.032) 1px, transparent 1px);
+        background-size: 64px 64px;
+        mask-image: radial-gradient(ellipse 90% 85% at 50% 48%, #000 50%, transparent 100%);
+        pointer-events: none;
+      }
+
+      .hud {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: 28px 44px 0;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 24px;
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--amber);
+        margin: 0 0 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .kicker::before {
+        content: "";
+        width: 18px;
+        height: 1.5px;
+        background: currentColor;
+      }
+
+      h1 {
+        font-family: var(--wide);
+        font-size: clamp(26px, 2.8vw, 38px);
+        font-weight: 650;
+        font-stretch: 108%;
+        letter-spacing: -0.025em;
+        line-height: 1.02;
+        margin: 0;
+        color: var(--ink);
+      }
+
+      .sub {
+        margin: 6px 0 0;
+        font-size: 13px;
+        color: var(--muted);
+        max-width: 420px;
+        line-height: 1.4;
+      }
+
+      .telemetry {
+        display: flex;
+        gap: 10px;
+        align-items: stretch;
+      }
+
+      .chip {
+        background: rgba(18, 23, 29, 0.88);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 8px 13px;
+        min-width: 106px;
+      }
+
+      .chip-label {
+        display: block;
+        font-size: 9.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 3px;
+      }
+
+      .chip-val {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-family: var(--wide);
+        font-size: 13px;
+        font-weight: 650;
+        letter-spacing: 0.04em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--amber);
+        flex-shrink: 0;
+      }
+
+      .scene {
+        position: relative;
+        width: min(100vw, 177.78vh);
+        height: min(56.25vw, 100vh);
+        max-width: 1440px;
+        max-height: 810px;
+        z-index: 2;
+      }
+
+      .scene svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+
+      .scroll-rail {
+        position: absolute;
+        left: 44px;
+        right: 44px;
+        bottom: 22px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      .rail-track {
+        flex: 1;
+        height: 2px;
+        background: rgba(244, 241, 234, 0.12);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .rail-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--amber), var(--laser), var(--ok));
+      }
+
+      .mono {
+        font-variant-numeric: tabular-nums;
+        font-family: var(--sans);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .scroll-track {
+          height: 100vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track" id="track">
+      <div class="stage">
+        <div class="grid-bg" aria-hidden="true"></div>
+
+        <header class="hud">
+          <div>
+            <p class="kicker">Hub 04 · Inbound Line B</p>
+            <h1>Read. Grade. Divert.</h1>
+            <p class="sub">Laser arch scan, overhead grade board, and twin chute flippers.</p>
+          </div>
+          <div class="telemetry" aria-label="Line telemetry">
+            <div class="chip">
+              <span class="chip-label">Line State</span>
+              <span class="chip-val"><span class="dot" id="hudDot"></span><span id="hudState">IDLE</span></span>
+            </div>
+            <div class="chip">
+              <span class="chip-label">Sorted</span>
+              <span class="chip-val" id="hudCount">00 / 02</span>
+            </div>
+            <div class="chip">
+              <span class="chip-label">Belt Speed</span>
+              <span class="chip-val" id="hudSpeed">0.0 M/S</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="scene">
+          <svg id="sorter" viewBox="0 0 1280 720" role="img" aria-label="Parcel sorting conveyor with laser scan arch, overhead grading board, and two roller chutes">
+            <defs>
+              <linearGradient id="beltSurface" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#191e24" />
+                <stop offset="50%" stop-color="#222830" />
+                <stop offset="100%" stop-color="#15191f" />
+              </linearGradient>
+              <linearGradient id="railSteel" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#4e5864" />
+                <stop offset="45%" stop-color="#2e353d" />
+                <stop offset="100%" stop-color="#1b2026" />
+              </linearGradient>
+              <linearGradient id="archFrame" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#2b323a" />
+                <stop offset="30%" stop-color="#464f5b" />
+                <stop offset="65%" stop-color="#252c34" />
+                <stop offset="100%" stop-color="#1a1f25" />
+              </linearGradient>
+              <linearGradient id="boardBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#14191e" />
+                <stop offset="100%" stop-color="#0b0e11" />
+              </linearGradient>
+              <linearGradient id="chuteDeck" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#20262e" />
+                <stop offset="50%" stop-color="#2a323c" />
+                <stop offset="100%" stop-color="#191e24" />
+              </linearGradient>
+              <linearGradient id="kraftTop" x1="0" y1="0" x2="0.9" y2="1">
+                <stop offset="0%" stop-color="#ddb689" />
+                <stop offset="100%" stop-color="#c39260" />
+              </linearGradient>
+              <linearGradient id="kraftFront" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#a87649" />
+                <stop offset="100%" stop-color="#7c522e" />
+              </linearGradient>
+              <linearGradient id="laserFanGrad" x1="0.5" y1="0" x2="0.5" y2="1">
+                <stop offset="0%" stop-color="#ff4d3d" stop-opacity="0.72" />
+                <stop offset="48%" stop-color="#ff2e22" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#ff2e22" stop-opacity="0.06" />
+              </linearGradient>
+              <radialGradient id="laserPool" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ff4d3d" stop-opacity="0.55" />
+                <stop offset="65%" stop-color="#ff2e22" stop-opacity="0.16" />
+                <stop offset="100%" stop-color="#ff2e22" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="drumGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#5e6873" />
+                <stop offset="45%" stop-color="#2c333b" />
+                <stop offset="100%" stop-color="#171b20" />
+              </linearGradient>
+              <linearGradient id="flipperArm" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#d4dce3" />
+                <stop offset="50%" stop-color="#9aa5b1" />
+                <stop offset="100%" stop-color="#616c78" />
+              </linearGradient>
+              <pattern id="cautionStripe" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+                <rect width="16" height="16" fill="#181c21" />
+                <rect width="8" height="16" fill="#f5a623" />
+              </pattern>
+              <clipPath id="beltClip">
+                <rect x="78" y="316" width="1124" height="94" rx="4" />
+              </clipPath>
+              <filter id="glowRed" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="5" result="b" />
+                <feMerge>
+                  <feMergeNode in="b" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+              <filter id="glowGreen" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="3.5" result="b" />
+                <feMerge>
+                  <feMergeNode in="b" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Floor shadow under machine -->
+            <ellipse cx="640" cy="442" rx="575" ry="26" fill="#050709" opacity="0.58" />
+
+            <!-- Overhead gantry support legs (behind belt) -->
+            <g id="gantryLegs">
+              <rect x="386" y="198" width="18" height="122" fill="url(#archFrame)" stroke="#101418" />
+              <rect x="876" y="198" width="18" height="122" fill="url(#archFrame)" stroke="#101418" />
+              <rect x="380" y="294" width="30" height="10" rx="2" fill="#2c343e" />
+              <rect x="870" y="294" width="30" height="10" rx="2" fill="#2c343e" />
+              <!-- Diagonal gussets -->
+              <polygon points="404,228 432,202 404,202" fill="#252c34" />
+              <polygon points="876,228 848,202 876,202" fill="#252c34" />
+            </g>
+
+            <!-- Overhead Grading Board -->
+            <g id="gradeBoard">
+              <rect x="352" y="128" width="576" height="86" rx="8" fill="#252c35" stroke="#454f5b" stroke-width="1.5" />
+              <rect x="362" y="138" width="556" height="66" rx="5" fill="url(#boardBg)" stroke="#0d1115" stroke-width="1" />
+              <!-- Top beacon strip -->
+              <rect x="362" y="138" width="556" height="3" fill="#252d36" />
+              <circle id="lampIdle" cx="386" cy="120" r="5" fill="#f5a623" />
+              <circle id="lampScan" cx="404" cy="120" r="5" fill="#3a2020" />
+              <circle id="lampOk" cx="422" cy="120" r="5" fill="#1e3126" />
+              <text x="436" y="123" fill="#7c8794" font-size="9.5" font-weight="600" letter-spacing="1.6">OVERHEAD GRADE MATRIX · ARCH A-1</text>
+
+              <!-- Dividers -->
+              <line x1="556" y1="146" x2="556" y2="196" stroke="rgba(244,241,234,0.1)" />
+              <line x1="744" y1="146" x2="744" y2="196" stroke="rgba(244,241,234,0.1)" />
+
+              <!-- Cell 1: Parcel ID -->
+              <text x="380" y="159" fill="#6f7b88" font-size="9.5" font-weight="600" letter-spacing="1.6">PARCEL ID</text>
+              <text id="boardId" x="380" y="187" fill="#c9d1d9" font-family="'Mona Sans Var', sans-serif" font-size="23" font-weight="700" letter-spacing="0.6">STANDBY</text>
+
+              <!-- Cell 2: Grade / Weight -->
+              <text x="574" y="159" fill="#6f7b88" font-size="9.5" font-weight="600" letter-spacing="1.6">WEIGHT / CLASS</text>
+              <text id="boardGrade" x="574" y="187" fill="#7c8794" font-family="'Mona Sans Var', sans-serif" font-size="22" font-weight="700" letter-spacing="0.5">-- . - KG</text>
+
+              <!-- Cell 3: Chute Directive -->
+              <text x="762" y="159" fill="#6f7b88" font-size="9.5" font-weight="600" letter-spacing="1.6">CHUTE ROUTE</text>
+              <text id="boardRoute" x="762" y="187" fill="#f5a623" font-family="'Mona Sans Var', sans-serif" font-size="22" font-weight="700" letter-spacing="0.5">WAIT</text>
+
+              <!-- Board accent bottom bar -->
+              <rect id="boardBar" x="362" y="201" width="556" height="3" fill="#f5a623" opacity="0.45" />
+            </g>
+
+            <!-- Gravity Roller Chutes (extending downward-right from main belt) -->
+            <g id="chutes">
+              <!-- Chute 01 · EXPRESS -->
+              <g id="chute1">
+                <polygon points="598,412 732,412 778,648 644,648" fill="#090c0f" opacity="0.55" transform="translate(8, 10)" />
+                <polygon points="594,410 736,410 784,650 642,650" fill="#181e25" stroke="#39424d" stroke-width="1.5" />
+                <polygon points="606,410 724,410 770,640 652,640" fill="url(#chuteDeck)" />
+                <!-- Rollers generated by JS -->
+                <g id="chute1Rollers"></g>
+                <!-- Left/Right raised steel skirts -->
+                <polygon points="594,410 606,410 652,640 640,640" fill="url(#railSteel)" />
+                <polygon points="724,410 736,410 782,640 770,640" fill="url(#railSteel)" />
+                <!-- Express crimson accent stripe on side rail -->
+                <line x1="600" y1="416" x2="646" y2="634" stroke="#ff3b2f" stroke-width="3" opacity="0.88" />
+                <line x1="730" y1="416" x2="776" y2="634" stroke="#ff3b2f" stroke-width="3" opacity="0.45" />
+                <!-- Bumper stop at foot -->
+                <rect x="640" y="638" width="144" height="14" rx="3" fill="#20262e" stroke="#454f5b" />
+                <rect x="648" y="641" width="128" height="6" rx="2" fill="url(#cautionStripe)" />
+                <!-- Lane stencil plaque -->
+                <rect x="644" y="658" width="136" height="24" rx="4" fill="#141920" stroke="rgba(255,59,47,0.5)" />
+                <text x="719" y="674" text-anchor="middle" fill="#f4f1ea" font-size="10.5" font-weight="700" letter-spacing="1.4">01 · EXPRESS</text>
+                <circle id="chute1Led" cx="657" cy="670" r="3" fill="#463232" />
+              </g>
+
+              <!-- Chute 02 · STANDARD -->
+              <g id="chute2">
+                <polygon points="868,412 1002,412 1048,648 914,648" fill="#090c0f" opacity="0.55" transform="translate(8, 10)" />
+                <polygon points="864,410 1006,410 1054,650 912,650" fill="#181e25" stroke="#39424d" stroke-width="1.5" />
+                <polygon points="876,410 994,410 1040,640 922,640" fill="url(#chuteDeck)" />
+                <g id="chute2Rollers"></g>
+                <polygon points="864,410 876,410 922,640 910,640" fill="url(#railSteel)" />
+                <polygon points="994,410 1006,410 1052,640 1040,640" fill="url(#railSteel)" />
+                <!-- Standard amber accent stripe -->
+                <line x1="870" y1="416" x2="916" y2="634" stroke="#f5a623" stroke-width="3" opacity="0.88" />
+                <line x1="1000" y1="416" x2="1046" y2="634" stroke="#f5a623" stroke-width="3" opacity="0.45" />
+                <!-- Bumper stop -->
+                <rect x="910" y="638" width="144" height="14" rx="3" fill="#20262e" stroke="#454f5b" />
+                <rect x="918" y="641" width="128" height="6" rx="2" fill="url(#cautionStripe)" />
+                <!-- Lane stencil plaque -->
+                <rect x="914" y="658" width="136" height="24" rx="4" fill="#141920" stroke="rgba(245,166,35,0.5)" />
+                <text x="989" y="674" text-anchor="middle" fill="#f4f1ea" font-size="10.5" font-weight="700" letter-spacing="1.4">02 · STANDARD</text>
+                <circle id="chute2Led" cx="927" cy="670" r="3" fill="#3f3624" />
+              </g>
+            </g>
+
+            <!-- Support legs under main conveyor -->
+            <g fill="#1c2229" stroke="#303842" stroke-width="1">
+              <rect x="130" y="424" width="16" height="90" rx="2" />
+              <rect x="120" y="510" width="36" height="8" rx="2" fill="#2b333d" />
+              <rect x="330" y="424" width="16" height="90" rx="2" />
+              <rect x="320" y="510" width="36" height="8" rx="2" fill="#2b333d" />
+              <rect x="1130" y="424" width="16" height="90" rx="2" />
+              <rect x="1120" y="510" width="36" height="8" rx="2" fill="#2b333d" />
+            </g>
+
+            <!-- Rear guide rail of main conveyor -->
+            <rect x="64" y="299" width="1152" height="18" rx="4" fill="url(#railSteel)" stroke="#11161b" stroke-width="1" />
+            <g fill="#68737f" opacity="0.7">
+              <circle cx="98" cy="308" r="2.2" />
+              <circle cx="230" cy="308" r="2.2" />
+              <circle cx="360" cy="308" r="2.2" />
+              <circle cx="548" cy="308" r="2.2" />
+              <circle cx="776" cy="308" r="2.2" />
+              <circle cx="1052" cy="308" r="2.2" />
+              <circle cx="1182" cy="308" r="2.2" />
+            </g>
+
+            <!-- Main Conveyor Belt Deck -->
+            <g id="mainBelt">
+              <rect x="64" y="315" width="1152" height="97" rx="6" fill="url(#beltSurface)" stroke="#3b444f" stroke-width="1.5" />
+              <!-- Moving belt slats clipped inside belt -->
+              <g clip-path="url(#beltClip)">
+                <g id="beltSlats"></g>
+                <!-- Subtle laser pool glow directly on belt deck -->
+                <ellipse id="beltLaserPool" cx="465" cy="364" rx="108" ry="52" fill="url(#laserPool)" opacity="0" />
+              </g>
+              <!-- End drive drums -->
+              <rect x="62" y="315" width="22" height="97" rx="8" fill="url(#drumGrad)" stroke="#12161b" />
+              <rect x="1196" y="315" width="22" height="97" rx="8" fill="url(#drumGrad)" stroke="#12161b" />
+              <g id="drumTicksL" stroke="#9aa5b1" stroke-width="1.5" opacity="0.55"></g>
+              <g id="drumTicksR" stroke="#9aa5b1" stroke-width="1.5" opacity="0.55"></g>
+              <!-- Front skirt segments leaving openings for Chute 01 and Chute 02 -->
+              <rect x="64" y="408" width="532" height="18" rx="3" fill="url(#railSteel)" stroke="#11161b" />
+              <rect x="734" y="408" width="132" height="18" rx="3" fill="url(#railSteel)" stroke="#11161b" />
+              <rect x="1004" y="408" width="212" height="18" rx="3" fill="url(#railSteel)" stroke="#11161b" />
+              <!-- Caution end bumpers -->
+              <rect x="64" y="410" width="22" height="14" rx="2" fill="url(#cautionStripe)" />
+              <rect x="1194" y="410" width="22" height="14" rx="2" fill="url(#cautionStripe)" />
+              <!-- Direction stencil on front skirt -->
+              <text x="195" y="421" fill="#8b95a1" font-size="9" font-weight="600" letter-spacing="1.8">INFEED → 2.4 M/S</text>
+              <text x="1044" y="421" fill="#8b95a1" font-size="9" font-weight="600" letter-spacing="1.8">OUTFLOW →</text>
+            </g>
+
+            <!-- Rear-mounted Read Arch back post -->
+            <rect x="412" y="256" width="16" height="54" fill="#232a32" stroke="#11161b" />
+            <rect x="502" y="256" width="16" height="54" fill="#232a32" stroke="#11161b" />
+
+            <!-- Pneumatic Flipper Arms (mounted at rear rail opposite chute mouths) -->
+            <g id="flipper1Group">
+              <!-- Piston housing behind rail -->
+              <rect x="580" y="280" width="38" height="22" rx="4" fill="#2b333d" stroke="#535f6d" />
+              <g id="flipper1Arm" transform="translate(599 306)">
+                <rect x="-12" y="-8" width="112" height="16" rx="8" fill="url(#flipperArm)" stroke="#232930" stroke-width="1.2" />
+                <rect x="10" y="4" width="84" height="5" rx="2.5" fill="#ff3b2f" />
+                <circle cx="0" cy="0" r="6" fill="#232930" stroke="#c8d0d8" stroke-width="1.5" />
+                <circle cx="0" cy="0" r="2" fill="#f5a623" />
+              </g>
+              <!-- Kinetic slap arcs -->
+              <g id="flip1Arcs" opacity="0" fill="none" stroke="#ff5a4f" stroke-width="2" stroke-linecap="round">
+                <path d="M 678 338 Q 664 364 640 384" stroke-dasharray="6 6" />
+                <path d="M 692 346 Q 676 378 648 400" opacity="0.55" />
+              </g>
+            </g>
+
+            <g id="flipper2Group">
+              <rect x="850" y="280" width="38" height="22" rx="4" fill="#2b333d" stroke="#535f6d" />
+              <g id="flipper2Arm" transform="translate(869 306)">
+                <rect x="-12" y="-8" width="112" height="16" rx="8" fill="url(#flipperArm)" stroke="#232930" stroke-width="1.2" />
+                <rect x="10" y="4" width="84" height="5" rx="2.5" fill="#f5a623" />
+                <circle cx="0" cy="0" r="6" fill="#232930" stroke="#c8d0d8" stroke-width="1.5" />
+                <circle cx="0" cy="0" r="2" fill="#f5a623" />
+              </g>
+              <g id="flip2Arcs" opacity="0" fill="none" stroke="#f5a623" stroke-width="2.2" stroke-linecap="round">
+                <path d="M 948 338 Q 934 364 910 384" stroke-dasharray="6 6" />
+                <path d="M 962 346 Q 946 378 918 400" opacity="0.55" />
+              </g>
+            </g>
+
+            <!-- Parcels (drawn above belt & chutes, under laser curtain & front arch canopy) -->
+            <g id="parcels">
+              <!-- Box 3: queued on infeed -->
+              <g id="box3">
+                <ellipse cx="0" cy="30" rx="42" ry="11" fill="#050709" opacity="0.45" />
+                <rect x="-38" y="-12" width="76" height="38" rx="3" fill="url(#kraftFront)" stroke="#5c3b1e" stroke-width="1" />
+                <rect x="-38" y="-34" width="76" height="26" rx="3" fill="url(#kraftTop)" stroke="#7a512b" stroke-width="1" />
+                <rect x="-38" y="-23" width="76" height="6" fill="#e8d4b4" opacity="0.72" />
+                <rect x="-28" y="-30" width="24" height="16" rx="1.5" fill="#f4efe6" />
+                <g fill="#222" opacity="0.82">
+                  <rect x="-25" y="-27" width="2" height="10" />
+                  <rect x="-21" y="-27" width="1" height="10" />
+                  <rect x="-18" y="-27" width="3" height="10" />
+                  <rect x="-13" y="-27" width="1.5" height="10" />
+                  <rect x="-10" y="-27" width="2" height="10" />
+                </g>
+                <rect x="20" y="-10" width="12" height="32" rx="1" fill="#2dd4bf" opacity="0.82" />
+                <text x="-31" y="13" fill="#f7ebd8" font-size="9" font-weight="700" letter-spacing="0.6">PK-4114</text>
+              </g>
+
+              <!-- Box 2: Standard -> Chute 02 -->
+              <g id="box2">
+                <ellipse cx="0" cy="31" rx="44" ry="12" fill="#050709" opacity="0.5" />
+                <rect x="-40" y="-12" width="80" height="40" rx="3" fill="url(#kraftFront)" stroke="#5c3b1e" stroke-width="1" />
+                <rect x="-40" y="-36" width="80" height="28" rx="3" fill="url(#kraftTop)" stroke="#7a512b" stroke-width="1" />
+                <rect x="-40" y="-25" width="80" height="6" fill="#e8d4b4" opacity="0.76" />
+                <rect x="-30" y="-32" width="28" height="18" rx="1.5" fill="#f4efe6" />
+                <g fill="#1f2328">
+                  <rect x="-27" y="-29" width="2" height="11" />
+                  <rect x="-23" y="-29" width="1" height="11" />
+                  <rect x="-20" y="-29" width="3" height="11" />
+                  <rect x="-15" y="-29" width="1" height="11" />
+                  <rect x="-12" y="-29" width="2.5" height="11" />
+                  <rect x="-7" y="-29" width="1.5" height="11" />
+                </g>
+                <rect x="20" y="-10" width="14" height="36" rx="1" fill="#f5a623" />
+                <text x="-32" y="14" fill="#fff3df" font-size="9.5" font-weight="700" letter-spacing="0.6">PK-4109</text>
+                <text x="-32" y="24" fill="#ffe1b0" font-size="7.5" font-weight="600" letter-spacing="0.8">STD · 7.8KG</text>
+              </g>
+
+              <!-- Box 1: Express -> Chute 01 -->
+              <g id="box1">
+                <ellipse cx="0" cy="31" rx="46" ry="12" fill="#050709" opacity="0.52" />
+                <rect x="-42" y="-12" width="84" height="40" rx="3" fill="url(#kraftFront)" stroke="#5c3b1e" stroke-width="1" />
+                <rect x="-42" y="-38" width="84" height="30" rx="3" fill="url(#kraftTop)" stroke="#7a512b" stroke-width="1" />
+                <rect x="-42" y="-26" width="84" height="6.5" fill="#ead5b5" opacity="0.8" />
+                <rect id="box1Label" x="-31" y="-34" width="30" height="20" rx="1.5" fill="#f8f4ec" />
+                <g fill="#191d22">
+                  <rect x="-27" y="-31" width="2.5" height="13" />
+                  <rect x="-23" y="-31" width="1" height="13" />
+                  <rect x="-20" y="-31" width="3" height="13" />
+                  <rect x="-15" y="-31" width="1.2" height="13" />
+                  <rect x="-12" y="-31" width="2" height="13" />
+                  <rect x="-8" y="-31" width="2.5" height="13" />
+                </g>
+                <rect x="22" y="-10" width="14" height="36" rx="1" fill="#ff3b2f" />
+                <text x="-34" y="14" fill="#fff5e6" font-size="9.5" font-weight="700" letter-spacing="0.6">PK-4082</text>
+                <text x="-34" y="24" fill="#ffd2cd" font-size="7.5" font-weight="600" letter-spacing="0.8">PRI · 4.2KG</text>
+              </g>
+            </g>
+
+            <!-- Volumetric Laser Scan Curtain (visible during arch scan) -->
+            <g id="laserBeam" opacity="0">
+              <polygon id="laserFan" points="465,264 404,404 526,404" fill="url(#laserFanGrad)" />
+              <line x1="465" y1="264" x2="465" y2="394" stroke="#ff958a" stroke-width="2" opacity="0.85" filter="url(#glowRed)" />
+              <line id="scanLine" x1="418" y1="330" x2="512" y2="330" stroke="#ffffff" stroke-width="2.5" filter="url(#glowRed)" />
+              <rect id="scanGlow" x="424" y="324" width="82" height="12" rx="6" fill="#ff3b2f" opacity="0.45" filter="url(#glowRed)" />
+              <!-- Optical read crosshair brackets on parcel top -->
+              <g id="scanBrackets" stroke="#ff6b5e" stroke-width="2" fill="none" opacity="0.95">
+                <path d="M 426 322 L 426 312 L 436 312" />
+                <path d="M 504 322 L 504 312 L 494 312" />
+                <path d="M 426 340 L 426 350 L 436 350" />
+                <path d="M 504 340 L 504 350 L 494 350" />
+              </g>
+              <!-- Read tag floating clear of box -->
+              <g transform="translate(534, 286)">
+                <rect x="0" y="-14" width="96" height="22" rx="4" fill="rgba(255,59,47,0.18)" stroke="#ff4d3d" stroke-width="1" />
+                <text id="laserTag" x="48" y="1" text-anchor="middle" fill="#ffd9d5" font-size="9.5" font-weight="700" letter-spacing="1.2">LOCKED · OK</text>
+              </g>
+            </g>
+
+            <!-- Front Read Arch Canopy -->
+            <g id="readArchFront">
+              <!-- Outer angled hood -->
+              <path d="M 398 268 L 414 232 L 516 232 L 532 268 Z" fill="url(#archFrame)" stroke="#5b6673" stroke-width="1.2" />
+              <rect x="414" y="235" width="102" height="7" rx="1.5" fill="url(#cautionStripe)" />
+              <!-- Arch stencil nameplate -->
+              <rect x="424" y="244" width="82" height="11" rx="2" fill="#11161c" opacity="0.85" />
+              <text x="465" y="252" text-anchor="middle" fill="#dce2e8" font-size="7" font-weight="700" letter-spacing="1.3">OPTIC SCAN 01</text>
+              <!-- Scanner aperture bar -->
+              <rect x="424" y="257" width="82" height="9" rx="3" fill="#0d1115" stroke="#363f4a" />
+              <rect id="laserAperture" x="430" y="260" width="70" height="3.5" rx="1.8" fill="#4f201e" />
+              <!-- Front skirt leg stub -->
+              <rect x="398" y="408" width="16" height="22" rx="2" fill="#2c343e" stroke="#4f5966" />
+              <rect x="516" y="408" width="16" height="22" rx="2" fill="#2c343e" stroke="#4f5966" />
+            </g>
+
+            <!-- Subtle status beacons beside chutes -->
+            <g id="loadedBadges" opacity="0" font-size="9" font-weight="700" letter-spacing="1.2">
+              <rect x="650" y="472" width="60" height="19" rx="3" fill="rgba(34,197,94,0.16)" stroke="#22c55e" stroke-width="1" />
+              <text x="680" y="485" text-anchor="middle" fill="#86efac">LOADED</text>
+              <rect x="920" y="472" width="60" height="19" rx="3" fill="rgba(34,197,94,0.16)" stroke="#22c55e" stroke-width="1" />
+              <text x="950" y="485" text-anchor="middle" fill="#86efac">LOADED</text>
+            </g>
+          </svg>
+        </div>
+
+        <footer class="scroll-rail">
+          <span>00 · Idle Belt</span>
+          <div class="rail-track"><div class="rail-fill" id="railFill"></div></div>
+          <span>50 · Laser Scan</span>
+          <div class="rail-track"><div class="rail-fill" id="railFill2" style="width:0%"></div></div>
+          <span>100 · Chutes Loaded</span>
+          <span class="mono" id="railPct">00%</span>
+        </footer>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

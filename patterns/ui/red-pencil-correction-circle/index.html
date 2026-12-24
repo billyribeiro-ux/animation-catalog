@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Proofreader's Red Pencil</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --desk: #e6dfd1;
+        --sheet: #faf6ee;
+        --ink-bb: #14223a;
+        --ink-soft: rgba(20, 34, 58, 0.64);
+        --rule: rgba(20, 34, 58, 0.16);
+        --red: #c42322;
+        --red-soft: rgba(196, 35, 34, 0.16);
+        --gold: #c69a49;
+      }
+
+      html,
+      body {
+        background: var(--desk);
+        color: var(--ink-bb);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 26px 46px 28px;
+        gap: 16px;
+        background:
+          radial-gradient(circle at 50% 42%, #efe9dc 0%, #dcd3c2 100%);
+        overflow: hidden;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        border-bottom: 1px solid rgba(20, 34, 58, 0.22);
+        padding-bottom: 12px;
+        flex-shrink: 0;
+      }
+
+      .brand-block {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .eyebrow {
+        font-family: var(--wide);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--red);
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--serif);
+        font-size: clamp(24px, 2.7vw, 36px);
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.05;
+        color: var(--ink-bb);
+      }
+
+      .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .status-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 13px;
+        border-radius: 999px;
+        border: 1px solid rgba(20, 34, 58, 0.24);
+        background: rgba(250, 246, 238, 0.85);
+        font-family: var(--wide);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-bb);
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--ink-bb);
+      }
+
+      .pct-badge {
+        font-family: var(--sans);
+        font-variant-numeric: tabular-nums;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--ink-soft);
+        min-width: 38px;
+        text-align: right;
+      }
+
+      .proof-wrap {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .proof-svg {
+        width: 100%;
+        height: 100%;
+        max-width: 1188px;
+        max-height: 580px;
+        overflow: visible;
+      }
+
+      @media (max-width: 860px) {
+        .stage {
+          padding: 16px;
+        }
+        h1 {
+          font-size: 20px;
+        }
+        .status-chip {
+          font-size: 9.5px;
+          padding: 4px 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" id="track">
+      <section class="stage" aria-label="Galley proof red pencil correction">
+        <header class="topbar">
+          <div class="brand-block">
+            <span class="eyebrow">First Galley Proof · Folio 14</span>
+            <h1>The Typographic Ledger</h1>
+          </div>
+          <div class="topbar-right">
+            <span class="status-chip" id="statusChip">
+              <span class="status-dot" id="statusDot"></span>
+              <span id="statusText">Clean proof</span>
+            </span>
+            <span class="pct-badge" id="pctBadge">00%</span>
+          </div>
+        </header>
+
+        <div class="proof-wrap">
+          <svg
+            class="proof-svg"
+            id="scene"
+            viewBox="0 0 1160 560"
+            role="img"
+            aria-label="Galley proof sheet corrected with a red proofreader's pencil"
+          >
+            <defs>
+              <linearGradient id="paperGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fcf9f3" />
+                <stop offset="60%" stop-color="#f7f2e8" />
+                <stop offset="100%" stop-color="#efe8d8" />
+              </linearGradient>
+
+              <linearGradient id="pencilBody" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#dc3534" />
+                <stop offset="32%" stop-color="#b91f1e" />
+                <stop offset="65%" stop-color="#9e1918" />
+                <stop offset="100%" stop-color="#751110" />
+              </linearGradient>
+
+              <linearGradient id="ferruleGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f4dca1" />
+                <stop offset="45%" stop-color="#c99c4a" />
+                <stop offset="100%" stop-color="#7a5920" />
+              </linearGradient>
+
+              <linearGradient id="woodCone" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#e9c89f" />
+                <stop offset="55%" stop-color="#cfa472" />
+                <stop offset="100%" stop-color="#9c7040" />
+              </linearGradient>
+
+              <filter id="sheetShadow" x="-5%" y="-8%" width="112%" height="120%">
+                <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#2c2418" flood-opacity="0.22" />
+              </filter>
+
+              <filter id="pencilShadow" x="-30%" y="-30%" width="170%" height="180%">
+                <feDropShadow dx="-6" dy="14" stdDeviation="8" flood-color="#2a1510" flood-opacity="0.32" />
+              </filter>
+            </defs>
+
+            <!-- Galley proof cotton sheet -->
+            <g filter="url(#sheetShadow)">
+              <rect x="24" y="16" width="1112" height="524" rx="4" fill="url(#paperGrad)" stroke="rgba(20,34,58,0.14)" stroke-width="1" />
+
+              <!-- Faint cotton baseline rules inside body column -->
+              <g stroke="rgba(20,34,58,0.045)" stroke-width="1">
+                <line x1="210" y1="100" x2="830" y2="100" />
+                <line x1="210" y1="132" x2="830" y2="132" />
+                <line x1="210" y1="164" x2="830" y2="164" />
+                <line x1="210" y1="196" x2="830" y2="196" />
+                <line x1="210" y1="228" x2="830" y2="228" />
+                <line x1="210" y1="260" x2="830" y2="260" />
+                <line x1="210" y1="292" x2="830" y2="292" />
+                <line x1="210" y1="324" x2="830" y2="324" />
+                <line x1="210" y1="356" x2="830" y2="356" />
+                <line x1="210" y1="388" x2="830" y2="388" />
+                <line x1="210" y1="420" x2="830" y2="420" />
+                <line x1="210" y1="452" x2="830" y2="452" />
+                <line x1="210" y1="484" x2="830" y2="484" />
+              </g>
+
+              <!-- Archival punch holes in left margin -->
+              <circle cx="64" cy="148" r="10" fill="#ded6c7" stroke="rgba(20,34,58,0.16)" stroke-width="1" />
+              <circle cx="64" cy="278" r="10" fill="#ded6c7" stroke="rgba(20,34,58,0.16)" stroke-width="1" />
+              <circle cx="64" cy="408" r="10" fill="#ded6c7" stroke="rgba(20,34,58,0.16)" stroke-width="1" />
+
+              <!-- Margin dividing rules -->
+              <line x1="186" y1="44" x2="186" y2="512" stroke="rgba(20,34,58,0.18)" stroke-width="1" />
+              <line x1="854" y1="44" x2="854" y2="512" stroke="rgba(20,34,58,0.18)" stroke-width="1" />
+
+              <!-- Left margin gutter annotations -->
+              <text x="102" y="82" fill="rgba(20,34,58,0.48)" font-size="10" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="700" letter-spacing="2">
+                GALLEY
+              </text>
+              <text x="102" y="102" fill="#14223a" font-size="15" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="800" letter-spacing="0.8">
+                A-14 / II
+              </text>
+              <text x="102" y="148" fill="rgba(20,34,58,0.46)" font-size="10" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="700" letter-spacing="1.6">
+                LINO · 11PT
+              </text>
+              <text x="102" y="166" fill="rgba(20,34,58,0.58)" font-size="11" font-family="Lora Var, Georgia, serif">
+                Baskerville
+              </text>
+              <text x="102" y="294" fill="rgba(20,34,58,0.44)" font-size="10" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="700" letter-spacing="1.6">
+                LINE 18
+              </text>
+              <text x="102" y="314" fill="rgba(20,34,58,0.62)" font-size="11" font-family="Inter Var, sans-serif" font-weight="600">
+                Count Check
+              </text>
+
+              <!-- Body running head -->
+              <text x="218" y="66" fill="rgba(20,34,58,0.56)" font-size="10" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="700" letter-spacing="2.4">
+                AUTUMN EDITION · PRESS ROOM RECONCILIATION
+              </text>
+              <text x="822" y="66" text-anchor="end" fill="rgba(20,34,58,0.52)" font-size="10" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="700" letter-spacing="1.8">
+                PAGE 092
+              </text>
+              <line x1="218" y1="78" x2="822" y2="78" stroke="#14223a" stroke-width="1.4" />
+
+              <!-- Editorial article title & prose -->
+              <text x="218" y="128" fill="#14223a" font-size="30" font-family="Lora Var, Georgia, serif" font-weight="700" letter-spacing="-0.6">
+                Quarterly Press Run &amp; Binding Tally
+              </text>
+              <text x="218" y="164" fill="rgba(20,34,58,0.82)" font-size="15.5" font-family="Lora Var, Georgia, serif">
+                Sheets pulled from Cylinder Press No. 3 were folded into sixteen-page signatures
+              </text>
+              <text x="218" y="188" fill="rgba(20,34,58,0.82)" font-size="15.5" font-family="Lora Var, Georgia, serif">
+                and conditioned overnight prior to final sewing and trimming on cotton stock.
+              </text>
+
+              <!-- Ledger table header -->
+              <line x1="218" y1="224" x2="822" y2="224" stroke="rgba(20,34,58,0.45)" stroke-width="1" />
+              <text x="218" y="244" fill="rgba(20,34,58,0.56)" font-size="10" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="800" letter-spacing="2">
+                SIGNATURE LOT
+              </text>
+              <text x="510" y="244" fill="rgba(20,34,58,0.56)" font-size="10" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="800" letter-spacing="2">
+                STOCK
+              </text>
+              <text x="818" y="244" text-anchor="end" fill="rgba(20,34,58,0.56)" font-size="10" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="800" letter-spacing="2">
+                IMPRESSIONS
+              </text>
+              <line x1="218" y1="254" x2="822" y2="254" stroke="rgba(20,34,58,0.22)" stroke-width="1" />
+
+              <!-- Row 1 -->
+              <text x="218" y="280" fill="#14223a" font-size="15" font-family="Lora Var, Georgia, serif">
+                Signatures I – IV (Front Matter)
+              </text>
+              <text x="510" y="280" fill="rgba(20,34,58,0.68)" font-size="13" font-family="Inter Var, sans-serif">
+                120 gsm Rag
+              </text>
+              <text x="818" y="280" text-anchor="end" fill="#14223a" font-size="16" font-family="Inter Var, sans-serif" font-weight="600" letter-spacing="0.4">
+                1,960
+              </text>
+              <line x1="218" y1="294" x2="822" y2="294" stroke="rgba(20,34,58,0.12)" stroke-width="1" />
+
+              <!-- Row 2: THE TARGET LINE WITH THE WRONG FIGURE 4,820 -->
+              <text x="218" y="328" fill="#14223a" font-size="16" font-family="Lora Var, Georgia, serif" font-weight="700">
+                Total Bound Folio Count
+              </text>
+              <text x="510" y="328" fill="rgba(20,34,58,0.72)" font-size="13" font-family="Inter Var, sans-serif">
+                Final Audit
+              </text>
+
+              <!-- Subtle reset bar behind re-inked blue-black replacement -->
+              <rect id="reinkBar" x="670" y="346" width="154" height="40" rx="4" fill="rgba(20,34,58,0.06)" stroke="rgba(20,34,58,0.28)" stroke-width="1" opacity="0" />
+
+              <!-- Wrong original figure in deep blue-black -->
+              <text
+                id="wrongFigure"
+                x="814"
+                y="331"
+                text-anchor="end"
+                fill="#14223a"
+                font-size="36"
+                font-family="Lora Var, Georgia, serif"
+                font-weight="700"
+                letter-spacing="0.5"
+              >
+                4,820
+              </text>
+
+              <!-- Re-inked corrected figure emerging cleanly directly beneath in crisp blue-black -->
+              <g id="correctedGroup" opacity="0">
+                <text
+                  x="682"
+                  y="373"
+                  fill="rgba(20,34,58,0.58)"
+                  font-size="10"
+                  font-family="Mona Sans Var, Inter Var, sans-serif"
+                  font-weight="800"
+                  letter-spacing="1.4"
+                >
+                  SET
+                </text>
+                <text
+                  id="correctedFigure"
+                  x="814"
+                  y="377"
+                  text-anchor="end"
+                  fill="#0e1f45"
+                  font-size="34"
+                  font-family="Lora Var, Georgia, serif"
+                  font-weight="700"
+                  letter-spacing="0.5"
+                >
+                  4,280
+                </text>
+              </g>
+
+              <line x1="218" y1="398" x2="822" y2="398" stroke="rgba(20,34,58,0.34)" stroke-width="1.2" />
+
+              <!-- Row 3 -->
+              <text x="218" y="428" fill="#14223a" font-size="15" font-family="Lora Var, Georgia, serif">
+                Signatures V – VIII (Plates &amp; Notes)
+              </text>
+              <text x="510" y="428" fill="rgba(20,34,58,0.68)" font-size="13" font-family="Inter Var, sans-serif">
+                135 gsm Laid
+              </text>
+              <text x="818" y="428" text-anchor="end" fill="#14223a" font-size="16" font-family="Inter Var, sans-serif" font-weight="600" letter-spacing="0.4">
+                2,320
+              </text>
+
+              <!-- Editorial colophon footer -->
+              <line x1="218" y1="464" x2="822" y2="464" stroke="rgba(20,34,58,0.18)" stroke-width="1" />
+              <text x="218" y="490" fill="rgba(20,34,58,0.56)" font-size="11.5" font-family="Lora Var, Georgia, serif">
+                Hot-metal Garamond &amp; Baskerville · Press Sheet #08.
+              </text>
+              <text x="822" y="490" text-anchor="end" fill="rgba(20,34,58,0.52)" font-size="10" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="700" letter-spacing="1.6">
+                SUM CHECK: 1,960 + 2,320
+              </text>
+
+              <!-- Right proofreader margin header -->
+              <text x="886" y="66" fill="rgba(20,34,58,0.48)" font-size="10" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="700" letter-spacing="2">
+                MARGIN CORRECTIONS
+              </text>
+              <line x1="886" y1="78" x2="1104" y2="78" stroke="rgba(20,34,58,0.22)" stroke-width="1" />
+
+              <!-- Subtle margin guidance ticks -->
+              <text x="886" y="128" fill="rgba(20,34,58,0.34)" font-size="11" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="700" letter-spacing="1.2">
+                OK · J.M.
+              </text>
+              <line x1="886" y1="138" x2="960" y2="138" stroke="rgba(20,34,58,0.14)" stroke-width="1" />
+
+              <!-- ===== PROOFREADER'S RED PENCIL MARKS LAYER ===== -->
+              <g id="redMarksGroup" fill="none" stroke="#c42322" stroke-linecap="round" stroke-linejoin="round">
+                <!-- Hand-drawn oval circle around 4,820 -->
+                <path
+                  id="redCirclePath"
+                  d="M 702,321 C 698,292 736,282 778,284 C 818,286 838,302 834,322 C 830,342 794,350 752,347 C 714,344 696,336 704,312 C 708,299 726,289 758,287"
+                  stroke-width="4.4"
+                />
+                <!-- Diagonal strike slash through 820 -->
+                <path
+                  id="redSlashPath"
+                  d="M 718,340 L 814,296"
+                  stroke-width="3.6"
+                />
+                <!-- Proofreader's transposition caret stabbing beneath 82 -->
+                <path
+                  id="redCaretPath"
+                  d="M 754,346 L 766,328 L 778,346"
+                  stroke-width="3.8"
+                />
+                <!-- Leader curve shooting out to the right margin -->
+                <path
+                  id="redLeaderPath"
+                  d="M 832,316 C 858,314 872,300 896,296"
+                  stroke-width="3"
+                />
+              </g>
+
+              <!-- Dust flecks near nib stroke -->
+              <g id="waxDust" opacity="0" fill="#c42322">
+                <circle cx="776" cy="348" r="2.2" />
+                <circle cx="788" cy="342" r="1.6" />
+                <circle cx="752" cy="353" r="1.8" />
+                <circle cx="798" cy="336" r="1.5" />
+                <circle cx="744" cy="342" r="1.3" />
+                <circle cx="826" cy="306" r="2.0" />
+              </g>
+
+              <!-- Right margin handwritten-style fix callout -->
+              <g id="marginFixGroup" opacity="0">
+                <!-- Callout box outline -->
+                <rect x="896" y="254" width="194" height="108" rx="6" fill="rgba(196,35,34,0.06)" stroke="#c42322" stroke-width="2" stroke-dasharray="6 4" />
+                <text x="912" y="276" fill="#c42322" font-size="10.5" font-family="Mona Sans Var, Inter Var, sans-serif" font-weight="800" letter-spacing="2">
+                  CORR. / RE-INK
+                </text>
+                <!-- Big bold red replacement figure + proofreader separator slash -->
+                <text x="912" y="324" fill="#c42322" font-size="40" font-family="Lora Var, Georgia, serif" font-weight="700" letter-spacing="0.4">
+                  4,280
+                </text>
+                <line x1="1044" y1="290" x2="1062" y2="332" stroke="#c42322" stroke-width="3" stroke-linecap="round" />
+                <line x1="1056" y1="290" x2="1074" y2="332" stroke="#c42322" stroke-width="3" stroke-linecap="round" />
+                <text x="912" y="348" fill="#14223a" font-size="11" font-family="Inter Var, sans-serif" font-weight="600">
+                  Rev. 2 · 14:08 · J.M.
+                </text>
+
+                <!-- Historical note badge -->
+                <g transform="translate(896, 370)">
+                  <rect x="0" y="0" width="194" height="58" rx="4" fill="#efe9dd" stroke="rgba(20,34,58,0.22)" stroke-width="1" />
+                  <circle cx="16" cy="20" r="4" fill="#14223a" />
+                  <text x="28" y="24" fill="#14223a" font-size="11" font-family="Inter Var, sans-serif" font-weight="700">
+                    Re-inked: 4,280
+                  </text>
+                  <circle cx="16" cy="40" r="4" fill="#c42322" opacity="0.65" />
+                  <text x="28" y="44" fill="rgba(20,34,58,0.7)" font-size="10.5" font-family="Inter Var, sans-serif">
+                    Red mark kept in history
+                  </text>
+                </g>
+              </g>
+            </g>
+
+            <!-- Proofreader's hexagonal red wax pencil (tip sits at local 0,0) -->
+            <g id="pencilRig" filter="url(#pencilShadow)" transform="translate(960, 468) rotate(-26)">
+              <!-- Sharp red wax tip -->
+              <polygon points="0,0 24,-7 24,7" fill="#c42322" />
+              <polygon points="0,0 24,-7 22,-1" fill="#e64b4a" opacity="0.7" />
+              <!-- Sharpened raw cedar cone -->
+              <polygon points="24,-7 68,-14 68,14 24,7" fill="url(#woodCone)" stroke="#8c6236" stroke-width="0.6" />
+              <path d="M24,0 L68,0" stroke="rgba(120,78,34,0.35)" stroke-width="0.8" />
+              <!-- Scalloped red paint transition -->
+              <path d="M68,-14 Q74,-9 70,-5 Q76,0 70,5 Q74,9 68,14 L250,14 L250,-14 Z" fill="url(#pencilBody)" />
+              <!-- Hexagonal facet highlight lines -->
+              <line x1="72" y1="-5" x2="250" y2="-5" stroke="rgba(255,214,210,0.38)" stroke-width="1.2" />
+              <line x1="72" y1="5" x2="250" y2="5" stroke="rgba(80,10,10,0.45)" stroke-width="1.2" />
+              <!-- Gold embossed stamp on barrel -->
+              <text
+                x="116"
+                y="3.5"
+                fill="#f2d590"
+                font-size="8.5"
+                font-family="Mona Sans Var, Inter Var, sans-serif"
+                font-weight="800"
+                letter-spacing="1.6"
+              >
+                CARMINE Nº 2
+              </text>
+              <!-- Brass ferrule collar -->
+              <rect x="250" y="-14.5" width="32" height="29" rx="2" fill="url(#ferruleGrad)" stroke="#6c4d19" stroke-width="0.8" />
+              <line x1="258" y1="-14" x2="258" y2="14" stroke="rgba(78,55,15,0.45)" stroke-width="1.2" />
+              <line x1="274" y1="-14" x2="274" y2="14" stroke="rgba(78,55,15,0.45)" stroke-width="1.2" />
+              <!-- Eraser cap -->
+              <rect x="282" y="-13" width="22" height="26" rx="6" fill="#d9a59c" stroke="#996159" stroke-width="0.8" />
+            </g>
+          </svg>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

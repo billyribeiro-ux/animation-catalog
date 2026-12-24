@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Salon Appointment Book</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --walnut: #1f1915;
+        --walnut-lit: #2e241d;
+        --cloth: #58382f;
+        --cream: #f5eedc;
+        --cream-shade: #e7dcc2;
+        --rule: #b8c2c7;
+        --margin-red: #b85c4e;
+        --graphite: #323438;
+        --eraser-pink: #df8b8e;
+      }
+
+      html,
+      body {
+        background: var(--walnut);
+        color: #f4efe4;
+      }
+
+      .scroll-track {
+        position: relative;
+        height: 450vh;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 36px 22px;
+        background:
+          radial-gradient(ellipse 75% 68% at 50% 44%, rgba(118, 88, 62, 0.34), transparent 72%),
+          radial-gradient(ellipse 100% 85% at 50% 100%, rgba(10, 7, 5, 0.72), transparent 60%),
+          repeating-linear-gradient(
+            180deg,
+            rgba(255, 232, 204, 0.018) 0px,
+            rgba(255, 232, 204, 0.018) 2px,
+            transparent 2px,
+            transparent 11px
+          ),
+          linear-gradient(170deg, var(--walnut-lit), var(--walnut) 68%, #15100d);
+      }
+
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: url('/assets/noise.png');
+        background-size: 320px 320px;
+        opacity: 0.04;
+        pointer-events: none;
+      }
+
+      .hud {
+        position: relative;
+        z-index: 5;
+        width: 100%;
+        max-width: 1120px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(244, 239, 228, 0.14);
+      }
+
+      .hud-copy {
+        display: flex;
+        align-items: baseline;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #dfa07c;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--serif);
+        font-size: clamp(24px, 2.5vw, 32px);
+        font-weight: 500;
+        letter-spacing: -0.015em;
+        line-height: 1.05;
+        color: #f7f2e8;
+      }
+
+      .lead {
+        margin: 0;
+        font-size: 13px;
+        color: rgba(244, 239, 228, 0.68);
+        line-height: 1.35;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 12px;
+        border-radius: 3px;
+        background: rgba(20, 16, 13, 0.78);
+        border: 1px solid rgba(223, 160, 124, 0.34);
+        font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: #f2e8d9;
+        white-space: nowrap;
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #d9a434;
+        box-shadow: 0 0 8px rgba(217, 164, 52, 0.7);
+      }
+
+      .desk-scene {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        max-width: 1080px;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .book-shell {
+        position: relative;
+        width: 100%;
+        max-width: 1040px;
+        aspect-ratio: 1040 / 516;
+        border-radius: 9px;
+        background: linear-gradient(135deg, #684237, #4a2e26 55%, #3c241d);
+        padding: 12px 14px 14px;
+        box-shadow:
+          0 30px 54px rgba(0, 0, 0, 0.54),
+          0 6px 16px rgba(0, 0, 0, 0.36),
+          inset 0 1px 0 rgba(255, 224, 200, 0.14);
+      }
+
+      /* Silk ribbon bookmark peeking from top center */
+      .ribbon {
+        position: absolute;
+        top: -6px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 16px;
+        height: 50px;
+        background: linear-gradient(90deg, #74282b, #99393c 55%, #6b2225);
+        z-index: 4;
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+        box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
+      }
+
+      /* Layered page stacks left/right */
+      .pages {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 3px;
+        overflow: hidden;
+        background: var(--cream);
+        box-shadow:
+          -4px 0 0 #e6dac0,
+          -7px 0 0 #d9cbb0,
+          4px 0 0 #e6dac0,
+          7px 0 0 #d9cbb0,
+          0 3px 6px rgba(0, 0, 0, 0.25);
+      }
+
+      #bookCanvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      /* Physical SVG props overlay (pencil & pink eraser) */
+      .props-svg {
+        position: absolute;
+        inset: -34px -38px -36px -38px;
+        width: calc(100% + 76px);
+        height: calc(100% + 70px);
+        pointer-events: none;
+        overflow: visible;
+        z-index: 6;
+      }
+
+      .foot-bar {
+        position: relative;
+        z-index: 5;
+        width: 100%;
+        max-width: 1120px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding-top: 8px;
+      }
+
+      .rail-label {
+        font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(244, 239, 228, 0.5);
+      }
+
+      .progress-track {
+        flex: 1;
+        max-width: 440px;
+        height: 2px;
+        background: rgba(244, 239, 228, 0.14);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, #d9a434, #df8b8e);
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+
+      .step-marks {
+        display: flex;
+        gap: 16px;
+        font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgba(244, 239, 228, 0.42);
+      }
+
+      .step-marks span.active {
+        color: #f7f2e8;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track">
+      <section class="stage" aria-label="Salon appointment book pencil sequence">
+        <header class="hud">
+          <div class="hud-copy">
+            <span class="kicker">Atelier No. 9 &middot; Saturday</span>
+            <h1>Pencil Schedule</h1>
+            <p class="lead">Graphite entries scribble across four chairs before a pink bevel lifts midday to dust.</p>
+          </div>
+          <div class="status-pill" aria-live="polite">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">BLANK GRID &middot; 00%</span>
+          </div>
+        </header>
+
+        <div class="desk-scene">
+          <div class="book-shell">
+            <div class="ribbon" aria-hidden="true"></div>
+            <div class="pages">
+              <canvas id="bookCanvas" aria-label="Open cream ruled salon appointment book"></canvas>
+            </div>
+
+            <svg class="props-svg" viewBox="-38 -34 1116 586" aria-hidden="true">
+              <defs>
+                <linearGradient id="pencilBody" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#f2c451" />
+                  <stop offset="32%" stop-color="#dfa42d" />
+                  <stop offset="68%" stop-color="#c38416" />
+                  <stop offset="100%" stop-color="#9e660c" />
+                </linearGradient>
+                <linearGradient id="cedarWood" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#f0d3b0" />
+                  <stop offset="55%" stop-color="#d2a57a" />
+                  <stop offset="100%" stop-color="#ab7d53" />
+                </linearGradient>
+                <linearGradient id="ferruleMetal" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#eceeef" />
+                  <stop offset="38%" stop-color="#aeb4b8" />
+                  <stop offset="70%" stop-color="#7c8287" />
+                  <stop offset="100%" stop-color="#cdd2d6" />
+                </linearGradient>
+                <filter id="propShadow" x="-16%" y="-24%" width="132%" height="154%">
+                  <feDropShadow dx="4" dy="10" stdDeviation="6" flood-color="#0b0806" flood-opacity="0.44" />
+                </filter>
+              </defs>
+
+              <!-- Cedar #2 Graphite Pencil (tip at 0,0) -->
+              <g id="pencilProp" filter="url(#propShadow)" transform="translate(860, 502) rotate(12)">
+                <!-- Graphite point -->
+                <polygon points="0,0 13,-4.2 13,4.2" fill="#2c2e32" />
+                <!-- Sharpened cedar cone -->
+                <polygon points="13,-4.2 38,-9.5 38,9.5 13,4.2" fill="url(#cedarWood)" />
+                <!-- Fluted scalloped wood line -->
+                <path d="M38,-9.5 Q42,-6.5 38,-3.5 Q42,0 38,3.5 Q42,6.5 38,9.5" fill="none" stroke="#9e6d3d" stroke-width="0.9" />
+                <!-- Hexagonal barrel -->
+                <rect x="38" y="-9.5" width="218" height="19" fill="url(#pencilBody)" stroke="#88580a" stroke-width="0.6" />
+                <line x1="38" y1="-3.3" x2="256" y2="-3.3" stroke="rgba(255,244,200,0.45)" stroke-width="1" />
+                <line x1="38" y1="3.4" x2="256" y2="3.4" stroke="rgba(90,54,4,0.34)" stroke-width="1" />
+                <!-- Stamp -->
+                <text x="150" y="3.2" text-anchor="middle" font-size="8.2" font-weight="700" letter-spacing="1.6" fill="#5e3b06" font-family="Inter Var, system-ui, sans-serif">HB &middot; NO. 2</text>
+                <!-- Silver ferrule -->
+                <rect x="256" y="-9.6" width="26" height="19.2" rx="1" fill="url(#ferruleMetal)" stroke="#61676b" stroke-width="0.6" />
+                <line x1="262" y1="-9.6" x2="262" y2="9.6" stroke="#6d7378" stroke-width="0.8" />
+                <line x1="276" y1="-9.6" x2="276" y2="9.6" stroke="#6d7378" stroke-width="0.8" />
+                <!-- Pink pencil end eraser -->
+                <path d="M282,-8.8 L294,-8.8 C299,-8.8 301,-4.8 301,0 C301,4.8 299,8.8 294,8.8 L282,8.8 Z" fill="#e08f92" stroke="#a65d60" stroke-width="0.6" />
+              </g>
+
+              <!-- Beveled Pink Block Eraser -->
+              <g id="eraserProp" filter="url(#propShadow)" transform="translate(620, 514) rotate(-4)">
+                <!-- Main bevel top -->
+                <polygon points="-38,-14 28,-14 42,6 -24,6" fill="#ea9ca0" stroke="#b96d70" stroke-width="0.8" />
+                <!-- Front vertical slab -->
+                <polygon points="-24,6 42,6 42,20 -24,20" fill="#d3797d" stroke="#9e5255" stroke-width="0.8" />
+                <!-- Left vertical bevel -->
+                <polygon points="-38,-14 -24,6 -24,20 -38,0" fill="#be676b" stroke="#8e4549" stroke-width="0.8" />
+                <!-- Worn graphite-dusted corner edge -->
+                <polygon points="-38,-14 -24,-14 -14,6 -24,6" fill="#c9adb0" opacity="0.72" />
+                <!-- Subtle paper sleeve -->
+                <polygon points="-6,-14 20,-14 34,6 8,6" fill="#f3ede1" opacity="0.9" stroke="#cfc5b3" stroke-width="0.6" />
+                <polygon points="8,6 34,6 34,20 8,20" fill="#dfd7c6" opacity="0.92" stroke="#bfb4a0" stroke-width="0.6" />
+                <text x="12" y="-1.5" transform="skewX(34) translate(-3,0)" font-size="7" font-weight="700" letter-spacing="1.1" fill="#5e524a" font-family="Inter Var, system-ui, sans-serif">SOFT</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <footer class="foot-bar">
+          <span class="rail-label">Scroll to book &amp; erase</span>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="step-marks">
+            <span id="mark0" class="active">01 Blank Grid</span>
+            <span id="mark1">02 Mid-Entry</span>
+            <span id="mark2">03 Rub Ghost</span>
+          </div>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

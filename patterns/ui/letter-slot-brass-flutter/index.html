@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Brass Letter Slot — Morning Post</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --exterior: #ece4d6;
+        --exterior-deep: #dcd1be;
+        --hall: #0b0a0e;
+        --brass: #d5a24a;
+        --brass-dark: #7a5216;
+        --ink-dark: #1d1b18;
+        --ink-muted: #5c5449;
+      }
+
+      body {
+        background: var(--hall);
+        color: var(--ink-dark);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background: linear-gradient(90deg, var(--exterior) 0%, var(--exterior-deep) 35%, #0c0b0f 35%, #09080c 100%);
+      }
+
+      .scene {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        max-width: 1440px;
+        max-height: 810px;
+      }
+
+      .scene svg {
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Editorial copy pinned safely in the left daylight margin (x < 360px in 1280 space) */
+      .copy {
+        position: absolute;
+        left: clamp(28px, 4.2vw, 56px);
+        top: clamp(32px, 6.2vh, 52px);
+        width: clamp(210px, 24vw, 315px);
+        z-index: 3;
+        pointer-events: none;
+        color: var(--ink-dark);
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.17em;
+        text-transform: uppercase;
+        color: #8b5e1a;
+        margin: 0 0 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .kicker::before {
+        content: "";
+        width: 16px;
+        height: 1.5px;
+        background: currentColor;
+      }
+
+      h1 {
+        font-family: var(--serif);
+        font-size: clamp(28px, 3vw, 42px);
+        font-weight: 600;
+        line-height: 1.06;
+        letter-spacing: -0.02em;
+        margin: 0 0 12px;
+        color: var(--ink-dark);
+      }
+
+      .sub {
+        font-family: var(--sans);
+        font-size: 13px;
+        line-height: 1.52;
+        color: var(--ink-muted);
+        margin: 0;
+      }
+
+      .specs {
+        position: absolute;
+        left: clamp(28px, 4.2vw, 56px);
+        bottom: clamp(46px, 7vh, 66px);
+        width: clamp(210px, 24vw, 300px);
+        border-top: 1px solid rgba(29, 27, 24, 0.18);
+        padding-top: 14px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      .spec-label {
+        display: block;
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7c7162;
+        margin-bottom: 3px;
+      }
+
+      .spec-val {
+        font-family: var(--wide);
+        font-size: 13px;
+        font-weight: 650;
+        color: var(--ink-dark);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hall-hud {
+        position: absolute;
+        right: clamp(28px, 3.8vw, 48px);
+        top: clamp(28px, 5vh, 42px);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: rgba(18, 16, 22, 0.78);
+        border: 1px solid rgba(241, 207, 122, 0.24);
+        border-radius: 6px;
+        padding: 8px 14px;
+        color: #efe7d6;
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      .hall-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #f1cf7a;
+      }
+
+      .hall-state {
+        font-family: var(--sans);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: #f1cf7a;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .rail {
+        position: absolute;
+        right: clamp(28px, 3.8vw, 48px);
+        bottom: 12px;
+        width: min(50vw, 620px);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: rgba(239, 231, 214, 0.56);
+        font-size: 9.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      .rail-bar {
+        flex: 1;
+        height: 1.5px;
+        background: rgba(241, 207, 122, 0.18);
+        overflow: hidden;
+      }
+
+      .rail-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #f1cf7a, #d5a24a);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .scroll-track {
+          height: 100vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track" id="track">
+      <div class="stage">
+        <header class="copy">
+          <p class="kicker">No. 14 · Morning Post</p>
+          <h1>Through the brass lip.</h1>
+          <p class="sub">An airmail letter clears the cast throat, tumbles through a narrowing sunbeam, and settles as the spring flap claps shut.</p>
+        </header>
+
+        <div class="specs" aria-label="Slot telemetry">
+          <div>
+            <span class="spec-label">Flap</span>
+            <span class="spec-val" id="specFlap">78°</span>
+          </div>
+          <div>
+            <span class="spec-label">Beam</span>
+            <span class="spec-val" id="specBeam">OPEN</span>
+          </div>
+          <div>
+            <span class="spec-label">Drop</span>
+            <span class="spec-val" id="specDrop">0 CM</span>
+          </div>
+        </div>
+
+        <div class="hall-hud">
+          <span class="hall-dot" id="hallDot"></span>
+          <span class="hall-state" id="hallState">At the Slot</span>
+        </div>
+
+        <div class="scene">
+          <svg id="slotScene" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Cross-section of a wooden front door brass letter slot showing an envelope sliding through, fluttering in the dark hall, and resting on the doormat with the flap shut">
+            <defs>
+              <linearGradient id="extWall" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#eee7d9" />
+                <stop offset="82%" stop-color="#e3d9c7" />
+                <stop offset="100%" stop-color="#d2c6b1" />
+              </linearGradient>
+              <linearGradient id="hallBg" x1="0" y1="0" x2="1" y2="0.4">
+                <stop offset="0%" stop-color="#151218" />
+                <stop offset="55%" stop-color="#0d0b10" />
+                <stop offset="100%" stop-color="#070609" />
+              </linearGradient>
+              <linearGradient id="doorPine" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#1c3830" />
+                <stop offset="48%" stop-color="#27493f" />
+                <stop offset="100%" stop-color="#132520" />
+              </linearGradient>
+              <linearGradient id="oakCore" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#c39a68" />
+                <stop offset="50%" stop-color="#9e7444" />
+                <stop offset="100%" stop-color="#7c562c" />
+              </linearGradient>
+              <linearGradient id="brassMetal" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f7dc92" />
+                <stop offset="32%" stop-color="#d9a64d" />
+                <stop offset="68%" stop-color="#a27124" />
+                <stop offset="100%" stop-color="#f0cb72" />
+              </linearGradient>
+              <linearGradient id="brassBar" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f8e09b" />
+                <stop offset="45%" stop-color="#c9963e" />
+                <stop offset="100%" stop-color="#7a5114" />
+              </linearGradient>
+              <linearGradient id="sunBeam" x1="0" y1="0" x2="1" y2="0.4">
+                <stop offset="0%" stop-color="#ffe7a6" stop-opacity="0.58" />
+                <stop offset="38%" stop-color="#f5c96e" stop-opacity="0.24" />
+                <stop offset="82%" stop-color="#e8b85a" stop-opacity="0.06" />
+                <stop offset="100%" stop-color="#e8b85a" stop-opacity="0" />
+              </linearGradient>
+              <linearGradient id="transomGlow" x1="0.2" y1="0" x2="0.8" y2="1">
+                <stop offset="0%" stop-color="#8da0ba" stop-opacity="0.16" />
+                <stop offset="100%" stop-color="#8da0ba" stop-opacity="0" />
+              </linearGradient>
+              <linearGradient id="paperFront" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fcf8ef" />
+                <stop offset="68%" stop-color="#efe6d3" />
+                <stop offset="100%" stop-color="#ded1b7" />
+              </linearGradient>
+              <linearGradient id="oakFloor" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2c2118" />
+                <stop offset="100%" stop-color="#17110d" />
+              </linearGradient>
+              <linearGradient id="coirMat" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#6b4f31" />
+                <stop offset="100%" stop-color="#3f2d1b" />
+              </linearGradient>
+              <pattern id="woodGrain" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-25)">
+                <line x1="0" y1="0" x2="0" y2="12" stroke="#6c4923" stroke-width="1" opacity="0.32" />
+              </pattern>
+              <pattern id="coirWeave" width="10" height="8" patternUnits="userSpaceOnUse">
+                <path d="M 0 4 L 5 0 L 10 4 L 5 8 Z" fill="none" stroke="#856542" stroke-width="0.9" opacity="0.45" />
+              </pattern>
+              <filter id="beamBlur" x="-10%" y="-10%" width="120%" height="120%">
+                <feGaussianBlur stdDeviation="8" />
+              </filter>
+            </defs>
+
+            <!-- Left exterior background -->
+            <rect x="0" y="0" width="448" height="720" fill="url(#extWall)" />
+            <!-- Soft morning exterior stone step at bottom -->
+            <rect x="0" y="654" width="448" height="66" fill="#cec3af" />
+            <line x1="0" y1="654" x2="448" y2="654" stroke="#b5a892" stroke-width="1.5" />
+
+            <!-- Right dark interior vestibule -->
+            <rect x="526" y="0" width="754" height="720" fill="url(#hallBg)" />
+
+            <!-- Subtle cool transom glow high inside dark hall (visible especially once slot shuts) -->
+            <polygon id="transomWash" points="526,0 920,0 1180,290 526,180" fill="url(#transomGlow)" opacity="0.35" />
+
+            <!-- Architectural interior hall wainscoting & dado rail (deep muted silhouette) -->
+            <g opacity="0.55">
+              <rect x="526" y="426" width="754" height="4" fill="#231f27" />
+              <rect x="526" y="430" width="754" height="224" fill="#121016" />
+              <rect x="572" y="458" width="188" height="148" fill="none" stroke="#242029" stroke-width="2" />
+              <rect x="798" y="458" width="188" height="148" fill="none" stroke="#242029" stroke-width="2" />
+              <rect x="1024" y="458" width="188" height="148" fill="none" stroke="#242029" stroke-width="2" />
+              <!-- Baseboard / skirting -->
+              <rect x="526" y="616" width="754" height="38" fill="#1c1920" />
+              <line x1="526" y1="616" x2="1280" y2="616" stroke="#302b36" stroke-width="1.5" />
+            </g>
+
+            <!-- Subtle distant wall sconce halo / umbrella stand silhouette on far right for hall scale -->
+            <g opacity="0.28" fill="#1c1821" stroke="#2f2a36" stroke-width="1">
+              <rect x="1152" y="546" width="46" height="108" rx="4" />
+              <line x1="1164" y1="546" x2="1156" y2="478" stroke-width="3" stroke-linecap="round" />
+              <path d="M 1156 478 C 1156 462 1176 462 1176 478" fill="none" stroke-width="3" />
+              <line x1="1182" y1="546" x2="1192" y2="496" stroke-width="2.5" stroke-linecap="round" />
+            </g>
+
+            <!-- Interior oak floorboards -->
+            <rect x="526" y="654" width="754" height="66" fill="url(#oakFloor)" />
+            <g stroke="#3d2f22" stroke-width="1" opacity="0.55">
+              <line x1="526" y1="674" x2="1280" y2="674" />
+              <line x1="526" y1="696" x2="1280" y2="696" />
+              <line x1="650" y1="654" x2="622" y2="720" />
+              <line x1="860" y1="654" x2="844" y2="720" />
+              <line x1="1080" y1="654" x2="1074" y2="720" />
+            </g>
+
+            <!-- Woven coir doormat resting on hall floor -->
+            <g id="doormat" transform="translate(0 -16)">
+              <polygon points="628,660 1004,660 1030,688 606,688" fill="#060508" opacity="0.65" />
+              <polygon points="632,646 998,646 1022,676 610,676" fill="url(#coirMat)" stroke="#886742" stroke-width="1.2" />
+              <polygon points="642,650 988,650 1008,671 624,671" fill="url(#coirWeave)" />
+              <polygon points="646,653 984,653 1000,668 632,668" fill="none" stroke="#997349" stroke-width="1" stroke-dasharray="4 4" opacity="0.5" />
+            </g>
+
+            <!-- Soft warm pool on floor while daylight beam hits -->
+            <ellipse id="floorLightPool" cx="850" cy="646" rx="190" ry="20" fill="#f5c96e" opacity="0.22" filter="url(#beamBlur)" />
+
+            <!-- Daylight shaft cutting through the brass slot into the dark hall -->
+            <g id="daylightShaft">
+              <polygon id="beamPolygon" points="524,262 1280,480 1280,720 690,720 524,316" fill="url(#sunBeam)" />
+              <!-- Crisper core ray for photographic realism -->
+              <polygon id="beamCore" points="524,268 1190,545 1040,680 524,312" fill="url(#sunBeam)" opacity="0.55" />
+            </g>
+
+            <!-- Razor seam leak when flap is closed -->
+            <line id="closedSeam" x1="526" y1="316" x2="562" y2="330" stroke="#ffe194" stroke-width="1.8" opacity="0" />
+
+            <!-- Floating golden dust motes illuminated inside the beam -->
+            <g id="dustMotes"></g>
+
+            <!-- Paper flutter motion trail (visible mid-fall) -->
+            <g id="flutterTrail" opacity="0" fill="none" stroke-linecap="round">
+              <path d="M 556 300 C 618 336 626 392 686 420" stroke="#f7e3b2" stroke-width="1.4" stroke-dasharray="5 7" opacity="0.58" />
+              <path d="M 578 292 C 660 326 680 374 736 408" stroke="#f7e3b2" stroke-width="1" stroke-dasharray="3 8" opacity="0.34" />
+              <path d="M 622 396 Q 608 424 636 446" stroke="#d5a24a" stroke-width="1.4" opacity="0.52" />
+            </g>
+
+            <!-- Shadow ribbon on doormat under falling/landed envelope -->
+            <ellipse id="envShadow" cx="812" cy="644" rx="54" ry="8" fill="#060508" opacity="0" />
+
+            <!-- Heritage Georgian Timber Door Cross-Section -->
+            <g id="doorSection">
+              <!-- Solid door upper slab (above slot throat) -->
+              <rect x="444" y="0" width="84" height="260" fill="url(#doorPine)" stroke="#10211c" stroke-width="1.5" />
+              <!-- Solid door lower slab (below slot throat) -->
+              <rect x="444" y="322" width="84" height="332" fill="url(#doorPine)" stroke="#10211c" stroke-width="1.5" />
+              <!-- Vertical panel edge trim moldings -->
+              <rect x="438" y="0" width="8" height="260" fill="#2c5146" />
+              <rect x="438" y="322" width="8" height="332" fill="#2c5146" />
+              <rect x="524" y="0" width="6" height="260" fill="#172d27" />
+              <rect x="524" y="322" width="6" height="332" fill="#172d27" />
+
+              <!-- Exposed structural oak core around cut letter-slot -->
+              <rect x="444" y="250" width="84" height="12" fill="url(#oakCore)" />
+              <rect x="444" y="250" width="84" height="12" fill="url(#woodGrain)" />
+              <rect x="444" y="320" width="84" height="12" fill="url(#oakCore)" />
+              <rect x="444" y="320" width="84" height="12" fill="url(#woodGrain)" />
+
+              <!-- Recessed Georgian upper/lower decorative moulding hints on exterior face -->
+              <rect x="432" y="76" width="6" height="136" rx="2" fill="#325c50" />
+              <rect x="432" y="388" width="6" height="184" rx="2" fill="#325c50" />
+
+              <!-- Brass throat channel liner (open slot passage) -->
+              <rect x="440" y="262" width="88" height="58" fill="#18120c" />
+              <rect x="440" y="262" width="88" height="6" fill="url(#brassBar)" />
+              <rect x="440" y="314" width="88" height="7" fill="url(#brassBar)" />
+              <!-- Chamfered interior brass drop lip -->
+              <polygon points="518,314 532,314 532,326 520,321" fill="url(#brassMetal)" />
+
+              <!-- Dimension architectural callout above door -->
+              <g font-size="9" font-weight="600" letter-spacing="1.4" fill="#6b6154">
+                <line x1="444" y1="214" x2="528" y2="214" stroke="#8b7d6b" stroke-width="1" />
+                <line x1="444" y1="208" x2="444" y2="220" stroke="#8b7d6b" stroke-width="1" />
+                <line x1="528" y1="208" x2="528" y2="220" stroke="#8b7d6b" stroke-width="1" />
+                <text x="486" y="205" text-anchor="middle" fill="#ece4d6" opacity="0.01">84 MM</text>
+              </g>
+            </g>
+
+            <!-- Exterior Cast Brass Bezel & Escutcheon -->
+            <g id="extBezel">
+              <rect x="432" y="242" width="12" height="98" rx="3" fill="url(#brassMetal)" stroke="#6e4b16" stroke-width="1" />
+              <circle cx="438" cy="251" r="2.2" fill="#6e4b16" />
+              <circle cx="438" cy="331" r="2.2" fill="#6e4b16" />
+              <!-- Subtle outer hood lip -->
+              <path d="M 432 256 L 420 264 L 420 269 L 432 269 Z" fill="url(#brassBar)" stroke="#6e4b16" stroke-width="0.8" />
+            </g>
+
+            <!-- Interior Brass Frame & Strike Plate -->
+            <g id="intFrame">
+              <rect x="526" y="246" width="8" height="92" rx="2" fill="url(#brassMetal)" stroke="#5c3e10" stroke-width="1" />
+              <!-- Lower rubberized strike cushion -->
+              <rect x="532" y="317" width="4" height="14" rx="1" fill="#2c241d" />
+            </g>
+
+            <!-- Airmail Cotton Envelope (animated across all three beats) -->
+            <g id="envelope">
+              <!-- Outer cream body -->
+              <rect x="-74" y="-44" width="148" height="88" rx="2.5" fill="url(#paperFront)" stroke="#c7b89c" stroke-width="1.2" />
+              <!-- Diagonal airmail border accents -->
+              <g opacity="0.82">
+                <rect x="-74" y="-44" width="14" height="4" fill="#c9402e" />
+                <rect x="-52" y="-44" width="14" height="4" fill="#2b4c7e" />
+                <rect x="-30" y="-44" width="14" height="4" fill="#c9402e" />
+                <rect x="-8" y="-44" width="14" height="4" fill="#2b4c7e" />
+                <rect x="14" y="-44" width="14" height="4" fill="#c9402e" />
+                <rect x="36" y="-44" width="14" height="4" fill="#2b4c7e" />
+                <rect x="58" y="-44" width="16" height="4" fill="#c9402e" />
+
+                <rect x="-74" y="40" width="14" height="4" fill="#2b4c7e" />
+                <rect x="-52" y="40" width="14" height="4" fill="#c9402e" />
+                <rect x="-30" y="40" width="14" height="4" fill="#2b4c7e" />
+                <rect x="-8" y="40" width="14" height="4" fill="#c9402e" />
+                <rect x="14" y="40" width="14" height="4" fill="#2b4c7e" />
+                <rect x="36" y="40" width="14" height="4" fill="#c9402e" />
+                <rect x="58" y="40" width="16" height="4" fill="#2b4c7e" />
+              </g>
+              <!-- Envelope flap V-crease -->
+              <path d="M -72 -38 L 0 6 L 72 -38" fill="none" stroke="#d1c3a9" stroke-width="1.4" />
+              <!-- Vermilion postage stamp -->
+              <rect x="38" y="-31" width="24" height="28" rx="1" fill="#c9402e" stroke="#f7f1e3" stroke-width="1.5" stroke-dasharray="2.5 2" />
+              <circle cx="50" cy="-17" r="6" fill="none" stroke="#f7e4cd" stroke-width="1.2" opacity="0.9" />
+              <!-- Cancellation wavy postmark -->
+              <g fill="none" stroke="#3c3731" stroke-width="1" opacity="0.65">
+                <circle cx="28" cy="-16" r="8" />
+                <path d="M -6 -20 Q 2 -24 10 -20 T 26 -20" />
+                <path d="M -6 -14 Q 2 -18 10 -14 T 26 -14" />
+              </g>
+              <!-- Address lines -->
+              <g fill="#4f483e" opacity="0.72">
+                <rect x="-56" y="8" width="66" height="3" rx="1.5" />
+                <rect x="-56" y="17" width="84" height="2.6" rx="1.3" opacity="0.65" />
+                <rect x="-56" y="25" width="50" height="2.6" rx="1.3" opacity="0.52" />
+              </g>
+              <!-- Red airmail badge -->
+              <text x="-56" y="-22" fill="#c9402e" font-size="7.5" font-weight="700" letter-spacing="1.4">PAR AVION</text>
+            </g>
+
+            <!-- Hinged Interior Brass Spring Flap (pivoted at 532, 260) -->
+            <g id="springFlapPivot" transform="translate(532 260)">
+              <g id="springFlap">
+                <!-- Cast flap blade hanging down 76px when closed (rot = 0) -->
+                <rect x="0" y="0" width="11" height="74" rx="2.5" fill="url(#brassMetal)" stroke="#5c3e10" stroke-width="1.1" />
+                <rect x="2" y="8" width="3" height="58" rx="1" fill="#fff0be" opacity="0.45" />
+                <!-- Weighted bottom brass lip knob -->
+                <circle cx="9" cy="64" r="4.5" fill="url(#brassBar)" stroke="#5c3e10" stroke-width="1" />
+              </g>
+              <!-- Torsion coil spring & hinge pin -->
+              <circle cx="0" cy="0" r="8.5" fill="url(#brassMetal)" stroke="#5c3e10" stroke-width="1.2" />
+              <circle cx="0" cy="0" r="4" fill="none" stroke="#6a4712" stroke-width="1.4" stroke-dasharray="3 2" />
+              <circle cx="0" cy="0" r="1.8" fill="#3f2808" />
+            </g>
+
+            <!-- Swing sweep arc indicator showing spring flap travel (visible mid-fall) -->
+            <path id="flapSweepArc" d="M 552 332 A 74 74 0 0 0 604 256" fill="none" stroke="#f1cf7a" stroke-width="1.5" stroke-dasharray="5 5" opacity="0" />
+
+            <!-- Brass clap chime vibration rings (visible when flap claps shut at p=1) -->
+            <g id="clapRings" opacity="0" fill="none" stroke="#f1cf7a" stroke-linecap="round">
+              <path d="M 548 310 Q 564 324 548 338" stroke-width="2" />
+              <path d="M 560 302 Q 584 324 560 346" stroke-width="1.4" opacity="0.68" />
+              <path d="M 574 294 Q 604 324 574 354" stroke-width="1" opacity="0.4" />
+              <rect x="556" y="246" width="112" height="22" rx="4" fill="rgba(241,207,122,0.12)" stroke="#f1cf7a" stroke-width="1" />
+              <text x="612" y="260.5" text-anchor="middle" fill="#f7dc92" font-size="9" font-weight="700" letter-spacing="1.4" stroke="none">CLAP · SEALED</text>
+            </g>
+
+            <!-- Subtle vertical section label along top of door -->
+            <text x="486" y="24" text-anchor="middle" fill="#b7d4c9" font-size="8.5" font-weight="600" letter-spacing="1.5" opacity="0.7">SECTION</text>
+            <text x="486" y="36" text-anchor="middle" fill="#b7d4c9" font-size="8" font-weight="500" letter-spacing="1.1" opacity="0.55">84 MM</text>
+          </svg>
+        </div>
+
+        <footer class="rail">
+          <span>Slot</span>
+          <div class="rail-bar"><div class="rail-fill" id="railFill"></div></div>
+          <span>Flutter</span>
+          <div class="rail-bar"><div class="rail-fill" id="railFill2"></div></div>
+          <span>Closed</span>
+        </footer>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

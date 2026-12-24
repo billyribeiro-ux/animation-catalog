@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Carbon Duplicate Checkbook</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --desk: #161d1a;
+        --desk-lit: #212c27;
+        --laid: #f7f1e3;
+        --laid-edge: #e3d7be;
+        --carbon-paper: #dfe6ee;
+        --carbon-sheet: #1f2429;
+        --blue-ink: #133c8c;
+        --blue-ink-deep: #0c2661;
+        --carbon-ink: #385180;
+        --print-ink: #27302e;
+        --print-muted: #5d6864;
+        --brass: #c8a25a;
+      }
+
+      html,
+      body {
+        background: var(--desk);
+        color: #f3efe6;
+      }
+
+      .scroll-track {
+        position: relative;
+        height: 450vh;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 36px 22px;
+        background:
+          radial-gradient(ellipse 76% 68% at 54% 44%, rgba(68, 92, 79, 0.34), transparent 72%),
+          radial-gradient(ellipse 100% 90% at 50% 100%, rgba(7, 10, 9, 0.72), transparent 60%),
+          repeating-linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.014) 0px,
+            rgba(255, 255, 255, 0.014) 1px,
+            transparent 1px,
+            transparent 6px
+          ),
+          linear-gradient(160deg, var(--desk-lit), var(--desk) 62%, #111614);
+      }
+
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: url('/assets/noise.png');
+        background-size: 320px 320px;
+        opacity: 0.045;
+        pointer-events: none;
+      }
+
+      .hud {
+        position: relative;
+        z-index: 4;
+        width: 100%;
+        max-width: 1120px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(243, 239, 230, 0.14);
+      }
+
+      .hud-copy {
+        display: flex;
+        align-items: baseline;
+        gap: 22px;
+        flex-wrap: wrap;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--brass);
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--serif);
+        font-size: clamp(24px, 2.5vw, 32px);
+        font-weight: 500;
+        letter-spacing: -0.015em;
+        line-height: 1.05;
+        color: #f6f2e9;
+      }
+
+      .lead {
+        margin: 0;
+        font-family: var(--sans);
+        font-size: 13px;
+        color: rgba(243, 239, 230, 0.68);
+        line-height: 1.35;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 12px;
+        border-radius: 3px;
+        background: rgba(14, 18, 17, 0.72);
+        border: 1px solid rgba(200, 162, 90, 0.34);
+        font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: #efe7d2;
+        white-space: nowrap;
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #5b8af0;
+        box-shadow: 0 0 8px rgba(91, 138, 240, 0.75);
+      }
+
+      .folio-wrap {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        max-width: 1080px;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .folio-svg {
+        width: 100%;
+        max-width: 1040px;
+        height: auto;
+        max-height: 580px;
+        overflow: visible;
+        filter: drop-shadow(0 28px 42px rgba(0, 0, 0, 0.45));
+      }
+
+      .foot-bar {
+        position: relative;
+        z-index: 4;
+        width: 100%;
+        max-width: 1120px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding-top: 8px;
+      }
+
+      .rail-label {
+        font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(243, 239, 230, 0.5);
+      }
+
+      .progress-track {
+        flex: 1;
+        max-width: 440px;
+        height: 2px;
+        background: rgba(243, 239, 230, 0.14);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, #5f86db, var(--brass));
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+
+      .step-marks {
+        display: flex;
+        gap: 16px;
+        font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgba(243, 239, 230, 0.42);
+      }
+
+      .step-marks span.active {
+        color: #f6f2e9;
+      }
+
+      .micr {
+        font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+        letter-spacing: 0.16em;
+      }
+
+      .serif-label {
+        font-family: 'Lora Var', Georgia, serif;
+      }
+
+      .sans-label {
+        font-family: 'Inter Var', system-ui, sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track">
+      <section class="stage" aria-label="Checkbook carbon duplicate sequence">
+        <header class="hud">
+          <div class="hud-copy">
+            <span class="kicker">Ledger &middot; No. 0418</span>
+            <h1>Carbon Duplicate</h1>
+            <p class="lead">Blue nib lays the original cheque while carbon transfer mirrors every stroke a beat behind.</p>
+          </div>
+          <div class="status-pill" aria-live="polite">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">BLANK LEAF &middot; 00%</span>
+          </div>
+        </header>
+
+        <div class="folio-wrap">
+          <svg
+            id="folio"
+            class="folio-svg"
+            viewBox="0 0 1040 570"
+            role="img"
+            aria-label="Open checkbook with original laid-paper cheque above its blue carbon duplicate"
+          >
+            <defs>
+              <!-- Laid paper subtle chain & wire texture -->
+              <pattern id="laidPattern" width="48" height="6" patternUnits="userSpaceOnUse">
+                <rect width="48" height="6" fill="#f7f1e3" />
+                <line x1="0" y1="1.5" x2="48" y2="1.5" stroke="#e4dac2" stroke-width="0.6" opacity="0.72" />
+                <line x1="0" y1="4.5" x2="48" y2="4.5" stroke="#eae1cc" stroke-width="0.4" opacity="0.55" />
+                <line x1="24" y1="0" x2="24" y2="6" stroke="#ded2b7" stroke-width="0.55" opacity="0.42" />
+              </pattern>
+
+              <!-- Onion-skin carbon duplicate paper texture -->
+              <pattern id="carbonPaperPattern" width="28" height="7" patternUnits="userSpaceOnUse">
+                <rect width="28" height="7" fill="#dce4ee" />
+                <line x1="0" y1="3" x2="28" y2="3" stroke="#cbd6e4" stroke-width="0.5" opacity="0.65" />
+                <circle cx="8" cy="5.5" r="0.35" fill="#9fb0c7" opacity="0.35" />
+                <circle cx="21" cy="1.5" r="0.3" fill="#9fb0c7" opacity="0.3" />
+              </pattern>
+
+              <!-- Security weave band -->
+              <pattern id="guilloche" width="16" height="8" patternUnits="userSpaceOnUse">
+                <path d="M0 4 Q4 0 8 4 T16 4" fill="none" stroke="#8ea098" stroke-width="0.45" opacity="0.38" />
+                <path d="M0 4 Q4 8 8 4 T16 4" fill="none" stroke="#8ea098" stroke-width="0.45" opacity="0.28" />
+              </pattern>
+
+              <linearGradient id="deskLeather" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2b312f" />
+                <stop offset="100%" stop-color="#1d2220" />
+              </linearGradient>
+
+              <linearGradient id="gutterShadow" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="rgba(0,0,0,0.46)" />
+                <stop offset="48%" stop-color="rgba(0,0,0,0.08)" />
+                <stop offset="100%" stop-color="rgba(0,0,0,0.34)" />
+              </linearGradient>
+
+              <linearGradient id="carbonFoil" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#2d333c" />
+                <stop offset="55%" stop-color="#171b20" />
+                <stop offset="100%" stop-color="#0f1216" />
+              </linearGradient>
+
+              <linearGradient id="penBarrel" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#254c9c" />
+                <stop offset="32%" stop-color="#163574" />
+                <stop offset="72%" stop-color="#0e224d" />
+                <stop offset="100%" stop-color="#091634" />
+              </linearGradient>
+
+              <linearGradient id="goldNib" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f2d68d" />
+                <stop offset="48%" stop-color="#c9a252" />
+                <stop offset="100%" stop-color="#8b6826" />
+              </linearGradient>
+
+              <filter id="softCarbon" x="-6%" y="-12%" width="112%" height="128%">
+                <feGaussianBlur stdDeviation="0.55" />
+              </filter>
+
+              <filter id="paperShadow" x="-8%" y="-12%" width="116%" height="130%">
+                <feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#090d0b" flood-opacity="0.38" />
+              </filter>
+
+              <filter id="tearShadow" x="-10%" y="-12%" width="120%" height="130%">
+                <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#050807" flood-opacity="0.5" />
+              </filter>
+
+              <!-- Exact clip for cheque body / stub interior -->
+              <clipPath id="chequeClip">
+                <rect x="0" y="0" width="760" height="236" />
+              </clipPath>
+            </defs>
+
+            <!-- Folio Leather Cover Backing -->
+            <g id="folioBase">
+              <rect x="34" y="10" width="972" height="550" rx="10" fill="url(#deskLeather)" stroke="#3e4643" stroke-width="1.2" />
+              <rect x="44" y="20" width="952" height="530" rx="6" fill="none" stroke="rgba(200,162,90,0.22)" stroke-width="0.9" stroke-dasharray="4 4" />
+              <!-- Brass center binding fold -->
+              <rect x="34" y="274" width="972" height="24" fill="url(#gutterShadow)" />
+              <line x1="48" y1="286" x2="992" y2="286" stroke="rgba(0,0,0,0.48)" stroke-width="1.2" />
+              <!-- Brass spiral/binding clips -->
+              <g fill="#a98a4c" opacity="0.72">
+                <rect x="148" y="278" width="26" height="16" rx="3" />
+                <rect x="498" y="278" width="44" height="16" rx="3" />
+                <rect x="866" y="278" width="26" height="16" rx="3" />
+              </g>
+            </g>
+
+            <!-- ========================================================= -->
+            <!-- LOWER HALF: CARBON PAPER BACKING + CARBON DUPLICATE SHEET -->
+            <!-- ========================================================= -->
+            <g id="carbonAssembly" transform="translate(66, 304)">
+              <!-- Dark wax carbon transfer sheet peeking out slightly right & top -->
+              <g id="carbonFoilPeeker">
+                <polygon points="10,-6 908,-6 916,232 10,238" fill="url(#carbonFoil)" stroke="#353d47" stroke-width="0.8" />
+                <!-- glossy diagonal sheen on carbon film -->
+                <polygon points="620,-6 745,-6 610,236 485,236" fill="rgba(160,188,230,0.06)" />
+                <text x="898" y="13" text-anchor="end" fill="rgba(200,214,234,0.34)" font-size="8.5" letter-spacing="2" class="sans-label">CARBON FILM</text>
+              </g>
+
+              <!-- Onion-skin Carbon Copy Leaf -->
+              <g filter="url(#paperShadow)">
+                <rect x="0" y="4" width="902" height="232" rx="2" fill="url(#carbonPaperPattern)" stroke="#b3c0d1" stroke-width="1" />
+                <!-- Vertical faint stub perforation on copy -->
+                <line x1="176" y1="4" x2="176" y2="236" stroke="#9aaac0" stroke-width="1" stroke-dasharray="3 4" />
+                <!-- Top band -->
+                <rect x="188" y="14" width="702" height="26" fill="rgba(110,132,164,0.1)" />
+                <text x="196" y="31" font-size="11.5" font-weight="600" letter-spacing="1.4" fill="#5b6d85" class="serif-label">FIRST MERCANTILE TRUST</text>
+                <text x="415" y="30" font-size="9" letter-spacing="1.6" fill="#6f8096" class="sans-label">DUPLICATE COPY &mdash; NON-NEGOTIABLE</text>
+                <text x="880" y="31" text-anchor="end" font-size="12" font-weight="600" fill="#546782" class="micr">0418</text>
+
+                <!-- Carbon Stub Printed Labels -->
+                <g fill="#6b7c94" font-size="8" letter-spacing="1.1" class="sans-label">
+                  <text x="16" y="30" font-weight="700" font-size="9.5">RECORD STUB</text>
+                  <text x="16" y="56">NO. 0418</text>
+                  <line x1="16" y1="84" x2="160" y2="84" stroke="#9aaac0" stroke-width="0.7" />
+                  <text x="16" y="79">DATE</text>
+                  <line x1="16" y1="118" x2="160" y2="118" stroke="#9aaac0" stroke-width="0.7" />
+                  <text x="16" y="113">TO</text>
+                  <line x1="16" y1="152" x2="160" y2="152" stroke="#9aaac0" stroke-width="0.7" />
+                  <text x="16" y="147">FOR</text>
+                  <line x1="16" y1="186" x2="160" y2="186" stroke="#9aaac0" stroke-width="0.7" />
+                  <text x="16" y="181">AMOUNT</text>
+                  <line x1="16" y1="216" x2="160" y2="216" stroke="#9aaac0" stroke-width="0.7" />
+                  <text x="16" y="211">BALANCE</text>
+                </g>
+
+                <!-- Carbon Cheque Printed Field Lines -->
+                <g stroke="#96a7be" stroke-width="0.85">
+                  <!-- Date line -->
+                  <line x1="696" y1="74" x2="880" y2="74" />
+                  <!-- Payee line -->
+                  <line x1="258" y1="114" x2="684" y2="114" />
+                  <!-- Amount box -->
+                  <rect x="702" y="88" width="178" height="32" fill="rgba(255,255,255,0.28)" stroke="#8fa1b8" />
+                  <!-- Words line -->
+                  <line x1="196" y1="154" x2="844" y2="154" />
+                  <!-- Memo -->
+                  <line x1="238" y1="193" x2="500" y2="193" />
+                  <!-- Signature -->
+                  <line x1="566" y1="193" x2="878" y2="193" />
+                </g>
+
+                <g fill="#6b7c94" font-size="8.5" letter-spacing="0.9" class="sans-label">
+                  <text x="656" y="72">DATE</text>
+                  <text x="196" y="102">PAY TO THE</text>
+                  <text x="196" y="113">ORDER OF</text>
+                  <text x="710" y="109" font-size="14" font-weight="600" fill="#5e7089">$</text>
+                  <text x="848" y="152" font-size="8.5">DOLLARS</text>
+                  <text x="196" y="196">MEMO</text>
+                  <text x="566" y="211" font-size="7.5" letter-spacing="1.2">AUTHORIZED SIGNATURE</text>
+                </g>
+
+                <!-- Faint diagonal watermark text -->
+                <text x="536" y="136" text-anchor="middle" font-size="40" font-weight="700" letter-spacing="10" fill="rgba(70,92,128,0.055)" transform="rotate(-8 536 136)" class="sans-label">COPY</text>
+
+                <!-- Live carbon transfer pressure spot glow -->
+                <circle id="carbonPressureSpot" cx="270" cy="108" r="24" fill="rgba(34, 62, 118, 0.14)" opacity="0" />
+
+                <!-- CARBON INK LAYER (mirrored strokes delayed a beat behind original) -->
+                <g id="carbonInkLayer" filter="url(#softCarbon)" opacity="0.82">
+                  <!-- Carbon Stub Values -->
+                  <g id="carbonStubValues" fill="var(--carbon-ink)" class="micr" font-size="10.5">
+                    <text id="cStubDate" x="58" y="80" opacity="0">24 DEC 26</text>
+                    <text id="cStubTo" x="42" y="114" opacity="0">MERIDIAN ARCH</text>
+                    <text id="cStubFor" x="48" y="148" opacity="0">STEELWORK II</text>
+                    <text id="cStubAmt" x="72" y="182" opacity="0">$4,850.00</text>
+                    <text id="cStubBal" x="72" y="212" opacity="0">$18,420.50</text>
+                  </g>
+                  <!-- Carbon Date -->
+                  <g id="carbonDateDigits" fill="var(--carbon-ink)" font-size="14" font-weight="500" class="serif-label" transform="translate(182, 4)"></g>
+                  <!-- Carbon Payee Stroke Paths (injected by JS to mirror original exactly) -->
+                  <g id="carbonPayeePaths" fill="none" stroke="var(--carbon-ink)" stroke-linecap="round" stroke-linejoin="round" transform="translate(182.9, 4.7)"></g>
+                  <!-- Carbon Amount Box Numerals (injected by JS) -->
+                  <g id="carbonAmountDigits" fill="var(--carbon-ink)" font-size="20" font-weight="600" class="micr" transform="translate(182.8, 4.6)"></g>
+                  <!-- Carbon Words Line -->
+                  <g id="carbonWordsGroup" fill="var(--carbon-ink)" font-size="13.5" font-weight="500" class="serif-label" transform="translate(182.6, 4.8)"></g>
+                  <!-- Carbon Memo & Signature -->
+                  <g id="carbonMemoGroup" fill="var(--carbon-ink)" font-size="12" font-weight="500" class="serif-label" transform="translate(182.5, 4.7)"></g>
+                  <g id="carbonSigPaths" fill="none" stroke="var(--carbon-ink)" stroke-linecap="round" stroke-linejoin="round" transform="translate(182.9, 4.8)"></g>
+                </g>
+
+                <!-- DUPLICATE RETAINED stamp (sits cleanly in open upper band clear of text!) -->
+                <g id="retainedStamp" transform="translate(548, 60) rotate(-7)" opacity="0">
+                  <rect x="-80" y="-16" width="160" height="29" rx="3" fill="none" stroke="#2f4d86" stroke-width="2" opacity="0.82" />
+                  <rect x="-76" y="-12" width="152" height="21" rx="1.5" fill="none" stroke="#2f4d86" stroke-width="0.8" opacity="0.72" />
+                  <text x="0" y="2.5" text-anchor="middle" font-size="10.2" font-weight="700" letter-spacing="2" fill="#2f4d86" class="sans-label">RETAINED COPY</text>
+                </g>
+              </g>
+            </g>
+
+            <!-- ========================================================= -->
+            <!-- UPPER HALF: ORIGINAL LAID-PAPER CHEQUE + PERFORATED STUB  -->
+            <!-- ========================================================= -->
+            <g id="originalLayer" transform="translate(66, 30)">
+              <!-- Recessed shadow cavity exposed when stub tears apart -->
+              <rect id="tearGapBack" x="164" y="8" width="38" height="224" fill="#0d1210" opacity="0" />
+
+              <!-- STUB (Left Side) -->
+              <g id="stubGroup" filter="url(#paperShadow)">
+                <!-- Serrated right edge built in JS so teeth interlock with cheque -->
+                <path id="stubPaper" fill="url(#laidPattern)" stroke="#c8bc9f" stroke-width="1" />
+                <g fill="var(--print-muted)" font-size="8" letter-spacing="1.15" class="sans-label">
+                  <text x="16" y="30" font-weight="700" font-size="9.8" fill="var(--print-ink)">CHECK STUB</text>
+                  <text x="16" y="45" fill="#7c6838" font-weight="600" class="micr" font-size="9">NO. 0418</text>
+                  <line x1="16" y1="84" x2="156" y2="84" stroke="#bfb296" stroke-width="0.8" />
+                  <text x="16" y="79">DATE</text>
+                  <line x1="16" y1="118" x2="156" y2="118" stroke="#bfb296" stroke-width="0.8" />
+                  <text x="16" y="113">TO</text>
+                  <line x1="16" y1="152" x2="156" y2="152" stroke="#bfb296" stroke-width="0.8" />
+                  <text x="16" y="147">FOR</text>
+                  <line x1="16" y1="186" x2="156" y2="186" stroke="#bfb296" stroke-width="0.8" />
+                  <text x="16" y="181">AMOUNT</text>
+                  <line x1="16" y1="216" x2="156" y2="216" stroke="#bfb296" stroke-width="0.8" />
+                  <text x="16" y="211">BALANCE</text>
+                </g>
+
+                <!-- Stub Blue Ink Entries -->
+                <g fill="var(--blue-ink)" class="micr" font-size="10.5" font-weight="500">
+                  <text id="oStubDate" x="58" y="80" opacity="0">24 DEC 26</text>
+                  <text id="oStubTo" x="42" y="114" opacity="0">MERIDIAN ARCH</text>
+                  <text id="oStubFor" x="48" y="148" opacity="0">STEELWORK II</text>
+                  <text id="oStubAmt" x="72" y="182" opacity="0">$4,850.00</text>
+                  <text id="oStubBal" x="72" y="212" opacity="0">$18,420.50</text>
+                </g>
+              </g>
+
+              <!-- ORIGINAL CHEQUE BODY (Right Side, tears away smoothly) -->
+              <g id="chequeGroup" filter="url(#tearShadow)">
+                <!-- Serrated left edge built in JS so teeth mirror stub -->
+                <path id="chequePaper" fill="url(#laidPattern)" stroke="#c8bc9f" stroke-width="1" />
+                <!-- Ornamental security frame -->
+                <rect x="192" y="12" width="698" height="212" fill="none" stroke="#9aa89e" stroke-width="0.85" />
+                <rect x="196" y="16" width="690" height="204" fill="none" stroke="#c8d0c5" stroke-width="0.6" />
+                <rect x="196" y="16" width="690" height="24" fill="url(#guilloche)" />
+
+                <!-- Bank emblem + identity -->
+                <g transform="translate(206, 20)">
+                  <rect x="0" y="2" width="14" height="14" rx="2" fill="#23423a" />
+                  <path d="M3 12 L7 5 L11 12 Z" fill="none" stroke="#d8be7d" stroke-width="1.3" />
+                  <text x="22" y="13" font-size="11.5" font-weight="600" letter-spacing="1.4" fill="var(--print-ink)" class="serif-label">FIRST MERCANTILE TRUST</text>
+                </g>
+                <text x="458" y="32" font-size="8.5" letter-spacing="1.3" fill="var(--print-muted)" class="sans-label">NEW YORK &middot; EST. 1894</text>
+                <text x="876" y="33" text-anchor="end" font-size="13.5" font-weight="600" fill="var(--print-ink)" class="micr">0418</text>
+
+                <!-- Faint decorative watermark medallion -->
+                <g transform="translate(534, 122)" opacity="0.065">
+                  <circle cx="0" cy="0" r="64" fill="none" stroke="#243a34" stroke-width="2" />
+                  <circle cx="0" cy="0" r="52" fill="none" stroke="#243a34" stroke-width="0.9" stroke-dasharray="3 3" />
+                  <circle cx="0" cy="0" r="24" fill="none" stroke="#243a34" stroke-width="1.2" />
+                </g>
+
+                <!-- Printed Cheque Lines -->
+                <g stroke="#8e9489" stroke-width="0.95">
+                  <line x1="696" y1="74" x2="878" y2="74" />
+                  <line x1="258" y1="114" x2="684" y2="114" />
+                  <rect x="702" y="88" width="176" height="32" fill="#fcfaf4" stroke="#6f7b72" stroke-width="1.05" />
+                  <line x1="196" y1="154" x2="844" y2="154" />
+                  <line x1="238" y1="198" x2="500" y2="198" />
+                  <line x1="566" y1="198" x2="878" y2="198" />
+                </g>
+
+                <!-- Printed Field Labels -->
+                <g fill="var(--print-muted)" font-size="8.2" letter-spacing="0.95" class="sans-label">
+                  <text x="656" y="72">DATE</text>
+                  <text x="200" y="102">PAY TO THE</text>
+                  <text x="200" y="113">ORDER OF</text>
+                  <text x="710" y="110" font-size="14.5" font-weight="600" fill="var(--print-ink)">$</text>
+                  <text x="848" y="152" font-size="8.2">DOLLARS</text>
+                  <text x="200" y="191">MEMO</text>
+                  <text x="566" y="207" font-size="7.2" letter-spacing="1.2">AUTHORIZED SIGNATURE</text>
+                </g>
+
+                <!-- MICR Routing Strip (clear of signature label!) -->
+                <text x="202" y="220" text-anchor="start" font-size="9.8" fill="#2f3734" opacity="0.8" class="micr">⑆021000021⑆ 0048192041⑈ 0418</text>
+
+                <!-- ORIGINAL BLUE FOUNTAIN INK LAYER -->
+                <g id="originalInkLayer">
+                  <g id="origDateDigits" fill="var(--blue-ink)" font-size="14" font-weight="500" class="serif-label" transform="translate(182, 0)"></g>
+                  <g id="origPayeePaths" fill="none" stroke="var(--blue-ink)" stroke-linecap="round" stroke-linejoin="round" transform="translate(182, 0)"></g>
+                  <g id="origAmountDigits" fill="var(--blue-ink-deep)" font-size="20" font-weight="700" class="micr" transform="translate(182, 0)"></g>
+                  <g id="origWordsGroup" fill="var(--blue-ink)" font-size="13.5" font-weight="500" class="serif-label" transform="translate(182, 0)"></g>
+                  <g id="origMemoGroup" fill="var(--blue-ink)" font-size="12" font-weight="500" class="serif-label" transform="translate(182, 0)"></g>
+                  <g id="origSigPaths" fill="none" stroke="var(--blue-ink-deep)" stroke-linecap="round" stroke-linejoin="round" transform="translate(182, 0)"></g>
+                </g>
+              </g>
+
+              <!-- Visible perforation line before tear completes -->
+              <line id="perfLine" x1="176" y1="6" x2="176" y2="230" stroke="#9e9176" stroke-width="1" stroke-dasharray="2.5 4.5" opacity="0.88" />
+              <g id="perfHoles"></g>
+              <!-- Loose torn paper chad specks revealed after tear -->
+              <g id="tornChads" opacity="0"></g>
+            </g>
+
+            <!-- FOUNTAIN PEN + NIB (tracks active stroke tip!) -->
+            <g id="fountainPen" transform="translate(268, 108) rotate(-8)">
+              <g filter="url(#paperShadow)">
+                <!-- Pen Shadow tip offset -->
+                <polygon points="0,0 14,-6 24,-9 24,9 14,6" fill="url(#goldNib)" stroke="#7c5d22" stroke-width="0.6" />
+                <line x1="0" y1="0" x2="16" y2="0" stroke="#2c2210" stroke-width="0.7" />
+                <circle cx="15.5" cy="0" r="1.4" fill="#1b1407" />
+                <!-- Grip section -->
+                <path d="M24,-9 L58,-11 L58,11 L24,9 Z" fill="#14191d" stroke="#2f3a42" stroke-width="0.6" />
+                <!-- Brass ring -->
+                <rect x="58" y="-12" width="6" height="24" rx="1" fill="url(#goldNib)" />
+                <!-- Deep cobalt barrel -->
+                <path d="M64,-12 L212,-9.5 C220,-9.5 224,-4 224,0 C224,4 220,9.5 212,9.5 L64,12 Z" fill="url(#penBarrel)" stroke="#08142e" stroke-width="0.8" />
+                <!-- Specular barrel highlight -->
+                <path d="M68,-7.5 L208,-5.5" stroke="rgba(165, 196, 255, 0.34)" stroke-width="2.2" stroke-linecap="round" />
+                <!-- Gold clip -->
+                <rect x="148" y="-13" width="52" height="3.2" rx="1.6" fill="url(#goldNib)" />
+                <!-- Tiny wet blue ink bead at nib tip -->
+                <circle id="nibInkDot" cx="0.6" cy="0" r="2.2" fill="#1b4cb8" opacity="0.65" />
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <footer class="foot-bar">
+          <span class="rail-label">Scroll to draft &amp; detach</span>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="step-marks">
+            <span id="mark0" class="active">01 Blank</span>
+            <span id="mark1">02 Ghost Copy</span>
+            <span id="mark2">03 Torn Stub</span>
+          </div>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

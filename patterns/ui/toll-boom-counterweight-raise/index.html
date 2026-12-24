@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Toll Boom — Counterweight Raise</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --sky-top: #ccd8e2;
+        --sky-bot: #f2f0ea;
+        --ink-dark: #181c21;
+        --muted: #525d69;
+        --red: #e03329;
+        --amber: #f0a202;
+        --green: #16a34a;
+      }
+
+      body {
+        background: var(--sky-bot);
+        color: var(--ink-dark);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background: linear-gradient(180deg, var(--sky-top) 0%, #e4eaee 56%, var(--sky-bot) 80%, #2a3037 80%, #1e2328 100%);
+      }
+
+      .scene {
+        position: relative;
+        width: min(100vw, 177.78vh);
+        height: min(56.25vw, 100vh);
+        max-width: 1440px;
+        max-height: 810px;
+      }
+
+      .scene svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+
+      .hud {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: 26px 44px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 24px;
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--red);
+        margin: 0 0 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .kicker::before {
+        content: "";
+        width: 18px;
+        height: 2px;
+        background: currentColor;
+      }
+
+      h1 {
+        font-family: var(--wide);
+        font-size: clamp(26px, 2.8vw, 38px);
+        font-weight: 700;
+        font-stretch: 106%;
+        letter-spacing: -0.028em;
+        line-height: 1.02;
+        margin: 0;
+        color: var(--ink-dark);
+      }
+
+      .sub {
+        margin: 6px 0 0;
+        font-size: 13px;
+        line-height: 1.42;
+        color: var(--muted);
+        max-width: 390px;
+      }
+
+      .telemetry {
+        display: flex;
+        gap: 10px;
+      }
+
+      .chip {
+        background: rgba(24, 28, 33, 0.9);
+        color: #f4f1ea;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 6px;
+        padding: 8px 13px;
+        min-width: 98px;
+      }
+
+      .chip-label {
+        display: block;
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #9ba5b0;
+        margin-bottom: 3px;
+      }
+
+      .chip-val {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-family: var(--wide);
+        font-size: 12.5px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--red);
+      }
+
+      .scroll-rail {
+        position: absolute;
+        left: 44px;
+        right: 44px;
+        bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.68);
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      .rail-track {
+        flex: 1;
+        height: 2px;
+        background: rgba(244, 241, 234, 0.16);
+        overflow: hidden;
+      }
+
+      .rail-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--red), var(--amber), var(--green));
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .scroll-track {
+          height: 100vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track" id="track">
+      <div class="stage">
+        <header class="hud">
+          <div>
+            <p class="kicker">Lane 03 · Alpine Crossing</p>
+            <h1>Pull, swing, clear.</h1>
+            <p class="sub">Tearing the paper stub releases the pivoted boom while a 180 kg concrete counterweight drops down its far cable.</p>
+          </div>
+          <div class="telemetry" aria-label="Gate telemetry">
+            <div class="chip">
+              <span class="chip-label">Signal</span>
+              <span class="chip-val"><span class="dot" id="hudDot"></span><span id="hudSig">STOP</span></span>
+            </div>
+            <div class="chip">
+              <span class="chip-label">Boom</span>
+              <span class="chip-val" id="hudAngle">0°</span>
+            </div>
+            <div class="chip">
+              <span class="chip-label">Counterwt</span>
+              <span class="chip-val" id="hudWeight">HIGH</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="scene">
+          <svg id="tollScene" viewBox="0 0 1280 720" role="img" aria-label="Architectural elevation of a toll booth with pivoted boom barrier, dual-sheave steel cable, concrete counterweight descending down guide rails, paper ticket stub, and waiting coupe">
+            <defs>
+              <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#c9d6e1" />
+                <stop offset="68%" stop-color="#e7ecee" />
+                <stop offset="100%" stop-color="#f2efe8" />
+              </linearGradient>
+              <linearGradient id="concreteLight" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#d4d5ce" />
+                <stop offset="100%" stop-color="#a8aca6" />
+              </linearGradient>
+              <linearGradient id="concreteDark" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#9ca19b" />
+                <stop offset="100%" stop-color="#6c726d" />
+              </linearGradient>
+              <linearGradient id="steelBeam" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#454e59" />
+                <stop offset="45%" stop-color="#282f37" />
+                <stop offset="100%" stop-color="#171b20" />
+              </linearGradient>
+              <linearGradient id="asphalt" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#353c44" />
+                <stop offset="100%" stop-color="#20252a" />
+              </linearGradient>
+              <linearGradient id="glassGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#5d7889" />
+                <stop offset="42%" stop-color="#2f424f" />
+                <stop offset="100%" stop-color="#1a262e" />
+              </linearGradient>
+              <linearGradient id="carBody" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fbf9f4" />
+                <stop offset="56%" stop-color="#e3dfd6" />
+                <stop offset="100%" stop-color="#b8b3a8" />
+              </linearGradient>
+              <pattern id="boomStripe" width="44" height="22" patternUnits="userSpaceOnUse" patternTransform="skewX(-28)">
+                <rect width="44" height="22" fill="#f7f5ef" />
+                <rect width="22" height="22" fill="#e03329" />
+              </pattern>
+              <pattern id="awningStripe" width="24" height="24" patternUnits="userSpaceOnUse">
+                <rect width="24" height="24" fill="#f5f1e8" />
+                <rect width="12" height="24" fill="#d9382d" />
+              </pattern>
+              <filter id="glowLens" x="-60%" y="-60%" width="220%" height="220%">
+                <feGaussianBlur stdDeviation="5.5" result="b" />
+                <feMerge>
+                  <feMergeNode in="b" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Sky & subtle architectural drafting background -->
+            <rect x="0" y="0" width="1280" height="588" fill="url(#skyGrad)" />
+            <g stroke="rgba(42,56,70,0.06)" stroke-width="1">
+              <line x1="0" y1="224" x2="1280" y2="224" stroke-dasharray="4 8" />
+              <line x1="0" y1="360" x2="1280" y2="360" stroke-dasharray="4 8" />
+              <line x1="0" y1="496" x2="1280" y2="496" stroke-dasharray="4 8" />
+            </g>
+
+            <!-- Distant alpine viaduct arches for depth -->
+            <g fill="#cad3d8" opacity="0.52">
+              <rect x="0" y="458" width="1280" height="16" />
+              <path d="M 40 588 L 40 474 L 180 474 L 180 588 L 154 588 L 154 532 A 44 44 0 0 0 66 532 L 66 588 Z" />
+              <path d="M 880 588 L 880 474 L 1060 474 L 1060 588 L 1030 588 L 1030 532 A 60 60 0 0 0 910 532 L 910 588 Z" />
+              <path d="M 1090 588 L 1090 474 L 1270 474 L 1270 588 L 1240 588 L 1240 532 A 60 60 0 0 0 1120 532 L 1120 588 Z" />
+            </g>
+
+            <!-- Concrete apron & asphalt lane -->
+            <rect x="0" y="566" width="1280" height="24" fill="#c7c8c1" stroke="#969a94" stroke-width="1" />
+            <rect x="0" y="588" width="1280" height="132" fill="url(#asphalt)" />
+            <!-- Lane center dash & painted stop line -->
+            <rect x="862" y="592" width="14" height="62" rx="1" fill="#f3f0e7" opacity="0.88" />
+            <g fill="#f3f0e7" opacity="0.3">
+              <rect x="70" y="644" width="66" height="6" />
+              <rect x="190" y="644" width="66" height="6" />
+              <rect x="310" y="644" width="66" height="6" />
+              <rect x="430" y="644" width="66" height="6" />
+              <rect x="550" y="644" width="66" height="6" />
+              <rect x="670" y="644" width="66" height="6" />
+              <rect x="940" y="644" width="66" height="6" />
+              <rect x="1060" y="644" width="66" height="6" />
+              <rect x="1180" y="644" width="66" height="6" />
+            </g>
+            <!-- Asphalt lane stencil -->
+            <text x="900" y="622" fill="#f3f0e7" font-size="11" font-weight="700" letter-spacing="2.2" opacity="0.48">STOP LINE</text>
+
+            <!-- Counterweight Guide Tower (Left side, centered at x=266) -->
+            <g id="cwTower">
+              <!-- Tower concrete plinth -->
+              <rect x="206" y="544" width="120" height="24" rx="2" fill="url(#concreteDark)" stroke="#4c524d" stroke-width="1.2" />
+              <!-- Rubber bumper stops at bottom of shaft -->
+              <rect x="241" y="534" width="16" height="10" rx="2" fill="#1e2226" />
+              <rect x="275" y="534" width="16" height="10" rx="2" fill="#1e2226" />
+              <rect x="241" y="534" width="16" height="3" fill="#e03329" />
+              <rect x="275" y="534" width="16" height="3" fill="#e03329" />
+              <!-- Twin vertical H-beam guide rails -->
+              <rect x="218" y="218" width="14" height="328" fill="url(#steelBeam)" />
+              <rect x="300" y="218" width="14" height="328" fill="url(#steelBeam)" />
+              <!-- Subtle cross-bracing behind shaft -->
+              <g stroke="#505b66" stroke-width="1.5" opacity="0.38">
+                <line x1="232" y1="268" x2="300" y2="328" />
+                <line x1="300" y1="268" x2="232" y2="328" />
+                <line x1="232" y1="368" x2="300" y2="428" />
+                <line x1="300" y1="368" x2="232" y2="428" />
+                <line x1="232" y1="468" x2="300" y2="528" />
+                <line x1="300" y1="468" x2="232" y2="528" />
+              </g>
+              <!-- Shaft elevation ruler ticks -->
+              <g stroke="#404952" stroke-width="1" opacity="0.65">
+                <line x1="204" y1="274" x2="214" y2="274" />
+                <line x1="204" y1="318" x2="214" y2="318" />
+                <line x1="204" y1="362" x2="214" y2="362" />
+                <line x1="204" y1="406" x2="214" y2="406" />
+                <line x1="204" y1="450" x2="214" y2="450" />
+                <line x1="204" y1="494" x2="214" y2="494" />
+                <line x1="204" y1="538" x2="214" y2="538" />
+              </g>
+              <text x="196" y="278" text-anchor="end" fill="#525d69" font-size="8.5" font-weight="700" letter-spacing="1">MAX</text>
+              <text x="196" y="528" text-anchor="end" fill="#525d69" font-size="8.5" font-weight="700" letter-spacing="1">LOW</text>
+            </g>
+
+            <!-- Main Boom Pivot Pylon (Right of kiosk, x=538) -->
+            <g id="pivotPylon">
+              <rect x="524" y="218" width="28" height="350" fill="url(#steelBeam)" stroke="#13171b" />
+              <rect x="506" y="544" width="64" height="24" rx="2" fill="url(#concreteDark)" stroke="#4c524d" />
+              <!-- Bracket extending right for pulley P1 axle (562, 224) -->
+              <polygon points="524,208 584,208 584,238 552,256 524,256" fill="#2c333c" stroke="#15191e" />
+            </g>
+
+            <!-- Overhead Steel Cable Beam connecting Tower P2 (290, 224) to Pivot P1 (562, 224) -->
+            <g id="gantryBeam">
+              <rect x="214" y="218" width="372" height="18" rx="2" fill="#232930" stroke="#12161a" />
+              <rect x="218" y="222" width="364" height="4" fill="#46505c" opacity="0.7" />
+              <!-- Gusset plate under P2 -->
+              <rect x="272" y="214" width="36" height="24" rx="3" fill="#2d343d" stroke="#14181d" />
+            </g>
+
+            <!-- Toll Kiosk & Glazed Booth (x=344..470) -->
+            <g id="kiosk">
+              <!-- Ground concrete pad -->
+              <rect x="334" y="556" width="166" height="12" fill="#a8aca5" stroke="#666c66" />
+              <!-- Lower concrete body -->
+              <rect x="346" y="458" width="114" height="98" fill="url(#concreteLight)" stroke="#6c726d" stroke-width="1.2" />
+              <!-- Upper glass cabin -->
+              <rect x="346" y="366" width="114" height="92" fill="url(#glassGrad)" stroke="#1e242b" stroke-width="2" />
+              <!-- Diagonal window reflections -->
+              <polygon points="354,370 386,370 354,432" fill="#ffffff" opacity="0.12" />
+              <polygon points="396,370 412,370 364,454 348,454" fill="#ffffff" opacity="0.08" />
+              <!-- Window mullion -->
+              <line x1="402" y1="366" x2="402" y2="458" stroke="#1c2229" stroke-width="3" />
+              <!-- Booth signage band -->
+              <rect x="346" y="454" width="114" height="20" fill="#1d2228" />
+              <text x="403" y="467.5" text-anchor="middle" fill="#f4f1ea" font-size="9" font-weight="700" letter-spacing="1.8">TOLL · 03</text>
+              <!-- Cantilever striped awning roof -->
+              <rect x="330" y="346" width="146" height="20" rx="2" fill="#232930" />
+              <rect x="330" y="358" width="146" height="8" fill="url(#awningStripe)" />
+
+              <!-- Ticket Dispenser Pedestal next to kiosk -->
+              <rect x="466" y="438" width="38" height="118" rx="4" fill="#262d35" stroke="#111519" stroke-width="1.2" />
+              <rect x="472" y="446" width="26" height="14" rx="2" fill="#101418" />
+              <circle id="dispLed" cx="485" cy="453" r="3.5" fill="#f0a202" />
+              <!-- Ticket slot slit -->
+              <rect x="471" y="472" width="28" height="6" rx="1.5" fill="#090c0f" stroke="#535e6b" stroke-width="1" />
+              <text x="485" y="544" text-anchor="middle" fill="#9ea8b3" font-size="6.5" font-weight="700" letter-spacing="1">TICKET</text>
+            </g>
+
+            <!-- Ticket stub (intact at 0 -> torn free at 0.5 -> cleared at 1.0) -->
+            <g id="ticketTop" transform="translate(485 476)">
+              <rect x="-11" y="0" width="22" height="16" fill="#f7f1e1" stroke="#b9ad92" stroke-width="0.8" />
+              <line x1="-11" y1="16" x2="11" y2="16" stroke="#c84a31" stroke-width="1" stroke-dasharray="2 2" />
+              <rect x="-7" y="4" width="14" height="2.5" fill="#1d2228" opacity="0.7" />
+              <rect x="-7" y="9" width="10" height="2" fill="#e03329" />
+            </g>
+            <g id="ticketBottom" transform="translate(485 492)">
+              <path d="M -11 0 L -7 -2 L -3 1 L 1 -2 L 5 1 L 9 -2 L 11 0 L 11 22 L -11 22 Z" fill="#f7f1e1" stroke="#b9ad92" stroke-width="0.8" />
+              <rect x="-7" y="6" width="14" height="2.2" fill="#1d2228" opacity="0.6" />
+              <rect x="-7" y="11" width="14" height="2.2" fill="#1d2228" opacity="0.4" />
+              <text x="0" y="19" text-anchor="middle" fill="#e03329" font-size="5" font-weight="700">03</text>
+            </g>
+            <g id="tearBurst" opacity="0" stroke="#e03329" stroke-width="1.6" stroke-linecap="round">
+              <line x1="466" y1="490" x2="458" y2="485" />
+              <line x1="504" y1="490" x2="512" y2="485" />
+              <line x1="485" y1="504" x2="485" y2="512" opacity="0" />
+            </g>
+
+            <!-- 3-Lens Traffic Signal Housing mounted on left face of pivot pylon -->
+            <g id="signalHead">
+              <rect x="488" y="274" width="38" height="92" rx="7" fill="#1a1f25" stroke="#454f5b" stroke-width="1.5" />
+              <rect x="526" y="314" width="10" height="12" fill="#2c333c" />
+              <circle id="sigRed" cx="507" cy="294" r="10.5" fill="#ff3b2f" filter="url(#glowLens)" />
+              <circle id="sigAmber" cx="507" cy="320" r="10.5" fill="#463718" />
+              <circle id="sigGreen" cx="507" cy="346" r="10.5" fill="#183d25" />
+            </g>
+
+            <!-- Dynamic Steel Counterweight Cable (exact tangent path over P2 & P1) -->
+            <g id="cableGroup">
+              <!-- Vertical drop from left tangent of P2 (266, 224) to CW lifting lug -->
+              <line id="cableVert" x1="266" y1="224" x2="266" y2="272" stroke="#181d23" stroke-width="3" />
+              <!-- Horizontal span across tops of P2 and P1 -->
+              <line x1="290" y1="200" x2="562" y2="200" stroke="#181d23" stroke-width="3" />
+            </g>
+
+            <!-- Grooved Steel Sheave Pulley Wheels (rotate physically with cable travel) -->
+            <g id="pulleyP2" transform="translate(290 224)">
+              <circle cx="0" cy="0" r="24" fill="#3a434d" stroke="#14181d" stroke-width="2" />
+              <circle cx="0" cy="0" r="18" fill="#5e6873" stroke="#222830" stroke-width="1.5" />
+              <g id="pulleyP2Spokes" stroke="#232a32" stroke-width="3">
+                <line x1="-17" y1="0" x2="17" y2="0" />
+                <line x1="0" y1="-17" x2="0" y2="17" />
+              </g>
+              <circle cx="0" cy="0" r="5" fill="#f0a202" stroke="#181d23" stroke-width="1.5" />
+            </g>
+
+            <g id="pulleyP1" transform="translate(562 224)">
+              <circle cx="0" cy="0" r="24" fill="#3a434d" stroke="#14181d" stroke-width="2" />
+              <circle cx="0" cy="0" r="18" fill="#5e6873" stroke="#222830" stroke-width="1.5" />
+              <g id="pulleyP1Spokes" stroke="#232a32" stroke-width="3">
+                <line x1="-17" y1="0" x2="17" y2="0" />
+                <line x1="0" y1="-17" x2="0" y2="17" />
+              </g>
+              <circle cx="0" cy="0" r="5" fill="#f0a202" stroke="#181d23" stroke-width="1.5" />
+            </g>
+
+            <!-- Precast Concrete Counterweight Block (travels vertically in shaft at x=266) -->
+            <g id="counterweight" transform="translate(266 272)">
+              <!-- Steel lifting lug & shackle pin -->
+              <path d="M -8 0 L -8 -10 Q 0 -18 8 -10 L 8 0 Z" fill="#2c333c" stroke="#12161a" stroke-width="1" />
+              <circle cx="0" cy="-7" r="2.8" fill="#f0a202" />
+              <!-- Side guide rollers hugging rails -->
+              <rect x="-38" y="10" width="8" height="16" rx="2" fill="#242b33" />
+              <rect x="30" y="10" width="8" height="16" rx="2" fill="#242b33" />
+              <rect x="-38" y="56" width="8" height="16" rx="2" fill="#242b33" />
+              <rect x="30" y="56" width="8" height="16" rx="2" fill="#242b33" />
+              <!-- Chamfered precast concrete mass -->
+              <polygon points="-28,0 28,0 32,6 32,78 28,84 -28,84 -32,78 -32,6" fill="url(#concreteLight)" stroke="#5f655f" stroke-width="1.5" />
+              <rect x="-26" y="10" width="52" height="64" rx="2" fill="none" stroke="#858a84" stroke-width="1" />
+              <!-- Subtle safety band -->
+              <rect x="-32" y="64" width="64" height="7" fill="#e03329" opacity="0.82" />
+              <text x="0" y="37" text-anchor="middle" fill="#2b3137" font-family="'Mona Sans Var', sans-serif" font-size="14" font-weight="800" letter-spacing="0.4">180</text>
+              <text x="0" y="51" text-anchor="middle" fill="#525d69" font-size="9.5" font-weight="700" letter-spacing="1.6">KG</text>
+            </g>
+
+            <!-- Dashed boom sweep arc showing pivot path -->
+            <path id="boomArc" d="M 880 496 A 342 342 0 0 0 586 157" fill="none" stroke="#2c3640" stroke-width="1.5" stroke-dasharray="6 8" opacity="0.28" />
+
+            <!-- Pivoted Toll Boom Arm (pivot exactly at 538, 496) -->
+            <g id="boomPivot" transform="translate(538 496)">
+              <!-- Short rear balance stub -->
+              <rect x="-48" y="-11" width="52" height="22" rx="4" fill="#282f37" stroke="#13171b" />
+              <rect x="-44" y="-8" width="16" height="16" rx="2" fill="#9ea39d" />
+              <!-- Main striped barrier arm (342px long) -->
+              <rect x="0" y="-10" width="342" height="20" rx="3" fill="url(#boomStripe)" stroke="#1d2228" stroke-width="1.2" />
+              <!-- Boom cable collar shackle at x=148 -->
+              <rect x="140" y="-15" width="16" height="30" rx="2" fill="#232930" stroke="#111519" />
+              <circle cx="148" cy="-12" r="3.2" fill="#f0a202" />
+              <!-- Tip rubber bumper & warning LED -->
+              <rect x="336" y="-11" width="10" height="22" rx="3" fill="#181d23" />
+              <circle id="boomTipLed" cx="341" cy="0" r="3.5" fill="#ff3b2f" />
+              <!-- Heavy cast pivot trunnion hub -->
+              <circle cx="0" cy="0" r="19" fill="#323a44" stroke="#14181d" stroke-width="2" />
+              <circle cx="0" cy="0" r="9" fill="#d0d5da" stroke="#1e2329" stroke-width="1.5" />
+              <circle cx="0" cy="0" r="3" fill="#e03329" />
+            </g>
+
+            <!-- Diagonal tension cable drawn above boom stripe so it remains visible even at 82° -->
+            <line id="cableBoom" x1="586" y1="224" x2="686" y2="496" stroke="#181d23" stroke-width="3" stroke-linecap="round" />
+
+            <!-- Dampened sway arc ticks (subtle indicator as boom settles upright) -->
+            <g id="swayTicks" opacity="0" fill="none" stroke="#16a34a" stroke-width="1.6" stroke-linecap="round">
+              <path d="M 556 142 Q 582 134 612 146" stroke-dasharray="4 4" />
+              <path d="M 232 456 Q 232 478 232 496" opacity="0.65" />
+            </g>
+
+            <!-- Architectural Coupe Waiting & Crossing the Lane (faces left) -->
+            <g id="car" transform="translate(1035 552)">
+              <!-- Contact shadow -->
+              <ellipse cx="0" cy="40" rx="108" ry="8" fill="#111418" opacity="0.58" />
+              <!-- Car body silhouette -->
+              <path d="M -100 28 L -100 8 Q -98 -2 -76 -6 L -34 -10 L -14 -34 Q -4 -40 24 -40 L 66 -38 Q 84 -36 96 -10 L 106 -4 Q 112 2 110 28 Z" fill="url(#carBody)" stroke="#232930" stroke-width="1.8" />
+              <!-- Cabin greenhouse windows -->
+              <path d="M -28 -10 L -10 -31 Q -2 -34 18 -34 L 22 -10 Z" fill="#2d3c47" stroke="#1f272e" stroke-width="1" />
+              <path d="M 28 -34 L 62 -32 Q 74 -30 82 -10 L 28 -10 Z" fill="#2d3c47" stroke="#1f272e" stroke-width="1" />
+              <!-- Headlight beam (subtle glow facing left) -->
+              <polygon id="headlightCone" points="-100,8 -195,22 -195,38 -100,18" fill="#fff2c2" opacity="0.14" />
+              <rect x="-101" y="6" width="8" height="7" rx="1.5" fill="#fff4d1" />
+              <!-- Taillight -->
+              <rect x="103" y="4" width="7" height="9" rx="1.5" fill="#e03329" />
+              <!-- Body crease line -->
+              <line x1="-88" y1="8" x2="96" y2="8" stroke="#c3bdb2" stroke-width="1.2" />
+              <!-- Wheels -->
+              <g id="wheelF" transform="translate(-58 26)">
+                <circle cx="0" cy="0" r="17" fill="#181c21" />
+                <circle cx="0" cy="0" r="10.5" fill="#a8b0b8" />
+                <line x1="-10" y1="0" x2="10" y2="0" stroke="#303842" stroke-width="2" />
+                <line x1="0" y1="-10" x2="0" y2="10" stroke="#303842" stroke-width="2" />
+              </g>
+              <g id="wheelR" transform="translate(62 26)">
+                <circle cx="0" cy="0" r="17" fill="#181c21" />
+                <circle cx="0" cy="0" r="10.5" fill="#a8b0b8" />
+                <line x1="-10" y1="0" x2="10" y2="0" stroke="#303842" stroke-width="2" />
+                <line x1="0" y1="-10" x2="0" y2="10" stroke="#303842" stroke-width="2" />
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <footer class="scroll-rail">
+          <span>Red · Boom Down</span>
+          <div class="rail-track"><div class="rail-fill" id="railFill"></div></div>
+          <span>Mid-Rise</span>
+          <div class="rail-track"><div class="rail-fill" id="railFill2"></div></div>
+          <span>Green · Weight Low</span>
+        </footer>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

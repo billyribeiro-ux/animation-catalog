@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Keycard Slot Lamps Wake</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --night: #0d1118;
+        --paper-ink: #f3ede2;
+        --muted: rgba(243, 237, 226, 0.62);
+        --brass: #d5b268;
+        --emerald: #3de08c;
+        --amber: #ffbe6b;
+      }
+
+      html,
+      body {
+        background: var(--night);
+        color: var(--paper-ink);
+        overflow-x: clip;
+      }
+
+      .track {
+        position: relative;
+        height: 450vh;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: #0d1118;
+      }
+
+      svg#suite {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Left edge readable scrim for editorial typography */
+      .copy-scrim {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 420px;
+        background: linear-gradient(90deg, rgba(9, 12, 17, 0.88) 0%, rgba(9, 12, 17, 0.56) 62%, rgba(9, 12, 17, 0) 100%);
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .hud {
+        position: absolute;
+        top: 38px;
+        left: 42px;
+        z-index: 3;
+        width: 318px;
+        pointer-events: none;
+      }
+
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-family: var(--wide);
+        font-size: 11px;
+        font-weight: 600;
+        font-stretch: 112%;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(243, 237, 226, 0.72);
+      }
+
+      .status-pip {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #e06a50;
+        box-shadow: 0 0 10px rgba(224, 106, 80, 0.65);
+      }
+
+      h1 {
+        margin: 14px 0 0;
+        font-family: var(--serif);
+        font-weight: 400;
+        font-size: clamp(32px, 3.2vw, 44px);
+        line-height: 1.06;
+        letter-spacing: -0.02em;
+        color: #f7f2e8;
+      }
+
+      .deck {
+        margin: 12px 0 0;
+        font-family: var(--sans);
+        font-size: 13.5px;
+        line-height: 1.54;
+        color: rgba(243, 237, 226, 0.72);
+        max-width: 30ch;
+      }
+
+      .telemetry-bar {
+        position: absolute;
+        left: 42px;
+        bottom: 34px;
+        z-index: 3;
+        display: flex;
+        gap: 10px;
+        pointer-events: none;
+      }
+
+      .chip {
+        padding: 8px 13px;
+        border: 1px solid rgba(243, 237, 226, 0.14);
+        background: rgba(12, 15, 22, 0.72);
+        backdrop-filter: blur(8px);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 96px;
+      }
+
+      .chip-k {
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(243, 237, 226, 0.5);
+      }
+
+      .chip-v {
+        font-family: var(--wide);
+        font-size: 13px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: #f7f2e8;
+      }
+
+      .room-tag {
+        position: absolute;
+        top: 38px;
+        right: 42px;
+        z-index: 3;
+        font-family: var(--sans);
+        font-size: 10.5px;
+        font-weight: 500;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(243, 237, 226, 0.65);
+        background: rgba(12, 15, 22, 0.54);
+        border: 1px solid rgba(243, 237, 226, 0.12);
+        padding: 7px 12px;
+      }
+
+      .scroll-hint {
+        position: absolute;
+        right: 42px;
+        bottom: 36px;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--sans);
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(243, 237, 226, 0.62);
+      }
+
+      .scroll-hint-line {
+        width: 26px;
+        height: 1px;
+        background: rgba(243, 237, 226, 0.48);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Hotel keycard slot waking room lamps and blinds">
+      <section class="stage">
+        <svg
+          id="suite"
+          viewBox="0 0 1280 720"
+          preserveAspectRatio="xMidYMid slice"
+          role="img"
+          aria-label="Hotel suite transitioning from dark corridor shadow to warm illuminated lamps and raised motorized blinds as a brass keycard slides into the wall slot"
+        >
+          <defs>
+            <!-- Dusk sky through tall suite window -->
+            <linearGradient id="skyDusk" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0f1829" />
+              <stop offset="56%" stop-color="#1e2d45" />
+              <stop offset="100%" stop-color="#4e5263" />
+            </linearGradient>
+            <!-- Warmer amber sky wash once blinds open -->
+            <linearGradient id="skyWarm" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1a263a" />
+              <stop offset="55%" stop-color="#484a60" />
+              <stop offset="86%" stop-color="#a87654" />
+              <stop offset="100%" stop-color="#e3a96e" />
+            </linearGradient>
+            <!-- Fluted walnut foyer column -->
+            <linearGradient id="walnutWall" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#16110e" />
+              <stop offset="55%" stop-color="#2a1f18" />
+              <stop offset="100%" stop-color="#18120e" />
+            </linearGradient>
+            <pattern id="flutes" width="18" height="20" patternUnits="userSpaceOnUse">
+              <rect x="0" y="0" width="9" height="20" fill="rgba(255,235,205,0.035)" />
+              <rect x="13" y="0" width="3" height="20" fill="rgba(0,0,0,0.28)" />
+            </pattern>
+            <!-- Brushed brass plate -->
+            <linearGradient id="brassPlate" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#e6c884" />
+              <stop offset="32%" stop-color="#c39d52" />
+              <stop offset="68%" stop-color="#9e7834" />
+              <stop offset="100%" stop-color="#d2b066" />
+            </linearGradient>
+            <linearGradient id="brassBevel" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f2dc9f" />
+              <stop offset="100%" stop-color="#694d1b" />
+            </linearGradient>
+            <!-- Embossed hotel keycard -->
+            <linearGradient id="keycardFace" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f7f1e3" />
+              <stop offset="55%" stop-color="#e9dec7" />
+              <stop offset="100%" stop-color="#d5c6a8" />
+            </linearGradient>
+            <!-- Plaster bedroom wall (cold base) -->
+            <linearGradient id="suiteWallCold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1b2029" />
+              <stop offset="100%" stop-color="#12161e" />
+            </linearGradient>
+            <!-- Plaster warm illumination overlay -->
+            <linearGradient id="suiteWallWarm" x1="0.2" y1="0" x2="0.85" y2="1">
+              <stop offset="0%" stop-color="#5d422a" />
+              <stop offset="55%" stop-color="#433021" />
+              <stop offset="100%" stop-color="#2a1f18" />
+            </linearGradient>
+            <!-- Warm lamp pools -->
+            <radialGradient id="poolBedside" cx="50%" cy="46%" r="50%">
+              <stop offset="0%" stop-color="#ffdfa0" stop-opacity="0.92" />
+              <stop offset="28%" stop-color="#ffba5c" stop-opacity="0.52" />
+              <stop offset="68%" stop-color="#c4742a" stop-opacity="0.16" />
+              <stop offset="100%" stop-color="#c4742a" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="poolSconce" cx="50%" cy="44%" r="50%">
+              <stop offset="0%" stop-color="#ffe7b5" stop-opacity="0.88" />
+              <stop offset="32%" stop-color="#ffbb66" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="#c4742a" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="poolFloorLamp" cx="50%" cy="42%" r="50%">
+              <stop offset="0%" stop-color="#ffe0a3" stop-opacity="0.95" />
+              <stop offset="30%" stop-color="#f7ae52" stop-opacity="0.54" />
+              <stop offset="72%" stop-color="#b86624" stop-opacity="0.16" />
+              <stop offset="100%" stop-color="#b86624" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="floorGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffca7a" stop-opacity="0.42" />
+              <stop offset="100%" stop-color="#ffca7a" stop-opacity="0" />
+            </radialGradient>
+            <!-- Ceiling cove warm glow -->
+            <linearGradient id="coveWash" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffcf82" stop-opacity="0.55" />
+              <stop offset="100%" stop-color="#ffcf82" stop-opacity="0" />
+            </linearGradient>
+            <!-- LED halo gradients -->
+            <radialGradient id="ledStandbyGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ff6b4a" stop-opacity="0.85" />
+              <stop offset="100%" stop-color="#ff6b4a" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="ledGreenGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#4aff9f" stop-opacity="0.95" />
+              <stop offset="40%" stop-color="#28d47b" stop-opacity="0.38" />
+              <stop offset="100%" stop-color="#28d47b" stop-opacity="0" />
+            </radialGradient>
+            <!-- Blackout blind fabric -->
+            <linearGradient id="blindFabric" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#191b22" />
+              <stop offset="100%" stop-color="#262832" />
+            </linearGradient>
+            <pattern id="blindRibs" width="12" height="10" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="9" x2="12" y2="9" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+            </pattern>
+            <!-- Oak floor perspective gradient -->
+            <linearGradient id="floorBase" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#231c16" />
+              <stop offset="100%" stop-color="#14100d" />
+            </linearGradient>
+            <!-- Corridor shadow overlay on far left -->
+            <linearGradient id="corridorShadow" x1="0" y1="0" x2="1" y2="0.15">
+              <stop offset="0%" stop-color="#05070c" stop-opacity="0.88" />
+              <stop offset="55%" stop-color="#080c14" stop-opacity="0.4" />
+              <stop offset="100%" stop-color="#080c14" stop-opacity="0" />
+            </linearGradient>
+            <!-- Slot pocket clip so card slides cleanly inside the brass bezel -->
+            <clipPath id="slotClip">
+              <rect x="108" y="0" width="234" height="474" />
+            </clipPath>
+            <clipPath id="windowClip">
+              <rect x="850" y="96" width="388" height="418" />
+            </clipPath>
+          </defs>
+
+          <!-- ===== SUITE ARCHITECTURE BACKGROUND (RIGHT / CENTER) ===== -->
+          <g id="suiteRoom">
+            <!-- Back plaster wall -->
+            <rect x="380" y="0" width="900" height="538" fill="url(#suiteWallCold)" />
+            <rect id="warmWallWash" x="380" y="0" width="900" height="538" fill="url(#suiteWallWarm)" opacity="0" />
+
+            <!-- Ceiling soffit & cove lighting -->
+            <rect x="380" y="0" width="900" height="72" fill="#101319" />
+            <rect id="coveStrip" x="400" y="70" width="846" height="4" fill="#ffdfaa" opacity="0.06" />
+            <rect id="coveLight" x="380" y="72" width="900" height="140" fill="url(#coveWash)" opacity="0" />
+
+            <!-- Oak floor plane -->
+            <polygon points="380,538 1280,538 1280,720 380,720" fill="url(#floorBase)" />
+            <!-- Perspective floor seam lines -->
+            <g stroke="rgba(255,220,175,0.06)" stroke-width="1">
+              <line x1="480" y1="538" x2="360" y2="720" />
+              <line x1="620" y1="538" x2="540" y2="720" />
+              <line x1="770" y1="538" x2="735" y2="720" />
+              <line x1="920" y1="538" x2="940" y2="720" />
+              <line x1="1080" y1="538" x2="1160" y2="720" />
+              <line x1="380" y1="598" x2="1280" y2="598" />
+              <line x1="380" y1="658" x2="1280" y2="658" />
+            </g>
+            <ellipse id="floorWarmPool" cx="790" cy="610" rx="410" ry="96" fill="url(#floorGlow)" opacity="0" />
+
+            <!-- Baseboard trim -->
+            <rect x="380" y="520" width="900" height="18" fill="#171412" />
+
+            <!-- ===== TALL SUITE WINDOW & MOTORIZED BLINDS ===== -->
+            <g id="windowUnit">
+              <!-- Outer bronze reveal frame -->
+              <rect x="838" y="84" width="412" height="442" fill="#0d0f14" stroke="#2c2925" stroke-width="2" />
+              <g clip-path="url(#windowClip)">
+                <!-- Dusk sky -->
+                <rect x="850" y="96" width="388" height="418" fill="url(#skyDusk)" />
+                <rect id="skyWarmLayer" x="850" y="96" width="388" height="418" fill="url(#skyWarm)" opacity="0" />
+                <!-- Distant quiet city skyline silhouettes -->
+                <g id="citySkyline" fill="#0f1522">
+                  <rect x="852" y="370" width="44" height="148" />
+                  <rect x="894" y="332" width="58" height="186" />
+                  <rect x="948" y="388" width="42" height="130" />
+                  <rect x="988" y="298" width="64" height="220" />
+                  <rect x="1050" y="352" width="54" height="166" />
+                  <rect x="1102" y="320" width="48" height="198" />
+                  <rect x="1148" y="376" width="90" height="142" />
+                </g>
+                <!-- Tiny warm city window specks -->
+                <g id="cityLights" fill="#ffd89c" opacity="0.58">
+                  <rect x="908" y="356" width="4" height="4" />
+                  <rect x="920" y="372" width="4" height="4" />
+                  <rect x="936" y="346" width="4" height="4" />
+                  <rect x="1004" y="326" width="4" height="4" />
+                  <rect x="1022" y="344" width="4" height="4" />
+                  <rect x="1012" y="388" width="4" height="4" />
+                  <rect x="1064" y="376" width="4" height="4" />
+                  <rect x="1116" y="342" width="4" height="4" />
+                  <rect x="1132" y="366" width="4" height="4" />
+                  <rect x="1174" y="402" width="4" height="4" />
+                </g>
+
+                <!-- Bronze window mullions -->
+                <rect x="978" y="96" width="6" height="418" fill="#18171a" />
+                <rect x="1108" y="96" width="6" height="418" fill="#18171a" />
+                <rect x="850" y="360" width="388" height="6" fill="#18171a" />
+
+                <!-- Translucent inner sheer blind (rises second) -->
+                <g id="sheerBlind">
+                  <rect x="850" y="96" width="388" height="398" fill="#dfd5c3" opacity="0.22" />
+                  <line x1="850" y1="494" x2="1238" y2="494" stroke="#cfc3ad" stroke-width="2" opacity="0.5" />
+                </g>
+
+                <!-- Left & Right motorized blackout roller blinds (lift up smoothly) -->
+                <g id="blindLeft">
+                  <rect x="850" y="96" width="194" height="378" fill="url(#blindFabric)" />
+                  <rect x="850" y="96" width="194" height="378" fill="url(#blindRibs)" />
+                  <rect x="850" y="468" width="194" height="6" fill="#3a3d47" />
+                </g>
+                <g id="blindRight">
+                  <rect x="1044" y="96" width="194" height="378" fill="url(#blindFabric)" />
+                  <rect x="1044" y="96" width="194" height="378" fill="url(#blindRibs)" />
+                  <rect x="1044" y="468" width="194" height="6" fill="#3a3d47" />
+                </g>
+              </g>
+
+              <!-- Overhead motorized blind pelmet housing + status LEDs -->
+              <rect x="836" y="76" width="416" height="24" rx="2" fill="#1c1e24" stroke="#363943" stroke-width="1" />
+              <circle id="motorLedLeft" cx="944" cy="88" r="3" fill="#464b56" />
+              <circle id="motorLedRight" cx="1142" cy="88" r="3" fill="#464b56" />
+            </g>
+
+            <!-- ===== LIGHT POOLS (BEHIND FIXTURES FOR SOFT ATMOSPHERIC GLOW) ===== -->
+            <circle id="poolLamp1" cx="468" cy="348" r="215" fill="url(#poolBedside)" opacity="0" />
+            <circle id="poolLamp2" cx="628" cy="282" r="165" fill="url(#poolSconce)" opacity="0" />
+            <circle id="poolLamp3" cx="812" cy="264" r="230" fill="url(#poolFloorLamp)" opacity="0" />
+
+            <!-- ===== SUITE FURNITURE: HEADBOARD, BED, NIGHTSTAND ===== -->
+            <g id="furniture">
+              <!-- Dark oak architectural headboard wall panel -->
+              <rect x="442" y="294" width="330" height="226" rx="3" fill="#231c16" stroke="#352b22" stroke-width="1" />
+              <!-- Subtle headboard accent seam -->
+              <line x1="607" y1="294" x2="607" y2="520" stroke="rgba(255,220,175,0.06)" stroke-width="1" />
+
+              <!-- Bedside nightstand -->
+              <rect x="424" y="446" width="88" height="74" rx="2" fill="#2c241d" stroke="#3e3329" stroke-width="1" />
+              <line x1="428" y1="482" x2="508" y2="482" stroke="rgba(255,235,205,0.12)" stroke-width="1" />
+              <rect x="458" y="460" width="20" height="3" rx="1.5" fill="#b8934a" />
+
+              <!-- Platform bed frame -->
+              <rect x="528" y="484" width="256" height="44" rx="2" fill="#2c231c" />
+              <!-- Crisp linen mattress -->
+              <rect x="536" y="424" width="240" height="62" rx="6" fill="#3a3b42" />
+              <rect id="linenWarmOverlay" x="536" y="424" width="240" height="62" rx="6" fill="#dfd5c4" opacity="0.16" />
+              <!-- Layered pillows -->
+              <rect x="556" y="388" width="90" height="42" rx="12" fill="#46474f" />
+              <rect x="656" y="388" width="90" height="42" rx="12" fill="#46474f" />
+              <rect id="pillowsWarmOverlay1" x="556" y="388" width="90" height="42" rx="12" fill="#f3ead9" opacity="0.18" />
+              <rect id="pillowsWarmOverlay2" x="656" y="388" width="90" height="42" rx="12" fill="#f3ead9" opacity="0.18" />
+              <!-- Folded wool throw blanket -->
+              <path d="M534,458 L778,458 L778,488 L534,488 Z" fill="#28312e" />
+              <path id="throwWarm" d="M534,458 L778,458 L778,488 L534,488 Z" fill="#5e6b62" opacity="0.12" />
+            </g>
+
+            <!-- ===== LAMP 1: BEDSIDE DRUM LAMP (WAKES FIRST) ===== -->
+            <g id="lamp1" transform="translate(468, 344)">
+              <rect x="-4" y="34" width="8" height="66" fill="#9c7a38" />
+              <ellipse cx="0" cy="100" rx="18" ry="4" fill="#c7a050" />
+              <!-- Shade dark base -->
+              <polygon points="-24,-18 24,-18 32,36 -32,36" fill="#2d2926" stroke="#453e38" stroke-width="1" />
+              <!-- Illuminated linen shade layer -->
+              <polygon id="lamp1ShadeGlow" points="-24,-18 24,-18 32,36 -32,36" fill="#ffe1a4" opacity="0" />
+              <ellipse id="lamp1RimGlow" cx="0" cy="36" rx="31" ry="4" fill="#ffbe60" opacity="0" />
+            </g>
+
+            <!-- ===== LAMP 2: BRASS WALL READING SCONCE (WAKES SECOND) ===== -->
+            <g id="lamp2" transform="translate(628, 254)">
+              <rect x="-12" y="-12" width="24" height="24" rx="12" fill="#b48d42" stroke="#6d521e" stroke-width="1" />
+              <line x1="0" y1="12" x2="0" y2="28" stroke="#c9a255" stroke-width="3" />
+              <polygon points="-14,26 14,26 22,48 -22,48" fill="#2c2824" stroke="#5c4c34" stroke-width="1" />
+              <polygon id="lamp2ShadeGlow" points="-14,26 14,26 22,48 -22,48" fill="#ffe6b2" opacity="0" />
+              <line id="lamp2Beam" x1="-18" y1="48" x2="18" y2="48" stroke="#ffd27d" stroke-width="3" opacity="0" />
+            </g>
+
+            <!-- ===== LAMP 3: FLOOR ARC LAMP (WAKES THIRD) ===== -->
+            <g id="lamp3" transform="translate(808, 200)">
+              <!-- Floor stem -->
+              <path d="M-28,334 L-28,120 Q-28,22 10,22 L10,50" fill="none" stroke="#9e824c" stroke-width="4.5" stroke-linecap="round" />
+              <ellipse cx="-28" cy="336" rx="28" ry="6" fill="#22201d" stroke="#5b4d34" stroke-width="1" />
+              <!-- Large pleated fabric dome shade -->
+              <path d="M-22,50 Q10,32 42,50 L50,86 Q10,96 -30,86 Z" fill="#2e2a26" stroke="#4c4338" stroke-width="1" />
+              <path id="lamp3ShadeGlow" d="M-22,50 Q10,32 42,50 L50,86 Q10,96 -30,86 Z" fill="#ffe2a8" opacity="0" />
+              <ellipse id="lamp3RimGlow" cx="10" cy="87" rx="39" ry="6" fill="#ffc46b" opacity="0" />
+            </g>
+
+            <!-- ===== POWER CONDUIT TRACE (PULSES FROM SLOT TO LAMPS) ===== -->
+            <path
+              id="circuitTrace"
+              d="M326,416 L396,416 L432,416 L432,374 L468,374 M432,374 L432,262 L616,262 M640,262 L780,262 L780,92 L944,92"
+              fill="none"
+              stroke="#3de08c"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              opacity="0"
+              pathLength="100"
+              stroke-dasharray="100"
+              stroke-dashoffset="100"
+            />
+          </g>
+
+          <!-- ===== LEFT FOREGROUND: CORRIDOR SHADOW & BRASS KEYCARD WALL SLOT ===== -->
+          <g id="foyerColumn">
+            <!-- Corridor shadow overlay across far left -->
+            <rect id="corridorOverlay" x="0" y="0" width="440" height="720" fill="url(#corridorShadow)" />
+
+            <!-- Fluted walnut wall column hosting the brass slot plate -->
+            <rect x="0" y="0" width="384" height="720" fill="url(#walnutWall)" />
+            <rect x="0" y="0" width="384" height="720" fill="url(#flutes)" />
+            <!-- Crisp bronze trim divider between foyer and suite -->
+            <rect x="380" y="0" width="6" height="720" fill="#5e4928" />
+            <line x1="386" y1="0" x2="386" y2="720" stroke="#e0bd72" stroke-width="0.9" opacity="0.45" />
+
+            <!-- ===== BRUSHED BRASS KEYCARD SLOT PLATE ===== -->
+            <g id="slotAssembly">
+              <!-- Wall drop shadow -->
+              <rect x="136" y="388" width="182" height="214" rx="10" fill="rgba(0,0,0,0.58)" />
+              <!-- Outer chamfered brass bevel -->
+              <rect x="128" y="380" width="182" height="214" rx="9" fill="url(#brassBevel)" />
+              <!-- Main brushed brass faceplate -->
+              <rect x="133" y="385" width="172" height="204" rx="6" fill="url(#brassPlate)" />
+              <!-- Subtle brushed grain lines -->
+              <g stroke="rgba(255,245,210,0.16)" stroke-width="0.8">
+                <line x1="138" y1="408" x2="300" y2="408" />
+                <line x1="138" y1="448" x2="300" y2="448" />
+                <line x1="138" y1="510" x2="300" y2="510" />
+                <line x1="138" y1="556" x2="300" y2="556" />
+              </g>
+
+              <!-- Corner slotted brass screws -->
+              <g>
+                <circle cx="150" cy="402" r="4.8" fill="#8b6928" stroke="#f0daa0" stroke-width="0.8" />
+                <line x1="146.5" y1="402" x2="153.5" y2="402" stroke="#3c2a0d" stroke-width="1.3" />
+                <circle cx="288" cy="402" r="4.8" fill="#8b6928" stroke="#f0daa0" stroke-width="0.8" />
+                <line x1="285" y1="399.5" x2="291" y2="404.5" stroke="#3c2a0d" stroke-width="1.3" />
+                <circle cx="150" cy="574" r="4.8" fill="#8b6928" stroke="#f0daa0" stroke-width="0.8" />
+                <line x1="147.5" y1="571.5" x2="152.5" y2="576.5" stroke="#3c2a0d" stroke-width="1.3" />
+                <circle cx="288" cy="574" r="4.8" fill="#8b6928" stroke="#f0daa0" stroke-width="0.8" />
+                <line x1="284.5" y1="574" x2="291.5" y2="574" stroke="#3c2a0d" stroke-width="1.3" />
+              </g>
+
+              <!-- Recessed card mouth slot -->
+              <rect x="158" y="468" width="122" height="10" rx="3" fill="#17120c" stroke="#f1dca2" stroke-width="0.7" opacity="0.9" />
+
+              <!-- Keycard moving group clipped to slot mouth so it genuinely enters the slot -->
+              <g clip-path="url(#slotClip)">
+                <g id="keycardGroup">
+                  <!-- Soft contact shadow -->
+                  <rect id="cardShadow" x="171" y="294" width="102" height="136" rx="7" fill="rgba(0,0,0,0.45)" />
+                  <!-- Embossed ivory/cream card -->
+                  <rect x="168" y="290" width="102" height="136" rx="7" fill="url(#keycardFace)" stroke="#c7b285" stroke-width="1.1" />
+                  <!-- Foil gold band -->
+                  <rect x="168" y="314" width="102" height="19" fill="url(#brassPlate)" />
+                  <!-- Serif room numeral -->
+                  <text
+                    x="219"
+                    y="364"
+                    text-anchor="middle"
+                    font-family="'Lora Var', serif"
+                    font-size="23"
+                    font-weight="600"
+                    fill="#2b2116"
+                  >
+                    408
+                  </text>
+                  <text
+                    x="219"
+                    y="380"
+                    text-anchor="middle"
+                    font-family="'Inter Var', sans-serif"
+                    font-size="8"
+                    font-weight="600"
+                    letter-spacing="0.16em"
+                    fill="#6e5a3e"
+                  >
+                    GRAND MAISON
+                  </text>
+                  <!-- Subtle engraved arrow pointing down into slot -->
+                  <path d="M213,404 L219,410 L225,404" fill="none" stroke="#8f6c2c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                  <!-- Chip contact emblem -->
+                  <rect x="180" y="392" width="14" height="11" rx="2" fill="none" stroke="#b38d44" stroke-width="1" />
+                </g>
+              </g>
+
+              <!-- Brass lower cradle front lip over card bottom -->
+              <rect x="150" y="474" width="138" height="84" rx="4" fill="url(#brassPlate)" stroke="#8b6826" stroke-width="0.9" />
+              <line x1="160" y1="477" x2="278" y2="477" stroke="#f7e6b2" stroke-width="1.4" opacity="0.85" />
+              <!-- Engraved slot legend + status LED on the lower cradle so they stay 100% unobstructed -->
+              <text
+                x="198"
+                y="508"
+                text-anchor="middle"
+                font-family="'Inter Var', sans-serif"
+                font-size="8.5"
+                font-weight="700"
+                letter-spacing="0.14em"
+                fill="#44300e"
+              >
+                POWER
+              </text>
+              <!-- Subtle key icon etched on brass cradle -->
+              <circle cx="198" cy="532" r="8" fill="none" stroke="#4d3712" stroke-width="1.5" />
+              <line x1="198" y1="540" x2="198" y2="550" stroke="#4d3712" stroke-width="1.5" stroke-linecap="round" />
+              <line x1="198" y1="545" x2="205" y2="545" stroke="#4d3712" stroke-width="1.5" stroke-linecap="round" />
+
+              <!-- Always-visible Status LED lens + halo on right side of lower cradle -->
+              <circle id="ledHaloStandby" cx="256" cy="518" r="24" fill="url(#ledStandbyGlow)" opacity="0.85" />
+              <circle id="ledHaloGreen" cx="256" cy="518" r="32" fill="url(#ledGreenGlow)" opacity="0" />
+              <circle cx="256" cy="518" r="9.5" fill="#2d2010" stroke="#7c5d22" stroke-width="1.2" />
+              <circle id="ledCore" cx="256" cy="518" r="6" fill="#ff5e3a" />
+            </g>
+          </g>
+        </svg>
+
+        <div class="copy-scrim"></div>
+
+        <header class="hud">
+          <div class="kicker">
+            <span class="status-pip" id="statusPip"></span>
+            <span id="phaseLabel">01 · Card hovering</span>
+          </div>
+          <h1>Keycard slot<br />wakes the suite</h1>
+          <p class="deck" id="phaseDeck">
+            The corridor lies quiet behind the door. Slide the brass-foil card home to close the relay and bring the room online.
+          </p>
+        </header>
+
+        <div class="room-tag">Suite 408 &nbsp;·&nbsp; Dusk Scene</div>
+
+        <div class="telemetry-bar">
+          <div class="chip">
+            <span class="chip-k">Slot Relay</span>
+            <span class="chip-v" id="relayChip">Standby</span>
+          </div>
+          <div class="chip">
+            <span class="chip-k">Lamps</span>
+            <span class="chip-v" id="lampsChip">0 / 3</span>
+          </div>
+          <div class="chip">
+            <span class="chip-k">Blinds</span>
+            <span class="chip-v" id="blindsChip">10%</span>
+          </div>
+        </div>
+
+        <div class="scroll-hint">
+          <span class="scroll-hint-line"></span>
+          <span>Scroll to insert</span>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

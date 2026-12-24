@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Boiler Safety Valve — Steam Lift</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #131619;
+        --bg-panel: #1a1e23;
+        --rule: rgba(235, 224, 200, 0.14);
+        --cream: #f2ead8;
+        --muted: #9b9587;
+        --brass: #d4a656;
+        --brass-hi: #f1cb7d;
+        --brass-lo: #7b5a22;
+        --amber: #e89b2d;
+        --crimson: #e04338;
+        --sage: #58b89b;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--cream);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .track {
+        position: relative;
+        height: 450vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(300px, 31%) 1fr;
+        align-items: center;
+        gap: 24px;
+        padding: 36px 44px;
+        background:
+          radial-gradient(ellipse 68% 72% at 68% 68%, rgba(212, 120, 48, 0.13), transparent 62%),
+          radial-gradient(ellipse 55% 60% at 24% 25%, rgba(255, 240, 210, 0.04), transparent 70%),
+          linear-gradient(180deg, #101316 0%, #15191d 60%, #111417 100%);
+      }
+
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(rgba(242, 234, 216, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(242, 234, 216, 0.03) 1px, transparent 1px);
+        background-size: 64px 64px;
+        mask-image: radial-gradient(circle at 60% 50%, #000 35%, transparent 92%);
+      }
+
+      .editorial {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        max-width: 380px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--brass);
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 22px;
+        height: 1px;
+        background: var(--brass);
+      }
+
+      .headline {
+        margin: 0;
+        font-family: var(--wide);
+        font-size: clamp(32px, 3.6vw, 50px);
+        font-weight: 700;
+        font-stretch: 110%;
+        line-height: 0.98;
+        letter-spacing: -0.025em;
+        color: var(--cream);
+      }
+
+      .copy {
+        margin: 0;
+        font-family: var(--serif);
+        font-size: 15px;
+        line-height: 1.56;
+        color: rgba(242, 234, 216, 0.72);
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        align-self: flex-start;
+        padding: 7px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--rule);
+        background: rgba(15, 18, 22, 0.78);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--amber);
+        box-shadow: 0 0 12px var(--amber);
+        transition: background-color 0.25s ease, box-shadow 0.25s ease;
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border: 1px solid var(--rule);
+        background: rgba(18, 22, 26, 0.85);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+
+      .metric {
+        padding: 12px 13px;
+        border-right: 1px solid var(--rule);
+      }
+
+      .metric:last-child {
+        border-right: 0;
+      }
+
+      .metric-label {
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+
+      .metric-val {
+        font-family: var(--wide);
+        font-size: 20px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+        color: var(--cream);
+        white-space: nowrap;
+      }
+
+      .metric-unit {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 500;
+        color: var(--muted);
+        margin-left: 2px;
+      }
+
+      .phase-rail {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding-top: 6px;
+      }
+
+      .rail-track {
+        position: relative;
+        height: 2px;
+        background: rgba(242, 234, 216, 0.15);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .rail-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: linear-gradient(90deg, var(--brass), var(--crimson), var(--sage));
+      }
+
+      .rail-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .rail-labels span.active {
+        color: var(--cream);
+      }
+
+      .plate-wrap {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 820px;
+        aspect-ratio: 820 / 620;
+        justify-self: center;
+        border-radius: 10px;
+        border: 1px solid rgba(212, 166, 86, 0.22);
+        background:
+          radial-gradient(ellipse 64% 48% at 52% 96%, rgba(235, 118, 42, 0.26), transparent 65%),
+          linear-gradient(180deg, #1b2026 0%, #14181c 100%);
+        box-shadow:
+          0 32px 72px rgba(0, 0, 0, 0.55),
+          inset 0 1px 0 rgba(255, 244, 220, 0.08);
+        overflow: hidden;
+      }
+
+      .plate-svg,
+      .steam-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .steam-canvas {
+        pointer-events: none;
+      }
+
+      @media (max-width: 900px) {
+        .stage {
+          grid-template-columns: 1fr;
+          padding: 18px 20px;
+          gap: 12px;
+        }
+        .editorial {
+          max-width: none;
+          gap: 8px;
+        }
+        .copy,
+        .phase-rail {
+          display: none;
+        }
+        .headline {
+          font-size: 24px;
+        }
+        .metrics {
+          max-width: 360px;
+        }
+        .plate-wrap {
+          max-width: 100%;
+          max-height: 62vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Boiler safety valve pressure relief sequence">
+      <section class="stage">
+        <div class="editorial">
+          <div class="eyebrow">Plant Room · Vessel 04</div>
+          <h1 class="headline">Boiler Safety Valve Lift</h1>
+          <p class="copy">
+            As vessel pressure crosses the red band, steam overcomes spring preload to lift the bronze disc and vent clear until pressure settles back below set point.
+          </p>
+
+          <div class="status-pill" id="statusPill">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Pressure Climbing</span>
+          </div>
+
+          <div class="metrics">
+            <div class="metric">
+              <div class="metric-label">Pressure</div>
+              <div class="metric-val"><span id="barVal">8.2</span><span class="metric-unit">bar</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Valve Lift</div>
+              <div class="metric-val"><span id="liftVal">0.0</span><span class="metric-unit">mm</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Temp</div>
+              <div class="metric-val"><span id="tempVal">171</span><span class="metric-unit">°C</span></div>
+            </div>
+          </div>
+
+          <div class="phase-rail">
+            <div class="rail-track"><div class="rail-fill" id="railFill"></div></div>
+            <div class="rail-labels">
+              <span id="lbl0" class="active">01 Climbing</span>
+              <span id="lbl1">02 Lifting</span>
+              <span id="lbl2">03 Reseated</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="plate-wrap" aria-hidden="true">
+          <svg
+            class="plate-svg"
+            id="boilerSvg"
+            viewBox="0 0 820 620"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <linearGradient id="brassBody" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#6d4f1e" />
+                <stop offset="28%" stop-color="#d8ac59" />
+                <stop offset="48%" stop-color="#f4d48e" />
+                <stop offset="72%" stop-color="#b48335" />
+                <stop offset="100%" stop-color="#583e16" />
+              </linearGradient>
+              <linearGradient id="brassHoriz" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f3d189" />
+                <stop offset="42%" stop-color="#c3923f" />
+                <stop offset="100%" stop-color="#5d4217" />
+              </linearGradient>
+              <linearGradient id="copperPipe" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#552d1a" />
+                <stop offset="30%" stop-color="#c47449" />
+                <stop offset="52%" stop-color="#e39d70" />
+                <stop offset="80%" stop-color="#914f2b" />
+                <stop offset="100%" stop-color="#402011" />
+              </linearGradient>
+              <linearGradient id="ironDrum" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#3c444e" />
+                <stop offset="18%" stop-color="#2c333b" />
+                <stop offset="70%" stop-color="#1f242a" />
+                <stop offset="100%" stop-color="#15181c" />
+              </linearGradient>
+              <linearGradient id="steelCavity" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#14171a" />
+                <stop offset="50%" stop-color="#272c33" />
+                <stop offset="100%" stop-color="#111417" />
+              </linearGradient>
+              <radialGradient id="dialFace" cx="46%" cy="38%" r="64%">
+                <stop offset="0%" stop-color="#fbf7ec" />
+                <stop offset="72%" stop-color="#eae0c7" />
+                <stop offset="100%" stop-color="#cfc2a2" />
+              </radialGradient>
+              <radialGradient id="furnaceGlow" cx="50%" cy="100%" r="72%">
+                <stop offset="0%" stop-color="#ff8c38" stop-opacity="0.9" />
+                <stop offset="45%" stop-color="#d84b20" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#d84b20" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="dangerHalo" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ff4636" stop-opacity="0.55" />
+                <stop offset="100%" stop-color="#ff4636" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="glassGlint" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34" />
+                <stop offset="42%" stop-color="#ffffff" stop-opacity="0.06" />
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+              </linearGradient>
+              <linearGradient id="steamCore" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stop-color="#f7fbff" stop-opacity="0.9" />
+                <stop offset="60%" stop-color="#d6e2ed" stop-opacity="0.42" />
+                <stop offset="100%" stop-color="#b8c9d9" stop-opacity="0" />
+              </linearGradient>
+              <clipPath id="cavityClip">
+                <rect x="488" y="250" width="90" height="148" rx="4" />
+              </clipPath>
+            </defs>
+
+            <!-- Background plate corner ticks -->
+            <g stroke="rgba(212,166,86,0.22)" stroke-width="1">
+              <path d="M22 40V22h18M798 40V22h-18M22 580v18h18M798 580v18h-18" />
+              <line x1="22" y1="548" x2="798" y2="548" stroke-dasharray="4 6" opacity="0.5" />
+            </g>
+
+            <!-- Technical plate markings -->
+            <g font-family="Inter Var, sans-serif" font-size="10" font-weight="600" letter-spacing="1.6" fill="rgba(242,234,216,0.42)">
+              <text x="42" y="42">FIG. 04-B · SPRING-LOADED RELIEF CUTAWAY</text>
+              <text x="778" y="42" text-anchor="end">SET: 9.0 BAR</text>
+            </g>
+
+            <!-- Overpressure atmospheric halo behind gauge + valve -->
+            <circle id="dangerHaloGauge" cx="250" cy="296" r="165" fill="url(#dangerHalo)" opacity="0" />
+            <circle id="dangerHaloValve" cx="533" cy="316" r="150" fill="url(#dangerHalo)" opacity="0" />
+
+            <!-- Cast-iron boiler vessel dome -->
+            <g id="boilerVessel">
+              <!-- Support legs -->
+              <rect x="148" y="534" width="38" height="48" rx="3" fill="#1b2026" stroke="#3c444e" stroke-width="1.5" />
+              <rect x="634" y="534" width="38" height="48" rx="3" fill="#1b2026" stroke="#3c444e" stroke-width="1.5" />
+              <!-- Main cylindrical steel drum -->
+              <path
+                d="M110 548 L110 510 C110 472 152 448 210 448 L610 448 C668 448 710 472 710 510 L710 548 Z"
+                fill="url(#ironDrum)"
+                stroke="#525d69"
+                stroke-width="2"
+              />
+              <!-- Rivet band along curved seam -->
+              <g fill="#5b6673" stroke="#181c21" stroke-width="1">
+                <circle cx="136" cy="522" r="4" /><circle cx="176" cy="482" r="4" /><circle cx="222" cy="466" r="4" />
+                <circle cx="272" cy="466" r="4" /><circle cx="322" cy="466" r="4" /><circle cx="372" cy="466" r="4" />
+                <circle cx="422" cy="466" r="4" /><circle cx="472" cy="466" r="4" /><circle cx="522" cy="466" r="4" />
+                <circle cx="572" cy="466" r="4" /><circle cx="622" cy="466" r="4" /><circle cx="662" cy="486" r="4" />
+                <circle cx="688" cy="522" r="4" />
+              </g>
+              <!-- Specular highlight across drum crown -->
+              <path d="M196 456 H624" stroke="rgba(255,244,224,0.16)" stroke-width="3" stroke-linecap="round" />
+              <!-- Boiler furnace sight slit -->
+              <rect x="330" y="496" width="160" height="36" rx="18" fill="#120b08" stroke="#4c5662" stroke-width="2" />
+              <rect id="furnaceGlowRect" x="336" y="502" width="148" height="24" rx="12" fill="url(#furnaceGlow)" opacity="0.72" />
+              <!-- Grate bars over furnace -->
+              <g stroke="#2a1f1c" stroke-width="3">
+                <line x1="364" y1="500" x2="364" y2="528" />
+                <line x1="392" y1="500" x2="392" y2="528" />
+                <line x1="420" y1="500" x2="420" y2="528" />
+                <line x1="448" y1="500" x2="448" y2="528" />
+              </g>
+              <!-- Brass maker plaque -->
+              <rect x="172" y="498" width="108" height="34" rx="3" fill="#23282e" stroke="#b88a3e" stroke-width="1.2" />
+              <text x="226" y="513" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="8.5" font-weight="700" letter-spacing="1.2" fill="#e6be72">KEMP &amp; CO.</text>
+              <text x="226" y="525" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="7.5" letter-spacing="1" fill="#a89e89">MAWP 12 BAR</text>
+              <!-- Ground shadow line -->
+              <rect x="78" y="580" width="664" height="6" rx="3" fill="#0b0d10" />
+            </g>
+
+            <!-- Equalizer manifold pipe linking gauge & dome -->
+            <g>
+              <rect x="234" y="408" width="32" height="44" fill="url(#copperPipe)" />
+              <rect x="218" y="438" width="64" height="14" rx="2" fill="url(#brassHoriz)" stroke="#3e2c0e" stroke-width="1" />
+              <!-- Brass hex union -->
+              <rect x="226" y="416" width="48" height="16" rx="2" fill="url(#brassBody)" stroke="#3e2c0e" stroke-width="1" />
+              <line x1="242" y1="416" x2="242" y2="432" stroke="#5b4116" stroke-width="1.5" />
+              <line x1="258" y1="416" x2="258" y2="432" stroke="#5b4116" stroke-width="1.5" />
+              <!-- Horizontal balancing brass pipe -->
+              <rect x="266" y="424" width="248" height="11" fill="url(#copperPipe)" opacity="0.88" />
+            </g>
+
+            <!-- BOURDON PRESSURE GAUGE (Large, high contrast) -->
+            <g id="pressureGauge" transform="translate(250, 296)">
+              <!-- Outer brass case shadow + rim -->
+              <circle cx="0" cy="4" r="126" fill="rgba(0,0,0,0.45)" />
+              <circle cx="0" cy="0" r="124" fill="url(#brassBody)" stroke="#3e2d12" stroke-width="2" />
+              <circle cx="0" cy="0" r="113" fill="#2c2416" />
+              <circle cx="0" cy="0" r="108" fill="url(#dialFace)" />
+
+              <!-- Safe teal band (0 - 6.8 bar) & Amber band (6.8 - 9.0) & Red danger band (9.0 - 12.0) -->
+              <path id="arcSafe" fill="none" stroke="#3fa082" stroke-width="11" stroke-linecap="butt" opacity="0.85" />
+              <path id="arcWarn" fill="none" stroke="#e29427" stroke-width="11" stroke-linecap="butt" opacity="0.85" />
+              <path id="arcRed" fill="none" stroke="#d83c30" stroke-width="13" stroke-linecap="butt" />
+
+              <!-- Dynamic ticks and numerals injected by JS -->
+              <g id="gaugeTicks"></g>
+
+              <!-- Dial labels -->
+              <text x="0" y="-26" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="10" font-weight="700" letter-spacing="2.2" fill="#4f483b">STEAM</text>
+              <text x="0" y="54" text-anchor="middle" font-family="Mona Sans Var, sans-serif" font-size="16" font-weight="700" letter-spacing="0.06em" fill="#1e1b16">BAR</text>
+              <text x="0" y="70" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="8.5" font-weight="600" letter-spacing="1.4" fill="#9c2a22">RED ≥ 9.0</text>
+
+              <!-- Set point triangular brass marker at 9.0 bar -->
+              <g id="setMarker" transform="rotate(-22)">
+                <polygon points="0,-104 -6,-115 6,-115" fill="#d83c30" stroke="#fff7eb" stroke-width="1" />
+              </g>
+
+              <!-- Needle assembly -->
+              <g id="gaugeNeedle">
+                <path d="M-3.5 28 L-1.4 -84 L0 -96 L1.4 -84 L3.5 28 Z" fill="#1b1b1d" />
+                <path d="M-2.2 -54 L0 -94 L2.2 -54 Z" fill="#d83c30" />
+                <circle cx="0" cy="0" r="12" fill="url(#brassBody)" stroke="#2f220c" stroke-width="1.5" />
+                <circle cx="0" cy="0" r="4.5" fill="#1d1a15" />
+              </g>
+
+              <!-- Curved glass reflection overlay -->
+              <path d="M-82 -60 A102 102 0 0 1 78 -64 L22 24 A84 84 0 0 0 -82 -60 Z" fill="url(#glassGlint)" pointer-events="none" />
+              <!-- Bezel rivets -->
+              <g fill="#f6dc9b" stroke="#5b4116" stroke-width="0.8">
+                <circle cx="0" cy="-118" r="2.8" />
+                <circle cx="118" cy="0" r="2.8" />
+                <circle cx="0" cy="118" r="2.8" />
+                <circle cx="-118" cy="0" r="2.8" />
+              </g>
+            </g>
+
+            <!-- SPRING-LOADED SAFETY VALVE CUTAWAY -->
+            <g id="safetyValve">
+              <!-- Base bolted dome flange -->
+              <rect x="498" y="402" width="70" height="48" fill="url(#brassBody)" />
+              <rect x="478" y="434" width="110" height="16" rx="2" fill="url(#brassHoriz)" stroke="#3b2b10" stroke-width="1.2" />
+              <g fill="#735522" stroke="#2c200b" stroke-width="1">
+                <rect x="488" y="427" width="12" height="7" rx="1" />
+                <rect x="566" y="427" width="12" height="7" rx="1" />
+              </g>
+
+              <!-- Top exhaust chimney horn -->
+              <path
+                d="M500 244 L500 212 L488 196 L578 196 L566 212 L566 244 Z"
+                fill="url(#copperPipe)"
+                stroke="#3d1e0f"
+                stroke-width="1.6"
+              />
+              <!-- Vent mouth rim -->
+              <ellipse cx="533" cy="196" rx="45" ry="7" fill="#2c170c" stroke="#c88154" stroke-width="2" />
+              <!-- Inner steam column glow inside vent neck -->
+              <rect id="ventSteamCore" x="502" y="198" width="62" height="46" fill="url(#steamCore)" opacity="0" />
+
+              <!-- Outer valve cast-brass housing shell -->
+              <path
+                d="M474 402 L474 244 L592 244 L592 292 L624 306 L624 362 L592 374 L592 402 Z"
+                fill="url(#brassBody)"
+                stroke="#3a290e"
+                stroke-width="2"
+              />
+              <!-- Side discharge nozzle flange -->
+              <rect x="618" y="298" width="12" height="72" rx="2" fill="url(#brassHoriz)" stroke="#3a290e" stroke-width="1.2" />
+
+              <!-- Cutaway recessed dark interior chamber -->
+              <rect x="488" y="250" width="90" height="148" rx="4" fill="url(#steelCavity)" stroke="#2c200b" stroke-width="1.8" />
+              <!-- Lower steam inlet passage connecting from boiler -->
+              <rect x="515" y="388" width="36" height="62" fill="#171b1f" />
+              <rect id="inletSteamGlow" x="517" y="352" width="32" height="96" fill="url(#steamCore)" opacity="0.22" />
+
+              <!-- Beveled bronze valve seat -->
+              <polygon points="488,366 516,366 512,356 488,356" fill="#d8aa58" stroke="#423012" stroke-width="1" />
+              <polygon points="578,366 550,366 554,356 578,356" fill="#d8aa58" stroke="#423012" stroke-width="1" />
+
+              <!-- Steam blast gap rays inside cutaway (visible only when disc lifts) -->
+              <g clip-path="url(#cavityClip)" id="cavitySteamGroup" opacity="0">
+                <path d="M518 358 Q496 346 492 308 Q492 272 512 248 L554 248 Q576 272 576 308 Q572 346 548 358 Z" fill="rgba(244,250,255,0.42)" />
+                <path d="M524 358 L502 254 M542 358 L564 254" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.65" />
+              </g>
+
+              <!-- Upper fixed spring retainer plate -->
+              <rect x="498" y="258" width="70" height="8" rx="2" fill="url(#brassHoriz)" stroke="#3d2c10" stroke-width="1" />
+
+              <!-- Dynamic steel coil spring path -->
+              <path id="valveSpring" fill="none" stroke="#cfd6de" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+              <path id="valveSpringSpec" fill="none" stroke="#f5f8fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.6" />
+
+              <!-- Moving poppet disc + stem assembly -->
+              <g id="valvePoppet">
+                <!-- Guide stem -->
+                <rect x="526" y="216" width="14" height="136" rx="2" fill="url(#brassBody)" stroke="#3b2b10" stroke-width="1" />
+                <!-- Top spring follower collar -->
+                <rect x="500" y="330" width="66" height="10" rx="2" fill="url(#brassHoriz)" stroke="#3b2b10" stroke-width="1" />
+                <!-- Beveled bronze sealing disc -->
+                <polygon points="502,344 564,344 553,358 513,358" fill="#f0c774" stroke="#423012" stroke-width="1.4" />
+                <line x1="506" y1="348" x2="560" y2="348" stroke="#fff0c9" stroke-width="1.5" opacity="0.7" />
+              </g>
+
+              <!-- Side test lever arm that pivots cleanly as stem rises -->
+              <g id="testLever" transform="translate(606, 266)">
+                <circle cx="0" cy="0" r="8" fill="#b78839" stroke="#36260d" stroke-width="1.5" />
+                <rect x="-86" y="-4" width="150" height="8" rx="3" fill="url(#brassHoriz)" stroke="#3a2a10" stroke-width="1.2" />
+                <circle cx="56" cy="0" r="14" fill="url(#brassBody)" stroke="#3a2a10" stroke-width="1.6" />
+              </g>
+
+              <!-- Lift scale callout beside valve cutaway -->
+              <g font-family="Inter Var, sans-serif" font-size="9.5" font-weight="600" letter-spacing="1.2" fill="rgba(242,234,216,0.72)">
+                <line x1="652" y1="358" x2="674" y2="358" stroke="rgba(212,166,86,0.65)" stroke-width="1.2" />
+                <line id="liftMarkerLine" x1="652" y1="358" x2="674" y2="358" stroke="#ff6248" stroke-width="2.2" />
+                <text x="682" y="361">SEAT</text>
+                <g id="liftCalloutWrap" opacity="0">
+                  <rect x="678" y="316" width="102" height="20" rx="4" fill="rgba(16,20,24,0.88)" stroke="rgba(255,98,72,0.55)" stroke-width="1" />
+                  <text id="liftCallout" x="729" y="330" text-anchor="middle" fill="#fff4ea">LIFT 9.4 MM</text>
+                </g>
+              </g>
+            </g>
+
+            <!-- Red warning lamp housing on vessel deck -->
+            <g transform="translate(384, 410)">
+              <rect x="-12" y="16" width="24" height="22" rx="2" fill="#2c333b" stroke="#505b68" stroke-width="1" />
+              <circle id="deckLampGlow" cx="0" cy="10" r="22" fill="url(#dangerHalo)" opacity="0" />
+              <path d="M-9 16 V8 A9 9 0 0 1 9 8 V16 Z" id="deckLampBulb" fill="#4f2924" stroke="#7d6442" stroke-width="1.2" />
+            </g>
+          </svg>
+
+          <!-- Deterministic volumetric white steam jet & residual hiss canvas -->
+          <canvas class="steam-canvas" id="steamCanvas" width="820" height="620"></canvas>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

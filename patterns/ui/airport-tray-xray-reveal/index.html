@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Airport Tray — X-Ray Reveal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #10141a;
+        --cream: #eef2f6;
+        --muted: #8c96a6;
+        --amber: #f5a524;
+        --cyan: #54d6ed;
+        --green: #30c97e;
+        --rule: rgba(238, 242, 246, 0.14);
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--cream);
+        font-family: var(--sans);
+        overflow-x: hidden;
+      }
+
+      .track {
+        position: relative;
+        height: 450vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(290px, 31%) 1fr;
+        align-items: center;
+        gap: 24px;
+        padding: 36px 46px;
+        background:
+          radial-gradient(ellipse 68% 66% at 68% 54%, rgba(245, 165, 36, 0.1), transparent 62%),
+          radial-gradient(ellipse 52% 48% at 68% 48%, rgba(84, 214, 237, 0.08), transparent 62%),
+          linear-gradient(180deg, #0c1015 0%, #12171e 60%, #0e1217 100%);
+      }
+
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(rgba(238, 242, 246, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(238, 242, 246, 0.03) 1px, transparent 1px);
+        background-size: 64px 64px;
+      }
+
+      .editorial {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        max-width: 370px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--amber);
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 22px;
+        height: 2px;
+        background: var(--amber);
+      }
+
+      .headline {
+        margin: 0;
+        font-family: var(--wide);
+        font-size: clamp(32px, 3.5vw, 48px);
+        font-weight: 720;
+        font-stretch: 110%;
+        line-height: 0.98;
+        letter-spacing: -0.025em;
+        color: var(--cream);
+      }
+
+      .copy {
+        margin: 0;
+        font-family: var(--serif);
+        font-size: 15px;
+        line-height: 1.56;
+        color: rgba(238, 242, 246, 0.72);
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        align-self: flex-start;
+        padding: 7px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--rule);
+        background: rgba(15, 20, 26, 0.85);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--amber);
+        box-shadow: 0 0 12px var(--amber);
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border: 1px solid var(--rule);
+        background: rgba(18, 23, 30, 0.85);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+
+      .metric {
+        padding: 12px 12px;
+        border-right: 1px solid var(--rule);
+      }
+
+      .metric:last-child {
+        border-right: 0;
+      }
+
+      .metric-label {
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+
+      .metric-val {
+        font-family: var(--wide);
+        font-size: 19px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--cream);
+        white-space: nowrap;
+      }
+
+      .metric-unit {
+        font-family: var(--sans);
+        font-size: 10px;
+        color: var(--muted);
+        margin-left: 2px;
+      }
+
+      .phase-rail {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding-top: 6px;
+      }
+
+      .rail-track {
+        position: relative;
+        height: 2px;
+        background: rgba(238, 242, 246, 0.16);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .rail-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: linear-gradient(90deg, var(--amber), var(--cyan), var(--green));
+      }
+
+      .rail-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .rail-labels span.active {
+        color: var(--cream);
+      }
+
+      .xray-wrap {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 820px;
+        aspect-ratio: 820 / 610;
+        justify-self: center;
+        border-radius: 10px;
+        border: 1px solid rgba(245, 165, 36, 0.22);
+        background:
+          radial-gradient(ellipse 64% 48% at 50% 60%, rgba(84, 214, 237, 0.1), transparent 64%),
+          linear-gradient(180deg, #161b23 0%, #0f1319 100%);
+        box-shadow:
+          0 32px 72px rgba(0, 0, 0, 0.56),
+          inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+
+      .xray-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      @media (max-width: 900px) {
+        .stage {
+          grid-template-columns: 1fr;
+          padding: 18px 20px;
+          gap: 12px;
+        }
+        .editorial {
+          max-width: none;
+          gap: 8px;
+        }
+        .copy,
+        .phase-rail {
+          display: none;
+        }
+        .headline {
+          font-size: 24px;
+        }
+        .xray-wrap {
+          max-height: 62vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Airport security tray X-ray tunnel reveal">
+      <section class="stage">
+        <div class="editorial">
+          <div class="eyebrow">Checkpoint B · Lane 02</div>
+          <h1 class="headline">Airport Tray X-Ray Reveal</h1>
+          <p class="copy">
+            A carry-on tray pushes through the leaded rubber flaps, a glowing radiographic beam reveals the laptop's internal wireframe with amber screen ghosting overhead, then the tray exits restored.
+          </p>
+
+          <div class="status-pill">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Entering Rubber Flaps</span>
+          </div>
+
+          <div class="metrics">
+            <div class="metric">
+              <div class="metric-label">Tray ID</div>
+              <div class="metric-val">TR-204</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Scan</div>
+              <div class="metric-val"><span id="scanPct">0</span><span class="metric-unit">%</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Belt</div>
+              <div class="metric-val">0.22<span class="metric-unit">m/s</span></div>
+            </div>
+          </div>
+
+          <div class="phase-rail">
+            <div class="rail-track"><div class="rail-fill" id="railFill"></div></div>
+            <div class="rail-labels">
+              <span id="lbl0" class="active">01 Enter</span>
+              <span id="lbl1">02 X-Ray</span>
+              <span id="lbl2">03 Cleared</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="xray-wrap" aria-hidden="true">
+          <svg
+            id="xraySvg"
+            class="xray-svg"
+            viewBox="0 0 820 610"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <linearGradient id="metalShell" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#485260" />
+                <stop offset="45%" stop-color="#2c333d" />
+                <stop offset="100%" stop-color="#1a1f26" />
+              </linearGradient>
+              <linearGradient id="tunnelGlow" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0b222a" />
+                <stop offset="50%" stop-color="#103641" />
+                <stop offset="100%" stop-color="#081a21" />
+              </linearGradient>
+              <linearGradient id="amberScreen" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1d1204" />
+                <stop offset="50%" stop-color="#140c03" />
+                <stop offset="100%" stop-color="#0d0802" />
+              </linearGradient>
+              <linearGradient id="beamGlow" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#f5a524" stop-opacity="0" />
+                <stop offset="48%" stop-color="#54d6ed" stop-opacity="0.32" />
+                <stop offset="86%" stop-color="#f7be4f" stop-opacity="0.88" />
+                <stop offset="100%" stop-color="#fff4d1" stop-opacity="0" />
+              </linearGradient>
+              <linearGradient id="laptopLid" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#697585" />
+                <stop offset="48%" stop-color="#444d59" />
+                <stop offset="100%" stop-color="#2c333c" />
+              </linearGradient>
+              <linearGradient id="trayPlastic" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#8b95a3" />
+                <stop offset="100%" stop-color="#535c69" />
+              </linearGradient>
+              <linearGradient id="flapGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#1c2026" />
+                <stop offset="50%" stop-color="#323842" />
+                <stop offset="100%" stop-color="#14181d" />
+              </linearGradient>
+              <radialGradient id="amberHalo" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#f5a524" stop-opacity="0.72" />
+                <stop offset="100%" stop-color="#f5a524" stop-opacity="0" />
+              </radialGradient>
+
+              <!-- Clip paths for dynamic X-ray wireframe reveal (updated in JS) -->
+              <clipPath id="xrayLeftClip">
+                <rect id="xrayLeftRect" x="0" y="250" width="0" height="240" />
+              </clipPath>
+              <clipPath id="physRightClip">
+                <rect id="physRightRect" x="0" y="250" width="820" height="240" />
+              </clipPath>
+              <clipPath id="monitorClip">
+                <rect x="206" y="42" width="408" height="148" rx="6" />
+              </clipPath>
+              <clipPath id="tunnelWindowClip">
+                <rect x="274" y="290" width="272" height="182" rx="4" />
+              </clipPath>
+            </defs>
+
+            <!-- Subtle technical frame ticks -->
+            <g stroke="rgba(245,165,36,0.22)" stroke-width="1">
+              <path d="M20 38V20h18M800 38V20h-18M20 572v18h18M800 572v18h-18" />
+            </g>
+
+            <!-- === UPPER DUAL-ENERGY AMBER MONITOR WITH PHOSPHOR GHOSTING === -->
+            <g id="overheadMonitor">
+              <!-- Gantry support arms -->
+              <rect x="316" y="196" width="16" height="62" fill="#2c333c" stroke="#4f5966" stroke-width="1" />
+              <rect x="488" y="196" width="16" height="62" fill="#2c333c" stroke="#4f5966" stroke-width="1" />
+
+              <!-- Outer monitor bezel -->
+              <rect x="190" y="26" width="440" height="180" rx="12" fill="url(#metalShell)" stroke="#626e7e" stroke-width="2" />
+              <rect x="206" y="42" width="408" height="148" rx="6" fill="url(#amberScreen)" stroke="#3d290c" stroke-width="2" />
+
+              <!-- Amber CRT phosphor grid inside monitor -->
+              <g clip-path="url(#monitorClip)">
+                <g stroke="rgba(245,165,36,0.12)" stroke-width="1">
+                  <line x1="206" y1="79" x2="614" y2="79" />
+                  <line x1="206" y1="116" x2="614" y2="116" />
+                  <line x1="206" y1="153" x2="614" y2="153" />
+                  <line x1="288" y1="42" x2="288" y2="190" />
+                  <line x1="370" y1="42" x2="370" y2="190" />
+                  <line x1="452" y1="42" x2="452" y2="190" />
+                  <line x1="534" y1="42" x2="534" y2="190" />
+                </g>
+
+                <!-- Faint phosphor horizontal scanlines -->
+                <rect id="monitorAmberWash" x="206" y="42" width="408" height="148" fill="rgba(245,165,36,0.06)" />
+
+                <!-- 3 HORIZONTALLY OFFSET AMBER GHOST ECHOES (screen ghosting signature) -->
+                <g id="ghostEcho3" opacity="0"></g>
+                <g id="ghostEcho2" opacity="0"></g>
+                <g id="ghostEcho1" opacity="0"></g>
+                <!-- Crisp foreground amber wireframe image -->
+                <g id="ghostPrimary" opacity="0"></g>
+
+                <!-- Live amber scan line sweeping monitor -->
+                <rect id="monitorScanBar" x="206" y="42" width="22" height="148" fill="url(#beamGlow)" opacity="0.65" />
+
+                <!-- Header / footer micro labels inside monitor (opaque dark pills so scanbar never dims text) -->
+                <rect x="214" y="47" width="218" height="17" rx="3" fill="rgba(16,10,2,0.86)" />
+                <text x="220" y="59" font-family="Inter Var, sans-serif" font-size="9" font-weight="700" letter-spacing="1.4" fill="#f5a524">DUAL-ENERGY · AMBER PHOSPHOR</text>
+                <rect x="478" y="47" width="128" height="17" rx="3" fill="rgba(16,10,2,0.86)" />
+                <text id="monitorStatus" x="600" y="59" text-anchor="end" font-family="Inter Var, sans-serif" font-size="9" font-weight="700" letter-spacing="1.4" fill="#f5a524">STANDBY</text>
+
+                <!-- Green cleared verification stamp on exit -->
+                <g id="clearedStamp" opacity="0" transform="translate(490, 146)">
+                  <rect x="0" y="0" width="106" height="28" rx="4" fill="rgba(8,22,15,0.94)" stroke="#30c97e" stroke-width="1.8" />
+                  <text x="53" y="18" text-anchor="middle" font-family="Mona Sans Var, sans-serif" font-size="11" font-weight="800" letter-spacing="1.4" fill="#5ce8a2">CLEARED</text>
+                </g>
+              </g>
+            </g>
+
+            <!-- === CONVEYOR BELT & ROLLER BED === -->
+            <g id="conveyor">
+              <!-- Stanchion legs -->
+              <rect x="74" y="492" width="24" height="72" rx="2" fill="#232931" stroke="#3c4552" stroke-width="1" />
+              <rect x="722" y="492" width="24" height="72" rx="2" fill="#232931" stroke="#3c4552" stroke-width="1" />
+              <rect x="34" y="562" width="752" height="8" rx="3" fill="#090c10" />
+
+              <!-- Belt deck housing -->
+              <rect x="26" y="464" width="768" height="32" rx="5" fill="#242a33" stroke="#485261" stroke-width="1.5" />
+              <!-- Yellow hazard edge stripe along rail -->
+              <rect x="32" y="486" width="756" height="6" fill="#d9941e" opacity="0.82" />
+              <!-- Moving conveyor belt slats (injected by JS) -->
+              <g id="beltSlats"></g>
+              <!-- End rollers -->
+              <circle cx="42" cy="474" r="10" fill="#46505e" stroke="#181c22" stroke-width="2" />
+              <circle cx="778" cy="474" r="10" fill="#46505e" stroke="#181c22" stroke-width="2" />
+            </g>
+
+            <!-- === X-RAY SCANNER TUNNEL (Back interior glow) === -->
+            <g id="tunnelBack">
+              <!-- Outer tunnel frame top cap & back casing -->
+              <rect x="248" y="254" width="324" height="218" rx="10" fill="url(#metalShell)" stroke="#626e7e" stroke-width="2" />
+              <!-- Top amber beacon light -->
+              <circle id="beaconHalo" cx="410" cy="244" r="28" fill="url(#amberHalo)" opacity="0.35" />
+              <path d="M398 254 V243 A12 12 0 0 1 422 243 V254 Z" id="beaconDome" fill="#f5a524" stroke="#634009" stroke-width="1.5" />
+
+              <!-- Tunnel header fascia & indicator bar -->
+              <rect x="268" y="264" width="284" height="20" rx="3" fill="#181d24" />
+              <text x="410" y="277.5" text-anchor="middle" font-family="Mona Sans Var, sans-serif" font-size="9.5" font-weight="700" letter-spacing="2" fill="#d8dee8">X-RAY TUNNEL · HI-SCAN 6040</text>
+
+              <!-- Glowing radiographic tunnel viewport cavity -->
+              <rect x="274" y="290" width="272" height="182" rx="4" fill="url(#tunnelGlow)" stroke="#3e6d7d" stroke-width="1.5" />
+              <rect id="tunnelPulseFill" x="274" y="290" width="272" height="182" rx="4" fill="#54d6ed" opacity="0.06" />
+
+              <!-- Subtle tunnel ceiling LED strip -->
+              <rect x="292" y="294" width="236" height="4" rx="2" fill="#7be5f7" opacity="0.7" />
+              <!-- Internal scan emitter arch indicator -->
+              <rect x="404" y="298" width="12" height="174" fill="rgba(245,165,36,0.12)" />
+            </g>
+
+            <!-- === SECURITY TRAY (PHYSICAL LAYER & WIREFRAME X-RAY LAYER) === -->
+            <!-- Physical solid tray contents (visible everywhere outside X-ray clip) -->
+            <g id="trayPhysical" clip-path="url(#physRightClip)">
+              <g id="trayPhysMover">
+                <!-- Tray body (236 x 90, centered at x=410 => x: 292..528, y: 374..464) -->
+                <rect x="292" y="424" width="236" height="38" rx="6" fill="url(#trayPlastic)" stroke="#232830" stroke-width="1.5" />
+                <rect x="302" y="418" width="216" height="12" rx="3" fill="#6b7582" />
+                <text x="410" y="447" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1.6" fill="#1d2229">TR-204</text>
+
+                <!-- 1. Sleek Dark-Aluminum Laptop (resting cleanly in tray) -->
+                <g transform="translate(306, 358)">
+                  <rect x="0" y="44" width="126" height="22" rx="4" fill="url(#laptopLid)" stroke="#1b2026" stroke-width="1.5" />
+                  <!-- Slight angled lid hint -->
+                  <rect x="6" y="40" width="114" height="6" rx="2" fill="#7d8999" />
+                  <!-- Side USB-C port slits -->
+                  <rect x="18" y="54" width="9" height="3" rx="1" fill="#15191f" />
+                  <rect x="32" y="54" width="9" height="3" rx="1" fill="#15191f" />
+                  <rect x="108" y="53" width="6" height="6" rx="3" fill="#5ee39a" opacity="0.7" />
+                </g>
+
+                <!-- 2. Terracotta Leather Passport Pouch -->
+                <rect x="440" y="392" width="40" height="34" rx="5" fill="#b35c3d" stroke="#5c2817" stroke-width="1.4" />
+                <line x1="446" y1="402" x2="474" y2="402" stroke="#e8b89b" stroke-width="1.2" opacity="0.65" />
+
+                <!-- 3. Matte Insulated Water Bottle -->
+                <rect x="488" y="366" width="26" height="58" rx="6" fill="#3a6b7c" stroke="#18323b" stroke-width="1.4" />
+                <rect x="493" y="357" width="16" height="10" rx="2" fill="#232830" />
+
+                <!-- 4. Coiled Black Charger Cable & Brass Keys -->
+                <circle cx="388" cy="390" r="14" fill="#262c34" stroke="#111419" stroke-width="1.4" />
+                <circle cx="388" cy="390" r="7" fill="#565e6b" />
+                <circle cx="426" cy="390" r="6" fill="#d8a84a" stroke="#614612" stroke-width="1" />
+                <rect x="424" y="396" width="4" height="12" rx="1" fill="#d8a84a" />
+              </g>
+            </g>
+
+            <!-- Wireframe X-Ray Reveal Layer (visible cleanly behind sweep beam inside glowing tunnel!) -->
+            <g id="trayXray" clip-path="url(#xrayLeftClip)">
+              <g id="trayXrayMover">
+                <!-- Translucent cyan radiographic tray outline -->
+                <rect x="292" y="424" width="236" height="38" rx="6" fill="rgba(84,214,237,0.08)" stroke="#54d6ed" stroke-width="1.6" stroke-dasharray="5 3" />
+                <rect x="302" y="418" width="216" height="12" rx="3" fill="none" stroke="#54d6ed" stroke-width="1" opacity="0.6" />
+
+                <!-- 1. LAPTOP INTERNAL WIREFRAME (Motherboard, CPU die, Fan spiral, Dual Battery Cells!) -->
+                <g transform="translate(306, 358)">
+                  <rect x="0" y="44" width="126" height="22" rx="4" fill="rgba(16,58,72,0.45)" stroke="#54d6ed" stroke-width="1.6" />
+                  <!-- Dual lithium battery cell packs (warm amber dense metal) -->
+                  <rect x="8" y="48" width="38" height="14" rx="2" fill="rgba(245,165,36,0.34)" stroke="#f5a524" stroke-width="1.3" />
+                  <rect x="50" y="48" width="26" height="14" rx="2" fill="rgba(245,165,36,0.34)" stroke="#f5a524" stroke-width="1.3" />
+                  <!-- Motherboard logic PCB traces -->
+                  <rect x="80" y="48" width="38" height="14" rx="2" fill="rgba(84,214,237,0.18)" stroke="#68e7fc" stroke-width="1.2" />
+                  <rect x="86" y="52" width="10" height="6" fill="#f5a524" />
+                  <path d="M98 55 H114 M106 51 V59" stroke="#f5cf73" stroke-width="1" />
+                  <!-- Cooling fan blades hint -->
+                  <circle cx="110" cy="55" r="4.5" fill="none" stroke="#68e7fc" stroke-width="1" stroke-dasharray="2 2" />
+                </g>
+
+                <!-- 2. Passport pouch RF chip & metal clasp wireframe -->
+                <rect x="440" y="392" width="40" height="34" rx="5" fill="rgba(84,214,237,0.08)" stroke="#54d6ed" stroke-width="1.4" />
+                <rect x="451" y="403" width="18" height="12" rx="1" fill="none" stroke="#f5a524" stroke-width="1.4" />
+                <line x1="454" y1="409" x2="466" y2="409" stroke="#f5a524" stroke-width="1" />
+
+                <!-- 3. Bottle wireframe with visible internal liquid meniscus line -->
+                <rect x="488" y="366" width="26" height="58" rx="6" fill="rgba(84,214,237,0.09)" stroke="#68e7fc" stroke-width="1.5" />
+                <rect x="490" y="392" width="22" height="30" rx="3" fill="rgba(84,214,237,0.3)" />
+                <line x1="490" y1="392" x2="512" y2="392" stroke="#aef3ff" stroke-width="1.6" />
+                <rect x="493" y="357" width="16" height="10" rx="2" fill="none" stroke="#f5a524" stroke-width="1.4" />
+
+                <!-- 4. Coiled copper charger windings & dense brass keys -->
+                <circle cx="388" cy="390" r="14" fill="none" stroke="#f5a524" stroke-width="2" />
+                <circle cx="388" cy="390" r="9.5" fill="none" stroke="#f5a524" stroke-width="1.2" stroke-dasharray="3 2" />
+                <circle cx="426" cy="390" r="6" fill="rgba(245,165,36,0.4)" stroke="#ffe099" stroke-width="1.5" />
+                <rect x="424" y="396" width="4" height="12" fill="#ffe099" />
+              </g>
+            </g>
+
+            <!-- Vertical luminous X-ray scan sweep beam inside tunnel -->
+            <g clip-path="url(#tunnelWindowClip)">
+              <rect id="tunnelScanBeam" x="394" y="290" width="38" height="182" fill="url(#beamGlow)" opacity="0" />
+              <line id="tunnelScanLine" x1="412" y1="290" x2="412" y2="472" stroke="#fff3d1" stroke-width="2.5" opacity="0" />
+            </g>
+
+            <!-- === LEADED RUBBER CURTAIN FLAPS (Left Entrance & Right Exit) === -->
+            <g id="leftFlaps"></g>
+            <g id="rightFlaps"></g>
+
+            <!-- Front portal metallic bezel pilasters framing flaps -->
+            <rect x="248" y="290" width="14" height="182" rx="2" fill="#3a4350" stroke="#181c22" stroke-width="1.2" />
+            <rect x="558" y="290" width="14" height="182" rx="2" fill="#3a4350" stroke="#181c22" stroke-width="1.2" />
+
+            <!-- Bottom direction guide arrow -->
+            <g font-family="Inter Var, sans-serif" font-size="10" font-weight="700" letter-spacing="1.6" fill="rgba(238,242,246,0.42)">
+              <text x="116" y="534" text-anchor="middle">ENTRANCE →</text>
+              <text x="410" y="534" text-anchor="middle">SCAN CHAMBER</text>
+              <text x="704" y="534" text-anchor="middle">→ EXIT BELT</text>
+            </g>
+          </svg>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
