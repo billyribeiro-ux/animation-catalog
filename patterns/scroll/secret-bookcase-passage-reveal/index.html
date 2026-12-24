@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Pivot Shelf — Secret Bookcase Passage</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg-noir: #0e0a07;
+        --oak-dark: #1d140e;
+        --oak-mid: #382417;
+        --walnut: #55351f;
+        --brass: #e7b552;
+        --brass-hi: #fff1b8;
+        --candle: #ffbc58;
+        --parchment: #f3ead8;
+        --muted-sand: #b8a389;
+      }
+
+      html,
+      body {
+        background: var(--bg-noir);
+        color: var(--parchment);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse at 68% 48%, #26180f 0%, #120c08 55%, #090604 100%);
+      }
+
+      /* Subtle fluted dark library paneling background */
+      .wall-panels {
+        position: absolute;
+        inset: 0;
+        background-image:
+          repeating-linear-gradient(
+            90deg,
+            rgba(255, 214, 160, 0.018) 0px,
+            rgba(255, 214, 160, 0.018) 1px,
+            transparent 1px,
+            transparent 48px
+          );
+        pointer-events: none;
+      }
+
+      /* Left editorial copy column (sits cleanly clear of bookcase) */
+      .copy-col {
+        position: absolute;
+        left: 44px;
+        top: 42px;
+        width: min(352px, 29vw);
+        z-index: 8;
+        pointer-events: none;
+      }
+
+      .kicker {
+        font-family: var(--wide);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--brass);
+        margin: 0 0 8px;
+      }
+
+      .headline {
+        font-family: var(--serif);
+        font-size: clamp(32px, 3.6vw, 52px);
+        font-weight: 600;
+        line-height: 0.96;
+        letter-spacing: -0.02em;
+        color: var(--parchment);
+        margin: 0 0 12px;
+      }
+
+      .deck {
+        font-family: var(--sans);
+        font-size: 13px;
+        line-height: 1.52;
+        color: #cbbba5;
+        margin: 0 0 22px;
+      }
+
+      .readout-strip {
+        display: flex;
+        border: 1px solid rgba(231, 181, 82, 0.28);
+        background: rgba(16, 11, 7, 0.78);
+        border-radius: 3px;
+        margin-bottom: 22px;
+        overflow: hidden;
+      }
+
+      .cell {
+        flex: 1;
+        padding: 8px 10px;
+        border-right: 1px solid rgba(231, 181, 82, 0.16);
+      }
+
+      .cell:last-child {
+        border-right: 0;
+      }
+
+      .cell-lbl {
+        display: block;
+        font-family: var(--wide);
+        font-size: 8.5px;
+        font-weight: 700;
+        letter-spacing: 0.13em;
+        color: var(--muted-sand);
+        margin-bottom: 2px;
+      }
+
+      .cell-val {
+        display: block;
+        font-family: var(--sans);
+        font-size: 13.5px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--parchment);
+      }
+
+      .cell-val.lit {
+        color: var(--brass);
+      }
+
+      .plan-card {
+        padding: 12px 14px 10px;
+        background: rgba(17, 12, 8, 0.76);
+        border: 1px solid rgba(231, 181, 82, 0.22);
+        border-radius: 3px;
+      }
+
+      .plan-title {
+        font-family: var(--wide);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted-sand);
+        margin: 0 0 8px;
+      }
+
+      /* Right architectural doorway + 3D pivot stage */
+      .arch-frame {
+        position: absolute;
+        left: min(444px, 35vw);
+        right: 40px;
+        top: 32px;
+        bottom: 32px;
+        max-width: 796px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+      }
+
+      /* Parquet library floor */
+      .library-floor {
+        position: absolute;
+        left: -28px;
+        right: -28px;
+        bottom: -32px;
+        height: 112px;
+        background:
+          linear-gradient(180deg, #1b120b 0%, #2a1b10 42%, #130c07 100%);
+        border-top: 2px solid #4d321c;
+        z-index: 1;
+        overflow: hidden;
+      }
+
+      /* Warm amber light wedge spilling across dark floor */
+      .floor-spill {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        background: linear-gradient(
+          168deg,
+          rgba(255, 198, 92, 0.56) 0%,
+          rgba(232, 138, 46, 0.26) 44%,
+          rgba(232, 138, 46, 0) 84%
+        );
+        clip-path: polygon(36% 0%, 88% 0%, 98% 100%, 26% 100%);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      /* Curved polished brass pivot floor arc */
+      .floor-brass-arc {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      /* Outer walnut casing & crown molding */
+      .door-casing {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        max-height: 618px;
+        background: linear-gradient(180deg, #2b1b11 0%, #19100a 100%);
+        border: 14px solid #3c2516;
+        border-bottom: 0;
+        box-shadow:
+          0 0 0 2px #6b4326,
+          0 24px 60px rgba(0, 0, 0, 0.72),
+          inset 0 0 24px rgba(0, 0, 0, 0.65);
+        z-index: 3;
+      }
+
+      .door-crown {
+        position: absolute;
+        left: -26px;
+        right: -26px;
+        top: -28px;
+        height: 22px;
+        background: linear-gradient(180deg, #5e3b22 0%, #362113 65%, #23150c 100%);
+        border-top: 2px solid #8a5a36;
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55);
+        z-index: 9;
+      }
+
+      /* Perspective recess containing passage + swinging bookcase */
+      .recess {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        perspective: 1120px;
+        perspective-origin: 54% 48%;
+        transform-style: preserve-3d;
+        overflow: hidden;
+        background: #0d0805;
+      }
+
+      /* Secret candle-lit stone passage behind */
+      .passage-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+
+      .passage-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      /* Warm passage mouth bloom */
+      .passage-bloom {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse at 64% 52%,
+          rgba(255, 206, 108, 0.52) 0%,
+          rgba(232, 136, 40, 0.24) 44%,
+          rgba(255, 160, 60, 0) 76%
+        );
+        opacity: 0;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      /* Exposed gleaming brass pivot hinge plate mounted squarely on the stationary left walnut jamb */
+      .hinge-plate-wrap {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 24px;
+        z-index: 6;
+        pointer-events: none;
+        opacity: 0;
+        filter: drop-shadow(0 0 12px rgba(255, 206, 102, 0.45));
+      }
+
+      /* 3D swinging bookcase door leaf */
+      .bookcase-leaf {
+        position: absolute;
+        inset: 0;
+        transform-origin: 12% 50%;
+        transform-style: preserve-3d;
+        z-index: 5;
+        will-change: transform;
+      }
+
+      .bookcase-front {
+        position: absolute;
+        inset: 0;
+        backface-visibility: hidden;
+        box-shadow: inset -12px 0 28px rgba(0, 0, 0, 0.55);
+      }
+
+      .bookcase-edge {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 44px;
+        height: 100%;
+        background: linear-gradient(90deg, #3a2415 0%, #633e23 48%, #28180e 100%);
+        transform-origin: right center;
+        transform: rotateY(-90deg);
+        border-left: 2px solid #8a5e39;
+        box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.5);
+      }
+
+      /* Shade veil across bookcase front as it turns away from candlelight */
+      .leaf-shade {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(12, 8, 5, 0.08) 0%, rgba(12, 8, 5, 0.58) 100%);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      /* Drifting golden dust motes inside the new gap */
+      .dust-layer {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 7;
+        pointer-events: none;
+      }
+
+      /* Callout caption right beside exposed polished brass jamb hinge plate */
+      .hinge-callout {
+        position: absolute;
+        left: 4.5%;
+        bottom: 24px;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 10px;
+        background: rgba(16, 10, 6, 0.92);
+        border: 1px solid rgba(255, 224, 138, 0.65);
+        border-radius: 2px;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .hinge-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #ffe08a;
+        box-shadow: 0 0 8px #ffbc45;
+      }
+
+      .hinge-text {
+        font-family: var(--wide);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #fff0c2;
+      }
+
+      /* Bottom-left stage HUD */
+      .stage-hud {
+        position: absolute;
+        left: 44px;
+        bottom: 24px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 7px 14px;
+        background: rgba(18, 12, 8, 0.88);
+        border: 1px solid rgba(231, 181, 82, 0.3);
+        border-radius: 2px;
+        z-index: 10;
+        pointer-events: none;
+      }
+
+      .stage-label {
+        font-family: var(--wide);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--parchment);
+        min-width: 170px;
+      }
+
+      .progress-track {
+        width: 106px;
+        height: 3px;
+        background: rgba(243, 234, 216, 0.22);
+      }
+
+      .progress-fill {
+        width: 100%;
+        height: 100%;
+        background: var(--brass);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      @media (max-width: 720px) {
+        .copy-col {
+          left: 16px;
+          top: 14px;
+          width: 38vw;
+        }
+        .deck,
+        .plan-card {
+          display: none;
+        }
+        .readout-strip {
+          transform: scale(0.8);
+          transform-origin: left top;
+        }
+        .arch-frame {
+          left: 42vw;
+          right: 14px;
+          top: 18px;
+          bottom: 18px;
+        }
+        .stage-hud {
+          left: 16px;
+          bottom: 12px;
+          padding: 4px 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" id="track" aria-label="Secret bookcase pivot passage scroll reveal">
+      <section class="stage" id="stage">
+        <div class="wall-panels"></div>
+
+        <!-- LEFT EDITORIAL COPY & LIVE PIVOT PLAN -->
+        <header class="copy-col">
+          <p class="kicker">Manor Library · North Wall</p>
+          <h1 class="headline">The Pivot Shelf</h1>
+          <p class="deck">
+            One pulled folio releases the iron catch. Scroll swings the walnut bookcase on its offset brass pivot, revealing the candle-lit stair and dust-filled gap behind.
+          </p>
+
+          <div class="readout-strip" aria-label="Bookcase swing status">
+            <div class="cell">
+              <span class="cell-lbl">Angle</span>
+              <span class="cell-val" id="angleVal">0°</span>
+            </div>
+            <div class="cell">
+              <span class="cell-lbl">Gap</span>
+              <span class="cell-val" id="gapVal">Sealed</span>
+            </div>
+            <div class="cell">
+              <span class="cell-lbl">Passage</span>
+              <span class="cell-val" id="passageVal">Hidden</span>
+            </div>
+          </div>
+
+          <!-- Top-down architectural pivot schematic -->
+          <div class="plan-card">
+            <p class="plan-title">Pivot Plan · Top View</p>
+            <svg viewBox="0 0 280 104" width="100%" aria-label="Top down diagram of bookcase swinging on hidden pivot">
+              <!-- Stone wall sections -->
+              <rect x="6" y="42" width="54" height="14" fill="#4f3d2f" />
+              <rect x="220" y="42" width="54" height="14" fill="#4f3d2f" />
+              <!-- Passage walls behind -->
+              <rect x="54" y="4" width="10" height="40" fill="#3a2d23" />
+              <rect x="216" y="4" width="10" height="40" fill="#3a2d23" />
+              <!-- Widening candlelight cone -->
+              <polygon id="planCone" points="80,48 214,48 214,4 80,4" fill="#ffbe55" opacity="0" />
+              <!-- Dashed swing arc -->
+              <path d="M214 48 A134 134 0 0 0 112 6" fill="none" stroke="rgba(231,181,82,0.38)" stroke-width="1.1" stroke-dasharray="3 4" />
+              <!-- Swinging bookcase bar -->
+              <g id="planLeaf" transform="translate(80, 49) rotate(0)">
+                <rect x="-18" y="-4" width="152" height="8" rx="1" fill="#7c4e2d" stroke="#d9a648" stroke-width="0.9" />
+              </g>
+              <!-- Offset hidden brass pivot pin -->
+              <circle cx="80" cy="49" r="4.2" fill="#ffe291" stroke="#3b260b" stroke-width="1.2" />
+              <text x="80" y="72" text-anchor="middle" fill="#e7b552" font-size="8" font-family="sans-serif" letter-spacing="0.08em">PIVOT</text>
+              <text x="160" y="96" text-anchor="middle" fill="#9c8972" font-size="8" font-family="sans-serif" letter-spacing="0.08em">LIBRARY SIDE</text>
+            </svg>
+          </div>
+        </header>
+
+        <!-- RIGHT 3D BOOKCASE & SECRET PASSAGE STAGE -->
+        <div class="arch-frame">
+          <div class="library-floor">
+            <div class="floor-spill" id="floorSpill"></div>
+            <svg class="floor-brass-arc" viewBox="0 0 840 112" preserveAspectRatio="none">
+              <path id="floorArc" d="M124 8 Q456 8 618 96" fill="none" stroke="#c9953c" stroke-width="2.6" opacity="0" />
+              <path id="floorArcHi" d="M124 8 Q456 8 618 96" fill="none" stroke="#fff0b5" stroke-width="0.9" opacity="0" />
+            </svg>
+          </div>
+
+          <div class="door-casing">
+            <div class="door-crown"></div>
+
+            <div class="recess" id="recess">
+              <!-- LAYER 1: CANDLE-LIT STONE PASSAGE BEHIND -->
+              <div class="passage-layer">
+                <svg class="passage-svg" viewBox="0 0 740 600" preserveAspectRatio="xMidYMid slice">
+                  <defs>
+                    <linearGradient id="tunnelWall" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stop-color="#17110d" />
+                      <stop offset="52%" stop-color="#3e2d1f" />
+                      <stop offset="100%" stop-color="#211812" />
+                    </linearGradient>
+
+                    <radialGradient id="sconceGlowA" cx="0.5" cy="0.5" r="0.5">
+                      <stop offset="0%" stop-color="#fff4c4" stop-opacity="0.98" />
+                      <stop offset="22%" stop-color="#ffbb4d" stop-opacity="0.72" />
+                      <stop offset="60%" stop-color="#d46c1d" stop-opacity="0.28" />
+                      <stop offset="100%" stop-color="#d46c1d" stop-opacity="0" />
+                    </radialGradient>
+
+                    <radialGradient id="sconceGlowB" cx="0.5" cy="0.5" r="0.5">
+                      <stop offset="0%" stop-color="#fff0ba" stop-opacity="0.94" />
+                      <stop offset="30%" stop-color="#f7a93b" stop-opacity="0.62" />
+                      <stop offset="72%" stop-color="#a84e14" stop-opacity="0.2" />
+                      <stop offset="100%" stop-color="#a84e14" stop-opacity="0" />
+                    </radialGradient>
+
+                    <linearGradient id="stepLit" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#8c6844" />
+                      <stop offset="100%" stop-color="#3d2c1e" />
+                    </linearGradient>
+
+                    <linearGradient id="stoneDark" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#3b2f26" />
+                      <stop offset="100%" stop-color="#211914" />
+                    </linearGradient>
+
+                    <linearGradient id="archMouthGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#241911" />
+                      <stop offset="50%" stop-color="#5a3b20" />
+                      <stop offset="100%" stop-color="#1a120c" />
+                    </linearGradient>
+                  </defs>
+
+                  <!-- Deep tunnel back background -->
+                  <rect x="0" y="0" width="740" height="600" fill="url(#tunnelWall)" />
+
+                  <!-- Distant receding stone arch rings -->
+                  <path d="M180 600 L180 236 Q430 40 680 236 L680 600 Z" fill="#2c2119" stroke="#594534" stroke-width="2" />
+                  <path d="M262 600 L262 276 Q442 130 622 276 L622 600 Z" fill="#1e1510" stroke="#6c5138" stroke-width="2" />
+                  <path d="M332 600 L332 308 Q452 204 572 308 L572 600 Z" fill="url(#archMouthGrad)" />
+
+                  <!-- Hand-laid stone ashlar blocks flanking passage -->
+                  <g fill="url(#stoneDark)" stroke="#17110c" stroke-width="2" opacity="0.9">
+                    <!-- Left cheek wall -->
+                    <rect x="86" y="130" width="84" height="46" />
+                    <rect x="74" y="176" width="96" height="48" />
+                    <rect x="92" y="224" width="78" height="44" />
+                    <rect x="78" y="268" width="92" height="52" />
+                    <rect x="88" y="320" width="82" height="48" />
+                    <rect x="76" y="368" width="94" height="52" />
+                    <rect x="86" y="420" width="84" height="56" />
+                    <!-- Right stone jamb -->
+                    <rect x="646" y="110" width="96" height="52" />
+                    <rect x="634" y="162" width="108" height="48" />
+                    <rect x="652" y="210" width="90" height="54" />
+                    <rect x="638" y="264" width="104" height="48" />
+                    <rect x="648" y="312" width="94" height="52" />
+                    <rect x="636" y="364" width="106" height="50" />
+                    <rect x="644" y="414" width="98" height="56" />
+                    <rect x="634" y="470" width="108" height="58" />
+                    <rect x="644" y="528" width="98" height="72" />
+                  </g>
+
+                  <!-- Vault arch keystone ring -->
+                  <path d="M168 242 Q430 34 686 242" fill="none" stroke="#856547" stroke-width="18" stroke-dasharray="28 6" opacity="0.72" />
+
+                  <!-- Descending worn stone steps -->
+                  <g id="stairs">
+                    <rect x="274" y="546" width="352" height="54" fill="url(#stepLit)" stroke="#241911" stroke-width="1.5" />
+                    <rect x="296" y="502" width="312" height="44" fill="#6b4e33" stroke="#241911" stroke-width="1.5" />
+                    <rect x="318" y="464" width="272" height="38" fill="#573f29" stroke="#241911" stroke-width="1.4" />
+                    <rect x="336" y="430" width="236" height="34" fill="#463322" stroke="#21170f" stroke-width="1.3" />
+                    <rect x="352" y="400" width="204" height="30" fill="#3a291b" stroke="#1e150e" stroke-width="1.2" />
+                    <rect x="368" y="374" width="172" height="26" fill="#2e2116" stroke="#1a120c" stroke-width="1" />
+                    <!-- Warm flame reflection highlights on step nosings -->
+                    <g fill="#f5b856" opacity="0.34">
+                      <rect x="274" y="546" width="352" height="3.5" />
+                      <rect x="296" y="502" width="312" height="3" />
+                      <rect x="318" y="464" width="272" height="2.6" />
+                      <rect x="336" y="430" width="236" height="2.2" />
+                    </g>
+                  </g>
+
+                  <!-- Radial warm candle illumination pools -->
+                  <g id="candlePools" opacity="0.35">
+                    <circle cx="566" cy="286" r="196" fill="url(#sconceGlowA)" />
+                    <circle cx="446" cy="336" r="148" fill="url(#sconceGlowB)" />
+                  </g>
+
+                  <!-- Right foreground wrought-iron wall sconce -->
+                  <g transform="translate(566, 304)">
+                    <path d="M26 24 L26 6 Q26 -8 0 -8" fill="none" stroke="#1e1612" stroke-width="5" stroke-linecap="round" />
+                    <rect x="18" y="18" width="16" height="32" rx="2" fill="#2c2119" stroke="#664f3a" stroke-width="1" />
+                    <rect x="-8" y="-12" width="16" height="6" rx="1" fill="#c9963e" />
+                    <!-- Tallow candle -->
+                    <rect x="-5" y="-34" width="10" height="22" rx="1" fill="#f3e6c8" />
+                    <path d="M0 -56 C-7 -44 -5 -35 0 -33 C5 -35 7 -44 0 -56 Z" fill="#ffb83d" />
+                    <path d="M0 -50 C-3.5 -43 -2.5 -37 0 -36 C2.5 -37 3.5 -43 0 -50 Z" fill="#fff7d6" />
+                  </g>
+
+                  <!-- Deeper left wrought-iron candle sconce (clear of swinging bookcase edge!) -->
+                  <g transform="translate(446, 344) scale(0.76)">
+                    <path d="M-24 22 L-24 4 Q-24 -8 0 -8" fill="none" stroke="#1c1410" stroke-width="5" stroke-linecap="round" />
+                    <rect x="-8" y="-12" width="16" height="6" rx="1" fill="#b88635" />
+                    <rect x="-5" y="-34" width="10" height="22" rx="1" fill="#eeddb8" />
+                    <path d="M0 -56 C-7 -44 -5 -35 0 -33 C5 -35 7 -44 0 -56 Z" fill="#ffad33" />
+                    <path d="M0 -50 C-3.5 -43 -2.5 -37 0 -36 C2.5 -37 3.5 -43 0 -50 Z" fill="#fff4c4" />
+                  </g>
+                </svg>
+              </div>
+
+              <!-- Passage warm bloom overlay -->
+              <div class="passage-bloom" id="passageBloom"></div>
+
+              <!-- EXPOSED POLISHED BRASS PIVOT HINGE PLATE (gleams bright in candlelight!) -->
+              <div class="hinge-plate-wrap" id="hingePlate">
+                <svg viewBox="0 0 34 600" width="100%" height="100%" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="polishedBrass" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stop-color="#694513" />
+                      <stop offset="28%" stop-color="#e3b14a" />
+                      <stop offset="52%" stop-color="#fff4c7" />
+                      <stop offset="76%" stop-color="#c99132" />
+                      <stop offset="100%" stop-color="#4d310c" />
+                    </linearGradient>
+                    <linearGradient id="rubGleam" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#ffdfa0" stop-opacity="0.1" />
+                      <stop offset="48%" stop-color="#fff8d6" stop-opacity="0.98" />
+                      <stop offset="62%" stop-color="#ffcf6b" stop-opacity="0.72" />
+                      <stop offset="100%" stop-color="#ffdfa0" stop-opacity="0.08" />
+                    </linearGradient>
+                  </defs>
+                  <!-- Vertical brass pivot strap plate -->
+                  <rect x="7" y="42" width="16" height="516" rx="1.5" fill="url(#polishedBrass)" stroke="#3d270a" stroke-width="1" />
+                  <!-- Hand-worn bright mirror highlight band near waist height -->
+                  <rect x="8" y="210" width="14" height="220" fill="url(#rubGleam)" />
+                  <!-- Heavy pivot knuckles top, center & bottom -->
+                  <g fill="url(#polishedBrass)" stroke="#382208" stroke-width="1">
+                    <rect x="3" y="64" width="24" height="24" rx="4" />
+                    <rect x="3" y="286" width="24" height="32" rx="4" />
+                    <rect x="3" y="510" width="24" height="24" rx="4" />
+                  </g>
+                  <!-- Countersunk brass screw heads -->
+                  <g fill="#5e3e12" stroke="#ffe599" stroke-width="0.6">
+                    <circle cx="15" cy="118" r="2.6" />
+                    <circle cx="15" cy="178" r="2.6" />
+                    <circle cx="15" cy="248" r="2.6" />
+                    <circle cx="15" cy="356" r="2.6" />
+                    <circle cx="15" cy="422" r="2.6" />
+                    <circle cx="15" cy="482" r="2.6" />
+                  </g>
+                </svg>
+              </div>
+
+              <!-- LAYER 2: 3D SWINGING WALNUT BOOKCASE -->
+              <div class="bookcase-leaf" id="bookcaseLeaf">
+                <div class="bookcase-front">
+                  <svg id="bookcaseSvg" viewBox="0 0 740 600" width="100%" height="100%" preserveAspectRatio="none">
+                    <defs>
+                      <linearGradient id="woodFrame" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stop-color="#2c1b10" />
+                        <stop offset="50%" stop-color="#4e311d" />
+                        <stop offset="100%" stop-color="#26170d" />
+                      </linearGradient>
+                      <linearGradient id="shelfLip" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#70472a" />
+                        <stop offset="55%" stop-color="#442918" />
+                        <stop offset="100%" stop-color="#1e120a" />
+                      </linearGradient>
+                      <linearGradient id="backBay" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#120b07" />
+                        <stop offset="100%" stop-color="#24160e" />
+                      </linearGradient>
+                    </defs>
+
+                    <!-- Solid walnut back board -->
+                    <rect x="0" y="0" width="740" height="600" fill="url(#backBay)" />
+
+                    <!-- Books & curios injected cleanly by JS -->
+                    <g id="booksContainer"></g>
+
+                    <!-- 5 heavy horizontal shelves -->
+                    <g fill="url(#shelfLip)">
+                      <rect x="0" y="0" width="740" height="20" />
+                      <rect x="0" y="114" width="740" height="16" />
+                      <rect x="0" y="226" width="740" height="16" />
+                      <rect x="0" y="338" width="740" height="16" />
+                      <rect x="0" y="450" width="740" height="16" />
+                      <rect x="0" y="564" width="740" height="36" />
+                    </g>
+
+                    <!-- Vertical walnut stiles dividing case into 3 bays -->
+                    <g fill="url(#woodFrame)">
+                      <rect x="0" y="0" width="24" height="600" />
+                      <rect x="238" y="0" width="18" height="600" />
+                      <rect x="486" y="0" width="18" height="600" />
+                      <rect x="716" y="0" width="24" height="600" />
+                    </g>
+
+                    <!-- Subtle inset brass bottom kickplate -->
+                    <rect x="24" y="578" width="692" height="5" fill="#9c7333" opacity="0.55" />
+                  </svg>
+                  <div class="leaf-shade" id="leafShade"></div>
+                </div>
+                <div class="bookcase-edge"></div>
+              </div>
+
+              <!-- LAYER 3: DRIFTING GOLDEN DUST MOTES IN GAP -->
+              <svg class="dust-layer" id="dustLayer" viewBox="0 0 740 600" preserveAspectRatio="xMidYMid slice"></svg>
+
+              <!-- Crisp polished hinge callout badge (appears as end-state reveals it) -->
+              <div class="hinge-callout" id="hingeCallout">
+                <span class="hinge-dot"></span>
+                <span class="hinge-text">Polished Brass Pivot Plate</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOTTOM STAGE HUD -->
+        <div class="stage-hud">
+          <span class="stage-label" id="stageLabel">01 · Concealed Wall</span>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

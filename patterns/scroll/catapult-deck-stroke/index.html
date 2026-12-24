@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Catapult Deck Stroke</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --sea-ink: #f3f5f6;
+        --sea-yellow: #eab836;
+        --sea-rule: rgba(243, 245, 246, 0.24);
+      }
+
+      html,
+      body {
+        margin: 0;
+        background: #1c252d;
+        color: var(--sea-ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        position: relative;
+        height: 460vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: linear-gradient(180deg, #54606b 0%, #86929c 45%, #a8b2b9 56.5%, #374550 57%, #1b242c 100%);
+      }
+
+      .deck-svg,
+      .fx-canvas,
+      .hero-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      .deck-svg {
+        z-index: 1;
+      }
+
+      .fx-canvas {
+        z-index: 2;
+      }
+
+      .hero-svg {
+        z-index: 3;
+      }
+
+      .bottom-scrim {
+        position: absolute;
+        inset: auto 0 0 0;
+        height: 120px;
+        background: linear-gradient(180deg, rgba(16, 22, 27, 0) 0%, rgba(16, 22, 27, 0.72) 100%);
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .hud-top {
+        position: absolute;
+        top: clamp(20px, 4vh, 36px);
+        left: clamp(22px, 4vw, 52px);
+        right: clamp(22px, 4vw, 52px);
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 24px;
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      .editorial {
+        max-width: 470px;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--sea-yellow);
+        margin: 0 0 8px;
+        text-shadow: 0 1px 10px rgba(15, 22, 28, 0.45);
+      }
+
+      h1 {
+        font-family: var(--wide);
+        font-size: clamp(26px, 3.4vw, 46px);
+        font-weight: 780;
+        font-stretch: 92%;
+        line-height: 0.96;
+        letter-spacing: -0.025em;
+        margin: 0 0 10px;
+        color: #f6f8f9;
+        text-shadow: 0 2px 18px rgba(14, 20, 26, 0.35);
+      }
+
+      .lead {
+        font-family: var(--serif);
+        font-size: clamp(12px, 1.05vw, 14.5px);
+        line-height: 1.44;
+        margin: 0;
+        color: rgba(243, 246, 248, 0.9);
+        max-width: 42ch;
+        text-shadow: 0 1px 10px rgba(14, 20, 26, 0.42);
+      }
+
+      .telemetry {
+        display: grid;
+        grid-template-columns: repeat(3, auto);
+        gap: 18px;
+        padding: 12px 16px;
+        background: rgba(20, 27, 33, 0.8);
+        border: 1px solid var(--sea-rule);
+        backdrop-filter: blur(4px);
+      }
+
+      .metric {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .metric-label {
+        font-size: 9.5px;
+        font-weight: 650;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: rgba(220, 229, 236, 0.72);
+      }
+
+      .metric-val {
+        font-family: var(--wide);
+        font-size: 18px;
+        font-weight: 720;
+        font-variant-numeric: tabular-nums;
+        color: #f5f7f8;
+      }
+
+      .metric-val.yellow {
+        color: var(--sea-yellow);
+      }
+
+      .hud-bottom {
+        position: absolute;
+        left: clamp(22px, 4vw, 52px);
+        right: clamp(22px, 4vw, 52px);
+        bottom: clamp(14px, 3vh, 26px);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      .stage-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        font-size: 12.5px;
+      }
+
+      .stage-name {
+        font-weight: 680;
+        letter-spacing: 0.03em;
+        color: #f5f7f8;
+      }
+
+      .stage-detail {
+        font-family: var(--serif);
+        color: rgba(229, 236, 241, 0.88);
+      }
+
+      .stroke-track {
+        position: relative;
+        height: 2px;
+        background: var(--sea-rule);
+        width: 100%;
+      }
+
+      .stroke-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        background: var(--sea-yellow);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      .ticks {
+        display: flex;
+        justify-content: space-between;
+        font-size: 9.5px;
+        font-weight: 640;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        color: rgba(225, 233, 240, 0.72);
+      }
+
+      .ticks span.active {
+        color: var(--sea-yellow);
+      }
+
+      @media (max-width: 740px) {
+        .telemetry,
+        .lead,
+        .stage-detail {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Aircraft carrier catapult launch sequence">
+      <div class="stage">
+        <!-- Layer 1: Sky, sea, carrier hull & flight deck -->
+        <svg
+          class="deck-svg"
+          viewBox="0 0 1280 720"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#4e5964" />
+              <stop offset="68%" stop-color="#7c8892" />
+              <stop offset="100%" stop-color="#adb7be" />
+            </linearGradient>
+            <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#445460" />
+              <stop offset="35%" stop-color="#2c3942" />
+              <stop offset="100%" stop-color="#192229" />
+            </linearGradient>
+            <linearGradient id="hullSide" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1f262c" />
+              <stop offset="28%" stop-color="#353f48" />
+              <stop offset="100%" stop-color="#1f272e" />
+            </linearGradient>
+          </defs>
+
+          <rect x="0" y="0" width="1280" height="408" fill="url(#skyGrad)" />
+          <g fill="#5f6c76" opacity="0.24">
+            <ellipse cx="260" cy="210" rx="340" ry="38" />
+            <ellipse cx="940" cy="185" rx="380" ry="42" />
+            <ellipse cx="640" cy="295" rx="520" ry="34" fill="#95a0a8" opacity="0.34" />
+          </g>
+          <rect x="0" y="388" width="1280" height="22" fill="#bac3c9" opacity="0.45" />
+
+          <rect x="0" y="408" width="1280" height="312" fill="url(#seaGrad)" />
+          <line x1="0" y1="408" x2="1280" y2="408" stroke="#c5cfd6" stroke-width="1" opacity="0.45" />
+
+          <!-- Carrier superstructure bow hull & flight deck -->
+          <g id="carrierDeck">
+            <polygon points="0,520 916,520 848,668 0,668" fill="url(#hullSide)" />
+            <polygon points="0,520 916,520 896,544 0,544" fill="#10151a" opacity="0.82" />
+            <g fill="#20282f" opacity="0.9">
+              <polygon points="120,522 152,522 120,572" />
+              <polygon points="280,522 312,522 280,572" />
+              <polygon points="440,522 472,522 440,572" />
+              <polygon points="600,522 632,522 600,572" />
+              <polygon points="760,522 792,522 760,572" />
+              <polygon points="880,522 910,522 868,592" />
+            </g>
+            <text x="688" y="608" font-family="'Mona Sans Var', sans-serif" font-size="68" font-weight="800" letter-spacing="0.06em" fill="#f3f5f6" opacity="0.14">74</text>
+
+            <rect x="0" y="492" width="918" height="30" fill="#2c3237" />
+            <rect x="0" y="489" width="918" height="5" fill="#464f56" />
+            <rect x="0" y="498" width="918" height="3.5" fill="#eab836" opacity="0.92" />
+            <rect x="206" y="490" width="700" height="2" fill="#d9dbda" opacity="0.72" />
+            <rect x="904" y="489" width="14" height="33" fill="#c94130" />
+            <rect x="204" y="490" width="700" height="4" fill="#0d1114" />
+
+            <g font-family="'Inter Var', sans-serif" font-size="9" font-weight="700" letter-spacing="0.1em" fill="#c8d1d8">
+              <text x="220" y="514">CAT 01</text>
+              <line x1="395" y1="502" x2="395" y2="518" stroke="#c8d1d8" stroke-width="1.2" opacity="0.6" />
+              <text x="401" y="514">100 FT</text>
+              <line x1="635" y1="502" x2="635" y2="518" stroke="#c8d1d8" stroke-width="1.2" opacity="0.6" />
+              <text x="641" y="514">200 FT</text>
+              <line x1="894" y1="502" x2="894" y2="518" stroke="#eab836" stroke-width="1.4" />
+              <text x="840" y="514" fill="#eab836">BOW 300</text>
+            </g>
+
+            <!-- Shooter figure aft behind safety line -->
+            <g transform="translate(80, 489)" opacity="0.95">
+              <path d="M-5 0 L-2 -14 L5 -12 L6 0" fill="#1e2429" />
+              <path d="M-4 -14 L2 -27 L10 -24 L4 -12 Z" fill="#eab836" />
+              <circle cx="5" cy="-30" r="4.2" fill="#e5c845" stroke="#1e2429" stroke-width="1" />
+              <line x1="7" y1="-25" x2="22" y2="-21" stroke="#eab836" stroke-width="3" stroke-linecap="round" />
+            </g>
+          </g>
+        </svg>
+
+        <!-- Layer 2: Soft radial steam haze & ocean whitecaps (behind hero jet!) -->
+        <canvas class="fx-canvas" aria-hidden="true"></canvas>
+
+        <!-- Layer 3: Hero JBD, shuttle, fighter jet, afterburner & contrails (always razor-sharp!) -->
+        <svg
+          class="hero-svg"
+          viewBox="0 0 1280 720"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="jetBody" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#a8b4be" />
+              <stop offset="48%" stop-color="#707d88" />
+              <stop offset="100%" stop-color="#414c56" />
+            </linearGradient>
+            <linearGradient id="burnerOuter" x1="1" y1="0.5" x2="0" y2="0.5">
+              <stop offset="0%" stop-color="#fff8d6" />
+              <stop offset="22%" stop-color="#ffb142" />
+              <stop offset="62%" stop-color="#ff5e1f" stop-opacity="0.78" />
+              <stop offset="100%" stop-color="#ff4d1a" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="burnerCore" x1="1" y1="0.5" x2="0" y2="0.5">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="45%" stop-color="#ffd570" />
+              <stop offset="100%" stop-color="#6ca8ff" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="jbdSplash" x1="0" y1="1" x2="0.4" y2="0">
+              <stop offset="0%" stop-color="#ff9d42" stop-opacity="0.72" />
+              <stop offset="48%" stop-color="#f2e6d5" stop-opacity="0.32" />
+              <stop offset="100%" stop-color="#f0f4f7" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="contrailGrad" x1="1" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f7fafc" stop-opacity="0.82" />
+              <stop offset="65%" stop-color="#d5dfe6" stop-opacity="0.32" />
+              <stop offset="100%" stop-color="#c3ced6" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+
+          <!-- Deflected exhaust splash rising off raised JBD -->
+          <polygon id="jbdSplashPoly" points="198,488 150,418 78,318 134,308 206,455" fill="url(#jbdSplash)" opacity="0.7" />
+
+          <!-- Jet Blast Deflector (hinged at x=204, y=492; folds from 54° UP to 0° FLAT) -->
+          <g id="jbdAssembly" transform="translate(204, 492)">
+            <line id="jbdStrut" x1="-68" y1="0" x2="-34" y2="-48" stroke="#99a6b0" stroke-width="4" stroke-linecap="round" />
+            <g id="jbdPanel" transform="rotate(54)">
+              <rect x="-88" y="-8" width="88" height="8" rx="1" fill="#1e2429" stroke="#85929c" stroke-width="1.5" />
+              <line x1="-82" y1="-4" x2="-8" y2="-4" stroke="#eab836" stroke-width="2" stroke-dasharray="6 6" opacity="0.9" />
+            </g>
+            <circle cx="0" cy="0" r="4" fill="#b1bcc4" stroke="#151b20" stroke-width="1.5" />
+          </g>
+
+          <!-- Wingtip condensation contrails after liftoff -->
+          <g id="contrails" opacity="0">
+            <path id="contrailTop" d="M900 470 Q1000 390 1098 282" fill="none" stroke="url(#contrailGrad)" stroke-width="3.5" stroke-linecap="round" />
+            <path id="contrailBot" d="M895 478 Q998 398 1095 292" fill="none" stroke="url(#contrailGrad)" stroke-width="2" stroke-linecap="round" />
+          </g>
+
+          <!-- Horizontal deck velocity streaks during mid-stroke -->
+          <g id="speedLines" opacity="0" stroke="#f4f8fa" stroke-linecap="round">
+            <line x1="250" y1="436" x2="480" y2="436" stroke-width="2.2" opacity="0.68" />
+            <line x1="190" y1="458" x2="440" y2="458" stroke-width="1.6" opacity="0.56" />
+            <line x1="310" y1="422" x2="505" y2="422" stroke-width="1.8" opacity="0.5" />
+            <line x1="170" y1="482" x2="420" y2="482" stroke-width="2" opacity="0.44" />
+          </g>
+
+          <!-- Velocity ghost silhouette trailing behind jet during stroke -->
+          <g id="jetGhost" opacity="0" transform="translate(540, 470)">
+            <path d="M-86,4 L-68,-12 L-56,-34 L-40,-10 L-10,-8 L30,-16 L54,-5 L92,3 L52,11 L-86,10 Z" fill="#f0f5f8" opacity="0.22" />
+          </g>
+
+          <!-- Catapult Shuttle sliding inside deck groove -->
+          <g id="shuttleGroup" transform="translate(382, 490)">
+            <polygon points="-14,3 14,3 10,-6 -8,-6" fill="#eab836" stroke="#181f24" stroke-width="1.4" />
+            <rect x="-4" y="-8" width="8" height="4" fill="#c94130" />
+          </g>
+
+          <!-- Naval Strike Fighter (side elevation) -->
+          <g id="jetGroup" transform="translate(330, 470)">
+            <g id="afterburner">
+              <ellipse id="plumeOuter" cx="-136" cy="2" rx="66" ry="12" fill="url(#burnerOuter)" />
+              <ellipse id="plumeCore" cx="-116" cy="2" rx="34" ry="5.5" fill="url(#burnerCore)" />
+              <polygon points="-108,2 -118,-3 -128,2 -118,7" fill="#d9eaff" opacity="0.78" />
+              <polygon points="-136,2 -145,-2.2 -154,2 -145,6.2" fill="#9cc6ff" opacity="0.56" />
+            </g>
+
+            <!-- Curved transonic vapor shock collar visible during peak stroke -->
+            <ellipse id="vaporCollar" cx="-14" cy="2" rx="14" ry="34" fill="none" stroke="#f7fafc" stroke-width="5" opacity="0" />
+
+            <!-- Extendable Landing Gear & Yellow Nose Catapult Launch Bar -->
+            <g id="landingGear">
+              <line x1="52" y1="10" x2="52" y2="22" stroke="#e4ebf0" stroke-width="2.6" />
+              <line x1="52" y1="16" x2="64" y2="20" stroke="#eab836" stroke-width="2.6" />
+              <circle cx="52" cy="20" r="3.4" fill="#181d22" stroke="#b3bec6" stroke-width="1" />
+              <line x1="-18" y1="10" x2="-18" y2="22" stroke="#e4ebf0" stroke-width="3.2" />
+              <circle cx="-18" cy="20" r="4.8" fill="#181d22" stroke="#b3bec6" stroke-width="1.2" />
+            </g>
+
+            <path d="M-78,-4 L-68,-34 L-50,-34 L-40,-4 Z" fill="#5b6772" stroke="#242c33" stroke-width="1.2" />
+            <path d="M-68,-34 L-50,-34 L-48,-28 L-67,-28 Z" fill="#2c353c" />
+            <polygon points="-84,4 -56,0 -52,6 -82,10" fill="#46515b" stroke="#232a30" stroke-width="1" />
+            <polygon points="-88,-5 -76,-8 -76,10 -88,7" fill="#23282e" stroke="#6d7882" stroke-width="1" />
+
+            <path
+              d="M-76,-8 L-12,-10 L12,-11 L30,-16 C42,-16 54,-11 66,-4 L98,3 C99,5 96,7 90,8 L52,11 L-16,12 L-76,10 Z"
+              fill="url(#jetBody)"
+              stroke="#242d35"
+              stroke-width="1.3"
+            />
+            <path
+              d="M16,-11 L30,-17 C42,-17 52,-12 60,-6 L20,-7 Z"
+              fill="#1b2833"
+              stroke="#9eb4c4"
+              stroke-width="1"
+            />
+            <path d="M26,-14 C36,-14 44,-11 50,-7" fill="none" stroke="#e4eff7" stroke-width="1.5" opacity="0.72" />
+
+            <polygon points="4,-2 26,-2 22,8 0,8" fill="#48535d" stroke="#262e35" stroke-width="1" />
+            <rect x="2" y="1" width="5" height="6" fill="#181f24" />
+            <path d="M74,-1 L98,3 L74,7 Z" fill="#4f5b66" />
+            <line x1="97" y1="3" x2="108" y2="3" stroke="#e3ebf0" stroke-width="1.5" />
+            <rect x="-34" y="-1" width="16" height="4" fill="#e1e8ed" opacity="0.72" />
+            <circle cx="-26" cy="1" r="4" fill="#3a454f" stroke="#e1e8ed" stroke-width="1" opacity="0.75" />
+            <line x1="-38" y1="5" x2="12" y2="3" stroke="#d4dee5" stroke-width="2" opacity="0.88" />
+          </g>
+        </svg>
+
+        <div class="bottom-scrim" aria-hidden="true"></div>
+
+        <header class="hud-top">
+          <div class="editorial">
+            <p class="kicker">Bow Catapult 01 · CVN-74</p>
+            <h1>Two seconds to open sea</h1>
+            <p class="lead">
+              Hooked to the steam shuttle against a raised deflector, the fighter accelerates
+              to flying speed in three hundred feet and climbs cleanly over grey water.
+            </p>
+          </div>
+
+          <aside class="telemetry" aria-label="Launch telemetry">
+            <div class="metric">
+              <span class="metric-label">Stroke</span>
+              <span class="metric-val" id="mStroke">000 FT</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Airspeed</span>
+              <span class="metric-val yellow" id="mSpeed">000 KTS</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Deflector</span>
+              <span class="metric-val" id="mJbd">54° UP</span>
+            </div>
+          </aside>
+        </header>
+
+        <footer class="hud-bottom">
+          <div class="stage-row">
+            <span class="stage-name" id="stageName">01 · Tensioned on the shuttle</span>
+            <span class="stage-detail" id="stageDetail">Afterburners light against the raised armored deflector while pre-launch steam vents from the seam.</span>
+          </div>
+          <div class="stroke-track">
+            <div class="stroke-fill" id="strokeFill"></div>
+          </div>
+          <div class="ticks" id="ticks">
+            <span class="active">000 ft Hooked</span>
+            <span>150 ft Stroke</span>
+            <span>300 ft Bow release</span>
+            <span>Deflector flat</span>
+          </div>
+        </footer>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

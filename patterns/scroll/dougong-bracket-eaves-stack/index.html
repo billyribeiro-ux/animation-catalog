@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dougong — Five-Storey Pagoda Stack</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --xuan: #f2ece0;
+        --xuan-warm: #e8dfd0;
+        --sumi: #181412;
+        --sumi-soft: #4e453e;
+        --sumi-faint: rgba(24, 20, 18, 0.14);
+        --cinnabar: #c33624;
+        --cinnabar-deep: #8d1f14;
+        --cinnabar-hi: #dd523a;
+        --timber: #3e2e24;
+        --gilt: #b78a35;
+      }
+
+      html,
+      body {
+        background: var(--xuan);
+        color: var(--sumi);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 480vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 68% 72% at 68% 42%, #f8f3e9 0%, var(--xuan) 55%, var(--xuan-warm) 100%);
+      }
+
+      .paper-grain {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.045;
+        background-image: url('/assets/noise.png');
+        background-size: 256px 256px;
+        mix-blend-mode: multiply;
+      }
+
+      .frame-rule {
+        position: absolute;
+        inset: 18px;
+        border: 1px solid rgba(24, 20, 18, 0.12);
+        pointer-events: none;
+      }
+
+      .layout {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+        display: grid;
+        grid-template-columns: 380px 1fr;
+        align-items: stretch;
+      }
+
+      .editorial {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 46px 28px 46px 52px;
+        border-right: 1px solid rgba(24, 20, 18, 0.09);
+        background: linear-gradient(90deg, rgba(242, 236, 224, 0.94) 82%, rgba(242, 236, 224, 0) 100%);
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--cinnabar);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .kicker::before {
+        content: '';
+        width: 18px;
+        height: 1px;
+        background: var(--cinnabar);
+      }
+
+      .title {
+        margin: 18px 0 0;
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: clamp(38px, 4.1vw, 56px);
+        line-height: 0.98;
+        letter-spacing: -0.025em;
+        color: var(--sumi);
+      }
+
+      .title .accent {
+        color: var(--cinnabar);
+      }
+
+      .lead {
+        margin: 20px 0 0;
+        font-family: var(--sans);
+        font-size: 13.5px;
+        line-height: 1.58;
+        color: var(--sumi-soft);
+        max-width: 280px;
+      }
+
+      .phase-badge {
+        margin-top: 26px;
+        padding-top: 16px;
+        border-top: 1px solid var(--sumi-faint);
+      }
+
+      .phase-index {
+        font-family: var(--wide);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--cinnabar);
+      }
+
+      .phase-label {
+        margin-top: 5px;
+        font-family: var(--serif);
+        font-size: 19px;
+        font-weight: 500;
+        color: var(--sumi);
+        line-height: 1.25;
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        padding-top: 18px;
+        border-top: 1px solid var(--sumi-faint);
+      }
+
+      .metric-label {
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(24, 20, 18, 0.52);
+      }
+
+      .metric-value {
+        margin-top: 6px;
+        font-family: var(--wide);
+        font-stretch: 108%;
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--sumi);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .metric-unit {
+        font-size: 10.5px;
+        font-weight: 500;
+        color: var(--sumi-soft);
+        margin-left: 1px;
+      }
+
+      .progress-row {
+        margin-top: 18px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .progress-track {
+        position: relative;
+        flex: 1;
+        height: 2px;
+        background: rgba(24, 20, 18, 0.13);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: left center;
+        transform: scaleX(0);
+        background: var(--cinnabar);
+      }
+
+      .progress-label {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--sumi-soft);
+        font-variant-numeric: tabular-nums;
+        min-width: 38px;
+        text-align: right;
+      }
+
+      .drawing-pane {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 18px 26px 18px 10px;
+      }
+
+      svg#pagoda-svg {
+        width: 100%;
+        height: 100%;
+        max-width: 890px;
+        max-height: 700px;
+        overflow: visible;
+      }
+
+      .axis-label {
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        fill: rgba(24, 20, 18, 0.45);
+        text-transform: uppercase;
+      }
+
+      .datum-val {
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 600;
+        fill: rgba(24, 20, 18, 0.5);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .callout-label {
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        fill: var(--cinnabar-deep);
+        text-transform: uppercase;
+      }
+
+      .callout-sub {
+        font-family: var(--sans);
+        font-size: 9px;
+        font-weight: 500;
+        fill: rgba(24, 20, 18, 0.62);
+      }
+
+      .tier-seal {
+        font-family: var(--serif);
+        font-size: 10px;
+        font-weight: 600;
+        fill: var(--sumi-soft);
+      }
+
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 1fr;
+        }
+        .editorial {
+          padding: 20px 24px 12px;
+          border-right: 0;
+          border-bottom: 1px solid rgba(24, 20, 18, 0.09);
+        }
+        .lead,
+        .phase-badge,
+        .progress-row {
+          display: none;
+        }
+        .title {
+          font-size: 30px;
+          margin-top: 8px;
+        }
+        .metrics {
+          margin-top: 10px;
+          padding-top: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Scroll to stack the five-storey pagoda tier by tier">
+      <div class="stage">
+        <div class="paper-grain" aria-hidden="true"></div>
+        <div class="frame-rule" aria-hidden="true"></div>
+
+        <div class="layout">
+          <aside class="editorial">
+            <div>
+              <div class="kicker">Timber Joinery · Elevation</div>
+              <h1 class="title">
+                Dougong<br />
+                <span class="accent">Five-Storey</span><br />
+                Stack
+              </h1>
+              <p class="lead">
+                Interlocking bracket arms cantilever past the core wall line, transferring roof weight into columns without a single iron nail.
+              </p>
+
+              <div class="phase-badge">
+                <div class="phase-index" id="phase-index">Stage I · Base Tier</div>
+                <div class="phase-label" id="phase-label">Plinth, walls &amp; first eave</div>
+              </div>
+            </div>
+
+            <div>
+              <div class="metrics">
+                <div>
+                  <div class="metric-label">Storey</div>
+                  <div class="metric-value"><span id="metric-storey">01</span><span class="metric-unit">/05</span></div>
+                </div>
+                <div>
+                  <div class="metric-label">Cantilever</div>
+                  <div class="metric-value"><span id="metric-cantilever">1.4</span><span class="metric-unit">m</span></div>
+                </div>
+                <div>
+                  <div class="metric-label">Joints</div>
+                  <div class="metric-value"><span id="metric-joints">44</span></div>
+                </div>
+              </div>
+
+              <div class="progress-row">
+                <div class="progress-track">
+                  <div class="progress-fill" id="progress-fill"></div>
+                </div>
+                <div class="progress-label" id="progress-label">00%</div>
+              </div>
+            </div>
+          </aside>
+
+          <section class="drawing-pane" aria-label="Architectural elevation drawing of pagoda joinery">
+            <svg id="pagoda-svg" viewBox="0 0 880 700" role="img" aria-label="Five-storey timber pagoda with cinnabar walls, interlocking dougong brackets, and swept sumi-ink eaves">
+              <defs>
+                <linearGradient id="cinnabar-wall" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#a1291a" />
+                  <stop offset="22%" stop-color="#c63725" />
+                  <stop offset="50%" stop-color="#d54430" />
+                  <stop offset="78%" stop-color="#be3220" />
+                  <stop offset="100%" stop-color="#8b2013" />
+                </linearGradient>
+                <linearGradient id="roof-ink" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#2e2926" />
+                  <stop offset="55%" stop-color="#191614" />
+                  <stop offset="100%" stop-color="#110f0d" />
+                </linearGradient>
+                <linearGradient id="roof-sheen" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#48403a" stop-opacity="0.3" />
+                  <stop offset="48%" stop-color="#f2ece0" stop-opacity="0.09" />
+                  <stop offset="100%" stop-color="#0b0908" stop-opacity="0.4" />
+                </linearGradient>
+                <linearGradient id="stone-plinth" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#cfc6b7" />
+                  <stop offset="50%" stop-color="#b4aa9a" />
+                  <stop offset="100%" stop-color="#8c8375" />
+                </linearGradient>
+                <linearGradient id="gilt-grad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#8d6620" />
+                  <stop offset="45%" stop-color="#d9b15f" />
+                  <stop offset="100%" stop-color="#86611c" />
+                </linearGradient>
+                <linearGradient id="sun-disc" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#d34733" stop-opacity="0.28" />
+                  <stop offset="100%" stop-color="#c33624" stop-opacity="0.1" />
+                </linearGradient>
+                <filter id="soft-shadow" x="-15%" y="-15%" width="130%" height="135%">
+                  <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#181412" flood-opacity="0.14" />
+                </filter>
+              </defs>
+
+              <!-- Background architectural seal disc & subtle datum grid -->
+              <g id="backdrop-layer">
+                <circle id="cinnabar-sun" cx="430" cy="250" r="142" fill="url(#sun-disc)" />
+                <circle cx="430" cy="250" r="142" fill="none" stroke="rgba(195,54,36,0.22)" stroke-width="0.9" />
+
+                <!-- Center symmetry axis -->
+                <line x1="430" y1="36" x2="430" y2="664" stroke="rgba(24,20,18,0.16)" stroke-width="1" stroke-dasharray="4 5" />
+                <text x="430" y="28" text-anchor="middle" class="axis-label">Axis · C/L</text>
+
+                <!-- Elevation datum hairlines on the right -->
+                <g id="datum-lines"></g>
+
+                <!-- Vertical wall-line reference markers (left and right of tier 1 core) -->
+                <line id="wall-line-left" x1="305" y1="452" x2="305" y2="612" stroke="rgba(195,54,36,0.42)" stroke-width="1" stroke-dasharray="3 3" />
+                <line id="wall-line-right" x1="555" y1="452" x2="555" y2="612" stroke="rgba(195,54,36,0.42)" stroke-width="1" stroke-dasharray="3 3" />
+
+                <!-- Ground baseline -->
+                <line x1="90" y1="646" x2="770" y2="646" stroke="rgba(24,20,18,0.52)" stroke-width="1.3" />
+                <line x1="120" y1="651" x2="740" y2="651" stroke="rgba(24,20,18,0.18)" stroke-width="1" />
+                <!-- Stylized ink mist wisps at base -->
+                <path d="M126 646 Q180 638 228 646 M632 646 Q682 637 734 646" fill="none" stroke="rgba(24,20,18,0.14)" stroke-width="1.2" />
+              </g>
+
+              <!-- Ghost elevation guide silhouettes for unstacked tiers -->
+              <g id="ghost-guides" opacity="0.2"></g>
+
+              <!-- Plinth / Sumeru terrace -->
+              <g id="plinth-layer"></g>
+
+              <!-- Stacked pagoda tiers built procedurally in main.js -->
+              <g id="tiers-layer"></g>
+
+              <!-- Bronze spire / xianglun crown -->
+              <g id="spire-layer"></g>
+
+              <!-- Architectural callouts (dynamically placed/updated per stage) -->
+              <g id="callout-layer">
+                <!-- Cantilever callout pointing to Tier 1 bracket -->
+                <g id="callout-cantilever">
+                  <line x1="204" y1="538" x2="262" y2="538" stroke="#c33624" stroke-width="1" />
+                  <circle cx="262" cy="538" r="2.6" fill="#c33624" />
+                  <text x="196" y="534" text-anchor="end" class="callout-label">Dougong Set</text>
+                  <text x="196" y="547" text-anchor="end" class="callout-sub">Cantilevers past wall line</text>
+                </g>
+
+                <!-- Wall line marker bottom left -->
+                <g id="callout-wall">
+                  <line x1="305" y1="612" x2="305" y2="662" stroke="rgba(195,54,36,0.5)" stroke-width="0.9" />
+                  <text x="299" y="665" text-anchor="end" class="callout-label">Wall Line</text>
+                </g>
+
+                <!-- Eave span indicator (scales up subtly across tiers) -->
+                <g id="callout-eave">
+                  <line x1="654" y1="518" x2="722" y2="518" stroke="rgba(24,20,18,0.45)" stroke-width="0.9" />
+                  <circle cx="654" cy="518" r="2.2" fill="#181412" />
+                  <text x="722" y="502" text-anchor="end" class="callout-label" id="callout-eave-title">Eave I</text>
+                  <text x="722" y="513" text-anchor="end" class="callout-sub" id="callout-eave-sub">12.4 m swept span</text>
+                </g>
+
+                <!-- Joinery note near top-right when stacked -->
+                <g id="callout-spire" opacity="0">
+                  <line x1="436" y1="82" x2="520" y2="82" stroke="#b78a35" stroke-width="1" />
+                  <circle cx="436" cy="82" r="2.5" fill="#b78a35" />
+                  <text x="526" y="78" text-anchor="start" class="callout-label" style="fill:#8d6620">Xianglun Finial</text>
+                  <text x="526" y="91" text-anchor="start" class="callout-sub">Nine cast bronze rings</text>
+                </g>
+              </g>
+
+              <!-- Minimal red hanko-style architectural stamp -->
+              <g id="seal-stamp" transform="translate(766, 580)">
+                <rect x="0" y="0" width="30" height="44" rx="2" fill="none" stroke="#c33624" stroke-width="1.4" opacity="0.7" />
+                <text x="15" y="18" text-anchor="middle" font-family="Lora Var, Georgia, serif" font-size="11" font-weight="700" fill="#c33624" opacity="0.82">斗</text>
+                <text x="15" y="34" text-anchor="middle" font-family="Lora Var, Georgia, serif" font-size="11" font-weight="700" fill="#c33624" opacity="0.82">拱</text>
+              </g>
+            </svg>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

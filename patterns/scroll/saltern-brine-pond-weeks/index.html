@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Saltern — Brine Evaporation Ponds</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --margin-bg: #f4f1ea;
+        --ink-dark: #1b1817;
+        --ink-muted: #5a524c;
+        --rule: rgba(27, 24, 23, 0.13);
+        --rose-accent: #9b3d57;
+        --teal-accent: #1d7e83;
+      }
+
+      html,
+      body {
+        background: var(--margin-bg);
+        color: var(--ink-dark);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 480vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 328px 1fr;
+        background: var(--margin-bg);
+      }
+
+      .rail {
+        position: relative;
+        z-index: 4;
+        background: var(--margin-bg);
+        border-right: 1px solid var(--rule);
+        padding: 40px 30px 34px 36px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--teal-accent);
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+
+      .kicker::before {
+        content: '';
+        width: 15px;
+        height: 2px;
+        background: currentColor;
+      }
+
+      .title {
+        margin: 16px 0 0;
+        font-family: var(--wide);
+        font-stretch: 106%;
+        font-weight: 700;
+        font-size: 38px;
+        line-height: 0.96;
+        letter-spacing: -0.025em;
+        color: var(--ink-dark);
+      }
+
+      .lead {
+        margin: 18px 0 0;
+        font-family: var(--sans);
+        font-size: 13px;
+        line-height: 1.56;
+        color: var(--ink-muted);
+      }
+
+      .stage-note {
+        margin-top: 26px;
+        padding-top: 16px;
+        border-top: 1px solid var(--rule);
+      }
+
+      .stage-tag {
+        font-family: var(--wide);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--rose-accent);
+      }
+
+      .stage-title {
+        margin-top: 6px;
+        font-family: var(--serif);
+        font-size: 18px;
+        font-weight: 500;
+        line-height: 1.28;
+        color: var(--ink-dark);
+      }
+
+      .spectrum-wrap {
+        margin-top: 20px;
+      }
+
+      .spectrum-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(27, 24, 23, 0.52);
+        margin-bottom: 6px;
+      }
+
+      .spectrum-bar {
+        position: relative;
+        height: 9px;
+        background: linear-gradient(90deg, #1b7e84 0%, #5ea9a7 22%, #c27874 48%, #a64a64 72%, #7e2e4c 86%, #f4f1ea 100%);
+        border: 1px solid rgba(27, 24, 23, 0.18);
+      }
+
+      .spectrum-marker {
+        position: absolute;
+        top: -3px;
+        bottom: -3px;
+        left: 0%;
+        width: 3px;
+        background: var(--ink-dark);
+        transform: translateX(-50%);
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        padding-top: 18px;
+        border-top: 1px solid var(--rule);
+      }
+
+      .stat-label {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: rgba(27, 24, 23, 0.5);
+      }
+
+      .stat-value {
+        margin-top: 5px;
+        font-family: var(--wide);
+        font-stretch: 105%;
+        font-size: 19px;
+        font-weight: 700;
+        color: var(--ink-dark);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stat-unit {
+        font-size: 10px;
+        font-weight: 500;
+        color: var(--ink-muted);
+        margin-left: 1px;
+      }
+
+      .timeline-row {
+        margin-top: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        color: rgba(27, 24, 23, 0.52);
+        text-transform: uppercase;
+      }
+
+      .timeline-track {
+        position: relative;
+        height: 2px;
+        background: rgba(27, 24, 23, 0.14);
+        margin-top: 8px;
+      }
+
+      .timeline-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: left center;
+        transform: scaleX(0);
+        background: var(--ink-dark);
+      }
+
+      .map-pane {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #b8aa95;
+      }
+
+      svg#saltern-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .pond-grain {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.055;
+        background-image: url('/assets/noise.png');
+        background-size: 240px 240px;
+        mix-blend-mode: overlay;
+      }
+
+      .pond-tag-bg {
+        fill: rgba(247, 244, 238, 0.9);
+        stroke: rgba(27, 24, 23, 0.18);
+        stroke-width: 0.8;
+      }
+
+      .pond-tag-txt {
+        font-family: var(--sans);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        fill: #1b1817;
+      }
+
+      @media (max-width: 900px) {
+        .stage {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 1fr;
+        }
+        .rail {
+          padding: 16px 20px 12px;
+          border-right: 0;
+          border-bottom: 1px solid var(--rule);
+        }
+        .lead,
+        .stage-note,
+        .spectrum-wrap,
+        .timeline-row,
+        .timeline-track {
+          display: none;
+        }
+        .title {
+          font-size: 26px;
+          margin-top: 6px;
+        }
+        .stats {
+          margin-top: 10px;
+          padding-top: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Scroll across twelve weeks of solar salt evaporation">
+      <div class="stage">
+        <aside class="rail">
+          <div>
+            <div class="kicker" id="kicker">Solar Evaporation · Aerial</div>
+            <h1 class="title">Saltern<br />Brine Fields</h1>
+            <p class="lead">
+              Seawater steps between earthen dykes over twelve weeks, shifting from teal shallows to bruised rose before gypsum crusts yield raked white cones.
+            </p>
+
+            <div class="stage-note">
+              <div class="stage-tag" id="stage-tag">Week 01 · Intake</div>
+              <div class="stage-title" id="stage-title">Mineral teal shallows settle across the grid</div>
+            </div>
+
+            <div class="spectrum-wrap">
+              <div class="spectrum-label">
+                <span>Teal</span>
+                <span>Rose</span>
+                <span>Gypsum</span>
+              </div>
+              <div class="spectrum-bar">
+                <div class="spectrum-marker" id="spectrum-marker"></div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="stats">
+              <div>
+                <div class="stat-label">Week</div>
+                <div class="stat-value" id="stat-week">01</div>
+              </div>
+              <div>
+                <div class="stat-label">Brine</div>
+                <div class="stat-value"><span id="stat-salinity">35</span><span class="stat-unit">g/L</span></div>
+              </div>
+              <div>
+                <div class="stat-label">Crust</div>
+                <div class="stat-value"><span id="stat-crust">0</span><span class="stat-unit">%</span></div>
+              </div>
+            </div>
+
+            <div class="timeline-row">
+              <span>W01</span>
+              <span>W06</span>
+              <span>W12</span>
+            </div>
+            <div class="timeline-track">
+              <div class="timeline-fill" id="timeline-fill"></div>
+            </div>
+          </div>
+        </aside>
+
+        <section class="map-pane" aria-label="Aerial geometric evaporation ponds map">
+          <svg id="saltern-svg" viewBox="0 0 952 720" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Top-down view of evaporation ponds shifting from teal to bruised pink with encrusted dykes, loaders, and white gypsum salt cones">
+            <defs>
+              <linearGradient id="dyke-grad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#d2c3ac" />
+                <stop offset="50%" stop-color="#c0b097" />
+                <stop offset="100%" stop-color="#a8987e" />
+              </linearGradient>
+              <linearGradient id="pond-sheen" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.13" />
+                <stop offset="52%" stop-color="#ffffff" stop-opacity="0.0" />
+                <stop offset="100%" stop-color="#1a0f18" stop-opacity="0.08" />
+              </linearGradient>
+              <linearGradient id="cone-lit" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="100%" stop-color="#ece8e1" />
+              </linearGradient>
+              <linearGradient id="cone-mid" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#e5e0d7" />
+                <stop offset="100%" stop-color="#cbc4ce" />
+              </linearGradient>
+              <linearGradient id="cone-shadow" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#c8c0cd" />
+                <stop offset="100%" stop-color="#a89eb0" />
+              </linearGradient>
+              <filter id="soft-cone-shadow" x="-30%" y="-30%" width="180%" height="180%">
+                <feDropShadow dx="16" dy="14" stdDeviation="6" flood-color="#3a192a" flood-opacity="0.28" />
+              </filter>
+            </defs>
+
+            <!-- Earthen dyke matrix background -->
+            <rect x="-20" y="-20" width="992" height="760" fill="url(#dyke-grad)" />
+
+            <!-- Fine sandy berm texture contours -->
+            <g id="dyke-details"></g>
+
+            <!-- Evaporation pond basins (color fields, ripples, crusts, rake furrows) -->
+            <g id="ponds-layer"></g>
+
+            <!-- Timber sluice gates & intake flow ticks -->
+            <g id="sluice-layer"></g>
+
+            <!-- Wheel tracks left by loaders crossing central dyke & crystallizer bed -->
+            <g id="tracks-layer"></g>
+
+            <!-- Harvested gypsum white salt cones casting long southeast aerial shadows -->
+            <g id="cones-layer"></g>
+
+            <!-- Top-down articulated loaders crossing the dyke causeway -->
+            <g id="loaders-layer"></g>
+
+            <!-- Clean compact cartographic basin badges (never overlap cones or loaders) -->
+            <g id="labels-layer">
+              <g transform="translate(26, 24)">
+                <rect class="pond-tag-bg" width="118" height="22" rx="1" />
+                <text x="9" y="14.5" class="pond-tag-txt">Intake · Pan A1</text>
+              </g>
+              <g transform="translate(790, 24)">
+                <rect class="pond-tag-bg" width="136" height="22" rx="1" />
+                <text x="9" y="14.5" class="pond-tag-txt">Evaporator · B2</text>
+              </g>
+              <g transform="translate(26, 672)">
+                <rect class="pond-tag-bg" width="136" height="22" rx="1" />
+                <text x="9" y="14.5" class="pond-tag-txt">Crystallizer · C1</text>
+              </g>
+              <!-- Tiny compass north arrow in bottom-right dyke corner -->
+              <g transform="translate(912, 676)">
+                <circle cx="0" cy="0" r="18" fill="rgba(247,244,238,0.92)" stroke="rgba(27,24,23,0.22)" stroke-width="0.9" />
+                <polygon points="0,-6 4.5,7 0,3.5 -4.5,7" fill="#1b1817" />
+                <text x="0" y="-8.5" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="7.5" font-weight="700" fill="#1b1817">N</text>
+              </g>
+            </g>
+          </svg>
+          <div class="pond-grain" aria-hidden="true"></div>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

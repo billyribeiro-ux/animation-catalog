@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Quarry — Benched Limestone Cut</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --sky-top: #c8d6df;
+        --sky-low: #edf1f0;
+        --slate: #22292e;
+        --slate-soft: #4e5960;
+        --stone-hi: #f2ece0;
+        --stone-mid: #d7cebd;
+        --stone-shade: #b4a995;
+        --ochre: #cf841f;
+        --score: #ce4528;
+      }
+
+      html,
+      body {
+        background: var(--sky-low);
+        color: var(--slate);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 480vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: linear-gradient(180deg, var(--sky-top) 0%, #dde6ea 46%, var(--sky-low) 100%);
+      }
+
+      .sky-grain {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.035;
+        background-image: url('/assets/noise.png');
+        background-size: 256px 256px;
+        mix-blend-mode: multiply;
+      }
+
+      svg#quarry-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .hud {
+        position: relative;
+        z-index: 4;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 36px 46px 28px;
+      }
+
+      .top-bar {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .editorial {
+        max-width: 400px;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.19em;
+        text-transform: uppercase;
+        color: var(--score);
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+
+      .kicker::before {
+        content: '';
+        width: 16px;
+        height: 2px;
+        background: var(--score);
+      }
+
+      .title {
+        margin: 12px 0 0;
+        font-family: var(--wide);
+        font-stretch: 108%;
+        font-weight: 700;
+        font-size: clamp(32px, 3.6vw, 48px);
+        line-height: 0.96;
+        letter-spacing: -0.025em;
+        color: var(--slate);
+      }
+
+      .lead {
+        margin: 12px 0 0;
+        font-family: var(--sans);
+        font-size: 13.5px;
+        line-height: 1.5;
+        color: var(--slate-soft);
+        max-width: 340px;
+      }
+
+      .readout-chip {
+        display: grid;
+        grid-template-columns: repeat(4, auto);
+        gap: 22px;
+        padding: 13px 20px;
+        background: rgba(247, 245, 240, 0.88);
+        border: 1px solid rgba(34, 41, 46, 0.14);
+        backdrop-filter: blur(6px);
+      }
+
+      .stat-label {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(34, 41, 46, 0.56);
+      }
+
+      .stat-value {
+        margin-top: 4px;
+        font-family: var(--wide);
+        font-stretch: 106%;
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--slate);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .bottom-bar {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .phase-chip {
+        padding: 9px 14px;
+        background: rgba(34, 41, 46, 0.88);
+        color: #f4f1ea;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .phase-num {
+        font-family: var(--wide);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        color: #f2a93b;
+        text-transform: uppercase;
+      }
+
+      .phase-text {
+        font-family: var(--sans);
+        font-size: 12px;
+        font-weight: 500;
+        color: #f4f1ea;
+      }
+
+      .progress-chip {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 14px;
+        background: rgba(247, 245, 240, 0.9);
+        border: 1px solid rgba(34, 41, 46, 0.14);
+      }
+
+      .progress-track {
+        position: relative;
+        width: 140px;
+        height: 3px;
+        background: rgba(34, 41, 46, 0.16);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        transform-origin: left center;
+        transform: scaleX(0);
+        background: var(--ochre);
+      }
+
+      .progress-pct {
+        font-size: 10.5px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--slate);
+        min-width: 34px;
+        text-align: right;
+      }
+
+      .svg-note {
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        fill: rgba(34, 41, 46, 0.62);
+      }
+
+      @media (max-width: 900px) {
+        .hud {
+          padding: 18px 20px 14px;
+        }
+        .lead,
+        .readout-chip {
+          display: none;
+        }
+        .title {
+          font-size: 28px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Scroll to quarry the limestone hillside bench by bench">
+      <div class="stage">
+        <div class="sky-grain" aria-hidden="true"></div>
+
+        <svg id="quarry-svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Stepped limestone quarry hillside with drill lines, split blocks, pivoting crane, and haul road">
+          <defs>
+            <linearGradient id="far-ridge" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#aab9c2" />
+              <stop offset="100%" stop-color="#cbd5d8" />
+            </linearGradient>
+            <linearGradient id="turf-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#7c8d67" />
+              <stop offset="100%" stop-color="#586847" />
+            </linearGradient>
+            <linearGradient id="overburden-face" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#d2c9b8" />
+              <stop offset="55%" stop-color="#b4aa97" />
+              <stop offset="100%" stop-color="#8b816e" />
+            </linearGradient>
+            <linearGradient id="bench-tread" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#ece6d9" />
+              <stop offset="60%" stop-color="#e3dccd" />
+              <stop offset="100%" stop-color="#cfc5b3" />
+            </linearGradient>
+            <linearGradient id="bench-riser" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#cfc4b0" />
+              <stop offset="100%" stop-color="#9e937f" />
+            </linearGradient>
+            <linearGradient id="bench-riser-dark" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#afa490" />
+              <stop offset="100%" stop-color="#7c7260" />
+            </linearGradient>
+            <linearGradient id="pit-floor" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#d9d0be" />
+              <stop offset="100%" stop-color="#beb39d" />
+            </linearGradient>
+            <linearGradient id="road-grad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#bfb39d" />
+              <stop offset="55%" stop-color="#cfc4b0" />
+              <stop offset="100%" stop-color="#b4a892" />
+            </linearGradient>
+            <linearGradient id="block-top" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f7f2e8" />
+              <stop offset="100%" stop-color="#e4dccb" />
+            </linearGradient>
+            <filter id="drop-soft" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#1f2529" flood-opacity="0.24" />
+            </filter>
+          </defs>
+
+          <!-- Distant horizon range & atmospheric clouds -->
+          <g id="distant-sky">
+            <path d="M0 356 Q190 296 420 330 T890 264 T1280 286 L1280 490 L0 490 Z" fill="url(#far-ridge)" opacity="0.58" />
+            <path d="M0 392 Q250 342 540 368 T1060 318 L1280 338 L1280 510 L0 510 Z" fill="#bcc7cb" opacity="0.45" />
+            <!-- Soft architectural elevation grid lines in sky -->
+            <line x1="0" y1="250" x2="1280" y2="250" stroke="rgba(34,41,46,0.06)" stroke-width="1" stroke-dasharray="3 6" />
+            <line x1="0" y1="316" x2="1280" y2="316" stroke="rgba(34,41,46,0.06)" stroke-width="1" stroke-dasharray="3 6" />
+            <line x1="0" y1="382" x2="1280" y2="382" stroke="rgba(34,41,46,0.06)" stroke-width="1" stroke-dasharray="3 6" />
+            <text x="1244" y="244" text-anchor="end" class="svg-note" opacity="0.55">+48 m</text>
+            <text x="1244" y="310" text-anchor="end" class="svg-note" opacity="0.55">+32 m</text>
+            <text x="1244" y="376" text-anchor="end" class="svg-note" opacity="0.55">+16 m</text>
+          </g>
+
+          <!-- Right-side pit rim & hillside ridge crown (remains intact backdrop) -->
+          <g id="hillside-crown">
+            <!-- Far upper grassy ridge mass rising smoothly on left & curving around amphitheatre -->
+            <path d="M-20 278 C160 228, 370 198, 560 218 C730 236, 910 212, 1080 232 C1175 244, 1235 262, 1300 282 L1300 720 L-20 720 Z" fill="url(#turf-grad)" />
+            <!-- Subtle topsoil & limestone cap stripe right under grass -->
+            <path d="M-20 302 C160 250, 370 220, 560 240 C730 258, 910 236, 1080 254 C1175 266, 1235 282, 1300 302 L1300 720 L-20 720 Z" fill="#816b53" />
+          </g>
+
+          <!-- Amphitheatre quarry floor & carved benches container (built procedurally in main.js) -->
+          <g id="amphitheatre-layer"></g>
+
+          <!-- Pit haul road & waiting dump truck on lower right floor -->
+          <g id="pit-road-layer">
+            <path d="M-20 622 C220 604, 490 618, 760 634 C940 644, 1110 628, 1300 606 L1300 720 L-20 720 Z" fill="url(#pit-floor)" />
+            <!-- Winding compacted limestone haul road -->
+            <path d="M625 656 C780 626, 960 622, 1300 614 L1300 676 C990 688, 810 698, 610 720 L480 720 C515 692, 560 670, 625 656 Z" fill="url(#road-grad)" stroke="rgba(34,41,46,0.22)" stroke-width="1" />
+            <!-- Center dashed haul track lines -->
+            <path d="M552 710 C675 662, 890 652, 1290 644" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1.6" stroke-dasharray="12 10" />
+            <path d="M610 684 C770 646, 960 640, 1290 634" fill="none" stroke="rgba(86,78,66,0.22)" stroke-width="1.2" />
+
+            <!-- Small haul truck waiting on pit road (gives instant architectural scale) -->
+            <g id="haul-truck" transform="translate(1055, 612)">
+              <!-- Shadow -->
+              <ellipse cx="38" cy="36" rx="44" ry="7" fill="rgba(24,28,32,0.22)" />
+              <!-- Dump bed -->
+              <polygon points="8,10 62,10 68,26 4,26" fill="#d88f27" stroke="#22292e" stroke-width="1.1" />
+              <line x1="22" y1="10" x2="20" y2="26" stroke="#22292e" stroke-width="0.9" opacity="0.55" />
+              <line x1="38" y1="10" x2="36" y2="26" stroke="#22292e" stroke-width="0.9" opacity="0.55" />
+              <!-- Dressed limestone load peeking over rim -->
+              <polygon points="14,10 48,10 44,2 18,4" fill="#efe9dd" stroke="#22292e" stroke-width="0.9" />
+              <!-- Cab -->
+              <polygon points="62,14 78,14 82,26 62,26" fill="#e09a32" stroke="#22292e" stroke-width="1.1" />
+              <rect x="66" y="16" width="9" height="6" fill="#3a4c57" stroke="#22292e" stroke-width="0.7" />
+              <!-- Chassis & chunky wheels -->
+              <rect x="10" y="26" width="70" height="5" fill="#2d3439" />
+              <circle cx="22" cy="31" r="7.5" fill="#22292e" />
+              <circle cx="22" cy="31" r="3" fill="#b4aa97" />
+              <circle cx="68" cy="31" r="7.5" fill="#22292e" />
+              <circle cx="68" cy="31" r="3" fill="#b4aa97" />
+            </g>
+          </g>
+
+          <!-- Freshly split limestone blocks sliding free on benches (under overburden so uncut rock masks lower tiers!) -->
+          <g id="blocks-layer"></g>
+
+          <!-- Intact overburden hillside wedge covering lower benches at scroll 0, peeling downward/away as excavation proceeds -->
+          <g id="overburden-group"></g>
+
+          <!-- Glowing vermilion drill-line scoring guides -->
+          <g id="drill-scores-layer"></g>
+
+          <!-- Dotted engineering cut-plan lines visible early -->
+          <g id="plan-lines-layer"></g>
+
+          <!-- Quarry derrick crane on right rim/terrace -->
+          <g id="crane-group">
+            <!-- Grounded concrete crane plinth pad -->
+            <polygon points="906,496 992,496 1006,512 894,512" fill="#b8b0a2" stroke="#22292e" stroke-width="1.2" />
+            <rect x="928" y="484" width="42" height="12" fill="#41484e" stroke="#22292e" stroke-width="1" />
+            <!-- Lattice mast tower -->
+            <g id="crane-mast">
+              <rect x="938" y="294" width="22" height="190" fill="none" stroke="#22292e" stroke-width="2.2" />
+              <!-- Diagonal steel lattice bracing built procedurally -->
+            </g>
+            <!-- Slew cab & counterweight -->
+            <g id="crane-cab" transform="translate(949, 290)">
+              <rect x="-18" y="-16" width="38" height="22" fill="#cf841f" stroke="#22292e" stroke-width="1.3" />
+              <rect x="-44" y="-11" width="26" height="16" fill="#32393e" stroke="#22292e" stroke-width="1.1" />
+              <rect x="2" y="-12" width="13" height="9" fill="#4a616d" stroke="#22292e" stroke-width="0.9" />
+              <!-- A-frame gantry peak -->
+              <polygon points="-10,-16 0,-42 10,-16" fill="none" stroke="#22292e" stroke-width="2" />
+            </g>
+
+            <!-- Pivoting lattice jib boom (pivots around mast head 949, 286) -->
+            <g id="crane-boom">
+              <!-- Populated in main.js -->
+            </g>
+
+            <!-- Gravity-aligned vertical hoist cable + spreader clamp + suspended limestone block -->
+            <g id="crane-hoist">
+              <line id="hoist-cable" x1="0" y1="0" x2="0" y2="120" stroke="#22292e" stroke-width="2" />
+              <!-- Pulley hook block -->
+              <g id="hoist-hook">
+                <rect x="-8" y="-6" width="16" height="12" rx="1" fill="#cf841f" stroke="#22292e" stroke-width="1.1" />
+                <circle cx="0" cy="1" r="2.5" fill="#22292e" />
+                <!-- Suspended limestone block assembly -->
+                <g id="suspended-block" filter="url(#drop-soft)">
+                  <!-- Steel lifting slings -->
+                  <line x1="-2" y1="6" x2="-36" y2="46" stroke="#22292e" stroke-width="1.4" />
+                  <line x1="2" y1="6" x2="36" y2="46" stroke="#22292e" stroke-width="1.4" />
+                  <line x1="-40" y1="46" x2="40" y2="46" stroke="#cf841f" stroke-width="4" />
+                  <!-- Chains down to stone block -->
+                  <line x1="-30" y1="46" x2="-30" y2="76" stroke="#22292e" stroke-width="1.2" />
+                  <line x1="30" y1="46" x2="30" y2="76" stroke="#22292e" stroke-width="1.2" />
+                  <!-- Isometric dressed pale limestone block -->
+                  <polygon points="-40,74 36,68 48,79 -28,85" fill="url(#block-top)" stroke="#22292e" stroke-width="1.1" />
+                  <polygon points="-40,74 -28,85 -28,123 -40,111" fill="#b4a895" stroke="#22292e" stroke-width="1.1" />
+                  <polygon points="-28,85 48,79 48,117 -28,123" fill="#e5decb" stroke="#22292e" stroke-width="1.1" />
+                  <!-- Faint geological bedding line & bore flutes on cut face -->
+                  <line x1="-28" y1="101" x2="48" y2="95" stroke="rgba(122,110,92,0.45)" stroke-width="1" />
+                  <line x1="-10" y1="84" x2="-10" y2="121" stroke="rgba(34,41,46,0.18)" stroke-width="0.9" stroke-dasharray="3 3" />
+                  <line x1="12" y1="82" x2="12" y2="119" stroke="rgba(34,41,46,0.18)" stroke-width="0.9" stroke-dasharray="3 3" />
+                  <line x1="32" y1="80" x2="32" y2="118" stroke="rgba(34,41,46,0.18)" stroke-width="0.9" stroke-dasharray="3 3" />
+                </g>
+              </g>
+            </g>
+          </g>
+
+          <!-- Clean pit floor label near haul road -->
+          <text id="road-note" x="1220" y="600" text-anchor="end" class="svg-note">Pit Haul Road · +6 m</text>
+        </svg>
+
+        <div class="hud">
+          <div class="top-bar">
+            <header class="editorial">
+              <div class="kicker">Dimension Stone · Section 04</div>
+              <h1 class="title">Quarry Cut</h1>
+              <p class="lead">
+                Drill lines score the ridge as five curved benches step down into pale limestone, swinging freed blocks toward the pit road.
+              </p>
+            </header>
+
+            <div class="readout-chip">
+              <div>
+                <div class="stat-label">Excavated</div>
+                <div class="stat-value" id="stat-excavated">12%</div>
+              </div>
+              <div>
+                <div class="stat-label">Benches</div>
+                <div class="stat-value" id="stat-benches">1/5</div>
+              </div>
+              <div>
+                <div class="stat-label">Elevation</div>
+                <div class="stat-value" id="stat-elev">+42m</div>
+              </div>
+              <div>
+                <div class="stat-label">Load</div>
+                <div class="stat-value" id="stat-load">0 t</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bottom-bar">
+            <div class="phase-chip">
+              <span class="phase-num" id="phase-num">Cut 01</span>
+              <span class="phase-text" id="phase-text">Upper rim scored for extraction</span>
+            </div>
+
+            <div class="progress-chip">
+              <div class="progress-track">
+                <div class="progress-fill" id="progress-fill"></div>
+              </div>
+              <span class="progress-pct" id="progress-pct">00%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,12 +1,12 @@
 # Motion Catalog: what is left
 
-_5,000 of 5,306 patterns pass the gate. Generated 2026-12-24 17:41 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_5,009 of 5,306 patterns pass the gate. Generated 2026-12-24 22:20 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
 | Order | Category | Done | Failing | Written | Assigned | Not started | Total | Finished |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **now** | scroll | 625 | 0 | 0 | 0 | 59 | 684 | 91% |
+| **now** | scroll | 634 | 0 | 0 | 0 | 50 | 684 | 93% |
 |  | gl | 625 | 0 | 0 | 0 | 1 | 626 | 100% |
 |  | text | 625 | 0 | 0 | 0 | 52 | 677 | 92% |
 |  | image | 625 | 0 | 0 | 0 | 71 | 696 | 90% |
@@ -14,21 +14,12 @@ _5,000 of 5,306 patterns pass the gate. Generated 2026-12-24 17:41 UTC by `node 
 |  | canvas | 625 | 0 | 0 | 0 | 30 | 655 | 95% |
 |  | pointer | 625 | 0 | 0 | 0 | 36 | 661 | 95% |
 |  | ui | 625 | 0 | 0 | 0 | 40 | 665 | 94% |
-| | **All** | 5,000 | 0 | 0 | 0 | 306 | 5,306 | 94% |
+| | **All** | 5,009 | 0 | 0 | 0 | 297 | 5,306 | 94% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
-## 1. scroll — 59 to do of 684
+## 1. scroll — 50 to do of 684
 
-- [ ] `scroll.dougong-bracket-eaves-stack` — Scroll stacks a pagoda tier by tier: dougong bracket sets interlock nail-free, eaves flipping outward as each lands. Stills: one tier, three, the full five-storey silhouette in cinnabar and ink. Brackets cantilever past the wall line.
-- [ ] `scroll.quarry-bench-stone-cut` — Scroll quarries a hillside: benches step down as drill lines score, blocks split free, terraces receding while a crane swings its load to the pit road. End still: a stepped amphitheatre of pale stone, one block mid-air.
-- [ ] `scroll.saltern-brine-pond-weeks` — Aerial evaporation ponds concentrate over weeks: teal shallows deepen to rose as salt crusts the dyke edges, loaders cross, and white cones stand raked high in the last still. Geometric color fields, bruised pink, gypsum white.
-- [ ] `scroll.windcatcher-breeze-path` — Scroll blows a wind through a Persian house: the badgir tower catches it, streamlines pour down the shaft, across the courtyard basin and out the cellar. End still: the whole house breathing, ripples glinting in the basin.
-- [ ] `scroll.triple-expansion-crank-phases` — A marine triple-expansion steam engine in cutaway. Top: the small high-pressure cylinder firing; mid: the middle crank at 120 degrees; end: the vast low-pressure cylinder and turning prop shaft. Three brass machines in step.
-- [ ] `scroll.secret-bookcase-passage-reveal` — Scroll swings a whole bookcase on its hidden pivot: spines tilt past, a candle-lit passage opens behind, dust drifting through the new gap. End still: the passage mouth glowing, hinge plate polished bright by years of hands.
-- [ ] `scroll.sawmill-log-carriage-slices` — A sawmill breaks one log down: the carriage bucks past the band blade into numbered planks that fan onto the green chain, sawdust arcing, grade stamps landing. Ends a stacked pile. Bark brown, fresh pine, dust motes.
-- [ ] `scroll.locomotive-roundhouse-turn` — A turntable spins a locomotive home. Top: the engine rolls onto the bridge; mid: the table pivots, roundhouse stalls fanned behind; end: rolled into its stall, table returning empty. Radial geometry, one heavy actor.
-- [ ] `scroll.catapult-deck-stroke` — A carrier catapult launch. Top: the jet hooked to the shuttle; mid: the stroke, a two-second streak to the bow; end: off the deck over grey water, deflector folding flat. Steam haze and the violence of the stroke.
 - [ ] `scroll.hay-trolley-ridge-drop` — Scroll runs a barn's hay trolley: the pulley carriage rides the ridge rail out, grapple drops a load into the mow, the fork trips with a clang. End still: mow full to the rafters, trolley parked at the gable.
 - [ ] `scroll.rally-pace-notes` — A rally stage driven by its pace notes. Top: start line, first call highlighted; mid: a hairpin five on the handbrake; end: flying finish, time card stamped. Corner icons, dust plumes and stage typography.
 - [ ] `scroll.dovecote-potence-sweep` — Scroll spins a dovecote's potence: the central rotating ladder sweeps every wall niche, squabs fluttering, nest lids opening in sequence. End still: all niches checked, fresh straw, one shaft of light down the oculus.
@@ -80,7 +71,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [ ] `scroll.big-numeral-window-parallax` — Scroll. A studio's three sections are numbered with outlined numerals 600 px tall; each numeral's interior is a window onto the section's photograph, which drifts inside it as the section scrolls, and the outline fills with the accent while its section is in view. Stills: numeral 01 low with its photo drifting up; numeral 02 crossing the middle, filled; numeral 03 arriving with the first gone. Off-white page, ink outlines, cobalt fill.
 - [ ] `scroll.elastic-thread-callouts` — Scroll. A pinned line drawing of a coffee machine with three callout cards: as the page scrolls each card flies to its anchor on the drawing, joined by an elastic SVG thread that stretches, overshoots and sags into place, while the others wait stacked in a corner. Stills: cards stacked, threads slack; the first card anchored with its thread taut and wobbling; all three anchored, threads settled. Cream page, blueprint-blue threads, orange cards, ink line art.
 
-<details><summary>Done (625)</summary>
+<details><summary>Done (634)</summary>
 
 - [x] `scroll.camera-spline` — Reference pattern. Scroll-scrubbed camera on a Catmull-Rom spline with look-at spline and keyed FOV.
 - [x] `scroll.horizontal-gallery` — Vertical scroll drives a horizontal track of large images with captions and a progress line; pinned.
@@ -618,9 +609,12 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `scroll.chip-log-knot-line` — A chip log measures a ship's speed. Top: the wooden spinner paid over the stern; mid: knotted line running out as the sandglass turns; end: hauled in, knots chalked in the logbook. Tarred rope and brass, done large.
 - [x] `scroll.catenary-chain-invert-arch` — Scroll hangs a catenary: a chain sags between posts and its curve prints on vellum, then the sheet flips and the same curve rises as an ideal brick arch. Detail: link weight, ink bleed, architect's signature at the springing.
 - [x] `scroll.anchor-chain-payout` — An anchor pays out under gravity. Top: ship drifting, flukes housed; mid: chain rumbling out, piling in a bight on the seabed; end: flukes bite, chain bar-taut, ship swinging to the tide. Iron links and catenary sag.
+- [x] `scroll.dougong-bracket-eaves-stack` — Scroll stacks a pagoda tier by tier: dougong bracket sets interlock nail-free, eaves flipping outward as each lands. Stills: one tier, three, the full five-storey silhouette in cinnabar and ink. Brackets cantilever past the wall line.
 - [x] `scroll.hyperboloid-lattice-tower` — Scroll erects a hyperboloid lattice tower: straight steel members rotate between two rings into the curved grid, profile snapping true at height. Top: loose sticks. End: a shimmering hyperbolic tower at dawn, wind through the mesh.
 - [x] `scroll.cartogram-travel-time-morph` — A country re-drawn by travel time. Top: the familiar map, capital starred; mid: districts swell and shrink into journey-time; end: the finished cartogram, rail corridors fat, far coast thin. Borders warping like heated plastic.
+- [x] `scroll.quarry-bench-stone-cut` — Scroll quarries a hillside: benches step down as drill lines score, blocks split free, terraces receding while a crane swings its load to the pit road. End still: a stepped amphitheatre of pale stone, one block mid-air.
 - [x] `scroll.steamer-trunk-labels` — A steamer trunk earns its stickers. Top: bare leather lid, brass corners; mid: hotel labels land one destination at a time - Cairo, Kyoto, Rio; end: a full mosaic, folded route map slipping out. Lithograph texture makes each label an artifact.
+- [x] `scroll.saltern-brine-pond-weeks` — Aerial evaporation ponds concentrate over weeks: teal shallows deepen to rose as salt crusts the dyke edges, loaders cross, and white cones stand raked high in the last still. Geometric color fields, bruised pink, gypsum white.
 - [x] `scroll.transporter-bridge-gondola` — A transporter bridge ferries traffic at deck level. Top: gondola at the near ramp; mid: mid-river beneath the towering span, cars aboard; end: docking at the far bank. Fixed high bridge, hanging cradle - an odd, lovely silhouette.
 - [x] `scroll.demolition-charge-collapse` — Scroll runs a controlled demolition: charge markers blink, a siren line crosses, then the tower folds floor by floor into its own footprint as dust rolls out over the neighbourhood. End still: rubble mound, dust settling, the skyline gap.
 - [x] `scroll.sakura-bloom-front-map` — Japan's blossom front advances across a map: southern prefectures flush pink first, isophane contour lines creep north with dated ticks, and Hokkaido opens in the last still. Paper map tones, blush pinks, tiny station seals.
@@ -636,11 +630,16 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `scroll.hvac-duct-airflow-build` — Scroll assembles a ceiling plenum: ducts slot elbow to elbow, diffusers drop in, streamlines curl out over the desks below. Top: bare slab and hangers. End: a full services canopy breathing pale-blue airflow ribbons.
 - [x] `scroll.antler-growth-year-cycle` — One buck's year told in antler: velvet buds branch into a full rack, the velvet dries and strips, the rut passes, and the antlers drop clean to start over. Bone ivory on field brown, day counter, blood-thread detail.
 - [x] `scroll.h-pattern-gate-shift` — A manual gearbox taught through its gate. Top: lever in neutral, H diagram beneath; mid: second to third, synchro cone engaging; end: fifth, revs settling on the dial. The traced gate path makes shifting legible.
+- [x] `scroll.windcatcher-breeze-path` — Scroll blows a wind through a Persian house: the badgir tower catches it, streamlines pour down the shaft, across the courtyard basin and out the cellar. End still: the whole house breathing, ripples glinting in the basin.
 - [x] `scroll.mars-retrograde-loop-months` — Mars walks a starred sky over months, halts, loops backward in a dotted traced spur, then resumes east — the retrograde loop dated along its path. Star-map ink, ochre planet, faint constellation figures, month ticks.
+- [x] `scroll.triple-expansion-crank-phases` — A marine triple-expansion steam engine in cutaway. Top: the small high-pressure cylinder firing; mid: the middle crank at 120 degrees; end: the vast low-pressure cylinder and turning prop shaft. Three brass machines in step.
 - [x] `scroll.punchcard-tabulator-count-wheels` — A Hollerith tabulator chews a census deck: cards feed under light pins, holes flash through, adder wheels spin their totals, sorter bins fill. The grand total prints in the last still. Manila card, brass wheels, lamplight through holes.
+- [x] `scroll.secret-bookcase-passage-reveal` — Scroll swings a whole bookcase on its hidden pivot: spines tilt past, a candle-lit passage opens behind, dust drifting through the new gap. End still: the passage mouth glowing, hinge plate polished bright by years of hands.
 - [x] `scroll.slack-runin-couplers` — A freight train's slack tells the story. Top: consist bunched, buffers tight; mid: the loco pulls, the slack wave stretching car by car; end: train taut, rear buffers compressed. Coupler gaps as a travelling wave - pure train physics.
 - [x] `scroll.combine-harvest-header-pass` — A combine works a wheat field: the reel pulls, the bar thrashes, grain augers into a swelling tank, chaff ghosts the air, and it unloads an arc into a trailer. The cut line advances, gold two ways, dust halo.
 - [x] `scroll.water-crane-tender-fill` — A water crane serves a locomotive. Top: parked beside the track, spout dripping; mid: swung over the tender, a column of water into the hatch, gauge climbing; end: swung clear, overflow steam. Cast iron makes it a small monument.
+- [x] `scroll.sawmill-log-carriage-slices` — A sawmill breaks one log down: the carriage bucks past the band blade into numbered planks that fan onto the green chain, sawdust arcing, grade stamps landing. Ends a stacked pile. Bark brown, fresh pine, dust motes.
+- [x] `scroll.locomotive-roundhouse-turn` — A turntable spins a locomotive home. Top: the engine rolls onto the bridge; mid: the table pivots, roundhouse stalls fanned behind; end: rolled into its stall, table returning empty. Radial geometry, one heavy actor.
 - [x] `scroll.garage-turntable-car-swing` — Scroll swings a garage turntable: a roadster rolls onto the plates, the disc pivots half a turn in the tight pit, the car noses for the lane as the door rolls up. End still: taillights leaving, plates settling true.
 - [x] `scroll.contact-sheet-grease-selects` — A developed contact sheet gets marked up: a red china pencil circles chosen frames, crop corners and type notes stamp beside them, weak rows crossed out. The last still rings the hero frame. Grain grids, grease-red, punched edge code.
 - [x] `scroll.token-hoop-speed-grab` — A train claims its token without stopping. Top: the leather hoop hangs on a trackside post; mid: the driver's arm snatches it at full pace; end: the post bare, the section owned. Blur and timing make it dramatic.
@@ -649,6 +648,7 @@ Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in i
 - [x] `scroll.gauge-swap-bogie-cradle` — A break-of-gauge station swaps bogies. Top: the carriage jacked on cradles; mid: old bogies rolling clear, new ones waiting; end: the new pair rolled under, carriage lowered. Heavy gear in a clockwork sequence.
 - [x] `scroll.chimney-sweep-flue-climb` — Scroll sweeps a house flue from below: the brush climbs the cutaway chimney, soot snowing past the hearth, until bristles burst into daylight above the pots. End still: the sweep's cap at the skyline, a clean draught drawn.
 - [x] `scroll.maglev-levitation-gap` — A maglev levitates. Top: resting on wheels, guideway cold; mid: eddy currents grip, the train rising into a glowing gap readout; end: passing a platform as a silent streak. Field coils drawn as light under the skirt.
+- [x] `scroll.catapult-deck-stroke` — A carrier catapult launch. Top: the jet hooked to the shuttle; mid: the stroke, a two-second streak to the bow; end: off the deck over grey water, deflector folding flat. Steam haze and the violence of the stroke.
 - [x] `scroll.gravity-brewery-tower-descend` — Scroll brews top-down through a tower brewery: mash rides the top floor, wort falls floor by floor through coppers and coolship, pipes clanking at each drop. End still: the coolship steaming under louvres, yeast pitched below.
 - [x] `scroll.drogue-probe-mate` — A fighter mates with a tanker's drogue. Top: the basket trailing in the slipstream; mid: probe closing, basket flexing at contact; end: locked, fuel flowing, transfer gauge climbing. Slipstream calm and cloth flutter are the craft.
 - [x] `scroll.archive-crane-fetch-box` — Scroll sends an archive shuttle up a towering storage rack: it climbs the aisle, pulls one crate, delivers it to a reading desk while its catalogue card prints. End still: crate open at the desk, a lit wall of shelving behind.

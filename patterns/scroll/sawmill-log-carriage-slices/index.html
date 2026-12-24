@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sawmill Log Carriage Slices</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --mill-paper: #efe6d5;
+        --mill-wall: #e4d7bf;
+        --mill-ink: #1e1711;
+        --mill-muted: #5c4b39;
+        --mill-rule: rgba(30, 23, 17, 0.18);
+        --bark-dark: #382315;
+        --bark-mid: #5a3a24;
+        --pine-light: #f0ca86;
+        --pine-mid: #dfb062;
+        --pine-heart: #c88c42;
+        --green-chain: #2d5a42;
+        --stamp-red: #b53622;
+      }
+
+      html,
+      body {
+        margin: 0;
+        background: var(--mill-paper);
+        color: var(--mill-ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        position: relative;
+        height: 460vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: linear-gradient(180deg, #f2ead9 0%, #e6d9c2 62%, #d8c8ad 100%);
+      }
+
+      .mill-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .dust-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      .hud-top {
+        position: absolute;
+        top: clamp(18px, 3.8vh, 34px);
+        left: clamp(22px, 4vw, 52px);
+        right: clamp(22px, 4vw, 52px);
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 24px;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .editorial {
+        max-width: 520px;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 650;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--stamp-red);
+        margin: 0 0 8px;
+      }
+
+      h1 {
+        font-family: var(--wide);
+        font-size: clamp(24px, 3.3vw, 44px);
+        font-weight: 760;
+        font-stretch: 92%;
+        line-height: 0.98;
+        letter-spacing: -0.025em;
+        margin: 0 0 8px;
+        color: var(--mill-ink);
+      }
+
+      .lead {
+        font-family: var(--serif);
+        font-size: clamp(12px, 1.05vw, 14.5px);
+        line-height: 1.42;
+        margin: 0;
+        color: var(--mill-muted);
+        max-width: 44ch;
+      }
+
+      .telemetry {
+        display: grid;
+        grid-template-columns: repeat(3, auto);
+        gap: 18px;
+        padding: 12px 16px;
+        border: 1px solid var(--mill-rule);
+        background: rgba(242, 234, 217, 0.86);
+        backdrop-filter: blur(4px);
+      }
+
+      .metric {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .metric-label {
+        font-size: 9.5px;
+        font-weight: 650;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--mill-muted);
+      }
+
+      .metric-val {
+        font-family: var(--wide);
+        font-size: 18px;
+        font-weight: 720;
+        font-variant-numeric: tabular-nums;
+        color: var(--mill-ink);
+      }
+
+      .hud-bottom {
+        position: absolute;
+        left: clamp(22px, 4vw, 52px);
+        right: clamp(22px, 4vw, 52px);
+        bottom: clamp(14px, 3vh, 26px);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .stage-caption {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        font-size: 12.5px;
+        color: var(--mill-ink);
+      }
+
+      .stage-name {
+        font-weight: 680;
+        letter-spacing: 0.02em;
+      }
+
+      .stage-detail {
+        color: var(--mill-muted);
+        font-family: var(--serif);
+      }
+
+      .rail-progress {
+        position: relative;
+        height: 2px;
+        background: var(--mill-rule);
+        width: 100%;
+      }
+
+      .rail-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        background: var(--stamp-red);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      .ticks {
+        display: flex;
+        justify-content: space-between;
+        font-size: 9.5px;
+        font-weight: 620;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--mill-muted);
+      }
+
+      .ticks span.active {
+        color: var(--mill-ink);
+      }
+
+      @media (max-width: 720px) {
+        .telemetry {
+          display: none;
+        }
+        .lead {
+          display: none;
+        }
+        .stage-detail {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Sawmill breakdown sequence">
+      <div class="stage">
+        <svg
+          class="mill-svg"
+          viewBox="0 0 1280 720"
+          preserveAspectRatio="xMidYMid meet"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="bayWall" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2a2018" />
+              <stop offset="100%" stop-color="#18120d" />
+            </linearGradient>
+            <linearGradient id="sunBeam" x1="0" y1="0" x2="0.45" y2="1">
+              <stop offset="0%" stop-color="#fff4d6" stop-opacity="0.22" />
+              <stop offset="65%" stop-color="#f7dfb0" stop-opacity="0.06" />
+              <stop offset="100%" stop-color="#f7dfb0" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="barkGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#6b462b" />
+              <stop offset="28%" stop-color="#4c301c" />
+              <stop offset="72%" stop-color="#3a2314" />
+              <stop offset="100%" stop-color="#27160c" />
+            </linearGradient>
+            <linearGradient id="pineFace" x1="0" y1="0" x2="1" y2="0.15">
+              <stop offset="0%" stop-color="#f4d498" />
+              <stop offset="50%" stop-color="#e5b66a" />
+              <stop offset="100%" stop-color="#d59a4c" />
+            </linearGradient>
+            <linearGradient id="pineEdge" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#eac17a" />
+              <stop offset="100%" stop-color="#c3873f" />
+            </linearGradient>
+            <linearGradient id="steelCol" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#3a4349" />
+              <stop offset="45%" stop-color="#5d6971" />
+              <stop offset="100%" stop-color="#2c3338" />
+            </linearGradient>
+            <linearGradient id="wheelGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#475158" />
+              <stop offset="100%" stop-color="#23292d" />
+            </linearGradient>
+            <linearGradient id="floorSlab" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#c4b296" />
+              <stop offset="100%" stop-color="#9e8b6f" />
+            </linearGradient>
+            <linearGradient id="chainBed" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#386f51" />
+              <stop offset="100%" stop-color="#214632" />
+            </linearGradient>
+            <linearGradient id="sawdustCone" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f2cd86" />
+              <stop offset="55%" stop-color="#d9a452" />
+              <stop offset="100%" stop-color="#b57d32" />
+            </linearGradient>
+            <clipPath id="logClip">
+              <rect id="logClipRect" x="0" y="0" width="290" height="220" />
+            </clipPath>
+          </defs>
+
+          <!-- Warm architectural framing rafters -->
+          <g opacity="0.22">
+            <rect x="0" y="170" width="1280" height="7" fill="#5e4733" />
+            <rect x="78" y="177" width="14" height="381" fill="#5e4733" />
+            <rect x="1188" y="177" width="14" height="381" fill="#5e4733" />
+            <line x1="0" y1="216" x2="1280" y2="216" stroke="#7d6448" stroke-width="1" />
+          </g>
+
+          <!-- Dark timber shed bay behind headrig so sawdust and pine pop -->
+          <rect x="448" y="177" width="290" height="385" fill="url(#bayWall)" />
+          <rect x="448" y="177" width="290" height="385" fill="none" stroke="#3a2c20" stroke-width="4" />
+          <!-- Interior timber cross-bracing -->
+          <g stroke="#3d2d20" stroke-width="3" opacity="0.7">
+            <line x1="452" y1="172" x2="734" y2="300" />
+            <line x1="734" y1="172" x2="452" y2="300" />
+            <rect x="458" y="218" width="270" height="6" fill="#32251a" stroke="none" />
+          </g>
+
+          <!-- Warm diagonal clerestory sunbeams -->
+          <polygon points="500,168 625,168 830,562 660,562" fill="url(#sunBeam)" />
+          <polygon points="840,168 965,168 1190,562 1030,562" fill="url(#sunBeam)" opacity="0.55" />
+
+          <!-- Subtle elevation callout lines -->
+          <g font-family="'Inter Var', sans-serif" font-size="9.5" font-weight="650" letter-spacing="0.1em" fill="#6b5640">
+            <text x="86" y="200">01 · CARRIAGE INFEED</text>
+            <text x="462" y="190" fill="#c9b497">02 · 8-FT BAND HEADRIG</text>
+            <text x="760" y="200">03 · GREEN CHAIN &amp; GRADE</text>
+            <text x="1046" y="200">04 · STICKERED STACK</text>
+          </g>
+
+          <!-- Mill floor slab & sub-floor sawdust chute -->
+          <rect x="0" y="558" width="1280" height="162" fill="url(#floorSlab)" />
+          <rect x="0" y="556" width="1280" height="4" fill="#6f5a43" />
+          <!-- Sub-floor concrete recess for sawdust pit -->
+          <rect x="520" y="556" width="160" height="46" fill="#2c221a" />
+          <rect x="516" y="554" width="168" height="4" fill="#4f4338" />
+
+          <!-- Sawdust chute cone that accumulates behind lower wheel edge -->
+          <g id="sawdustPile" transform="translate(620, 600)">
+            <path d="M-74 0 Q-30 -64 0 -76 Q32 -60 76 0 Z" fill="url(#sawdustCone)" />
+            <path d="M-38 0 Q-12 -46 0 -58 Q18 -34 40 0 Z" fill="#f7da9a" opacity="0.45" />
+          </g>
+
+          <!-- Carriage steel rail bed (left side into headrig) -->
+          <g id="rails">
+            <rect x="40" y="536" width="520" height="22" fill="#5e5348" />
+            <rect x="40" y="532" width="520" height="6" fill="#899298" />
+            <line x1="40" y1="538" x2="560" y2="538" stroke="#30363b" stroke-width="2" />
+            <!-- Cross ties -->
+            <g fill="#423226">
+              <rect x="64" y="544" width="16" height="12" />
+              <rect x="124" y="544" width="16" height="12" />
+              <rect x="184" y="544" width="16" height="12" />
+              <rect x="244" y="544" width="16" height="12" />
+              <rect x="304" y="544" width="16" height="12" />
+              <rect x="364" y="544" width="16" height="12" />
+              <rect x="424" y="544" width="16" height="12" />
+              <rect x="484" y="544" width="16" height="12" />
+            </g>
+          </g>
+
+          <!-- Green Chain conveyor deck (right of bandmill) -->
+          <g id="greenChain">
+            <!-- Steel support legs -->
+            <rect x="708" y="486" width="14" height="72" fill="#3a4349" />
+            <rect x="852" y="486" width="14" height="72" fill="#3a4349" />
+            <rect x="976" y="486" width="14" height="72" fill="#3a4349" />
+            <line x1="722" y1="528" x2="852" y2="512" stroke="#4a555c" stroke-width="4" />
+            <line x1="866" y1="512" x2="976" y2="528" stroke="#4a555c" stroke-width="4" />
+            <!-- Green chain bed -->
+            <rect x="660" y="468" width="350" height="22" rx="3" fill="url(#chainBed)" stroke="#193324" stroke-width="2" />
+            <g id="chainLinks" stroke="#6aa583" stroke-width="2" stroke-linecap="round">
+              <line x1="680" y1="473" x2="696" y2="473" />
+              <line x1="718" y1="473" x2="734" y2="473" />
+              <line x1="756" y1="473" x2="772" y2="473" />
+              <line x1="794" y1="473" x2="810" y2="473" />
+              <line x1="832" y1="473" x2="848" y2="473" />
+              <line x1="870" y1="473" x2="886" y2="473" />
+              <line x1="908" y1="473" x2="924" y2="473" />
+              <line x1="946" y1="473" x2="962" y2="473" />
+              <line x1="984" y1="473" x2="1000" y2="473" />
+            </g>
+            <!-- Drive sprockets -->
+            <circle cx="668" cy="479" r="9" fill="#2c3338" stroke="#859198" stroke-width="2" />
+            <circle cx="1002" cy="479" r="9" fill="#2c3338" stroke="#859198" stroke-width="2" />
+            <text x="760" y="510" font-family="'Inter Var', sans-serif" font-size="9" font-weight="700" letter-spacing="0.12em" fill="#244f38">GREEN CHAIN</text>
+          </g>
+
+          <!-- Drying pile bunk timbers (far right) -->
+          <g id="bunkTimbers">
+            <rect x="1044" y="520" width="22" height="38" fill="#5e4028" stroke="#2c1b0e" stroke-width="1.5" />
+            <rect x="1194" y="520" width="22" height="38" fill="#5e4028" stroke="#2c1b0e" stroke-width="1.5" />
+            <rect x="1028" y="514" width="204" height="8" fill="#462e1b" />
+          </g>
+
+          <!-- Carriage + Log Assembly (moves along rails!) -->
+          <g id="carriageGroup" transform="translate(86, 0)">
+            <!-- Heavy cast-steel carriage deck -->
+            <rect x="0" y="472" width="332" height="34" rx="2" fill="#3a4349" stroke="#1e2428" stroke-width="2" />
+            <rect x="0" y="472" width="332" height="8" fill="#5c6870" />
+            <!-- Flanged bogie wheels -->
+            <g fill="#252c30" stroke="#7c8890" stroke-width="3">
+              <circle cx="48" cy="518" r="16" />
+              <circle cx="132" cy="518" r="16" />
+              <circle cx="234" cy="518" r="16" />
+              <circle cx="300" cy="518" r="16" />
+            </g>
+            <g fill="#a3aeb5">
+              <circle cx="48" cy="518" r="4" />
+              <circle cx="132" cy="518" r="4" />
+              <circle cx="234" cy="518" r="4" />
+              <circle cx="300" cy="518" r="4" />
+            </g>
+
+            <!-- Knee blocks & pneumatic dog clamps -->
+            <rect x="18" y="346" width="20" height="126" fill="#4c575e" stroke="#1f262a" stroke-width="2" />
+            <rect x="28" y="346" width="12" height="126" fill="#77848c" />
+            <g id="dogClampTop">
+              <path d="M22 332 L76 332 L76 346 L62 356 L62 344 L22 344 Z" fill="#b53622" stroke="#5a180d" stroke-width="1.5" />
+            </g>
+            <g id="dogClampBot">
+              <path d="M22 466 L76 466 L76 454 L62 446 L62 456 L22 456 Z" fill="#b53622" stroke="#5a180d" stroke-width="1.5" />
+            </g>
+            <!-- Carriage number badge (left side so it stays clear of the bandmill column) -->
+            <rect x="28" y="484" width="106" height="16" fill="#1e2428" rx="2" />
+            <text x="81" y="495.5" text-anchor="middle" font-family="'Inter Var', sans-serif" font-size="8.5" font-weight="700" letter-spacing="0.14em" fill="#f0ca86">CARRIAGE NO. 2</text>
+
+            <!-- Log Body (clipped progressively from right as band blade slices it!) -->
+            <g id="logAssembly" transform="translate(38, 344)">
+              <g clip-path="url(#logClip)">
+                <!-- Main Douglas fir bark cylinder -->
+                <rect x="0" y="0" width="286" height="124" rx="14" fill="url(#barkGrad)" stroke="#23140a" stroke-width="2" />
+                <!-- Furrowed bark ridges -->
+                <g stroke="#28160c" stroke-width="2.5" stroke-linecap="round" opacity="0.72">
+                  <path d="M20 18 Q90 24 170 15 Q225 22 272 16" fill="none" />
+                  <path d="M12 42 Q84 35 152 46 Q216 38 278 44" fill="none" />
+                  <path d="M26 68 Q110 74 185 64 Q240 72 276 66" fill="none" />
+                  <path d="M18 94 Q92 86 168 98 Q228 88 274 96" fill="none" />
+                  <path d="M28 112 Q104 116 205 110 Q250 114 270 111" fill="none" />
+                </g>
+                <!-- Subtle moss/amber bark highlights -->
+                <g stroke="#855a39" stroke-width="1.5" opacity="0.55" fill="none">
+                  <path d="M40 28 Q110 22 180 30" />
+                  <path d="M88 55 Q150 51 224 58" />
+                  <path d="M34 82 Q122 88 210 79" />
+                </g>
+                <!-- Knot -->
+                <ellipse cx="146" cy="54" rx="12" ry="8" fill="#2c190d" stroke="#754c2e" stroke-width="1.5" />
+                <!-- Painted lot stencil on bark -->
+                <text x="58" y="70" font-family="'Mona Sans Var', sans-serif" font-size="22" font-weight="800" fill="#f0ca86" opacity="0.82">408</text>
+              </g>
+              <!-- Exposed freshly-sawn pine face moving left as log shrinks -->
+              <g id="freshCutFace" transform="translate(274, 0)">
+                <rect x="-12" y="2" width="18" height="120" rx="4" fill="url(#pineFace)" stroke="#8c5823" stroke-width="1.5" />
+                <!-- Concentric ring lines along cut face -->
+                <g stroke="#b97b35" stroke-width="1.1" opacity="0.7" fill="none">
+                  <line x1="-6" y1="14" x2="-6" y2="110" />
+                  <line x1="-1" y1="8" x2="-1" y2="116" />
+                  <line x1="3" y1="22" x2="3" y2="104" />
+                </g>
+                <!-- End-grain stamp circle visible at start -->
+                <ellipse cx="0" cy="62" rx="10" ry="54" fill="none" stroke="#996126" stroke-width="0.9" opacity="0.45" />
+              </g>
+            </g>
+          </g>
+
+          <!-- Vertical Band Headrig Tower (upper & lower iron flywheels + steel blade) -->
+          <g id="bandmillTower">
+            <!-- Rear steel frame column -->
+            <rect x="524" y="206" width="128" height="350" fill="none" />
+            <rect x="514" y="216" width="22" height="340" fill="url(#steelCol)" />
+            <rect x="640" y="216" width="22" height="340" fill="url(#steelCol)" />
+            <!-- Top flywheel housing crown -->
+            <rect x="506" y="210" width="164" height="16" rx="2" fill="#2c3338" stroke="#6f7c85" stroke-width="1.5" />
+
+            <!-- Upper flywheel -->
+            <g id="wheelTop" transform="translate(588, 286)">
+              <circle r="60" fill="url(#wheelGrad)" stroke="#7c8a94" stroke-width="6" />
+              <circle r="48" fill="#1d2226" />
+              <g stroke="#5e6b73" stroke-width="5">
+                <line x1="-48" y1="0" x2="48" y2="0" />
+                <line x1="0" y1="-48" x2="0" y2="48" />
+                <line x1="-34" y1="-34" x2="34" y2="34" />
+                <line x1="34" y1="-34" x2="-34" y2="34" />
+              </g>
+              <circle r="13" fill="#89969f" stroke="#1e2326" stroke-width="3" />
+              <circle r="5" fill="#b53622" />
+            </g>
+
+          <!-- Lower flywheel sits slightly higher so sawdust mound spills visibly beneath it -->
+            <g id="wheelBot" transform="translate(588, 508)">
+              <circle r="44" fill="url(#wheelGrad)" stroke="#7c8a94" stroke-width="5" />
+              <circle r="34" fill="#1d2226" />
+              <g stroke="#5e6b73" stroke-width="4">
+                <line x1="-34" y1="0" x2="34" y2="0" />
+                <line x1="0" y1="-34" x2="0" y2="34" />
+                <line x1="-24" y1="-24" x2="24" y2="24" />
+                <line x1="24" y1="-24" x2="-24" y2="24" />
+              </g>
+              <circle r="10" fill="#89969f" stroke="#1e2326" stroke-width="2" />
+            </g>
+
+            <!-- Band Blade (left & right return runs) -->
+            <line id="bandBladeCut" x1="598" y1="226" x2="598" y2="554" stroke="#dde5eb" stroke-width="3.5" />
+            <line x1="598" y1="226" x2="598" y2="554" stroke="#7d909c" stroke-width="1" stroke-dasharray="6 5" />
+            <line x1="546" y1="268" x2="546" y2="528" stroke="#64737d" stroke-width="2" opacity="0.55" />
+
+            <!-- Active Kerf Glow (bright friction spark at blade cut line) -->
+            <g id="kerfGlow" opacity="0">
+              <ellipse cx="598" cy="406" rx="14" ry="52" fill="#ffd97d" opacity="0.45" />
+              <rect x="595" y="346" width="6" height="122" fill="#fff6d6" />
+            </g>
+          </g>
+
+          <!-- Six Numbered Pine Planks (animated from blade -> fanned green chain -> stickered stack) -->
+          <g id="planksLayer"></g>
+
+          <!-- Shipping / Tally Tag attached cleanly above final stack -->
+          <g id="lotTag" transform="translate(1130, 326)" opacity="0">
+            <line x1="0" y1="0" x2="0" y2="28" stroke="#462e1b" stroke-width="1.5" />
+            <circle cx="0" cy="26" r="2.5" fill="#462e1b" />
+            <rect x="-46" y="-44" width="92" height="46" rx="2" fill="#f7f1e3" stroke="#2f2419" stroke-width="1.5" />
+            <text x="0" y="-26" text-anchor="middle" font-family="'Inter Var', sans-serif" font-size="9" font-weight="750" letter-spacing="0.1em" fill="#b53622">LOT 408</text>
+            <text x="0" y="-12" text-anchor="middle" font-family="'Mona Sans Var', sans-serif" font-size="11.5" font-weight="750" fill="#1e1711">64 BF · #1</text>
+          </g>
+        </svg>
+
+        <canvas class="dust-canvas" aria-hidden="true"></canvas>
+
+        <header class="hud-top">
+          <div class="editorial">
+            <p class="kicker">Mill Run 408 · Douglas Fir</p>
+            <h1>One log, six boards</h1>
+            <p class="lead">
+              The carriage bucks the rough-bark fir past an eight-foot band blade;
+              numbered planks peel off, take a grade stamp, and settle into a stickered stack.
+            </p>
+          </div>
+
+          <aside class="telemetry" aria-label="Mill telemetry">
+            <div class="metric">
+              <span class="metric-label">Boards</span>
+              <span class="metric-val" id="mBoards">0 / 6</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Blade</span>
+              <span class="metric-val" id="mBlade">IDLE</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Grade</span>
+              <span class="metric-val" id="mGrade">—</span>
+            </div>
+          </aside>
+        </header>
+
+        <footer class="hud-bottom">
+          <div class="stage-caption">
+            <span class="stage-name" id="stageName">01 · Indexed at the kerf</span>
+            <span class="stage-detail" id="stageDetail">Pneumatic dogs clamp the whole bark log ahead of the vertical blade.</span>
+          </div>
+          <div class="rail-progress">
+            <div class="rail-fill" id="railFill"></div>
+          </div>
+          <div class="ticks" id="ticks">
+            <span class="active">01 Infeed</span>
+            <span>02 Headrig cut</span>
+            <span>03 Green chain</span>
+            <span>04 Stickered pile</span>
+          </div>
+        </footer>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Triple Expansion — Marine Steam Engine Cutaway</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg-deep: #0c151e;
+        --bg-mid: #142433;
+        --ivory: #f2ecde;
+        --brass: #e5b75a;
+        --brass-dim: rgba(229, 183, 90, 0.34);
+        --slate-muted: #93acc2;
+        --steam-aqua: #7ed4ec;
+      }
+
+      html,
+      body {
+        background: var(--bg-deep);
+        color: var(--ivory);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 480vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: radial-gradient(ellipse at 54% 48%, #1a3044 0%, #0f1b27 56%, #091119 100%);
+      }
+
+      .scene-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .copy-header {
+        position: absolute;
+        top: 24px;
+        left: 42px;
+        max-width: 470px;
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      .kicker {
+        font-family: var(--wide);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--brass);
+        margin: 0 0 6px;
+      }
+
+      .headline {
+        font-family: var(--serif);
+        font-size: clamp(30px, 3.3vw, 46px);
+        font-weight: 600;
+        line-height: 0.98;
+        letter-spacing: -0.02em;
+        color: var(--ivory);
+        margin: 0 0 8px;
+      }
+
+      .deck {
+        font-family: var(--sans);
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: #bdd0e0;
+        margin: 0;
+        max-width: 430px;
+      }
+
+      .telemetry {
+        position: absolute;
+        top: 24px;
+        right: 42px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      .pressure-strip {
+        display: flex;
+        background: rgba(9, 17, 25, 0.8);
+        border: 1px solid var(--brass-dim);
+        border-radius: 3px;
+        overflow: hidden;
+      }
+
+      .gauge {
+        padding: 7px 12px;
+        border-right: 1px solid rgba(229, 183, 90, 0.18);
+        min-width: 82px;
+        transition: background 0.2s ease;
+      }
+
+      .gauge:last-child {
+        border-right: 0;
+      }
+
+      .gauge.active {
+        background: rgba(229, 183, 90, 0.16);
+      }
+
+      .gauge-lbl {
+        display: block;
+        font-family: var(--wide);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.13em;
+        color: var(--slate-muted);
+        margin-bottom: 2px;
+      }
+
+      .gauge-val {
+        display: block;
+        font-family: var(--sans);
+        font-size: 14px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--ivory);
+      }
+
+      .gauge.active .gauge-val {
+        color: var(--brass);
+      }
+
+      .phase-dial {
+        width: 68px;
+        height: 68px;
+        background: rgba(9, 17, 25, 0.85);
+        border: 1px solid var(--brass-dim);
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+      .stage-hud {
+        position: absolute;
+        left: 516px;
+        top: 32px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 7px 12px;
+        background: rgba(8, 15, 22, 0.88);
+        border: 1px solid rgba(229, 183, 90, 0.32);
+        border-radius: 2px;
+        z-index: 5;
+        pointer-events: none;
+      }
+
+      .stage-label {
+        font-family: var(--wide);
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--ivory);
+        min-width: 176px;
+      }
+
+      .progress-track {
+        width: 78px;
+        height: 3px;
+        background: rgba(242, 236, 222, 0.2);
+      }
+
+      .progress-fill {
+        width: 100%;
+        height: 100%;
+        background: var(--brass);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      .eng-lbl {
+        font-family: var(--wide);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .eng-sub {
+        font-family: var(--sans);
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+      }
+
+      @media (max-width: 720px) {
+        .copy-header {
+          left: 16px;
+          top: 14px;
+          max-width: 58vw;
+        }
+        .deck {
+          display: none;
+        }
+        .telemetry {
+          right: 14px;
+          top: 14px;
+          transform: scale(0.76);
+          transform-origin: right top;
+        }
+        .stage-hud {
+          left: 16px;
+          top: auto;
+          bottom: 10px;
+          padding: 4px 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" id="track" aria-label="Marine triple-expansion steam engine scroll cutaway">
+      <section class="stage" id="stage">
+        <svg
+          class="scene-svg"
+          id="scene"
+          viewBox="0 0 1280 720"
+          preserveAspectRatio="xMidYMid slice"
+          role="img"
+          aria-label="Cutaway of a marine triple-expansion steam engine with high, intermediate, and low pressure brass cylinders phased 120 degrees apart driving a propeller shaft"
+        >
+          <defs>
+            <pattern id="blueprintGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+              <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#85abc9" stroke-width="0.6" opacity="0.09" />
+            </pattern>
+
+            <linearGradient id="brassCyl" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#6b4a18" />
+              <stop offset="22%" stop-color="#cf9b3d" />
+              <stop offset="48%" stop-color="#f6d580" />
+              <stop offset="76%" stop-color="#b8832c" />
+              <stop offset="100%" stop-color="#5a3b10" />
+            </linearGradient>
+
+            <linearGradient id="brassFlat" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f5d27b" />
+              <stop offset="50%" stop-color="#c69137" />
+              <stop offset="100%" stop-color="#7c5418" />
+            </linearGradient>
+
+            <linearGradient id="ironFrame" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#1f3142" />
+              <stop offset="50%" stop-color="#334c64" />
+              <stop offset="100%" stop-color="#192735" />
+            </linearGradient>
+
+            <linearGradient id="ironDark" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2a3f54" />
+              <stop offset="100%" stop-color="#14202c" />
+            </linearGradient>
+
+            <linearGradient id="steelRod" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#56697a" />
+              <stop offset="35%" stop-color="#e3ebf2" />
+              <stop offset="68%" stop-color="#a2b4c5" />
+              <stop offset="100%" stop-color="#485968" />
+            </linearGradient>
+
+            <linearGradient id="steelShaft" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#56697a" />
+              <stop offset="30%" stop-color="#e6eef5" />
+              <stop offset="65%" stop-color="#8fa3b5" />
+              <stop offset="100%" stop-color="#3b4956" />
+            </linearGradient>
+
+            <linearGradient id="copperPipe" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f0ad7d" />
+              <stop offset="48%" stop-color="#bd6c3e" />
+              <stop offset="100%" stop-color="#693418" />
+            </linearGradient>
+
+            <linearGradient id="steamHP" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fff8e0" stop-opacity="0.96" />
+              <stop offset="55%" stop-color="#f5bb58" stop-opacity="0.88" />
+              <stop offset="100%" stop-color="#d9752b" stop-opacity="0.22" />
+            </linearGradient>
+
+            <linearGradient id="steamIP" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f7f1d7" stop-opacity="0.9" />
+              <stop offset="55%" stop-color="#ebc97a" stop-opacity="0.72" />
+              <stop offset="100%" stop-color="#6aaec2" stop-opacity="0.18" />
+            </linearGradient>
+
+            <linearGradient id="steamLP" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#dff8ff" stop-opacity="0.92" />
+              <stop offset="52%" stop-color="#6ecce6" stop-opacity="0.72" />
+              <stop offset="100%" stop-color="#2c7591" stop-opacity="0.18" />
+            </linearGradient>
+
+            <radialGradient id="spotHP" cx="0.5" cy="0.45" r="0.5">
+              <stop offset="0%" stop-color="#ffcf75" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="#ffcf75" stop-opacity="0" />
+            </radialGradient>
+
+            <radialGradient id="spotIP" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0%" stop-color="#f2c46d" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="#f2c46d" stop-opacity="0" />
+            </radialGradient>
+
+            <radialGradient id="spotLP" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0%" stop-color="#76d8f2" stop-opacity="0.32" />
+              <stop offset="100%" stop-color="#76d8f2" stop-opacity="0" />
+            </radialGradient>
+
+            <radialGradient id="propGlow" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0%" stop-color="#f5c96e" stop-opacity="0.45" />
+              <stop offset="65%" stop-color="#70d4ed" stop-opacity="0.18" />
+              <stop offset="100%" stop-color="#70d4ed" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <!-- Background Blueprint Grid -->
+          <rect x="0" y="0" width="1280" height="720" fill="url(#blueprintGrid)" />
+
+          <!-- Subtle drafting datum lines -->
+          <line x1="42" y1="556" x2="1238" y2="556" stroke="#85abc9" stroke-width="0.9" stroke-dasharray="6 8" opacity="0.25" />
+          <line x1="230" y1="142" x2="230" y2="636" stroke="#85abc9" stroke-width="0.7" stroke-dasharray="4 7" opacity="0.18" />
+          <line x1="466" y1="142" x2="466" y2="636" stroke="#85abc9" stroke-width="0.7" stroke-dasharray="4 7" opacity="0.18" />
+          <line x1="766" y1="142" x2="766" y2="636" stroke="#85abc9" stroke-width="0.7" stroke-dasharray="4 7" opacity="0.18" />
+
+          <!-- DYNAMIC STAGE SPOTLIGHTS (shift focus left -> center -> right+prop!) -->
+          <ellipse id="spotElHP" cx="230" cy="360" rx="140" ry="240" fill="url(#spotHP)" opacity="1" />
+          <ellipse id="spotElIP" cx="466" cy="400" rx="170" ry="245" fill="url(#spotIP)" opacity="0.18" />
+          <ellipse id="spotElLP" cx="890" cy="420" rx="285" ry="255" fill="url(#spotLP)" opacity="0.18" />
+          <circle id="propGlowEl" cx="1164" cy="556" r="108" fill="url(#propGlow)" opacity="0.15" />
+
+          <!-- ================= ENGINE BEDPLATE & KEEL GIRDERS ================= -->
+          <g id="bedplate">
+            <rect x="86" y="612" width="844" height="30" rx="2" fill="url(#ironDark)" stroke="#4c6b87" stroke-width="1.2" />
+            <rect x="74" y="638" width="868" height="14" rx="1" fill="#182735" stroke="#3f5970" stroke-width="1" />
+            <!-- Flange bolts -->
+            <g fill="#a9c0d4" opacity="0.7">
+              <circle cx="112" cy="627" r="3" />
+              <circle cx="176" cy="627" r="3" />
+              <circle cx="296" cy="627" r="3" />
+              <circle cx="386" cy="627" r="3" />
+              <circle cx="546" cy="627" r="3" />
+              <circle cx="642" cy="627" r="3" />
+              <circle cx="888" cy="627" r="3" />
+            </g>
+            <!-- Crankcase oil sump cutouts -->
+            <rect x="172" y="556" width="116" height="56" rx="6" fill="#0d1721" stroke="#3a536b" stroke-width="1.4" />
+            <rect x="394" y="556" width="144" height="56" rx="6" fill="#0d1721" stroke="#3a536b" stroke-width="1.4" />
+            <rect x="668" y="556" width="196" height="56" rx="6" fill="#0d1721" stroke="#3a536b" stroke-width="1.4" />
+          </g>
+
+          <!-- ================= A-FRAME ENGINE COLUMNS ================= -->
+          <g id="columns" fill="url(#ironFrame)" stroke="#4a6882" stroke-width="1">
+            <!-- HP columns -->
+            <polygon points="158,348 182,348 148,612 118,612" />
+            <polygon points="278,348 302,348 334,612 304,612" />
+            <!-- IP columns -->
+            <polygon points="376,348 400,348 366,612 336,612" />
+            <polygon points="532,348 556,348 588,612 558,612" />
+            <!-- LP columns -->
+            <polygon points="642,348 670,348 626,612 594,612" />
+            <polygon points="862,348 890,348 920,612 886,612" />
+          </g>
+
+          <!-- ================= STEAM RECEIVER PIPING & MANIFOLDS ================= -->
+          <g id="piping">
+            <!-- Boiler live steam inlet -> HP valve chest -->
+            <path d="M56 178 L156 178 L156 226" fill="none" stroke="url(#copperPipe)" stroke-width="20" stroke-linejoin="round" stroke-linecap="round" />
+            <path id="steamPipeIn" d="M56 178 L156 178 L156 226" fill="none" stroke="#ffdf8a" stroke-width="6" stroke-dasharray="14 14" opacity="0.92" />
+            <rect x="44" y="164" width="16" height="28" rx="2" fill="url(#brassFlat)" />
+
+            <!-- HP exhaust -> IP receiver crossover -->
+            <path d="M276 192 C276 146 392 146 392 214" fill="none" stroke="url(#copperPipe)" stroke-width="18" stroke-linecap="round" />
+            <path id="steamPipeHPtoIP" d="M276 192 C276 146 392 146 392 214" fill="none" stroke="#f7d27c" stroke-width="5.5" stroke-dasharray="14 14" opacity="0.45" />
+
+            <!-- IP exhaust -> LP giant receiver crossover -->
+            <path d="M532 192 C532 138 656 138 656 212" fill="none" stroke="url(#copperPipe)" stroke-width="22" stroke-linecap="round" />
+            <path id="steamPipeIPtoLP" d="M532 192 C532 138 656 138 656 212" fill="none" stroke="#85dff2" stroke-width="6.5" stroke-dasharray="16 14" opacity="0.35" />
+
+            <!-- LP exhaust -> Surface Condenser under keel -->
+            <path d="M876 312 L944 312 L944 438 L998 438" fill="none" stroke="#395c73" stroke-width="22" stroke-linejoin="round" />
+            <path id="steamPipeCond" d="M876 312 L944 312 L944 438 L998 438" fill="none" stroke="#6ccce6" stroke-width="6" stroke-dasharray="12 14" opacity="0.3" />
+            <rect x="996" y="408" width="96" height="58" rx="8" fill="#182c3a" stroke="#53829e" stroke-width="2" />
+            <g fill="#619cb8" opacity="0.65">
+              <circle cx="1018" cy="426" r="5" />
+              <circle cx="1036" cy="426" r="5" />
+              <circle cx="1054" cy="426" r="5" />
+              <circle cx="1072" cy="426" r="5" />
+              <circle cx="1018" cy="446" r="5" />
+              <circle cx="1036" cy="446" r="5" />
+              <circle cx="1054" cy="446" r="5" />
+              <circle cx="1072" cy="446" r="5" />
+            </g>
+            <text x="1044" y="482" text-anchor="middle" class="eng-sub" fill="#9bc2d9">CONDENSER</text>
+          </g>
+
+          <!-- ================= PROPELLER SHAFT, THRUST BLOCK & BRONZE SCREW ================= -->
+          <g id="propAssembly">
+            <!-- Tunnel deck / stern frame cutaway ring -->
+            <rect x="1054" y="498" width="22" height="118" fill="#1e3142" stroke="#506f8a" stroke-width="1.4" />
+            <rect x="1076" y="514" width="60" height="84" fill="#0d1822" stroke="#365169" stroke-width="1" />
+
+            <!-- Main steel propeller shaft -->
+            <rect x="866" y="544" width="296" height="24" fill="url(#steelShaft)" />
+            <!-- Rotation indicator stripes (translated vertically in shaft window by sin/cos!) -->
+            <g id="shaftStripes" clip-path="url(#shaftClip)">
+              <defs>
+                <clipPath id="shaftClip">
+                  <rect x="866" y="544" width="286" height="24" />
+                </clipPath>
+              </defs>
+              <g id="shaftRibbon" stroke="#182a3b" stroke-width="3" opacity="0.55">
+                <line x1="896" y1="538" x2="914" y2="574" />
+                <line x1="946" y1="538" x2="964" y2="574" />
+                <line x1="996" y1="538" x2="1014" y2="574" />
+                <line x1="1046" y1="538" x2="1064" y2="574" />
+                <line x1="1096" y1="538" x2="1114" y2="574" />
+              </g>
+            </g>
+
+            <!-- Thrust block collars (absorb forward ship thrust) -->
+            <g fill="url(#brassFlat)" stroke="#4f350d" stroke-width="1">
+              <rect x="944" y="528" width="10" height="56" rx="1.5" />
+              <rect x="962" y="528" width="10" height="56" rx="1.5" />
+              <rect x="980" y="528" width="10" height="56" rx="1.5" />
+              <rect x="998" y="528" width="10" height="56" rx="1.5" />
+            </g>
+            <rect x="932" y="584" width="88" height="32" rx="2" fill="url(#ironDark)" stroke="#4c6b87" stroke-width="1" />
+            <text x="976" y="604" text-anchor="middle" class="eng-sub" fill="#c7d8e8">THRUST BLOCK</text>
+
+            <!-- Subtle circular rotation motion arc around propeller -->
+            <circle cx="1166" cy="556" r="82" fill="none" stroke="#f0c869" stroke-width="1.4" stroke-dasharray="10 10" opacity="0.45" />
+            <g id="propSpinArcs" opacity="0.35">
+              <path d="M1166 472 A84 84 0 0 1 1244 524" fill="none" stroke="#ffe094" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M1166 640 A84 84 0 0 1 1094 598" fill="none" stroke="#76d8f2" stroke-width="2.5" stroke-linecap="round" />
+            </g>
+
+            <!-- Dynamic 3-blade Bronze Marine Propeller -->
+            <g id="propeller" transform="translate(1166, 556)">
+              <g id="propBlades"></g>
+              <circle cx="0" cy="0" r="18" fill="url(#brassCyl)" stroke="#4a310c" stroke-width="1.5" />
+              <circle cx="0" cy="0" r="7" fill="#4f350e" />
+            </g>
+
+            <text x="1166" y="662" text-anchor="middle" class="eng-lbl" fill="#f2d58d">Propeller Screw</text>
+            <text x="1166" y="676" text-anchor="middle" class="eng-sub" fill="#9bc2d9" id="propAngleTxt">0° · Coupling</text>
+          </g>
+
+          <!-- ================= MAIN THREE-THROW CRANKSHAFT ================= -->
+          <rect x="130" y="544" width="760" height="24" fill="url(#steelShaft)" opacity="0.88" />
+
+          <!-- Dynamic crosshead guides (fixed walls behind moving shoes) -->
+          <g fill="#2b4257" stroke="#53728f" stroke-width="1">
+            <!-- HP guide -->
+            <rect x="202" y="366" width="8" height="106" />
+            <rect x="250" y="366" width="8" height="106" />
+            <!-- IP guide -->
+            <rect x="434" y="366" width="8" height="106" />
+            <rect x="490" y="366" width="8" height="106" />
+            <!-- LP guide -->
+            <rect x="730" y="366" width="8" height="106" />
+            <rect x="794" y="366" width="8" height="106" />
+          </g>
+
+          <!-- ================= THREE BRASS CYLINDERS (CUTAWAY) ================= -->
+
+          <!-- 1. HIGH-PRESSURE CYLINDER (LEFT, COMPACT, x=230, bore=72) -->
+          <g id="cylHP">
+            <!-- Outer heavy brass jacket -->
+            <rect x="180" y="198" width="100" height="156" rx="4" fill="url(#brassCyl)" stroke="#4c320c" stroke-width="1.5" />
+            <!-- Side steam slide-valve chest -->
+            <rect x="142" y="216" width="38" height="114" rx="3" fill="url(#brassCyl)" stroke="#4c320c" stroke-width="1.2" />
+            <rect x="151" y="226" width="20" height="94" fill="#18222c" />
+            <rect id="valveHP" x="153" y="248" width="16" height="32" rx="1" fill="url(#brassFlat)" />
+            <!-- Dark cylinder bore cutaway -->
+            <rect x="194" y="206" width="72" height="142" fill="#121a22" />
+            <!-- Active steam chamber above piston -->
+            <rect id="steamFillHP" x="194" y="206" width="72" height="24" fill="url(#steamHP)" />
+            <!-- Top cylinder head & bolt flange -->
+            <rect x="174" y="186" width="112" height="14" rx="2" fill="url(#brassFlat)" stroke="#4c320c" stroke-width="1" />
+            <rect x="194" y="176" width="72" height="10" rx="2" fill="url(#brassCyl)" />
+            <!-- Bottom brass stuffing box -->
+            <rect x="210" y="348" width="40" height="16" rx="2" fill="url(#brassFlat)" stroke="#4c320c" stroke-width="1" />
+          </g>
+
+          <!-- 2. INTERMEDIATE-PRESSURE CYLINDER (CENTER, x=466, bore=118) -->
+          <g id="cylIP">
+            <rect x="392" y="198" width="148" height="156" rx="4" fill="url(#brassCyl)" stroke="#4c320c" stroke-width="1.5" />
+            <!-- Slide valve chest -->
+            <rect x="352" y="214" width="40" height="118" rx="3" fill="url(#brassCyl)" stroke="#4c320c" stroke-width="1.2" />
+            <rect x="362" y="224" width="20" height="98" fill="#18222c" />
+            <rect id="valveIP" x="364" y="262" width="16" height="36" rx="1" fill="url(#brassFlat)" />
+            <!-- Bore -->
+            <rect x="407" y="206" width="118" height="142" fill="#121a22" />
+            <rect id="steamFillIP" x="407" y="206" width="118" height="60" fill="url(#steamIP)" />
+            <!-- Top head flange -->
+            <rect x="384" y="186" width="164" height="14" rx="2" fill="url(#brassFlat)" stroke="#4c320c" stroke-width="1" />
+            <rect x="410" y="174" width="112" height="12" rx="2" fill="url(#brassCyl)" />
+            <rect x="444" y="348" width="44" height="16" rx="2" fill="url(#brassFlat)" stroke="#4c320c" stroke-width="1" />
+          </g>
+
+          <!-- 3. VAST LOW-PRESSURE CYLINDER (RIGHT, x=766, bore=186) -->
+          <g id="cylLP">
+            <rect x="656" y="198" width="220" height="156" rx="4" fill="url(#brassCyl)" stroke="#4c320c" stroke-width="1.5" />
+            <!-- Reinforcing cast ribs along giant LP barrel -->
+            <g fill="#694714" opacity="0.5">
+              <rect x="656" y="246" width="16" height="6" />
+              <rect x="656" y="294" width="16" height="6" />
+              <rect x="860" y="246" width="16" height="6" />
+              <rect x="860" y="294" width="16" height="6" />
+            </g>
+            <!-- Slide valve chest -->
+            <rect x="614" y="212" width="42" height="122" rx="3" fill="url(#brassCyl)" stroke="#4c320c" stroke-width="1.2" />
+            <rect x="624" y="222" width="22" height="102" fill="#18222c" />
+            <rect id="valveLP" x="626" y="276" width="18" height="38" rx="1" fill="url(#brassFlat)" />
+            <!-- Vast Bore -->
+            <rect x="673" y="206" width="186" height="142" fill="#121a22" />
+            <rect id="steamFillLP" x="673" y="206" width="186" height="90" fill="url(#steamLP)" />
+            <!-- Top head flange -->
+            <rect x="646" y="186" width="240" height="14" rx="2" fill="url(#brassFlat)" stroke="#4c320c" stroke-width="1" />
+            <rect x="676" y="172" width="180" height="14" rx="2" fill="url(#brassCyl)" />
+            <rect x="740" y="348" width="52" height="16" rx="2" fill="url(#brassFlat)" stroke="#4c320c" stroke-width="1" />
+          </g>
+
+          <!-- ================= DYNAMIC RECIPROCATING ASSEMBLIES (driven by JS kinematics!) ================= -->
+          <g id="movingHP"></g>
+          <g id="movingIP"></g>
+          <g id="movingLP"></g>
+
+          <!-- ================= CRISP STATION LABELS ================= -->
+          <g id="labels">
+            <text x="230" y="668" text-anchor="middle" class="eng-lbl" fill="#f5d27b">HP · High</text>
+            <text x="230" y="683" text-anchor="middle" class="eng-sub" fill="#9bc2d9" id="lblHP">0° · TDC Fire</text>
+
+            <text x="466" y="668" text-anchor="middle" class="eng-lbl" fill="#f5d27b">IP · Intermediate</text>
+            <text x="466" y="683" text-anchor="middle" class="eng-sub" fill="#9bc2d9" id="lblIP">120° · Expansion</text>
+
+            <text x="766" y="668" text-anchor="middle" class="eng-lbl" fill="#76d8f2">LP · Low Pressure</text>
+            <text x="766" y="683" text-anchor="middle" class="eng-sub" fill="#9bc2d9" id="lblLP">240° · Exhaust</text>
+          </g>
+        </svg>
+
+        <!-- EDITORIAL HEADER (top-left, completely clear of engine piping) -->
+        <header class="copy-header">
+          <p class="kicker">Marine Engineering · 1905 Cutaway</p>
+          <h1 class="headline">Triple Expansion</h1>
+          <p class="deck">
+            One head of steam drives three brass cylinders phased 120° apart—HP, IP, and vast LP turning a single shaft.
+          </p>
+        </header>
+
+        <!-- TELEMETRY & LIVE 3-CRANK PHASE DIAL (top-right) -->
+        <div class="telemetry">
+          <div class="pressure-strip">
+            <div class="gauge active" id="gHP">
+              <span class="gauge-lbl">HP · 28″</span>
+              <span class="gauge-val" id="pHP">220 psi</span>
+            </div>
+            <div class="gauge" id="gIP">
+              <span class="gauge-lbl">IP · 46″</span>
+              <span class="gauge-val" id="pIP">78 psi</span>
+            </div>
+            <div class="gauge" id="gLP">
+              <span class="gauge-lbl">LP · 74″</span>
+              <span class="gauge-val" id="pLP">14 psi</span>
+            </div>
+          </div>
+          <svg class="phase-dial" viewBox="0 0 68 68" aria-label="120 degree crank phase dial">
+            <circle cx="34" cy="34" r="27" fill="none" stroke="rgba(229,183,90,0.28)" stroke-width="1" />
+            <line x1="34" y1="5" x2="34" y2="11" stroke="#e5b75a" stroke-width="1.4" />
+            <g id="dialRotor" transform="translate(34,34)">
+              <line x1="0" y1="0" x2="0" y2="-22" stroke="#ffd273" stroke-width="2.6" stroke-linecap="round" />
+              <circle cx="0" cy="-22" r="3.4" fill="#ffd273" />
+              <line x1="0" y1="0" x2="19" y2="11" stroke="#e8b85c" stroke-width="2.2" stroke-linecap="round" />
+              <circle cx="19" cy="11" r="3" fill="#e8b85c" />
+              <line x1="0" y1="0" x2="-19" y2="11" stroke="#76d8f2" stroke-width="2.2" stroke-linecap="round" />
+              <circle cx="-19" cy="11" r="3" fill="#76d8f2" />
+              <circle cx="0" cy="0" r="3.6" fill="#f2ecde" />
+            </g>
+          </svg>
+        </div>
+
+        <!-- BOTTOM STAGE HUD -->
+        <div class="stage-hud">
+          <span class="stage-label" id="stageLabel">01 · HP Firing · 0°</span>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

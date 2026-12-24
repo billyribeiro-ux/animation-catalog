@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Locomotive Roundhouse Turn</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --yard-bg: #141920;
+        --yard-slate: #1d242e;
+        --yard-ink: #efe9dd;
+        --yard-muted: #98a3b0;
+        --yard-rule: rgba(239, 233, 221, 0.16);
+        --amber: #f0aa4e;
+        --brick: #8f422c;
+        --signal-green: #58c284;
+      }
+
+      html,
+      body {
+        margin: 0;
+        background: var(--yard-bg);
+        color: var(--yard-ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        position: relative;
+        height: 480vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: radial-gradient(circle at 66% 52%, #232c38 0%, #161b23 52%, #0e1217 100%);
+      }
+
+      .plan-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .steam-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      .hud-left {
+        position: absolute;
+        top: clamp(28px, 6vh, 56px);
+        left: clamp(24px, 4vw, 52px);
+        bottom: clamp(24px, 5vh, 46px);
+        width: min(320px, 28vw);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 650;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--amber);
+        margin: 0 0 12px;
+      }
+
+      h1 {
+        font-family: var(--wide);
+        font-size: clamp(26px, 3.1vw, 42px);
+        font-weight: 740;
+        font-stretch: 92%;
+        line-height: 0.98;
+        letter-spacing: -0.025em;
+        margin: 0 0 14px;
+        color: var(--yard-ink);
+      }
+
+      .lead {
+        font-family: var(--serif);
+        font-size: clamp(12.5px, 1.05vw, 14.5px);
+        line-height: 1.5;
+        color: var(--yard-muted);
+        margin: 0 0 24px;
+      }
+
+      .telemetry {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px 18px;
+        padding: 16px 0;
+        border-top: 1px solid var(--yard-rule);
+        border-bottom: 1px solid var(--yard-rule);
+      }
+
+      .metric {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .metric-label {
+        font-size: 9.5px;
+        font-weight: 650;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--yard-muted);
+      }
+
+      .metric-val {
+        font-family: var(--wide);
+        font-size: 18px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--yard-ink);
+      }
+
+      .metric-val.amber {
+        color: var(--amber);
+      }
+
+      .metric-val.green {
+        color: var(--signal-green);
+      }
+
+      .phase-box {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .phase-title {
+        font-size: 12.5px;
+        font-weight: 680;
+        letter-spacing: 0.03em;
+        color: var(--yard-ink);
+      }
+
+      .phase-desc {
+        font-family: var(--serif);
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: var(--yard-muted);
+        margin: 0;
+      }
+
+      .bar-bg {
+        position: relative;
+        height: 2px;
+        background: var(--yard-rule);
+        width: 100%;
+      }
+
+      .bar-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        background: var(--amber);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      .stops {
+        display: flex;
+        justify-content: space-between;
+        font-size: 9.5px;
+        font-weight: 620;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        color: var(--yard-muted);
+      }
+
+      .stops span.active {
+        color: var(--amber);
+      }
+
+      @media (max-width: 780px) {
+        .lead,
+        .telemetry,
+        .phase-desc {
+          display: none;
+        }
+        .hud-left {
+          width: auto;
+          right: 24px;
+          bottom: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Locomotive roundhouse turntable sequence">
+      <div class="stage">
+        <svg
+          class="plan-svg"
+          viewBox="0 0 1280 720"
+          preserveAspectRatio="xMidYMid meet"
+          aria-hidden="true"
+        >
+          <defs>
+            <radialGradient id="pitShadow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#1b222b" />
+              <stop offset="78%" stop-color="#12171d" />
+              <stop offset="94%" stop-color="#0b0e13" />
+              <stop offset="100%" stop-color="#080a0e" />
+            </radialGradient>
+            <linearGradient id="headlampCone" x1="0" y1="0.5" x2="1" y2="0.5">
+              <stop offset="0%" stop-color="#fff0c4" stop-opacity="0.72" />
+              <stop offset="48%" stop-color="#f7ca70" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="#f7ca70" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="bridgeSteel" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#7c8a98" />
+              <stop offset="50%" stop-color="#4e5a67" />
+              <stop offset="100%" stop-color="#303942" />
+            </linearGradient>
+            <linearGradient id="boilerGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#313942" />
+              <stop offset="38%" stop-color="#15191f" />
+              <stop offset="100%" stop-color="#080a0d" />
+            </linearGradient>
+            <radialGradient id="stallGlow" cx="50%" cy="50%" r="60%">
+              <stop offset="0%" stop-color="#f5b858" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="#f5b858" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="brickWall" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#a24e35" />
+              <stop offset="100%" stop-color="#6b301f" />
+            </linearGradient>
+          </defs>
+
+          <!-- Subtle drafting crosshairs & concentric yard blueprint grid -->
+          <g stroke="#d9d1c2" stroke-opacity="0.06" fill="none">
+            <circle cx="820" cy="368" r="196" stroke-dasharray="4 6" />
+            <circle cx="820" cy="368" r="338" />
+            <line x1="395" y1="368" x2="1220" y2="368" stroke-dasharray="8 8" />
+            <line x1="820" y1="34" x2="820" y2="704" stroke-dasharray="8 8" />
+          </g>
+
+          <!-- West lead-in approach track (horizontal into turntable pit) -->
+          <g id="leadTrack">
+            <rect x="404" y="346" width="286" height="44" fill="#181e26" opacity="0.7" />
+            <g id="leadTies"></g>
+            <line x1="404" y1="358" x2="684" y2="358" stroke="#9eaab5" stroke-width="3" />
+            <line x1="404" y1="378" x2="684" y2="378" stroke="#9eaab5" stroke-width="3" />
+            <text x="412" y="336" font-family="'Inter Var', sans-serif" font-size="9.5" font-weight="650" letter-spacing="0.14em" fill="#8b97a6">WEST LEAD · INBOUND</text>
+          </g>
+
+          <!-- Procedural roundhouse brick stalls (7 radial bays fanned East) -->
+          <g id="stallsLayer"></g>
+
+          <!-- Circular turntable concrete pit & radial degree ticks -->
+          <g id="pitLayer" transform="translate(820, 368)">
+            <!-- Concrete pit apron -->
+            <circle r="150" fill="#2c3540" stroke="#4f5c6b" stroke-width="2" />
+            <!-- Deep recessed pit floor -->
+            <circle r="136" fill="url(#pitShadow)" stroke="#090c10" stroke-width="3" />
+            <!-- Concentric circular race rail inside pit -->
+            <circle r="118" fill="none" stroke="#667382" stroke-width="2.5" />
+            <circle r="114" fill="none" stroke="#222a33" stroke-width="2" />
+            <!-- Radial pit drainage ribs -->
+            <g id="pitTicks"></g>
+            <!-- Central king-pin pivot foundation -->
+            <circle r="22" fill="#2a333d" stroke="#5c6a7a" stroke-width="2" />
+            <circle r="10" fill="#c99846" stroke="#1b222b" stroke-width="2" />
+          </g>
+
+          <!-- Rotating Turntable Bridge (pivots around 820, 368) -->
+          <g id="bridgeGroup" transform="translate(820, 368) rotate(0)">
+            <!-- Shadow underneath steel deck -->
+            <rect x="-132" y="-18" width="264" height="44" rx="2" fill="#06080b" opacity="0.58" transform="translate(4, 6)" />
+            <!-- Main deck floor -->
+            <rect x="-133" y="-19" width="266" height="38" rx="1" fill="#262e38" stroke="#677585" stroke-width="1.5" />
+            <!-- Bridge steel truss side girders (top & bottom) -->
+            <rect x="-133" y="-23" width="266" height="7" fill="url(#bridgeSteel)" stroke="#181e24" stroke-width="1" />
+            <rect x="-133" y="16" width="266" height="7" fill="url(#bridgeSteel)" stroke="#181e24" stroke-width="1" />
+            <!-- Truss cross-bracing marks -->
+            <g stroke="#92a2b3" stroke-width="1" opacity="0.45">
+              <line x1="-112" y1="-22" x2="-92" y2="-17" />
+              <line x1="-72" y1="-22" x2="-52" y2="-17" />
+              <line x1="-32" y1="-22" x2="-12" y2="-17" />
+              <line x1="12" y1="-22" x2="32" y2="-17" />
+              <line x1="52" y1="-22" x2="72" y2="-17" />
+              <line x1="92" y1="-22" x2="112" y2="-17" />
+              <line x1="-112" y1="17" x2="-92" y2="22" />
+              <line x1="-72" y1="17" x2="-52" y2="22" />
+              <line x1="-32" y1="17" x2="-12" y2="22" />
+              <line x1="12" y1="17" x2="32" y2="22" />
+              <line x1="52" y1="17" x2="72" y2="22" />
+              <line x1="92" y1="17" x2="112" y2="22" />
+            </g>
+            <!-- Bridge rails -->
+            <line x1="-134" y1="-10" x2="134" y2="-10" stroke="#c0cbd6" stroke-width="3" />
+            <line x1="-134" y1="10" x2="134" y2="10" stroke="#c0cbd6" stroke-width="3" />
+            <!-- Side operator control cabin -->
+            <rect x="-16" y="21" width="32" height="17" rx="2" fill="#46525e" stroke="#181d24" stroke-width="1.5" />
+            <rect x="-11" y="24" width="22" height="6" rx="1" id="cabinLamp" fill="#f0aa4e" />
+            <!-- End lock indicator lights -->
+            <circle id="lockLampW" cx="-126" cy="0" r="3.5" fill="#58c284" />
+            <circle id="lockLampE" cx="126" cy="0" r="3.5" fill="#58c284" />
+          </g>
+
+          <!-- Heavy Steam Locomotive 4412 (positioned independently along active track angle + offset) -->
+          <g id="locoGroup" transform="translate(820, 368)">
+            <!-- Warm sweeping headlamp beam -->
+            <polygon id="headlampBeam" points="62,-4 252,-54 252,54 62,4" fill="url(#headlampCone)" />
+
+            <!-- Drop shadow -->
+            <g transform="translate(3, 5)" opacity="0.52">
+              <rect x="-66" y="-13" width="44" height="26" rx="2" fill="#000" />
+              <rect x="-18" y="-15" width="84" height="30" rx="5" fill="#000" />
+            </g>
+
+            <!-- Coal Tender (rear) -->
+            <g id="tender">
+              <rect x="-66" y="-13" width="42" height="26" rx="2" fill="#181c22" stroke="#5b6673" stroke-width="1.2" />
+              <!-- Textured coal bunker -->
+              <rect x="-61" y="-9" width="25" height="18" rx="1" fill="#090b0e" />
+              <g fill="#2b313a">
+                <circle cx="-54" cy="-3" r="3" />
+                <circle cx="-46" cy="2" r="3.5" />
+                <circle cx="-48" cy="-5" r="2.2" />
+                <circle cx="-41" cy="-2" r="2.6" />
+              </g>
+              <!-- Water hatch rear deck -->
+              <circle cx="-30" cy="0" r="3.2" fill="#2c333c" stroke="#7d8996" stroke-width="0.9" />
+              <!-- Brass stripe -->
+              <line x1="-65" y1="-12" x2="-25" y2="-12" stroke="#c99846" stroke-width="1.2" />
+              <line x1="-65" y1="12" x2="-25" y2="12" stroke="#c99846" stroke-width="1.2" />
+              <!-- Stencil 4412 -->
+              <text x="-45" y="10.5" text-anchor="middle" font-family="'Inter Var', sans-serif" font-size="6.2" font-weight="800" fill="#e8c882" opacity="0.9">4412</text>
+            </g>
+
+            <!-- Drawbar coupler -->
+            <rect x="-24" y="-3" width="8" height="6" fill="#3a424c" />
+
+            <!-- Locomotive Cab (glowing amber interior) -->
+            <rect x="-17" y="-15" width="23" height="30" rx="2" fill="#1e232a" stroke="#737f8c" stroke-width="1.2" />
+            <rect x="-13" y="-11" width="14" height="22" rx="1" fill="#312415" />
+            <rect x="-10" y="-8" width="8" height="16" rx="1" fill="#f0aa4e" opacity="0.58" />
+            <!-- Cab roof vent -->
+            <rect x="-6" y="-5" width="6" height="10" rx="1" fill="#46505c" />
+
+            <!-- Running boards & side red trim -->
+            <rect x="6" y="-15" width="54" height="3.5" fill="#8f3021" />
+            <rect x="6" y="11.5" width="54" height="3.5" fill="#8f3021" />
+
+            <!-- Heavy cylindrical boiler jacket -->
+            <rect x="4" y="-11.5" width="56" height="23" rx="6" fill="url(#boilerGrad)" stroke="#55606e" stroke-width="1.2" />
+            <!-- Brass boiler bands -->
+            <g stroke="#c99846" stroke-width="1.3">
+              <line x1="16" y1="-11" x2="16" y2="11" />
+              <line x1="30" y1="-11" x2="30" y2="11" />
+              <line x1="44" y1="-11" x2="44" y2="11" />
+            </g>
+            <!-- Steam dome & sandbox (top view) -->
+            <circle cx="22" cy="0" r="6" fill="#1f252c" stroke="#c99846" stroke-width="1.4" />
+            <circle cx="37" cy="0" r="5" fill="#232a33" stroke="#8592a0" stroke-width="1.2" />
+            <!-- Smokebox stack -->
+            <circle cx="52" cy="0" r="4.6" fill="#0c0e12" stroke="#99a5b3" stroke-width="1.6" />
+
+            <!-- Red buffer beam & cowcatcher pilot -->
+            <rect x="59" y="-14" width="4.5" height="28" rx="1" fill="#c93f2b" />
+            <polygon points="63.5,-10 71,0 63.5,10" fill="#707c8a" stroke="#181c22" stroke-width="1" />
+            <!-- Brass headlamp lens -->
+            <circle cx="62" cy="0" r="3" fill="#fff3c9" />
+          </g>
+        </svg>
+
+        <canvas class="steam-canvas" aria-hidden="true"></canvas>
+
+        <aside class="hud-left">
+          <div>
+            <p class="kicker">Division Yard · Bay 01</p>
+            <h1>Roundhouse turn</h1>
+            <p class="lead">
+              Engine 4412 rolls onto the truss bridge, rotates across the circular pit
+              past seven brick bays, and backs into Stall 01 as the table returns empty.
+            </p>
+
+            <div class="telemetry" aria-label="Turntable telemetry">
+              <div class="metric">
+                <span class="metric-label">Azimuth</span>
+                <span class="metric-val amber" id="mAngle">000°</span>
+              </div>
+              <div class="metric">
+                <span class="metric-label">Target Bay</span>
+                <span class="metric-val" id="mBay">STALL 01</span>
+              </div>
+              <div class="metric">
+                <span class="metric-label">Bridge</span>
+                <span class="metric-val green" id="mBridge">LOCKED</span>
+              </div>
+              <div class="metric">
+                <span class="metric-label">Actor</span>
+                <span class="metric-val" id="mActor">NO. 4412</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="phase-box">
+            <span class="phase-title" id="phaseTitle">01 · Inbound on lead track</span>
+            <p class="phase-desc" id="phaseDesc">
+              The 120-foot truss bridge locks horizontal to receive Engine 4412 from the west lead.
+            </p>
+            <div class="bar-bg">
+              <div class="bar-fill" id="barFill"></div>
+            </div>
+            <div class="stops" id="stops">
+              <span class="active">Roll on</span>
+              <span>Pivot</span>
+              <span>Berth</span>
+              <span>Return</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
