@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zipper Teeth Interlock</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --shell: #24332d;
+        --cream: #f4efe5;
+        --muted: rgba(244, 239, 229, 0.72);
+        --ochre: #dfa858;
+        --rust: #cc5a36;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--shell);
+        color: var(--cream);
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        touch-action: none;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .hud-copy {
+        position: absolute;
+        top: clamp(20px, 4.4vh, 38px);
+        left: clamp(22px, 3.8vw, 48px);
+        max-width: 480px;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ochre);
+        margin-bottom: 6px;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: clamp(28px, 4vw, 50px);
+        line-height: 0.98;
+        letter-spacing: -0.02em;
+        color: var(--cream);
+      }
+
+      .sub {
+        margin: 10px 0 0;
+        font-family: var(--sans);
+        font-size: clamp(12.5px, 1.1vw, 14px);
+        line-height: 1.44;
+        color: var(--muted);
+        max-width: 420px;
+      }
+
+      .spec-bar {
+        position: absolute;
+        left: clamp(22px, 3.8vw, 48px);
+        right: clamp(22px, 3.8vw, 48px);
+        bottom: clamp(16px, 3.6vh, 30px);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      .chip {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 9px 15px;
+        border-radius: 999px;
+        background: rgba(17, 24, 21, 0.72);
+        border: 1px solid rgba(244, 239, 229, 0.14);
+        backdrop-filter: blur(8px);
+        font-family: var(--sans);
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: var(--cream);
+        pointer-events: auto;
+      }
+
+      .metric {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        white-space: nowrap;
+      }
+
+      .label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgba(244, 239, 229, 0.5);
+      }
+
+      .rhythm-dots {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .rhythm-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: rgba(244, 239, 229, 0.22);
+        transition: background 0.12s ease, transform 0.12s ease;
+      }
+
+      .rhythm-dot.active {
+        background: var(--ochre);
+        transform: scale(1.35);
+      }
+
+      .state-pill {
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        background: rgba(244, 239, 229, 0.12);
+        color: var(--cream);
+      }
+
+      .state-pill.chk {
+        background: var(--ochre);
+        color: #17201c;
+      }
+
+      .state-pill.jam {
+        background: var(--rust);
+        color: #fff;
+      }
+
+      .state-pill.sealed {
+        background: #3d9a72;
+        color: #fff;
+      }
+
+      .reset-btn {
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        border: 1px solid rgba(244, 239, 229, 0.24);
+        color: var(--cream);
+        transition: background 0.15s ease;
+      }
+
+      .reset-btn:hover {
+        background: rgba(244, 239, 229, 0.14);
+      }
+
+      .zipper-handle {
+        position: absolute;
+        cursor: grab;
+        z-index: 4;
+        background: transparent;
+      }
+
+      .zipper-handle:active {
+        cursor: grabbing;
+      }
+
+      @media (max-width: 640px) {
+        .sub,
+        .hide-sm {
+          display: none;
+        }
+        .chip {
+          gap: 8px;
+          padding: 6px 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" id="stage">
+      <canvas id="scene" aria-label="Macro view of nylon coil zipper teeth interlocking along a jacket seam"></canvas>
+
+      <header class="hud-copy">
+        <div class="eyebrow">Fastener Intimacy · 02</div>
+        <h1>Nylon Coil</h1>
+        <p class="sub">
+          Drag the slider pull along the seam. Coil teeth interlock pairwise with a
+          ch-chk rhythm; uneven jerks snag teeth crooked until a back-rake re-seats them.
+        </p>
+      </header>
+
+      <div class="spec-bar">
+        <div class="chip">
+          <span class="metric">
+            <span class="label">Closed</span>
+            <span id="read-pct">17%</span>
+          </span>
+          <span class="metric hide-sm">
+            <span class="label">Teeth</span>
+            <span id="read-teeth">08 / 46</span>
+          </span>
+          <span class="rhythm-dots hide-sm" aria-hidden="true">
+            <span class="rhythm-dot" id="dot-0"></span>
+            <span class="rhythm-dot" id="dot-1"></span>
+            <span class="rhythm-dot" id="dot-2"></span>
+            <span class="rhythm-dot" id="dot-3"></span>
+          </span>
+        </div>
+
+        <div class="chip">
+          <span class="state-pill" id="read-state">Open</span>
+          <button type="button" class="reset-btn" id="reset-btn">Reset</button>
+        </div>
+      </div>
+
+      <div
+        id="zipper-handle"
+        class="zipper-handle"
+        role="slider"
+        tabindex="0"
+        aria-label="Drag zipper pull along jacket seam"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="17"
+      ></div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Barbell Clean &amp; Press</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #141517;
+        color: #f0ece4;
+        user-select: none;
+        touch-action: none;
+      }
+
+      #stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        cursor: grab;
+      }
+
+      #stage.dragging {
+        cursor: grabbing;
+      }
+
+      canvas#scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .hero-copy {
+        position: absolute;
+        top: clamp(24px, 5.2vh, 48px);
+        left: clamp(22px, 3.4vw, 44px);
+        max-width: 278px;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #e05a33;
+        margin-bottom: 10px;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 800;
+        font-stretch: 108%;
+        font-size: clamp(26px, 3.4vw, 46px);
+        line-height: 0.96;
+        letter-spacing: -0.025em;
+        color: #f4efe6;
+      }
+
+      .lead {
+        margin: 12px 0 0;
+        font-family: var(--serif);
+        font-size: clamp(12.5px, 1.05vw, 14.5px);
+        line-height: 1.48;
+        color: rgba(240, 236, 228, 0.72);
+      }
+
+      .cue-pill {
+        margin-top: 18px;
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 13px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(244, 239, 230, 0.9);
+      }
+
+      .cue-arrow {
+        display: inline-block;
+        color: #ff6236;
+        font-size: 13px;
+        line-height: 1;
+      }
+
+      .left-readouts {
+        position: absolute;
+        left: clamp(22px, 3.4vw, 44px);
+        bottom: clamp(20px, 4vh, 36px);
+        display: grid;
+        grid-template-columns: repeat(2, minmax(96px, 1fr));
+        gap: 14px 20px;
+        padding: 14px 16px;
+        border-radius: 10px;
+        background: rgba(16, 17, 20, 0.84);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        pointer-events: none;
+        z-index: 4;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stat-label {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: rgba(240, 236, 228, 0.5);
+      }
+
+      .stat-val {
+        margin-top: 2px;
+        font-family: var(--wide);
+        font-size: 16px;
+        font-weight: 720;
+        color: #f4efe6;
+      }
+
+      .stat-val.hot {
+        color: #ff5b36;
+      }
+
+      @media (max-width: 720px) {
+        .lead,
+        .left-readouts {
+          display: none;
+        }
+        .hero-copy {
+          max-width: 190px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="stage" aria-label="Interactive barbell clean and press. Drag upward to pull and lock out.">
+      <canvas id="scene"></canvas>
+
+      <header class="hero-copy">
+        <div class="kicker">Olympic Platform · 140 kg</div>
+        <h1>Barbell Clean &amp; Press</h1>
+        <p class="lead">
+          Drag upward off the rubber deck to whip the iron shaft into the rack, then fight the tremor gauge at overhead lockout.
+        </p>
+        <div class="cue-pill">
+          <span class="cue-arrow">↑</span>
+          <span id="cueLabel">Drag Upward to Pull</span>
+        </div>
+      </header>
+
+      <aside class="left-readouts" aria-live="polite">
+        <div>
+          <div class="stat-label">Phase</div>
+          <div class="stat-val hot" id="valPhase">SET-UP</div>
+        </div>
+        <div>
+          <div class="stat-label">Bar Load</div>
+          <div class="stat-val">140 kg</div>
+        </div>
+        <div>
+          <div class="stat-label">Shaft Flex</div>
+          <div class="stat-val" id="valFlex">0 mm</div>
+        </div>
+        <div>
+          <div class="stat-label">Tremor</div>
+          <div class="stat-val" id="valTremor">0%</div>
+        </div>
+      </aside>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

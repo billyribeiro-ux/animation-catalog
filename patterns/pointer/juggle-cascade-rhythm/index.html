@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cascade Rhythm</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg-dark: #141210;
+        --bg-warm: #24201b;
+        --brass: #dca95b;
+        --coral: #e45a3d;
+        --ivory: #f4efe6;
+        --muted: rgba(244, 239, 230, 0.62);
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg-dark);
+        color: var(--ivory);
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        cursor: pointer;
+        background: radial-gradient(circle at 50% 42%, #29241e 0%, #171512 58%, #0f0d0c 100%);
+      }
+
+      #juggle-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .hud-header {
+        position: absolute;
+        top: 32px;
+        left: 44px;
+        right: 44px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 24px;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--brass);
+        margin-bottom: 8px;
+      }
+
+      .title {
+        margin: 0;
+        font-family: var(--wide);
+        font-size: clamp(28px, 3.3vw, 44px);
+        font-weight: 700;
+        font-stretch: 108%;
+        letter-spacing: -0.025em;
+        line-height: 1.02;
+        color: var(--ivory);
+      }
+
+      .subtitle {
+        margin: 10px 0 0;
+        max-width: 390px;
+        font-family: var(--serif);
+        font-size: 14px;
+        line-height: 1.45;
+        color: var(--muted);
+      }
+
+      .telemetry {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        pointer-events: auto;
+      }
+
+      .chip {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 10px 16px;
+        background: rgba(16, 14, 12, 0.72);
+        border: 1px solid rgba(220, 169, 91, 0.3);
+        border-radius: 3px;
+        backdrop-filter: blur(8px);
+      }
+
+      .metric {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .metric-label {
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(220, 169, 91, 0.8);
+      }
+
+      .metric-value {
+        font-family: var(--sans);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        color: var(--ivory);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .metric-value.alert {
+        color: #ff7e61;
+      }
+
+      .reset-btn {
+        height: 44px;
+        padding: 0 16px;
+        border: 1px solid rgba(220, 169, 91, 0.32);
+        border-radius: 3px;
+        background: rgba(220, 169, 91, 0.1);
+        color: var(--ivory);
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        transition: background 180ms ease, border-color 180ms ease;
+      }
+
+      .reset-btn:hover {
+        background: rgba(220, 169, 91, 0.22);
+        border-color: var(--brass);
+      }
+
+      .hud-footer {
+        position: absolute;
+        left: 44px;
+        right: 44px;
+        bottom: 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        pointer-events: none;
+        z-index: 4;
+        font-family: var(--sans);
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(244, 239, 230, 0.48);
+      }
+
+      .beat-dots {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .beat-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: rgba(220, 169, 91, 0.25);
+        border: 1px solid rgba(220, 169, 91, 0.5);
+        transition: transform 140ms ease, background 140ms ease;
+      }
+
+      .beat-dot.active {
+        background: var(--brass);
+        transform: scale(1.25);
+      }
+
+      .beat-dot.dropped {
+        background: var(--coral);
+        border-color: var(--coral);
+      }
+
+      @media (max-width: 640px) {
+        .hud-header {
+          top: 20px;
+          left: 22px;
+          right: 22px;
+        }
+        .subtitle,
+        .hud-footer {
+          display: none;
+        }
+        .chip {
+          padding: 6px 10px;
+          gap: 10px;
+        }
+        .reset-btn {
+          height: 36px;
+          padding: 0 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" id="stage" role="button" tabindex="0" aria-label="Click to throw and catch the three-ball juggling cascade on rhythm">
+      <canvas id="juggle-canvas"></canvas>
+
+      <header class="hud-header">
+        <div>
+          <div class="eyebrow">Stage Kinetics &middot; Rhythm</div>
+          <h1 class="title">Cascade Rhythm</h1>
+          <p class="subtitle">Move to guide the hands. Click to throw and catch each arc on the beat ring before a drop rolls away.</p>
+        </div>
+        <div class="telemetry">
+          <div class="chip">
+            <div class="metric">
+              <span class="metric-label">State</span>
+              <span class="metric-value" id="state-label">Held</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Catches</span>
+              <span class="metric-value" id="catches-label">00</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Airborne</span>
+              <span class="metric-value" id="airborne-label">0 / 3</span>
+            </div>
+          </div>
+          <button type="button" class="reset-btn" id="reset-btn">Collect</button>
+        </div>
+      </header>
+
+      <footer class="hud-footer">
+        <span id="hint-label">Click stage to launch the three-ball cascade</span>
+        <div class="beat-dots" id="beat-dots" aria-hidden="true">
+          <span class="beat-dot" data-i="0"></span>
+          <span class="beat-dot" data-i="1"></span>
+          <span class="beat-dot" data-i="2"></span>
+        </div>
+        <span>Site Swap &middot; 3</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

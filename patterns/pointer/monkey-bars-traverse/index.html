@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Monkey Bars Traverse</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --sky-ink: #122436;
+        --sky-muted: rgba(18, 36, 54, 0.72);
+        --steel-red: #d34a2e;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #67a7dc;
+        color: var(--sky-ink);
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        touch-action: none;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .hud-copy {
+        position: absolute;
+        top: clamp(18px, 4.4vh, 36px);
+        left: clamp(20px, 3.6vw, 48px);
+        max-width: 470px;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #9e2a13;
+        margin-bottom: 6px;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 800;
+        font-stretch: 112%;
+        font-size: clamp(28px, 4.1vw, 52px);
+        line-height: 0.96;
+        letter-spacing: -0.03em;
+        color: #0e1e2e;
+      }
+
+      .sub {
+        margin: 10px 0 0;
+        font-family: var(--sans);
+        font-size: clamp(12.5px, 1.15vw, 14.5px);
+        line-height: 1.42;
+        color: var(--sky-muted);
+        max-width: 400px;
+      }
+
+      .telemetry {
+        position: absolute;
+        top: clamp(18px, 4.4vh, 36px);
+        right: clamp(20px, 3.6vw, 48px);
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 10px 14px;
+        border-radius: 999px;
+        background: rgba(248, 251, 255, 0.78);
+        border: 1px solid rgba(18, 36, 54, 0.12);
+        box-shadow: 0 8px 24px rgba(24, 62, 102, 0.12);
+        backdrop-filter: blur(8px);
+        font-family: var(--sans);
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: var(--sky-ink);
+        z-index: 5;
+      }
+
+      .metric {
+        display: flex;
+        align-items: baseline;
+        gap: 5px;
+        white-space: nowrap;
+      }
+
+      .metric-label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgba(18, 36, 54, 0.54);
+      }
+
+      .state-pill {
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        background: rgba(18, 36, 54, 0.08);
+        color: var(--sky-ink);
+      }
+
+      .state-pill.flight {
+        background: var(--steel-red);
+        color: #fff;
+      }
+
+      .state-pill.landed {
+        background: #1c6e53;
+        color: #fff;
+      }
+
+      .reset-btn {
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--sky-ink);
+        border: 1px solid rgba(18, 36, 54, 0.22);
+        background: rgba(255, 255, 255, 0.65);
+        transition: background 0.15s ease, transform 0.15s ease;
+      }
+
+      .reset-btn:hover {
+        background: #fff;
+        transform: translateY(-1px);
+      }
+
+      .traverse-handle {
+        position: absolute;
+        width: 11%;
+        height: 44%;
+        cursor: grab;
+        z-index: 3;
+        background: transparent;
+      }
+
+      .traverse-handle:active {
+        cursor: grabbing;
+      }
+
+      @media (max-width: 640px) {
+        .sub,
+        .telemetry .hide-sm {
+          display: none;
+        }
+        .telemetry {
+          gap: 8px;
+          padding: 6px 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" id="stage">
+      <canvas id="scene" aria-label="Overhead steel monkey bars with articulated climber"></canvas>
+
+      <header class="hud-copy">
+        <div class="eyebrow">Playground Mechanics · 01</div>
+        <h1>Monkey Bars</h1>
+        <p class="sub">
+          Drag the climber across the steel rungs. Pointer distance sets each reach;
+          momentum decides the mid-flight stretch and far-platform catch.
+        </p>
+      </header>
+
+      <div class="telemetry" aria-live="polite">
+        <span class="metric">
+          <span class="metric-label">Rung</span>
+          <span id="read-rung">01 / 08</span>
+        </span>
+        <span class="metric hide-sm">
+          <span class="metric-label">Speed</span>
+          <span id="read-speed">0.0 m/s</span>
+        </span>
+        <span class="state-pill" id="read-state">Hang</span>
+        <button type="button" class="reset-btn" id="reset-btn">Reset</button>
+      </div>
+
+      <div
+        id="traverse-handle"
+        class="traverse-handle"
+        role="slider"
+        tabindex="0"
+        aria-label="Drag climber across monkey bars"
+        aria-valuemin="1"
+        aria-valuemax="8"
+        aria-valuenow="1"
+      ></div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

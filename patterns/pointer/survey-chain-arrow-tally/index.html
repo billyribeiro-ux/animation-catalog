@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gunter's Chain — Survey Traverse &amp; Tally</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --vellum: #f3f1ea;
+        --ink-plate: #1c2529;
+        --slate-steel: #3d4b58;
+        --brass: #a17932;
+        --vermilion: #c63b24;
+        --sage-muted: #66736e;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--vellum);
+        color: var(--ink-plate);
+      }
+
+      .sheet {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        user-select: none;
+      }
+
+      canvas#scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .header-bar {
+        position: absolute;
+        left: 42px;
+        right: 42px;
+        top: 26px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 24px;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .title-block {
+        max-width: 490px;
+      }
+
+      .eyebrow {
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--sage-muted);
+        margin-bottom: 5px;
+      }
+
+      .headline {
+        font-family: var(--serif);
+        font-size: 38px;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        color: var(--ink-plate);
+        margin: 0 0 6px;
+      }
+
+      .subline {
+        font-size: 12.5px;
+        line-height: 1.4;
+        color: #464f52;
+        margin: 0;
+      }
+
+      .tally-console {
+        display: flex;
+        align-items: stretch;
+        background: rgba(249, 248, 243, 0.94);
+        border: 1.5px solid #263338;
+        box-shadow: 0 5px 16px rgba(28, 37, 41, 0.08);
+      }
+
+      .tally-cell {
+        padding: 10px 16px;
+        border-right: 1px solid rgba(28, 37, 41, 0.16);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-width: 104px;
+      }
+
+      .tally-cell:last-child {
+        border-right: 0;
+        min-width: 126px;
+      }
+
+      .t-label {
+        font-size: 8.5px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--sage-muted);
+        margin-bottom: 3px;
+      }
+
+      .t-val {
+        font-family: var(--wide);
+        font-size: 26px;
+        font-weight: 700;
+        font-stretch: 106%;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-plate);
+      }
+
+      .t-val.sm {
+        font-family: var(--sans);
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .arrow-pips {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 2px;
+      }
+
+      .pip {
+        width: 11px;
+        height: 18px;
+        position: relative;
+      }
+
+      .pip::before {
+        content: '';
+        position: absolute;
+        left: 4px;
+        top: 5px;
+        width: 2.5px;
+        height: 12px;
+        background: rgba(28, 37, 41, 0.2);
+      }
+
+      .pip::after {
+        content: '';
+        position: absolute;
+        left: 1.5px;
+        top: 1px;
+        width: 7px;
+        height: 6px;
+        border: 1.5px solid rgba(28, 37, 41, 0.26);
+        border-radius: 50%;
+      }
+
+      .pip.planted::before {
+        background: var(--vermilion);
+      }
+
+      .pip.planted::after {
+        border-color: var(--vermilion);
+        background: var(--vermilion);
+      }
+
+      /* Invisible interactive hit-box aligned exactly over the painted brass D-handle */
+      #chain-handle {
+        position: absolute;
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        cursor: grab;
+        z-index: 6;
+        touch-action: none;
+        transform: translate(-50%, -50%);
+      }
+
+      #chain-handle:active {
+        cursor: grabbing;
+      }
+
+      @media (max-width: 760px) {
+        .header-bar {
+          left: 16px;
+          right: 16px;
+          top: 14px;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .headline {
+          font-size: 24px;
+        }
+        .subline {
+          display: none;
+        }
+        .tally-cell {
+          padding: 6px 10px;
+          min-width: 70px;
+        }
+        .tally-cell:last-child {
+          min-width: 88px;
+        }
+        .t-val {
+          font-size: 18px;
+        }
+        .t-val.sm {
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <canvas id="scene"></canvas>
+
+      <header class="header-bar">
+        <div class="title-block">
+          <div class="eyebrow">Field Book No. 08 · Gunter's Measure</div>
+          <h1 class="headline">Gunter's Chain</h1>
+          <p class="subline">
+            Drag the brass D-handle east along the baseline. Steel links draw taut, chaining arrows drop each 66 ft length, and the plat inks each bearing.
+          </p>
+        </div>
+
+        <section class="tally-console" aria-live="polite">
+          <div class="tally-cell">
+            <span class="t-label">Chains</span>
+            <span id="chains-val" class="t-val">0.00</span>
+          </div>
+          <div class="tally-cell">
+            <span class="t-label">Arrows</span>
+            <div class="arrow-pips" id="arrow-pips">
+              <span class="pip"></span>
+              <span class="pip"></span>
+              <span class="pip"></span>
+              <span class="pip"></span>
+            </div>
+          </div>
+          <div class="tally-cell">
+            <span class="t-label">Feet / Links</span>
+            <span id="feet-val" class="t-val sm">0 ft · 0 lk</span>
+          </div>
+          <div class="tally-cell">
+            <span class="t-label">Bearing</span>
+            <span id="bearing-val" class="t-val sm">N 58°14' E</span>
+          </div>
+        </section>
+      </header>
+
+      <button id="chain-handle" type="button" aria-label="Drag brass survey chain handle east"></button>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

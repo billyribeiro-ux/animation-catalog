@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Riffle &amp; Bridge</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --baize-deep: #0b1916;
+        --baize-mid: #132c26;
+        --baize-lit: #1a3a32;
+        --brass: #d2ab66;
+        --brass-dim: rgba(210, 171, 102, 0.34);
+        --cream: #f4efe4;
+        --cream-muted: rgba(244, 239, 228, 0.66);
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--baize-deep);
+        color: var(--cream);
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: radial-gradient(ellipse 76% 68% at 50% 56%, var(--baize-lit) 0%, var(--baize-mid) 52%, var(--baize-deep) 100%);
+      }
+
+      #table-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .frame-rule {
+        position: absolute;
+        inset: 18px;
+        border: 1px solid rgba(210, 171, 102, 0.22);
+        pointer-events: none;
+      }
+
+      .frame-rule::before {
+        content: '';
+        position: absolute;
+        inset: 4px;
+        border: 1px solid rgba(210, 171, 102, 0.08);
+      }
+
+      .hud-header {
+        position: absolute;
+        top: 34px;
+        left: 44px;
+        right: 44px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 24px;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--brass);
+        margin-bottom: 8px;
+      }
+
+      .title {
+        margin: 0;
+        font-family: var(--wide);
+        font-size: clamp(28px, 3.3vw, 44px);
+        font-weight: 700;
+        font-stretch: 112%;
+        letter-spacing: -0.025em;
+        line-height: 1.02;
+        color: var(--cream);
+      }
+
+      .subtitle {
+        margin: 10px 0 0;
+        max-width: 390px;
+        font-family: var(--serif);
+        font-size: 14px;
+        line-height: 1.45;
+        color: var(--cream-muted);
+      }
+
+      .telemetry {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        pointer-events: auto;
+      }
+
+      .chip {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 10px 16px;
+        background: rgba(8, 19, 16, 0.72);
+        border: 1px solid var(--brass-dim);
+        border-radius: 3px;
+        backdrop-filter: blur(8px);
+      }
+
+      .metric {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .metric-label {
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(210, 171, 102, 0.78);
+      }
+
+      .metric-value {
+        font-family: var(--sans);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: var(--cream);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .reset-btn {
+        height: 44px;
+        padding: 0 16px;
+        border: 1px solid var(--brass-dim);
+        border-radius: 3px;
+        background: rgba(210, 171, 102, 0.1);
+        color: var(--cream);
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        transition: background 180ms ease, border-color 180ms ease;
+      }
+
+      .reset-btn:hover {
+        background: rgba(210, 171, 102, 0.22);
+        border-color: var(--brass);
+      }
+
+      .hit-zone {
+        position: absolute;
+        z-index: 5;
+        cursor: grab;
+        touch-action: none;
+        border-radius: 10px;
+      }
+
+      .hit-zone:active {
+        cursor: grabbing;
+      }
+
+      .hud-footer {
+        position: absolute;
+        left: 44px;
+        right: 44px;
+        bottom: 30px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        pointer-events: none;
+        z-index: 4;
+        font-family: var(--sans);
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(244, 239, 228, 0.5);
+      }
+
+      .progress-track {
+        width: 180px;
+        height: 2px;
+        background: rgba(210, 171, 102, 0.18);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: var(--brass);
+      }
+
+      @media (max-width: 640px) {
+        .hud-header {
+          top: 22px;
+          left: 24px;
+          right: 24px;
+        }
+        .subtitle,
+        .hud-footer {
+          display: none;
+        }
+        .chip {
+          padding: 6px 10px;
+          gap: 10px;
+        }
+        .reset-btn {
+          height: 36px;
+          padding: 0 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" id="stage">
+      <canvas id="table-canvas" aria-label="Interactive riffle shuffle and waterfall bridge on green baize"></canvas>
+      <div class="frame-rule" aria-hidden="true"></div>
+
+      <header class="hud-header">
+        <div>
+          <div class="eyebrow">Cardistry &middot; Tactile Physics</div>
+          <h1 class="title">Riffle &amp; Bridge</h1>
+          <p class="subtitle">Drag the crimson packet right to weave both linen halves together, bend the spring arch, and cascade the deck.</p>
+        </div>
+        <div class="telemetry">
+          <div class="chip">
+            <div class="metric">
+              <span class="metric-label">Phase</span>
+              <span class="metric-value" id="phase-label">Split</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Weave</span>
+              <span class="metric-value" id="weave-label">0 / 52</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Flex</span>
+              <span class="metric-value" id="flex-label">0&deg;</span>
+            </div>
+          </div>
+          <button type="button" class="reset-btn" id="reset-btn">Split Deck</button>
+        </div>
+      </header>
+
+      <div id="left-deck-hit" class="hit-zone" role="slider" aria-label="Drag left card packet right to riffle and bridge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"></div>
+      <div id="right-deck-hit" class="hit-zone" aria-label="Drag right card packet left to riffle" tabindex="-1"></div>
+
+      <footer class="hud-footer">
+        <span id="hint-label">Drag crimson packet across the brass centerline</span>
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <span>Linen Stock &middot; 310 gsm</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
