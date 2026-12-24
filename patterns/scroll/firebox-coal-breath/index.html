@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Firebox Coal Breath</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #070605;
+        --iron: #14110f;
+        --iron-mid: #231d19;
+        --brass: #b78a46;
+        --brass-dim: #5d4522;
+        --ember: #ff5811;
+        --coal-hot: #ffe49c;
+        --ink: #f4efe6;
+        --muted: #9e8d7a;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 63% 62%, rgba(80, 18, 4, 0.28) 0%, rgba(8, 6, 5, 0.96) 56%, #050404 100%);
+      }
+
+      /* Full-stage dynamic fire glow canvas behind/over cab light */
+      #fire-glow-bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      /* Subtle iron soot vignette framing the cab */
+      .vignette {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 4;
+        background:
+          linear-gradient(90deg, rgba(6, 5, 4, 0.88) 0%, rgba(6, 5, 4, 0.54) 26%, rgba(6, 5, 4, 0) 44%),
+          radial-gradient(ellipse at 65% 58%, transparent 38%, rgba(4, 3, 3, 0.72) 100%);
+      }
+
+      /* Left editorial copy column (strictly clear of cab artwork) */
+      .copy-col {
+        position: absolute;
+        left: 44px;
+        top: 52px;
+        bottom: 44px;
+        width: 304px;
+        z-index: 6;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #c8894c;
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 18px;
+        height: 1px;
+        background: #c8894c;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 106%;
+        font-size: clamp(38px, 4.1vw, 56px);
+        line-height: 0.96;
+        letter-spacing: -0.025em;
+        color: #f6efe3;
+        text-shadow: 0 2px 24px rgba(0, 0, 0, 0.65);
+      }
+
+      .state-note-wrap {
+        position: relative;
+        height: 76px;
+        margin-top: 22px;
+      }
+
+      .state-note {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        font-family: var(--serif);
+        font-size: 15.5px;
+        line-height: 1.5;
+        color: #cbbba6;
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      .state-note.is-first {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .phase-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 10px;
+        padding: 5px 10px;
+        border: 1px solid rgba(190, 126, 62, 0.32);
+        background: rgba(14, 10, 8, 0.72);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #e6c49a;
+        width: fit-content;
+      }
+
+      .phase-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #8c2408;
+        box-shadow: 0 0 8px rgba(255, 80, 15, 0.3);
+      }
+
+      /* Bottom-left cab instrumentation readout */
+      .telemetry {
+        border-top: 1px solid rgba(183, 138, 70, 0.28);
+        padding-top: 16px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px 20px;
+      }
+
+      .metric-label {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8f7c66;
+        margin-bottom: 4px;
+      }
+
+      .metric-val {
+        font-family: var(--wide);
+        font-variant-numeric: tabular-nums;
+        font-size: 20px;
+        font-weight: 650;
+        color: #f3eadb;
+        letter-spacing: -0.01em;
+      }
+
+      .metric-val .unit {
+        font-size: 11px;
+        font-weight: 500;
+        color: #a69178;
+        margin-left: 3px;
+      }
+
+      .progress-rail {
+        grid-column: 1 / -1;
+        margin-top: 4px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .progress-track {
+        flex: 1;
+        height: 2px;
+        background: rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        width: 100%;
+        height: 100%;
+        transform-origin: left center;
+        transform: scaleX(0);
+        background: linear-gradient(90deg, #7d1904, #ff6214, #ffe699);
+      }
+
+      .scroll-hint {
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8a7661;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Right cab backhead frame */
+      .cab-wrap {
+        position: absolute;
+        left: 374px;
+        right: 36px;
+        top: 24px;
+        bottom: 24px;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .cab-svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+
+      /* Canvas sits accurately behind/inside firebox opening via screen blend for embers + steam */
+      #cab-fx {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      @media (max-width: 900px) {
+        .copy-col {
+          left: 20px;
+          top: 20px;
+          width: auto;
+          right: 20px;
+          bottom: auto;
+        }
+        .state-note-wrap,
+        .telemetry {
+          display: none;
+        }
+        .cab-wrap {
+          left: 12px;
+          right: 12px;
+          top: 90px;
+          bottom: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" id="track">
+      <section class="stage" aria-label="Locomotive cab firing sequence">
+        <canvas id="fire-glow-bg"></canvas>
+
+        <div class="cab-wrap">
+          <svg
+            class="cab-svg"
+            id="cab-svg"
+            viewBox="0 0 870 672"
+            preserveAspectRatio="xMidYMid meet"
+            aria-hidden="true"
+          >
+            <defs>
+              <!-- Firebox interior gradient (updated dynamically in JS) -->
+              <radialGradient id="hearthGlow" cx="50%" cy="66%" r="64%">
+                <stop id="hg-0" offset="0%" stop-color="#6b1403" />
+                <stop id="hg-1" offset="48%" stop-color="#360902" />
+                <stop id="hg-2" offset="100%" stop-color="#120402" />
+              </radialGradient>
+
+              <!-- Backhead steel base lit from below/center by firebox -->
+              <radialGradient id="backheadLight" cx="50%" cy="64%" r="62%">
+                <stop id="bh-0" offset="0%" stop-color="#36140c" />
+                <stop id="bh-1" offset="42%" stop-color="#1b1512" />
+                <stop id="bh-2" offset="100%" stop-color="#0b0908" />
+              </radialGradient>
+
+              <!-- Brass rim gradient -->
+              <linearGradient id="brassRim" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop id="br-0" offset="0%" stop-color="#8b6530" />
+                <stop id="br-1" offset="50%" stop-color="#4e3819" />
+                <stop id="br-2" offset="100%" stop-color="#2c1f0e" />
+              </linearGradient>
+
+              <!-- Regulator handle brass -->
+              <linearGradient id="regBrass" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop id="rg-0" offset="0%" stop-color="#b4833e" />
+                <stop id="rg-1" offset="55%" stop-color="#694b21" />
+                <stop id="rg-2" offset="100%" stop-color="#36240e" />
+              </linearGradient>
+
+              <!-- Cast iron door leaf -->
+              <linearGradient id="doorIronLeft" x1="100%" y1="0%" x2="0%" y2="100%">
+                <stop id="dl-0" offset="0%" stop-color="#3a2319" />
+                <stop id="dl-1" offset="38%" stop-color="#1d1613" />
+                <stop id="dl-2" offset="100%" stop-color="#0e0b0a" />
+              </linearGradient>
+              <linearGradient id="doorIronRight" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop id="dr-0" offset="0%" stop-color="#3a2319" />
+                <stop id="dr-1" offset="38%" stop-color="#1d1613" />
+                <stop id="dr-2" offset="100%" stop-color="#0e0b0a" />
+              </linearGradient>
+
+              <!-- Warm dial glow -->
+              <radialGradient id="dialFace" cx="50%" cy="68%" r="72%">
+                <stop id="df-0" offset="0%" stop-color="#3b281c" />
+                <stop id="df-1" offset="100%" stop-color="#181310" />
+              </radialGradient>
+
+              <!-- Water sight glass column -->
+              <linearGradient id="waterCol" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#2c4e59" />
+                <stop id="wc-mid" offset="45%" stop-color="#6a9ca8" />
+                <stop offset="100%" stop-color="#1b3038" />
+              </linearGradient>
+
+              <!-- Shovel metal -->
+              <linearGradient id="shovelSteel" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#8d6a4c" />
+                <stop offset="50%" stop-color="#3d2d22" />
+                <stop offset="100%" stop-color="#18120e" />
+              </linearGradient>
+
+              <!-- Clip firebox arch opening -->
+              <clipPath id="hearthClip">
+                <path d="M 310 510 L 310 412 A 125 110 0 0 1 560 412 L 560 510 Q 560 532 538 532 L 332 532 Q 310 532 310 510 Z" />
+              </clipPath>
+
+              <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="8" result="b" />
+                <feMerge>
+                  <feMergeNode in="b" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Boiler backhead shell arch -->
+            <g id="backhead-shell">
+              <path
+                d="M 54 656 L 54 328 C 54 114 224 26 435 26 C 646 26 816 114 816 328 L 816 656 Z"
+                fill="url(#backheadLight)"
+                stroke="#2c221b"
+                stroke-width="3"
+              />
+              <!-- Inner recessed cladding plate -->
+              <path
+                d="M 88 656 L 88 334 C 88 144 242 62 435 62 C 628 62 782 144 782 334 L 782 656 Z"
+                fill="none"
+                stroke="#3a291d"
+                stroke-width="1.5"
+                stroke-opacity="0.7"
+              />
+              <!-- Footplate rim -->
+              <rect x="26" y="616" width="818" height="46" rx="4" fill="#120e0c" stroke="#2c2017" stroke-width="2" />
+              <line x1="26" y1="624" x2="844" y2="624" stroke="#66371b" stroke-width="1.5" id="footplate-rim" stroke-opacity="0.35" />
+              <!-- Rivets generated by JS -->
+              <g id="rivets-layer"></g>
+            </g>
+
+            <!-- Overhead copper steam manifold & piping -->
+            <g id="steam-pipes" fill="none" stroke-linecap="round">
+              <path d="M 118 296 C 118 190 220 120 350 120" stroke="#362519" stroke-width="16" />
+              <path d="M 118 296 C 118 190 220 120 350 120" stroke="#75492b" stroke-width="5" stroke-opacity="0.45" id="pipe-lit-l" />
+              <path d="M 752 296 C 752 190 650 120 520 120" stroke="#362519" stroke-width="16" />
+              <path d="M 752 296 C 752 190 650 120 520 120" stroke="#75492b" stroke-width="5" stroke-opacity="0.45" id="pipe-lit-r" />
+              <!-- Top safety manifold flange -->
+              <rect x="330" y="96" width="210" height="48" rx="8" fill="#1c1512" stroke="url(#brassRim)" stroke-width="3" />
+              <circle cx="352" cy="120" r="6" fill="#4f3720" />
+              <circle cx="518" cy="120" r="6" fill="#4f3720" />
+              <!-- Overhead pressure valve dome -->
+              <rect x="415" y="48" width="40" height="50" rx="6" fill="#291d14" stroke="url(#brassRim)" stroke-width="2.5" />
+              <rect x="404" y="40" width="62" height="12" rx="3" fill="#49331e" />
+            </g>
+
+            <!-- Handrails left & right -->
+            <g id="handrails" stroke-linecap="round">
+              <line x1="126" y1="322" x2="126" y2="570" stroke="#3f2d1e" stroke-width="9" />
+              <line x1="126" y1="322" x2="126" y2="570" stroke="#855b33" stroke-width="2.5" stroke-opacity="0.45" id="rail-lit-l" />
+              <line x1="744" y1="322" x2="744" y2="570" stroke="#3f2d1e" stroke-width="9" />
+              <line x1="744" y1="322" x2="744" y2="570" stroke="#855b33" stroke-width="2.5" stroke-opacity="0.45" id="rail-lit-r" />
+            </g>
+
+            <!-- LEFT MAIN BOILER PRESSURE GAUGE (Large, high contrast) -->
+            <g id="boiler-gauge" transform="translate(226, 224)">
+              <circle r="86" fill="#140f0c" stroke="url(#brassRim)" stroke-width="11" />
+              <circle r="76" fill="url(#dialFace)" stroke="#3e2c1d" stroke-width="2" />
+              <!-- Red danger arc 220..260 PSI -->
+              <path
+                d="M 52 -32 A 61 61 0 0 1 42 44"
+                fill="none"
+                stroke="#b82914"
+                stroke-width="6"
+                stroke-linecap="round"
+                opacity="0.88"
+              />
+              <!-- Ticks generated by JS -->
+              <g id="boiler-ticks"></g>
+              <text x="0" y="-22" text-anchor="middle" fill="#a89379" font-size="9.5" font-weight="600" letter-spacing="2">BOILER</text>
+              <text x="0" y="34" text-anchor="middle" fill="#cbb496" font-size="11" font-weight="600" letter-spacing="1.5">PSI</text>
+              <text id="gauge-readout-svg" x="0" y="50" text-anchor="middle" fill="#ffbe6b" font-size="13" font-weight="700">0</text>
+              <!-- Needle -->
+              <g id="boiler-needle" transform="rotate(-132)">
+                <path d="M -3 16 L 0 -61 L 3 16 Z" fill="#e64e1b" />
+                <circle r="8" fill="#a67a3a" stroke="#1c140e" stroke-width="2" />
+                <circle r="3" fill="#201710" />
+              </g>
+              <!-- Subtle warm glass arc reflection -->
+              <path d="M -52 -42 A 66 66 0 0 1 38 -54" fill="none" stroke="#ffd28a" stroke-width="3" stroke-linecap="round" stroke-opacity="0.16" id="dial-glint-l" />
+            </g>
+
+            <!-- SECONDARY STEAM CHEST GAUGE (upper mid-right) -->
+            <g id="chest-gauge" transform="translate(644, 224)">
+              <circle r="66" fill="#140f0c" stroke="url(#brassRim)" stroke-width="9" />
+              <circle r="57" fill="url(#dialFace)" stroke="#3e2c1d" stroke-width="2" />
+              <g id="chest-ticks"></g>
+              <text x="0" y="-17" text-anchor="middle" fill="#a89379" font-size="8.5" font-weight="600" letter-spacing="1.6">CHEST</text>
+              <text x="0" y="29" text-anchor="middle" fill="#cbb496" font-size="9.5" font-weight="600" letter-spacing="1.4">BAR</text>
+              <g id="chest-needle" transform="rotate(-130)">
+                <path d="M -2.5 12 L 0 -46 L 2.5 12 Z" fill="#e0b56d" />
+                <circle r="6.5" fill="#997035" stroke="#1a120c" stroke-width="2" />
+              </g>
+            </g>
+
+            <!-- WATER SIGHT GLASS (left of firebox) -->
+            <g id="sight-glass" transform="translate(182, 372)">
+              <rect x="0" y="0" width="52" height="148" rx="6" fill="#17120f" stroke="url(#brassRim)" stroke-width="3.5" />
+              <rect x="14" y="18" width="24" height="112" rx="4" fill="#090807" stroke="#453323" stroke-width="1.5" />
+              <!-- Water column -->
+              <rect id="water-bar" x="16" y="64" width="20" height="64" rx="2" fill="url(#waterCol)" />
+              <line id="water-meniscus" x1="16" y1="64" x2="36" y2="64" stroke="#d8f2f7" stroke-width="2" />
+              <!-- Brass top/bottom cocks -->
+              <rect x="8" y="-10" width="36" height="16" rx="3" fill="#5e4321" />
+              <rect x="8" y="142" width="36" height="16" rx="3" fill="#5e4321" />
+              <text x="26" y="176" text-anchor="middle" fill="#9c866d" font-size="9" font-weight="600" letter-spacing="1.6">LEVEL</text>
+            </g>
+
+            <!-- REGULATOR QUADRANT & LONG BRASS LEVER (right of firebox, unmistakable at 100%) -->
+            <g id="regulator-assembly" transform="translate(656, 514)">
+              <!-- Heavy notched curved brass quadrant -->
+              <path
+                d="M -22 -142 A 146 146 0 0 1 118 -72 L 96 -52 A 118 118 0 0 0 -18 -112 Z"
+                fill="#1d1510"
+                stroke="url(#brassRim)"
+                stroke-width="2.5"
+              />
+              <!-- Quadrant notch ticks -->
+              <g id="quadrant-ticks"></g>
+              <text x="-48" y="-176" text-anchor="end" fill="#a89074" font-size="9" font-weight="700" letter-spacing="1.5">SHUT</text>
+              <text x="116" y="-14" text-anchor="start" fill="#ffbe6a" font-size="9" font-weight="700" letter-spacing="1.5" id="reg-open-lbl" opacity="0.55">OPEN</text>
+              <!-- Pivot housing -->
+              <circle r="24" fill="#231912" stroke="url(#brassRim)" stroke-width="4" />
+              <!-- Moving Regulator Arm -->
+              <g id="regulator-arm" transform="rotate(-10)">
+                <rect x="-8" y="-176" width="16" height="184" rx="5" fill="url(#regBrass)" stroke="#1b120b" stroke-width="2" />
+                <!-- Grip handle -->
+                <rect x="-15" y="-202" width="30" height="32" rx="6" fill="#7c2814" stroke="url(#brassRim)" stroke-width="2.5" />
+                <circle cx="0" cy="-186" r="4" fill="#d9a659" />
+              </g>
+              <circle r="9" fill="#b48540" stroke="#18110b" stroke-width="2" />
+              <text x="20" y="54" text-anchor="middle" fill="#9c866d" font-size="9.5" font-weight="600" letter-spacing="1.8">REGULATOR</text>
+            </g>
+
+            <!-- FIREBOX HEARTH SURROUND & INTERIOR -->
+            <g id="firebox-group">
+              <!-- Cast iron outer arch collar -->
+              <path
+                d="M 284 548 L 284 406 A 151 134 0 0 1 586 406 L 586 548 Z"
+                fill="#191310"
+                stroke="#4a2b18"
+                stroke-width="3"
+                id="hearth-collar"
+              />
+              <!-- Ashpan grate vents below -->
+              <g id="ashpan" transform="translate(316, 560)">
+                <rect width="238" height="36" rx="3" fill="#0d0908" stroke="#36241a" stroke-width="2" />
+                <rect id="ash-glow" x="6" y="6" width="226" height="24" rx="2" fill="#2c0802" opacity="0.25" />
+                <line x1="0" y1="12" x2="238" y2="12" stroke="#171210" stroke-width="4" />
+                <line x1="0" y1="24" x2="238" y2="24" stroke="#171210" stroke-width="4" />
+              </g>
+
+              <!-- Glowing recessed fire chamber (clipped to arch) -->
+              <g clip-path="url(#hearthClip)">
+                <rect x="305" y="295" width="260" height="245" fill="url(#hearthGlow)" />
+
+                <!-- Interior firebox brick lining -->
+                <path d="M 310 510 L 310 412 A 125 110 0 0 1 560 412 L 560 510" fill="none" stroke="#ff7a29" stroke-width="2" stroke-opacity="0.28" id="brick-rim" />
+
+                <!-- Layered coal bed & incandescent ember silhouettes -->
+                <g id="coal-bed">
+                  <path d="M 304 494 Q 355 456 410 472 Q 468 446 518 470 Q 545 462 568 486 L 568 542 L 304 542 Z" fill="#180a06" />
+                  <!-- Hot under-glow between lumps -->
+                  <ellipse id="coal-core-glow" cx="435" cy="492" rx="108" ry="38" fill="#ff540f" opacity="0.18" filter="url(#softGlow)" />
+                  <g id="coal-lumps"></g>
+                </g>
+
+                <!-- Stylized organic SVG flame ribbons that scale & brighten deterministically -->
+                <g id="flame-tongues" opacity="0.18">
+                  <path id="fl-1" d="M 338 504 C 330 452 350 426 364 388 C 378 424 398 446 402 504 Z" fill="#ff4d0a" />
+                  <path id="fl-2" d="M 384 506 C 372 436 404 378 436 330 C 468 380 500 434 486 506 Z" fill="#ff6a14" />
+                  <path id="fl-3" d="M 468 504 C 472 448 494 422 508 384 C 526 426 540 456 530 504 Z" fill="#ff4d0a" />
+                  <path id="fl-core" d="M 408 506 C 402 454 420 412 436 374 C 454 412 470 454 462 506 Z" fill="#ffe085" />
+                </g>
+
+                <!-- Falling coal nuggets during shovel throw (animated via JS) -->
+                <g id="falling-coal"></g>
+              </g>
+
+              <!-- Intense thin light slit glow when doors are closed -->
+              <rect
+                id="door-slit-glow"
+                x="432"
+                y="314"
+                width="6"
+                height="214"
+                rx="3"
+                fill="#ff490b"
+                opacity="0.72"
+                filter="url(#softGlow)"
+              />
+
+              <!-- Butterfly double cast-iron firebox doors (swing apart cleanly!) -->
+              <g id="door-left" transform="translate(310, 416)">
+                <path
+                  d="M 0 -4 C 0 -64 56 -110 125 -110 L 125 114 L 18 114 Q 0 114 0 96 Z"
+                  fill="url(#doorIronLeft)"
+                  stroke="#36241b"
+                  stroke-width="3"
+                />
+                <path d="M 16 14 L 106 14 M 16 42 L 106 42 M 16 70 L 106 70" stroke="#0d0a09" stroke-width="5" stroke-linecap="round" opacity="0.65" />
+                <!-- Draft vent wheel -->
+                <circle cx="64" cy="-34" r="20" fill="#17110e" stroke="#473021" stroke-width="3" />
+                <circle cx="64" cy="-34" r="5" fill="#704a2b" />
+                <!-- Hinge bolts -->
+                <circle cx="6" cy="4" r="5" fill="#5e4028" />
+                <circle cx="6" cy="88" r="5" fill="#5e4028" />
+                <line x1="125" y1="-110" x2="125" y2="114" stroke="#853114" stroke-width="2" id="door-edge-l" opacity="0.4" />
+              </g>
+
+              <g id="door-right" transform="translate(560, 416)">
+                <path
+                  d="M 0 -4 C 0 -64 -56 -110 -125 -110 L -125 114 L -18 114 Q 0 114 0 96 Z"
+                  fill="url(#doorIronRight)"
+                  stroke="#36241b"
+                  stroke-width="3"
+                />
+                <path d="M -16 14 L -106 14 M -16 42 L -106 42 M -16 70 L -106 70" stroke="#0d0a09" stroke-width="5" stroke-linecap="round" opacity="0.65" />
+                <circle cx="-64" cy="-34" r="20" fill="#17110e" stroke="#473021" stroke-width="3" />
+                <circle cx="-64" cy="-34" r="5" fill="#704a2b" />
+                <circle cx="-6" cy="4" r="5" fill="#5e4028" />
+                <circle cx="-6" cy="88" r="5" fill="#5e4028" />
+                <line x1="-125" y1="-110" x2="-125" y2="114" stroke="#853114" stroke-width="2" id="door-edge-r" opacity="0.4" />
+              </g>
+
+              <!-- Overhead firebox door chain / latch bar -->
+              <rect id="door-latch-bar" x="394" y="408" width="82" height="14" rx="4" fill="#3b2619" stroke="#80532c" stroke-width="2" />
+
+              <!-- Heavy Cast-Iron Coal Shovel (slides & tips coal into hearth during mid beat) -->
+              <g id="coal-shovel" transform="translate(760, 620) rotate(22)" opacity="0">
+                <!-- Ash wood handle -->
+                <rect x="64" y="-8" width="210" height="16" rx="8" fill="#4f3521" stroke="#1e130c" stroke-width="2" />
+                <!-- Steel scoop blade -->
+                <path d="M 68 -24 L 0 -30 C -22 -28 -28 -14 -28 0 C -28 14 -22 28 0 30 L 68 24 Z" fill="url(#shovelSteel)" stroke="#1b1410" stroke-width="2" />
+                <!-- Coal heap riding on the blade -->
+                <g id="shovel-heap">
+                  <path d="M -18 -14 Q 6 -34 38 -20 Q 54 -14 58 6 Q 28 20 -14 14 Z" fill="#18120e" stroke="#ff711d" stroke-width="1" stroke-opacity="0.6" />
+                  <circle cx="14" cy="-8" r="6" fill="#2c211b" />
+                  <circle cx="32" cy="-2" r="5" fill="#ff540c" opacity="0.65" />
+                  <circle cx="4" cy="4" r="5.5" fill="#221915" />
+                </g>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <canvas id="cab-fx"></canvas>
+        <div class="vignette"></div>
+
+        <aside class="copy-col">
+          <div>
+            <div class="eyebrow">Class 4-6-2 · Cab Firing</div>
+            <h1>Coal Breath</h1>
+            <div class="phase-badge">
+              <span class="phase-dot" id="phase-dot"></span>
+              <span id="phase-label">Doors Sealed</span>
+            </div>
+            <div class="state-note-wrap">
+              <p class="state-note is-first" id="note-0">
+                Iron dark and quiet. A single crimson slit glows behind the latched butterfly doors while the boiler rests cold.
+              </p>
+              <p class="state-note" id="note-1">
+                Doors swung wide. Each shovel of coal lands on the grate, pulling fresh draft until flames breathe amber across brass.
+              </p>
+              <p class="state-note" id="note-2">
+                White-gold at full pressure. The boiler needle pins near the red line as the heavy brass regulator swings wide open.
+              </p>
+            </div>
+          </div>
+
+          <div class="telemetry">
+            <div>
+              <div class="metric-label">Boiler</div>
+              <div class="metric-val"><span id="val-psi">0</span><span class="unit">PSI</span></div>
+            </div>
+            <div>
+              <div class="metric-label">Firebox</div>
+              <div class="metric-val"><span id="val-temp">410</span><span class="unit">°C</span></div>
+            </div>
+            <div>
+              <div class="metric-label">Shovels</div>
+              <div class="metric-val"><span id="val-shovels">0</span><span class="unit">/ 6</span></div>
+            </div>
+            <div>
+              <div class="metric-label">Regulator</div>
+              <div class="metric-val" id="val-reg">SHUT</div>
+            </div>
+            <div class="progress-rail">
+              <div class="progress-track">
+                <div class="progress-fill" id="progress-fill"></div>
+              </div>
+              <span class="scroll-hint" id="val-pct">00%</span>
+            </div>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

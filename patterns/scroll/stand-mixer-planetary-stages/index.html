@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stand Mixer Planetary Stages</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --m-bg: #f3ece0;
+        --m-bg-2: #e5dac7;
+        --m-ink: #1d1714;
+        --m-muted: #695e54;
+        --m-rule: rgba(29, 23, 20, 0.14);
+        --m-enamel: #c33f28;
+        --m-brass: #a87b34;
+        --m-dough: #c9984c;
+      }
+
+      body {
+        background: var(--m-bg);
+        color: var(--m-ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 480vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        display: grid;
+        grid-template-columns: 372px minmax(0, 1fr);
+        align-items: center;
+        background:
+          radial-gradient(62% 76% at 68% 46%, #fbf7ef 0%, #f1e9db 48%, #e1d4c0 100%);
+        overflow: hidden;
+      }
+
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(38% 24% at 72% 84%, rgba(168, 123, 52, 0.08), transparent 70%);
+        pointer-events: none;
+      }
+
+      .copy {
+        position: relative;
+        z-index: 2;
+        padding: 44px 20px 44px 56px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--m-enamel);
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: clamp(33px, 3.1vw, 43px);
+        line-height: 1.07;
+        letter-spacing: -0.02em;
+        color: var(--m-ink);
+      }
+
+      .lead {
+        margin: 0;
+        font-size: 14.2px;
+        line-height: 1.54;
+        color: #4f453c;
+        max-width: 30ch;
+      }
+
+      .stage-list {
+        margin-top: 6px;
+        border-top: 1px solid var(--m-rule);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .stage-item {
+        display: grid;
+        grid-template-columns: 28px 1fr auto;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 0;
+        border-bottom: 1px solid var(--m-rule);
+        color: var(--m-muted);
+        transition: color 0.2s;
+      }
+
+      .stage-item.is-active {
+        color: var(--m-ink);
+      }
+
+      .stage-num {
+        font-family: var(--wide);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stage-item.is-active .stage-num {
+        color: var(--m-enamel);
+      }
+
+      .stage-name {
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+      }
+
+      .stage-sub {
+        font-size: 11px;
+        color: var(--m-muted);
+        display: block;
+        font-weight: 400;
+      }
+
+      .stage-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(29, 23, 20, 0.24);
+        background: transparent;
+      }
+
+      .stage-item.is-active .stage-dot {
+        border-color: var(--m-enamel);
+        background: var(--m-enamel);
+        box-shadow: 0 0 0 3px rgba(195, 63, 40, 0.16);
+      }
+
+      .metrics {
+        display: flex;
+        gap: 24px;
+        margin-top: 4px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .metric-label {
+        display: block;
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--m-muted);
+        margin-bottom: 2px;
+      }
+
+      .metric-val {
+        font-family: var(--wide);
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--m-ink);
+      }
+
+      .art-wrap {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px 26px 12px 8px;
+      }
+
+      .mixer-svg {
+        width: 100%;
+        max-width: 860px;
+        height: auto;
+        max-height: 700px;
+        overflow: visible;
+      }
+
+      .cap-label {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      @media (max-width: 900px) {
+        .stage {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 1fr;
+        }
+        .copy {
+          padding: 18px 20px 6px;
+          gap: 8px;
+        }
+        .lead, .stage-list, .metrics {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track">
+      <section class="stage" aria-label="Stand mixer planetary dough stages">
+        <header class="copy">
+          <div class="eyebrow">Baking Mechanics · 02</div>
+          <h1>Planetary Mixing,<br />in Four Stages</h1>
+          <p class="lead">
+            A counter-rotating shaft traces an epicycloid inside the steel bowl—lifting dry flour into a mist, folding glossy brioche ribbons, kneading tight spirals, and stretching a translucent gluten windowpane.
+          </p>
+
+          <div class="stage-list" id="stage-list">
+            <div class="stage-item is-active" data-step="0">
+              <span class="stage-num">01</span>
+              <span class="stage-name">Flour Poof<span class="stage-sub">Dry aeration &amp; initial drop</span></span>
+              <span class="stage-dot"></span>
+            </div>
+            <div class="stage-item" data-step="1">
+              <span class="stage-num">02</span>
+              <span class="stage-name">Planetary Whisk<span class="stage-sub">Epicycloid orbit &amp; ribbon fold</span></span>
+              <span class="stage-dot"></span>
+            </div>
+            <div class="stage-item" data-step="2">
+              <span class="stage-num">03</span>
+              <span class="stage-name">Dough Hook<span class="stage-sub">Spiral knead &amp; sheen</span></span>
+              <span class="stage-dot"></span>
+            </div>
+            <div class="stage-item" data-step="3">
+              <span class="stage-num">04</span>
+              <span class="stage-name">Windowpane<span class="stage-sub">Backlit gluten membrane stretch</span></span>
+              <span class="stage-dot"></span>
+            </div>
+          </div>
+
+          <div class="metrics">
+            <div>
+              <span class="metric-label">Attachment</span>
+              <span class="metric-val" id="val-tool">Balloon Whisk</span>
+            </div>
+            <div>
+              <span class="metric-label">Orbit Speed</span>
+              <span class="metric-val" id="val-speed">65 RPM</span>
+            </div>
+            <div>
+              <span class="metric-label">Stage</span>
+              <span class="metric-val" id="val-pct">00%</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="art-wrap">
+          <svg class="mixer-svg" viewBox="0 0 860 720" role="img" aria-label="Enamel stand mixer working batter through flour dust, planetary whisking, dough hook kneading, and windowpane stretch">
+            <defs>
+              <!-- Enamel vermilion-terracotta body gradients -->
+              <linearGradient id="enamelHead" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#e96f55" />
+                <stop offset="18%" stop-color="#cf4b32" />
+                <stop offset="56%" stop-color="#b5341f" />
+                <stop offset="88%" stop-color="#872213" />
+                <stop offset="100%" stop-color="#6b1a0e" />
+              </linearGradient>
+
+              <linearGradient id="enamelNeck" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#7c1e10" />
+                <stop offset="28%" stop-color="#cf4b32" />
+                <stop offset="62%" stop-color="#e56c52" />
+                <stop offset="100%" stop-color="#8d2415" />
+              </linearGradient>
+
+              <linearGradient id="enamelBase" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#db593f" />
+                <stop offset="32%" stop-color="#ba3822" />
+                <stop offset="100%" stop-color="#761c0f" />
+              </linearGradient>
+
+              <linearGradient id="chromeBand" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#f7f9fa" />
+                <stop offset="30%" stop-color="#c3cbd1" />
+                <stop offset="65%" stop-color="#747e86" />
+                <stop offset="100%" stop-color="#d7dee2" />
+              </linearGradient>
+
+              <linearGradient id="bowlExterior" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#7e8891" />
+                <stop offset="18%" stop-color="#e3e8ec" />
+                <stop offset="36%" stop-color="#f9fbfc" />
+                <stop offset="64%" stop-color="#b7c0c7" />
+                <stop offset="85%" stop-color="#768089" />
+                <stop offset="100%" stop-color="#586169" />
+              </linearGradient>
+
+              <radialGradient id="bowlInterior" cx="48%" cy="42%" r="60%">
+                <stop offset="0%" stop-color="#d2d9de" />
+                <stop offset="55%" stop-color="#8c959e" />
+                <stop offset="100%" stop-color="#4e565e" />
+              </radialGradient>
+
+              <linearGradient id="marbleTop" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#f7f3eb" />
+                <stop offset="35%" stop-color="#e4dccf" />
+                <stop offset="100%" stop-color="#c8bca9" />
+              </linearGradient>
+
+              <radialGradient id="flourPuff" cx="42%" cy="35%" r="62%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96" />
+                <stop offset="55%" stop-color="#f6efe3" stop-opacity="0.72" />
+                <stop offset="100%" stop-color="#eadfcf" stop-opacity="0" />
+              </radialGradient>
+
+              <linearGradient id="batterRibbon" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fbe6b4" />
+                <stop offset="38%" stop-color="#e6be74" />
+                <stop offset="76%" stop-color="#c7954a" />
+                <stop offset="100%" stop-color="#9e6d2c" />
+              </linearGradient>
+
+              <radialGradient id="windowpaneGlow" cx="50%" cy="46%" r="58%">
+                <stop offset="0%" stop-color="#fff8d6" stop-opacity="0.96" />
+                <stop offset="42%" stop-color="#f4d482" stop-opacity="0.88" />
+                <stop offset="78%" stop-color="#d9a148" stop-opacity="0.86" />
+                <stop offset="100%" stop-color="#b57a28" stop-opacity="0.95" />
+              </radialGradient>
+
+              <radialGradient id="backlightHalo" cx="50%" cy="50%" r="52%">
+                <stop offset="0%" stop-color="#ffeab0" stop-opacity="0.85" />
+                <stop offset="60%" stop-color="#f2cf7e" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#f2cf7e" stop-opacity="0" />
+              </radialGradient>
+
+              <linearGradient id="brassAccent" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#f2d68e" />
+                <stop offset="55%" stop-color="#c19344" />
+                <stop offset="100%" stop-color="#7c5a20" />
+              </linearGradient>
+
+              <clipPath id="bowlOpenClip">
+                <ellipse cx="322" cy="412" rx="146" ry="38" />
+              </clipPath>
+
+              <clipPath id="loupeClip">
+                <circle cx="722" cy="285" r="94" />
+              </clipPath>
+            </defs>
+
+            <!-- Marble countertop & subtle grounding shadow -->
+            <g id="countertop">
+              <rect x="30" y="610" width="800" height="44" rx="4" fill="url(#marbleTop)" stroke="#c7bbaa" stroke-width="1" />
+              <path d="M 65 628 Q 190 618 320 634 T 620 626 T 790 638" fill="none" stroke="rgba(130,115,98,0.16)" stroke-width="1.5" />
+              <path d="M 140 644 Q 290 634 450 646 T 710 640" fill="none" stroke="rgba(130,115,98,0.12)" stroke-width="1" />
+              <ellipse cx="390" cy="614" rx="236" ry="15" fill="rgba(48,32,20,0.22)" />
+            </g>
+
+            <!-- Soft sunlit warm backlight glow behind windowpane stretch (stage 4) -->
+            <circle id="windowpane-halo" cx="322" cy="342" r="190" fill="url(#backlightHalo)" opacity="0" />
+
+            <!-- MIXER PEDESTAL & BASE (fixed on countertop) -->
+            <g id="mixer-chassis">
+              <!-- Base foot plinth -->
+              <path d="M 178 594 Q 180 562 222 558 L 542 558 Q 596 560 600 594 L 600 606 Q 598 614 584 614 L 194 614 Q 180 614 178 606 Z" fill="url(#enamelBase)" stroke="#5b150b" stroke-width="1.2" />
+              <!-- Enamel highlight ridge on base -->
+              <path d="M 218 566 L 548 566" stroke="#f0927c" stroke-width="2" stroke-linecap="round" opacity="0.55" />
+              <!-- Recessed bowl locking plate -->
+              <ellipse cx="322" cy="560" rx="98" ry="11" fill="#525a62" stroke="#2c3136" stroke-width="1.2" />
+              <ellipse cx="322" cy="558" rx="84" ry="7" fill="#c2c9ce" opacity="0.7" />
+              <!-- Rear curved enamel neck column -->
+              <path d="M 482 560 C 484 480 492 385 480 302 L 566 302 C 578 385 574 485 572 560 Z" fill="url(#enamelNeck)" stroke="#5d160b" stroke-width="1.2" />
+              <!-- Specular highlight curving up neck -->
+              <path d="M 526 544 C 528 468 532 390 524 316" fill="none" stroke="#f7a994" stroke-width="5" stroke-linecap="round" opacity="0.32" />
+              <!-- Neck tilt pivot collar -->
+              <circle cx="520" cy="306" r="24" fill="url(#chromeBand)" stroke="#4c5359" stroke-width="1.4" />
+              <circle cx="520" cy="306" r="9" fill="#3a4046" />
+              <circle cx="520" cy="306" r="4" fill="#d9dfe4" />
+            </g>
+
+            <!-- TILT-HEAD ASSEMBLY (pivots around (520, 306)) -->
+            <g id="mixer-head">
+              <!-- Power attachment hub chrome ring at nose -->
+              <rect x="130" y="210" width="26" height="44" rx="5" fill="url(#chromeBand)" stroke="#4b5359" stroke-width="1.2" />
+              <circle cx="136" cy="232" r="7" fill="url(#brassAccent)" stroke="#5a3f15" stroke-width="1" />
+
+              <!-- Sculpted enamel motor head -->
+              <path d="M 152 252 C 148 185 186 156 268 156 L 478 156 C 556 156 588 192 586 248 C 584 282 558 308 518 308 L 430 308 C 402 308 386 284 358 282 L 240 282 C 176 282 154 274 152 252 Z" fill="url(#enamelHead)" stroke="#5b150b" stroke-width="1.4" />
+
+              <!-- Glossy enamel top reflection streak -->
+              <path d="M 190 198 C 218 172 288 168 456 168 C 506 168 538 178 552 194" fill="none" stroke="#ffd8cc" stroke-width="9" stroke-linecap="round" opacity="0.44" />
+              <path d="M 218 192 C 254 176 312 174 446 174" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" opacity="0.52" />
+
+              <!-- Signature horizontal chrome trim band with rivets -->
+              <rect x="150" y="242" width="434" height="19" rx="3" fill="url(#chromeBand)" stroke="#4b5258" stroke-width="1" />
+              <text x="342" y="255" text-anchor="middle" fill="#23282d" style="font-family: var(--wide); font-size: 9.5px; font-weight: 800; letter-spacing: 0.24em;">ATELIER · 1954</text>
+              <circle cx="170" cy="251.5" r="2.8" fill="#5e666e" />
+              <circle cx="564" cy="251.5" r="2.8" fill="#5e666e" />
+
+              <!-- Brass speed lever sliding along side plate -->
+              <rect x="380" y="218" width="94" height="11" rx="5.5" fill="#46140c" stroke="#f0927c" stroke-width="0.8" />
+              <g id="speed-lever">
+                <circle cx="400" cy="223.5" r="9.5" fill="url(#brassAccent)" stroke="#3e2c10" stroke-width="1.2" />
+                <line x1="400" y1="218" x2="400" y2="229" stroke="#fff0c6" stroke-width="1.4" opacity="0.8" />
+              </g>
+
+              <!-- Planetary gear drive collar beneath head -->
+              <g id="planetary-collar">
+                <ellipse cx="322" cy="290" rx="56" ry="12" fill="#495057" stroke="#22262a" stroke-width="1" />
+                <ellipse cx="322" cy="296" rx="48" ry="10" fill="url(#chromeBand)" stroke="#464d54" stroke-width="1" />
+              </g>
+
+              <!-- ATTACHMENT SHAFT + PLANETARY ORBIT GROUP (moves radially inside bowl!) -->
+              <g id="attachment-orbit">
+                <!-- Chrome drive shaft -->
+                <rect x="315" y="294" width="14" height="38" rx="3" fill="url(#chromeBand)" stroke="#3d4349" stroke-width="1" />
+                <circle cx="322" cy="308" r="3" fill="#2c3136" />
+
+                <!-- TOOL A: Wire Balloon Whisk (active stages 1–2) -->
+                <g id="tool-whisk">
+                  <rect x="310" y="324" width="24" height="18" rx="6" fill="url(#chromeBand)" stroke="#40464d" stroke-width="1.1" />
+                  <g fill="none" stroke="#e9eef2" stroke-width="2.6" stroke-linecap="round">
+                    <path d="M 322 342 C 282 365 276 420 322 442" />
+                    <path d="M 322 342 C 362 365 368 420 322 442" />
+                    <path d="M 322 342 C 296 368 294 420 322 442" />
+                    <path d="M 322 342 C 348 368 350 420 322 442" />
+                    <path d="M 322 342 L 322 442" />
+                  </g>
+                  <g fill="none" stroke="#535c64" stroke-width="1" stroke-linecap="round" opacity="0.7">
+                    <path d="M 322 342 C 282 365 276 420 322 442" />
+                    <path d="M 322 342 C 362 365 368 420 322 442" />
+                  </g>
+                </g>
+
+                <!-- TOOL B: Spiral Dough Hook (active stages 3–4) -->
+                <g id="tool-hook" opacity="0">
+                  <rect x="309" y="324" width="26" height="20" rx="6" fill="url(#chromeBand)" stroke="#3e444b" stroke-width="1.1" />
+                  <!-- Cast spiral C-hook -->
+                  <path d="M 322 344 C 322 368 352 374 344 398 C 336 420 296 422 296 444 C 296 458 314 466 328 456" fill="none" stroke="#4c545c" stroke-width="15" stroke-linecap="round" />
+                  <path d="M 322 344 C 322 368 352 374 344 398 C 336 420 296 422 296 444 C 296 458 314 466 328 456" fill="none" stroke="#e9eef2" stroke-width="10" stroke-linecap="round" />
+                  <path d="M 324 346 C 326 368 348 376 341 398" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity="0.8" />
+                </g>
+              </g>
+            </g>
+
+            <!-- STAINLESS STEEL BOWL: Back interior + Contents + Front Skirt -->
+            <g id="bowl-back">
+              <!-- Bowl handle sticking right -->
+              <path d="M 468 428 C 516 424 516 508 454 504" fill="none" stroke="#535c64" stroke-width="16" stroke-linecap="round" />
+              <path d="M 468 428 C 516 424 516 508 454 504" fill="none" stroke="#dde3e7" stroke-width="9" stroke-linecap="round" />
+              <!-- Interior rear wall -->
+              <ellipse cx="322" cy="412" rx="152" ry="42" fill="url(#bowlInterior)" stroke="#4c545c" stroke-width="1.5" />
+            </g>
+
+            <!-- STAGE 1: Ivory flour mound inside bowl opening -->
+            <g id="flour-mound">
+              <path d="M 196 424 C 228 386 278 366 322 368 C 370 366 416 388 448 424 Z" fill="#fbf7ef" stroke="#dfd3bf" stroke-width="1.2" />
+              <path d="M 244 398 Q 290 374 348 386" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.9" />
+              <ellipse cx="322" cy="424" rx="126" ry="20" fill="#efe6d6" />
+            </g>
+
+            <!-- STAGE 2: Planetary path trail & glossy swirling batter ribbons -->
+            <g id="batter-stage" opacity="0">
+              <!-- Golden liquid batter pool -->
+              <ellipse cx="322" cy="422" rx="140" ry="30" fill="#be8a3c" />
+              <!-- Visible planetary epicycloid ribbon trace inside bowl -->
+              <path id="bowl-orbit-trace" d="" fill="none" stroke="rgba(255,244,205,0.75)" stroke-width="2" stroke-dasharray="5 5" />
+              <!-- Folding glossy S-ribbons -->
+              <g id="glossy-ribbons">
+                <path d="M 206 422 C 234 388 286 388 318 416 C 350 442 400 432 436 406 C 420 438 366 452 316 440 C 266 428 228 438 206 422 Z" fill="url(#batterRibbon)" stroke="#936324" stroke-width="1.1" />
+                <path d="M 232 406 C 272 378 342 380 398 408 C 368 414 334 402 298 412 C 262 422 246 418 232 406 Z" fill="#f7dca0" opacity="0.92" />
+                <!-- Glossy specular sheen streaks -->
+                <path d="M 248 398 C 282 384 328 386 364 400" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" opacity="0.82" />
+                <path d="M 332 434 C 368 438 402 428 424 414" fill="none" stroke="#fff8de" stroke-width="2.8" stroke-linecap="round" opacity="0.72" />
+              </g>
+            </g>
+
+            <!-- STAGE 3–4: Rounded glossy kneaded dough ball resting in bowl -->
+            <g id="dough-ball" opacity="0">
+              <path d="M 222 430 C 228 384 278 370 322 372 C 372 370 416 388 424 430 Z" fill="url(#batterRibbon)" stroke="#8b5b22" stroke-width="1.2" />
+              <path d="M 256 394 C 286 378 332 378 362 390" fill="none" stroke="#fff7d8" stroke-width="5" stroke-linecap="round" opacity="0.65" />
+            </g>
+
+            <!-- STAGE 4: Luminous Backlit Windowpane Gluten Stretch Membrane -->
+            <g id="windowpane-sheet" opacity="0">
+              <!-- Outer stretched translucent dough curtain spanning from dough ball up to lifted hook -->
+              <path d="M 224 416 C 218 352 242 292 268 268 C 304 282 346 282 386 268 C 414 294 428 354 420 416 C 372 406 272 406 224 416 Z" fill="url(#windowpaneGlow)" stroke="#9e6a23" stroke-width="2" />
+              <!-- Subtle stretched gluten fiber veins catching the backlight -->
+              <g fill="none" stroke="#fff9de" stroke-linecap="round" opacity="0.72">
+                <path d="M 272 276 C 266 320 264 366 266 408" stroke-width="2" />
+                <path d="M 304 280 C 302 322 300 368 302 408" stroke-width="1.6" />
+                <path d="M 340 280 C 344 322 348 368 346 408" stroke-width="1.8" />
+                <path d="M 378 276 C 384 320 388 366 382 408" stroke-width="2" />
+                <path d="M 244 334 Q 322 318 400 334" stroke-width="1.4" opacity="0.55" />
+                <path d="M 238 368 Q 322 356 406 368" stroke-width="1.4" opacity="0.5" />
+              </g>
+              <!-- Bright backlit window core -->
+              <ellipse cx="322" cy="342" rx="64" ry="42" fill="#fffdf0" opacity="0.32" />
+              <!-- Brass test calipers pinching top corners cleanly -->
+              <g id="baker-pins">
+                <path d="M 250 250 L 270 272" stroke="#3c2818" stroke-width="6" stroke-linecap="round" />
+                <path d="M 250 250 L 270 272" stroke="url(#brassAccent)" stroke-width="3" stroke-linecap="round" />
+                <circle cx="270" cy="272" r="5" fill="#e5be6d" stroke="#5b3d13" stroke-width="1.2" />
+                <path d="M 404 250 L 384 272" stroke="#3c2818" stroke-width="6" stroke-linecap="round" />
+                <path d="M 404 250 L 384 272" stroke="url(#brassAccent)" stroke-width="3" stroke-linecap="round" />
+                <circle cx="384" cy="272" r="5" fill="#e5be6d" stroke="#5b3d13" stroke-width="1.2" />
+              </g>
+            </g>
+
+            <!-- Bowl front exterior skirt (drawn OVER bottom of batter/flour so contents sit naturally inside!) -->
+            <g id="bowl-front">
+              <path d="M 170 412 C 170 502 222 558 322 558 C 422 558 474 502 474 412 C 474 438 408 452 322 452 C 236 452 170 438 170 412 Z" fill="url(#bowlExterior)" stroke="#4c545c" stroke-width="1.3" />
+              <!-- Crisp rolled stainless front rim highlight -->
+              <path d="M 170 412 C 170 438 236 452 322 452 C 408 452 474 438 474 412" fill="none" stroke="#f8fafb" stroke-width="4" stroke-linecap="round" />
+              <path d="M 170 412 C 170 438 236 452 322 452 C 408 452 474 438 474 412" fill="none" stroke="#5e6872" stroke-width="1.2" />
+              <!-- Crisp vertical bowl reflection -->
+              <path d="M 224 446 C 228 492 248 528 274 548" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" opacity="0.34" />
+              <!-- Subtle bowl measure etching -->
+              <line x1="398" y1="476" x2="424" y2="474" stroke="rgba(45,52,58,0.45)" stroke-width="1.2" />
+              <line x1="392" y1="498" x2="416" y2="496" stroke="rgba(45,52,58,0.45)" stroke-width="1.2" />
+            </g>
+
+            <!-- Procedural billowing flour cloud particles (generated in JS, dramatic in Stage 1) -->
+            <g id="flour-cloud"></g>
+
+            <!-- RIGHT-SIDE INSPECTION LOUPE (x=624..820, completely clear of mixer!) -->
+            <g id="inspection-loupe">
+              <text x="722" y="160" text-anchor="middle" fill="#c33f28" class="cap-label" id="loupe-eyebrow">Stage 01 · Inset</text>
+              <text x="722" y="177" text-anchor="middle" fill="#2c241e" style="font-family: var(--serif); font-size: 16px; font-weight: 600;" id="loupe-title">Flour Aeration</text>
+
+              <!-- Leader hairline from bowl rim to loupe -->
+              <line x1="596" y1="285" x2="622" y2="285" stroke="rgba(168,123,52,0.4)" stroke-width="1" stroke-dasharray="3 4" />
+
+              <!-- Outer brass & porcelain bezel -->
+              <circle cx="722" cy="285" r="102" fill="#fbf7ef" stroke="#c3b49c" stroke-width="1.5" />
+              <circle cx="722" cy="285" r="95" fill="#f3ecdf" stroke="url(#brassAccent)" stroke-width="4" />
+
+              <g clip-path="url(#loupeClip)">
+                <!-- LOUPE 1: Flour dispersion grains -->
+                <g id="loupe-flour">
+                  <circle cx="722" cy="285" r="94" fill="#ebe1d0" />
+                  <g id="loupe-flour-dots"></g>
+                </g>
+
+                <!-- LOUPE 2: Top-down planetary epicycloid spirograph path -->
+                <g id="loupe-orbit" opacity="0">
+                  <circle cx="722" cy="285" r="94" fill="#211d1a" />
+                  <circle cx="722" cy="285" r="76" fill="none" stroke="rgba(242,214,142,0.22)" stroke-width="1" />
+                  <circle cx="722" cy="285" r="42" fill="none" stroke="rgba(242,214,142,0.18)" stroke-width="1" stroke-dasharray="3 3" />
+                  <path id="epi-full" d="" fill="none" stroke="rgba(235,190,110,0.28)" stroke-width="1.5" />
+                  <path id="epi-live" d="" fill="none" stroke="#f6c76d" stroke-width="2.6" stroke-linecap="round" />
+                  <circle id="epi-dot" cx="722" cy="285" r="6" fill="#e96f55" stroke="#fff6e0" stroke-width="1.6" />
+                </g>
+
+                <!-- LOUPE 3: Backlit gluten membrane close-up -->
+                <g id="loupe-membrane" opacity="0">
+                  <rect x="628" y="191" width="188" height="188" fill="url(#windowpaneGlow)" />
+                  <g fill="none" stroke="#fff9de" stroke-linecap="round" opacity="0.72">
+                    <path d="M 642 224 Q 722 260 802 220" stroke-width="2.2" />
+                    <path d="M 632 276 Q 722 248 812 284" stroke-width="1.8" />
+                    <path d="M 638 332 Q 722 308 806 340" stroke-width="2" />
+                    <path d="M 672 195 Q 690 285 668 378" stroke-width="1.8" />
+                    <path d="M 728 192 Q 716 285 734 380" stroke-width="2.2" />
+                    <path d="M 776 196 Q 764 285 780 376" stroke-width="1.6" />
+                  </g>
+                  <circle cx="722" cy="285" r="46" fill="#fffef2" opacity="0.28" />
+                </g>
+              </g>
+
+              <!-- Loupe bottom status pill -->
+              <rect x="658" y="402" width="128" height="26" rx="13" fill="#231c17" />
+              <text id="loupe-badge" x="722" y="419" text-anchor="middle" fill="#f7e6c4" class="cap-label" style="font-size: 9px; letter-spacing: 0.14em;">Dry Hydration</text>
+            </g>
+
+            <!-- Quiet caption along countertop -->
+            <text x="390" y="676" text-anchor="middle" fill="#7c7063" class="cap-label" style="font-size: 9.5px;">
+              Enamel Cast-Iron Body · 59-Point Planetary Touch Orbit
+            </text>
+          </svg>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

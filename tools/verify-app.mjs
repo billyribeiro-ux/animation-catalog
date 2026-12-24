@@ -105,6 +105,7 @@ async function main() {
     ["preview", "--host", "127.0.0.1", "--port", String(PORT), "--strictPort"],
     {
       stdio: ["ignore", "pipe", "pipe"],
+      detached: true,
     },
   );
 
@@ -251,7 +252,13 @@ async function main() {
     }
   } finally {
     await browser?.close();
-    server.kill("SIGTERM");
+    if (server.pid) {
+      try {
+        process.kill(-server.pid, "SIGTERM");
+      } catch {
+        server.kill("SIGTERM");
+      }
+    }
   }
 }
 

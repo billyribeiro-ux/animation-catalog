@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bobsleigh Banked Run</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --navy: #0e1c2b;
+        --navy-muted: rgba(14, 28, 43, 0.68);
+        --ice-line: rgba(14, 28, 43, 0.16);
+        --sled-red: #e03e22;
+        --amber: #f3a12b;
+        --cobalt: #166ea8;
+      }
+
+      html,
+      body {
+        margin: 0;
+        background: #d9e7f2;
+        color: var(--navy);
+      }
+
+      .scroll-track {
+        position: relative;
+        height: 480vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: linear-gradient(180deg, #b8d3e8 0%, #e4eff7 52%, #f4f8fb 100%);
+      }
+
+      .scene-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      /* Fixed level editorial masthead over clear sky */
+      .editorial {
+        position: absolute;
+        top: clamp(20px, 3.8vh, 36px);
+        left: clamp(24px, 3.6vw, 48px);
+        max-width: 440px;
+        z-index: 5;
+        pointer-events: none;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--sled-red);
+        margin-bottom: 6px;
+      }
+
+      .headline {
+        font-family: var(--wide);
+        font-size: clamp(28px, 4.2vw, 52px);
+        font-weight: 850;
+        font-stretch: 112%;
+        line-height: 0.96;
+        letter-spacing: -0.025em;
+        text-transform: uppercase;
+        color: var(--navy);
+        margin: 0 0 8px;
+      }
+
+      .subline {
+        font-family: var(--sans);
+        font-size: clamp(12.5px, 1.08vw, 14.5px);
+        line-height: 1.42;
+        color: var(--navy-muted);
+        margin: 0;
+        max-width: 390px;
+      }
+
+      /* Fixed level telemetry readout over clear sky top-right */
+      .telemetry {
+        position: absolute;
+        top: clamp(20px, 3.8vh, 36px);
+        right: clamp(24px, 3.6vw, 48px);
+        z-index: 5;
+        pointer-events: none;
+        display: flex;
+        gap: 20px;
+        padding: 10px 18px;
+        background: rgba(255, 255, 255, 0.72);
+        backdrop-filter: blur(8px);
+        border: 1px solid var(--ice-line);
+        border-radius: 4px;
+      }
+
+      .stat {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .stat-k {
+        font-family: var(--sans);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--navy-muted);
+      }
+
+      .stat-v {
+        font-family: var(--sans);
+        font-size: 16px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+        color: var(--navy);
+      }
+
+      .stat-v.hot {
+        color: var(--sled-red);
+      }
+
+      /* Bottom miniature channel elevation profile bar */
+      .profile-bar {
+        position: absolute;
+        left: clamp(24px, 3.6vw, 48px);
+        right: clamp(24px, 3.6vw, 48px);
+        bottom: clamp(12px, 2.2vh, 22px);
+        z-index: 5;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 8px 16px;
+        background: rgba(14, 28, 43, 0.86);
+        color: #eef5fa;
+        border-radius: 4px;
+      }
+
+      .profile-svg {
+        flex: 1;
+        height: 26px;
+        display: block;
+      }
+
+      .profile-stops {
+        display: flex;
+        gap: 18px;
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(238, 245, 250, 0.62);
+      }
+
+      .profile-stops .active {
+        color: #ffffff;
+      }
+
+      @media (max-width: 720px) {
+        .subline,
+        .profile-stops {
+          display: none;
+        }
+        .telemetry {
+          gap: 10px;
+          padding: 6px 10px;
+        }
+        .stat-v {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track" id="track">
+      <div class="stage">
+        <svg
+          class="scene-svg"
+          id="scene"
+          viewBox="0 0 1280 720"
+          preserveAspectRatio="xMidYMid slice"
+          aria-label="Three-stage bobsleigh ice channel showing push start sprint, banked parabola wall with G-force arrows and ice spray, and outrun brake zone"
+        >
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#a6c8e2" />
+              <stop offset="56%" stop-color="#dce9f4" />
+              <stop offset="100%" stop-color="#f2f7fb" />
+            </linearGradient>
+
+            <linearGradient id="iceSurface" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#6baad1" />
+              <stop offset="28%" stop-color="#a9d3ec" />
+              <stop offset="68%" stop-color="#dff0f9" />
+              <stop offset="100%" stop-color="#8ec1df" />
+            </linearGradient>
+
+            <linearGradient id="bankWallGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#3c7da6" />
+              <stop offset="32%" stop-color="#76b4d6" />
+              <stop offset="54%" stop-color="#dff1fb" />
+              <stop offset="76%" stop-color="#8cc1df" />
+              <stop offset="100%" stop-color="#386e91" />
+            </linearGradient>
+
+            <linearGradient id="iceGlare" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+              <stop offset="46%" stop-color="#ffffff" stop-opacity="0.72" />
+              <stop offset="58%" stop-color="#e3f6ff" stop-opacity="0.52" />
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+            </linearGradient>
+
+            <linearGradient id="sledBody" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f45838" />
+              <stop offset="55%" stop-color="#d8351c" />
+              <stop offset="100%" stop-color="#8f1e0e" />
+            </linearGradient>
+
+            <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#eff4f8" />
+              <stop offset="50%" stop-color="#8ea1b2" />
+              <stop offset="100%" stop-color="#2c3a47" />
+            </linearGradient>
+          </defs>
+
+          <!-- Static crisp alpine sky -->
+          <rect x="0" y="0" width="1280" height="720" fill="url(#skyGrad)" />
+
+          <!-- Subtle sun glow behind alpine ridges -->
+          <circle cx="960" cy="200" r="140" fill="#ffffff" opacity="0.32" />
+
+          <!-- Continuous 3-Zone World Pan (translated 0 -> -2560) -->
+          <g id="world">
+            <!-- Continuous Alpine Mountain Backdrop -->
+            <g fill="#adc6da" opacity="0.75">
+              <polygon points="0,380 180,255 340,335 540,225 740,318 930,248 1120,330 1340,220 1560,310 1780,242 1990,320 2210,235 2450,315 2680,230 2910,320 3150,245 3390,325 3620,232 3840,330 3840,480 0,480" />
+            </g>
+            <!-- Crisp snow-lit front peaks -->
+            <g fill="#8eaec8" opacity="0.62">
+              <polygon points="0,415 230,295 450,378 690,285 950,368 1220,292 1490,370 1760,295 2040,365 2310,288 2580,370 2840,292 3110,368 3380,288 3640,365 3840,320 3840,510 0,510" />
+            </g>
+
+            <!-- Pine tree silhouettes running along outer ridge -->
+            <g id="pines" fill="#2b4e5c" opacity="0.65"></g>
+
+            <!-- ================= ZONE 1: PUSH START (x: 0..1280) ================= -->
+            <g id="zoneStart">
+              <!-- Outer snow banks -->
+              <rect x="0" y="395" width="1280" height="325" fill="#eaf2f8" />
+              <!-- Concrete retaining upper lip -->
+              <rect x="0" y="378" width="1280" height="22" fill="#253b4e" />
+              <rect x="0" y="384" width="1280" height="6" fill="#e03e22" />
+
+              <!-- Flat Ice Trench Floor -->
+              <rect x="0" y="400" width="1280" height="232" fill="url(#iceSurface)" />
+              <!-- Polished diagonal glare sweep -->
+              <polygon points="180,400 390,400 220,632 10,632" fill="url(#iceGlare)" class="glare-streak" />
+              <polygon points="720,400 960,400 790,632 550,632" fill="url(#iceGlare)" class="glare-streak" />
+
+              <!-- Painted red start & timing grooves -->
+              <rect x="195" y="400" width="10" height="232" fill="#e03e22" opacity="0.86" />
+              <line x1="120" y1="538" x2="1280" y2="538" stroke="#1e577a" stroke-width="4" opacity="0.34" />
+              <line x1="120" y1="562" x2="1280" y2="562" stroke="#1e577a" stroke-width="4" opacity="0.34" />
+              <text x="172" y="438" text-anchor="end" font-family="Inter Var, sans-serif" font-size="14" font-weight="800" letter-spacing="2.4" fill="#c73219">START</text>
+              <text x="515" y="434" font-family="Inter Var, sans-serif" font-size="12" font-weight="700" letter-spacing="2" fill="#1d4f6e">15 M</text>
+              <text x="980" y="434" font-family="Inter Var, sans-serif" font-size="12" font-weight="700" letter-spacing="2" fill="#1d4f6e">50 M</text>
+
+              <!-- Overhead start gantry (kept right of top-left copy!) -->
+              <g transform="translate(970 258)">
+                <rect x="-10" y="0" width="16" height="145" fill="#1b2d3e" />
+                <rect x="128" y="0" width="16" height="145" fill="#1b2d3e" />
+                <rect x="-24" y="-36" width="182" height="44" rx="4" fill="#0e1c2b" stroke="#e03e22" stroke-width="2" />
+                <text x="67" y="-17" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="10" font-weight="700" letter-spacing="2" fill="#9bc2db">PUSH TIMING</text>
+                <text x="67" y="0" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="15" font-weight="800" fill="#ffcf6e" letter-spacing="1">04.92 S</text>
+              </g>
+
+              <!-- G-Vector Arrows along the ice trench wall -->
+              <g fill="#f3a12b" opacity="0.92">
+                <path d="M 225 466 H 350 L 342 452 L 386 474 L 342 496 L 350 482 H 225 Z" />
+                <path d="M 880 466 H 1010 L 1002 452 L 1048 474 L 1002 496 L 1010 482 H 880 Z" />
+              </g>
+              <text x="305" y="446" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="11" font-weight="800" letter-spacing="1.6" fill="#0e1c2b">1.0 G · PUSH</text>
+
+              <!-- Lower ice bevel lip -->
+              <rect x="0" y="620" width="1280" height="16" fill="#2c5978" />
+
+              <!-- 4-MAN SPRINTING CREW PUSHING THE SLED -->
+              <g id="pushGroup" transform="translate(590 548)">
+                <!-- Sprint frost puffs under spiked boots -->
+                <g fill="#ffffff" opacity="0.88">
+                  <circle cx="-215" cy="18" r="10" />
+                  <circle cx="-230" cy="22" r="7" />
+                  <circle cx="-140" cy="18" r="12" />
+                  <circle cx="-158" cy="24" r="8" />
+                  <circle cx="-62" cy="16" r="11" />
+                  <circle cx="24" cy="16" r="10" />
+                </g>
+
+                <!-- Sleek Bobsled (pushed forward right) -->
+                <g id="sledStart">
+                  <!-- Twin steel runners -->
+                  <rect x="-12" y="4" width="218" height="7" rx="3" fill="#202c38" />
+                  <rect x="4" y="6" width="194" height="3" fill="#dce6ef" />
+                  <!-- Runner struts -->
+                  <line x1="28" y1="-10" x2="22" y2="5" stroke="#18222c" stroke-width="5" />
+                  <line x1="168" y1="-10" x2="176" y2="5" stroke="#18222c" stroke-width="5" />
+                  <!-- Main fuselage fairing -->
+                  <path d="M -18 -38 L 152 -38 Q 222 -38 242 -12 Q 238 0 184 0 L -14 0 Q -26 -14 -18 -38 Z" fill="url(#sledBody)" stroke="#16212c" stroke-width="2" />
+                  <!-- Cockpit cutout & racing stripe -->
+                  <path d="M 10 -36 L 146 -36 L 158 -22 L 10 -22 Z" fill="#131e29" />
+                  <line x1="-10" y1="-14" x2="226" y2="-14" stroke="#ffffff" stroke-width="3.5" />
+                  <text x="190" y="-19" font-family="Inter Var, sans-serif" font-size="14" font-weight="900" fill="#ffffff" letter-spacing="0.5">02</text>
+                  <!-- Rear push handles -->
+                  <line x1="-18" y1="-28" x2="-48" y2="-28" stroke="#1a2633" stroke-width="4.5" stroke-linecap="round" />
+                  <line x1="-18" y1="-18" x2="-42" y2="-18" stroke="#1a2633" stroke-width="4.5" stroke-linecap="round" />
+                </g>
+
+                <!-- 4 Crew Athletes sprinting hard in sequence -->
+                <g class="sprinter" transform="translate(-195 -4)">
+                  <line x1="0" y1="-22" x2="-24" y2="18" stroke="#132230" stroke-width="8" stroke-linecap="round" />
+                  <line x1="0" y1="-22" x2="24" y2="14" stroke="#1b3042" stroke-width="8" stroke-linecap="round" />
+                  <line x1="0" y1="-24" x2="24" y2="-56" stroke="#e03e22" stroke-width="14" stroke-linecap="round" />
+                  <line x1="20" y1="-52" x2="48" y2="-36" stroke="#f5eee6" stroke-width="6.5" stroke-linecap="round" />
+                  <circle cx="34" cy="-68" r="10.5" fill="#121e2b" />
+                  <path d="M 34 -71 L 44 -68 L 36 -63 Z" fill="#ffbe52" />
+                </g>
+                <g class="sprinter" transform="translate(-124 -6)">
+                  <line x1="0" y1="-22" x2="-22" y2="14" stroke="#132230" stroke-width="8" stroke-linecap="round" />
+                  <line x1="0" y1="-22" x2="26" y2="18" stroke="#1b3042" stroke-width="8" stroke-linecap="round" />
+                  <line x1="0" y1="-24" x2="28" y2="-55" stroke="#e03e22" stroke-width="14" stroke-linecap="round" />
+                  <line x1="24" y1="-50" x2="54" y2="-34" stroke="#f5eee6" stroke-width="6.5" stroke-linecap="round" />
+                  <circle cx="38" cy="-67" r="10.5" fill="#121e2b" />
+                  <path d="M 38 -70 L 48 -67 L 40 -62 Z" fill="#ffbe52" />
+                </g>
+                <g class="sprinter" transform="translate(-52 -5)">
+                  <line x1="0" y1="-22" x2="-26" y2="18" stroke="#132230" stroke-width="8" stroke-linecap="round" />
+                  <line x1="0" y1="-22" x2="22" y2="14" stroke="#1b3042" stroke-width="8" stroke-linecap="round" />
+                  <line x1="0" y1="-24" x2="32" y2="-54" stroke="#e03e22" stroke-width="14" stroke-linecap="round" />
+                  <line x1="26" y1="-48" x2="50" y2="-28" stroke="#f5eee6" stroke-width="6.5" stroke-linecap="round" />
+                  <circle cx="42" cy="-65" r="10.5" fill="#121e2b" />
+                  <path d="M 42 -68 L 52 -65 L 44 -60 Z" fill="#ffbe52" />
+                </g>
+                <g class="sprinter" transform="translate(8 0)">
+                  <line x1="-10" y1="-20" x2="-28" y2="14" stroke="#132230" stroke-width="8" stroke-linecap="round" />
+                  <line x1="-8" y1="-22" x2="20" y2="-52" stroke="#e03e22" stroke-width="14" stroke-linecap="round" />
+                  <line x1="16" y1="-46" x2="48" y2="-38" stroke="#f5eee6" stroke-width="6.5" stroke-linecap="round" />
+                  <circle cx="30" cy="-62" r="10.5" fill="#121e2b" />
+                  <path d="M 30 -65 L 40 -62 L 32 -57 Z" fill="#ffbe52" />
+                </g>
+              </g>
+            </g>
+
+            <!-- ================= ZONE 2: BANKED PARABOLA WALL (x: 1280..2560) ================= -->
+            <g id="zoneBank" transform="translate(1280 0)">
+              <rect x="0" y="385" width="1280" height="335" fill="#e5eff7" />
+
+              <!-- Dramatic sweeping parabolic ice wall curving high up the right side -->
+              <path
+                d="M 0 400 C 320 400 580 340 840 245 C 1010 183 1148 190 1272 232 L 1272 632 L 0 632 Z"
+                fill="url(#bankWallGrad)"
+              />
+              <!-- Upper red safety padding crest -->
+              <path
+                d="M 0 398 C 320 398 580 338 840 243 C 1010 181 1148 188 1272 230"
+                fill="none"
+                stroke="#e03e22"
+                stroke-width="10"
+              />
+              <path
+                d="M 0 388 C 320 388 580 328 840 233 C 1010 171 1148 178 1272 220"
+                fill="none"
+                stroke="#1d3245"
+                stroke-width="12"
+              />
+
+              <!-- Glossy vertical/curved glare bands sweeping the ice wall -->
+              <path d="M 140 632 Q 420 460 720 296 L 865 236 Q 580 430 330 632 Z" fill="url(#iceGlare)" opacity="0.72" />
+              <path d="M 520 632 Q 780 435 1045 204 L 1165 212 Q 915 445 715 632 Z" fill="url(#iceGlare)" opacity="0.58" />
+
+              <!-- Carved ice-groove rails curving high across the parabola -->
+              <path d="M 0 548 C 360 548 640 482 1040 318 L 1280 288" fill="none" stroke="#184b6b" stroke-width="5" opacity="0.48" />
+              <path d="M 0 572 C 360 572 650 508 1060 342 L 1280 312" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.65" />
+
+              <!-- Bold painted G-Force Compression Arrows arching cleanly along the banked wall -->
+              <g id="gArrows" fill="#f3a12b" stroke="#0e1c2b" stroke-width="1.5">
+                <path d="M 170 530 C 260 510 345 478 418 432 L 408 418 L 462 418 L 434 464 L 426 449 C 352 496 265 528 175 548 Z" />
+                <path d="M 485 384 C 575 348 665 312 746 266 L 736 251 L 792 252 L 762 298 L 754 283 C 670 330 580 366 490 402 Z" />
+                <path d="M 815 288 C 910 256 992 238 1072 224 L 1066 208 L 1118 220 L 1078 254 L 1074 239 C 996 254 916 272 822 304 Z" fill="#ff5a1f" />
+              </g>
+              <g font-family="Inter Var, sans-serif" font-weight="800" letter-spacing="1.4">
+                <text x="295" y="558" font-size="12.5" fill="#0e1c2b">3.5 G</text>
+                <text x="488" y="428" font-size="13" fill="#0e1c2b">4.2 G</text>
+                <rect x="892" y="294" width="118" height="24" rx="4" fill="#c73219" />
+                <text x="951" y="310" text-anchor="middle" font-size="12" fill="#ffffff">4.8 G PEAK</text>
+              </g>
+
+              <text x="720" y="578" font-family="Wide, Mona Sans Var, sans-serif" font-size="22" font-weight="800" letter-spacing="3" fill="#0e1c2b" opacity="0.22">CURVE 07 · KREISEL BANK</text>
+
+              <!-- Lower track lip -->
+              <rect x="0" y="620" width="1280" height="16" fill="#234861" />
+
+              <!-- Banked Bobsled climbing high up the wall with crew tucked & ice chips spraying -->
+              <g id="sledBankGroup" transform="translate(655 430) rotate(-24)">
+                <!-- High-speed motion lines trailing behind -->
+                <g stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.72">
+                  <line x1="-220" y1="-26" x2="-92" y2="-26" />
+                  <line x1="-260" y1="-10" x2="-120" y2="-10" />
+                  <line x1="-190" y1="6" x2="-74" y2="6" />
+                </g>
+
+                <!-- Spray of crystalline ice chips flying off carved runners -->
+                <g id="iceSprayBank"></g>
+
+                <!-- Runners biting deep white edge -->
+                <rect x="-118" y="2" width="232" height="8" rx="3" fill="#18222c" />
+                <rect x="-110" y="4" width="218" height="3" fill="#e6f5ff" />
+                <!-- Sled fairing -->
+                <path d="M -126 -38 L 48 -38 Q 124 -38 144 -10 Q 138 2 84 2 L -118 2 Q -132 -14 -126 -38 Z" fill="url(#sledBody)" stroke="#121c26" stroke-width="2" />
+                <path d="M -98 -36 L 44 -36 L 56 -22 L -98 -22 Z" fill="#111b24" />
+                <line x1="-116" y1="-13" x2="128" y2="-13" stroke="#ffffff" stroke-width="3.5" />
+                <text x="86" y="-18" font-family="Inter Var, sans-serif" font-size="14" font-weight="900" fill="#ffffff">02</text>
+
+                <!-- 4 Tucked Aero Helmets inside cockpit -->
+                <g fill="#f5eee6" stroke="#111b24" stroke-width="1.5">
+                  <circle cx="-74" cy="-35" r="10.5" />
+                  <circle cx="-40" cy="-36" r="10.5" />
+                  <circle cx="-6" cy="-36" r="10.5" />
+                  <circle cx="28" cy="-35" r="11" fill="#ffcf6e" />
+                </g>
+              </g>
+            </g>
+
+            <!-- ================= ZONE 3: OUTRUN & BRAKE ZONE (x: 2560..3840) ================= -->
+            <g id="zoneOutrun" transform="translate(2560 0)">
+              <!-- Timber Alpine Finish Lodge perched cleanly right of sky copy -->
+              <g transform="translate(880 286)">
+                <rect x="0" y="34" width="268" height="82" fill="#4f3928" stroke="#241910" stroke-width="1.5" />
+                <polygon points="-16,34 134,-12 284,34" fill="#2c3e4f" />
+                <rect x="26" y="54" width="54" height="36" fill="#ffdc94" opacity="0.88" />
+                <rect x="106" y="54" width="54" height="36" fill="#ffdc94" opacity="0.88" />
+                <rect x="186" y="54" width="54" height="36" fill="#ffd27d" opacity="0.88" />
+                <text x="134" y="24" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="10" font-weight="800" letter-spacing="2.2" fill="#f4eee1">OUTRUN PAVILION</text>
+              </g>
+
+              <rect x="0" y="395" width="1280" height="325" fill="#ebf3f9" />
+              <rect x="0" y="378" width="1280" height="22" fill="#1b2d3e" />
+              <rect x="0" y="384" width="1280" height="6" fill="#e03e22" />
+
+              <!-- Flat wide uphill outrun chute -->
+              <rect x="0" y="400" width="1280" height="232" fill="url(#iceSurface)" />
+              <polygon points="340,400 580,400 410,632 170,632" fill="url(#iceGlare)" />
+              <polygon points="880,400 1090,400 920,632 710,632" fill="url(#iceGlare)" />
+
+              <!-- Finish checkered bar & red BRAKE ZONE stripes -->
+              <rect x="188" y="400" width="14" height="232" fill="#0e1c2b" />
+              <g fill="#ffffff">
+                <rect x="188" y="400" width="7" height="24" />
+                <rect x="195" y="424" width="7" height="24" />
+                <rect x="188" y="448" width="7" height="24" />
+                <rect x="195" y="472" width="7" height="24" />
+                <rect x="188" y="496" width="7" height="24" />
+                <rect x="195" y="520" width="7" height="24" />
+                <rect x="188" y="544" width="7" height="24" />
+                <rect x="195" y="568" width="7" height="24" />
+                <rect x="188" y="592" width="7" height="24" />
+              </g>
+              <text x="172" y="438" text-anchor="end" font-family="Inter Var, sans-serif" font-size="13" font-weight="800" letter-spacing="2.2" fill="#0e1c2b">FINISH</text>
+              <text x="990" y="430" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="12" font-weight="800" letter-spacing="2.4" fill="#c73219">BRAKE ZONE</text>
+
+              <!-- Deceleration G-arrows pointing back left against motion -->
+              <g fill="#e03e22" opacity="0.92">
+                <path d="M 1070 462 H 945 L 954 448 L 908 470 L 954 492 L 945 478 H 1070 Z" />
+                <path d="M 430 462 H 310 L 319 448 L 273 470 L 319 492 L 310 478 H 430 Z" />
+              </g>
+              <text x="990" y="516" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="11.5" font-weight="800" letter-spacing="1.6" fill="#0e1c2b">-2.4 G · BRAKE</text>
+
+              <!-- Heavy twin scraped groove tracks trailing behind the biting brake shoe -->
+              <path d="M 0 554 L 612 554" stroke="#184b6b" stroke-width="10" opacity="0.52" />
+              <path d="M 0 568 L 612 568" stroke="#ffffff" stroke-width="4" opacity="0.82" />
+              <rect x="0" y="620" width="1280" height="16" fill="#234861" />
+
+              <!-- Bobsled arresting with serrated steel brake shoes biting into ice -->
+              <g id="sledBrakeGroup" transform="translate(650 552)">
+                <!-- Tall forward-curling shaved-ice rooster-tails & piled snow berms -->
+                <g id="brakeSpray"></g>
+
+                <!-- Sled slightly nose-down under hard braking -->
+                <g transform="rotate(2.2)">
+                  <!-- Runners -->
+                  <rect x="-124" y="2" width="242" height="8" rx="3" fill="#18222c" />
+                  <rect x="-116" y="4" width="224" height="3" fill="#dceaf5" />
+
+                  <!-- DEPLOYED TWIN SERRATED STEEL BRAKE SHOES BITING ICE -->
+                  <g transform="translate(-112 -4)">
+                    <line x1="0" y1="0" x2="-34" y2="20" stroke="#16212c" stroke-width="6" stroke-linecap="round" />
+                    <polygon points="-48,22 -14,14 -20,26 -30,20 -36,27 -46,20" fill="#ff5a1f" stroke="#0e1c2b" stroke-width="1.4" />
+                    <text x="-54" y="48" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="10" font-weight="800" letter-spacing="1.2" fill="#c73219">BRAKE SHOE</text>
+                  </g>
+
+                  <!-- Red bobsled shell -->
+                  <path d="M -128 -38 L 54 -38 Q 128 -38 148 -10 Q 142 2 88 2 L -118 2 Q -134 -14 -128 -38 Z" fill="url(#sledBody)" stroke="#121c26" stroke-width="2" />
+                  <path d="M -98 -36 L 48 -36 L 60 -22 L -98 -22 Z" fill="#111b24" />
+                  <line x1="-118" y1="-13" x2="132" y2="-13" stroke="#ffffff" stroke-width="3.5" />
+                  <text x="90" y="-18" font-family="Inter Var, sans-serif" font-size="14" font-weight="900" fill="#ffffff">02</text>
+
+                  <!-- Crew heads lifted slightly bracing against stop -->
+                  <g fill="#f5eee6" stroke="#111b24" stroke-width="1.5">
+                    <circle cx="-72" cy="-42" r="10.5" />
+                    <circle cx="-38" cy="-43" r="10.5" />
+                    <circle cx="-4" cy="-42" r="10.5" />
+                    <circle cx="30" cy="-40" r="11" fill="#ffcf6e" />
+                  </g>
+                </g>
+
+                <!-- Glowing brake heat/friction sparks at contact point -->
+                <circle cx="-146" cy="18" r="11" fill="#ffb84d" opacity="0.45" />
+              </g>
+            </g>
+          </g>
+        </svg>
+
+        <!-- Fixed Level Editorial Masthead -->
+        <header class="editorial">
+          <div class="eyebrow">Olympic Channel · Run 02</div>
+          <h1 class="headline">The Ice Run</h1>
+          <p class="subline" id="actCopy">
+            Push start — four-man sprint driving off the flat trench toward first timing split.
+          </p>
+        </header>
+
+        <!-- Fixed Level Telemetry -->
+        <div class="telemetry">
+          <div class="stat">
+            <span class="stat-k">Speed</span>
+            <span class="stat-v" id="speedVal">28 km/h</span>
+          </div>
+          <div class="stat">
+            <span class="stat-k">G-Load</span>
+            <span class="stat-v hot" id="gVal">1.0 G</span>
+          </div>
+          <div class="stat">
+            <span class="stat-k">Split</span>
+            <span class="stat-v" id="splitVal">4.92 s</span>
+          </div>
+        </div>
+
+        <!-- Miniature Course Elevation Profile Bar -->
+        <div class="profile-bar">
+          <svg class="profile-svg" viewBox="0 0 600 28" preserveAspectRatio="none" aria-hidden="true">
+            <path
+              id="courseCurve"
+              d="M 8 6 C 140 6 220 14 310 18 C 410 22 490 23 592 15"
+              fill="none"
+              stroke="rgba(238,245,250,0.34)"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+            <path
+              id="courseActive"
+              d="M 8 6 C 140 6 220 14 310 18 C 410 22 490 23 592 15"
+              fill="none"
+              stroke="#ff5a1f"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-dasharray="620"
+              stroke-dashoffset="620"
+            />
+            <circle id="courseDot" cx="8" cy="6" r="4.5" fill="#ff5a1f" stroke="#ffffff" stroke-width="1.5" />
+          </svg>
+          <div class="profile-stops">
+            <span id="stop0" class="active">00 Push Start</span>
+            <span id="stop1">01 Banked Wall</span>
+            <span id="stop2">02 Outrun Brake</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

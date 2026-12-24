@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Governor Safety Brake</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0c0f12;
+        --shaft: #11161c;
+        --grid: rgba(145, 168, 188, 0.07);
+        --steel: #7f8b96;
+        --steel-hi: #ced7df;
+        --amber: #f0a419;
+        --danger: #ff3b1a;
+        --cool: #6fd3f2;
+        --ink: #f1ede4;
+        --muted: #8b96a1;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          linear-gradient(180deg, #0b0e11 0%, #101419 50%, #090b0e 100%);
+      }
+
+      /* Left editorial copy & industrial telemetry column */
+      .copy-col {
+        position: absolute;
+        left: 44px;
+        top: 50px;
+        bottom: 44px;
+        width: 304px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        z-index: 6;
+        pointer-events: none;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #d99b38;
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 18px;
+        height: 1px;
+        background: #d99b38;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 760;
+        font-stretch: 104%;
+        font-size: clamp(36px, 3.8vw, 52px);
+        line-height: 0.96;
+        letter-spacing: -0.025em;
+        color: var(--ink);
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 16px;
+        padding: 6px 11px;
+        border: 1px solid rgba(111, 211, 242, 0.34);
+        background: rgba(16, 22, 28, 0.85);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #9be0f7;
+        width: fit-content;
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--cool);
+        box-shadow: 0 0 8px var(--cool);
+      }
+
+      .state-note-wrap {
+        position: relative;
+        height: 84px;
+        margin-top: 20px;
+      }
+
+      .state-note {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        font-family: var(--serif);
+        font-size: 15px;
+        line-height: 1.5;
+        color: #bcc6cf;
+        opacity: 0;
+        transform: translateY(6px);
+      }
+
+      .state-note.is-first {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .telemetry {
+        border-top: 1px solid rgba(180, 194, 206, 0.22);
+        padding-top: 16px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px 18px;
+      }
+
+      .metric-label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+
+      .metric-val {
+        font-family: var(--wide);
+        font-variant-numeric: tabular-nums;
+        font-size: 19px;
+        font-weight: 700;
+        color: var(--ink);
+        letter-spacing: -0.01em;
+      }
+
+      .metric-val .unit {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--muted);
+        margin-left: 3px;
+      }
+
+      .progress-rail {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 2px;
+      }
+
+      .progress-track {
+        flex: 1;
+        height: 3px;
+        background: rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        width: 100%;
+        height: 100%;
+        transform-origin: left center;
+        transform: scaleX(0);
+        background: linear-gradient(90deg, #59c8eb, #f0a419 52%, #ff3b1a);
+      }
+
+      .pct-label {
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Right hoistway cutaway frame (strictly clear of text column) */
+      .shaft-wrap {
+        position: absolute;
+        left: 382px;
+        right: 36px;
+        top: 24px;
+        bottom: 24px;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .shaft-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      #fx-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      @media (max-width: 900px) {
+        .copy-col {
+          left: 16px;
+          right: 16px;
+          top: 16px;
+          bottom: auto;
+          width: auto;
+        }
+        .state-note-wrap,
+        .telemetry {
+          display: none;
+        }
+        .shaft-wrap {
+          left: 10px;
+          right: 10px;
+          top: 102px;
+          bottom: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" id="track">
+      <section class="stage" aria-label="Elevator governor and wedge safety brake cutaway">
+        <div class="shaft-wrap">
+          <svg
+            id="shaft-svg"
+            class="shaft-svg"
+            viewBox="0 0 860 672"
+            preserveAspectRatio="xMidYMid meet"
+            aria-hidden="true"
+          >
+            <defs>
+              <pattern id="draftGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+                <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(160,185,205,0.065)" stroke-width="1" />
+              </pattern>
+
+              <linearGradient id="railFace" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#293038" />
+                <stop offset="32%" stop-color="#8b97a3" />
+                <stop offset="52%" stop-color="#c6cfd8" />
+                <stop offset="76%" stop-color="#5d6772" />
+                <stop offset="100%" stop-color="#1e242a" />
+              </linearGradient>
+
+              <linearGradient id="steelBeam" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#48535e" />
+                <stop offset="45%" stop-color="#2f3740" />
+                <stop offset="100%" stop-color="#1c2228" />
+              </linearGradient>
+
+              <linearGradient id="wedgeSteel" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#e3ebf2" />
+                <stop offset="45%" stop-color="#7c8793" />
+                <stop offset="100%" stop-color="#2e353d" />
+              </linearGradient>
+
+              <linearGradient id="scarGlow" x1="0%" y1="100%" x2="0%" y2="0%">
+                <stop offset="0%" stop-color="#ff6a1a" stop-opacity="0.98" />
+                <stop offset="35%" stop-color="#ff3312" stop-opacity="0.82" />
+                <stop offset="100%" stop-color="#6b1206" stop-opacity="0" />
+              </linearGradient>
+
+              <filter id="hotBlur" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="5" result="b" />
+                <feMerge>
+                  <feMergeNode in="b" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+
+              <clipPath id="shaftInnerClip">
+                <rect x="34" y="18" width="792" height="636" rx="3" />
+              </clipPath>
+            </defs>
+
+            <!-- Outer framed hoistway cutout -->
+            <rect x="28" y="12" width="804" height="648" rx="4" fill="#10151b" stroke="#36404a" stroke-width="2" />
+            <rect x="34" y="18" width="792" height="636" fill="url(#draftGrid)" />
+
+            <g clip-path="url(#shaftInnerClip)">
+              <!-- Scrolling concrete shaft wall bolts & floor marker lines -->
+              <g id="wall-markers"></g>
+
+              <!-- Side concrete structural walls -->
+              <rect x="34" y="18" width="66" height="636" fill="#181e25" stroke="#2c353f" stroke-width="1.5" />
+              <rect x="760" y="18" width="66" height="636" fill="#181e25" stroke="#2c353f" stroke-width="1.5" />
+
+              <!-- Heavy T-Section Steel Guide Rails (Left x=136, Right x=724) -->
+              <!-- Left rail -->
+              <rect x="100" y="18" width="26" height="636" fill="#232a31" />
+              <rect x="126" y="18" width="22" height="636" fill="url(#railFace)" stroke="#171c21" stroke-width="1" />
+              <!-- Right rail -->
+              <rect x="734" y="18" width="26" height="636" fill="#232a31" />
+              <rect x="712" y="18" width="22" height="636" fill="url(#railFace)" stroke="#171c21" stroke-width="1" />
+
+              <!-- Glowing friction gouge/score scars etched onto guide rails above wedge bite -->
+              <rect id="scar-left" x="140" y="340" width="9" height="0" fill="url(#scarGlow)" filter="url(#hotBlur)" opacity="0" />
+              <rect id="scar-right" x="711" y="340" width="9" height="0" fill="url(#scarGlow)" filter="url(#hotBlur)" opacity="0" />
+
+              <!-- Continuous Governor Wire Rope (runs cleanly down right corridor x=678) -->
+              <line id="gov-rope-top" x1="518" y1="126" x2="678" y2="126" stroke="#a6b1bc" stroke-width="3" />
+              <circle cx="678" cy="136" r="10" fill="#2d353e" stroke="#7c8792" stroke-width="2" />
+              <line id="gov-rope-vert" x1="678" y1="136" x2="678" y2="654" stroke="#9aa6b2" stroke-width="3" stroke-dasharray="6 3" />
+
+              <!-- BOTTOM PIT HYDRAULIC BUFFERS (gives grounded scale & stopping point) -->
+              <g id="pit-buffers" transform="translate(0, 618)">
+                <rect x="260" y="0" width="52" height="36" fill="#262e36" stroke="#48535f" stroke-width="1.5" />
+                <rect x="274" y="-12" width="24" height="14" fill="#6d7884" />
+                <rect x="548" y="0" width="52" height="36" fill="#262e36" stroke="#48535f" stroke-width="1.5" />
+                <rect x="562" y="-12" width="24" height="14" fill="#6d7884" />
+              </g>
+
+              <!-- ============================================================ -->
+              <!-- CENTRIFUGAL FLYWEIGHT GOVERNOR ASSEMBLY (Upper Center Hero)  -->
+              <!-- ============================================================ -->
+              <g id="governor-assembly" transform="translate(430, 134)">
+                <!-- Heavy mounting pedestal frame -->
+                <rect x="-128" y="-106" width="256" height="202" rx="8" fill="#14191f" stroke="#313a45" stroke-width="2" />
+                <text x="0" y="-87" text-anchor="middle" fill="#92a0ad" font-size="9" font-weight="700" letter-spacing="2.2">CENTRIFUGAL GOVERNOR</text>
+
+                <!-- Overspeed status arc behind ratchet -->
+                <path d="M -86 18 A 88 88 0 0 1 86 18" fill="none" stroke="#29313a" stroke-width="7" stroke-linecap="round" />
+                <path id="gov-arc" d="M -86 18 A 88 88 0 0 1 86 18" fill="none" stroke="#5cc7ea" stroke-width="7" stroke-linecap="round" stroke-dasharray="280" stroke-dashoffset="190" />
+
+                <!-- Fixed outer toothed RATCHET RING (generated by JS) -->
+                <g id="ratchet-ring"></g>
+
+                <!-- Rotating Governor Sheave + Spokes -->
+                <g id="gov-sheave">
+                  <circle r="58" fill="#1c2229" stroke="#7c8894" stroke-width="5" />
+                  <circle r="48" fill="none" stroke="#343f4a" stroke-width="2" />
+                  <line x1="-48" y1="0" x2="48" y2="0" stroke="#3b4652" stroke-width="6" />
+                  <line x1="0" y1="-48" x2="0" y2="48" stroke="#3b4652" stroke-width="6" />
+                </g>
+
+                <!-- Two Hinged Cast-Iron Flyweights (tucked inward at 0%, FLING WIDE OUTWARD toward ratchet ring at overspeed!) -->
+                <g id="flyweight-left" transform="translate(0, 0) rotate(-14)">
+                  <line x1="0" y1="0" x2="-24" y2="38" stroke="#b9c4ce" stroke-width="5" stroke-linecap="round" />
+                  <path d="M -36 30 L -16 24 L -12 46 L -38 52 Z" fill="#d99a32" stroke="#181d23" stroke-width="2" id="fw-l-body" />
+                </g>
+                <g id="flyweight-right" transform="translate(0, 0) rotate(14)">
+                  <line x1="0" y1="0" x2="24" y2="38" stroke="#b9c4ce" stroke-width="5" stroke-linecap="round" />
+                  <path d="M 36 30 L 16 24 L 12 46 L 38 52 Z" fill="#d99a32" stroke="#181d23" stroke-width="2" id="fw-r-body" />
+                </g>
+
+                <!-- Menacing Trip Ratchet Pawl (slams into toothed ring at 50% & locks!) -->
+                <g id="trip-pawl" transform="translate(96, -24) rotate(-26)">
+                  <path d="M -4 -8 L 28 -4 L 24 8 L -34 10 L -18 -8 Z" fill="#98a4b0" stroke="#14181c" stroke-width="2" id="pawl-body" />
+                  <circle cx="0" cy="0" r="5" fill="#f0a419" />
+                </g>
+
+                <!-- Center Hub -->
+                <circle r="14" fill="#3f4a55" stroke="#bcc6d0" stroke-width="2.5" />
+                <circle r="5" fill="#15191e" />
+              </g>
+
+              <!-- ============================================================ -->
+              <!-- ELEVATOR CAR FRAME, SAFETY PLANK, SPRINGS & SERRATED WEDGES  -->
+              <!-- ============================================================ -->
+              <g id="elevator-car" transform="translate(0, 320)">
+                <!-- Main hoist suspension cables -->
+                <line x1="395" y1="-320" x2="395" y2="-40" stroke="#535f6b" stroke-width="2" opacity="0.55" />
+                <line x1="465" y1="-320" x2="465" y2="-40" stroke="#535f6b" stroke-width="2" opacity="0.55" />
+
+                <!-- Recessed car cab silhouette behind crosshead -->
+                <rect x="206" y="-20" width="448" height="190" fill="#161d24" stroke="#303b46" stroke-width="2" />
+                <rect x="224" y="-4" width="412" height="156" fill="#11161c" stroke="#262f38" stroke-width="1" />
+                <!-- Cab interior subtle vertical slat ribs -->
+                <g stroke="#1e2730" stroke-width="2">
+                  <line x1="292" y1="-4" x2="292" y2="152" />
+                  <line x1="361" y1="-4" x2="361" y2="152" />
+                  <line x1="430" y1="-4" x2="430" y2="152" />
+                  <line x1="499" y1="-4" x2="499" y2="152" />
+                  <line x1="568" y1="-4" x2="568" y2="152" />
+                </g>
+
+                <!-- Car Crosshead Beam -->
+                <rect x="172" y="-36" width="516" height="22" rx="2" fill="url(#steelBeam)" stroke="#67737f" stroke-width="1.5" />
+                <!-- Overspeed Status Lamp Bar on Crosshead -->
+                <rect id="crosshead-lamp" x="350" y="-30" width="160" height="10" rx="2" fill="#2c6f85" />
+                <text id="crosshead-flag" x="430" y="76" text-anchor="middle" fill="#637687" font-size="13" font-weight="800" letter-spacing="4">DESCENDING</text>
+
+                <!-- Side vertical steel stiles flanking the cab -->
+                <rect x="172" y="-14" width="24" height="184" fill="#2d363f" stroke="#5a6570" stroke-width="1.5" />
+                <rect x="664" y="-14" width="24" height="184" fill="#2d363f" stroke="#5a6570" stroke-width="1.5" />
+
+                <!-- Right side governor rope clamp & trip bell-crank lever -->
+                <g id="trip-lever" transform="translate(678, 118) rotate(0)">
+                  <line x1="-18" y1="0" x2="18" y2="0" stroke="#f0a419" stroke-width="6" stroke-linecap="round" />
+                  <circle cx="0" cy="0" r="7" fill="#d99a32" stroke="#181d22" stroke-width="2" />
+                </g>
+
+                <!-- Heavy Bottom SAFETY PLANK (houses wedges, linkage & coil springs!) -->
+                <rect x="150" y="160" width="560" height="58" rx="3" fill="url(#steelBeam)" stroke="#707c88" stroke-width="2" />
+                <rect x="164" y="170" width="532" height="38" fill="#181e25" stroke="#36414c" stroke-width="1.2" />
+
+                <!-- Center mechanical safety synchronizing rod -->
+                <rect id="sync-rod" x="216" y="185" width="428" height="8" rx="2" fill="#9eaab5" stroke="#1b2128" stroke-width="1" />
+                <!-- Center LOCKED cam indicator -->
+                <rect id="center-cam" x="410" y="173" width="40" height="32" rx="3" fill="#2d3843" stroke="#85929f" stroke-width="1.8" />
+                <circle id="center-cam-pin" cx="430" cy="189" r="6" fill="#68cae8" />
+
+                <!-- LEFT DUPLEX HELICAL COIL SPRING (compresses violently under arrest load!) -->
+                <g id="spring-left-wrap" transform="translate(232, 160)">
+                  <rect x="-26" y="-4" width="52" height="8" rx="2" fill="#6e7a86" />
+                  <g id="spring-left" transform="scale(1, 1)">
+                    <path d="M -20 -68 L 20 -58 L -20 -46 L 20 -34 L -20 -22 L 20 -10 L -20 -2" fill="none" stroke="#cfd8e0" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round" id="coil-path-l" />
+                  </g>
+                  <rect id="spring-cap-l" x="-26" y="-76" width="52" height="9" rx="2" fill="#919da8" stroke="#1c2228" stroke-width="1.5" />
+                </g>
+
+                <!-- RIGHT DUPLEX HELICAL COIL SPRING -->
+                <g id="spring-right-wrap" transform="translate(628, 160)">
+                  <rect x="-26" y="-4" width="52" height="8" rx="2" fill="#6e7a86" />
+                  <g id="spring-right" transform="scale(1, 1)">
+                    <path d="M -20 -68 L 20 -58 L -20 -46 L 20 -34 L -20 -22 L 20 -10 L -20 -2" fill="none" stroke="#cfd8e0" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round" id="coil-path-r" />
+                  </g>
+                  <rect id="spring-cap-r" x="-26" y="-76" width="52" height="9" rx="2" fill="#919da8" stroke="#1c2228" stroke-width="1.5" />
+                </g>
+
+                <!-- LEFT SAFETY JAW BLOCK & MENACING SERRATED WEDGE (inner edge x=148 bites left T-rail!) -->
+                <g id="jaw-left" transform="translate(160, 152)">
+                  <path d="M 2 -6 L 56 -6 L 56 66 L 14 66 L 2 40 Z" fill="#232a32" stroke="#6d7884" stroke-width="2" />
+                  <g id="wedge-left" transform="translate(10, 22)">
+                    <path
+                      d="M -6 -22 L 26 -22 L 10 38 L -6 38 Z"
+                      fill="url(#wedgeSteel)"
+                      stroke="#15191e"
+                      stroke-width="1.5"
+                    />
+                    <path
+                      id="teeth-left"
+                      d="M -6 -16 L -14 -12 L -6 -8 L -14 -4 L -6 0 L -14 4 L -6 8 L -14 12 L -6 16 L -14 20 L -6 24 L -14 28 L -6 32"
+                      fill="#e8eef4"
+                      stroke="#1a2026"
+                      stroke-width="1"
+                    />
+                  </g>
+                </g>
+
+                <!-- RIGHT SAFETY JAW BLOCK & MENACING SERRATED WEDGE (inner edge x=712 bites right T-rail!) -->
+                <g id="jaw-right" transform="translate(700, 152)">
+                  <path d="M -2 -6 L -56 -6 L -56 66 L -14 66 L -2 40 Z" fill="#232a32" stroke="#6d7884" stroke-width="2" />
+                  <g id="wedge-right" transform="translate(-10, 22)">
+                    <path
+                      d="M 6 -22 L -26 -22 L -10 38 L 6 38 Z"
+                      fill="url(#wedgeSteel)"
+                      stroke="#15191e"
+                      stroke-width="1.5"
+                    />
+                    <path
+                      id="teeth-right"
+                      d="M 6 -16 L 14 -12 L 6 -8 L 14 -4 L 6 0 L 14 4 L 6 8 L 14 12 L 6 16 L 14 20 L 6 24 L 14 28 L 6 32"
+                      fill="#e8eef4"
+                      stroke="#1a2026"
+                      stroke-width="1"
+                    />
+                  </g>
+                </g>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <canvas id="fx-canvas"></canvas>
+
+        <aside class="copy-col">
+          <div>
+            <div class="eyebrow">Hoistway Cutaway · Type B</div>
+            <h1>Governor Brake</h1>
+            <div class="status-pill" id="status-pill">
+              <span class="status-dot" id="status-dot"></span>
+              <span id="status-text">Rated Descent</span>
+            </div>
+            <div class="state-note-wrap">
+              <p class="state-note is-first" id="note-0">
+                Car tracking smoothly down the steel T-rails. Governor flyweights sit tucked while serrated wedges hold clean daylight clearance.
+              </p>
+              <p class="state-note" id="note-1">
+                Overspeed threshold crossed. Flyweights fling wide, slamming the ratchet pawl home as hardened wedges bite steel in a shower of sparks.
+              </p>
+              <p class="state-note" id="note-2">
+                Full mechanical lock at zero velocity. Duplex coil springs settled tight at 142 kN over scorched steel rail scores.
+              </p>
+            </div>
+          </div>
+
+          <div class="telemetry">
+            <div>
+              <div class="metric-label">Car Speed</div>
+              <div class="metric-val"><span id="val-speed">2.5</span><span class="unit">m/s</span></div>
+            </div>
+            <div>
+              <div class="metric-label">Governor</div>
+              <div class="metric-val" id="val-gov">ARMED</div>
+            </div>
+            <div>
+              <div class="metric-label">Wedge Bite</div>
+              <div class="metric-val"><span id="val-bite">0.0</span><span class="unit">mm</span></div>
+            </div>
+            <div>
+              <div class="metric-label">Spring Load</div>
+              <div class="metric-val"><span id="val-load">0</span><span class="unit">kN</span></div>
+            </div>
+            <div class="progress-rail">
+              <div class="progress-track">
+                <div class="progress-fill" id="progress-fill"></div>
+              </div>
+              <span class="pct-label" id="val-pct">00%</span>
+            </div>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

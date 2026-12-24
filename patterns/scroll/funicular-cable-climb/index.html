@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Funicular Cable Climb</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --fg: #1d2633;
+        --fg-muted: rgba(29, 38, 51, 0.72);
+        --rule: rgba(29, 38, 51, 0.22);
+        --chip-bg: rgba(248, 243, 234, 0.56);
+        --terracotta: #c2553a;
+        --brass: #d4a44e;
+      }
+
+      html,
+      body {
+        margin: 0;
+        background: #141c2d;
+        color: var(--fg);
+      }
+
+      .scroll-track {
+        position: relative;
+        height: 460vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      .scene-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      /* Editorial header stays cleanly inside upper-left sky */
+      .editorial {
+        position: absolute;
+        top: clamp(24px, 4.8vh, 46px);
+        left: clamp(24px, 3.8vw, 52px);
+        max-width: 400px;
+        z-index: 4;
+        pointer-events: none;
+        color: var(--fg);
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--fg-muted);
+        margin-bottom: 10px;
+      }
+
+      .headline {
+        font-family: var(--serif);
+        font-size: clamp(28px, 4vw, 52px);
+        font-weight: 600;
+        line-height: 1.02;
+        letter-spacing: -0.02em;
+        margin: 0 0 12px;
+      }
+
+      .lead {
+        font-family: var(--sans);
+        font-size: clamp(13px, 1.15vw, 15px);
+        line-height: 1.48;
+        color: var(--fg-muted);
+        margin: 0 0 18px;
+        max-width: 340px;
+      }
+
+      .telemetry {
+        display: grid;
+        grid-template-columns: repeat(3, auto);
+        gap: 18px;
+        padding-top: 12px;
+        border-top: 1px solid var(--rule);
+        width: fit-content;
+      }
+
+      .stat {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .stat-label {
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--fg-muted);
+      }
+
+      .stat-val {
+        font-family: var(--sans);
+        font-size: 15px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.01em;
+      }
+
+      .phase-chip {
+        position: absolute;
+        bottom: clamp(18px, 3.6vh, 34px);
+        right: clamp(20px, 3.4vw, 46px);
+        z-index: 4;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        background: rgba(16, 23, 38, 0.72);
+        backdrop-filter: blur(8px);
+        color: #f4eee1;
+        border: 1px solid rgba(244, 238, 225, 0.18);
+        font-family: var(--sans);
+        font-size: 11.5px;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+      }
+
+      .phase-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #f2a64b;
+      }
+
+      .rail-progress {
+        position: absolute;
+        right: clamp(16px, 2.2vw, 28px);
+        top: 50%;
+        transform: translateY(-50%);
+        height: 180px;
+        width: 2px;
+        background: rgba(244, 238, 225, 0.25);
+        z-index: 4;
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .rail-progress-fill {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 100%;
+        background: #f4a450;
+        transform-origin: bottom center;
+        transform: scaleY(0);
+      }
+
+      @media (max-width: 640px) {
+        .editorial {
+          max-width: 240px;
+        }
+        .lead {
+          display: none;
+        }
+        .telemetry {
+          gap: 12px;
+        }
+        .rail-progress {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track" id="track">
+      <div class="stage" id="stage">
+        <svg
+          class="scene-svg"
+          id="scene"
+          viewBox="0 0 1280 720"
+          preserveAspectRatio="xMidYMid slice"
+          aria-label="Funicular cable railway climbing a limestone cliff from the harbor town to the upper terminus cafe at dusk"
+        >
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" id="skyStop0" stop-color="#a8c3d8" />
+              <stop offset="48%" id="skyStop1" stop-color="#dce4e8" />
+              <stop offset="100%" id="skyStop2" stop-color="#f2d6b4" />
+            </linearGradient>
+
+            <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" id="sunCore" stop-color="#fff6d9" stop-opacity="0.95" />
+              <stop offset="35%" id="sunMid" stop-color="#f7be72" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="#f29b4b" stop-opacity="0" />
+            </radialGradient>
+
+            <radialGradient id="bulbHalo" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffe7a3" stop-opacity="0.95" />
+              <stop offset="40%" stop-color="#ffaa3d" stop-opacity="0.42" />
+              <stop offset="100%" stop-color="#ff8a1f" stop-opacity="0" />
+            </radialGradient>
+
+            <linearGradient id="cliffGrad" x1="0.2" y1="0" x2="0.85" y2="1">
+              <stop offset="0%" id="cliffStop0" stop-color="#d8ccb7" />
+              <stop offset="50%" id="cliffStop1" stop-color="#b49e83" />
+              <stop offset="100%" id="cliffStop2" stop-color="#76675a" />
+            </linearGradient>
+
+            <linearGradient id="cliffShadowGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" id="shadeStop0" stop-color="#8c7a69" />
+              <stop offset="100%" id="shadeStop1" stop-color="#453d38" />
+            </linearGradient>
+
+            <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" id="seaStop0" stop-color="#799db2" />
+              <stop offset="100%" id="seaStop1" stop-color="#496a80" />
+            </linearGradient>
+
+            <linearGradient id="viaductGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" id="viaStop0" stop-color="#d5cab5" />
+              <stop offset="100%" id="viaStop1" stop-color="#8a7e6d" />
+            </linearGradient>
+
+            <clipPath id="viaductClip">
+              <path d="M 155 612 L 1055 215 L 1280 215 L 1280 720 L 155 720 Z" />
+            </clipPath>
+          </defs>
+
+          <!-- Sky backdrop -->
+          <rect x="0" y="0" width="1280" height="720" fill="url(#skyGrad)" />
+
+          <!-- Subtle twilight stars (appear toward upper terminus) -->
+          <g id="stars" opacity="0">
+            <circle cx="540" cy="76" r="1.4" fill="#fff7e2" />
+            <circle cx="622" cy="52" r="1.1" fill="#fff7e2" />
+            <circle cx="695" cy="96" r="1.6" fill="#ffe8bd" />
+            <circle cx="770" cy="64" r="1.2" fill="#fff7e2" />
+            <circle cx="848" cy="48" r="1.5" fill="#fff7e2" />
+            <circle cx="912" cy="84" r="1.1" fill="#fff7e2" />
+            <circle cx="468" cy="118" r="1.2" fill="#fff7e2" />
+            <circle cx="604" cy="142" r="1.0" fill="#fff7e2" />
+            <circle cx="804" cy="128" r="1.3" fill="#ffe8bd" />
+            <circle cx="945" cy="42" r="1.4" fill="#fff7e2" />
+            <circle cx="1095" cy="48" r="1.2" fill="#fff7e2" />
+            <circle cx="1210" cy="72" r="1.5" fill="#fff7e2" />
+          </g>
+
+          <!-- Sun setting behind far horizon ridge -->
+          <g id="sunGroup" transform="translate(650 285)">
+            <circle cx="0" cy="0" r="130" fill="url(#sunGlow)" />
+            <circle cx="0" cy="0" r="30" id="sunDisc" fill="#fff4cf" opacity="0.92" />
+          </g>
+
+          <!-- Drifting cloud bands -->
+          <g id="clouds" opacity="0.68">
+            <path id="cloud1" d="M 480 175 Q 520 154 575 162 Q 618 140 676 158 Q 722 152 752 175 Z" fill="#f7efe3" />
+            <path id="cloud2" d="M 790 120 Q 824 103 868 112 Q 905 98 946 116 L 972 120 Z" fill="#f4e6d2" opacity="0.72" />
+            <path id="cloud3" d="M 410 245 Q 456 228 504 238 Q 542 224 584 245 Z" fill="#f9efe0" opacity="0.6" />
+          </g>
+
+          <!-- Distant mountain silhouettes -->
+          <g id="farMountains">
+            <path d="M 0 430 L 145 360 L 290 398 L 430 326 L 560 368 L 710 302 L 855 348 L 990 278 L 1140 318 L 1280 264 L 1280 720 L 0 720 Z" fill="#90a2b2" id="mtnFar" />
+            <path d="M 0 482 L 185 415 L 340 448 L 515 390 L 665 426 L 820 355 L 980 398 L 1280 320 L 1280 720 L 0 720 Z" fill="#6f8496" id="mtnMid" />
+          </g>
+
+          <!-- Sea bay & quay waterline -->
+          <g id="seaGroup">
+            <rect x="0" y="510" width="760" height="210" fill="url(#seaGrad)" />
+            <path d="M 60 546 H 170 M 220 568 H 310 M 140 598 H 248 M 360 552 H 435" stroke="#fff3de" stroke-opacity="0.22" stroke-width="1.5" stroke-linecap="round" />
+          </g>
+
+          <!-- Hillside town squares up below as camera ascends -->
+          <g id="townLayer" transform="translate(30 435)">
+            <g id="townCluster">
+              <!-- Piazza base grid that squares up cleanly -->
+              <rect x="0" y="128" width="520" height="190" fill="#c7b69d" id="townGround" />
+              <!-- Orderly piazza avenues -->
+              <path d="M 0 185 H 520 M 0 245 H 520 M 112 128 V 318 M 242 128 V 318 M 372 128 V 318" stroke="#e4d6c0" stroke-opacity="0.58" stroke-width="8" />
+              <!-- Square fountain plaza -->
+              <rect x="262" y="196" width="90" height="38" fill="#d9cbb3" />
+              <circle cx="307" cy="215" r="8" fill="#6a90a6" />
+
+              <!-- Row 1 Terracotta Blocks -->
+              <g id="townBlocks">
+                <rect x="18" y="138" width="78" height="36" fill="#dfd2bc" />
+                <polygon points="15,138 57,120 99,138" fill="#b4563d" />
+                <rect x="130" y="135" width="92" height="40" fill="#e5d7bf" />
+                <polygon points="126,135 176,116 226,135" fill="#c36344" />
+                <rect x="256" y="140" width="98" height="35" fill="#d7c5ab" />
+                <polygon points="252,140 305,122 358,140" fill="#9f4b37" />
+                <rect x="392" y="132" width="102" height="42" fill="#e2d3ba" />
+                <polygon points="388,132 443,112 498,132" fill="#b9583e" />
+
+                <!-- Campanile clock tower -->
+                <rect x="192" y="88" width="24" height="86" fill="#e3d5be" />
+                <polygon points="190,88 204,64 218,88" fill="#a84d37" />
+                <circle cx="204" cy="108" r="5" fill="#3a332d" />
+
+                <!-- Row 2 Piazza Blocks -->
+                <rect x="22" y="198" width="76" height="38" fill="#d8c8af" />
+                <rect x="20" y="190" width="80" height="9" fill="#b55940" />
+                <rect x="134" y="196" width="90" height="40" fill="#e1d3bb" />
+                <rect x="132" y="188" width="94" height="9" fill="#c46646" />
+                <rect x="388" y="196" width="108" height="40" fill="#d9cab2" />
+                <rect x="386" y="188" width="112" height="9" fill="#a74e38" />
+
+                <!-- Row 3 Lower Quay Blocks -->
+                <rect x="24" y="258" width="74" height="44" fill="#d4c2a8" />
+                <rect x="22" y="250" width="78" height="9" fill="#aa5039" />
+                <rect x="132" y="256" width="96" height="46" fill="#dfcfb7" />
+                <rect x="130" y="248" width="100" height="9" fill="#c06143" />
+                <rect x="256" y="258" width="98" height="44" fill="#d8c8af" />
+                <rect x="254" y="250" width="102" height="9" fill="#9e4a35" />
+                <rect x="388" y="256" width="112" height="46" fill="#e1d2ba" />
+                <rect x="386" y="248" width="116" height="9" fill="#b6593f" />
+              </g>
+
+              <!-- Warm town evening lights (fade on as elevation rises into twilight) -->
+              <g id="townLights" opacity="0">
+                <rect x="30" y="150" width="6" height="6" fill="#ffd27d" />
+                <rect x="46" y="150" width="6" height="6" fill="#ffd27d" />
+                <rect x="70" y="150" width="6" height="6" fill="#ffc45c" />
+                <rect x="142" y="148" width="6" height="6" fill="#ffd27d" />
+                <rect x="164" y="148" width="6" height="6" fill="#ffbf52" />
+                <rect x="186" y="148" width="6" height="6" fill="#ffd27d" />
+                <rect x="201" y="124" width="6" height="8" fill="#ffe1a0" />
+                <rect x="270" y="152" width="6" height="6" fill="#ffd27d" />
+                <rect x="294" y="152" width="6" height="6" fill="#ffc45c" />
+                <rect x="322" y="152" width="6" height="6" fill="#ffd27d" />
+                <rect x="408" y="146" width="6" height="6" fill="#ffd27d" />
+                <rect x="434" y="146" width="6" height="6" fill="#ffbf52" />
+                <rect x="466" y="146" width="6" height="6" fill="#ffd27d" />
+                <rect x="36" y="210" width="6" height="6" fill="#ffd27d" />
+                <rect x="64" y="210" width="6" height="6" fill="#ffc45c" />
+                <rect x="150" y="208" width="6" height="6" fill="#ffd27d" />
+                <rect x="182" y="208" width="6" height="6" fill="#ffbf52" />
+                <rect x="404" y="208" width="6" height="6" fill="#ffd27d" />
+                <rect x="438" y="208" width="6" height="6" fill="#ffd27d" />
+                <rect x="470" y="208" width="6" height="6" fill="#ffc45c" />
+                <rect x="42" y="272" width="6" height="6" fill="#ffd27d" />
+                <rect x="148" y="270" width="6" height="6" fill="#ffd27d" />
+                <rect x="176" y="270" width="6" height="6" fill="#ffc45c" />
+                <rect x="274" y="272" width="6" height="6" fill="#ffd27d" />
+                <rect x="314" y="272" width="6" height="6" fill="#ffbf52" />
+                <rect x="412" y="270" width="6" height="6" fill="#ffd27d" />
+                <rect x="456" y="270" width="6" height="6" fill="#ffd27d" />
+                <!-- Piazza streetlamp halos -->
+                <circle cx="112" cy="185" r="10" fill="url(#bulbHalo)" />
+                <circle cx="242" cy="185" r="10" fill="url(#bulbHalo)" />
+                <circle cx="372" cy="185" r="10" fill="url(#bulbHalo)" />
+                <circle cx="242" cy="245" r="10" fill="url(#bulbHalo)" />
+                <circle cx="372" cy="245" r="10" fill="url(#bulbHalo)" />
+                <circle cx="307" cy="215" r="14" fill="url(#bulbHalo)" />
+              </g>
+            </g>
+          </g>
+
+          <!-- Main Limestone Cliff Mass -->
+          <g id="cliffMass">
+            <path d="M 105 720 L 218 655 L 420 550 L 580 470 L 795 360 L 970 250 L 1045 215 L 1280 205 L 1280 720 Z" fill="url(#cliffGrad)" />
+            <!-- Faceted rock strata & shadow ribs -->
+            <path d="M 420 550 L 530 620 L 455 720 L 105 720 Z" fill="url(#cliffShadowGrad)" opacity="0.48" />
+            <path d="M 650 434 L 780 515 L 705 720 L 540 720 L 620 545 Z" fill="url(#cliffShadowGrad)" opacity="0.54" />
+            <path d="M 885 304 L 1015 390 L 950 720 L 820 720 L 895 470 Z" fill="url(#cliffShadowGrad)" opacity="0.52" />
+            <path d="M 1045 215 L 1145 318 L 1110 720 L 1280 720 L 1280 205 Z" fill="url(#cliffShadowGrad)" opacity="0.34" />
+            <!-- Mediterranean cypress & scrub silhouettes perched along ridges -->
+            <g fill="#364a3e" id="foliage">
+              <ellipse cx="478" cy="528" rx="7" ry="18" />
+              <ellipse cx="494" cy="532" rx="6" ry="14" />
+              <ellipse cx="755" cy="390" rx="8" ry="20" />
+              <ellipse cx="774" cy="396" rx="6" ry="14" />
+              <ellipse cx="942" cy="272" rx="7" ry="18" />
+              <ellipse cx="1238" cy="190" rx="8" ry="24" />
+              <ellipse cx="1256" cy="196" rx="6" ry="16" />
+              <path d="M 380 582 Q 395 562 414 576 Q 428 564 440 580 Z" />
+              <path d="M 812 372 Q 828 354 844 366 Q 858 352 872 368 Z" />
+            </g>
+          </g>
+
+          <!-- Masonry Viaduct Deck & Arches -->
+          <g id="viaduct">
+            <!-- Viaduct stone retaining body under rails -->
+            <polygon points="155,616 1055,222 1055,310 155,704" fill="url(#viaductGrad)" />
+            <!-- Cut-through arched viaduct openings -->
+            <g fill="#5b5149" id="viaductArches">
+              <path d="M 285 648 A 28 28 0 0 1 341 624 L 341 698 L 285 698 Z" />
+              <path d="M 392 601 A 28 28 0 0 1 448 577 L 448 660 L 392 660 Z" />
+              <path d="M 499 554 A 28 28 0 0 1 555 530 L 555 612 L 499 612 Z" />
+              <path d="M 606 507 A 28 28 0 0 1 662 483 L 662 565 L 606 565 Z" />
+              <path d="M 713 460 A 28 28 0 0 1 769 436 L 769 518 L 713 518 Z" />
+              <path d="M 820 413 A 28 28 0 0 1 876 389 L 876 471 L 820 471 Z" />
+              <path d="M 927 366 A 28 28 0 0 1 983 342 L 983 424 L 927 424 Z" />
+            </g>
+            <!-- Stone parapet cornice line -->
+            <line x1="150" y1="614" x2="1055" y2="220" stroke="#ebe1cf" stroke-width="4" />
+            <line x1="150" y1="622" x2="1055" y2="228" stroke="#6f6356" stroke-width="2" />
+          </g>
+
+          <!-- Mid-slope Signal Station Pavilion (grounded on stone pier behind passing loop) -->
+          <g id="midStation" transform="translate(598 358)">
+            <!-- Limestone retaining pier grounding station cleanly down to viaduct -->
+            <rect x="-34" y="-8" width="70" height="72" fill="#9c8d7a" stroke="#5f5446" stroke-width="1" />
+            <g transform="rotate(-23.8)">
+              <rect x="-36" y="-44" width="76" height="44" fill="#e5d8c2" stroke="#6e6253" stroke-width="1" />
+              <polygon points="-44,-44 2,-64 48,-44" fill="#b4553c" />
+              <rect x="-24" y="-32" width="14" height="18" rx="6" fill="#46596e" class="station-win" />
+              <rect x="-2" y="-32" width="14" height="18" rx="6" fill="#46596e" class="station-win" />
+              <rect x="20" y="-32" width="12" height="22" fill="#3a332d" />
+              <text x="2" y="-4" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="6.5" font-weight="700" letter-spacing="1.2" fill="#3b3129">MIDPOINT</text>
+            </g>
+          </g>
+
+          <!-- Dual Steel Rails with Diamond Passing Loop at Midpoint -->
+          <g id="railSystem">
+            <!-- Rear / Upper Turnout Track (Car 02 descends along this lane) -->
+            <path
+              id="railUpper"
+              d="M 190 594 L 408 498 C 488 462 544 402 622 368 C 700 334 762 340 842 306 L 1055 214"
+              fill="none"
+              stroke="#3b444e"
+              stroke-width="4.5"
+              stroke-linecap="round"
+            />
+            <path
+              d="M 190 594 L 408 498 C 488 462 544 402 622 368 C 700 334 762 340 842 306 L 1055 214"
+              fill="none"
+              stroke="#cdd6de"
+              stroke-width="1.6"
+              stroke-linecap="round"
+            />
+
+            <!-- Front / Lower Turnout Track (Car 01 ascends along this lane) -->
+            <path
+              id="railLower"
+              d="M 190 606 L 408 510 C 488 474 554 484 632 450 C 710 416 762 356 842 322 L 1055 224"
+              fill="none"
+              stroke="#2a323b"
+              stroke-width="5"
+              stroke-linecap="round"
+            />
+            <path
+              d="M 190 606 L 408 510 C 488 474 554 484 632 450 C 710 416 762 356 842 322 L 1055 224"
+              fill="none"
+              stroke="#dce4ea"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            />
+
+            <!-- Animated Haul Cable traveling along both tracks -->
+            <path
+              id="cableUpper"
+              d="M 190 590 L 408 494 C 488 458 544 398 622 364 C 700 330 762 336 842 302 L 1055 208"
+              fill="none"
+              stroke="#1c222a"
+              stroke-width="2"
+              stroke-dasharray="10 6"
+              stroke-dashoffset="0"
+            />
+            <path
+              id="cableLower"
+              d="M 190 602 L 408 506 C 488 470 554 480 632 446 C 710 412 762 352 842 318 L 1055 218"
+              fill="none"
+              stroke="#202730"
+              stroke-width="2.2"
+              stroke-dasharray="10 6"
+              stroke-dashoffset="0"
+            />
+          </g>
+
+          <!-- Guide Sheaves mounted along the masonry piers -->
+          <g id="sheaves">
+            <g class="sheave-wrap" transform="translate(300 548)">
+              <rect x="-5" y="0" width="10" height="12" fill="#4f4840" />
+              <g class="sheave-wheel">
+                <circle r="8.5" fill="#2e363f" stroke="#d4a44e" stroke-width="1.8" />
+                <line x1="-7" y1="0" x2="7" y2="0" stroke="#cbd2d9" stroke-width="1.4" />
+                <line x1="0" y1="-7" x2="0" y2="7" stroke="#cbd2d9" stroke-width="1.4" />
+              </g>
+            </g>
+            <g class="sheave-wrap" transform="translate(422 495)">
+              <rect x="-5" y="0" width="10" height="12" fill="#4f4840" />
+              <g class="sheave-wheel">
+                <circle r="8.5" fill="#2e363f" stroke="#d4a44e" stroke-width="1.8" />
+                <line x1="-7" y1="0" x2="7" y2="0" stroke="#cbd2d9" stroke-width="1.4" />
+                <line x1="0" y1="-7" x2="0" y2="7" stroke="#cbd2d9" stroke-width="1.4" />
+              </g>
+            </g>
+            <g class="sheave-wrap" transform="translate(546 436)">
+              <rect x="-5" y="0" width="10" height="12" fill="#4f4840" />
+              <g class="sheave-wheel">
+                <circle r="8.5" fill="#2e363f" stroke="#d4a44e" stroke-width="1.8" />
+                <line x1="-7" y1="0" x2="7" y2="0" stroke="#cbd2d9" stroke-width="1.4" />
+                <line x1="0" y1="-7" x2="0" y2="7" stroke="#cbd2d9" stroke-width="1.4" />
+              </g>
+            </g>
+            <g class="sheave-wrap" transform="translate(684 374)">
+              <rect x="-5" y="0" width="10" height="12" fill="#4f4840" />
+              <g class="sheave-wheel">
+                <circle r="8.5" fill="#2e363f" stroke="#d4a44e" stroke-width="1.8" />
+                <line x1="-7" y1="0" x2="7" y2="0" stroke="#cbd2d9" stroke-width="1.4" />
+                <line x1="0" y1="-7" x2="0" y2="7" stroke="#cbd2d9" stroke-width="1.4" />
+              </g>
+            </g>
+            <g class="sheave-wrap" transform="translate(816 322)">
+              <rect x="-5" y="0" width="10" height="12" fill="#4f4840" />
+              <g class="sheave-wheel">
+                <circle r="8.5" fill="#2e363f" stroke="#d4a44e" stroke-width="1.8" />
+                <line x1="-7" y1="0" x2="7" y2="0" stroke="#cbd2d9" stroke-width="1.4" />
+                <line x1="0" y1="-7" x2="0" y2="7" stroke="#cbd2d9" stroke-width="1.4" />
+              </g>
+            </g>
+            <g class="sheave-wrap" transform="translate(944 266)">
+              <rect x="-5" y="0" width="10" height="12" fill="#4f4840" />
+              <g class="sheave-wheel">
+                <circle r="8.5" fill="#2e363f" stroke="#d4a44e" stroke-width="1.8" />
+                <line x1="-7" y1="0" x2="7" y2="0" stroke="#cbd2d9" stroke-width="1.4" />
+                <line x1="0" y1="-7" x2="0" y2="7" stroke="#cbd2d9" stroke-width="1.4" />
+              </g>
+            </g>
+          </g>
+
+          <!-- Car 02 (Descending — Slate Teal & Cream, positioned on upper lane) -->
+          <g id="car02" transform="translate(1015 232)">
+            <!-- Stepped triangular undercarriage keeps cabin level on the 24° grade -->
+            <polygon points="-32,-8 32,-34 32,-8 -32,12" fill="#26313d" />
+            <circle cx="-18" cy="4" r="6" fill="#171d24" stroke="#8a98a6" stroke-width="1.5" />
+            <circle cx="18" cy="-12" r="6" fill="#171d24" stroke="#8a98a6" stroke-width="1.5" />
+            <!-- Stepped cabin body -->
+            <rect x="-34" y="-56" width="68" height="38" rx="4" fill="#2f5d6b" stroke="#182730" stroke-width="1.2" />
+            <rect x="-34" y="-34" width="68" height="16" fill="#e9decb" />
+            <rect x="-38" y="-61" width="76" height="7" rx="3" fill="#f3ebdc" stroke="#5b4e42" stroke-width="1" />
+            <!-- Windows -->
+            <g class="car-win">
+              <rect x="-26" y="-50" width="14" height="15" rx="2" fill="#b7d2de" />
+              <rect x="-7" y="-50" width="14" height="15" rx="2" fill="#b7d2de" />
+              <rect x="12" y="-50" width="14" height="15" rx="2" fill="#b7d2de" />
+            </g>
+            <!-- Number plate -->
+            <text x="0" y="-22" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="10" font-weight="800" fill="#1c353f" letter-spacing="0.6">02</text>
+            <!-- Warm lamp halo -->
+            <circle cx="-34" cy="-26" r="14" fill="url(#bulbHalo)" class="car-lamp" opacity="0" />
+          </g>
+
+          <!-- Car 01 (Ascending — Terracotta & Brass, foreground lower lane) -->
+          <g id="car01" transform="translate(230 584)">
+            <!-- Stepped undercarriage -->
+            <polygon points="-36,-6 36,-36 36,-4 -36,16" fill="#222830" />
+            <circle cx="-20" cy="7" r="6.8" fill="#161b20" stroke="#c89e51" stroke-width="1.6" />
+            <circle cx="20" cy="-11" r="6.8" fill="#161b20" stroke="#c89e51" stroke-width="1.6" />
+            <!-- Main cabin -->
+            <rect x="-38" y="-62" width="76" height="44" rx="4.5" fill="#c2553a" stroke="#4f2217" stroke-width="1.2" />
+            <rect x="-38" y="-36" width="76" height="18" fill="#f0e4d0" />
+            <rect x="-42" y="-68" width="84" height="8" rx="3.5" fill="#faf3e6" stroke="#614d3d" stroke-width="1" />
+            <!-- Brass waist trim -->
+            <line x1="-38" y1="-36" x2="38" y2="-36" stroke="#d4a44e" stroke-width="2" />
+            <!-- Arched cabin windows -->
+            <g class="car-win">
+              <rect x="-29" y="-56" width="16" height="17" rx="2.5" fill="#cbe0ec" />
+              <rect x="-8" y="-56" width="16" height="17" rx="2.5" fill="#cbe0ec" />
+              <rect x="13" y="-56" width="16" height="17" rx="2.5" fill="#cbe0ec" />
+            </g>
+            <text x="0" y="-23" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="11" font-weight="800" fill="#702c1b" letter-spacing="0.6">01</text>
+            <!-- Headlamp -->
+            <circle cx="38" cy="-28" r="18" fill="url(#bulbHalo)" class="car-lamp" opacity="0" />
+          </g>
+
+          <!-- Lower Quay Station Pavilion -->
+          <g id="lowerStation" transform="translate(155 604)">
+            <rect x="-66" y="-58" width="108" height="88" fill="#e6dac4" stroke="#695e4f" stroke-width="1.2" />
+            <polygon points="-76,-58 -12,-86 52,-58" fill="#b7553b" />
+            <rect x="-52" y="-44" width="22" height="32" rx="11" fill="#3e5163" class="station-win" />
+            <rect x="-18" y="-44" width="22" height="32" rx="11" fill="#3e5163" class="station-win" />
+            <rect x="16" y="-44" width="16" height="32" rx="8" fill="#2c3742" />
+            <rect x="-58" y="0" width="90" height="30" fill="#cfc1a9" />
+            <text x="-12" y="-6" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="8" font-weight="700" letter-spacing="1.6" fill="#3b3129">QUAY · 142M</text>
+          </g>
+
+          <!-- Upper Belvedere Terminus & Cliff-Top Café Terrace -->
+          <g id="upperTerminus" transform="translate(1055 214)">
+            <!-- Stone cliff-top deck -->
+            <rect x="-26" y="-6" width="248" height="22" fill="#d8cbb5" stroke="#6d6254" stroke-width="1" />
+            <!-- Winding house & exposed drive bullwheel -->
+            <rect x="-20" y="-92" width="104" height="86" fill="#eadec8" stroke="#685b4c" stroke-width="1.2" />
+            <polygon points="-28,-92 32,-124 92,-92" fill="#a84c35" />
+            <circle cx="32" cy="-54" r="26" fill="#242c36" />
+            <g id="bullwheel" transform="translate(32 -54)">
+              <circle r="21" fill="none" stroke="#d4a44e" stroke-width="3.5" />
+              <line x1="-20" y1="0" x2="20" y2="0" stroke="#c89e51" stroke-width="2.2" />
+              <line x1="0" y1="-20" x2="0" y2="20" stroke="#c89e51" stroke-width="2.2" />
+              <line x1="-14" y1="-14" x2="14" y2="14" stroke="#c89e51" stroke-width="1.6" />
+              <line x1="14" y1="-14" x2="-14" y2="14" stroke="#c89e51" stroke-width="1.6" />
+              <circle r="5" fill="#d4a44e" />
+            </g>
+            <!-- Signage fascia -->
+            <rect x="-12" y="-18" width="88" height="12" fill="#2d343d" />
+            <text x="32" y="-9" text-anchor="middle" font-family="Inter Var, sans-serif" font-size="7" font-weight="700" letter-spacing="1.8" fill="#f3e9d6">BELVEDERE</text>
+
+            <!-- Cliff-Top Café Pavilion & Terrace -->
+            <rect x="92" y="-66" width="106" height="60" fill="#e5d6be" stroke="#6a5c4e" stroke-width="1" />
+            <polygon points="86,-66 145,-90 206,-66" fill="#b9563c" />
+            <!-- Café striped awning -->
+            <polygon points="88,-42 204,-42 212,-28 80,-28" fill="#c2553a" />
+            <path d="M 102 -42 L 96 -28 M 122 -42 L 118 -28 M 142 -42 L 142 -28 M 162 -42 L 166 -28 M 182 -42 L 188 -28" stroke="#f6edde" stroke-width="4" />
+            <!-- Café arched windows -->
+            <g class="cafe-win">
+              <rect x="104" y="-26" width="22" height="20" rx="10" fill="#516170" />
+              <rect x="135" y="-26" width="22" height="20" rx="10" fill="#516170" />
+              <rect x="166" y="-26" width="22" height="20" rx="10" fill="#516170" />
+            </g>
+            <!-- Terrace wrought-iron balustrade -->
+            <line x1="88" y1="-16" x2="218" y2="-16" stroke="#2c3036" stroke-width="2" />
+            <!-- Bistro poles for festoon string lights -->
+            <line x1="88" y1="-6" x2="88" y2="-86" stroke="#2c3036" stroke-width="2.2" />
+            <line x1="150" y1="-6" x2="150" y2="-82" stroke="#2c3036" stroke-width="2.2" />
+            <line x1="212" y1="-6" x2="212" y2="-86" stroke="#2c3036" stroke-width="2.2" />
+
+            <!-- Catenary wires -->
+            <path d="M 88 -82 Q 119 -62 150 -78 Q 181 -60 212 -82" fill="none" stroke="#1f2329" stroke-width="1.2" />
+            <path d="M 88 -70 Q 150 -52 212 -70" fill="none" stroke="#1f2329" stroke-width="1" />
+
+            <!-- Cliff-top café festoon lights (ignite sharply in end still) -->
+            <g id="cafeLights" opacity="0">
+              <circle cx="98" cy="-76" r="18" fill="url(#bulbHalo)" />
+              <circle cx="114" cy="-71" r="18" fill="url(#bulbHalo)" />
+              <circle cx="132" cy="-71" r="18" fill="url(#bulbHalo)" />
+              <circle cx="148" cy="-76" r="18" fill="url(#bulbHalo)" />
+              <circle cx="166" cy="-70" r="18" fill="url(#bulbHalo)" />
+              <circle cx="184" cy="-69" r="18" fill="url(#bulbHalo)" />
+              <circle cx="202" cy="-75" r="18" fill="url(#bulbHalo)" />
+              <circle cx="116" cy="-63" r="15" fill="url(#bulbHalo)" />
+              <circle cx="150" cy="-60" r="15" fill="url(#bulbHalo)" />
+              <circle cx="184" cy="-63" r="15" fill="url(#bulbHalo)" />
+
+              <circle cx="98" cy="-76" r="3" fill="#fff2c2" />
+              <circle cx="114" cy="-71" r="3" fill="#ffe89c" />
+              <circle cx="132" cy="-71" r="3" fill="#fff2c2" />
+              <circle cx="148" cy="-76" r="3" fill="#ffe89c" />
+              <circle cx="166" cy="-70" r="3" fill="#fff2c2" />
+              <circle cx="184" cy="-69" r="3" fill="#ffe89c" />
+              <circle cx="202" cy="-75" r="3" fill="#fff2c2" />
+              <circle cx="116" cy="-63" r="2.6" fill="#ffe89c" />
+              <circle cx="150" cy="-60" r="2.6" fill="#fff2c2" />
+              <circle cx="184" cy="-63" r="2.6" fill="#ffe89c" />
+            </g>
+          </g>
+        </svg>
+
+        <!-- Clean Editorial Header -->
+        <header class="editorial" id="editorial">
+          <div class="eyebrow">Line 04 · Funicolare</div>
+          <h1 class="headline">Ascent to the Belvedere</h1>
+          <p class="lead">
+            A counterbalanced pair hauled along limestone grade as dusk settles over the quay.
+          </p>
+          <div class="telemetry">
+            <div class="stat">
+              <span class="stat-label">Elevation</span>
+              <span class="stat-val" id="elevVal">142 m</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Cable</span>
+              <span class="stat-val" id="cableVal">0 / 312 m</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Grade</span>
+              <span class="stat-val">34%</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="rail-progress" aria-hidden="true">
+          <div class="rail-progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="phase-chip" id="phaseChip">
+          <span class="phase-dot" id="phaseDot"></span>
+          <span id="phaseLabel">Lower Quay Station</span>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

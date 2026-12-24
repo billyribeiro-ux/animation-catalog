@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shock Diamonds</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --sky-top: #04070e;
+        --sky-mid: #0a1220;
+        --ion: #59c8ff;
+        --flame: #ff7a22;
+        --alloy: #8c98a8;
+        --hud-ink: #e8f1fa;
+        --hud-dim: #8ea0b5;
+      }
+
+      html,
+      body {
+        background: var(--sky-top);
+        color: var(--hud-ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 72%, #070b12 100%);
+      }
+
+      #plumeCanvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        z-index: 1;
+      }
+
+      /* Variable-geometry SVG nozzle mounted flush to the left fuselage edge */
+      .nozzle-layer {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .topbar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: clamp(22px, 3vw, 34px) clamp(24px, 4vw, 48px);
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 20px;
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--ion);
+        margin-bottom: 10px;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 24px;
+        height: 1px;
+        background: var(--flame);
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 110%;
+        font-size: clamp(32px, 4.2vw, 54px);
+        line-height: 1.02;
+        letter-spacing: -0.025em;
+        color: var(--hud-ink);
+      }
+
+      .subtitle {
+        margin: 10px 0 0;
+        font-size: 14px;
+        line-height: 1.45;
+        color: var(--hud-dim);
+        max-width: 470px;
+      }
+
+      .stage-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 14px;
+        border: 1px solid rgba(140, 182, 224, 0.28);
+        background: rgba(6, 10, 18, 0.8);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--hud-ink);
+        white-space: nowrap;
+      }
+
+      .stage-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #59c8ff;
+      }
+
+      .telemetry-bar {
+        position: absolute;
+        left: clamp(24px, 4vw, 48px);
+        right: clamp(24px, 4vw, 48px);
+        bottom: clamp(16px, 2.5vw, 26px);
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 136px)) 1fr;
+        gap: 18px;
+        align-items: center;
+        padding: 12px 18px;
+        border: 1px solid rgba(140, 182, 224, 0.2);
+        background: rgba(5, 9, 16, 0.86);
+        z-index: 4;
+      }
+
+      .metric {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .metric-label {
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--hud-dim);
+      }
+
+      .metric-val {
+        font-family: var(--wide);
+        font-size: 16px;
+        font-weight: 600;
+        font-stretch: 106%;
+        font-variant-numeric: tabular-nums;
+        color: var(--hud-ink);
+      }
+
+      .bar-wrap {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .bar-track {
+        flex: 1;
+        height: 3px;
+        background: rgba(232, 241, 250, 0.14);
+        position: relative;
+      }
+
+      .bar-fill {
+        position: absolute;
+        inset: 0;
+        transform-origin: left center;
+        transform: scaleX(0);
+        background: linear-gradient(90deg, #3c78b8 0%, #ff822b 52%, #7ee8ff 100%);
+      }
+
+      .bar-pct {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        color: var(--hud-dim);
+        font-variant-numeric: tabular-nums;
+        min-width: 34px;
+        text-align: right;
+      }
+
+      @media (max-width: 780px) {
+        .topbar {
+          flex-direction: column;
+          gap: 10px;
+        }
+        .telemetry-bar {
+          grid-template-columns: repeat(2, 1fr);
+          gap: 10px;
+        }
+        .bar-wrap {
+          display: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .track {
+          height: 100vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" id="track">
+      <section class="stage" aria-label="Turbojet afterburner ignition and shock diamond sequence">
+        <canvas id="plumeCanvas" aria-hidden="true"></canvas>
+
+        <!-- Variable-geometry Convergent-Divergent Titanium Exhaust Nozzle -->
+        <svg
+          class="nozzle-layer"
+          id="nozzleSvg"
+          viewBox="0 0 1280 720"
+          preserveAspectRatio="xMinYMid slice"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="fuselageGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3c4654" />
+              <stop offset="28%" stop-color="#272f3a" />
+              <stop offset="68%" stop-color="#171d25" />
+              <stop offset="100%" stop-color="#0d1117" />
+            </linearGradient>
+            <linearGradient id="petalMetalTop" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#5d6a7c" />
+              <stop offset="48%" stop-color="#313946" />
+              <stop offset="100%" stop-color="#1a2029" />
+            </linearGradient>
+            <linearGradient id="petalMetalBot" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1b212a" />
+              <stop offset="52%" stop-color="#323b47" />
+              <stop offset="100%" stop-color="#4e5968" />
+            </linearGradient>
+            <linearGradient id="heatRim" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#2c3542" />
+              <stop offset="65%" stop-color="#495363" />
+              <stop offset="100%" stop-color="#ff8c38" stop-opacity="0.88" />
+            </linearGradient>
+            <radialGradient id="throatBurner" cx="0.25" cy="0.5" r="0.75">
+              <stop offset="0%" stop-color="#fff8de" />
+              <stop offset="38%" stop-color="#ffaa38" />
+              <stop offset="76%" stop-color="#ff5114" stop-opacity="0.8" />
+              <stop offset="100%" stop-color="#141820" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <!-- Aft fuselage fairing flush against left edge -->
+          <g id="aftFuselage">
+            <path d="M0 248 L158 264 L196 278 L196 442 L158 456 L0 472 Z" fill="url(#fuselageGrad)" stroke="#536073" stroke-width="1.2" />
+            <!-- Panel seams & rivets -->
+            <line x1="0" y1="296" x2="178" y2="306" stroke="#10151c" stroke-width="1.5" />
+            <line x1="0" y1="424" x2="178" y2="414" stroke="#10151c" stroke-width="1.5" />
+            <line x1="94" y1="258" x2="94" y2="462" stroke="#11161e" stroke-width="1.5" />
+            <line x1="158" y1="264" x2="158" y2="456" stroke="#475468" stroke-width="1.5" />
+            <!-- Faint heat-blued collar band -->
+            <rect x="160" y="274" width="32" height="172" fill="#232c38" stroke="#64748b" stroke-width="1" />
+            <!-- Dorsal fin root hint -->
+            <polygon points="0,248 0,188 122,260" fill="#202833" stroke="#3e4b5d" stroke-width="1" />
+            <!-- Ventral strake -->
+            <polygon points="0,472 0,502 98,464" fill="#181f28" stroke="#364152" stroke-width="1" />
+          </g>
+
+          <!-- Inner glowing burner cavity & flameholder ring at the nozzle exit lip -->
+          <g id="burnerCavity">
+            <ellipse id="throatGlow" cx="294" cy="360" rx="18" ry="44" fill="url(#throatBurner)" opacity="0.22" />
+            <ellipse id="flameRing" cx="294" cy="360" rx="8" ry="38" fill="none" stroke="#ff9d3b" stroke-width="3.5" opacity="0.18" />
+            <ellipse id="ionCollar" cx="294" cy="360" rx="9" ry="48" fill="none" stroke="#7fe4ff" stroke-width="3.5" opacity="0" />
+          </g>
+
+          <!-- Iris nozzle petals updated smoothly by JS -->
+          <g id="nozzlePetals"></g>
+
+          <!-- Hydraulic actuator rods connecting fuselage to petal hinge ring -->
+          <g id="actuators" stroke="#9aa8ba" stroke-width="3" stroke-linecap="round">
+            <line id="actTop" x1="146" y1="278" x2="238" y2="294" />
+            <line id="actBot" x1="146" y1="442" x2="238" y2="426" />
+          </g>
+
+          <!-- Heat-glowing rim lip (illuminates bright orange-blue at light-off / full reheat) -->
+          <line id="rimTop" x1="202" y1="292" x2="294" y2="314" stroke="url(#heatRim)" stroke-width="2.2" opacity="0.65" />
+          <line id="rimBot" x1="202" y1="428" x2="294" y2="406" stroke="url(#heatRim)" stroke-width="2.2" opacity="0.65" />
+        </svg>
+
+        <header class="topbar">
+          <div>
+            <div class="eyebrow">Propulsion · Reheat Sequence</div>
+            <h1>Shock Diamonds</h1>
+            <p class="subtitle" id="subCopy">Dry mil power: a soft subsonic cone inside narrow petals.</p>
+          </div>
+          <div class="stage-chip">
+            <span class="stage-dot" id="stageDot"></span>
+            <span id="stageText">Stage 01 · Mil Power</span>
+          </div>
+        </header>
+
+        <footer class="telemetry-bar">
+          <div class="metric">
+            <span class="metric-label">Thrust</span>
+            <span class="metric-val" id="valThrust">100% MIL</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Gas Temp</span>
+            <span class="metric-val" id="valTemp">680 °C</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Pressure Ratio</span>
+            <span class="metric-val" id="valNpr">NPR 2.8</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Mach Nodes</span>
+            <span class="metric-val" id="valDiamonds">0</span>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar-track">
+              <div class="bar-fill" id="barFill"></div>
+            </div>
+            <span class="bar-pct" id="barPct">0%</span>
+          </div>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

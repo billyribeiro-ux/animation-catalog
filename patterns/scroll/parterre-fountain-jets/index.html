@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parterre Fountain Jets</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --parchment: #efe9dc;
+        --stone: #e3d9c3;
+        --rule: rgba(42, 54, 44, 0.22);
+        --ink: #1a261d;
+        --muted: #58665a;
+        --gold: #9a7c45;
+        --boxwood: #23452d;
+        --water-deep: #145470;
+        --water-bright: #64b5d1;
+      }
+
+      html,
+      body {
+        background: var(--parchment);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse at 50% 48%, #f6f2e8 0%, #eae2d0 68%, #dfd5be 100%);
+      }
+
+      /* Top crisp architectural plate header (clear of garden plan) */
+      .plate-head {
+        position: absolute;
+        left: 48px;
+        right: 48px;
+        top: 18px;
+        height: 68px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--rule);
+        z-index: 6;
+        pointer-events: none;
+      }
+
+      .head-left {
+        display: flex;
+        align-items: baseline;
+        gap: 20px;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--gold);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 14px;
+        height: 1px;
+        background: var(--gold);
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: clamp(28px, 3vw, 38px);
+        letter-spacing: -0.02em;
+        line-height: 1;
+        color: var(--ink);
+      }
+
+      .head-right {
+        display: flex;
+        align-items: center;
+        gap: 26px;
+      }
+
+      .basin-pips {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .pip-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .pip-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: 1.5px solid #96876d;
+        background: transparent;
+        transition: background 0.25s ease, border-color 0.25s ease;
+      }
+
+      .flow-readout {
+        text-align: right;
+        min-width: 112px;
+      }
+
+      .flow-label {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .flow-val {
+        font-family: var(--wide);
+        font-variant-numeric: tabular-nums;
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--water-deep);
+        line-height: 1.15;
+      }
+
+      .flow-val span {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--muted);
+        margin-left: 3px;
+      }
+
+      /* Framed center garden plan area (never touches header or footer) */
+      .garden-wrap {
+        position: absolute;
+        left: 44px;
+        right: 44px;
+        top: 96px;
+        bottom: 54px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2;
+      }
+
+      .parterre-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      #water-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      /* Bottom plate caption & scale bar */
+      .plate-foot {
+        position: absolute;
+        left: 48px;
+        right: 48px;
+        bottom: 14px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-top: 1px solid var(--rule);
+        z-index: 6;
+        pointer-events: none;
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .foot-note {
+        font-family: var(--serif);
+        font-size: 12.5px;
+        color: #2f3e32;
+      }
+
+      .foot-meta {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .scale-bar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .scale-line {
+        width: 68px;
+        height: 5px;
+        border: 1px solid #6b6352;
+        border-top: none;
+        position: relative;
+      }
+
+      .scale-line::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 50%;
+        background: #6b6352;
+      }
+
+      .prog-pill {
+        color: var(--ink);
+        min-width: 34px;
+        text-align: right;
+      }
+
+      @media (max-width: 900px) {
+        .plate-head {
+          left: 16px;
+          right: 16px;
+          top: 10px;
+          height: 56px;
+        }
+        .basin-pips,
+        .eyebrow {
+          display: none;
+        }
+        h1 {
+          font-size: 24px;
+        }
+        .garden-wrap {
+          left: 10px;
+          right: 10px;
+          top: 72px;
+          bottom: 42px;
+        }
+        .plate-foot {
+          left: 16px;
+          right: 16px;
+        }
+        .scale-bar {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" id="track">
+      <section class="stage" aria-label="Formal garden parterre fountain choreography">
+        <header class="plate-head">
+          <div class="head-left">
+            <span class="eyebrow">Jardin Formel · Plan N° 04</span>
+            <h1>Parterre Fountains</h1>
+          </div>
+          <div class="head-right">
+            <div class="basin-pips">
+              <div class="pip-item">
+                <span class="pip-dot" id="pip-w"></span>
+                <span>West</span>
+              </div>
+              <div class="pip-item">
+                <span class="pip-dot" id="pip-e"></span>
+                <span>East</span>
+              </div>
+              <div class="pip-item">
+                <span class="pip-dot" id="pip-ns"></span>
+                <span>N / S</span>
+              </div>
+              <div class="pip-item">
+                <span class="pip-dot" id="pip-g"></span>
+                <span>Grand</span>
+              </div>
+            </div>
+            <div class="flow-readout">
+              <div class="flow-label" id="phase-tag">Dry Stone</div>
+              <div class="flow-val"><span id="val-flow" style="font-size:20px;color:#145470;font-weight:700;margin:0">0</span><span>L/s</span></div>
+            </div>
+          </div>
+        </header>
+
+        <div class="garden-wrap">
+          <svg
+            id="parterre-svg"
+            class="parterre-svg"
+            viewBox="0 0 1160 550"
+            preserveAspectRatio="xMidYMid meet"
+            aria-hidden="true"
+          >
+            <defs>
+              <pattern id="gravelGrain" width="16" height="16" patternUnits="userSpaceOnUse">
+                <rect width="16" height="16" fill="#ebe3d1" />
+                <circle cx="3" cy="4" r="0.8" fill="#cbbda4" opacity="0.55" />
+                <circle cx="11" cy="7" r="0.7" fill="#d8ccb6" opacity="0.65" />
+                <circle cx="6" cy="13" r="0.9" fill="#c2b398" opacity="0.45" />
+                <circle cx="14" cy="2" r="0.6" fill="#f7f3ea" opacity="0.8" />
+              </pattern>
+
+              <radialGradient id="dryBasin" cx="46%" cy="44%" r="60%">
+                <stop offset="0%" stop-color="#e3dac6" />
+                <stop offset="72%" stop-color="#cfc3a8" />
+                <stop offset="100%" stop-color="#b5a688" />
+              </radialGradient>
+
+              <linearGradient id="hedgeFill" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#2e593b" />
+                <stop offset="55%" stop-color="#21442c" />
+                <stop offset="100%" stop-color="#173220" />
+              </linearGradient>
+
+              <linearGradient id="turfFill" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#c3cfab" />
+                <stop offset="100%" stop-color="#a5b78c" />
+              </linearGradient>
+
+              <linearGradient id="stoneCoping" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#efe8d8" />
+                <stop offset="100%" stop-color="#bdb096" />
+              </linearGradient>
+            </defs>
+
+            <!-- Outer carved limestone terrace frame -->
+            <rect x="26" y="18" width="1108" height="514" rx="4" fill="url(#gravelGrain)" stroke="#9e9075" stroke-width="2" />
+            <rect x="38" y="30" width="1084" height="490" rx="2" fill="none" stroke="#c3b499" stroke-width="1" />
+
+            <!-- Fine architectural cross-axis dashed curbing guides -->
+            <g stroke="#b6a78b" stroke-width="1" stroke-dasharray="4 5" opacity="0.7">
+              <line x1="580" y1="30" x2="580" y2="520" />
+              <line x1="38" y1="275" x2="1122" y2="275" />
+            </g>
+
+            <!-- Wet stone runoff channel bases (darkened by watercanvas + animated SVG opacity) -->
+            <g id="walk-channels" fill="none" stroke-linecap="round">
+              <!-- Main East-West promenade runoff -->
+              <line id="ch-we" x1="210" y1="275" x2="950" y2="275" stroke="#538ba1" stroke-width="16" stroke-opacity="0" />
+              <!-- North-South promenade runoff -->
+              <line id="ch-ns" x1="580" y1="102" x2="580" y2="448" stroke="#538ba1" stroke-width="16" stroke-opacity="0" />
+              <!-- Diagonal parterre cross lacing -->
+              <path id="ch-diag-1" d="M 210 275 Q 395 160 580 102 Q 765 160 950 275" stroke="#3c7d96" stroke-width="8" stroke-opacity="0" />
+              <path id="ch-diag-2" d="M 210 275 Q 395 390 580 448 Q 765 390 950 275" stroke="#3c7d96" stroke-width="8" stroke-opacity="0" />
+              <!-- Outer terrace perimeter wet channel -->
+              <rect id="ch-outer" x="62" y="54" width="1036" height="442" rx="8" stroke="#5e93a8" stroke-width="7" stroke-opacity="0" />
+            </g>
+
+            <!-- Symmetrical French Boxwood Parterre Quadrants (cleanly framed with gravel clearance around all basins) -->
+            <g id="parterre-beds">
+              <!-- Quadrant NW -->
+              <g transform="translate(82, 48) scale(1, 0.74)">
+                <rect width="368" height="174" rx="8" fill="url(#turfFill)" stroke="#7c8f68" stroke-width="1.5" />
+                <rect x="8" y="8" width="352" height="158" rx="6" fill="none" stroke="url(#hedgeFill)" stroke-width="10" />
+                <path d="M 38 134 C 38 56 122 36 168 88 C 214 140 294 128 318 48" fill="none" stroke="#254c32" stroke-width="11" stroke-linecap="round" />
+                <path d="M 38 134 C 38 56 122 36 168 88 C 214 140 294 128 318 48" fill="none" stroke="#427852" stroke-width="3.2" stroke-linecap="round" />
+                <path d="M 46 44 C 102 44 108 118 54 124" fill="none" stroke="#22452d" stroke-width="7.5" stroke-linecap="round" />
+                <circle cx="94" cy="84" r="14" fill="#23482f" stroke="#4e805a" stroke-width="2" />
+                <circle cx="94" cy="84" r="4" fill="#c9ba9e" />
+                <circle cx="242" cy="86" r="18" fill="#1e3d28" stroke="#487754" stroke-width="2.5" />
+                <circle cx="242" cy="86" r="6" fill="#d8cbb2" />
+                <circle cx="22" cy="22" r="11" fill="#1d3c27" stroke="#4c7d57" stroke-width="2" />
+                <circle cx="346" cy="22" r="11" fill="#1d3c27" stroke="#4c7d57" stroke-width="2" />
+                <circle cx="22" cy="152" r="11" fill="#1d3c27" stroke="#4c7d57" stroke-width="2" />
+                <circle cx="346" cy="152" r="11" fill="#1d3c27" stroke="#4c7d57" stroke-width="2" />
+              </g>
+
+              <!-- Quadrant NE (mirrored horizontally) -->
+              <g transform="translate(1078, 48) scale(-1, 0.74)">
+                <rect width="368" height="174" rx="8" fill="url(#turfFill)" stroke="#7c8f68" stroke-width="1.5" />
+                <rect x="8" y="8" width="352" height="158" rx="6" fill="none" stroke="url(#hedgeFill)" stroke-width="10" />
+                <path d="M 38 134 C 38 56 122 36 168 88 C 214 140 294 128 318 48" fill="none" stroke="#254c32" stroke-width="11" stroke-linecap="round" />
+                <path d="M 38 134 C 38 56 122 36 168 88 C 214 140 294 128 318 48" fill="none" stroke="#427852" stroke-width="3.2" stroke-linecap="round" />
+                <path d="M 46 44 C 102 44 108 118 54 124" fill="none" stroke="#22452d" stroke-width="7.5" stroke-linecap="round" />
+                <circle cx="94" cy="84" r="14" fill="#23482f" stroke="#4e805a" stroke-width="2" />
+                <circle cx="94" cy="84" r="4" fill="#c9ba9e" />
+                <circle cx="242" cy="86" r="18" fill="#1e3d28" stroke="#487754" stroke-width="2.5" />
+                <circle cx="242" cy="86" r="6" fill="#d8cbb2" />
+                <circle cx="22" cy="22" r="11" fill="#1d3c27" stroke="#4c7d57" stroke-width="2" />
+                <circle cx="346" cy="22" r="11" fill="#1d3c27" stroke="#4c7d57" stroke-width="2" />
+                <circle cx="22" cy="152" r="11" fill="#1d3c27" stroke="#4c7d57" stroke-width="2" />
+                <circle cx="346" cy="152" r="11" fill="#1d3c27" stroke="#4c7d57" stroke-width="2" />
+              </g>
+
+              <!-- Quadrant SW (mirrored vertically) -->
+              <g transform="translate(82, 502) scale(1, -0.74)">
+                <rect width="368" height="174" rx="8" fill="url(#turfFill)" stroke="#7c8f68" stroke-width="1.5" />
+                <rect x="8" y="8" width="352" height="158" rx="6" fill="none" stroke="url(#hedgeFill)" stroke-width="10" />
+                <path d="M 38 134 C 38 56 122 36 168 88 C 214 140 294 128 318 48" fill="none" stroke="#254c32" stroke-width="11" stroke-linecap="round" />
+                <path d="M 38 134 C 38 56 122 36 168 88 C 214 140 294 128 318 48" fill="none" stroke="#427852" stroke-width="3.2" stroke-linecap="round" />
+                <path d="M 46 44 C 102 44 108 118 54 124" fill="none" stroke="#22452d" stroke-width="7.5" stroke-linecap="round" />
+                <circle cx="94" cy="84" r="14" fill="#23482f" stroke="#4e805a" stroke-width="2" />
+                <circle cx="94" cy="84" r="4" fill="#c9ba9e" />
+                <circle cx="242" cy="86" r="18" fill="#1e3d28" stroke="#487754" stroke-width="2.5" />
+                <circle cx="242" cy="86" r="6" fill="#d8cbb2" />
+                <circle cx="22" cy="22" r="11" fill="#1d3c27" stroke="#4c7d57" stroke-width="2" />
+                <circle cx="346" cy="22" r="11" fill="#1d3c27" stroke="#4c7d57" stroke-width="2" />
+                <circle cx="22" cy="152" r="11" fill="#1d3c27" stroke="#4c7d57" stroke-width="2" />
+                <circle cx="346" cy="152" r="11" fill="#1d3c27" stroke="#4c7d57" stroke-width="2" />
+              </g>
+
+              <!-- Quadrant SE (mirrored both) -->
+              <g transform="translate(1078, 502) scale(-1, -0.74)">
+                <rect width="368" height="174" rx="8" fill="url(#turfFill)" stroke="#7c8f68" stroke-width="1.5" />
+                <rect x="8" y="8" width="352" height="158" rx="6" fill="none" stroke="url(#hedgeFill)" stroke-width="10" />
+                <path d="M 38 134 C 38 56 122 36 168 88 C 214 140 294 128 318 48" fill="none" stroke="#254c32" stroke-width="11" stroke-linecap="round" />
+                <path d="M 38 134 C 38 56 122 36 168 88 C 214 140 294 128 318 48" fill="none" stroke="#427852" stroke-width="3.2" stroke-linecap="round" />
+                <path d="M 46 44 C 102 44 108 118 54 124" fill="none" stroke="#22452d" stroke-width="7.5" stroke-linecap="round" />
+                <circle cx="94" cy="84" r="14" fill="#23482f" stroke="#4e805a" stroke-width="2" />
+                <circle cx="94" cy="84" r="4" fill="#c9ba9e" />
+                <circle cx="242" cy="86" r="18" fill="#1e3d28" stroke="#487754" stroke-width="2.5" />
+                <circle cx="242" cy="86" r="6" fill="#d8cbb2" />
+                <circle cx="22" cy="22" r="11" fill="#1d3c27" stroke="#4c7d57" stroke-width="2" />
+                <circle cx="346" cy="22" r="11" fill="#1d3c27" stroke="#4c7d57" stroke-width="2" />
+                <circle cx="22" cy="152" r="11" fill="#1d3c27" stroke="#4c7d57" stroke-width="2" />
+                <circle cx="346" cy="152" r="11" fill="#1d3c27" stroke="#4c7d57" stroke-width="2" />
+              </g>
+            </g>
+
+            <!-- 5 Carved Limestone Basins (empty warm stone base; filled dynamically in Canvas!) -->
+            <!-- West Satellite Basin -->
+            <g transform="translate(210, 275)">
+              <circle r="78" fill="#9a8d73" opacity="0.28" transform="translate(4, 6)" />
+              <circle r="76" fill="url(#stoneCoping)" stroke="#7c6f56" stroke-width="1.8" />
+              <circle r="63" fill="url(#dryBasin)" stroke="#8c7f66" stroke-width="1.2" />
+              <circle r="44" fill="none" stroke="#b5a78c" stroke-width="1" stroke-dasharray="3 4" />
+              <circle r="11" fill="#6f634b" stroke="#c9b489" stroke-width="2" />
+              <circle r="4.5" fill="#9d7b38" />
+            </g>
+
+            <!-- East Satellite Basin -->
+            <g transform="translate(950, 275)">
+              <circle r="78" fill="#9a8d73" opacity="0.28" transform="translate(4, 6)" />
+              <circle r="76" fill="url(#stoneCoping)" stroke="#7c6f56" stroke-width="1.8" />
+              <circle r="63" fill="url(#dryBasin)" stroke="#8c7f66" stroke-width="1.2" />
+              <circle r="44" fill="none" stroke="#b5a78c" stroke-width="1" stroke-dasharray="3 4" />
+              <circle r="11" fill="#6f634b" stroke="#c9b489" stroke-width="2" />
+              <circle r="4.5" fill="#9d7b38" />
+            </g>
+
+            <!-- North Satellite Basin -->
+            <g transform="translate(580, 102)">
+              <circle r="64" fill="#9a8d73" opacity="0.26" transform="translate(4, 6)" />
+              <circle r="62" fill="url(#stoneCoping)" stroke="#7c6f56" stroke-width="1.8" />
+              <circle r="50" fill="url(#dryBasin)" stroke="#8c7f66" stroke-width="1.2" />
+              <circle r="33" fill="none" stroke="#b5a78c" stroke-width="1" stroke-dasharray="3 4" />
+              <circle r="9.5" fill="#6f634b" stroke="#c9b489" stroke-width="2" />
+              <circle r="4" fill="#9d7b38" />
+            </g>
+
+            <!-- South Satellite Basin -->
+            <g transform="translate(580, 448)">
+              <circle r="64" fill="#9a8d73" opacity="0.26" transform="translate(4, 6)" />
+              <circle r="62" fill="url(#stoneCoping)" stroke="#7c6f56" stroke-width="1.8" />
+              <circle r="50" fill="url(#dryBasin)" stroke="#8c7f66" stroke-width="1.2" />
+              <circle r="33" fill="none" stroke="#b5a78c" stroke-width="1" stroke-dasharray="3 4" />
+              <circle r="9.5" fill="#6f634b" stroke="#c9b489" stroke-width="2" />
+              <circle r="4" fill="#9d7b38" />
+            </g>
+
+            <!-- Grand Central Octagonal-Framed Basin -->
+            <g transform="translate(580, 275)">
+              <circle r="114" fill="#92856b" opacity="0.32" transform="translate(6, 8)" />
+              <circle r="112" fill="url(#stoneCoping)" stroke="#72654d" stroke-width="2.2" />
+              <circle r="98" fill="none" stroke="#a6987e" stroke-width="1.2" />
+              <circle r="92" fill="url(#dryBasin)" stroke="#84775e" stroke-width="1.5" />
+              <circle r="68" fill="none" stroke="#b5a68c" stroke-width="1" />
+              <circle r="40" fill="none" stroke="#b5a68c" stroke-width="1" stroke-dasharray="4 4" />
+              <!-- Brass multi-jet central rosette -->
+              <circle r="17" fill="#685a43" stroke="#cbb282" stroke-width="2.5" />
+              <circle r="9" fill="#8f6d31" />
+              <circle r="3.5" fill="#e6cfa0" />
+            </g>
+
+            <!-- Subtle Cardinal labels on terrace margin -->
+            <g font-family="Inter Var, sans-serif" font-size="9" font-weight="700" letter-spacing="2" fill="#7d725e">
+              <text x="580" y="29" text-anchor="middle">N</text>
+              <text x="580" y="527" text-anchor="middle">S</text>
+              <text x="49" y="278" text-anchor="middle">W</text>
+              <text x="1111" y="278" text-anchor="middle">E</text>
+            </g>
+          </svg>
+        </div>
+
+        <canvas id="water-canvas"></canvas>
+
+        <footer class="plate-foot">
+          <div class="foot-note" id="foot-note">
+            Dry stone plan. Carved limestone basins stand empty beside boxwood broderie walks.
+          </div>
+          <div class="foot-meta">
+            <div class="scale-bar">
+              <span>0</span>
+              <span class="scale-line"></span>
+              <span>40 m</span>
+            </div>
+            <span class="prog-pill" id="val-pct">00%</span>
+          </div>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

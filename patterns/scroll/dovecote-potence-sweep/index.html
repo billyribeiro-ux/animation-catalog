@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dovecote Potence Sweep</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #15171b;
+        --stone: #bdb19c;
+        --stone-mid: #8e826e;
+        --terracotta: #b56142;
+        --straw: #ecc968;
+        --ink: #f3eee4;
+        --muted: #a69f92;
+        --line: rgba(243, 238, 228, 0.14);
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 480vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 396px minmax(0, 1fr);
+        background:
+          radial-gradient(circle at 68% 50%, rgba(236, 201, 104, 0.09), transparent 56%),
+          linear-gradient(160deg, #171a20 0%, #111317 100%);
+        overflow: hidden;
+      }
+
+      .rail {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 40px 36px 34px 44px;
+        border-right: 1px solid var(--line);
+        z-index: 4;
+      }
+
+      .eyebrow {
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--straw);
+        margin: 0 0 12px;
+      }
+
+      h1 {
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: clamp(34px, 3.6vw, 48px);
+        line-height: 1.02;
+        letter-spacing: -0.02em;
+        margin: 0 0 14px;
+        color: var(--ink);
+      }
+
+      .copy {
+        font-size: 14px;
+        line-height: 1.56;
+        color: var(--muted);
+        margin: 0;
+        max-width: 300px;
+      }
+
+      .ledger {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        border-top: 1px solid var(--line);
+      }
+
+      .ledger-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding: 13px 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .ledger-label {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .ledger-value {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-size: 18px;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+      }
+
+      .ledger-value.gold {
+        color: var(--straw);
+      }
+
+      .pips-wrap {
+        margin-top: 18px;
+      }
+
+      .pips-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+
+      .pips {
+        display: grid;
+        grid-template-columns: repeat(18, 1fr);
+        gap: 4px;
+      }
+
+      .pip {
+        height: 12px;
+        border: 1px solid rgba(236, 201, 104, 0.28);
+        background: rgba(255, 255, 255, 0.04);
+        transition: background-color 0.2s ease, border-color 0.2s ease;
+      }
+
+      .pip.checked {
+        background: var(--straw);
+        border-color: var(--straw);
+      }
+
+      .tower-pane {
+        position: relative;
+        display: grid;
+        place-items: center;
+        padding: 16px;
+        overflow: hidden;
+      }
+
+      svg#tower-svg {
+        width: 100%;
+        height: 100%;
+        max-width: 780px;
+        max-height: 690px;
+      }
+
+      .niche-num {
+        font-family: var(--sans);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        fill: #27221b;
+      }
+
+      .compass-mark {
+        font-family: var(--wide);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        fill: rgba(243, 238, 228, 0.34);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .scroll-track {
+          height: 100vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track" aria-label="Scroll to rotate the dovecote potence ladder around all eighteen wall niches">
+      <div class="stage">
+        <aside class="rail">
+          <div>
+            <p class="eyebrow">Colombier · Plan Cutaway</p>
+            <h1>Potence Sweep</h1>
+            <p class="copy">
+              Turning the central oak ladder sweeps every limestone wall niche, flips each nest lid open in turn, lays fresh straw, and lets the zenith light fall through the oculus.
+            </p>
+          </div>
+
+          <div>
+            <div class="ledger" aria-live="polite">
+              <div class="ledger-row">
+                <span class="ledger-label">Potence Bearing</span>
+                <span class="ledger-value" id="val-angle">000°</span>
+              </div>
+              <div class="ledger-row">
+                <span class="ledger-label">Niches Checked</span>
+                <span class="ledger-value gold" id="val-niches">01 / 18</span>
+              </div>
+              <div class="ledger-row">
+                <span class="ledger-label">Squabs in Air</span>
+                <span class="ledger-value" id="val-squabs">0</span>
+              </div>
+              <div class="ledger-row">
+                <span class="ledger-label">Oculus Light</span>
+                <span class="ledger-value" id="val-light">Dawn Slit</span>
+              </div>
+            </div>
+
+            <div class="pips-wrap">
+              <div class="pips-label">
+                <span>Inspection Ring</span>
+                <span id="val-pct">6%</span>
+              </div>
+              <div class="pips" id="pips"></div>
+            </div>
+          </div>
+        </aside>
+
+        <section class="tower-pane" aria-label="Top-down architectural cutaway of the circular dovecote tower">
+          <svg id="tower-svg" viewBox="0 0 720 720" role="img" aria-label="Circular stone dovecote cutaway with 18 wall niches, rotating oak potence ladder, fluttering doves, and central oculus sunbeam">
+            <defs>
+              <radialGradient id="floorCool" cx="50%" cy="50%" r="55%">
+                <stop offset="0%" stop-color="#3c434d" />
+                <stop offset="55%" stop-color="#2c2e33" />
+                <stop offset="100%" stop-color="#1b1b1e" />
+              </radialGradient>
+              <radialGradient id="floorSun" cx="50%" cy="50%" r="60%">
+                <stop offset="0%" stop-color="#f7dfa0" stop-opacity="0.95" />
+                <stop offset="32%" stop-color="#d7ae56" stop-opacity="0.58" />
+                <stop offset="68%" stop-color="#7c6334" stop-opacity="0.22" />
+                <stop offset="100%" stop-color="#241f18" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="stoneRing" cx="50%" cy="50%" r="50%">
+                <stop offset="76%" stop-color="#9e927e" />
+                <stop offset="92%" stop-color="#c6baa5" />
+                <stop offset="100%" stop-color="#7a6f5d" />
+              </radialGradient>
+              <radialGradient id="lanternGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffe89c" stop-opacity="0.92" />
+                <stop offset="45%" stop-color="#f0a93e" stop-opacity="0.38" />
+                <stop offset="100%" stop-color="#f0a93e" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="oculusShaft" x1="0.2" y1="0" x2="0.65" y2="1">
+                <stop offset="0%" stop-color="#fff4c4" stop-opacity="0" />
+                <stop offset="22%" stop-color="#ffe9a6" stop-opacity="0.22" />
+                <stop offset="64%" stop-color="#f7d57c" stop-opacity="0.46" />
+                <stop offset="100%" stop-color="#f5d176" stop-opacity="0" />
+              </linearGradient>
+              <radialGradient id="oculusCore" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fffbe6" />
+                <stop offset="52%" stop-color="#f6da8a" stop-opacity="0.88" />
+                <stop offset="100%" stop-color="#f6da8a" stop-opacity="0" />
+              </radialGradient>
+              <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="5" />
+              </filter>
+            </defs>
+
+            <!-- Outer subtle reference ring & cardinal compass ticks -->
+            <circle cx="360" cy="360" r="332" fill="none" stroke="rgba(243,238,228,0.12)" stroke-width="1" stroke-dasharray="3 6" />
+            <text class="compass-mark" x="360" y="18" text-anchor="middle">N · 000°</text>
+            <text class="compass-mark" x="702" y="364" text-anchor="end">E</text>
+            <text class="compass-mark" x="360" y="708" text-anchor="middle">S · 180°</text>
+            <text class="compass-mark" x="20" y="364" text-anchor="start">W</text>
+
+            <!-- Outer Limestone Masonry Drum -->
+            <circle cx="360" cy="360" r="312" fill="url(#stoneRing)" stroke="#3b342b" stroke-width="3" />
+            <!-- Subtle mortar joint radial rings (built in JS for exact 36 blocks) -->
+            <g id="ashlar-joints"></g>
+
+            <!-- Dark recessed band holding the 18 arched wall niches -->
+            <circle cx="360" cy="360" r="264" fill="#2a241d" stroke="#5d5244" stroke-width="2" />
+            <g id="niches-layer"></g>
+
+            <!-- Inner Flagstone Tower Floor -->
+            <circle cx="360" cy="360" r="196" fill="url(#floorCool)" stroke="#4c4338" stroke-width="4" />
+            <!-- Concentric flagstone seams -->
+            <g fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1.2">
+              <circle cx="360" cy="360" r="154" />
+              <circle cx="360" cy="360" r="112" />
+              <circle cx="360" cy="360" r="68" />
+              <line x1="164" y1="360" x2="556" y2="360" />
+              <line x1="360" y1="164" x2="360" y2="556" />
+              <line x1="221" y1="221" x2="499" y2="499" />
+              <line x1="499" y1="221" x2="221" y2="499" />
+            </g>
+
+            <!-- Warm radial sunlight pool growing across the floor -->
+            <circle id="floor-sun-pool" cx="360" cy="360" r="194" fill="url(#floorSun)" opacity="0.16" />
+
+            <!-- Swept golden progress arc tracing niches already inspected -->
+            <circle
+              id="sweep-progress-arc"
+              cx="360"
+              cy="360"
+              r="186"
+              fill="none"
+              stroke="#ecc968"
+              stroke-width="3"
+              stroke-linecap="round"
+              opacity="0.7"
+              transform="rotate(-90 360 360)"
+            />
+
+            <!-- Scattered feathers & drifting sunlit motes -->
+            <g id="feathers-layer"></g>
+
+            <!-- Rotating Oak Potence Mechanism (pivot at 360, 360; points UP = 0 deg) -->
+            <g id="potence-arm" transform="translate(360, 360) rotate(0)">
+              <!-- Soft cast shadow onto stone floor -->
+              <rect x="-15" y="-202" width="30" height="208" rx="4" fill="#000" opacity="0.34" transform="translate(10, 12)" />
+
+              <!-- Lantern glow pool sweeping across the active niche -->
+              <circle cx="0" cy="-214" r="56" fill="url(#lanternGlow)" />
+
+              <!-- Twin oak ladder rails -->
+              <rect x="-16" y="-204" width="7" height="208" rx="2" fill="#5e3f28" stroke="#24160d" stroke-width="1.4" />
+              <rect x="9" y="-204" width="7" height="208" rx="2" fill="#5e3f28" stroke="#24160d" stroke-width="1.4" />
+              <!-- Oak horizontal bracing beam & counterweight stub -->
+              <rect x="-5" y="0" width="10" height="58" rx="2" fill="#472e1c" stroke="#1e120a" stroke-width="1.2" />
+              <rect x="-12" y="52" width="24" height="12" rx="2" fill="#32373d" stroke="#8a929b" stroke-width="1" />
+
+              <!-- 7 horizontal oak ladder rungs -->
+              <g fill="#8f6340" stroke="#2b1a0f" stroke-width="1">
+                <rect x="-14" y="-184" width="28" height="6" rx="1.5" />
+                <rect x="-14" y="-158" width="28" height="6" rx="1.5" />
+                <rect x="-14" y="-132" width="28" height="6" rx="1.5" />
+                <rect x="-14" y="-106" width="28" height="6" rx="1.5" />
+                <rect x="-14" y="-80" width="28" height="6" rx="1.5" />
+                <rect x="-14" y="-54" width="28" height="6" rx="1.5" />
+                <rect x="-14" y="-28" width="28" height="6" rx="1.5" />
+              </g>
+
+              <!-- Hanging forged brass inspection lantern at ladder tip -->
+              <g transform="translate(0, -206)">
+                <circle r="8" fill="#362b1c" stroke="#e8bd5c" stroke-width="1.8" />
+                <circle r="4.5" fill="#fff2b2" />
+              </g>
+
+              <!-- Central iron pivot collar & oak spindle cap -->
+              <circle cx="0" cy="0" r="24" fill="#383e45" stroke="#9ea6ae" stroke-width="2" />
+              <circle cx="0" cy="0" r="16" fill="#6b482e" stroke="#2a190d" stroke-width="1.5" />
+              <circle cx="0" cy="0" r="6" fill="#d9b25e" />
+            </g>
+
+            <!-- Fluttering Squabs / Doves Layer -->
+            <g id="doves-layer"></g>
+
+            <!-- Final Zenith Shaft of Light pouring straight down through the Oculus -->
+            <g id="oculus-beam" opacity="0.14" pointer-events="none">
+              <polygon points="318,-20 402,-20 448,392 272,392" fill="url(#oculusShaft)" transform="rotate(-18 360 360)" />
+              <circle cx="360" cy="360" r="88" fill="url(#oculusCore)" />
+              <circle cx="360" cy="360" r="46" fill="none" stroke="#fff3c7" stroke-width="1.5" stroke-dasharray="4 7" opacity="0.7" />
+              <g id="beam-motes"></g>
+            </g>
+          </svg>
+        </section>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

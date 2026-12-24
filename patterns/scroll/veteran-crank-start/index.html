@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Hand Crank</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --yard-bg: #12100e;
+        --yard-mid: #1c1814;
+        --brass-hi: #f2d586;
+        --brass: #c9973b;
+        --brass-lo: #6c4c18;
+        --leather: #6e281d;
+        --leather-hi: #943d2d;
+        --coach: #193529;
+        --coach-hi: #274f3d;
+        --cream: #f2ead8;
+        --muted: #b6ab96;
+        --acetylene: #fff7d6;
+      }
+
+      html,
+      body {
+        background: var(--yard-bg);
+        color: var(--cream);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 480vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 68% 58% at 62% 52%, rgba(201, 151, 59, 0.14), transparent 72%),
+          radial-gradient(ellipse 95% 45% at 50% 100%, rgba(12, 10, 8, 0.95), transparent 70%),
+          linear-gradient(180deg, #0d0c0b 0%, #191511 48%, #15120f 76%, #0b0908 100%);
+      }
+
+      /* Subtle masonry arch silhouette behind scene */
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          repeating-linear-gradient(
+            90deg,
+            rgba(242, 213, 134, 0.025) 0 1px,
+            transparent 1px 128px
+          ),
+          linear-gradient(180deg, transparent 0 74%, rgba(242, 213, 134, 0.07) 74% 74.2%, transparent 74.2%);
+      }
+
+      .topbar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: clamp(20px, 3vw, 34px) clamp(24px, 4vw, 48px);
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 24px;
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      .copy-col {
+        max-width: 680px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--brass-hi);
+        margin-bottom: 10px;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 22px;
+        height: 1px;
+        background: var(--brass);
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: clamp(34px, 4.4vw, 56px);
+        line-height: 1.02;
+        letter-spacing: -0.02em;
+        color: var(--cream);
+      }
+
+      .chapter-line {
+        position: relative;
+        height: 28px;
+        margin-top: 10px;
+        overflow: hidden;
+      }
+
+      .chapter-copy {
+        position: absolute;
+        left: 0;
+        top: 0;
+        margin: 0;
+        font-family: var(--sans);
+        font-size: clamp(13px, 1.3vw, 15px);
+        line-height: 1.45;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .status-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 14px;
+        border: 1px solid rgba(201, 151, 59, 0.36);
+        background: rgba(18, 15, 12, 0.82);
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--brass-hi);
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--brass);
+      }
+
+      .scene-wrap {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+      }
+
+      .scene-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      #smokeCanvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      /* Bottom brass instrument strip */
+      .hud-bar {
+        position: absolute;
+        left: clamp(24px, 4vw, 48px);
+        right: clamp(24px, 4vw, 48px);
+        bottom: clamp(16px, 2.6vw, 26px);
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 148px)) 1fr;
+        gap: 18px;
+        align-items: center;
+        padding: 11px 18px;
+        border: 1px solid rgba(201, 151, 59, 0.28);
+        background: rgba(14, 12, 10, 0.86);
+        z-index: 4;
+      }
+
+      .gauge {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .gauge-label {
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .gauge-val {
+        font-family: var(--wide);
+        font-size: 16px;
+        font-weight: 600;
+        font-stretch: 105%;
+        font-variant-numeric: tabular-nums;
+        color: var(--brass-hi);
+      }
+
+      .ruler-wrap {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .ruler-track {
+        flex: 1;
+        height: 2px;
+        background: rgba(242, 234, 216, 0.16);
+        position: relative;
+      }
+
+      .ruler-fill {
+        position: absolute;
+        left: 0;
+        top: -1px;
+        height: 4px;
+        width: 100%;
+        transform-origin: left center;
+        transform: scaleX(0);
+        background: linear-gradient(90deg, var(--brass-lo), var(--brass), var(--acetylene));
+      }
+
+      .ruler-tag {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      @media (max-width: 720px) {
+        .topbar {
+          flex-direction: column;
+          gap: 10px;
+        }
+        .chapter-copy {
+          white-space: normal;
+        }
+        .chapter-line {
+          height: 40px;
+        }
+        .hud-bar {
+          grid-template-columns: repeat(3, 1fr);
+          gap: 10px;
+        }
+        .ruler-wrap {
+          display: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .track {
+          height: 100vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" id="track">
+      <section class="stage" aria-label="1908 veteran motorcar hand-crank start sequence">
+        <header class="topbar">
+          <div class="copy-col">
+            <div class="eyebrow">Coachwork Chronicle · 1908</div>
+            <h1>The Hand Crank</h1>
+            <div class="chapter-line">
+              <p class="chapter-copy" id="copy0">Thumb outside the handle — engage the ratchet dog.</p>
+              <p class="chapter-copy" id="copy1">A violent kickback fires early through the exhaust pipe.</p>
+              <p class="chapter-copy" id="copy2">Four cylinders catch. Acetylene flares as it rolls clear.</p>
+            </div>
+          </div>
+          <div class="status-chip" id="statusChip">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">01 · Crank Engaged</span>
+          </div>
+        </header>
+
+        <div class="scene-wrap">
+          <svg
+            class="scene-svg"
+            viewBox="0 0 1280 720"
+            preserveAspectRatio="xMidYMid slice"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="brassGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f7de94" />
+                <stop offset="35%" stop-color="#cf9b3b" />
+                <stop offset="72%" stop-color="#8b621c" />
+                <stop offset="100%" stop-color="#e9c86f" />
+              </linearGradient>
+              <linearGradient id="brassVert" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#7c5618" />
+                <stop offset="40%" stop-color="#f4d888" />
+                <stop offset="72%" stop-color="#b9862d" />
+                <stop offset="100%" stop-color="#614210" />
+              </linearGradient>
+              <linearGradient id="coachGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2a5642" />
+                <stop offset="52%" stop-color="#193528" />
+                <stop offset="100%" stop-color="#0f2018" />
+              </linearGradient>
+              <linearGradient id="leatherGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#9e4332" />
+                <stop offset="55%" stop-color="#6e281d" />
+                <stop offset="100%" stop-color="#3e140d" />
+              </linearGradient>
+              <linearGradient id="beamGrad" x1="0" y1="0.5" x2="1" y2="0.5">
+                <stop offset="0%" stop-color="#fff8da" stop-opacity="0.72" />
+                <stop offset="28%" stop-color="#ffd973" stop-opacity="0.34" />
+                <stop offset="75%" stop-color="#d89b32" stop-opacity="0.1" />
+                <stop offset="100%" stop-color="#d89b32" stop-opacity="0" />
+              </linearGradient>
+              <radialGradient id="lampCore" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="32%" stop-color="#fff0a6" />
+                <stop offset="68%" stop-color="#f5a623" stop-opacity="0.65" />
+                <stop offset="100%" stop-color="#f5a623" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="backfireCore" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0%" stop-color="#fffbe0" />
+                <stop offset="35%" stop-color="#ffaa2b" />
+                <stop offset="70%" stop-color="#d94218" stop-opacity="0.7" />
+                <stop offset="100%" stop-color="#7a1808" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="roadGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#221e19" />
+                <stop offset="18%" stop-color="#171411" />
+                <stop offset="100%" stop-color="#0b0908" />
+              </linearGradient>
+              <radialGradient id="lanternGlow" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0%" stop-color="#f7cf72" stop-opacity="0.28" />
+                <stop offset="55%" stop-color="#c99032" stop-opacity="0.08" />
+                <stop offset="100%" stop-color="#c99032" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="blurSweep" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0%" stop-color="#f2d586" stop-opacity="0.16" />
+                <stop offset="68%" stop-color="#f2d586" stop-opacity="0.34" />
+                <stop offset="100%" stop-color="#f2d586" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+
+            <!-- Carriage-house stone arches & gas sconce -->
+            <g opacity="0.55">
+              <path d="M90 545 L90 315 A140 140 0 0 1 370 315 L370 545" fill="none" stroke="#3b3228" stroke-width="2" />
+              <path d="M470 545 L470 280 A175 175 0 0 1 820 280 L820 545" fill="none" stroke="#3b3228" stroke-width="2" />
+              <path d="M920 545 L920 315 A140 140 0 0 1 1200 315 L1200 545" fill="none" stroke="#3b3228" stroke-width="2" />
+            </g>
+
+            <!-- Yard wall gas lamp -->
+            <g id="wallLamp" transform="translate(1038, 252)">
+              <circle cx="0" cy="0" r="96" fill="url(#lanternGlow)" />
+              <rect x="-12" y="-18" width="24" height="32" rx="2" fill="#2a2219" stroke="url(#brassGrad)" stroke-width="1.5" />
+              <polygon points="-16,-18 16,-18 10,-28 -10,-28" fill="url(#brassGrad)" />
+              <ellipse cx="0" cy="-2" rx="6" ry="9" fill="#ffe290" opacity="0.88" />
+              <rect x="-3" y="14" width="6" height="34" fill="#3a2f22" />
+              <path d="M0 36 L26 52" stroke="#3a2f22" stroke-width="4" />
+            </g>
+
+            <!-- Cobblestone yard floor -->
+            <rect x="0" y="544" width="1280" height="176" fill="url(#roadGrad)" />
+            <line x1="0" y1="544" x2="1280" y2="544" stroke="#5b4931" stroke-width="1.5" opacity="0.65" />
+            <g id="cobbles" stroke="#2d261e" stroke-width="1.2" opacity="0.72">
+              <line x1="0" y1="564" x2="1280" y2="564" />
+              <line x1="0" y1="590" x2="1280" y2="590" />
+              <line x1="0" y1="622" x2="1280" y2="622" />
+              <path d="M80 544 L40 590 M220 544 L195 590 M360 544 L348 590 M500 544 L496 590 M640 544 L640 590 M780 544 L786 590 M920 544 L938 590 M1060 544 L1085 590 M1200 544 L1235 590" />
+            </g>
+
+            <!-- Fixed starting chalk mark left behind as car rolls off -->
+            <g id="startMark" transform="translate(766, 558)">
+              <line x1="-18" y1="-6" x2="18" y2="-6" stroke="#d9ccb0" stroke-width="2.5" opacity="0.6" stroke-dasharray="6 4" />
+              <text x="0" y="16" text-anchor="middle" fill="#a8997d" font-family="'Inter Var', sans-serif" font-size="10" font-weight="600" letter-spacing="0.16em">START MARK</text>
+            </g>
+
+            <!-- Bright warm runway light reflection when lamps flare -->
+            <ellipse id="groundLightPool" cx="990" cy="566" rx="230" ry="30" fill="url(#lampCore)" opacity="0" />
+
+            <!-- Exhaust backfire kick eruption (world-anchored behind car mid-frame) -->
+            <g id="backfireBurst" transform="translate(274, 502)" opacity="0">
+              <ellipse cx="-26" cy="0" rx="88" ry="42" fill="url(#backfireCore)" />
+              <polygon points="0,-6 -48,-24 -22,-3 -78,4 -28,12 -52,30 -8,10 6,4" fill="#ffe599" />
+              <polygon points="-2,-3 -34,-12 -18,0 -44,6 -16,8 -4,4" fill="#ffffff" opacity="0.92" />
+              <circle cx="-64" cy="-16" r="3" fill="#ffcf6b" />
+              <circle cx="-86" cy="12" r="2.5" fill="#ff8938" />
+              <circle cx="-54" cy="28" r="2" fill="#ffd978" />
+              <circle cx="-96" cy="-6" r="2" fill="#ffb04a" />
+            </g>
+
+            <!-- Speed lines left behind when car rolls forward -->
+            <g id="rollStreaks" opacity="0" stroke="#e8cf91" stroke-linecap="round">
+              <line x1="120" y1="452" x2="290" y2="452" stroke-width="1.5" opacity="0.45" />
+              <line x1="88" y1="490" x2="255" y2="490" stroke-width="2" opacity="0.55" />
+              <line x1="165" y1="530" x2="335" y2="530" stroke-width="1.2" opacity="0.4" />
+            </g>
+
+            <!-- Grounded Veteran Motorcar group (shifts forward in X during Stage 3) -->
+            <g id="carGroup" transform="translate(240, 260)">
+              <!-- Shadow beneath chassis -->
+              <ellipse id="carShadow" cx="290" cy="296" rx="285" ry="18" fill="#000000" opacity="0.65" />
+
+              <!-- Headlight acetylene cones projecting forward from brass lamps -->
+              <g id="lampBeams" opacity="0">
+                <polygon points="550,152 1040,12 1040,320 550,180" fill="url(#beamGrad)" />
+                <polygon points="552,160 980,74 980,256 552,172" fill="url(#beamGrad)" opacity="0.72" />
+              </g>
+
+              <!-- Chassis vibration sub-group -->
+              <g id="chassisBody">
+                <!-- Underbody frame rail & exhaust pipe -->
+                <rect x="64" y="218" width="466" height="16" rx="3" fill="#14110f" stroke="#3c3124" stroke-width="1.5" />
+                <!-- Exhaust silencer & tailpipe running left -->
+                <path d="M270 232 L130 238 L38 242" fill="none" stroke="#4d443b" stroke-width="7" stroke-linecap="round" />
+                <rect x="136" y="230" width="94" height="16" rx="5" fill="#2e2925" stroke="#5e5144" stroke-width="1.5" />
+                <ellipse cx="36" cy="242" rx="4" ry="7" fill="#151210" stroke="#6f5e4d" stroke-width="1.5" />
+
+                <!-- Leaf springs -->
+                <path d="M52 224 Q112 204 176 226" fill="none" stroke="#2f2924" stroke-width="5" />
+                <path d="M402 224 Q468 202 528 226" fill="none" stroke="#2f2924" stroke-width="5" />
+
+                <!-- Sweeping coachwork fenders & running board -->
+                <path d="M24 224 C36 146 154 140 198 212 L378 212 C406 142 522 138 560 206" fill="none" stroke="#0f1e17" stroke-width="14" stroke-linecap="round" />
+                <path d="M24 222 C36 144 154 138 198 210 L378 210 C406 140 522 136 560 204" fill="none" stroke="#376951" stroke-width="3" stroke-linecap="round" />
+                <rect x="192" y="206" width="194" height="9" rx="2" fill="#4b2f1c" stroke="url(#brassGrad)" stroke-width="1.2" />
+
+                <!-- Rear tonneau body & oxblood tufted leather seats -->
+                <path d="M62 216 L66 112 C68 96 86 90 112 90 L216 90 L226 156 L278 156 L290 216 Z" fill="url(#coachGrad)" stroke="#3e6e57" stroke-width="1.5" />
+                <!-- Brass beading trim along coachwork -->
+                <path d="M68 118 L214 118 L224 166 L278 166" fill="none" stroke="url(#brassGrad)" stroke-width="2.5" />
+                <path d="M84 128 L196 128 L196 202 L84 202 Z" fill="none" stroke="url(#brassGrad)" stroke-width="1.4" opacity="0.65" />
+
+                <!-- Tufted leather seat backrest & cushion -->
+                <path d="M84 102 C84 74 110 64 136 66 L186 70 C196 72 198 86 196 110 Z" fill="url(#leatherGrad)" stroke="#3a120c" stroke-width="1.5" />
+                <path d="M108 70 L108 106 M134 68 L134 108 M160 70 L160 108" stroke="#471710" stroke-width="1.5" />
+                <circle cx="108" cy="84" r="2.2" fill="#2e0d08" />
+                <circle cx="134" cy="84" r="2.2" fill="#2e0d08" />
+                <circle cx="160" cy="84" r="2.2" fill="#2e0d08" />
+
+                <!-- Front leather seat & firewall -->
+                <path d="M214 118 C214 96 232 88 250 90 L264 148 L224 148 Z" fill="url(#leatherGrad)" stroke="#3a120c" stroke-width="1.5" />
+                <rect x="278" y="88" width="44" height="128" fill="#3a2315" stroke="url(#brassGrad)" stroke-width="2" />
+
+                <!-- Brass windshield frame (upright) -->
+                <g>
+                  <line x1="308" y1="88" x2="318" y2="8" stroke="url(#brassVert)" stroke-width="5" />
+                  <line x1="308" y1="12" x2="318" y2="12" stroke="url(#brassGrad)" stroke-width="4" />
+                  <polygon points="310,14 316,86 300,86 296,14" fill="#d9eef2" opacity="0.14" />
+                  <line x1="316" y1="16" x2="374" y2="108" stroke="url(#brassVert)" stroke-width="2.2" opacity="0.85" />
+                </g>
+
+                <!-- Brass steering column & wooden rim wheel -->
+                <line x1="300" y1="142" x2="232" y2="72" stroke="url(#brassGrad)" stroke-width="5" />
+                <ellipse cx="228" cy="68" rx="10" ry="26" transform="rotate(-38 228 68)" fill="none" stroke="#5b331c" stroke-width="5" />
+                <ellipse cx="228" cy="68" rx="10" ry="26" transform="rotate(-38 228 68)" fill="none" stroke="url(#brassGrad)" stroke-width="1.2" />
+
+                <!-- Seated driver silhouette appears once engine catches in Stage 3 -->
+                <g id="seatedDriver" opacity="0">
+                  <!-- Torso in wool coat -->
+                  <path d="M188 112 C188 76 206 58 228 62 L248 118 L188 122 Z" fill="#2c241d" stroke="#4a3c2f" stroke-width="1.5" />
+                  <!-- Coat collar & scarf -->
+                  <path d="M206 66 Q220 74 234 64" fill="none" stroke="#a63c2b" stroke-width="4" stroke-linecap="round" />
+                  <!-- Head & peaked motoring cap -->
+                  <circle cx="218" cy="40" r="14" fill="#d6b494" />
+                  <path d="M202 36 C204 20 226 16 236 26 L246 31 L202 36 Z" fill="#2b2520" stroke="#4d4136" stroke-width="1.2" />
+                  <!-- Goggles -->
+                  <rect x="220" y="34" width="12" height="6" rx="2" fill="#b7d2d9" stroke="url(#brassGrad)" stroke-width="1.2" />
+                  <!-- Arm reaching wheel -->
+                  <path d="M214 78 L234 74" fill="none" stroke="#2c241d" stroke-width="11" stroke-linecap="round" />
+                  <circle cx="236" cy="74" r="5" fill="#703522" />
+                </g>
+
+                <!-- Long louvered engine bonnet (British racing green + brass radiator) -->
+                <path d="M322 108 L484 114 L484 216 L322 216 Z" fill="url(#coachGrad)" stroke="#3e6e57" stroke-width="1.5" />
+                <!-- Louver vents -->
+                <g stroke="#0e1e16" stroke-width="3">
+                  <line x1="346" y1="130" x2="346" y2="188" />
+                  <line x1="358" y1="130" x2="358" y2="188" />
+                  <line x1="370" y1="130" x2="370" y2="188" />
+                  <line x1="382" y1="130" x2="382" y2="188" />
+                  <line x1="394" y1="130" x2="394" y2="188" />
+                  <line x1="406" y1="130" x2="406" y2="188" />
+                  <line x1="418" y1="130" x2="418" y2="188" />
+                  <line x1="430" y1="130" x2="430" y2="188" />
+                </g>
+                <!-- Glowing inner engine heat peeking through louvers mid/end -->
+                <g id="louverGlow" stroke="#ff9d3b" stroke-width="1.8" opacity="0">
+                  <line x1="358" y1="142" x2="358" y2="180" />
+                  <line x1="370" y1="138" x2="370" y2="184" />
+                  <line x1="382" y1="138" x2="382" y2="184" />
+                  <line x1="394" y1="140" x2="394" y2="182" />
+                  <line x1="406" y1="142" x2="406" y2="178" />
+                </g>
+
+                <!-- Twin leather bonnet straps with brass buckles -->
+                <rect x="336" y="108" width="10" height="108" fill="url(#leatherGrad)" />
+                <rect x="334" y="170" width="14" height="11" rx="2" fill="none" stroke="url(#brassGrad)" stroke-width="2" />
+                <rect x="448" y="112" width="10" height="104" fill="url(#leatherGrad)" />
+                <rect x="446" y="172" width="14" height="11" rx="2" fill="none" stroke="url(#brassGrad)" stroke-width="2" />
+
+                <!-- Solid brass honeycomb radiator -->
+                <rect x="484" y="104" width="38" height="118" rx="6" fill="url(#brassVert)" stroke="#5c4012" stroke-width="1.5" />
+                <rect x="492" y="118" width="24" height="90" rx="2" fill="#2a2216" />
+                <path d="M498 118 L498 208 M504 118 L504 208 M510 118 L510 208 M492 134 L516 134 M492 150 L516 150 M492 166 L516 166 M492 182 L516 182 M492 198 L516 198" stroke="#6c5222" stroke-width="1" />
+                <!-- Brass radiator cap & Boyce motometer -->
+                <rect x="497" y="92" width="14" height="12" rx="2" fill="url(#brassGrad)" />
+                <circle cx="504" cy="84" r="6" fill="url(#brassGrad)" stroke="#5b3e11" stroke-width="1.2" />
+
+                <!-- Brass coach horn mounted beside firewall -->
+                <g transform="translate(274, 102)">
+                  <path d="M0 10 C18 8 28 2 44 -4 L54 -14 L54 14 L44 4 C28 10 18 14 0 14 Z" fill="url(#brassGrad)" stroke="#5d3f10" stroke-width="1" />
+                  <ellipse cx="-2" cy="12" rx="8" ry="6" fill="#211813" />
+                </g>
+
+                <!-- Acetylene brass headlamp assembly -->
+                <g id="headlamp" transform="translate(524, 146)">
+                  <path d="M-8 32 L10 32 L10 16" fill="none" stroke="url(#brassGrad)" stroke-width="4" />
+                  <rect x="0" y="0" width="28" height="36" rx="5" fill="url(#brassGrad)" stroke="#5d3f10" stroke-width="1.4" />
+                  <rect x="4" y="-8" width="16" height="8" rx="2" fill="url(#brassGrad)" />
+                  <ellipse cx="28" cy="18" rx="7" ry="17" fill="#3b3629" stroke="url(#brassGrad)" stroke-width="2" />
+                  <!-- Lamp flare core (lights up in Stage 3) -->
+                  <circle id="lampFlare" cx="30" cy="18" r="38" fill="url(#lampCore)" opacity="0" />
+                  <ellipse id="lampLens" cx="29" cy="18" rx="5.5" ry="14" fill="#d9cca8" opacity="0.55" />
+                </g>
+
+                <!-- Brass cowl side lantern -->
+                <g transform="translate(298, 114)">
+                  <rect x="0" y="0" width="14" height="22" rx="2" fill="url(#brassGrad)" stroke="#593c11" stroke-width="1" />
+                  <ellipse id="cowlGlow" cx="14" cy="11" rx="3" ry="6" fill="#fff0b0" opacity="0.25" />
+                </g>
+
+                <!-- Starting crank socket & animated spinning crank -->
+                <g transform="translate(534, 214)">
+                  <circle cx="0" cy="0" r="10" fill="url(#brassGrad)" stroke="#5c3f11" stroke-width="1.5" />
+                  <!-- Motion-blur concentric brass sweep arcs (Stage 2) -->
+                  <g id="crankBlur" opacity="0">
+                    <circle cx="0" cy="0" r="42" fill="url(#blurSweep)" />
+                    <path d="M-34 -18 A38 38 0 0 1 36 -10" fill="none" stroke="#f7de94" stroke-width="7" stroke-linecap="round" opacity="0.65" />
+                    <path d="M36 14 A38 38 0 0 1 -32 22" fill="none" stroke="#e4b756" stroke-width="5" stroke-linecap="round" opacity="0.48" />
+                    <path d="M-12 -39 A40 40 0 0 1 28 -26" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.72" />
+                    <line x1="0" y1="0" x2="26" y2="-32" stroke="#f7de94" stroke-width="4" opacity="0.35" />
+                    <line x1="0" y1="0" x2="-30" y2="24" stroke="#f7de94" stroke-width="4" opacity="0.25" />
+                  </g>
+                  <!-- Solid iron starting crank arm + brass grip sleeve -->
+                  <g id="crankArm">
+                    <line x1="0" y1="0" x2="0" y2="42" stroke="#6f665a" stroke-width="7" stroke-linecap="round" />
+                    <line x1="0" y1="42" x2="20" y2="42" stroke="url(#brassGrad)" stroke-width="8" stroke-linecap="round" />
+                    <circle cx="0" cy="0" r="4.5" fill="#2e241b" />
+                  </g>
+                </g>
+              </g>
+
+              <!-- Rear Artillery Wheel -->
+              <g transform="translate(114, 224)">
+                <g id="wheelRear">
+                  <circle cx="0" cy="0" r="68" fill="#171614" stroke="#2c2925" stroke-width="14" />
+                  <circle cx="0" cy="0" r="56" fill="none" stroke="url(#brassGrad)" stroke-width="4" />
+                  <g stroke="#5b341c" stroke-width="6">
+                    <line x1="-54" y1="0" x2="54" y2="0" />
+                    <line x1="0" y1="-54" x2="0" y2="54" />
+                    <line x1="-38" y1="-38" x2="38" y2="38" />
+                    <line x1="-38" y1="38" x2="38" y2="-38" />
+                    <line x1="-50" y1="-21" x2="50" y2="21" />
+                    <line x1="-50" y1="21" x2="50" y2="-21" />
+                  </g>
+                  <circle cx="0" cy="0" r="17" fill="url(#brassGrad)" stroke="#5b3e11" stroke-width="2" />
+                  <circle cx="0" cy="0" r="6" fill="#5e4012" />
+                </g>
+              </g>
+
+              <!-- Front Artillery Wheel -->
+              <g transform="translate(466, 224)">
+                <g id="wheelFront">
+                  <circle cx="0" cy="0" r="68" fill="#171614" stroke="#2c2925" stroke-width="14" />
+                  <circle cx="0" cy="0" r="56" fill="none" stroke="url(#brassGrad)" stroke-width="4" />
+                  <g stroke="#5b341c" stroke-width="6">
+                    <line x1="-54" y1="0" x2="54" y2="0" />
+                    <line x1="0" y1="-54" x2="0" y2="54" />
+                    <line x1="-38" y1="-38" x2="38" y2="38" />
+                    <line x1="-38" y1="38" x2="38" y2="-38" />
+                    <line x1="-50" y1="-21" x2="50" y2="21" />
+                    <line x1="-50" y1="21" x2="50" y2="-21" />
+                  </g>
+                  <circle cx="0" cy="0" r="17" fill="url(#brassGrad)" stroke="#5b3e11" stroke-width="2" />
+                  <circle cx="0" cy="0" r="6" fill="#5e4012" />
+                </g>
+              </g>
+            </g>
+
+            <!-- Standing Driver at the Crank Socket (Stage 1 & recoiling in Stage 2) -->
+            <g id="crankDriver" transform="translate(838, 376)">
+              <!-- Floor shadow -->
+              <ellipse cx="14" cy="182" rx="46" ry="9" fill="#000000" opacity="0.58" />
+              <!-- Boots & trousers braced on cobbles -->
+              <path d="M-2 106 L-12 174 L-26 178" fill="none" stroke="#241e1a" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M26 106 L44 174 L30 178" fill="none" stroke="#2d2620" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" />
+              <!-- Heavy wool overcoat leaning forward toward crank -->
+              <path id="driverTorso" d="M-22 24 C-12 6 20 6 38 28 L48 118 L-10 118 Z" fill="#4f3e31" stroke="#7a614b" stroke-width="1.6" />
+              <path d="M-10 38 L-2 114" stroke="#2c221b" stroke-width="3" />
+              <circle cx="-4" cy="54" r="2.2" fill="#d4a64a" />
+              <circle cx="-2" cy="72" r="2.2" fill="#d4a64a" />
+              <circle cx="0" cy="90" r="2.2" fill="#d4a64a" />
+              <!-- Oxblood wool scarf -->
+              <path d="M-12 24 C-2 32 18 28 24 18" fill="none" stroke="#a63c2b" stroke-width="7" stroke-linecap="round" />
+              <!-- Arm reaching cleanly onto brass crank grip sleeve (local -44,140 -> world 794,516) -->
+              <path id="driverArm" d="M6 40 L-22 92 L-44 140" fill="none" stroke="#4f3e31" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+              <!-- Leather gauntlet hand gripping crank sleeve -->
+              <circle id="driverHand" cx="-44" cy="140" r="8" fill="#8f4028" stroke="#f0cf7b" stroke-width="1.6" />
+              <!-- Head & peaked driver cap (crisp 1908 profile facing left) -->
+              <g id="driverHead" transform="translate(-8, 6)">
+                <path d="M-14 -4 C-14 -14 14 -14 14 2 C14 12 6 16 -4 16 C-11 16 -13 11 -14 7 L-18 5 L-14 0 Z" fill="#dbb896" />
+                <!-- Eye & brow -->
+                <circle cx="-8" cy="-1" r="1.8" fill="#2a1f16" />
+                <path d="M-12 -5 L-5 -4" stroke="#3a2a1d" stroke-width="1.5" stroke-linecap="round" />
+                <!-- Trim Edwardian mustache -->
+                <path d="M-15 6 L-5 7" stroke="#3e2c1e" stroke-width="2.6" stroke-linecap="round" />
+                <!-- Cap -->
+                <path d="M-16 -6 C-14 -24 10 -24 18 -10 L-25 -3 Z" fill="#2c2520" stroke="#6c5947" stroke-width="1.2" />
+                <!-- Brass goggles pushed up onto cap -->
+                <ellipse cx="-8" cy="-14" rx="5" ry="3.5" fill="#9fc2cb" stroke="url(#brassGrad)" stroke-width="1.4" />
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <canvas id="smokeCanvas" aria-hidden="true"></canvas>
+
+        <footer class="hud-bar">
+          <div class="gauge">
+            <span class="gauge-label">Compression</span>
+            <span class="gauge-val" id="valPsi">18 PSI</span>
+          </div>
+          <div class="gauge">
+            <span class="gauge-label">Engine Speed</span>
+            <span class="gauge-val" id="valRpm">0 RPM</span>
+          </div>
+          <div class="gauge">
+            <span class="gauge-label">Acetylene</span>
+            <span class="gauge-val" id="valGas">UNLIT</span>
+          </div>
+          <div class="ruler-wrap">
+            <span class="ruler-tag">Crank Cycle</span>
+            <div class="ruler-track">
+              <div class="ruler-fill" id="rulerFill"></div>
+            </div>
+            <span class="ruler-tag" id="pctTag">0%</span>
+          </div>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

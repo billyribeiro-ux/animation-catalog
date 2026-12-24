@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hammer Fall</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --baize: #10241b;
+        --baize-deep: #091510;
+        --walnut: #2d1b12;
+        --walnut-hi: #4b2e1e;
+        --brass-hi: #f5db8c;
+        --brass: #c9993c;
+        --brass-lo: #6c4b14;
+        --slate: #181d1c;
+        --chalk: #f3efe4;
+        --chalk-dim: #9da89f;
+        --crimson: #b83227;
+        --paper-card: #efe6d4;
+      }
+
+      html,
+      body {
+        background: var(--baize-deep);
+        color: var(--chalk);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 520vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 64% 52% at 72% 40%, rgba(201, 153, 60, 0.16), transparent 68%),
+          radial-gradient(ellipse 56% 48% at 28% 48%, rgba(30, 68, 52, 0.55), transparent 72%),
+          linear-gradient(180deg, #142a20 0%, #0e1e17 58%, #08120e 100%);
+      }
+
+      /* Subtle woven felt grain */
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        opacity: 0.08;
+        background-image: url('/assets/noise.png');
+        background-size: 256px 256px;
+        pointer-events: none;
+      }
+
+      .topbar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 112px;
+        padding: 24px 48px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        z-index: 4;
+      }
+
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--brass-hi);
+        margin-bottom: 8px;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 24px;
+        height: 1px;
+        background: var(--brass);
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--serif);
+        font-size: clamp(32px, 3.8vw, 48px);
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.02;
+        color: var(--chalk);
+      }
+
+      .chapters {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding-top: 8px;
+      }
+
+      .chap-pill {
+        padding: 8px 14px;
+        border: 1px solid rgba(201, 153, 60, 0.25);
+        background: rgba(11, 23, 18, 0.72);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--chalk-dim);
+        transition: color 0.25s, border-color 0.25s, background 0.25s;
+      }
+
+      .chap-pill.active {
+        color: var(--brass-hi);
+        border-color: var(--brass);
+        background: rgba(45, 27, 18, 0.9);
+      }
+
+      /* Main 2-column editorial arena */
+      .arena {
+        position: absolute;
+        left: 48px;
+        right: 48px;
+        top: 132px;
+        bottom: 148px;
+        display: grid;
+        grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+        gap: 32px;
+        z-index: 2;
+      }
+
+      /* Left: Mahogany-framed slate chalkboard + plate drawer */
+      .board-frame {
+        position: relative;
+        background: var(--slate);
+        border: 10px solid var(--walnut);
+        box-shadow:
+          0 0 0 2px var(--brass),
+          0 24px 48px rgba(0, 0, 0, 0.48),
+          inset 0 0 50px rgba(0, 0, 0, 0.55);
+        padding: 24px 28px;
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) 178px;
+        gap: 20px;
+        align-items: center;
+      }
+
+      /* Chalk dust ledge */
+      .board-frame::after {
+        content: '';
+        position: absolute;
+        left: -12px;
+        right: -12px;
+        bottom: -16px;
+        height: 10px;
+        background: linear-gradient(180deg, var(--walnut-hi), #1f120b);
+        border-bottom: 2px solid var(--brass-lo);
+      }
+
+      .board-left {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: 100%;
+        min-height: 310px;
+      }
+
+      .lot-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        border-bottom: 1px dashed rgba(243, 239, 228, 0.24);
+        padding-bottom: 10px;
+      }
+
+      .lot-id {
+        font-family: var(--wide);
+        font-size: 15px;
+        font-weight: 700;
+        font-stretch: 112%;
+        letter-spacing: 0.12em;
+        color: var(--brass-hi);
+        white-space: nowrap;
+      }
+
+      .lot-sub {
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--chalk-dim);
+        white-space: nowrap;
+      }
+
+      .bid-ledger {
+        margin: 12px 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .prev-bid {
+        font-family: var(--serif);
+        font-size: 18px;
+        color: rgba(243, 239, 228, 0.42);
+        text-decoration: line-through;
+        text-decoration-color: rgba(243, 239, 228, 0.55);
+      }
+
+      .active-bid {
+        font-family: var(--serif);
+        font-size: clamp(46px, 5vw, 66px);
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        color: var(--chalk);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .chalk-rule {
+        height: 3px;
+        width: 100%;
+        transform-origin: left center;
+        background: linear-gradient(90deg, rgba(243, 239, 228, 0.85), rgba(243, 239, 228, 0.2));
+      }
+
+      .bid-note {
+        font-family: var(--sans);
+        font-size: 13px;
+        line-height: 1.4;
+        color: var(--chalk-dim);
+        min-height: 38px;
+      }
+
+      .receipt-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        align-self: flex-start;
+        padding: 6px 12px;
+        background: rgba(184, 50, 39, 0.18);
+        border: 1px solid rgba(184, 50, 39, 0.72);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #ff9d92;
+        opacity: 0;
+      }
+
+      /* Sliding specimen plate window inside chalkboard */
+      .plate-window {
+        position: relative;
+        width: 178px;
+        height: 258px;
+        border: 2px solid var(--brass);
+        background: #0f1613;
+        overflow: hidden;
+        box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.7);
+      }
+
+      .plate-slide {
+        position: absolute;
+        inset: 0;
+        padding: 14px 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        text-align: center;
+      }
+
+      .plate-label {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--brass-hi);
+      }
+
+      .plate-name {
+        font-family: var(--serif);
+        font-size: 14px;
+        line-height: 1.2;
+        color: var(--paper-card);
+      }
+
+      /* Right: Mahogany Rostrum & Brass-Banded Gavel SVG */
+      .rostrum-panel {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .rostrum-svg {
+        width: 100%;
+        height: 100%;
+        max-height: 430px;
+        overflow: visible;
+      }
+
+      /* Lower Gallery: Bidding Paddles Tier */
+      .gallery-rail {
+        position: absolute;
+        left: 48px;
+        right: 48px;
+        bottom: 18px;
+        height: 118px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        z-index: 3;
+      }
+
+      .paddles-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding: 0 28px;
+        height: 92px;
+      }
+
+      .paddle {
+        width: 92px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        transform-origin: bottom center;
+      }
+
+      .paddle-disc {
+        width: 74px;
+        height: 74px;
+        border-radius: 50%;
+        border: 3px solid var(--brass);
+        background: radial-gradient(circle at 32% 28%, #fbf5e6, #ded1b2 75%, #b8a57d);
+        color: #1c150d;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.42);
+      }
+
+      .paddle.active .paddle-disc {
+        border-color: #fff2b8;
+        box-shadow:
+          0 0 0 4px rgba(245, 219, 140, 0.32),
+          0 12px 28px rgba(0, 0, 0, 0.52);
+      }
+
+      .paddle.winner .paddle-disc {
+        background: radial-gradient(circle at 32% 28%, #fff4cf, #e3b959 75%, #9f7120);
+        border-color: #ffffff;
+        color: #1b1105;
+      }
+
+      .paddle-num {
+        font-family: var(--wide);
+        font-size: 20px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+      }
+
+      .paddle-tag {
+        font-size: 8px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin-top: 2px;
+        opacity: 0.72;
+      }
+
+      .paddle-stem {
+        width: 10px;
+        height: 22px;
+        background: linear-gradient(90deg, #2a1910, #633d25, #2a1910);
+      }
+
+      .rail-bar {
+        height: 6px;
+        background: var(--walnut-hi);
+        border-top: 1px solid var(--brass);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .rail-progress {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, var(--brass-lo), var(--brass-hi));
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      #dustCanvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      @media (max-width: 900px) {
+        .arena {
+          grid-template-columns: 1fr;
+          top: 120px;
+          bottom: 132px;
+        }
+        .plate-window {
+          display: none;
+        }
+        .board-frame {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .track {
+          height: 100vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" id="track">
+      <section class="stage" aria-label="Auction room gavel fall opening successive lot chapters">
+        <header class="topbar">
+          <div>
+            <div class="eyebrow">Saleroom · Autumn Catalogue</div>
+            <h1>Hammer Fall</h1>
+          </div>
+          <nav class="chapters" aria-label="Lot progress">
+            <span class="chap-pill active" id="pill0">01 · Opening</span>
+            <span class="chap-pill" id="pill1">02 · Fair Warning</span>
+            <span class="chap-pill" id="pill2">03 · Sold / Next Lot</span>
+          </nav>
+        </header>
+
+        <div class="arena">
+          <!-- Left: Framed Chalkboard + Specimen Plate Window -->
+          <div class="board-frame">
+            <div class="board-left">
+              <div class="lot-meta">
+                <span class="lot-id" id="lotId">LOT 14</span>
+                <span class="lot-sub" id="lotSub">Marine Chronometer · 1892</span>
+              </div>
+
+              <div class="bid-ledger">
+                <div class="prev-bid" id="prevBid2">£2,800</div>
+                <div class="prev-bid" id="prevBid1">£3,600</div>
+                <div class="active-bid" id="activeBid">£4,200</div>
+                <div class="chalk-rule" id="chalkRule"></div>
+              </div>
+
+              <p class="bid-note" id="bidNote">Paddle 118 opens the floor with a quiet bid on the brass chronometer.</p>
+              <div class="receipt-chip" id="receiptChip">Lot 14 Closed · £14,500</div>
+            </div>
+
+            <div class="plate-window" aria-hidden="true">
+              <!-- Slide 1: Marine Chronometer -->
+              <div class="plate-slide" id="plate14">
+                <span class="plate-label">Plate XIV</span>
+                <svg viewBox="0 0 140 140" width="132" height="132">
+                  <defs>
+                    <linearGradient id="chrBrass" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#f7df95" />
+                      <stop offset="50%" stop-color="#c49236" />
+                      <stop offset="100%" stop-color="#7a5617" />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="70" cy="70" r="58" fill="none" stroke="url(#chrBrass)" stroke-width="5" />
+                  <circle cx="70" cy="70" r="46" fill="#f3ebd8" stroke="#856322" stroke-width="2" />
+                  <g stroke="#2a2216" stroke-width="2">
+                    <line x1="70" y1="28" x2="70" y2="38" />
+                    <line x1="70" y1="102" x2="70" y2="112" />
+                    <line x1="28" y1="70" x2="38" y2="70" />
+                    <line x1="102" y1="70" x2="112" y2="70" />
+                  </g>
+                  <line x1="70" y1="70" x2="70" y2="42" stroke="#1e1710" stroke-width="3" stroke-linecap="round" />
+                  <line x1="70" y1="70" x2="94" y2="62" stroke="#b83227" stroke-width="2" stroke-linecap="round" />
+                  <circle cx="70" cy="70" r="4" fill="#1e1710" />
+                  <rect x="61" y="2" width="18" height="12" rx="3" fill="url(#chrBrass)" />
+                </svg>
+                <span class="plate-name">Brass Marine Chronometer</span>
+              </div>
+
+              <!-- Slide 2: Celestial Astrolabe (revealed when gavel falls) -->
+              <div class="plate-slide" id="plate15">
+                <span class="plate-label">Plate XV · Next</span>
+                <svg viewBox="0 0 140 140" width="132" height="132">
+                  <defs>
+                    <linearGradient id="astBrass" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#fff0b5" />
+                      <stop offset="48%" stop-color="#d4a03d" />
+                      <stop offset="100%" stop-color="#7c5616" />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="70" cy="74" r="52" fill="#1a2421" stroke="url(#astBrass)" stroke-width="5" />
+                  <circle cx="70" cy="74" r="39" fill="none" stroke="url(#astBrass)" stroke-width="2" stroke-dasharray="4 3" />
+                  <circle cx="70" cy="64" r="24" fill="none" stroke="#f5db8c" stroke-width="2" />
+                  <line x1="22" y1="74" x2="118" y2="74" stroke="url(#astBrass)" stroke-width="2" />
+                  <line x1="70" y1="26" x2="70" y2="122" stroke="url(#astBrass)" stroke-width="2" />
+                  <line x1="34" y1="108" x2="106" y2="40" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.88" />
+                  <circle cx="70" cy="74" r="5" fill="url(#astBrass)" />
+                  <circle cx="70" cy="14" r="7" fill="none" stroke="url(#astBrass)" stroke-width="3" />
+                </svg>
+                <span class="plate-name">Celestial Brass Astrolabe</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Auctioneer's Rostrum, Sounding Block & Gavel -->
+          <div class="rostrum-panel">
+            <svg class="rostrum-svg" viewBox="0 0 540 420" aria-hidden="true">
+              <defs>
+                <linearGradient id="woodGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#7c4728" />
+                  <stop offset="48%" stop-color="#4b2815" />
+                  <stop offset="100%" stop-color="#2a150b" />
+                </linearGradient>
+                <linearGradient id="brassBand" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#f7e29a" />
+                  <stop offset="45%" stop-color="#c99535" />
+                  <stop offset="100%" stop-color="#765214" />
+                </linearGradient>
+                <radialGradient id="impactGlow" cx="0.5" cy="0.5" r="0.5">
+                  <stop offset="0%" stop-color="#fff4c4" stop-opacity="0.9" />
+                  <stop offset="45%" stop-color="#d49e38" stop-opacity="0.35" />
+                  <stop offset="100%" stop-color="#d49e38" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+
+              <!-- Fair Warning Callout Badge (Mid frame) -->
+              <g id="warningBadge" transform="translate(270, 28)" opacity="0">
+                <rect x="-112" y="-22" width="224" height="38" rx="2" fill="#2d1b12" stroke="#f5db8c" stroke-width="1.5" />
+                <text x="0" y="2" text-anchor="middle" fill="#f5db8c" font-family="'Mona Sans Var', sans-serif" font-size="13" font-weight="700" letter-spacing="0.2em">FAIR WARNING</text>
+              </g>
+
+              <!-- Mahogany Rostrum Desk Base -->
+              <g transform="translate(40, 294)">
+                <ellipse cx="230" cy="84" rx="224" ry="18" fill="#000000" opacity="0.55" />
+                <polygon points="10,20 450,20 434,88 26,88" fill="url(#woodGrad)" stroke="#24130a" stroke-width="2" />
+                <rect x="0" y="8" width="460" height="16" rx="3" fill="#5c331c" stroke="url(#brassBand)" stroke-width="1.6" />
+                <!-- Green baize inlay on desktop -->
+                <polygon points="24,8 436,8 422,0 38,0" fill="#183a2c" />
+                <!-- Brass nameplate -->
+                <rect x="172" y="42" width="116" height="24" rx="2" fill="url(#brassBand)" />
+                <text x="230" y="58" text-anchor="middle" fill="#26170b" font-family="'Inter Var', sans-serif" font-size="10" font-weight="700" letter-spacing="0.18em">ROSTRUM I</text>
+              </g>
+
+              <!-- Sounding Block seated on Rostrum -->
+              <g id="soundBlock" transform="translate(170, 266)">
+                <ellipse cx="52" cy="36" rx="70" ry="12" fill="#000000" opacity="0.45" />
+                <rect x="0" y="10" width="104" height="24" rx="6" fill="url(#woodGrad)" stroke="#21120a" stroke-width="1.5" />
+                <rect x="-6" y="24" width="116" height="12" rx="4" fill="#3a2011" stroke="url(#brassBand)" stroke-width="1.8" />
+                <ellipse cx="52" cy="10" rx="50" ry="7" fill="#6b3d22" stroke="url(#brassBand)" stroke-width="1.2" />
+              </g>
+
+              <!-- Tension swing guide arc (Mid frame) -->
+              <path id="swingArc" d="M224 196 A196 196 0 0 1 312 68" fill="none" stroke="#f5db8c" stroke-width="2" stroke-dasharray="6 8" opacity="0" />
+
+              <!-- Impact brass shockwave rings (End frame) -->
+              <g transform="translate(222, 272)">
+                <g id="shockRings" opacity="0">
+                  <ellipse cx="0" cy="0" rx="145" ry="30" fill="url(#impactGlow)" />
+                  <ellipse cx="0" cy="0" rx="88" ry="18" fill="none" stroke="#f7e29a" stroke-width="3" />
+                  <ellipse cx="0" cy="0" rx="138" ry="28" fill="none" stroke="#c99535" stroke-width="2" opacity="0.7" />
+                  <ellipse cx="0" cy="0" rx="190" ry="38" fill="none" stroke="#f3efe4" stroke-width="1.2" opacity="0.45" />
+                </g>
+              </g>
+
+              <!-- Pivoting Auctioneer's Gavel (outer group pins handle butt cleanly at 430,224 above rostrum!) -->
+              <g transform="translate(430, 224)">
+                <g id="gavelGroup">
+                  <!-- Handle -->
+                  <rect x="-218" y="-12" width="218" height="18" rx="9" fill="url(#woodGrad)" stroke="#231209" stroke-width="1.5" />
+                  <rect x="-42" y="-13" width="12" height="20" fill="url(#brassBand)" />
+                  <circle cx="-4" cy="-3" r="11" fill="url(#brassBand)" stroke="#5c3f11" stroke-width="1.4" />
+                  <!-- Heavy hammer head centered at x=-206 -->
+                  <g transform="translate(-206, -4)">
+                    <rect x="-34" y="-50" width="68" height="98" rx="12" fill="url(#woodGrad)" stroke="#231209" stroke-width="2" />
+                    <!-- Double gleaming brass bands -->
+                    <rect x="-35" y="-42" width="70" height="12" rx="2" fill="url(#brassBand)" />
+                    <rect x="-35" y="28" width="70" height="12" rx="2" fill="url(#brassBand)" />
+                    <!-- Center highlight sheen -->
+                    <rect x="-12" y="-26" width="10" height="50" rx="4" fill="#d19866" opacity="0.22" />
+                  </g>
+                </g>
+              </g>
+
+              <!-- SOLD crimson wax/ink stamp (End frame) -->
+              <g transform="translate(362, 132) rotate(-12)">
+                <g id="soldStamp" opacity="0">
+                  <rect x="-78" y="-34" width="156" height="68" rx="4" fill="rgba(184, 50, 39, 0.24)" stroke="#f05a4d" stroke-width="4" />
+                  <rect x="-70" y="-26" width="140" height="52" rx="2" fill="none" stroke="#f05a4d" stroke-width="1.5" stroke-dasharray="4 3" />
+                  <text x="0" y="10" text-anchor="middle" fill="#ffd9d4" font-family="'Mona Sans Var', sans-serif" font-size="30" font-weight="800" letter-spacing="0.16em">SOLD</text>
+                </g>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Lower gallery spectator rail with flickering bidding paddles -->
+        <footer class="gallery-rail">
+          <div class="paddles-row" id="paddlesRow">
+            <div class="paddle" id="pad104">
+              <div class="paddle-disc">
+                <span class="paddle-num">104</span>
+                <span class="paddle-tag">Bidder</span>
+              </div>
+              <div class="paddle-stem"></div>
+            </div>
+            <div class="paddle active" id="pad118">
+              <div class="paddle-disc">
+                <span class="paddle-num">118</span>
+                <span class="paddle-tag">Lead</span>
+              </div>
+              <div class="paddle-stem"></div>
+            </div>
+            <div class="paddle" id="pad207">
+              <div class="paddle-disc">
+                <span class="paddle-num">207</span>
+                <span class="paddle-tag">Floor</span>
+              </div>
+              <div class="paddle-stem"></div>
+            </div>
+            <div class="paddle" id="pad219">
+              <div class="paddle-disc">
+                <span class="paddle-num">219</span>
+                <span class="paddle-tag">Phone</span>
+              </div>
+              <div class="paddle-stem"></div>
+            </div>
+            <div class="paddle" id="pad312">
+              <div class="paddle-disc">
+                <span class="paddle-num">312</span>
+                <span class="paddle-tag">Room</span>
+              </div>
+              <div class="paddle-stem"></div>
+            </div>
+          </div>
+          <div class="rail-bar">
+            <div class="rail-progress" id="railProgress"></div>
+          </div>
+        </footer>
+
+        <canvas id="dustCanvas" aria-hidden="true"></canvas>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

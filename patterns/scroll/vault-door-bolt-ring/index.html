@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vault Door Bolt Ring</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --v-bg: #0e1013;
+        --v-bg-2: #191c21;
+        --v-ink: #f1ece2;
+        --v-muted: #98938a;
+        --v-line: rgba(241, 236, 226, 0.14);
+        --v-brass: #d5b166;
+        --v-brass-dim: #7f6530;
+        --v-crimson: #c24234;
+        --v-amber: #e39a40;
+      }
+
+      body {
+        background: var(--v-bg);
+        color: var(--v-ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        display: grid;
+        grid-template-columns: 380px minmax(0, 1fr);
+        align-items: center;
+        background:
+          radial-gradient(64% 80% at 68% 50%, #1f2329 0%, #13161b 52%, #0c0e11 100%);
+        overflow: hidden;
+      }
+
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+        background-size: 64px 64px;
+        pointer-events: none;
+        mask-image: radial-gradient(75% 75% at 62% 50%, black 15%, transparent 100%);
+      }
+
+      .copy {
+        position: relative;
+        z-index: 2;
+        padding: 48px 28px 48px 56px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--v-brass);
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: clamp(34px, 3.2vw, 44px);
+        line-height: 1.06;
+        letter-spacing: -0.02em;
+        color: var(--v-ink);
+      }
+
+      .lead {
+        margin: 0;
+        font-size: 14.5px;
+        line-height: 1.55;
+        color: #bbb5a8;
+        max-width: 30ch;
+      }
+
+      .ledger {
+        margin-top: 8px;
+        border-top: 1px solid var(--v-line);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .ledger-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding: 13px 0;
+        border-bottom: 1px solid var(--v-line);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .ledger-label {
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--v-muted);
+      }
+
+      .ledger-val {
+        font-family: var(--wide);
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--v-ink);
+      }
+
+      .status-bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 4px;
+      }
+
+      .status-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 14px;
+        border: 1px solid rgba(213, 177, 102, 0.45);
+        background: rgba(213, 177, 102, 0.08);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--v-brass);
+        transition: border-color 0.25s, color 0.25s, background 0.25s;
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--v-amber);
+        box-shadow: 0 0 10px rgba(227, 154, 64, 0.7);
+      }
+
+      .status-chip.is-sealed {
+        border-color: rgba(194, 66, 52, 0.75);
+        background: rgba(194, 66, 52, 0.18);
+        color: #f3cbc5;
+      }
+
+      .status-chip.is-sealed .status-dot {
+        background: var(--v-crimson);
+        box-shadow: 0 0 10px rgba(194, 66, 52, 0.85);
+      }
+
+      .progress-hint {
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        color: var(--v-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .art-wrap {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 28px 10px 8px;
+      }
+
+      .vault-svg {
+        width: 100%;
+        max-width: 864px;
+        height: auto;
+        max-height: 700px;
+        overflow: visible;
+      }
+
+      .mono-label {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      @media (max-width: 900px) {
+        .stage {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 1fr;
+        }
+        .copy {
+          padding: 20px 20px 8px;
+          gap: 10px;
+        }
+        .lead, .ledger {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track">
+      <section class="stage" aria-label="Bank vault door closing sequence">
+        <header class="copy">
+          <div class="eyebrow">Vault No. 04 · Sub-Basement</div>
+          <h1>Closing the<br />Circular Door</h1>
+          <p class="lead">
+            As the great door seats inside its steel jamb, six spoked levers turn the cam ring, twelve cylindrical bolts throw sequentially into machined pockets, and the brass time-lock arms for morning.
+          </p>
+
+          <div class="ledger" aria-live="off">
+            <div class="ledger-row">
+              <span class="ledger-label">Wheel Sweep</span>
+              <span class="ledger-val" id="val-wheel">0°</span>
+            </div>
+            <div class="ledger-row">
+              <span class="ledger-label">Bolt Ring</span>
+              <span class="ledger-val" id="val-bolts">0 / 12</span>
+            </div>
+            <div class="ledger-row">
+              <span class="ledger-label">Time Lock</span>
+              <span class="ledger-val" id="val-time">18:00</span>
+            </div>
+            <div class="ledger-row">
+              <span class="ledger-label">Record Plate</span>
+              <span class="ledger-val" id="val-plate">Pending</span>
+            </div>
+          </div>
+
+          <div class="status-bar">
+            <span class="status-chip" id="status-chip">
+              <span class="status-dot"></span>
+              <span id="status-text">Open</span>
+            </span>
+            <span class="progress-hint" id="val-pct">00%</span>
+          </div>
+        </header>
+
+        <div class="art-wrap">
+          <svg class="vault-svg" viewBox="0 0 860 720" role="img" aria-label="Circular bank vault door with twelve radial bolts, six-spoke wheel, brass time-lock dial, and engraved record plate">
+            <defs>
+              <radialGradient id="chamberGlow" cx="50%" cy="50%" r="55%">
+                <stop offset="0%" stop-color="#f5c97a" stop-opacity="0.95" />
+                <stop offset="45%" stop-color="#c48332" stop-opacity="0.65" />
+                <stop offset="85%" stop-color="#3c2610" stop-opacity="0.25" />
+                <stop offset="100%" stop-color="#0a0b0d" stop-opacity="0" />
+              </radialGradient>
+
+              <radialGradient id="frameMetal" cx="35%" cy="28%" r="72%">
+                <stop offset="0%" stop-color="#5a626b" />
+                <stop offset="40%" stop-color="#353b42" />
+                <stop offset="85%" stop-color="#1c2025" />
+                <stop offset="100%" stop-color="#121418" />
+              </radialGradient>
+
+              <radialGradient id="doorSteel" cx="38%" cy="32%" r="68%">
+                <stop offset="0%" stop-color="#9ca6b0" />
+                <stop offset="28%" stop-color="#6c757f" />
+                <stop offset="68%" stop-color="#3d444c" />
+                <stop offset="100%" stop-color="#22262c" />
+              </radialGradient>
+
+              <radialGradient id="recessInner" cx="50%" cy="46%" r="56%">
+                <stop offset="0%" stop-color="#1b1f25" />
+                <stop offset="72%" stop-color="#121519" />
+                <stop offset="100%" stop-color="#080a0c" />
+              </radialGradient>
+
+              <linearGradient id="boltChrome" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#e8edf2" />
+                <stop offset="32%" stop-color="#b4bec8" />
+                <stop offset="66%" stop-color="#606972" />
+                <stop offset="100%" stop-color="#2c3238" />
+              </linearGradient>
+
+              <linearGradient id="brassRim" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#f3d896" />
+                <stop offset="35%" stop-color="#c99f50" />
+                <stop offset="75%" stop-color="#8b6628" />
+                <stop offset="100%" stop-color="#563e17" />
+              </linearGradient>
+
+              <linearGradient id="brassPlate" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#e6c882" />
+                <stop offset="48%" stop-color="#bd9449" />
+                <stop offset="100%" stop-color="#7c5c26" />
+              </linearGradient>
+
+              <radialGradient id="dialFace" cx="42%" cy="35%" r="65%">
+                <stop offset="0%" stop-color="#23201b" />
+                <stop offset="75%" stop-color="#141210" />
+                <stop offset="100%" stop-color="#090807" />
+              </radialGradient>
+
+              <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="8" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+
+              <clipPath id="doorInnerClip">
+                <circle cx="340" cy="360" r="208" />
+              </clipPath>
+
+              <clipPath id="plateSweepClip">
+                <rect id="plate-reveal-rect" x="634" y="388" width="0" height="160" />
+              </clipPath>
+            </defs>
+
+            <!-- Structural wall recess & ambient shadow -->
+            <circle cx="340" cy="360" r="292" fill="#090b0d" />
+            <circle cx="340" cy="360" r="282" fill="none" stroke="rgba(213,177,102,0.12)" stroke-width="1" />
+
+            <!-- Heavy circular steel masonry frame -->
+            <circle cx="340" cy="360" r="270" fill="url(#frameMetal)" stroke="#4c545d" stroke-width="2" />
+            <circle cx="340" cy="360" r="258" fill="none" stroke="#16191e" stroke-width="3" />
+
+            <!-- Outer architectural frame rivets (generated in JS) -->
+            <g id="frame-rivets"></g>
+
+            <!-- Dark interior jamb ring & bolt sockets (generated in JS) -->
+            <circle cx="340" cy="360" r="244" fill="#0c0e11" stroke="#30363d" stroke-width="1.5" />
+            <g id="bolt-sockets"></g>
+
+            <!-- Warm interior chamber light sliver visible when door is ajar at t=0 -->
+            <g id="chamber-light">
+              <circle cx="340" cy="360" r="228" fill="url(#chamberGlow)" />
+              <circle cx="340" cy="360" r="228" fill="none" stroke="#f7cf7d" stroke-width="3" opacity="0.7" />
+              <!-- Subtle inner vault shelving lines revealed while ajar -->
+              <g opacity="0.32" stroke="#4a2e10" stroke-width="2">
+                <line x1="150" y1="265" x2="530" y2="265" />
+                <line x1="130" y1="315" x2="550" y2="315" />
+                <line x1="130" y1="405" x2="550" y2="405" />
+                <line x1="150" y1="455" x2="530" y2="455" />
+              </g>
+            </g>
+
+            <!-- Massive left-side crane hinge assembly -->
+            <g id="hinge-assembly">
+              <rect x="34" y="218" width="54" height="284" rx="8" fill="url(#frameMetal)" stroke="#5b646e" stroke-width="1.5" />
+              <rect x="44" y="230" width="34" height="44" rx="5" fill="url(#brassRim)" stroke="#3e2d10" stroke-width="1" />
+              <rect x="44" y="446" width="34" height="44" rx="5" fill="url(#brassRim)" stroke="#3e2d10" stroke-width="1" />
+              <!-- Hinge arms connecting to door rim -->
+              <rect x="66" y="238" width="66" height="28" rx="4" fill="#3a4149" stroke="#6d7680" stroke-width="1" />
+              <rect x="66" y="454" width="66" height="28" rx="4" fill="#3a4149" stroke="#6d7680" stroke-width="1" />
+              <circle cx="61" cy="252" r="8" fill="#1b1e23" stroke="#d5b166" stroke-width="1.5" />
+              <circle cx="61" cy="468" r="8" fill="#1b1e23" stroke="#d5b166" stroke-width="1.5" />
+              <circle cx="61" cy="360" r="10" fill="#2c3238" stroke="#6f7882" stroke-width="1.5" />
+            </g>
+
+            <!-- Swinging vault door group (slides/rotates flush as scroll begins) -->
+            <g id="vault-door-group">
+              <!-- Outer rim thickness visible when ajar -->
+              <ellipse id="door-edge" cx="352" cy="360" rx="212" ry="214" fill="#272c32" stroke="#5b636c" stroke-width="2" />
+
+              <!-- Bolts ring (generated in JS; sits between back edge and front cap so bolts shoot radially into outer jamb sockets) -->
+              <g id="bolts-layer"></g>
+
+              <!-- Front circular stepped steel face -->
+              <circle cx="340" cy="360" r="214" fill="url(#doorSteel)" stroke="#bac3cc" stroke-width="1.5" />
+              <circle cx="340" cy="360" r="198" fill="none" stroke="#2c3238" stroke-width="2" />
+              <circle cx="340" cy="360" r="190" fill="url(#recessInner)" stroke="#555e67" stroke-width="2" />
+
+              <!-- Subtle radial dial markings inside recessed mechanism well -->
+              <g id="inner-ticks" opacity="0.72"></g>
+
+              <!-- Visible brass cam ring & linkage arms inside the door recess -->
+              <g id="cam-ring">
+                <circle cx="340" cy="360" r="144" fill="none" stroke="url(#brassRim)" stroke-width="10" opacity="0.88" />
+                <circle cx="340" cy="360" r="133" fill="none" stroke="#302411" stroke-width="1.5" />
+                <circle cx="340" cy="360" r="155" fill="none" stroke="rgba(213,177,102,0.3)" stroke-width="1" stroke-dasharray="6 10" />
+                <g id="cam-links"></g>
+              </g>
+
+              <!-- Sweep progress arc around hub showing rotation angle -->
+              <path id="wheel-sweep-arc" d="" fill="none" stroke="#d5b166" stroke-width="3" stroke-linecap="round" opacity="0.65" />
+
+              <!-- Door locking pawl indicator at top 12 o'clock -->
+              <g id="lock-pawl">
+                <rect x="331" y="168" width="18" height="28" rx="3" fill="#2b3036" stroke="#d5b166" stroke-width="1.2" />
+                <circle id="pawl-led" cx="340" cy="182" r="4.5" fill="#e39a40" />
+              </g>
+
+              <!-- Great 6-spoke capstan wheel -->
+              <g id="capstan-wheel">
+                <!-- Wheel shadow -->
+                <circle cx="344" cy="366" r="118" fill="none" stroke="rgba(0,0,0,0.48)" stroke-width="18" />
+                <!-- 6 machined steel & brass spokes -->
+                <g id="wheel-spokes"></g>
+                <!-- Outer knurled brass wheel rim -->
+                <circle cx="340" cy="360" r="118" fill="none" stroke="#473312" stroke-width="20" />
+                <circle cx="340" cy="360" r="118" fill="none" stroke="url(#brassRim)" stroke-width="14" />
+                <circle cx="340" cy="360" r="124" fill="none" stroke="#f7e2ad" stroke-width="1" opacity="0.55" />
+                <!-- Center locking boss hub -->
+                <circle cx="340" cy="360" r="38" fill="url(#frameMetal)" stroke="#d5b166" stroke-width="2.5" />
+                <circle cx="340" cy="360" r="24" fill="#181b20" stroke="#7c858f" stroke-width="1.5" />
+                <!-- Center hairline cross index -->
+                <line x1="340" y1="342" x2="340" y2="378" stroke="#d5b166" stroke-width="1.5" opacity="0.8" />
+                <line x1="322" y1="360" x2="358" y2="360" stroke="#d5b166" stroke-width="1.5" opacity="0.8" />
+                <circle cx="340" cy="360" r="7" fill="url(#brassRim)" />
+              </g>
+
+              <!-- Impact thunk ring pulses (generated in JS) -->
+              <g id="thunk-rings"></g>
+            </g>
+
+            <!-- Connector rule line from frame to horology panel -->
+            <line x1="610" y1="210" x2="650" y2="210" stroke="rgba(213,177,102,0.32)" stroke-width="1" stroke-dasharray="3 4" />
+            <line x1="610" y1="468" x2="634" y2="468" stroke="rgba(213,177,102,0.32)" stroke-width="1" stroke-dasharray="3 4" />
+
+            <!-- RIGHT UPPER MODULE: Brass Time-Lock Movement Dial (fully clear of frame rim x=610) -->
+            <g id="timelock-module">
+              <text x="738" y="102" text-anchor="middle" fill="#d5b166" class="mono-label">Time-Lock Dial</text>
+              <text x="738" y="117" text-anchor="middle" fill="#8b867d" class="mono-label" style="font-size: 9px;">24H Swiss Movement</text>
+
+              <!-- Heavy brass bezel -->
+              <circle cx="738" cy="212" r="82" fill="#0d0e10" stroke="url(#brassRim)" stroke-width="7" />
+              <circle cx="738" cy="212" r="73" fill="url(#dialFace)" stroke="#5c4720" stroke-width="1.5" />
+
+              <!-- 24 hour graduation ticks (generated in JS) -->
+              <g id="dial-ticks"></g>
+
+              <!-- Tomorrow target marker (08:00 AM) -->
+              <g id="target-marker">
+                <circle cx="738" cy="212" r="59" fill="none" stroke="rgba(194,66,52,0.28)" stroke-width="1.5" stroke-dasharray="2 4" />
+                <!-- 08:00 sits at 120° clockwise from 12 o'clock on a 24h dial -->
+                <g transform="rotate(120 738 212)">
+                  <polygon points="738,143 732,155 744,155" fill="#c24234" />
+                </g>
+              </g>
+
+              <!-- Active sweep arc on dial -->
+              <path id="dial-sweep-arc" d="" fill="none" stroke="#d5b166" stroke-width="4" opacity="0.55" />
+
+              <!-- Rotating hour hand (shortened to sweep cleanly inside cardinal numerals) -->
+              <g id="dial-hand">
+                <line x1="738" y1="224" x2="738" y2="165" stroke="#f3d896" stroke-width="3.2" stroke-linecap="round" />
+                <line x1="738" y1="212" x2="738" y2="173" stroke="#181512" stroke-width="1" />
+                <circle cx="738" cy="182" r="3.6" fill="#d5b166" stroke="#1a150e" stroke-width="1" />
+              </g>
+              <circle cx="738" cy="212" r="8" fill="url(#brassRim)" stroke="#241b0c" stroke-width="1.2" />
+
+              <!-- Small digital brass aperture window below center -->
+              <rect x="703" y="238" width="70" height="22" rx="3" fill="#090807" stroke="#7d622d" stroke-width="1" />
+              <text id="dial-readout" x="738" y="253" text-anchor="middle" fill="#f1d38e" style="font-family: var(--wide); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;">18:00</text>
+
+              <!-- Armed detent status light -->
+              <circle id="dial-detent" cx="738" cy="312" r="5" fill="#3a3328" stroke="#6c5933" stroke-width="1" />
+              <text id="dial-detent-label" x="738" y="329" text-anchor="middle" fill="#9a9386" class="mono-label" style="font-size: 9px;">Disarmed</text>
+            </g>
+
+            <!-- RIGHT LOWER MODULE: Engraved Brass Record Plate -->
+            <g id="record-plate-module">
+              <text x="738" y="372" text-anchor="middle" fill="#d5b166" class="mono-label">Record Plate</text>
+
+              <!-- Dark recessed housing -->
+              <rect x="634" y="388" width="208" height="160" rx="6" fill="#171410" stroke="#534020" stroke-width="1.5" />
+              <!-- Brushed brass plate body -->
+              <rect x="642" y="396" width="192" height="144" rx="4" fill="url(#brassPlate)" stroke="#f6dfa0" stroke-width="1" opacity="0.96" />
+              <!-- Corner brass screws -->
+              <circle cx="654" cy="408" r="3.8" fill="#5e431a" stroke="#f5dd9d" stroke-width="0.8" />
+              <circle cx="822" cy="408" r="3.8" fill="#5e431a" stroke="#f5dd9d" stroke-width="0.8" />
+              <circle cx="654" cy="528" r="3.8" fill="#5e431a" stroke="#f5dd9d" stroke-width="0.8" />
+              <circle cx="822" cy="528" r="3.8" fill="#5e431a" stroke="#f5dd9d" stroke-width="0.8" />
+
+              <!-- Faint pre-engraved frame border -->
+              <rect x="652" y="406" width="172" height="124" rx="2" fill="none" stroke="#3f2b0d" stroke-width="1" opacity="0.45" />
+
+              <!-- Pending state text (fades out as engraving stamps across) -->
+              <g id="plate-pending">
+                <text x="738" y="463" text-anchor="middle" fill="#3f2b0d" class="mono-label" style="font-size: 11px; opacity: 0.65;">Awaiting Seal</text>
+                <line x1="686" y1="477" x2="790" y2="477" stroke="#3f2b0d" stroke-width="1" stroke-dasharray="4 4" opacity="0.4" />
+                <text x="738" y="495" text-anchor="middle" fill="#3f2b0d" style="font-family: var(--sans); font-size: 10px; opacity: 0.55;">Unrecorded folio</text>
+              </g>
+
+              <!-- Engraved final record (clipped horizontally by #plate-reveal-rect) -->
+              <g id="plate-engraved" clip-path="url(#plateSweepClip)">
+                <text x="738" y="427" text-anchor="middle" fill="#231706" class="mono-label" style="font-size: 9.5px; letter-spacing: 0.2em;">First Reserve · Vault IV</text>
+                <line x1="668" y1="435" x2="808" y2="435" stroke="#2c1d07" stroke-width="1.2" />
+                <text x="738" y="462" text-anchor="middle" fill="#1d1204" style="font-family: var(--serif); font-size: 20px; font-weight: 700; letter-spacing: 0.06em;">SEALED</text>
+                <text x="738" y="484" text-anchor="middle" fill="#2a1b07" style="font-family: var(--sans); font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.08em;">12 BOLTS · SPOKES 45° X</text>
+                <text x="738" y="501" text-anchor="middle" fill="#2a1b07" style="font-family: var(--sans); font-size: 10px; font-variant-numeric: tabular-nums; letter-spacing: 0.08em;">NEXT OPEN 08:00</text>
+                <line x1="668" y1="511" x2="808" y2="511" stroke="#2c1d07" stroke-width="0.9" opacity="0.6" />
+                <text x="738" y="523" text-anchor="middle" fill="#3a270d" style="font-family: var(--sans); font-size: 8.5px; letter-spacing: 0.16em;">FOLIO 1929-B</text>
+              </g>
+
+              <!-- Vertical engraving stylus line sweeping across plate -->
+              <line id="engraver-beam" x1="634" y1="394" x2="634" y2="542" stroke="#fff3c9" stroke-width="2" opacity="0" />
+
+              <!-- Crimson inspector wax seal stamp (pops on at end) -->
+              <g id="wax-seal" opacity="0" transform="translate(808 518)">
+                <circle r="16" fill="#9c2a20" stroke="#e86f60" stroke-width="1" />
+                <circle r="11" fill="none" stroke="#4f120d" stroke-width="1" stroke-dasharray="2 2" />
+                <text y="3.5" text-anchor="middle" fill="#f7dfd8" style="font-family: var(--serif); font-size: 9px; font-weight: 700;">IV</text>
+              </g>
+            </g>
+
+            <!-- Subtle bottom caption line inside SVG frame -->
+            <text x="340" y="668" text-anchor="middle" fill="#77746d" class="mono-label" style="font-size: 9.5px;">
+              12-Point Radial Bolt Ring · 14-Inch Tempered Steel Door
+            </text>
+          </svg>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Liquid Glass Dock Refraction</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --g-paper: #f3eff7;
+        --g-ink: #0f0f15;
+        --g-muted: #454154;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--g-paper);
+        color: var(--g-ink);
+      }
+
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      #gl-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        z-index: 1;
+      }
+
+      .copy-scrim {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 245px;
+        background: linear-gradient(
+          180deg,
+          rgba(246, 243, 250, 0.88) 0%,
+          rgba(246, 243, 250, 0.56) 56%,
+          rgba(246, 243, 250, 0) 100%
+        );
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      .hero-copy {
+        position: absolute;
+        top: 48px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(680px, 88vw);
+        text-align: center;
+        z-index: 3;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #5b31cc;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 112%;
+        font-size: clamp(32px, 3.8vw, 48px);
+        line-height: 1.03;
+        letter-spacing: -0.025em;
+        color: var(--g-ink);
+      }
+
+      .lead {
+        margin: 2px 0 0;
+        font-size: 14.5px;
+        line-height: 1.5;
+        color: #2f2c3a;
+        max-width: 52ch;
+      }
+
+      /* Interactive pointer target wrapping the dock and its surrounding refractive pull zone */
+      .dock-zone {
+        position: absolute;
+        left: 8%;
+        right: 8%;
+        top: 34%;
+        bottom: 10%;
+        z-index: 5;
+        cursor: pointer;
+      }
+
+      /* Crisp dark geometric icon row synced strictly to capsule center & elastic bend */
+      .dock-icons {
+        position: absolute;
+        left: 50%;
+        top: 64%;
+        transform: translate(-50%, -50%);
+        width: clamp(310px, 41vw, 540px);
+        height: 76px;
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        align-items: center;
+        justify-items: center;
+        padding: 0 18px;
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      .dock-icon {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        color: #0b0c12;
+        will-change: transform;
+      }
+
+      .dock-icon svg {
+        width: 24px;
+        height: 24px;
+        stroke: #0b0c12;
+        fill: none;
+        stroke-width: 2.15;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.55));
+      }
+
+      .hud {
+        position: absolute;
+        bottom: 26px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: inline-flex;
+        align-items: center;
+        gap: 22px;
+        padding: 8px 20px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid rgba(15, 15, 21, 0.14);
+        backdrop-filter: blur(8px);
+        z-index: 4;
+        pointer-events: none;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hud-item {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+
+      .hud-k {
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #5b566a;
+      }
+
+      .hud-v {
+        font-family: var(--wide);
+        font-size: 12px;
+        font-weight: 700;
+        color: #101018;
+      }
+
+      @media (max-width: 640px) {
+        .hero-copy {
+          top: 22px;
+          gap: 6px;
+        }
+        .lead {
+          display: none;
+        }
+        .dock-icons {
+          width: 86vw;
+          height: 54px;
+          padding: 0 10px;
+        }
+        .dock-icon svg {
+          width: 17px;
+          height: 17px;
+        }
+        .hud {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="viewport">
+      <canvas id="gl-canvas" aria-label="Refractive liquid glass dock shader over coral, violet, and teal ribbons"></canvas>
+      <div class="copy-scrim"></div>
+
+      <header class="hero-copy">
+        <div class="eyebrow">Optical Surface · 04</div>
+        <h1>Liquid Glass Refraction</h1>
+        <p class="lead">
+          Move across the capsule to bend its rim toward the pointer, drag the white specular highlight along the bevel, and split coral, violet, and teal ribbons with Snell’s law.
+        </p>
+      </header>
+
+      <div class="dock-icons" id="dock-icons" aria-hidden="true">
+        <span class="dock-icon"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg></span>
+        <span class="dock-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="15.8 8.2 13.4 13.4 8.2 15.8 10.6 10.6 15.8 8.2" fill="#0b0c12"/></svg></span>
+        <span class="dock-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg></span>
+        <span class="dock-icon"><svg viewBox="0 0 24 24"><polygon points="12 3 21 8 12 13 3 8 12 3"/><polyline points="3 12.5 12 17.5 21 12.5"/><polyline points="3 17 12 22 21 17"/></svg></span>
+        <span class="dock-icon"><svg viewBox="0 0 24 24"><line x1="4" y1="12" x2="4" y2="12"/><line x1="8" y1="7" x2="8" y2="17"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="16" y1="8" x2="16" y2="16"/><line x1="20" y1="11" x2="20" y2="13"/></svg></span>
+        <span class="dock-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13.5 21 7"/></svg></span>
+        <span class="dock-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/></svg></span>
+        <span class="dock-icon"><svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.5" fill="#0b0c12"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2.5" fill="#0b0c12"/></svg></span>
+      </div>
+
+      <div class="dock-zone" aria-label="Interactive liquid glass dock region"></div>
+
+      <aside class="hud" aria-live="off">
+        <span class="hud-item"><span class="hud-k">State</span><span class="hud-v" id="hud-state">Idle</span></span>
+        <span class="hud-item"><span class="hud-k">Rim Bend</span><span class="hud-v" id="hud-bend">0 px</span></span>
+        <span class="hud-item"><span class="hud-k">Highlight X</span><span class="hud-v" id="hud-hx">Center</span></span>
+      </aside>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

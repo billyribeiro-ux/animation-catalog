@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rally Pace Notes</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --asphalt: #121514;
+        --forest: #171d1a;
+        --paper-sheet: #f2ece0;
+        --ink-dark: #151718;
+        --ink-muted: #5a5d59;
+        --yellow: #f4c424;
+        --vermilion: #e03c28;
+        --gravel: #c7a26d;
+      }
+
+      html,
+      body {
+        background: var(--asphalt);
+        color: #f4f1ea;
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 480vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1.56fr) minmax(370px, 0.94fr);
+        background: var(--asphalt);
+        overflow: hidden;
+      }
+
+      /* LEFT: AERIAL STAGE MAP */
+      .map-panel {
+        position: relative;
+        background:
+          radial-gradient(ellipse 65% 58% at 62% 52%, rgba(199, 162, 109, 0.11), transparent 72%),
+          linear-gradient(155deg, #161d18 0%, #101412 100%);
+        border-right: 1px solid rgba(244, 241, 234, 0.12);
+        overflow: hidden;
+      }
+
+      .map-masthead {
+        position: absolute;
+        top: 24px;
+        left: 28px;
+        z-index: 6;
+        max-width: 350px;
+        pointer-events: none;
+      }
+
+      .stage-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--yellow);
+        margin: 0 0 6px;
+      }
+
+      .stage-kicker .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--vermilion);
+      }
+
+      h1 {
+        font-family: var(--wide);
+        font-weight: 850;
+        font-stretch: 112%;
+        font-size: clamp(26px, 2.8vw, 38px);
+        line-height: 0.98;
+        letter-spacing: -0.02em;
+        text-transform: uppercase;
+        margin: 0 0 6px;
+        color: #f6f2e8;
+      }
+
+      .stage-sub {
+        font-size: 12.5px;
+        line-height: 1.38;
+        color: #b4bab1;
+        margin: 0;
+      }
+
+      .telemetry-bar {
+        position: absolute;
+        left: 28px;
+        bottom: 22px;
+        z-index: 6;
+        display: flex;
+        gap: 10px;
+      }
+
+      .tel-chip {
+        background: rgba(14, 17, 15, 0.9);
+        border: 1px solid rgba(244, 241, 234, 0.16);
+        padding: 7px 12px;
+        min-width: 96px;
+      }
+
+      .tel-chip.hot {
+        border-color: var(--vermilion);
+        background: rgba(46, 16, 12, 0.92);
+      }
+
+      .tel-label {
+        display: block;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: #9ba399;
+        margin-bottom: 2px;
+      }
+
+      .tel-value {
+        display: block;
+        font-family: var(--wide);
+        font-weight: 800;
+        font-size: 16px;
+        color: #f6f2e8;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .tel-chip.hot .tel-value {
+        color: var(--yellow);
+      }
+
+      /* Floating bold corner alert badge on map (kept clear of road) */
+      .corner-callout {
+        position: absolute;
+        top: 24px;
+        right: 26px;
+        z-index: 6;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: rgba(14, 17, 15, 0.92);
+        border: 1.5px solid var(--yellow);
+        padding: 8px 14px;
+      }
+
+      .corner-callout-badge {
+        font-family: var(--wide);
+        font-weight: 900;
+        font-size: 20px;
+        line-height: 1;
+        color: var(--ink-dark);
+        background: var(--yellow);
+        padding: 6px 9px;
+      }
+
+      .corner-callout-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .corner-callout-title {
+        font-family: var(--wide);
+        font-weight: 800;
+        font-size: 12.5px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #f6f2e8;
+      }
+
+      .corner-callout-sub {
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #c7a26d;
+      }
+
+      svg#stage-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .map-label {
+        font-family: var(--wide);
+        font-weight: 800;
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      /* RIGHT: CO-DRIVER PACE NOTES SHEET */
+      .book-panel {
+        position: relative;
+        background: var(--paper-sheet);
+        color: var(--ink-dark);
+        display: flex;
+        flex-direction: column;
+        padding: 20px 26px 18px;
+        box-shadow: inset 10px 0 24px rgba(0, 0, 0, 0.16);
+        background-image:
+          repeating-linear-gradient(
+            180deg,
+            transparent 0px,
+            transparent 31px,
+            rgba(74, 108, 148, 0.11) 31px,
+            rgba(74, 108, 148, 0.11) 32px
+          );
+      }
+
+      .spiral-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0 6px 12px;
+        border-bottom: 2px solid var(--ink-dark);
+        margin-bottom: 12px;
+      }
+
+      .spiral-hole {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #232724;
+        box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.6);
+      }
+
+      .sheet-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+
+      .sheet-title {
+        font-family: var(--wide);
+        font-weight: 900;
+        font-size: 16px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        margin: 0;
+      }
+
+      .sheet-dist {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: var(--ink-muted);
+      }
+
+      .notes-list {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: 1;
+      }
+
+      .note-row {
+        position: relative;
+        display: grid;
+        grid-template-columns: 44px 1fr 56px;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        border: 1.5px solid rgba(21, 23, 24, 0.16);
+        background: rgba(255, 252, 244, 0.62);
+        transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+      }
+
+      .note-row.is-active {
+        background: var(--yellow);
+        border-color: var(--ink-dark);
+        transform: translateX(-4px);
+        box-shadow: 4px 4px 0 var(--ink-dark);
+      }
+
+      .note-row.is-active.is-danger {
+        background: #ffd426;
+        border-color: var(--vermilion);
+        box-shadow: 4px 4px 0 var(--vermilion);
+      }
+
+      .note-row.is-done {
+        opacity: 0.56;
+      }
+
+      .note-icon {
+        width: 40px;
+        height: 40px;
+        display: grid;
+        place-items: center;
+        background: var(--ink-dark);
+        color: #f6f2e8;
+      }
+
+      .note-row.is-active.is-danger .note-icon {
+        background: var(--vermilion);
+      }
+
+      .note-main {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+
+      .note-call {
+        font-family: var(--wide);
+        font-weight: 850;
+        font-size: 16px;
+        letter-spacing: -0.01em;
+        line-height: 1.05;
+        text-transform: uppercase;
+      }
+
+      .note-detail {
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+      }
+
+      .note-row.is-active .note-detail {
+        color: #2b2920;
+      }
+
+      .note-km {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 800;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* TIME CARD FOOTER WITH STAMP */
+      .time-card {
+        position: relative;
+        margin-top: 12px;
+        padding: 12px 14px;
+        border: 2px solid var(--ink-dark);
+        background: #faf6eb;
+        overflow: hidden;
+      }
+
+      .tc-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px dashed rgba(21, 23, 24, 0.35);
+        padding-bottom: 6px;
+        margin-bottom: 8px;
+      }
+
+      .tc-heading {
+        font-family: var(--wide);
+        font-weight: 850;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .tc-grid {
+        display: grid;
+        grid-template-columns: 56px 92px 86px 1fr;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .tc-cell-label {
+        display: block;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+      }
+
+      .tc-cell-val {
+        font-family: var(--wide);
+        font-weight: 850;
+        font-size: 16px;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-dark);
+      }
+
+      /* Vermilion rubber ink stamp placed neatly inside right cell */
+      .finish-stamp {
+        justify-self: end;
+        padding: 4px 10px;
+        border: 3px solid var(--vermilion);
+        color: var(--vermilion);
+        background: rgba(250, 246, 235, 0.72);
+        font-family: var(--wide);
+        font-weight: 900;
+        font-size: 13px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        transform: rotate(-9deg) scale(1.45);
+        opacity: 0;
+        pointer-events: none;
+        box-shadow: inset 0 0 0 1px rgba(224, 60, 40, 0.35);
+      }
+
+      .finish-stamp small {
+        display: block;
+        font-size: 8px;
+        letter-spacing: 0.12em;
+        text-align: center;
+        margin-top: 1px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .scroll-track {
+          height: 100vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track" aria-label="Scroll to drive the rally stage by its pace notes">
+      <div class="stage">
+        <!-- LEFT AERIAL MAP -->
+        <section class="map-panel" aria-label="Rally stage aerial route map">
+          <div class="map-masthead">
+            <p class="stage-kicker"><span class="dot"></span>Special Stage 04 · Gravel</p>
+            <h1>Kiefer Ridge</h1>
+            <p class="stage-sub">Co-driver calls pull the car from the start beam through Hairpin Five on the handbrake to the flying finish.</p>
+          </div>
+
+          <div class="corner-callout" id="corner-callout">
+            <div class="corner-callout-badge" id="callout-code">ST</div>
+            <div class="corner-callout-meta">
+              <span class="corner-callout-title" id="callout-title">Start Line · Go</span>
+              <span class="corner-callout-sub" id="callout-sub">Launch into 200 · 6 Right</span>
+            </div>
+          </div>
+
+          <svg id="stage-svg" viewBox="0 0 790 720" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Top-down gravel forest rally stage with start gantry, hairpin turn, dust plumes, and flying finish">
+            <defs>
+              <linearGradient id="gravelSurface" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0%" stop-color="#8b704b" />
+                <stop offset="50%" stop-color="#b9935f" />
+                <stop offset="100%" stop-color="#a58253" />
+              </linearGradient>
+              <linearGradient id="headlightBeam" x1="0" y1="0.5" x2="1" y2="0.5">
+                <stop offset="0%" stop-color="#fff4bf" stop-opacity="0.65" />
+                <stop offset="100%" stop-color="#fff4bf" stop-opacity="0" />
+              </linearGradient>
+              <radialGradient id="dustGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#e8cf9d" stop-opacity="0.9" />
+                <stop offset="55%" stop-color="#c39d66" stop-opacity="0.55" />
+                <stop offset="100%" stop-color="#8c6d42" stop-opacity="0" />
+              </radialGradient>
+              <pattern id="checker" width="10" height="10" patternUnits="userSpaceOnUse">
+                <rect width="5" height="5" fill="#f6f2e8" />
+                <rect x="5" y="5" width="5" height="5" fill="#f6f2e8" />
+                <rect x="5" width="5" height="5" fill="#151718" />
+                <rect y="5" width="5" height="5" fill="#151718" />
+              </pattern>
+            </defs>
+
+            <!-- Topographic Elevation Contours -->
+            <g fill="none" stroke="#2c3a31" stroke-width="1.2" opacity="0.65">
+              <path d="M -20 180 Q 190 120 380 220 T 820 140" />
+              <path d="M -20 265 Q 240 190 430 295 T 820 240" />
+              <path d="M -20 365 Q 210 290 410 400 T 820 340" />
+              <path d="M -20 465 Q 250 385 455 495 T 820 445" />
+              <path d="M -20 565 Q 230 500 440 590 T 820 555" />
+              <path d="M -20 650 Q 210 610 460 675 T 820 640" />
+              <ellipse cx="628" cy="395" rx="145" ry="96" stroke="#35473b" stroke-dasharray="4 6" />
+              <ellipse cx="180" cy="490" rx="120" ry="82" stroke="#35473b" stroke-dasharray="4 6" />
+            </g>
+
+            <!-- Pine Tree Clusters (populated cleanly in main.js clear of road) -->
+            <g id="forest-layer"></g>
+
+            <!-- Road Shoulder / Gravel Berm -->
+            <path
+              id="road-berm"
+              d="M 105 588 C 195 570 250 510 345 488 C 460 462 630 472 642 396 C 652 326 475 338 355 316 C 242 296 226 218 352 190 C 460 166 565 178 668 152"
+              fill="none"
+              stroke="#3b2f21"
+              stroke-width="76"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <!-- Packed Gravel Surface -->
+            <path
+              id="stage-road"
+              d="M 105 588 C 195 570 250 510 345 488 C 460 462 630 472 642 396 C 652 326 475 338 355 316 C 242 296 226 218 352 190 C 460 166 565 178 668 152"
+              fill="none"
+              stroke="url(#gravelSurface)"
+              stroke-width="56"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <!-- Center Tire Rut Highlight -->
+            <path
+              id="road-progress-base"
+              d="M 105 588 C 195 570 250 510 345 488 C 460 462 630 472 642 396 C 652 326 475 338 355 316 C 242 296 226 218 352 190 C 460 166 565 178 668 152"
+              fill="none"
+              stroke="#f5e3ba"
+              stroke-opacity="0.28"
+              stroke-width="2"
+              stroke-dasharray="9 9"
+            />
+            <!-- Illuminated driven trajectory ribbon -->
+            <path
+              id="driven-trail"
+              d="M 105 588 C 195 570 250 510 345 488 C 460 462 630 472 642 396 C 652 326 475 338 355 316 C 242 296 226 218 352 190 C 460 166 565 178 668 152"
+              fill="none"
+              stroke="#f4c424"
+              stroke-width="4"
+              stroke-linecap="round"
+              opacity="0.86"
+            />
+
+            <!-- Dark Hairpin Handbrake Skidmarks (revealed during drift) -->
+            <g id="skid-marks" opacity="0" fill="none" stroke="#221911" stroke-width="4.5" stroke-linecap="round">
+              <path d="M 556 446 C 632 436 668 410 658 372 C 646 336 588 332 528 326" />
+              <path d="M 550 432 C 620 422 650 400 642 374 C 632 348 584 344 526 338" />
+            </g>
+
+            <!-- Hairpin Apex Red/White Chevron Boards (outside berm) -->
+            <g transform="translate(684, 396)">
+              <rect x="0" y="-32" width="18" height="24" rx="2" fill="#e03c28" stroke="#151718" stroke-width="1.5" />
+              <polyline points="12,-28 5,-20 12,-12" fill="none" stroke="#f6f2e8" stroke-width="3" />
+              <rect x="0" y="6" width="18" height="24" rx="2" fill="#e03c28" stroke="#151718" stroke-width="1.5" />
+              <polyline points="12,10 5,18 12,26" fill="none" stroke="#f6f2e8" stroke-width="3" />
+            </g>
+            <!-- Map label off to the right side of hairpin berm -->
+            <g id="hp-map-tag" transform="translate(716, 395)">
+              <text class="map-label" x="0" y="-6" fill="#f4c424" text-anchor="start">HP 5</text>
+              <text class="map-label" x="0" y="9" fill="#e03c28" text-anchor="start">H/B</text>
+            </g>
+
+            <!-- START Gantry & Countdown Lights (placed via JS on exact road start) -->
+            <g id="start-gantry">
+              <rect x="-4" y="-38" width="8" height="76" fill="url(#checker)" stroke="#151718" stroke-width="1.2" />
+              <g id="start-lights" transform="translate(-26, -54)">
+                <rect x="0" y="0" width="52" height="14" rx="2" fill="#151718" stroke="#444" />
+                <circle id="sl-1" cx="12" cy="7" r="4" fill="#2bd965" />
+                <circle id="sl-2" cx="26" cy="7" r="4" fill="#2bd965" />
+                <circle id="sl-3" cx="40" cy="7" r="4" fill="#2bd965" />
+              </g>
+            </g>
+            <text id="start-label" class="map-label" fill="#f4c424" x="86" y="644">START · 00.0 KM</text>
+
+            <!-- FLYING FINISH Gantry -->
+            <g id="finish-gantry">
+              <rect x="-7" y="-40" width="14" height="80" fill="url(#checker)" stroke="#151718" stroke-width="1.5" />
+            </g>
+            <text id="finish-label" class="map-label" fill="#f6f2e8" x="615" y="102" text-anchor="middle">FLYING FINISH</text>
+
+            <!-- Dynamic Gravel Dust Plumes Layer (trail behind car, surge at hairpin) -->
+            <g id="dust-plumes"></g>
+
+            <!-- WRC Rally Car (moved along exact MotionPath + extra drift slip angle!) -->
+            <g id="rally-car">
+              <!-- Headlight cones -->
+              <polygon points="16,-11 104,-34 104,0 16,-4" fill="url(#headlightBeam)" />
+              <polygon points="16,4 104,0 104,34 16,11" fill="url(#headlightBeam)" />
+              <!-- Ground contact shadow -->
+              <rect x="-24" y="-12" width="48" height="24" rx="6" fill="#000" opacity="0.46" transform="translate(2, 4)" />
+              <!-- Rear wheels -->
+              <rect x="-18" y="-14" width="11" height="5" rx="1.5" fill="#171717" />
+              <rect x="-18" y="9" width="11" height="5" rx="1.5" fill="#171717" />
+              <!-- Front steerable wheels -->
+              <rect id="fw-left" x="9" y="-15" width="11" height="5" rx="1.5" fill="#171717" />
+              <rect id="fw-right" x="9" y="10" width="11" height="5" rx="1.5" fill="#171717" />
+              <!-- Hatchback WRC chassis -->
+              <rect x="-22" y="-11.5" width="44" height="23" rx="6" fill="#f4c424" stroke="#151718" stroke-width="1.8" />
+              <!-- Racing livery stripes -->
+              <polygon points="-22,-11.5 6,-11.5 -4,11.5 -22,11.5" fill="#151718" />
+              <polygon points="0,-11.5 8,-11.5 -2,11.5 -10,11.5" fill="#e03c28" />
+              <!-- Windshield & roof -->
+              <rect x="-8" y="-8.5" width="19" height="17" rx="3" fill="#21282d" stroke="#151718" stroke-width="1" />
+              <rect x="-11" y="-7.5" width="14" height="15" rx="2.5" fill="#f6f2e8" stroke="#151718" stroke-width="1" />
+              <!-- Roof scoop -->
+              <rect x="-3" y="-3" width="6" height="6" rx="1" fill="#e03c28" />
+              <!-- Rear wing -->
+              <rect x="-24" y="-12" width="5" height="24" rx="1" fill="#151718" />
+              <!-- Glowing red brake lights bar (pulses hot during handbrake!) -->
+              <rect id="brake-glow" x="-25" y="-10" width="4" height="20" rx="2" fill="#ff2e1a" opacity="0.22" />
+            </g>
+          </svg>
+
+          <div class="telemetry-bar">
+            <div class="tel-chip">
+              <span class="tel-label">Distance</span>
+              <span class="tel-value" id="tel-km">00.0 KM</span>
+            </div>
+            <div class="tel-chip">
+              <span class="tel-label">Speed</span>
+              <span class="tel-value" id="tel-spd">000 KM/H</span>
+            </div>
+            <div class="tel-chip" id="hb-chip">
+              <span class="tel-label">Handbrake</span>
+              <span class="tel-value" id="tel-hb">OFF</span>
+            </div>
+            <div class="tel-chip">
+              <span class="tel-label">Clock</span>
+              <span class="tel-value" id="tel-time">00:00.0</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT SPIRAL PACE NOTES SHEET -->
+        <aside class="book-panel" aria-label="Co-driver pace notes notebook and time card">
+          <div class="spiral-row" aria-hidden="true">
+            <span class="spiral-hole"></span><span class="spiral-hole"></span><span class="spiral-hole"></span>
+            <span class="spiral-hole"></span><span class="spiral-hole"></span><span class="spiral-hole"></span>
+            <span class="spiral-hole"></span><span class="spiral-hole"></span><span class="spiral-hole"></span>
+            <span class="spiral-hole"></span>
+          </div>
+
+          <div class="sheet-head">
+            <h2 class="sheet-title">SS04 Pace Notes</h2>
+            <span class="sheet-dist">14.80 KM · GRAVEL</span>
+          </div>
+
+          <div class="notes-list" id="notes-list">
+            <div class="note-row is-active" data-step="0">
+              <div class="note-icon">
+                <svg width="26" height="26" viewBox="0 0 26 26"><path d="M13 22V6M7 12l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square" /></svg>
+              </div>
+              <div class="note-main">
+                <span class="note-call">Start · 200 6 Right</span>
+                <span class="note-detail">Flat over loose gravel · keep center</span>
+              </div>
+              <span class="note-km">00.0</span>
+            </div>
+
+            <div class="note-row" data-step="1">
+              <div class="note-icon">
+                <svg width="26" height="26" viewBox="0 0 26 26"><path d="M7 22V13C7 8 12 6 19 6M15 2l5 4-5 4" fill="none" stroke="currentColor" stroke-width="2.6" /></svg>
+              </div>
+              <div class="note-main">
+                <span class="note-call">4 Right Long · Cut</span>
+                <span class="note-detail">Tightens past pines · ditch out</span>
+              </div>
+              <span class="note-km">03.2</span>
+            </div>
+
+            <div class="note-row" data-step="2">
+              <div class="note-icon">
+                <svg width="26" height="26" viewBox="0 0 26 26"><path d="M19 22V13C19 8 14 6 7 6M11 2L6 6l5 4" fill="none" stroke="currentColor" stroke-width="2.6" /></svg>
+              </div>
+              <div class="note-main">
+                <span class="note-call">Brake 80 · Prep Left</span>
+                <span class="note-detail">Downshift two · gravel berm high</span>
+              </div>
+              <span class="note-km">05.8</span>
+            </div>
+
+            <div class="note-row is-danger" data-step="3">
+              <div class="note-icon">
+                <svg width="26" height="26" viewBox="0 0 26 26"><path d="M18 22V9a5 5 0 0 0-10 0v10M4 15l4 5 4-5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square" /></svg>
+              </div>
+              <div class="note-main">
+                <span class="note-call">Hairpin 5 L · Handbrake</span>
+                <span class="note-detail">Lock rear · counter-steer apex</span>
+              </div>
+              <span class="note-km">07.4</span>
+            </div>
+
+            <div class="note-row" data-step="4">
+              <div class="note-icon">
+                <svg width="26" height="26" viewBox="0 0 26 26"><path d="M8 21l4-9 6-6M13 5h6v6" fill="none" stroke="currentColor" stroke-width="2.6" /></svg>
+              </div>
+              <div class="note-main">
+                <span class="note-call">3 Right · Over Crest</span>
+                <span class="note-detail">Unwind throttle · full traction</span>
+              </div>
+              <span class="note-km">11.1</span>
+            </div>
+
+            <div class="note-row" data-step="5">
+              <div class="note-icon">
+                <svg width="26" height="26" viewBox="0 0 26 26">
+                  <rect x="4" y="4" width="6" height="6" fill="currentColor" />
+                  <rect x="16" y="4" width="6" height="6" fill="currentColor" />
+                  <rect x="10" y="10" width="6" height="6" fill="currentColor" />
+                  <rect x="4" y="16" width="6" height="6" fill="currentColor" />
+                  <rect x="16" y="16" width="6" height="6" fill="currentColor" />
+                </svg>
+              </div>
+              <div class="note-main">
+                <span class="note-call">Flying Finish · Stop</span>
+                <span class="note-detail">Flat line · control ahead 300</span>
+              </div>
+              <span class="note-km">14.8</span>
+            </div>
+          </div>
+
+          <div class="time-card">
+            <div class="tc-top">
+              <span class="tc-heading">Official Stage Time Card</span>
+              <span class="sheet-dist" id="tc-status">OPEN</span>
+            </div>
+            <div class="tc-grid">
+              <div>
+                <span class="tc-cell-label">Car No.</span>
+                <span class="tc-cell-val">#14</span>
+              </div>
+              <div>
+                <span class="tc-cell-label">Elapsed</span>
+                <span class="tc-cell-val" id="tc-elapsed">00:00.0</span>
+              </div>
+              <div>
+                <span class="tc-cell-label">Split vs Ref</span>
+                <span class="tc-cell-val" id="tc-split">—</span>
+              </div>
+              <div class="finish-stamp" id="finish-stamp">
+                FINISHED
+                <small>09:42.8 · VERIFIED</small>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

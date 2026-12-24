@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hay Trolley Ridge Drop</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #141210;
+        --ink: #f3ecde;
+        --muted: #b0a38e;
+        --gold: #e6b952;
+        --rust: #e25a2b;
+        --line: rgba(243, 236, 222, 0.14);
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr;
+        background:
+          radial-gradient(ellipse 70% 45% at 22% 18%, rgba(217, 149, 76, 0.14), transparent 65%),
+          linear-gradient(180deg, #10141c 0%, #15120f 48%, #0e0b09 100%);
+        overflow: hidden;
+      }
+
+      .masthead {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 26px 44px 16px;
+        border-bottom: 1px solid var(--line);
+        z-index: 4;
+      }
+
+      .brand-col {
+        max-width: 560px;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--gold);
+        margin: 0 0 6px;
+      }
+
+      h1 {
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: clamp(28px, 3.2vw, 44px);
+        line-height: 1.02;
+        letter-spacing: -0.02em;
+        margin: 0 0 6px;
+        color: var(--ink);
+      }
+
+      .lead {
+        font-family: var(--sans);
+        font-size: 13.5px;
+        line-height: 1.4;
+        color: var(--muted);
+        margin: 0;
+      }
+
+      .hud {
+        display: flex;
+        align-items: stretch;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+
+      .chip {
+        min-width: 126px;
+        padding: 9px 13px;
+        border: 1px solid var(--line);
+        background: rgba(20, 17, 14, 0.84);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 4px;
+      }
+
+      .chip.phase {
+        min-width: 184px;
+        border-color: rgba(230, 185, 82, 0.42);
+      }
+
+      .chip-label {
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .chip-value {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 110%;
+        font-size: 15px;
+        letter-spacing: 0.02em;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+
+      .chip-value.accent {
+        color: var(--gold);
+      }
+
+      .meter {
+        width: 100%;
+        height: 4px;
+        background: rgba(243, 236, 222, 0.12);
+        overflow: hidden;
+      }
+
+      .meter-fill {
+        height: 100%;
+        width: 100%;
+        transform-origin: left center;
+        transform: scaleX(0.14);
+        background: linear-gradient(90deg, var(--rust), var(--gold));
+      }
+
+      .canvas-wrap {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 20px 14px;
+      }
+
+      svg#barn-scene {
+        width: 100%;
+        height: 100%;
+        max-width: 1240px;
+        max-height: 580px;
+        overflow: visible;
+      }
+
+      .station-tag {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        fill: #a89b84;
+      }
+
+      .clang-word {
+        font-family: var(--wide);
+        font-weight: 850;
+        font-stretch: 120%;
+        font-size: 28px;
+        letter-spacing: 0.08em;
+        fill: #ff7744;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .scroll-track {
+          height: 100vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-track" aria-label="Scroll to run the hay trolley along the barn ridge rail">
+      <div class="stage">
+        <header class="masthead">
+          <div class="brand-col">
+            <p class="eyebrow">Longitudinal Section · Ridge Rail AA</p>
+            <h1>Hay Trolley Ridge Drop</h1>
+            <p class="lead">
+              The iron carriage rides out from the hay door, trips its grapple fork mid-bay, and packs the loft mow flush to the rafters.
+            </p>
+          </div>
+
+          <div class="hud" aria-live="polite">
+            <div class="chip phase">
+              <span class="chip-label">Cycle</span>
+              <span class="chip-value accent" id="phase-text">01 · Gable Hoist</span>
+              <div class="meter"><div class="meter-fill" id="progress-fill"></div></div>
+            </div>
+            <div class="chip">
+              <span class="chip-label">Rail Station</span>
+              <span class="chip-value" id="station-text">06 FT</span>
+            </div>
+            <div class="chip">
+              <span class="chip-label">Mow Fill</span>
+              <span class="chip-value" id="mow-text">14%</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="canvas-wrap">
+          <svg id="barn-scene" viewBox="0 0 1200 540" role="img" aria-label="Architectural cross-section of a timber barn with a ridge-rail hay trolley, grapple fork, and filling hay mow">
+            <defs>
+              <linearGradient id="skyDay" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#c97b3e" />
+                <stop offset="58%" stop-color="#e9ae61" />
+                <stop offset="100%" stop-color="#f3d492" />
+              </linearGradient>
+              <linearGradient id="skyDusk" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#111a2d" />
+                <stop offset="65%" stop-color="#22314c" />
+                <stop offset="100%" stop-color="#4e4650" />
+              </linearGradient>
+              <linearGradient id="sunBeam" x1="0" y1="0" x2="1" y2="0.48">
+                <stop offset="0%" stop-color="#f7d586" stop-opacity="0.34" />
+                <stop offset="55%" stop-color="#f0bd63" stop-opacity="0.11" />
+                <stop offset="100%" stop-color="#f0bd63" stop-opacity="0" />
+              </linearGradient>
+              <linearGradient id="roofGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#3c2b1e" />
+                <stop offset="100%" stop-color="#251a12" />
+              </linearGradient>
+              <linearGradient id="wallBack" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#241a13" />
+                <stop offset="65%" stop-color="#1b140f" />
+                <stop offset="100%" stop-color="#130e0a" />
+              </linearGradient>
+              <linearGradient id="hayLight" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f4d47c" />
+                <stop offset="48%" stop-color="#d7a43e" />
+                <stop offset="100%" stop-color="#9e6f1f" />
+              </linearGradient>
+              <linearGradient id="hayDeep" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#d9aa48" />
+                <stop offset="55%" stop-color="#b47e27" />
+                <stop offset="100%" stop-color="#764e16" />
+              </linearGradient>
+              <linearGradient id="hayLoadGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fae090" />
+                <stop offset="55%" stop-color="#dda840" />
+                <stop offset="100%" stop-color="#a87420" />
+              </linearGradient>
+              <linearGradient id="steelBeam" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#c3cbd1" />
+                <stop offset="45%" stop-color="#7e8891" />
+                <stop offset="100%" stop-color="#454c54" />
+              </linearGradient>
+              <pattern id="plankPattern" width="28" height="240" patternUnits="userSpaceOnUse">
+                <rect width="28" height="240" fill="none" />
+                <line x1="27.5" y1="0" x2="27.5" y2="240" stroke="#0d0906" stroke-opacity="0.45" stroke-width="1" />
+                <line x1="12" y1="0" x2="12" y2="240" stroke="#6d4c31" stroke-opacity="0.08" stroke-width="1" />
+              </pattern>
+              <pattern id="hayHatch" width="36" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(-14)">
+                <line x1="0" y1="6" x2="28" y2="4" stroke="#6b4512" stroke-opacity="0.34" stroke-width="1.2" />
+                <line x1="8" y1="15" x2="35" y2="18" stroke="#fff0b5" stroke-opacity="0.28" stroke-width="1" />
+              </pattern>
+              <clipPath id="loftClip">
+                <rect x="136" y="102" width="1004" height="332" />
+              </clipPath>
+              <clipPath id="doorClip">
+                <path d="M 38 140 L 136 140 L 136 392 L 38 392 Z" />
+              </clipPath>
+            </defs>
+
+            <!-- Outer Barn Shell Silhouette & Roof Overhang -->
+            <path d="M 8 104 L 136 62 L 1140 62 L 1184 96 L 1184 504 L 136 504 L 136 434 L 122 434 L 122 140 L 8 140 Z" fill="#0d0a08" />
+
+            <!-- Open Left Gable Hood & Door -->
+            <g clip-path="url(#doorClip)">
+              <rect id="door-sky-day" x="38" y="140" width="98" height="252" fill="url(#skyDay)" />
+              <rect id="door-sky-dusk" x="38" y="140" width="98" height="252" fill="url(#skyDusk)" opacity="0" />
+              <circle id="door-sun" cx="76" cy="244" r="24" fill="#ffe7ab" opacity="0.88" />
+              <path d="M 38 324 Q 72 294 106 314 T 136 306 L 136 392 L 38 392 Z" fill="#322316" opacity="0.82" />
+              <path d="M 38 352 Q 82 332 136 346 L 136 392 L 38 392 Z" fill="#1d140e" />
+            </g>
+            <!-- Gable door framing -->
+            <rect x="122" y="136" width="14" height="298" fill="#593d26" stroke="#1b120b" stroke-width="1.5" />
+            <path d="M 8 104 L 146 62 L 146 138 L 8 138 Z" fill="#462f1f" stroke="#1a110a" stroke-width="1.5" />
+            <!-- Open wooden barn doors swung outward above/below frame hint -->
+            <line x1="10" y1="138" x2="136" y2="138" stroke="#85603e" stroke-width="2" />
+            <rect x="28" y="388" width="96" height="10" fill="#6b4a2e" />
+
+            <!-- Back Planked Loft Wall -->
+            <rect x="136" y="102" width="1004" height="332" fill="url(#wallBack)" />
+            <rect x="136" y="102" width="1004" height="332" fill="url(#plankPattern)" />
+
+            <!-- Warm Volumetric Sunbeam from Gable Door -->
+            <polygon id="sun-beam" points="136,144 136,386 730,434 730,260" fill="url(#sunBeam)" clip-path="url(#loftClip)" />
+
+            <!-- Far Gable Upper Louver Window -->
+            <g transform="translate(1078,162)">
+              <rect x="0" y="0" width="46" height="86" fill="#1b2638" stroke="#5d422b" stroke-width="4" />
+              <line x1="0" y1="22" x2="46" y2="22" stroke="#5d422b" stroke-width="2.5" />
+              <line x1="0" y1="44" x2="46" y2="44" stroke="#5d422b" stroke-width="2.5" />
+              <line x1="0" y1="66" x2="46" y2="66" stroke="#5d422b" stroke-width="2.5" />
+              <rect x="-5" y="-5" width="56" height="96" fill="none" stroke="#2c1d12" stroke-width="2" />
+            </g>
+
+            <!-- Structural Roof Slope & Rafters -->
+            <rect x="136" y="62" width="1004" height="40" fill="url(#roofGrad)" />
+            <g id="rafters" stroke="#63452c" stroke-width="11" stroke-linecap="butt">
+              <line x1="205" y1="64" x2="205" y2="108" />
+              <line x1="320" y1="64" x2="320" y2="108" />
+              <line x1="435" y1="64" x2="435" y2="108" />
+              <line x1="550" y1="64" x2="550" y2="108" />
+              <line x1="665" y1="64" x2="665" y2="108" />
+              <line x1="780" y1="64" x2="780" y2="108" />
+              <line x1="895" y1="64" x2="895" y2="108" />
+              <line x1="1010" y1="64" x2="1010" y2="108" />
+              <line x1="1125" y1="64" x2="1125" y2="108" />
+            </g>
+
+            <!-- Structural Timber Bents (Back columns + Knee braces) -->
+            <g id="bents">
+              <!-- Bay posts -->
+              <rect x="136" y="102" width="18" height="332" fill="#4f3723" />
+              <rect x="380" y="102" width="16" height="332" fill="#3b281a" />
+              <rect x="630" y="102" width="16" height="332" fill="#3b281a" />
+              <rect x="880" y="102" width="16" height="332" fill="#3b281a" />
+              <rect x="1128" y="102" width="18" height="332" fill="#4f3723" />
+              <!-- Diagonal knee braces -->
+              <path d="M 380 180 L 330 102 L 346 102 L 380 156 Z" fill="#4a3220" />
+              <path d="M 396 180 L 446 102 L 430 102 L 396 156 Z" fill="#4a3220" />
+              <path d="M 630 180 L 580 102 L 596 102 L 630 156 Z" fill="#4a3220" />
+              <path d="M 646 180 L 696 102 L 680 102 L 646 156 Z" fill="#4a3220" />
+              <path d="M 880 180 L 830 102 L 846 102 L 880 156 Z" fill="#4a3220" />
+              <path d="M 896 180 L 946 102 L 930 102 L 896 156 Z" fill="#4a3220" />
+              <!-- Subtle tie girts -->
+              <rect x="136" y="294" width="1004" height="7" fill="#2e2015" opacity="0.72" />
+            </g>
+
+            <!-- Layered Hay Mow (Clipped cleanly inside the loft) -->
+            <g clip-path="url(#loftClip)">
+              <!-- Back depth layer of hay mow (starts low, builds with drops) -->
+              <g id="mow-back" transform="translate(0, 126)">
+                <path
+                  d="M 142 436 L 142 414 Q 245 384 360 398 Q 485 372 620 342 Q 765 292 910 318 Q 1030 284 1142 308 L 1142 436 Z"
+                  fill="url(#hayDeep)"
+                />
+                <path
+                  d="M 142 436 L 142 414 Q 245 384 360 398 Q 485 372 620 342 Q 765 292 910 318 Q 1030 284 1142 308 L 1142 436 Z"
+                  fill="url(#hayHatch)"
+                />
+              </g>
+
+              <!-- Full rafters-high mow layer revealed as scroll reaches end -->
+              <g id="mow-rafters" opacity="0" transform="translate(0, 120)">
+                <path
+                  d="M 290 438 Q 332 330 438 258 Q 545 190 676 178 Q 815 154 962 172 Q 1068 178 1144 218 L 1144 438 Z"
+                  fill="url(#hayDeep)"
+                />
+                <path
+                  d="M 260 438 Q 368 290 492 224 Q 625 166 776 186 Q 912 162 1062 192 Q 1110 202 1144 236 L 1144 438 Z"
+                  fill="url(#hayLight)"
+                />
+                <path
+                  d="M 260 438 Q 368 290 492 224 Q 625 166 776 186 Q 912 162 1062 192 Q 1110 202 1144 236 L 1144 438 Z"
+                  fill="url(#hayHatch)"
+                />
+                <!-- Crisp sculpted hay ridges -->
+                <path d="M 380 282 Q 490 236 622 254" fill="none" stroke="#fce29a" stroke-width="2" stroke-opacity="0.52" />
+                <path d="M 650 226 Q 795 194 940 218" fill="none" stroke="#fce29a" stroke-width="2" stroke-opacity="0.48" />
+                <path d="M 880 264 Q 1005 244 1126 266" fill="none" stroke="#fce29a" stroke-width="1.8" stroke-opacity="0.42" />
+                <path d="M 480 342 Q 660 296 860 326" fill="none" stroke="#7c5316" stroke-width="2" stroke-opacity="0.4" />
+                <path d="M 760 364 Q 950 326 1120 356" fill="none" stroke="#7c5316" stroke-width="2" stroke-opacity="0.36" />
+              </g>
+
+              <!-- Foreground base mow mound (starts low at right, swells mid-drop) -->
+              <g id="mow-mid" transform="translate(0, 72)">
+                <path
+                  d="M 220 438 Q 360 416 490 368 Q 610 318 730 338 Q 880 302 1020 324 Q 1094 334 1142 356 L 1142 438 Z"
+                  fill="url(#hayLight)"
+                />
+                <path
+                  d="M 220 438 Q 360 416 490 368 Q 610 318 730 338 Q 880 302 1020 324 Q 1094 334 1142 356 L 1142 438 Z"
+                  fill="url(#hayHatch)"
+                />
+              </g>
+
+              <!-- Ambient floating chaff & dust particles -->
+              <g id="dust-layer"></g>
+
+              <!-- Falling hay burst flakes (revealed during trip & drop) -->
+              <g id="drop-flakes" opacity="0"></g>
+            </g>
+
+            <!-- Ridge Rail I-Beam & Iron Brackets -->
+            <g id="ridge-rail">
+              <!-- Hanging brackets from rafters -->
+              <g fill="#424952" stroke="#181c21" stroke-width="1">
+                <rect x="201" y="96" width="8" height="32" />
+                <rect x="316" y="96" width="8" height="32" />
+                <rect x="431" y="96" width="8" height="32" />
+                <rect x="546" y="96" width="8" height="32" />
+                <rect x="661" y="96" width="8" height="32" />
+                <rect x="776" y="96" width="8" height="32" />
+                <rect x="891" y="96" width="8" height="32" />
+                <rect x="1006" y="96" width="8" height="32" />
+                <rect x="1121" y="96" width="8" height="32" />
+              </g>
+              <!-- Steel track beam -->
+              <rect x="44" y="122" width="1084" height="5" fill="#c7d0d6" />
+              <rect x="44" y="127" width="1084" height="7" fill="url(#steelBeam)" />
+              <rect x="44" y="134" width="1084" height="4" fill="#2e343a" />
+              <!-- Gable iron bumper stop -->
+              <g transform="translate(1118, 114)">
+                <rect x="0" y="0" width="14" height="34" rx="2" fill="#b84a26" stroke="#1e130e" stroke-width="1.5" />
+                <rect x="-4" y="10" width="5" height="14" fill="#262b30" />
+              </g>
+              <!-- Outfeed stop collar near hay hood -->
+              <rect x="148" y="118" width="8" height="26" fill="#2b3138" stroke="#859099" stroke-width="1" />
+            </g>
+
+            <!-- Trolley Mechanism Assembly (moves horizontally along rail) -->
+            <g id="trolley-carriage" transform="translate(226, 128)">
+              <!-- Rear hauling rope anchored toward left gable floor winch -->
+              <line id="haul-rope" x1="-900" y1="6" x2="0" y2="6" stroke="#ccb07a" stroke-width="2.2" stroke-dasharray="6 3" opacity="0.72" />
+
+              <!-- Cast-iron frame carriage -->
+              <path d="M -42 -12 L 42 -12 L 50 10 L 34 26 L -34 26 L -50 10 Z" fill="#2e343b" stroke="#9aa5ae" stroke-width="1.6" />
+              <rect x="-26" y="-4" width="52" height="18" rx="3" fill="#1c2126" stroke="#626c75" stroke-width="1.2" />
+
+              <!-- Spoked steel track wheels (rotate with scroll) -->
+              <g id="wheel-left" transform="translate(-28, -9)">
+                <circle r="10" fill="#555e67" stroke="#d5dde2" stroke-width="2" />
+                <line x1="-8" y1="0" x2="8" y2="0" stroke="#1c2126" stroke-width="2" />
+                <line x1="0" y1="-8" x2="0" y2="8" stroke="#1c2126" stroke-width="2" />
+                <circle r="3" fill="#e0a94c" />
+              </g>
+              <g id="wheel-right" transform="translate(28, -9)">
+                <circle r="10" fill="#555e67" stroke="#d5dde2" stroke-width="2" />
+                <line x1="-8" y1="0" x2="8" y2="0" stroke="#1c2126" stroke-width="2" />
+                <line x1="0" y1="-8" x2="0" y2="8" stroke="#1c2126" stroke-width="2" />
+                <circle r="3" fill="#e0a94c" />
+              </g>
+
+              <!-- Center main brass sheave pulley -->
+              <g id="wheel-center" transform="translate(0, 18)">
+                <circle r="11" fill="#9a6b28" stroke="#f0c869" stroke-width="2" />
+                <line x1="-9" y1="0" x2="9" y2="0" stroke="#36220a" stroke-width="2" />
+                <circle r="3.2" fill="#23282e" />
+              </g>
+
+              <!-- Hanging hoist rope (scales height dynamically) -->
+              <line id="drop-rope" x1="0" y1="26" x2="0" y2="176" stroke="#d9bd83" stroke-width="3.2" />
+              <!-- Thin trip rope hanging beside hoist rope -->
+              <path id="trip-rope" d="M 18 22 Q 28 96 14 170" fill="none" stroke="#e25a2b" stroke-width="1.8" opacity="0.88" />
+
+              <!-- Grapple Fork & Hoisted Hay Bundle -->
+              <g id="grapple-unit" transform="translate(0, 176)">
+                <!-- Swivel latch collar -->
+                <rect x="-12" y="-12" width="24" height="16" rx="3" fill="#464f57" stroke="#c3cbd1" stroke-width="1.4" />
+                <circle id="latch-bolt" cx="0" cy="-4" r="3.5" fill="#e25a2b" />
+
+                <!-- Left hinged grapple jaw -->
+                <g id="jaw-left" transform="translate(-8, 2)">
+                  <path d="M 0 0 L -54 22 L -66 78 L -48 84 L -40 34 L 2 14 Z" fill="#5e6872" stroke="#dce2e6" stroke-width="1.4" stroke-linejoin="round" />
+                  <circle cx="0" cy="4" r="3.5" fill="#e0a94c" />
+                </g>
+
+                <!-- Right hinged grapple jaw -->
+                <g id="jaw-right" transform="translate(8, 2)">
+                  <path d="M 0 0 L 54 22 L 66 78 L 48 84 L 40 34 L -2 14 Z" fill="#5e6872" stroke="#dce2e6" stroke-width="1.4" stroke-linejoin="round" />
+                  <circle cx="0" cy="4" r="3.5" fill="#e0a94c" />
+                </g>
+
+                <!-- Hoisted Hay Load (inside jaws at start, falls down on trip) -->
+                <g id="hay-load">
+                  <path
+                    d="M -58 34 Q -62 18 -34 12 Q 0 2 34 12 Q 62 18 58 38 Q 68 62 50 82 Q 26 98 -2 92 Q -34 98 -54 80 Q -70 60 -58 34 Z"
+                    fill="url(#hayLoadGrad)"
+                    stroke="#805618"
+                    stroke-width="1.8"
+                  />
+                  <path
+                    d="M -58 34 Q -62 18 -34 12 Q 0 2 34 12 Q 62 18 58 38 Q 68 62 50 82 Q 26 98 -2 92 Q -34 98 -54 80 Q -70 60 -58 34 Z"
+                    fill="url(#hayHatch)"
+                  />
+                  <!-- Twine bale lines / hanging wisps -->
+                  <path d="M -38 22 Q -28 56 -32 88 M 36 22 Q 28 56 32 86" fill="none" stroke="#6b4410" stroke-width="2" stroke-opacity="0.58" />
+                  <path d="M -48 76 L -62 104 M -18 86 L -22 114 M 14 88 L 22 112 M 46 76 L 60 102" stroke="#f0cc6e" stroke-width="2" stroke-linecap="round" opacity="0.82" />
+                </g>
+              </g>
+            </g>
+
+            <!-- Acoustic CLANG Shockwave & Architectural Callout (Mid-trip moment) -->
+            <g id="clang-burst" transform="translate(650, 212)" opacity="0" pointer-events="none">
+              <circle class="clang-ring" r="24" fill="none" stroke="#ff7744" stroke-width="3.5" opacity="0.95" />
+              <circle class="clang-ring-outer" r="46" fill="none" stroke="#f5cb69" stroke-width="2.2" stroke-dasharray="10 8" opacity="0.78" />
+              <path d="M 38 -20 L 64 -34 M 44 -4 L 74 -8 M 38 14 L 64 26 M -38 -18 L -62 -32 M -42 0 L -68 -4" stroke="#ff824d" stroke-width="2.6" stroke-linecap="round" />
+              <g transform="translate(76, -44)">
+                <rect x="-4" y="-26" width="160" height="36" rx="2" fill="#18120e" stroke="#ff7744" stroke-width="2" />
+                <text class="clang-word" x="76" y="1" text-anchor="middle">CLANG!</text>
+              </g>
+            </g>
+
+            <!-- Loft Floor Deck & Lower Stall Cutaway -->
+            <rect x="122" y="434" width="1040" height="16" fill="#6b4a2e" stroke="#22160e" stroke-width="1.5" />
+            <g id="floor-joists" fill="#3a2719">
+              <rect x="165" y="450" width="12" height="54" />
+              <rect x="380" y="450" width="16" height="54" />
+              <rect x="630" y="450" width="16" height="54" />
+              <rect x="880" y="450" width="16" height="54" />
+              <rect x="1128" y="450" width="18" height="54" />
+            </g>
+            <!-- Faint bay cross-beams in dark lower bay -->
+            <rect x="136" y="450" width="1004" height="54" fill="#100c09" opacity="0.76" />
+            <!-- Station Ruler Below Loft Deck -->
+            <line x1="154" y1="474" x2="1126" y2="474" stroke="#6d6253" stroke-width="1" stroke-dasharray="3 4" />
+            <g>
+              <line x1="226" y1="466" x2="226" y2="482" stroke="#d9b25f" stroke-width="1.5" />
+              <text class="station-tag" x="226" y="497" text-anchor="middle">Bay 1 · Door</text>
+
+              <line x1="472" y1="466" x2="472" y2="482" stroke="#6d6253" stroke-width="1.2" />
+              <text class="station-tag" x="472" y="497" text-anchor="middle">Bay 2 · 18 ft</text>
+
+              <line x1="650" y1="466" x2="650" y2="482" stroke="#e25a2b" stroke-width="1.8" />
+              <text class="station-tag" x="650" y="497" text-anchor="middle" style="fill: #f08a62;">Bay 3 · Trip Drop</text>
+
+              <line x1="888" y1="466" x2="888" y2="482" stroke="#6d6253" stroke-width="1.2" />
+              <text class="station-tag" x="888" y="497" text-anchor="middle">Bay 4 · 36 ft</text>
+
+              <line x1="1084" y1="466" x2="1084" y2="482" stroke="#d9b25f" stroke-width="1.5" />
+              <text class="station-tag" x="1084" y="497" text-anchor="middle">Gable Park</text>
+            </g>
+
+            <!-- Active station pointer arrow traveling along the ruler -->
+            <polygon id="ruler-marker" points="226,464 220,454 232,454" fill="#e6b952" />
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
