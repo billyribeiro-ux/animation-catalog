@@ -2,7 +2,7 @@
  * Vite+ configuration for the Motion Catalog SvelteKit application.
  *
  * Why the custom `catalogStaticBridge` plugin exists:
- * The catalog repository stores 4,880+ standalone pattern directories, local vendor ES modules
+ * The catalog repository stores 5,000+ standalone pattern directories, local vendor ES modules
  * (GSAP, Lenis, Three.js, OGL), and local artwork/fonts at the repository root (`/patterns`,
  * `/assets`, `/vendor`, `/shared`, `/catalog.json`, `/card-size.json`, `/backlog.json`).
  * Serving those paths directly from disk in both `vp dev` and `vp preview` avoids duplicating
