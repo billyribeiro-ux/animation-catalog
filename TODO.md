@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_5,125 of 5,306 patterns pass the gate. Generated 2026-12-24 23:41 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_5,143 of 5,306 patterns pass the gate. Generated 2026-12-24 23:47 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -12,9 +12,9 @@ _5,125 of 5,306 patterns pass the gate. Generated 2026-12-24 23:41 UTC by `node 
 |  | image | 625 | 0 | 0 | 0 | 71 | 696 | 90% |
 | done | transition | 642 | 0 | 0 | 0 | 0 | 642 | 100% |
 | done | canvas | 655 | 0 | 0 | 0 | 0 | 655 | 100% |
-|  | pointer | 643 | 0 | 0 | 0 | 18 | 661 | 97% |
+| done | pointer | 661 | 0 | 0 | 0 | 0 | 661 | 100% |
 |  | ui | 625 | 0 | 0 | 0 | 40 | 665 | 94% |
-| | **All** | 5,125 | 0 | 0 | 0 | 181 | 5,306 | 97% |
+| | **All** | 5,143 | 0 | 0 | 0 | 163 | 5,306 | 97% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -4050,28 +4050,11 @@ _Nothing left._
 
 </details>
 
-## 7. pointer — 18 to do of 661
+## 7. pointer — 0 to do of 661
 
-- [ ] `pointer.parachute-drop-steer` — Steer a crate swinging under a parachute down to a target pad; gusts shove it and the load pendulums under every correction. Stills: high drop, crosswind swing, landing dust on target. Canvas canopy and pendulum lag carry it.
-- [ ] `pointer.wind-up-robot-walk` — Wind a tin robot's key with a circular drag; it marches stiffly while the spring unwinds, then stutters and stops. Stills: key mid-wind, marching stride, stuttering halt. Litho tin palette and gear-whir decay carry it.
-- [ ] `pointer.bouldering-hold-reach` — Click holds in reach order up a bouldering wall; limbs swing to each grip with chalk puffs and a bad reach slips off. Stills: at the start holds, mid-wall swing, topping out. Route-color coding and chalk dust carry it.
-- [ ] `pointer.ufo-tractor-beam-abduct` — A tin saucer eases after the pointer; holding still opens a graduated tractor beam that lifts a gnome, then a mailbox, spinning into the hold. Stills: saucer and shadow, beam cone lit, mid-spin lift. Retro-chrome palette.
-- [ ] `pointer.icebreaker-floe-wake` — The cursor is an icebreaker bow pushing through pack ice: floes fracture ahead of the hull and fan apart into a black wake channel. Stills: intact white field, radiating leads at the bow, open water astern. Heavy mass, cold palette.
-- [ ] `pointer.airship-ballast-drift` — A brass-and-canvas airship drifts toward the pointer, gondola swaying, nose dipping into turns; click jettisons a sandbag and the hull rises. Stills: it dwarfs rooftops, the drop, the rise. Immense slow mass, clean sky.
-- [ ] `pointer.whale-surface-blow` — A pale whale shadow glides under dark water toward the pointer's x; reaching it the whale rolls, blows a drifting mist spout with a ripple ring, then dives. Stills: shadow mid-glide, the blow, the fading wake. Ink sea, paper-light back.
-- [ ] `pointer.fly-swatter-splat` — A wire-handled swatter chases the pointer a beat behind a dodging housefly; click swats — a hit leaves a paper splat, a miss spooks the fly faster. Stills: swatter at rest, mid-swat blur, the splat mark. Household slapstick.
-- [ ] `pointer.sailboat-heel-gust` — A little sloop crosses a sunlit bay steered by the pointer: wind reads pointer velocity, so the sail bellies, the hull heels and spray kicks off the bow; calm flattens everything to glass. Stills: drift, heeled gust, becalmed mirror.
-- [ ] `pointer.mole-burrow-mound` — The cursor steers a mole underground: a soil mound bulges the bed toward it, crumbs trickling off its crest; pausing surfaces it, pink nose first. Stills: flat bed, travelling bulge, surfaced snout. Cutaway loam, roots, worms.
-- [ ] `pointer.tortoise-neck-stretch` — A tortoise obeys the pointer at geological pace: it commits to a slow journey across the page, neck telescoping toward far targets, and naps where you leave it. Stills: mid-crossing, full neck reach, asleep. Its shell carries a route map.
-- [ ] `pointer.crab-scuttle-pinch` — A shore crab scuttles sideways after the pointer over wet sand, eyes on stalks, claws raised at rest; clicking snaps a pinch that pops a bubble ring. Stills: scuttle and prints, guard pose, pinch splash. Tide-line palette.
-- [ ] `pointer.crow-shiny-hoard` — A crow patrols after the pointer and loots any shiny trinket it passes — coins, a ring, a bottle cap — carrying each in its beak to a growing hoard pile in the corner. Stills: flight with loot, the deposit, the pile grown. Oil-black sheen.
-- [ ] `pointer.dowsing-rod-twitch-dig` — A forked dowsing rod rides the cursor over a survey sheet, twitching and dipping as it crosses faint buried water veins; click digs a well that erupts in a steam geyser. Stills: level rod, vein dip, geyser. Blueprint lines, copper.
-- [ ] `pointer.bookworm-tunnel-bite` — A pink bookworm tunnels through a cutaway stack of printed pages, steering with the pointer and leaving winding paper tunnels; clicking chomps a page clean out, crumbs falling. Stills: stack intact, tunnel path, crumb fall.
-- [ ] `pointer.dog-leash-trot-sniff` — A dog on a slack leash trots after the cursor, the rope looping and snapping taut at the collar when it lags; hydrants and lampposts pull it into sniffing detours. Stills: trot with slack loops, taut yank, nose-down sniff.
-- [ ] `pointer.spring-glove-jab` — A toy boxing glove on a coiled spring is the cursor: it tracks lazily, then on click fires a gloved jab to the press point — the target wobbles and the spring recoils in ringing oscillation. Stills: coil, full jab with blur, recoil wobble.
-- [ ] `pointer.slinky-flip-walk` — A zinc slinky locomotes after the pointer end-over-end, arcing over itself and collapsing coil by coil where it lands; nothing stretches, it walks. Stills: mid-arc helix, collapsed flat, flipped arc. Rainbow zinc sheen.
+_Nothing left._
 
-<details><summary>Done (643)</summary>
+<details><summary>Done (661)</summary>
 
 - [x] `pointer.custom-cursor` — A lerped cursor follower that scales and blends over interactive targets and shows a label near hover targets.
 - [x] `pointer.tilt-card` — 3D tilt on hover with a moving glare, springing back on leave.
@@ -4700,6 +4683,24 @@ _Nothing left._
 - [x] `pointer.sprint-stride-mash` — Alternate left-right clicks to drive a sprinter's strides down the track; cadence sets speed. Stills: block start, mid-race stride blur, tape-break photo. Front-run perspective and stride physics carry it.
 - [x] `pointer.barbell-clean-press` — Drag upward to pull a loaded bar; it whips and bends, then you hold it steady overhead while a tremor meter fights you. Stills: set-up grip, bar whip at the chest, shaking lockout. Plate iron and rubber-floor grit carry it.
 - [x] `pointer.sticky-hand-splat` — Flick a neon sticky hand at the wall: it stretches in flight, splats flat with splayed fingers, then peels off in a slow droop. Stills: mid-flick stretch, full splat, half-peeled droop. Glossy gel sheen and droop sag carry it.
+- [x] `pointer.parachute-drop-steer` — Steer a crate swinging under a parachute down to a target pad; gusts shove it and the load pendulums under every correction. Stills: high drop, crosswind swing, landing dust on target. Canvas canopy and pendulum lag carry it.
+- [x] `pointer.wind-up-robot-walk` — Wind a tin robot's key with a circular drag; it marches stiffly while the spring unwinds, then stutters and stops. Stills: key mid-wind, marching stride, stuttering halt. Litho tin palette and gear-whir decay carry it.
+- [x] `pointer.bouldering-hold-reach` — Click holds in reach order up a bouldering wall; limbs swing to each grip with chalk puffs and a bad reach slips off. Stills: at the start holds, mid-wall swing, topping out. Route-color coding and chalk dust carry it.
+- [x] `pointer.ufo-tractor-beam-abduct` — A tin saucer eases after the pointer; holding still opens a graduated tractor beam that lifts a gnome, then a mailbox, spinning into the hold. Stills: saucer and shadow, beam cone lit, mid-spin lift. Retro-chrome palette.
+- [x] `pointer.icebreaker-floe-wake` — The cursor is an icebreaker bow pushing through pack ice: floes fracture ahead of the hull and fan apart into a black wake channel. Stills: intact white field, radiating leads at the bow, open water astern. Heavy mass, cold palette.
+- [x] `pointer.airship-ballast-drift` — A brass-and-canvas airship drifts toward the pointer, gondola swaying, nose dipping into turns; click jettisons a sandbag and the hull rises. Stills: it dwarfs rooftops, the drop, the rise. Immense slow mass, clean sky.
+- [x] `pointer.whale-surface-blow` — A pale whale shadow glides under dark water toward the pointer's x; reaching it the whale rolls, blows a drifting mist spout with a ripple ring, then dives. Stills: shadow mid-glide, the blow, the fading wake. Ink sea, paper-light back.
+- [x] `pointer.fly-swatter-splat` — A wire-handled swatter chases the pointer a beat behind a dodging housefly; click swats — a hit leaves a paper splat, a miss spooks the fly faster. Stills: swatter at rest, mid-swat blur, the splat mark. Household slapstick.
+- [x] `pointer.sailboat-heel-gust` — A little sloop crosses a sunlit bay steered by the pointer: wind reads pointer velocity, so the sail bellies, the hull heels and spray kicks off the bow; calm flattens everything to glass. Stills: drift, heeled gust, becalmed mirror.
+- [x] `pointer.mole-burrow-mound` — The cursor steers a mole underground: a soil mound bulges the bed toward it, crumbs trickling off its crest; pausing surfaces it, pink nose first. Stills: flat bed, travelling bulge, surfaced snout. Cutaway loam, roots, worms.
+- [x] `pointer.tortoise-neck-stretch` — A tortoise obeys the pointer at geological pace: it commits to a slow journey across the page, neck telescoping toward far targets, and naps where you leave it. Stills: mid-crossing, full neck reach, asleep. Its shell carries a route map.
+- [x] `pointer.crab-scuttle-pinch` — A shore crab scuttles sideways after the pointer over wet sand, eyes on stalks, claws raised at rest; clicking snaps a pinch that pops a bubble ring. Stills: scuttle and prints, guard pose, pinch splash. Tide-line palette.
+- [x] `pointer.crow-shiny-hoard` — A crow patrols after the pointer and loots any shiny trinket it passes — coins, a ring, a bottle cap — carrying each in its beak to a growing hoard pile in the corner. Stills: flight with loot, the deposit, the pile grown. Oil-black sheen.
+- [x] `pointer.dowsing-rod-twitch-dig` — A forked dowsing rod rides the cursor over a survey sheet, twitching and dipping as it crosses faint buried water veins; click digs a well that erupts in a steam geyser. Stills: level rod, vein dip, geyser. Blueprint lines, copper.
+- [x] `pointer.bookworm-tunnel-bite` — A pink bookworm tunnels through a cutaway stack of printed pages, steering with the pointer and leaving winding paper tunnels; clicking chomps a page clean out, crumbs falling. Stills: stack intact, tunnel path, crumb fall.
+- [x] `pointer.dog-leash-trot-sniff` — A dog on a slack leash trots after the cursor, the rope looping and snapping taut at the collar when it lags; hydrants and lampposts pull it into sniffing detours. Stills: trot with slack loops, taut yank, nose-down sniff.
+- [x] `pointer.spring-glove-jab` — A toy boxing glove on a coiled spring is the cursor: it tracks lazily, then on click fires a gloved jab to the press point — the target wobbles and the spring recoils in ringing oscillation. Stills: coil, full jab with blur, recoil wobble.
+- [x] `pointer.slinky-flip-walk` — A zinc slinky locomotes after the pointer end-over-end, arcing over itself and collapsing coil by coil where it lands; nothing stretches, it walks. Stills: mid-arc helix, collapsed flat, flipped arc. Rainbow zinc sheen.
 - [x] `pointer.hover-corner-shape-morph-row` — Hover. A row of four large photo cards changes corner shape under the pointer: the card under it rounds into a squircle, its neighbours take a scooped notch on the side facing it, and the shapes ease back as the pointer passes, all through CSS corner-shape transitions with no script measuring. Stills: pointer on the first card; pointer between the second and third; pointer on the last. Cards about half the frame high. Sand cards, deep blue photos, black type.
 - [x] `pointer.drag-corner-pull-stretch` — Drag. A card's top-right corner is dragged outward: its corner shape stretches into a long scoop and its opposite corners square off as the pull grows, with a readout of the pull in pixels; released, it springs back with overshoot. Stills: card at rest; corner pulled a third of the way; corner pulled to its limit. Card about three quarters of the frame wide. Cream card on cobalt, one red tag.
 - [x] `pointer.cursor-slides-along-card-edge` — Hover. A custom cursor sticks to the border of the card it is over and glides along that edge toward the pointer, easing around the card's corners; a small label on the cursor names the side it is on. Stills: pointer near the card's top edge, cursor seated on it; pointer at the right edge, cursor rounding the corner; pointer at the bottom edge. Card about two thirds of the frame wide. Charcoal card on cream, vermilion cursor dot.

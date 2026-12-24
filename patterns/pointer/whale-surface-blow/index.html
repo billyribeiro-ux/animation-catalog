@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Whale Surface Blow</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --sea-deep: #070b10;
+        --sea-mid: #0e1621;
+        --sky-top: #0c1119;
+        --paper-light: #f4f1ea;
+        --ink-muted: rgba(244, 241, 234, 0.56);
+        --rule: rgba(244, 241, 234, 0.14);
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--sea-deep);
+        color: var(--paper-light);
+      }
+
+      #stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        cursor: crosshair;
+      }
+
+      canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .editorial {
+        position: absolute;
+        top: 34px;
+        left: 42px;
+        max-width: 340px;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .eyebrow {
+        margin: 0 0 10px;
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--serif);
+        font-size: clamp(28px, 3vw, 40px);
+        font-weight: 500;
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+        color: var(--paper-light);
+      }
+
+      .sub {
+        margin: 12px 0 0;
+        font-family: var(--sans);
+        font-size: 13px;
+        line-height: 1.5;
+        color: rgba(244, 241, 234, 0.68);
+        max-width: 290px;
+      }
+
+      .hud {
+        position: absolute;
+        left: 42px;
+        bottom: 28px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 10px 16px;
+        border: 1px solid var(--rule);
+        background: rgba(9, 13, 19, 0.58);
+        backdrop-filter: blur(8px);
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .metric {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .metric-label {
+        font-family: var(--sans);
+        font-size: 9px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.48);
+      }
+
+      .metric-value {
+        font-family: var(--wide);
+        font-size: 12px;
+        font-weight: 600;
+        font-stretch: 108%;
+        letter-spacing: 0.04em;
+        color: var(--paper-light);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .divider {
+        width: 1px;
+        height: 22px;
+        background: var(--rule);
+      }
+
+      .coordinates {
+        position: absolute;
+        right: 42px;
+        top: 36px;
+        font-family: var(--sans);
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.45);
+        pointer-events: none;
+        z-index: 2;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="stage" aria-label="Interactive dark sea where a whale glides toward the pointer, surfaces to blow mist, and dives">
+      <canvas id="sea"></canvas>
+
+      <header class="editorial">
+        <p class="eyebrow">Pelagic Sounding · North Basin</p>
+        <h1>A pale back breaks the ink sea</h1>
+        <p class="sub">Draw the cursor across open water. The whale glides beneath the swell, rolls to blow mist, and folds into its wake.</p>
+      </header>
+
+      <div class="coordinates" id="coords">58°42′N · 012°19′W</div>
+
+      <aside class="hud" aria-live="polite">
+        <div class="metric">
+          <span class="metric-label">State</span>
+          <span class="metric-value" id="hud-state">GLIDING</span>
+        </div>
+        <div class="divider"></div>
+        <div class="metric">
+          <span class="metric-label">Depth</span>
+          <span class="metric-value" id="hud-depth">6.2 M</span>
+        </div>
+        <div class="divider"></div>
+        <div class="metric">
+          <span class="metric-label">Heading</span>
+          <span class="metric-value" id="hud-heading">092° E</span>
+        </div>
+      </aside>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bouldering Hold Reach</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #171c20;
+        color: #f4f1ea;
+      }
+
+      #stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        user-select: none;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        cursor: pointer;
+      }
+
+      .sidebar {
+        position: absolute;
+        left: clamp(24px, 3vw, 40px);
+        top: clamp(24px, 4.2vh, 44px);
+        bottom: clamp(24px, 4vh, 40px);
+        width: min(296px, 26vw);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      .eyebrow {
+        margin: 0 0 10px;
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 650;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #f2885f;
+      }
+
+      h1 {
+        margin: 0 0 12px;
+        font-family: var(--wide);
+        font-size: clamp(32px, 3.6vw, 48px);
+        font-weight: 700;
+        font-stretch: 106%;
+        line-height: 0.96;
+        letter-spacing: -0.025em;
+        color: #f6f2e8;
+      }
+
+      .subtitle {
+        margin: 0;
+        font-family: var(--sans);
+        font-size: 14px;
+        line-height: 1.5;
+        color: rgba(244, 241, 234, 0.72);
+      }
+
+      .route-card {
+        pointer-events: auto;
+        padding: 16px;
+        border-radius: 14px;
+        background: rgba(27, 33, 38, 0.9);
+        border: 1px solid rgba(244, 241, 234, 0.14);
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.34);
+        backdrop-filter: blur(8px);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .route-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .grade-pill {
+        padding: 4px 10px;
+        border-radius: 6px;
+        background: #e85328;
+        color: #fff6f0;
+        font-family: var(--wide);
+        font-size: 13px;
+        font-weight: 760;
+        letter-spacing: 0.04em;
+      }
+
+      .route-name {
+        font-family: var(--sans);
+        font-size: 12px;
+        font-weight: 600;
+        color: #f4f1ea;
+      }
+
+      .progress-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11px;
+        color: rgba(244, 241, 234, 0.62);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .progress-row strong {
+        color: #f6f2e8;
+        font-weight: 650;
+      }
+
+      .progress-row strong.slip {
+        color: #ff8e6b;
+      }
+
+      .progress-row strong.top {
+        color: #96e6b3;
+      }
+
+      .pips {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 5px;
+      }
+
+      .pip {
+        height: 5px;
+        border-radius: 99px;
+        background: rgba(244, 241, 234, 0.14);
+        transition: background 0.2s ease;
+      }
+
+      .pip.done {
+        background: #e85328;
+      }
+
+      .pip.next {
+        background: rgba(242, 136, 95, 0.55);
+      }
+
+      .actions {
+        display: flex;
+        gap: 8px;
+      }
+
+      .btn {
+        flex: 1;
+        padding: 9px 12px;
+        border-radius: 9px;
+        font-family: var(--sans);
+        font-size: 12px;
+        font-weight: 650;
+        letter-spacing: 0.02em;
+        transition: transform 0.15s ease, background 0.15s ease;
+      }
+
+      .btn-send {
+        background: #e85328;
+        color: #fff8f2;
+        border: 1px solid rgba(255, 226, 212, 0.25);
+      }
+
+      .btn-send:hover {
+        background: #f26238;
+        transform: translateY(-1px);
+      }
+
+      .btn-reset {
+        flex: 0 0 auto;
+        background: rgba(244, 241, 234, 0.1);
+        color: #f4f1ea;
+        border: 1px solid rgba(244, 241, 234, 0.16);
+      }
+
+      .btn-reset:hover {
+        background: rgba(244, 241, 234, 0.18);
+      }
+
+      .legend {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(244, 241, 234, 0.1);
+        font-size: 11px;
+        color: rgba(244, 241, 234, 0.58);
+      }
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .swatch {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="stage" aria-label="Interactive bouldering wall route climbing">
+      <canvas id="scene"></canvas>
+
+      <aside class="sidebar">
+        <header>
+          <p class="eyebrow">Boulder Lab · Sector B</p>
+          <h1>Reach &amp; Send</h1>
+          <p class="subtitle">Click amber holds in reach order up the plywood face—limbs swing with chalk puffs, and a bad reach slips off.</p>
+        </header>
+
+        <section class="route-card" aria-label="Route card">
+          <div class="route-head">
+            <span class="route-name">Amber Overhang</span>
+            <span class="grade-pill">V4</span>
+          </div>
+
+          <div class="progress-row">
+            <span>Move <strong id="move-num">1 / 6</strong></span>
+            <strong id="status-text">At Start</strong>
+          </div>
+
+          <div class="pips" id="pips" aria-hidden="true">
+            <span class="pip done"></span>
+            <span class="pip next"></span>
+            <span class="pip"></span>
+            <span class="pip"></span>
+            <span class="pip"></span>
+            <span class="pip"></span>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn-send" id="send-btn" type="button">Climb Route</button>
+            <button class="btn btn-reset" id="reset-btn" type="button">Reset</button>
+          </div>
+
+          <div class="legend">
+            <div class="legend-item">
+              <span class="swatch" style="background: #e85328"></span>
+              <span>Active route holds (click in order)</span>
+            </div>
+            <div class="legend-item">
+              <span class="swatch" style="background: #4e697d"></span>
+              <span>Off-route / bad reach slips in chalk</span>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

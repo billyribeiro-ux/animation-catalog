@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Coil, snap, rebound</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #111317;
+        --ink: #f3eee4;
+        --muted: rgba(243, 238, 228, 0.66);
+        --accent: #e0483e;
+        --chip-bg: rgba(22, 25, 31, 0.82);
+        --chip-line: rgba(243, 238, 228, 0.14);
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--ink);
+        user-select: none;
+      }
+      #stage {
+        position: fixed;
+        inset: 0;
+        cursor: default;
+        touch-action: none;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #bag-hit {
+        position: fixed;
+        z-index: 3;
+        width: 184px;
+        height: 184px;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        background: transparent;
+        cursor: pointer;
+      }
+      #bag-hit:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 6px;
+      }
+      .copy {
+        position: fixed;
+        top: 34px;
+        left: 48px;
+        max-width: 470px;
+        pointer-events: none;
+        z-index: 2;
+      }
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin: 0 0 10px;
+      }
+      h1 {
+        font-family: var(--wide);
+        font-size: clamp(32px, 3.6vw, 48px);
+        font-weight: 700;
+        font-variation-settings: 'wdth' 112;
+        line-height: 1.02;
+        letter-spacing: -0.025em;
+        margin: 0 0 12px;
+        color: var(--ink);
+      }
+      .sub {
+        font-family: var(--sans);
+        font-size: 13.5px;
+        line-height: 1.5;
+        color: var(--muted);
+        margin: 0;
+      }
+      .hud {
+        position: fixed;
+        top: 38px;
+        right: 48px;
+        z-index: 2;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 10px 14px;
+        border-radius: 6px;
+        background: var(--chip-bg);
+        border: 1px solid var(--chip-line);
+        font-variant-numeric: tabular-nums;
+      }
+      .status-pill {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        color: var(--ink);
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #d8a64a;
+      }
+      .dot.jab {
+        background: var(--accent);
+      }
+      .dot.recoil {
+        background: #67d3c6;
+      }
+      .divider {
+        width: 1px;
+        height: 16px;
+        background: var(--chip-line);
+      }
+      .metric {
+        font-size: 11px;
+        color: var(--muted);
+        letter-spacing: 0.04em;
+      }
+      .metric strong {
+        color: var(--ink);
+        font-weight: 600;
+        margin-left: 4px;
+      }
+      .hint {
+        position: fixed;
+        bottom: 20px;
+        left: 48px;
+        z-index: 2;
+        pointer-events: none;
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgba(243, 238, 228, 0.42);
+      }
+      @media (max-width: 720px) {
+        .copy {
+          top: 20px;
+          left: 20px;
+          max-width: 260px;
+        }
+        h1 {
+          font-size: 26px;
+        }
+        .sub {
+          font-size: 12px;
+        }
+        .hud {
+          top: 20px;
+          right: 16px;
+          padding: 7px 10px;
+          gap: 8px;
+        }
+        .metric,
+        .divider {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="scene"></canvas>
+      <button id="bag-hit" type="button" aria-label="Strike leather focus pad"></button>
+    </div>
+
+    <header class="copy">
+      <p class="kicker">Spring Mechanism</p>
+      <h1>Coil, snap, rebound</h1>
+      <p class="sub">
+        A stitched crimson mitt rides a damped steel helix behind the pointer.
+        Click the focus pad to launch a full-extension jab and watch both
+        target and coil ring.
+      </p>
+    </header>
+
+    <aside class="hud" aria-live="polite">
+      <span class="status-pill">
+        <span class="dot" id="state-dot"></span>
+        <span id="state-label">Coiled</span>
+      </span>
+      <span class="divider"></span>
+      <span class="metric">EXT <strong id="ext-val">0%</strong></span>
+      <span class="metric">RING <strong id="ring-val">0.0°</strong></span>
+    </aside>
+
+    <p class="hint">Move pointer to aim &middot; Click target or anywhere to jab</p>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
