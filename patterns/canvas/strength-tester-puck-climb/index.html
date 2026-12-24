@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Strength Tester Puck Climb</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background: #161428;
+        color: #f9f2e4;
+        overflow-x: hidden;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .copy {
+        position: fixed;
+        left: clamp(28px, 3.8vw, 52px);
+        top: clamp(28px, 5vh, 46px);
+        max-width: min(390px, 32vw);
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #ffbe5c;
+        margin: 0 0 12px;
+      }
+
+      h1 {
+        font-family: var(--wide);
+        font-variation-settings: 'wght' 700, 'wdth' 106;
+        font-size: clamp(30px, 3.2vw, 46px);
+        line-height: 0.96;
+        letter-spacing: -0.025em;
+        margin: 0 0 14px;
+        color: #fff6e6;
+        text-shadow: 0 2px 18px rgba(14, 10, 26, 0.52);
+      }
+
+      .deck {
+        font-family: var(--serif);
+        font-size: clamp(14px, 1.15vw, 16px);
+        line-height: 1.5;
+        margin: 0;
+        color: rgba(249, 242, 228, 0.86);
+        text-shadow: 0 1px 12px rgba(14, 10, 26, 0.45);
+      }
+
+      .readout {
+        position: fixed;
+        left: clamp(28px, 3.8vw, 52px);
+        bottom: clamp(22px, 3.8vh, 34px);
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 12px 18px;
+        background: rgba(18, 14, 30, 0.74);
+        border: 1px solid rgba(255, 198, 108, 0.3);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border-radius: 2px;
+        pointer-events: none;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .metric {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .m-label {
+        font-family: var(--sans);
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(255, 206, 132, 0.72);
+      }
+
+      .m-val {
+        font-family: var(--sans);
+        font-size: 14px;
+        font-weight: 600;
+        color: #fff6e6;
+      }
+
+      .m-val.gold {
+        color: #ffcf6e;
+      }
+
+      .sep {
+        width: 1px;
+        height: 26px;
+        background: rgba(255, 198, 108, 0.22);
+      }
+
+      .scroll-hint {
+        position: fixed;
+        right: clamp(28px, 3.8vw, 52px);
+        bottom: clamp(24px, 3.8vh, 34px);
+        z-index: 2;
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: rgba(255, 238, 208, 0.65);
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+      }
+
+      .track {
+        height: 460vh;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <canvas id="scene"></canvas>
+    </div>
+
+    <header class="copy">
+      <p class="kicker">Boardwalk Midway · 18 ft Tower</p>
+      <h1>Strength Tester<br />Puck Climb</h1>
+      <p class="deck">
+        The oak mallet drops hard onto the iron seesaw. Gravity brakes the iron puck up the rail until brass meets striker and rings the night air.
+      </p>
+    </header>
+
+    <div class="readout" aria-live="polite">
+      <div class="metric">
+        <span class="m-label">Phase</span>
+        <span class="m-val gold" id="val-phase">Hammer Raised</span>
+      </div>
+      <div class="sep"></div>
+      <div class="metric">
+        <span class="m-label">Altitude</span>
+        <span class="m-val" id="val-alt">0.0 ft</span>
+      </div>
+      <div class="sep"></div>
+      <div class="metric">
+        <span class="m-label">Puck Velocity</span>
+        <span class="m-val" id="val-vel">0.0 ft/s</span>
+      </div>
+      <div class="sep"></div>
+      <div class="metric">
+        <span class="m-label">Mallet Arc</span>
+        <span class="m-val" id="val-arc">-112°</span>
+      </div>
+    </div>
+
+    <div class="scroll-hint" id="hint">Scroll to swing the mallet</div>
+
+    <div class="track" aria-hidden="true"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

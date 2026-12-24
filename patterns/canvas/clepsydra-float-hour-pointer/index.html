@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clepsydra Float Hour Pointer</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #0f151b;
+        --aqua: #5cc7d1;
+        --gold: #d8ae63;
+        --line: rgba(92, 199, 209, 0.22);
+        --copy: #edf1f0;
+        --muted: #93a3ab;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--copy);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: var(--bg);
+      }
+
+      #scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .editorial {
+        position: absolute;
+        left: clamp(24px, 4vw, 56px);
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(316px, 27vw);
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--aqua);
+        margin: 0 0 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .kicker::before {
+        content: '';
+        width: 22px;
+        height: 1px;
+        background: var(--aqua);
+        display: inline-block;
+      }
+
+      h1 {
+        font-family: var(--wide);
+        font-size: clamp(32px, 3.6vw, 52px);
+        font-weight: 700;
+        font-stretch: 104%;
+        line-height: 0.96;
+        letter-spacing: -0.025em;
+        color: var(--copy);
+        margin: 0 0 16px;
+      }
+
+      .lead {
+        font-family: var(--sans);
+        font-size: 13.5px;
+        line-height: 1.56;
+        color: var(--muted);
+        margin: 0 0 28px;
+        max-width: 30ch;
+      }
+
+      .telemetry {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1px;
+        background: var(--line);
+        border: 1px solid var(--line);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .cell {
+        background: rgba(13, 20, 26, 0.88);
+        padding: 10px 12px;
+      }
+
+      .cell.wide {
+        grid-column: span 2;
+      }
+
+      .cell-label {
+        font-size: 9px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(92, 199, 209, 0.68);
+        margin-bottom: 4px;
+        font-weight: 600;
+      }
+
+      .cell-value {
+        font-family: var(--wide);
+        font-size: 15px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--copy);
+      }
+
+      .cell-value.hour {
+        font-family: var(--serif);
+        font-size: 17px;
+        color: var(--gold);
+        letter-spacing: 0.06em;
+      }
+
+      .meter {
+        margin-top: 14px;
+        height: 2px;
+        background: rgba(255, 255, 255, 0.1);
+        position: relative;
+      }
+
+      .meter-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: linear-gradient(90deg, #2d8f9e, #7ee1e8, #e6be73);
+      }
+
+      .scroll-hint {
+        margin-top: 10px;
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(237, 241, 240, 0.42);
+        display: flex;
+        justify-content: space-between;
+      }
+
+      @media (max-width: 720px) {
+        .editorial {
+          top: 18px;
+          left: 18px;
+          right: 18px;
+          width: auto;
+          transform: none;
+        }
+        .lead,
+        .telemetry,
+        .meter,
+        .scroll-hint {
+          display: none;
+        }
+        h1 {
+          font-size: 24px;
+          margin-bottom: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track">
+      <div class="stage">
+        <canvas id="scene" aria-label="Architectural cutaway of a clepsydra water clock with dripping upper basin, rising cork float, and notched Roman hour column"></canvas>
+        <section class="editorial">
+          <p class="kicker">Ctesibius · Water Clock</p>
+          <h1>Clepsydra<br />Hour Column</h1>
+          <p class="lead">
+            The upper bronze basin meters out water drop by drop into a glass receiver, buoying a cork float whose brass pointer ascends the notched stone hours.
+          </p>
+          <div class="telemetry">
+            <div class="cell wide">
+              <div class="cell-label">Column Reading</div>
+              <div class="cell-value hour" id="out-hour">Hour I · First Drips</div>
+            </div>
+            <div class="cell">
+              <div class="cell-label">Receiver Fill</div>
+              <div class="cell-value" id="out-fill">13%</div>
+            </div>
+            <div class="cell">
+              <div class="cell-label">Basin Head</div>
+              <div class="cell-value" id="out-basin">92%</div>
+            </div>
+          </div>
+          <div class="meter"><div class="meter-fill" id="out-bar"></div></div>
+          <div class="scroll-hint">
+            <span>Scroll to meter water</span>
+            <span id="out-drops">DRIP 001</span>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stepped Drum Calculator Crank</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #121316;
+        --panel: rgba(20, 21, 25, 0.72);
+        --line: rgba(212, 162, 89, 0.24);
+        --brass: #d9a85b;
+        --brass-dim: rgba(217, 168, 91, 0.65);
+        --copy: #ece8df;
+        --muted: #9b9992;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--copy);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 450vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: #121316;
+      }
+
+      #scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .editorial {
+        position: absolute;
+        left: clamp(24px, 4vw, 56px);
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(320px, 28vw);
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--brass);
+        margin: 0 0 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .kicker::before {
+        content: '';
+        width: 22px;
+        height: 1px;
+        background: var(--brass);
+        display: inline-block;
+      }
+
+      h1 {
+        font-family: var(--wide);
+        font-size: clamp(32px, 3.6vw, 52px);
+        font-weight: 700;
+        font-stretch: 106%;
+        line-height: 0.96;
+        letter-spacing: -0.025em;
+        color: var(--copy);
+        margin: 0 0 16px;
+      }
+
+      .lead {
+        font-family: var(--sans);
+        font-size: 13.5px;
+        line-height: 1.56;
+        color: var(--muted);
+        margin: 0 0 28px;
+        max-width: 30ch;
+      }
+
+      .telemetry {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1px;
+        background: var(--line);
+        border: 1px solid var(--line);
+        border-radius: 2px;
+        overflow: hidden;
+        background-clip: padding-box;
+      }
+
+      .cell {
+        background: rgba(16, 17, 21, 0.88);
+        padding: 10px 12px;
+      }
+
+      .cell.wide {
+        grid-column: span 2;
+      }
+
+      .cell-label {
+        font-size: 9px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--brass-dim);
+        margin-bottom: 4px;
+        font-weight: 600;
+      }
+
+      .cell-value {
+        font-family: var(--wide);
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        font-variant-numeric: tabular-nums;
+        color: var(--copy);
+      }
+
+      .cell-value.phase {
+        font-size: 12px;
+        letter-spacing: 0.1em;
+        color: var(--brass);
+      }
+
+      .meter {
+        margin-top: 14px;
+        height: 2px;
+        width: 100%;
+        background: rgba(255, 255, 255, 0.1);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .meter-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: linear-gradient(90deg, #b8843f, #f0c980);
+      }
+
+      .scroll-hint {
+        margin-top: 10px;
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(236, 232, 223, 0.42);
+        display: flex;
+        justify-content: space-between;
+      }
+
+      @media (max-width: 720px) {
+        .editorial {
+          top: 18px;
+          left: 18px;
+          right: 18px;
+          width: auto;
+          transform: none;
+        }
+        .lead,
+        .telemetry,
+        .meter,
+        .scroll-hint {
+          display: none;
+        }
+        h1 {
+          font-size: 24px;
+          margin-bottom: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track">
+      <div class="stage">
+        <canvas id="scene" aria-label="Cutaway illustration of a stepped-drum mechanical calculator adding by crank rotation"></canvas>
+        <section class="editorial">
+          <p class="kicker">Type I · Mechanical Arithmetic</p>
+          <h1>Stepped Drum<br />Adding Crank</h1>
+          <p class="lead">
+            Each full turn of the top crank sweeps a nine-tooth Leibniz drum beneath the setting slides, stepping the result rings and rippling carries across the register.
+          </p>
+          <div class="telemetry">
+            <div class="cell wide">
+              <div class="cell-label">Mechanism State</div>
+              <div class="cell-value phase" id="out-phase">00 · ZEROED RINGS</div>
+            </div>
+            <div class="cell">
+              <div class="cell-label">Result Register</div>
+              <div class="cell-value" id="out-sum">000000</div>
+            </div>
+            <div class="cell">
+              <div class="cell-label">Crank Angle</div>
+              <div class="cell-value" id="out-angle">0° · T0</div>
+            </div>
+          </div>
+          <div class="meter"><div class="meter-fill" id="out-bar"></div></div>
+          <div class="scroll-hint">
+            <span>Scroll to crank</span>
+            <span id="out-eq">0 + 2847×0</span>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

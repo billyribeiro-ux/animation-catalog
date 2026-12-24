@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_5,092 of 5,306 patterns pass the gate. Generated 2026-12-24 23:29 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_5,107 of 5,306 patterns pass the gate. Generated 2026-12-24 23:35 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -11,10 +11,10 @@ _5,092 of 5,306 patterns pass the gate. Generated 2026-12-24 23:29 UTC by `node 
 | **now** | text | 625 | 0 | 0 | 0 | 52 | 677 | 92% |
 |  | image | 625 | 0 | 0 | 0 | 71 | 696 | 90% |
 | done | transition | 642 | 0 | 0 | 0 | 0 | 642 | 100% |
-|  | canvas | 640 | 0 | 0 | 0 | 15 | 655 | 98% |
+| done | canvas | 655 | 0 | 0 | 0 | 0 | 655 | 100% |
 |  | pointer | 625 | 0 | 0 | 0 | 36 | 661 | 95% |
 |  | ui | 625 | 0 | 0 | 0 | 40 | 665 | 94% |
-| | **All** | 5,092 | 0 | 0 | 0 | 214 | 5,306 | 96% |
+| | **All** | 5,107 | 0 | 0 | 0 | 199 | 5,306 | 96% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -3386,25 +3386,11 @@ _Nothing left._
 
 </details>
 
-## 6. canvas — 15 to do of 655
+## 6. canvas — 0 to do of 655
 
-- [ ] `canvas.stepped-drum-calculator-crank` — A Curta adds by crank: the top crank spins, stepped drums shift under each digit column, carries ripple up the result rings, the dials settle. Stills: zeroed rings, mid-crank shift, result showing the sum.
-- [ ] `canvas.teletype-typebars-page-feed` — A teletype prints the wire: code pulses select typebars that snap to the platen, the carriage steps letter by letter, the page feeds up line by line. Stills: striking typebars, carriage stepping, printed column growing.
-- [ ] `canvas.clepsydra-float-hour-pointer` — A clepsydra keeps hours by water: the upper bowl drips at a steady beat, a cork float rises in the receiver, its pointer climbs a notched column. Stills: first drips, float mid-climb, pointer at the hour.
-- [ ] `canvas.hurdy-gurdy-wheel-buzz-bridge` — A hurdy-gurdy speaks by wheel: the rosined rim bows the strings, tangent keys stop the chanterelle, the trompette's loose bridge buzzes when the wrist snaps the crank. Stills: wheel cranked, keys pressed, buzzing string blur.
-- [ ] `canvas.armonica-glass-bowls-fingers` — A glass armonica sings: wetted fingers touch the rims of nested spinning bowls, each pitch blooms as the spindle turns the tier. Stills: bowls still, fingers touching rims, spinning tier with shimmer.
-- [ ] `canvas.crystal-radio-whisker-sweet-spot` — A crystal set finds its voice: the cat's whisker prowls the galena face hunting a working point, a station blooms from static into clear sound. Stills: prowling whisker, first crackle, clean signal ripples.
-- [ ] `canvas.radiometer-light-vanes-spin` — A Crookes radiometer turns on light: black-and-white vanes hang in near vacuum, a sunbeam on the dark faces spins the rotor, shade stalls it still. Stills: stalled vanes, sunlit spin, blur in the beam.
-- [ ] `canvas.vacuum-belljar-feather-drop` — A bell jar shows free fall: a feather and coin drop at odds, the pump evacuates the jar, the next release falls together at one rate. Stills: lopsided drop, gauge sinking, matched fall.
-- [ ] `canvas.peristaltic-rollers-flow` — A peristaltic pump moves fluid without touching it: rollers squeeze the flexible tube in sequence, a bolus advances ahead of each pinch, flow matches the rotor. Stills: idle tube, rolling pinch, pulsed fluid bolus.
-- [ ] `canvas.heliostat-mirror-track` — A heliostat pins the sun: the mirror turns on clockwork to hold one beam steady through the day, lighting a fixed patch while the sky swings behind. Stills: morning angle, tracking tilt, fixed beam at noon.
-- [ ] `canvas.focal-plane-shutter-curtains` — A focal-plane shutter exposes in slow motion: the first curtain races open, the second follows with a widening slit sweeping the frame band by band. Stills: curtain launching, slit crossing, full frame revealed.
-- [ ] `canvas.strength-tester-puck-climb` — The high striker rings: the mallet swings, the puck climbs the tower as the blow allows, slowing near the top until the bell cracks the fair air. Stills: hammer raised, puck mid-climb, bell struck with flash.
-- [ ] `canvas.pipe-bender-former-sweep` — A pipe bender draws tube around a former: the shoe sweeps the arc, the tube flattens minutely through the bend, spring keeps it true as the handle returns. Stills: straight tube, shoe mid-sweep, finished curve off the former.
-- [ ] `canvas.salt-pans-rake-crystallize` — Salt pans harvest the sea: brine deepens across evaporation basins, crystals crust pink in the heat, rakes windrow the salt into white pyramids. Stills: brine shimmer, crystallizing crust, raked salt heaps.
-- [ ] `canvas.pigment-mulling-slab-paint` — Pigment is mulled by hand: dry colour heaps on a glass slab, oil is folded in, the muller's circles grind the paint until it sits glossy in a piped mound. Stills: dry heap, grinding circles, piped tubes of finished paint.
+_Nothing left._
 
-<details><summary>Done (640)</summary>
+<details><summary>Done (655)</summary>
 
 - [x] `canvas.flow-field-particles` — 2D canvas particles following a noise flow field, bending toward the pointer.
 - [x] `canvas.image-particles` — An image dissolves into particles and reforms from canvas pixel sampling (click to trigger).
@@ -4030,6 +4016,21 @@ _Nothing left._
 - [x] `canvas.tide-predictor-gear-sums` — A tide predictor sums the sea: gear trains and crank throws of different periods drive wires over pulleys, the pen draws months of tides on the drum. Stills: cranks turning, wire linkage, inked tide curve.
 - [x] `canvas.differential-analyzer-disc-shafts` — A differential analyzer solves by rotation: wheel-and-disc integrators couple through shafts and torque amplifiers, the output table draws the solution curve live. Stills: disc spinning, shafts churning, curve inked on the board.
 - [x] `canvas.moniac-water-economy-tanks` — The MONIAC models an economy in water: coloured streams pump between transparent tanks as income, savings and taxes, floats set valve flows, levels seek balance. Stills: tanks filling, flows crossing, settled levels.
+- [x] `canvas.stepped-drum-calculator-crank` — A Curta adds by crank: the top crank spins, stepped drums shift under each digit column, carries ripple up the result rings, the dials settle. Stills: zeroed rings, mid-crank shift, result showing the sum.
+- [x] `canvas.teletype-typebars-page-feed` — A teletype prints the wire: code pulses select typebars that snap to the platen, the carriage steps letter by letter, the page feeds up line by line. Stills: striking typebars, carriage stepping, printed column growing.
+- [x] `canvas.clepsydra-float-hour-pointer` — A clepsydra keeps hours by water: the upper bowl drips at a steady beat, a cork float rises in the receiver, its pointer climbs a notched column. Stills: first drips, float mid-climb, pointer at the hour.
+- [x] `canvas.hurdy-gurdy-wheel-buzz-bridge` — A hurdy-gurdy speaks by wheel: the rosined rim bows the strings, tangent keys stop the chanterelle, the trompette's loose bridge buzzes when the wrist snaps the crank. Stills: wheel cranked, keys pressed, buzzing string blur.
+- [x] `canvas.armonica-glass-bowls-fingers` — A glass armonica sings: wetted fingers touch the rims of nested spinning bowls, each pitch blooms as the spindle turns the tier. Stills: bowls still, fingers touching rims, spinning tier with shimmer.
+- [x] `canvas.crystal-radio-whisker-sweet-spot` — A crystal set finds its voice: the cat's whisker prowls the galena face hunting a working point, a station blooms from static into clear sound. Stills: prowling whisker, first crackle, clean signal ripples.
+- [x] `canvas.radiometer-light-vanes-spin` — A Crookes radiometer turns on light: black-and-white vanes hang in near vacuum, a sunbeam on the dark faces spins the rotor, shade stalls it still. Stills: stalled vanes, sunlit spin, blur in the beam.
+- [x] `canvas.vacuum-belljar-feather-drop` — A bell jar shows free fall: a feather and coin drop at odds, the pump evacuates the jar, the next release falls together at one rate. Stills: lopsided drop, gauge sinking, matched fall.
+- [x] `canvas.peristaltic-rollers-flow` — A peristaltic pump moves fluid without touching it: rollers squeeze the flexible tube in sequence, a bolus advances ahead of each pinch, flow matches the rotor. Stills: idle tube, rolling pinch, pulsed fluid bolus.
+- [x] `canvas.heliostat-mirror-track` — A heliostat pins the sun: the mirror turns on clockwork to hold one beam steady through the day, lighting a fixed patch while the sky swings behind. Stills: morning angle, tracking tilt, fixed beam at noon.
+- [x] `canvas.focal-plane-shutter-curtains` — A focal-plane shutter exposes in slow motion: the first curtain races open, the second follows with a widening slit sweeping the frame band by band. Stills: curtain launching, slit crossing, full frame revealed.
+- [x] `canvas.strength-tester-puck-climb` — The high striker rings: the mallet swings, the puck climbs the tower as the blow allows, slowing near the top until the bell cracks the fair air. Stills: hammer raised, puck mid-climb, bell struck with flash.
+- [x] `canvas.pipe-bender-former-sweep` — A pipe bender draws tube around a former: the shoe sweeps the arc, the tube flattens minutely through the bend, spring keeps it true as the handle returns. Stills: straight tube, shoe mid-sweep, finished curve off the former.
+- [x] `canvas.salt-pans-rake-crystallize` — Salt pans harvest the sea: brine deepens across evaporation basins, crystals crust pink in the heat, rakes windrow the salt into white pyramids. Stills: brine shimmer, crystallizing crust, raked salt heaps.
+- [x] `canvas.pigment-mulling-slab-paint` — Pigment is mulled by hand: dry colour heaps on a glass slab, oil is folded in, the muller's circles grind the paint until it sits glossy in a piped mound. Stills: dry heap, grinding circles, piped tubes of finished paint.
 - [x] `canvas.patterned-ground-sorted-circles` — Arctic ground in timelapse on canvas: each freeze heaves ice lenses under the stones and each thaw lets them slip, so a scatter of lone stones across the fine soil slowly gathers into rings with bare centres, polygons closing side by side as the winters pass; a slope turns the rings into stripes. Stills: lone scatter, first rings, polygons closed.
 - [x] `canvas.walking-droplet-pilot-wave` — Time. A silicone droplet bounces on a vibrating bath, each bounce leaving a decaying wave that guides its next bounce, so it drifts into orbits and locks onto a ring-shaped path; a readout gives the bounce count. Stills: first bounce with one ring spreading; the droplet between rings, its path traced; the droplet orbiting with a woven path behind it. Bath filling the frame. Deep blue bath, silver-blue droplet, pale traces.
 - [x] `canvas.hele-shaw-viscous-fingers` — Time. Air is pushed into a thin layer of paint between two plates: a Saffman–Taylor branching of fingers spreads from the inlet, each finger splitting as it widens, the widest finger racing ahead. Stills: first bud at the inlet; six fingers; a branching tree reaching the far edge. Plates filling the frame. Scarlet paint, white fingers, ink plate rim.

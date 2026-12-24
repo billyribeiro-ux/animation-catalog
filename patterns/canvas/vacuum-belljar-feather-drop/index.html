@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vacuum Bell Jar Free Fall</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0c1218;
+        --ink: #eef3f7;
+        --muted: rgba(238, 243, 247, 0.62);
+        --rule: rgba(238, 243, 247, 0.16);
+        --cyan: #6ec6e6;
+        --amber: #f2ae4e;
+        --mint: #5de0a6;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink);
+      }
+
+      .track {
+        position: relative;
+        height: 460vh;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100vh;
+        height: 100svh;
+        overflow: hidden;
+        background: var(--bg);
+      }
+
+      canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .editorial {
+        position: absolute;
+        left: clamp(24px, 4.4vw, 62px);
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(345px, 31vw);
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        margin-bottom: 18px;
+      }
+
+      .kicker::before {
+        content: '';
+        width: 22px;
+        height: 1px;
+        background: currentColor;
+        opacity: 0.85;
+      }
+
+      h1 {
+        margin: 0 0 18px;
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: clamp(30px, 3.85vw, 50px);
+        line-height: 1.03;
+        letter-spacing: -0.025em;
+        color: var(--ink);
+      }
+
+      .copy {
+        margin: 0 0 26px;
+        font-family: var(--sans);
+        font-size: clamp(13px, 1.08vw, 14.5px);
+        line-height: 1.58;
+        color: var(--muted);
+        max-width: 32ch;
+      }
+
+      .telemetry {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px 18px;
+        padding-top: 18px;
+        border-top: 1px solid var(--rule);
+      }
+
+      .metric {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .metric-label {
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(238, 243, 247, 0.45);
+      }
+
+      .metric-value {
+        font-family: var(--wide);
+        font-size: clamp(16px, 1.65vw, 22px);
+        font-weight: 600;
+        font-stretch: 106%;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+
+      .metric-value.accent {
+        color: #82d4f2;
+      }
+
+      .phase-rail {
+        margin-top: 22px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .phase-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--cyan);
+        flex: none;
+      }
+
+      .phase-label {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(238, 243, 247, 0.8);
+      }
+
+      .progress-track {
+        margin-top: 10px;
+        width: 100%;
+        height: 2px;
+        background: rgba(238, 243, 247, 0.12);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        width: 100%;
+        height: 100%;
+        transform-origin: left center;
+        transform: scaleX(0);
+        background: linear-gradient(90deg, #6ec6e6 0%, #f2ae4e 52%, #5de0a6 100%);
+      }
+
+      .hint {
+        position: absolute;
+        left: clamp(24px, 4.4vw, 62px);
+        bottom: 24px;
+        font-family: var(--sans);
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(238, 243, 247, 0.36);
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      @media (max-width: 760px) {
+        .editorial {
+          top: 20px;
+          transform: none;
+          width: calc(100% - 40px);
+        }
+        .copy,
+        .hint {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" aria-label="Feather and coin falling inside a vacuum bell jar">
+      <section class="stage">
+        <canvas id="scene"></canvas>
+
+        <header class="editorial">
+          <div class="kicker" id="kicker">Chamber Study · Free Fall</div>
+          <h1>Feather &amp; Coin</h1>
+          <p class="copy">
+            Air drag splits a quiet drop in two: brass coin first, quill feather
+            trailing far above. Evacuate the borosilicate jar and the next
+            release descends in exact lockstep.
+          </p>
+
+          <div class="telemetry">
+            <div class="metric">
+              <span class="metric-label">Pressure</span>
+              <span class="metric-value accent" id="val-kpa">101.3 kPa</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Height Gap Δh</span>
+              <span class="metric-value" id="val-gap">0.64 m</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Feather</span>
+              <span class="metric-value" id="val-f">0.82 m</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Coin</span>
+              <span class="metric-value" id="val-c">0.18 m</span>
+            </div>
+          </div>
+
+          <div class="phase-rail">
+            <span class="phase-dot" id="phase-dot"></span>
+            <span class="phase-label" id="phase-label">101 kPa · Lopsided drop</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+        </header>
+
+        <div class="hint">Scroll to evacuate chamber</div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
