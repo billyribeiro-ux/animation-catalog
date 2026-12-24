@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>UHF Tuner Static Resolve</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --chassis: #131418;
+        --chassis-bay: #1b1d22;
+        --bezel: #0b0c0f;
+        --amber: #f59e0b;
+        --sync-green: #22c55e;
+        --warn-red: #ef4444;
+        --cream: #f2ede3;
+        --cream-ink: #141416;
+      }
+
+      html,
+      body {
+        background: var(--chassis);
+        color: var(--ink);
+      }
+
+      .scroll-track {
+        position: relative;
+        height: 450vh;
+      }
+
+      .receiver {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100vh;
+        display: grid;
+        grid-template-rows: 1fr 124px;
+        gap: 14px;
+        padding: 18px 24px 16px;
+        background:
+          radial-gradient(ellipse 90% 45% at 50% 0%, #23262e 0%, #131418 70%),
+          var(--chassis);
+        overflow: hidden;
+      }
+
+      /* Recessed CRT monitor bezel & aperture */
+      .crt-frame {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        padding: 10px;
+        border-radius: 18px;
+        background: linear-gradient(180deg, #0b0c0f 0%, #1f2228 100%);
+        box-shadow:
+          inset 0 2px 0 rgba(255, 255, 255, 0.08),
+          inset 0 -2px 6px rgba(0, 0, 0, 0.7),
+          0 16px 40px rgba(0, 0, 0, 0.55);
+      }
+
+      .crt-screen {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #0c0e13;
+      }
+
+      /* Both broadcast pages inside CRT aperture */
+      .channel-page {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        will-change: transform, opacity, filter;
+      }
+
+      /* CH 24 — Night Relay (dark atmospheric blue/coral) */
+      .ch-out {
+        z-index: 2;
+        background: #0d1220;
+        color: #f4f1ea;
+      }
+
+      .ch-out-art {
+        position: absolute;
+        right: clamp(24px, 5vw, 72px);
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(46vw, 560px);
+        height: min(50vh, 390px);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 4px;
+        overflow: hidden;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      }
+
+      .ch-out-art img,
+      .ch-in-art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .ch-copy {
+        position: absolute;
+        left: clamp(28px, 5vw, 76px);
+        top: 50%;
+        transform: translateY(-48%);
+        max-width: min(42vw, 490px);
+      }
+
+      .ch-bug {
+        position: absolute;
+        left: clamp(28px, 5vw, 76px);
+        top: 26px;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 12px;
+        border-radius: 3px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .ch-out .ch-bug {
+        background: rgba(245, 158, 11, 0.16);
+        color: #fbbf24;
+        border: 1px solid rgba(245, 158, 11, 0.4);
+      }
+
+      .ch-in .ch-bug {
+        background: #141416;
+        color: #f2ede3;
+      }
+
+      .ch-time-tag {
+        position: absolute;
+        right: clamp(28px, 5vw, 76px);
+        top: 28px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .ch-out .ch-time-tag {
+        color: rgba(244, 241, 234, 0.68);
+      }
+
+      .ch-in .ch-time-tag {
+        color: rgba(20, 20, 22, 0.62);
+      }
+
+      .ch-eyebrow {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        margin-bottom: 14px;
+      }
+
+      .ch-out .ch-eyebrow {
+        color: #93c5fd;
+      }
+
+      .ch-in .ch-eyebrow {
+        color: #c2410c;
+      }
+
+      .ch-title {
+        margin: 0 0 16px;
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 110%;
+        font-size: clamp(34px, 4.4vw, 62px);
+        line-height: 0.99;
+        letter-spacing: -0.03em;
+      }
+
+      .ch-lead {
+        margin: 0 0 22px;
+        font-family: var(--sans);
+        font-size: clamp(14px, 1.15vw, 16px);
+        line-height: 1.54;
+        max-width: 38ch;
+      }
+
+      .ch-out .ch-lead {
+        color: rgba(244, 241, 234, 0.74);
+      }
+
+      .ch-in .ch-lead {
+        color: rgba(20, 20, 22, 0.72);
+      }
+
+      .ch-meta {
+        display: flex;
+        gap: 22px;
+        padding-top: 14px;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .ch-out .ch-meta {
+        border-top: 1px solid rgba(244, 241, 234, 0.18);
+        color: rgba(244, 241, 234, 0.68);
+      }
+
+      .ch-in .ch-meta {
+        border-top: 1px solid rgba(20, 20, 22, 0.16);
+        color: rgba(20, 20, 22, 0.66);
+      }
+
+      /* CH 37 — Morning Relay (crisp cream paper + teal/orange/cobalt discs) */
+      .ch-in {
+        z-index: 3;
+        background: var(--cream);
+        color: var(--cream-ink);
+        opacity: 0;
+      }
+
+      .ch-in-art {
+        position: absolute;
+        right: clamp(24px, 5vw, 72px);
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(46vw, 560px);
+        height: min(50vh, 390px);
+        border: 1px solid rgba(20, 20, 22, 0.14);
+        border-radius: 4px;
+        overflow: hidden;
+        box-shadow: 0 22px 54px rgba(20, 20, 22, 0.14);
+      }
+
+      /* Chromatic tear slices overlaid during static storm */
+      .tear-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+        opacity: 0;
+        overflow: hidden;
+      }
+
+      .tear-band {
+        position: absolute;
+        left: -4%;
+        width: 108%;
+        background-image: url('/assets/abstract-07.jpg');
+        background-size: cover;
+        background-position: center;
+        opacity: 0.9;
+        box-shadow: -5px 0 0 rgba(255, 58, 92, 0.55), 5px 0 0 rgba(45, 220, 255, 0.55);
+      }
+
+      /* 2D Canvas snow & static interference layer */
+      .static-canvas {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        image-rendering: pixelated;
+        opacity: 0;
+      }
+
+      /* Rolling horizontal blanking / hum bar */
+      .sync-bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 62px;
+        z-index: 7;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(
+          180deg,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(12, 14, 18, 0.72) 28%,
+          rgba(255, 255, 255, 0.14) 50%,
+          rgba(12, 14, 18, 0.72) 72%,
+          rgba(0, 0, 0, 0) 100%
+        );
+      }
+
+      /* Bold mid-tuning OSD channel readout shown cleanly inside static storm */
+      .osd-mid {
+        position: absolute;
+        inset: 0;
+        z-index: 8;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        pointer-events: none;
+        opacity: 0;
+      }
+
+      .osd-badge {
+        padding: 12px 26px;
+        border-radius: 4px;
+        background: rgba(11, 13, 18, 0.86);
+        border: 1px solid rgba(245, 158, 11, 0.65);
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+        text-align: center;
+      }
+
+      .osd-ch {
+        font-family: var(--wide);
+        font-weight: 800;
+        font-size: clamp(32px, 4.2vw, 54px);
+        letter-spacing: 0.08em;
+        line-height: 1;
+        color: #fbbf24;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .osd-sub {
+        margin-top: 6px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.86);
+      }
+
+      /* Subtle CRT scanlines & glass vignette */
+      .scanlines {
+        position: absolute;
+        inset: 0;
+        z-index: 9;
+        pointer-events: none;
+        background: repeating-linear-gradient(
+          180deg,
+          rgba(0, 0, 0, 0.0) 0px,
+          rgba(0, 0, 0, 0.0) 2px,
+          rgba(0, 0, 0, 0.09) 3px
+        );
+      }
+
+      .glass-vignette {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        pointer-events: none;
+        background:
+          radial-gradient(ellipse 80% 70% at 50% 45%, rgba(255, 255, 255, 0.03) 0%, rgba(0, 0, 0, 0.26) 100%),
+          linear-gradient(125deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 28%);
+      }
+
+      /* Bottom UHF hardware console bay */
+      .console-bay {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: clamp(18px, 3vw, 42px);
+        padding: 12px 26px;
+        border-radius: 12px;
+        background: linear-gradient(180deg, #1f2229 0%, #15171c 100%);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      }
+
+      /* Rotary UHF detent dial */
+      .dial-unit {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+
+      .dial-wrap {
+        position: relative;
+        width: 96px;
+        height: 96px;
+        flex: 0 0 auto;
+      }
+
+      .dial-svg {
+        width: 100%;
+        height: 100%;
+      }
+
+      .dial-readout {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 112px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .bay-label {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.5);
+      }
+
+      .ch-big {
+        font-family: var(--wide);
+        font-size: 28px;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        color: var(--amber);
+      }
+
+      .freq-sub {
+        font-size: 12px;
+        color: rgba(244, 241, 234, 0.72);
+      }
+
+      /* Center signal strength & AFC fine-tune meters */
+      .meters-unit {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: clamp(16px, 2.5vw, 34px);
+        align-items: center;
+      }
+
+      .meter-box {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .meter-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .meter-val {
+        font-size: 12px;
+        font-weight: 600;
+        color: #f4f1ea;
+      }
+
+      .seg-bar {
+        display: grid;
+        grid-template-columns: repeat(16, 1fr);
+        gap: 3px;
+        height: 16px;
+        padding: 3px;
+        border-radius: 3px;
+        background: #0c0d11;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .seg {
+        border-radius: 1px;
+        background: #23262e;
+        transition: background-color 60ms linear;
+      }
+
+      /* AFC Fine-Tune center-zero scale */
+      .afc-window {
+        position: relative;
+        height: 22px;
+        border-radius: 3px;
+        background: #0c0d11;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+
+      .afc-scale {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(90deg, transparent calc(50% - 1px), rgba(34, 197, 94, 0.72) 50%, transparent calc(50% + 1px)),
+          linear-gradient(90deg, transparent calc(10% - 0.5px), rgba(255, 255, 255, 0.16) 10%, transparent calc(10% + 0.5px)),
+          linear-gradient(90deg, transparent calc(20% - 0.5px), rgba(255, 255, 255, 0.16) 20%, transparent calc(20% + 0.5px)),
+          linear-gradient(90deg, transparent calc(30% - 0.5px), rgba(255, 255, 255, 0.16) 30%, transparent calc(30% + 0.5px)),
+          linear-gradient(90deg, transparent calc(40% - 0.5px), rgba(255, 255, 255, 0.16) 40%, transparent calc(40% + 0.5px)),
+          linear-gradient(90deg, transparent calc(60% - 0.5px), rgba(255, 255, 255, 0.16) 60%, transparent calc(60% + 0.5px)),
+          linear-gradient(90deg, transparent calc(70% - 0.5px), rgba(255, 255, 255, 0.16) 70%, transparent calc(70% + 0.5px)),
+          linear-gradient(90deg, transparent calc(80% - 0.5px), rgba(255, 255, 255, 0.16) 80%, transparent calc(80% + 0.5px)),
+          linear-gradient(90deg, transparent calc(90% - 0.5px), rgba(255, 255, 255, 0.16) 90%, transparent calc(90% + 0.5px));
+      }
+
+      .afc-needle {
+        position: absolute;
+        top: 2px;
+        bottom: 2px;
+        left: 50%;
+        width: 3px;
+        border-radius: 2px;
+        background: var(--amber);
+        box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+        transform: translateX(-50%);
+      }
+
+      /* Right status lamps */
+      .lamps-unit {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+
+      .lamp-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .lamp {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #2b2e36;
+        border: 1px solid rgba(0, 0, 0, 0.7);
+        box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2);
+      }
+
+      .lamp.is-amber {
+        background: var(--amber);
+        box-shadow: 0 0 10px rgba(245, 158, 11, 0.85);
+      }
+
+      .lamp.is-green {
+        background: var(--sync-green);
+        box-shadow: 0 0 10px rgba(34, 197, 94, 0.85);
+      }
+
+      .lamp.is-red {
+        background: var(--warn-red);
+        box-shadow: 0 0 10px rgba(239, 68, 68, 0.85);
+      }
+
+      @media (max-width: 780px) {
+        .ch-out-art,
+        .ch-in-art {
+          display: none;
+        }
+        .ch-copy {
+          max-width: 82vw;
+        }
+        .console-bay {
+          grid-template-columns: auto 1fr;
+        }
+        .lamps-unit {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" id="track">
+      <section class="receiver" aria-label="UHF tuner static storm channel resolve">
+        <!-- CRT Monitor -->
+        <div class="crt-frame">
+          <div class="crt-screen" id="crtScreen">
+            <!-- CH 24 Outgoing Page -->
+            <div class="channel-page ch-out" id="chOut">
+              <div class="ch-bug">CH 24 · NIGHT RELAY</div>
+              <div class="ch-time-tag">531.25 MHz · VHF/UHF</div>
+              <div class="ch-copy">
+                <div class="ch-eyebrow">Evening Program · Locked</div>
+                <h1 class="ch-title">Signal holds the long wave</h1>
+                <p class="ch-lead">
+                  Carrier locks steady on channel twenty-four as the tuner rests before stepping upward through open spectrum.
+                </p>
+                <div class="ch-meta">
+                  <span>Carrier 531.25 MHz</span>
+                  <span>SNR +34 dB</span>
+                  <span>Sync Locked</span>
+                </div>
+              </div>
+              <div class="ch-out-art">
+                <img src="/assets/abstract-01.jpg" alt="Atmospheric blue and coral light gradient representing night broadcast" />
+              </div>
+            </div>
+
+            <!-- CH 37 Incoming Page -->
+            <div class="channel-page ch-in" id="chIn">
+              <div class="ch-bug">CH 37 · MORNING RELAY</div>
+              <div class="ch-time-tag">609.25 MHz · AFC LOCK</div>
+              <div class="ch-copy">
+                <div class="ch-eyebrow">Incoming Broadcast · Steady</div>
+                <h2 class="ch-title">Clear picture on thirty-seven</h2>
+                <p class="ch-lead">
+                  Between channels the storm tears across every line; on the next detent the noise collapses cleanly into frame sync.
+                </p>
+                <div class="ch-meta">
+                  <span>Carrier 609.25 MHz</span>
+                  <span>SNR +38 dB</span>
+                  <span>H/V Sync Steady</span>
+                </div>
+              </div>
+              <div class="ch-in-art">
+                <img src="/assets/abstract-07.jpg" alt="Layered teal, cobalt, and terracotta circles on warm paper" />
+              </div>
+            </div>
+
+            <!-- Horizontal tear strips showing the incoming signal fighting through static -->
+            <div class="tear-layer" id="tearLayer" aria-hidden="true"></div>
+
+            <!-- Crawling static storm canvas -->
+            <canvas class="static-canvas" id="staticCanvas" aria-hidden="true"></canvas>
+
+            <!-- Rolling vertical blanking hum bar -->
+            <div class="sync-bar" id="syncBar" aria-hidden="true"></div>
+
+            <!-- Mid-storm On-Screen Display channel chip -->
+            <div class="osd-mid" id="osdMid" aria-hidden="true">
+              <div class="osd-badge">
+                <div class="osd-ch" id="osdCh">UHF 31</div>
+                <div class="osd-sub" id="osdSub">NO SYNC · RESOLVING CARRIER</div>
+              </div>
+            </div>
+
+            <div class="scanlines" aria-hidden="true"></div>
+            <div class="glass-vignette" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <!-- Bottom UHF Console Bay -->
+        <footer class="console-bay" aria-label="UHF rotary tuner controls">
+          <div class="dial-unit">
+            <div class="dial-wrap">
+              <svg class="dial-svg" viewBox="0 0 120 120" aria-hidden="true">
+                <!-- Outer graduated detent ticks -->
+                <g id="dialTicks"></g>
+                <!-- Machined rotary knob -->
+                <g id="dialKnob" transform="rotate(-110 60 60)">
+                  <circle cx="60" cy="60" r="38" fill="#17191e" stroke="#454a54" stroke-width="2" />
+                  <circle cx="60" cy="60" r="30" fill="#23262e" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+                  <circle cx="60" cy="60" r="10" fill="#0d0e12" />
+                  <line x1="60" y1="24" x2="60" y2="41" stroke="#f59e0b" stroke-width="4" stroke-linecap="round" />
+                  <circle cx="60" cy="24" r="2.2" fill="#fde68a" />
+                </g>
+              </svg>
+            </div>
+            <div class="dial-readout">
+              <span class="bay-label">UHF Detent</span>
+              <span class="ch-big" id="chReadout">CH 24</span>
+              <span class="freq-sub" id="freqReadout">531.25 MHz</span>
+            </div>
+          </div>
+
+          <div class="meters-unit">
+            <div class="meter-box">
+              <div class="meter-head">
+                <span class="bay-label">Signal Strength</span>
+                <span class="meter-val" id="sigVal">92%</span>
+              </div>
+              <div class="seg-bar" id="segBar"></div>
+            </div>
+            <div class="meter-box">
+              <div class="meter-head">
+                <span class="bay-label">AFC Fine Tune</span>
+                <span class="meter-val" id="afcVal">0.0 kHz</span>
+              </div>
+              <div class="afc-window">
+                <div class="afc-scale"></div>
+                <div class="afc-needle" id="afcNeedle"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lamps-unit">
+            <div class="lamp-col">
+              <div class="lamp is-amber" id="lampRf"></div>
+              <span class="bay-label">RF Lock</span>
+            </div>
+            <div class="lamp-col">
+              <div class="lamp" id="lampNoise"></div>
+              <span class="bay-label">Static</span>
+            </div>
+            <div class="lamp-col">
+              <div class="lamp is-green" id="lampSync"></div>
+              <span class="bay-label">V-Sync</span>
+            </div>
+          </div>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

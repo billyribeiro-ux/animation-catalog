@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trust Fall Ensemble Catch</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html, body {
+        background: #100f13;
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 90% 62% at 50% 24%, rgba(255, 200, 140, 0.14), transparent 62%),
+          radial-gradient(ellipse 75% 45% at 50% 102%, rgba(216, 120, 62, 0.16), transparent 60%),
+          linear-gradient(180deg, #0d0c10 0%, #17151b 60%, #110f12 100%);
+        perspective: 1350px;
+        perspective-origin: 50% 78%;
+      }
+
+      /* Studio cyclorama subtle vertical seams */
+      .cyc-grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(90deg, rgba(255, 244, 224, 0.03) 1px, transparent 1px),
+          linear-gradient(0deg, rgba(255, 244, 224, 0.025) 1px, transparent 1px);
+        background-size: 160px 160px;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      /* Top studio rail */
+      .topbar {
+        position: absolute;
+        top: 20px;
+        left: 36px;
+        right: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 50;
+        pointer-events: none;
+      }
+      .studio-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        background: rgba(16, 15, 19, 0.72);
+        border: 1px solid rgba(244, 241, 234, 0.16);
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #f4efe3;
+      }
+      .studio-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #e8a44b;
+        box-shadow: 0 0 10px rgba(232, 164, 75, 0.85);
+      }
+      .phase-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        background: rgba(16, 15, 19, 0.78);
+        border: 1px solid rgba(244, 241, 234, 0.16);
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #f4efe3;
+        font-variant-numeric: tabular-nums;
+      }
+      .phase-bar {
+        width: 68px;
+        height: 3px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.18);
+        overflow: hidden;
+      }
+      .phase-fill {
+        display: block;
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #e05336, #f0b355);
+      }
+
+      /* Incoming page B standing behind on the deep slate-teal floor */
+      .page-b {
+        position: absolute;
+        left: 50%;
+        top: 64px;
+        width: min(1140px, calc(100vw - 88px));
+        height: 468px;
+        transform: translateX(-50%) scale(0.92);
+        border-radius: 16px;
+        background:
+          radial-gradient(circle at 82% 20%, rgba(230, 169, 78, 0.16), transparent 48%),
+          linear-gradient(135deg, #0d2124 0%, #122e33 58%, #0a181b 100%);
+        border: 1px solid rgba(230, 169, 78, 0.34);
+        box-shadow: 0 32px 80px rgba(0, 0, 0, 0.62);
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 36px;
+        padding: 46px 52px;
+        align-items: center;
+        overflow: hidden;
+        z-index: 6;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+      .page-b::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        border-top: 2px solid rgba(230, 169, 78, 0.48);
+        pointer-events: none;
+      }
+
+      /* Outgoing page A: warm editorial ivory sheet tipping backward from its bottom edge */
+      .page-a-wrap {
+        position: absolute;
+        left: 50%;
+        top: 66px;
+        width: min(1140px, calc(100vw - 88px));
+        height: 516px;
+        transform: translateX(-50%);
+        transform-style: preserve-3d;
+        z-index: 22;
+        pointer-events: none;
+      }
+
+      .page-a {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 16px;
+        background:
+          linear-gradient(145deg, #f7f1e5 0%, #ece3d2 100%);
+        color: #191614;
+        border: 1px solid rgba(25, 22, 20, 0.14);
+        box-shadow:
+          0 38px 90px rgba(0, 0, 0, 0.56),
+          0 2px 0 rgba(255, 255, 255, 0.7) inset;
+        display: grid;
+        grid-template-columns: 1.02fr 0.98fr;
+        gap: 40px;
+        padding: 48px 54px;
+        align-items: center;
+        transform-origin: 50% 98%;
+        transform-style: preserve-3d;
+        will-change: transform, opacity;
+        overflow: hidden;
+      }
+
+      /* Cast shadow shade on page A as it tilts backward under overhead light */
+      .page-a-shade {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(16, 12, 10, 0.62) 0%, rgba(16, 12, 10, 0.18) 55%, rgba(216, 67, 38, 0.12) 100%);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      /* Editorial copy styling */
+      .copy {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .page-a .kicker { color: #b8371f; }
+      .page-b .kicker { color: #eab255; }
+
+      .headline {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 800;
+        font-stretch: 112%;
+        line-height: 0.96;
+        letter-spacing: -0.03em;
+      }
+      .page-a .headline {
+        font-size: clamp(46px, 5vw, 68px);
+        color: #171412;
+      }
+      .page-b .headline {
+        font-size: clamp(42px, 4.7vw, 62px);
+        color: #f6f1e6;
+      }
+
+      .lede {
+        margin: 0;
+        max-width: 42ch;
+        font-family: var(--serif);
+        font-size: 17px;
+        line-height: 1.56;
+      }
+      .page-a .lede { color: #3c352f; }
+      .page-b .lede { color: rgba(246, 241, 230, 0.82); }
+
+      .meta-row {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        margin-top: 8px;
+        padding-top: 16px;
+        font-size: 12px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+      }
+      .page-a .meta-row {
+        border-top: 1px solid rgba(25, 22, 20, 0.16);
+        color: #5b5248;
+      }
+      .page-b .meta-row {
+        border-top: 1px solid rgba(230, 169, 78, 0.28);
+        color: #bcd0ce;
+      }
+      .pill-num {
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 4px;
+      }
+      .page-a .pill-num {
+        background: #d84326;
+        color: #fffaf2;
+      }
+      .page-b .pill-num {
+        background: #e6a94e;
+        color: #0d1d20;
+      }
+
+      /* Framed artwork plates */
+      .plate {
+        position: relative;
+        z-index: 2;
+        border-radius: 10px;
+        overflow: hidden;
+        aspect-ratio: 16 / 10;
+        box-shadow: 0 20px 44px rgba(0, 0, 0, 0.28);
+      }
+      .page-a .plate {
+        border: 1px solid rgba(25, 22, 20, 0.14);
+        background: #1c1917;
+      }
+      .page-b .plate {
+        border: 1px solid rgba(230, 169, 78, 0.36);
+        background: #0a1416;
+      }
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .plate-cap {
+        position: absolute;
+        left: 12px;
+        bottom: 10px;
+        padding: 4px 10px;
+        border-radius: 4px;
+        background: rgba(14, 14, 16, 0.78);
+        color: #f4efe3;
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      /* Overhead pass motion arc layer — behind the cards so strokes never cross headlines */
+      .arcs-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      /* Sprung stage apron & floor tape marks */
+      .stage-floor {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 168px;
+        background: linear-gradient(180deg, rgba(24, 20, 18, 0) 0%, rgba(20, 17, 16, 0.92) 45%, #0c0a0b 100%);
+        z-index: 12;
+        pointer-events: none;
+      }
+      .floor-sill {
+        position: absolute;
+        left: 50%;
+        bottom: 132px;
+        transform: translateX(-50%);
+        width: min(1190px, calc(100vw - 44px));
+        height: 2px;
+        background: linear-gradient(90deg, transparent, rgba(232, 164, 75, 0.58) 12%, rgba(244, 232, 205, 0.85) 50%, rgba(232, 164, 75, 0.58) 88%, transparent);
+        z-index: 14;
+      }
+
+      /* Rising ensemble SVG sits in front of the falling sill so hands physically catch page A */
+      .ensemble-layer {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 30;
+        pointer-events: none;
+        overflow: visible;
+      }
+
+      /* Subtle floor reflection cue */
+      .rim-glow {
+        position: absolute;
+        left: 50%;
+        bottom: 84px;
+        width: 820px;
+        height: 180px;
+        transform: translateX(-50%);
+        background: radial-gradient(ellipse at center, rgba(240, 150, 72, 0.34), transparent 70%);
+        opacity: 0.25;
+        z-index: 10;
+        pointer-events: none;
+      }
+
+      /* Quiet scroll hint inside its own dark pill chip so it never crosses silhouettes */
+      .floor-note {
+        position: absolute;
+        bottom: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 4px 14px;
+        border-radius: 999px;
+        background: rgba(12, 11, 14, 0.88);
+        border: 1px solid rgba(232, 164, 75, 0.3);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(244, 235, 214, 0.86);
+        z-index: 45;
+        white-space: nowrap;
+      }
+
+      @media (max-width: 900px) {
+        .page-a, .page-b {
+          grid-template-columns: 1fr;
+          padding: 28px;
+          gap: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" aria-label="Scroll to trigger the trust-fall transition">
+      <section class="stage" aria-live="polite">
+        <div class="cyc-grid" aria-hidden="true"></div>
+        <div class="rim-glow" id="rimGlow" aria-hidden="true"></div>
+
+        <header class="topbar">
+          <div class="studio-tag">
+            <span class="studio-dot"></span>
+            <span>Studio 04 · Ensemble Company</span>
+          </div>
+          <div class="phase-chip">
+            <span id="phaseLabel">01 / 02 · Upright</span>
+            <span class="phase-bar"><span class="phase-fill" id="phaseFill"></span></span>
+          </div>
+        </header>
+
+        <!-- Motion arcs seen during the overhead catch pass -->
+        <svg class="arcs-layer" id="arcsLayer" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="arcGrad" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stop-color="#e89444" stop-opacity="0" />
+              <stop offset="50%" stop-color="#f5c06f" stop-opacity="0.72" />
+              <stop offset="100%" stop-color="#ff6b3d" stop-opacity="0.05" />
+            </linearGradient>
+          </defs>
+          <path id="arcL1" d="M 180 560 Q 110 340 240 120" fill="none" stroke="url(#arcGrad)" stroke-width="2.5" stroke-dasharray="10 10" />
+          <path id="arcL2" d="M 330 570 Q 260 320 380 90" fill="none" stroke="url(#arcGrad)" stroke-width="2" stroke-dasharray="6 12" />
+          <path id="arcC"  d="M 640 590 Q 640 310 640 50" fill="none" stroke="url(#arcGrad)" stroke-width="2.5" stroke-dasharray="12 12" />
+          <path id="arcR2" d="M 950 570 Q 1020 320 900 90" fill="none" stroke="url(#arcGrad)" stroke-width="2" stroke-dasharray="6 12" />
+          <path id="arcR1" d="M 1100 560 Q 1170 340 1040 120" fill="none" stroke="url(#arcGrad)" stroke-width="2.5" stroke-dasharray="10 10" />
+          <!-- Overhead pass directional chevrons -->
+          <g id="passArrows" fill="none" stroke="#f5c06f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0">
+            <path d="M 618 156 L 640 132 L 662 156" />
+            <path d="M 618 182 L 640 158 L 662 182" opacity="0.55" />
+            <path d="M 390 212 L 408 190 L 428 210" opacity="0.7" />
+            <path d="M 852 210 L 872 190 L 890 212" opacity="0.7" />
+          </g>
+        </svg>
+
+        <!-- Page B: Standing behind, revealed once Page A clears overhead -->
+        <article class="page-b" id="pageB">
+          <div class="copy">
+            <span class="kicker">Act II · Full Company Turned Forward</span>
+            <h1 class="headline">Carried<br />Forward</h1>
+            <p class="lede">
+              With the first sheet passed safely above the rig, seven figures turn square to the
+              house and hold the next frame level.
+            </p>
+            <div class="meta-row">
+              <span class="pill-num">02</span>
+              <span>Evening Season · Stage Center</span>
+              <span>Ensemble Settled</span>
+            </div>
+          </div>
+          <figure class="plate" style="margin:0;">
+            <img src="/assets/abstract-05.jpg" alt="Layered warm dune artwork for Act II" />
+            <figcaption class="plate-cap">Plate 02 — Grounded Horizon</figcaption>
+          </figure>
+        </article>
+
+        <!-- Page A: Warm ivory sheet upright, tipping backward off its bottom edge -->
+        <div class="page-a-wrap" id="pageAWrap">
+          <article class="page-a" id="pageA">
+            <div class="page-a-shade" id="pageAShade" aria-hidden="true"></div>
+            <div class="copy">
+              <span class="kicker">Act I · Equilibrium on the Sill</span>
+              <h1 class="headline">Trust the<br />Fall</h1>
+              <p class="lede">
+                Weight lifts off the heel line as the sheet commits backward into open air, met by
+                fourteen rising palms behind the edge.
+              </p>
+              <div class="meta-row">
+                <span class="pill-num">01</span>
+                <span>Rehearsal Study · Cue 04</span>
+                <span>Scroll to Drop</span>
+              </div>
+            </div>
+            <figure class="plate" style="margin:0;">
+              <img src="/assets/abstract-01.jpg" alt="Warm mesh gradient artwork for Act I" />
+              <figcaption class="plate-cap">Plate 01 — Poise at the Edge</figcaption>
+            </figure>
+          </article>
+        </div>
+
+        <div class="stage-floor" aria-hidden="true"></div>
+        <div class="floor-sill" id="floorSill" aria-hidden="true"></div>
+
+        <!-- 7 articulated ensemble silhouettes & rising catching hands -->
+        <svg class="ensemble-layer" id="ensembleSvg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2b2420" />
+              <stop offset="100%" stop-color="#110f10" />
+            </linearGradient>
+            <linearGradient id="bodyGradFront" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#23373a" />
+              <stop offset="100%" stop-color="#0f1719" />
+            </linearGradient>
+            <linearGradient id="rimStroke" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f7c878" stop-opacity="0.95" />
+              <stop offset="100%" stop-color="#d85f32" stop-opacity="0.35" />
+            </linearGradient>
+          </defs>
+          <!-- Floor tape marks (outer marks only, clear of center status pill) -->
+          <g stroke="rgba(232,164,75,0.42)" stroke-width="1.5" font-family="'Inter Var', sans-serif" font-size="9" fill="rgba(244,232,205,0.56)" text-anchor="middle">
+            <line x1="170" y1="706" x2="190" y2="706" /><text x="180" y="699">1</text>
+            <line x1="322" y1="706" x2="342" y2="706" /><text x="332" y="699">2</text>
+            <line x1="938" y1="706" x2="958" y2="706" /><text x="948" y="699">6</text>
+            <line x1="1090" y1="706" x2="1110" y2="706" /><text x="1100" y="699">7</text>
+          </g>
+          <g id="ensembleGroup"></g>
+        </svg>
+
+        <div class="floor-note" id="floorNote">Floor Marks 01–07 · Ready Beneath the Sill</div>
+      </section>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

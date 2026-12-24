@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ratchet Strap Crank Release</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --stone: #e9e4d8;
+        --graphite: #16181c;
+        --muted-stone: #575854;
+        --obsidian: #101216;
+        --amber: #ff621c;
+        --strap-hi: #f58b1f;
+        --strap-base: #d95216;
+        --strap-deep: #8f2d08;
+      }
+
+      html,
+      body {
+        background: var(--obsidian);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: var(--obsidian);
+      }
+
+      /* Incoming page (sits underneath, revealed as outgoing pinches and springs off) */
+      .view {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: clamp(28px, 4.5vh, 48px) clamp(32px, 5vw, 72px);
+        overflow: hidden;
+      }
+
+      .view-in {
+        background:
+          radial-gradient(ellipse 70% 60% at 78% 36%, rgba(255, 98, 28, 0.16), transparent 65%),
+          linear-gradient(140deg, #13161b 0%, #0d0f13 100%);
+        color: var(--ink);
+        z-index: 1;
+      }
+
+      .view-in::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(244, 241, 234, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(244, 241, 234, 0.04) 1px, transparent 1px);
+        background-size: 64px 64px;
+        pointer-events: none;
+      }
+
+      /* Outgoing page (cinched and deformed by the strap, then springs away) */
+      .view-out-wrap {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        will-change: transform, opacity;
+        filter: drop-shadow(0 28px 50px rgba(0, 0, 0, 0.55));
+      }
+
+      .view-out {
+        background:
+          radial-gradient(circle at 22% 28%, rgba(255, 255, 255, 0.45), transparent 55%),
+          var(--stone);
+        color: var(--graphite);
+        will-change: clip-path, transform;
+      }
+
+      .view-out::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(22, 24, 28, 0.06) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(22, 24, 28, 0.06) 1px, transparent 1px);
+        background-size: 48px 48px;
+        pointer-events: none;
+      }
+
+      .topbar {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      .view-out .topbar {
+        color: var(--muted-stone);
+        border-bottom: 1px solid rgba(22, 24, 28, 0.14);
+        padding-bottom: 14px;
+      }
+
+      .view-in .topbar {
+        color: rgba(244, 241, 234, 0.62);
+        border-bottom: 1px solid rgba(244, 241, 234, 0.14);
+        padding-bottom: 14px;
+      }
+
+      .hero-grid {
+        position: relative;
+        z-index: 2;
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+        gap: clamp(24px, 4vw, 56px);
+        align-items: start;
+        margin-top: clamp(18px, 3vh, 36px);
+        margin-bottom: auto;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        margin-bottom: 14px;
+      }
+
+      .eyebrow-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--amber);
+      }
+
+      .headline {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 800;
+        font-stretch: 118%;
+        font-size: clamp(46px, 7.6vw, 108px);
+        line-height: 0.9;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+
+      .copy {
+        margin: 18px 0 0;
+        max-width: 36ch;
+        font-size: clamp(14px, 1.3vw, 17px);
+        line-height: 1.5;
+      }
+
+      .view-out .copy {
+        color: #3e4044;
+      }
+
+      .view-in .copy {
+        color: rgba(244, 241, 234, 0.78);
+      }
+
+      .plate {
+        position: relative;
+        border-radius: 4px;
+        overflow: hidden;
+        aspect-ratio: 16 / 10;
+        box-shadow: 0 20px 44px rgba(0, 0, 0, 0.24);
+      }
+
+      .view-out .plate {
+        border: 1px solid rgba(22, 24, 28, 0.18);
+      }
+
+      .view-in .plate {
+        border: 1px solid rgba(255, 98, 28, 0.35);
+      }
+
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .plate-tag {
+        position: absolute;
+        left: 12px;
+        bottom: 12px;
+        padding: 4px 9px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        background: rgba(16, 18, 22, 0.82);
+        color: var(--ink);
+        border-radius: 2px;
+      }
+
+      /* Outgoing page lower strap bite shadow band */
+      .bite-crease {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 63%;
+        height: 120px;
+        transform: translateY(-50%);
+        background: linear-gradient(
+          180deg,
+          transparent 0%,
+          rgba(16, 18, 22, 0.28) 42%,
+          rgba(16, 18, 22, 0.44) 50%,
+          rgba(16, 18, 22, 0.28) 58%,
+          transparent 100%
+        );
+        opacity: 0;
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      .footer-meta {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .view-out .footer-meta {
+        color: var(--muted-stone);
+      }
+
+      .view-in .footer-meta {
+        color: rgba(244, 241, 234, 0.56);
+      }
+
+      .meta-specs {
+        display: flex;
+        gap: 28px;
+      }
+
+      .meta-specs strong {
+        display: block;
+        margin-top: 3px;
+        font-family: var(--wide);
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+      }
+
+      .view-out .meta-specs strong {
+        color: var(--graphite);
+      }
+
+      .view-in .meta-specs strong {
+        color: var(--ink);
+      }
+
+      /* Full-stage SVG ratchet strap overlay */
+      .rig {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 6;
+        pointer-events: none;
+      }
+
+      .hud-chip {
+        position: fixed;
+        right: clamp(20px, 4vw, 56px);
+        bottom: clamp(18px, 3.2vh, 34px);
+        z-index: 8;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 14px;
+        background: rgba(16, 18, 22, 0.9);
+        border: 1px solid rgba(255, 98, 28, 0.5);
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hud-chip .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--amber);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .track {
+          height: 100vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" id="track">
+      <section class="stage" id="stage" aria-label="Ratchet strap cargo transition">
+        <!-- Incoming View B: Revealed after strap pops -->
+        <article class="view view-in" id="view-in">
+          <header class="topbar">
+            <span>Nordic Freight Archive</span>
+            <span>Edition 05 · Released</span>
+          </header>
+
+          <div class="hero-grid" id="in-hero">
+            <div>
+              <div class="eyebrow">
+                <span class="eyebrow-dot"></span>
+                <span>Unbound Volume</span>
+              </div>
+              <h1 class="headline">Sprung<br />Free</h1>
+              <p class="copy">
+                Once the pawl clears the drum teeth, stored tension vents in a single whip. Every
+                folio layer lifts cleanly off the shipping pallet.
+              </p>
+            </div>
+            <figure class="plate" style="margin: 0">
+              <img src="/assets/abstract-05.jpg" alt="Sweeping amber dusk dunes" />
+              <figcaption class="plate-tag">Plate 05 · Unlatched</figcaption>
+            </figure>
+          </div>
+
+          <footer class="footer-meta">
+            <div class="meta-specs">
+              <div>Status<strong>Clear to Unpack</strong></div>
+              <div>Load Vector<strong>0.0 kN</strong></div>
+              <div>Bay<strong>Dock West 09</strong></div>
+            </div>
+          </footer>
+        </article>
+
+        <!-- Outgoing View A: Cinched inward by webbing, then springs upward -->
+        <div class="view-out-wrap" id="view-out-wrap">
+          <article class="view view-out" id="view-out">
+            <header class="topbar">
+              <span>Cargo Manifest · Folio 04</span>
+              <span>Securing Strap Active</span>
+            </header>
+
+            <div class="hero-grid">
+              <div>
+                <div class="eyebrow">
+                  <span class="eyebrow-dot"></span>
+                  <span>Lot 04 — Bound</span>
+                </div>
+                <h1 class="headline">Heavy<br />Freight</h1>
+                <p class="copy">
+                  Fifty-millimetre polyester webbing cinches the manifest sheet against its steel
+                  frame before the hoist leaves the loading apron.
+                </p>
+              </div>
+              <figure class="plate" style="margin: 0">
+                <img src="/assets/abstract-03.jpg" alt="Architectural monochrome stripe plate" />
+                <figcaption class="plate-tag">Plate 04 · Crated</figcaption>
+              </figure>
+            </div>
+
+            <div class="bite-crease" id="bite-crease"></div>
+
+            <footer class="footer-meta">
+              <div class="meta-specs">
+                <div>Webbing<strong>50 mm Polyester</strong></div>
+                <div>Rating<strong>2,400 daN</strong></div>
+                <div>Bay<strong>Ramp East 02</strong></div>
+              </div>
+            </footer>
+          </article>
+        </div>
+
+        <!-- Full-viewport SVG ratchet strap & buckle rig -->
+        <svg
+          class="rig"
+          id="rig"
+          viewBox="0 0 1280 720"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="strapGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ff9933" />
+              <stop offset="22%" stop-color="#ef6817" />
+              <stop offset="50%" stop-color="#ff7a24" />
+              <stop offset="82%" stop-color="#cc470d" />
+              <stop offset="100%" stop-color="#7c2604" />
+            </linearGradient>
+
+            <pattern
+              id="weave"
+              width="12"
+              height="12"
+              patternUnits="userSpaceOnUse"
+              patternTransform="rotate(32)"
+            >
+              <line x1="0" y1="0" x2="0" y2="12" stroke="rgba(45,14,0,0.22)" stroke-width="2" />
+              <line x1="6" y1="0" x2="6" y2="12" stroke="rgba(255,230,190,0.16)" stroke-width="1.5" />
+            </pattern>
+
+            <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f2f4f7" />
+              <stop offset="35%" stop-color="#a8b0ba" />
+              <stop offset="68%" stop-color="#5c636c" />
+              <stop offset="100%" stop-color="#cfd5dc" />
+            </linearGradient>
+
+            <linearGradient id="steelDark" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#4e545c" />
+              <stop offset="50%" stop-color="#22252a" />
+              <stop offset="100%" stop-color="#3e444c" />
+            </linearGradient>
+
+            <linearGradient id="gripGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ff7a33" />
+              <stop offset="48%" stop-color="#d63f14" />
+              <stop offset="100%" stop-color="#7b1e06" />
+            </linearGradient>
+
+            <filter id="dropShadow" x="-15%" y="-30%" width="130%" height="180%">
+              <feDropShadow dx="0" dy="10" stdDeviation="7" flood-color="#050608" flood-opacity="0.48" />
+            </filter>
+          </defs>
+
+          <!-- Shadowed edge corner protectors (appear tightly gripping pinched page flanks) -->
+          <g id="protectors" opacity="0">
+            <g id="protector-left" transform="translate(26, 488)">
+              <rect x="-12" y="-42" width="26" height="84" rx="4" fill="#1d2024" stroke="#3c4149" stroke-width="2" />
+              <rect x="-8" y="-34" width="6" height="68" rx="2" fill="#ff621c" opacity="0.85" />
+            </g>
+            <g id="protector-right" transform="translate(1254, 488)">
+              <rect x="-14" y="-42" width="26" height="84" rx="4" fill="#1d2024" stroke="#3c4149" stroke-width="2" />
+              <rect x="2" y="-34" width="6" height="68" rx="2" fill="#ff621c" opacity="0.85" />
+            </g>
+          </g>
+
+          <!-- Tension tick marks when cranked tight -->
+          <g id="stress-ticks" opacity="0" stroke="#ff621c" stroke-width="2.5" stroke-linecap="round">
+            <line x1="150" y1="436" x2="158" y2="418" />
+            <line x1="196" y1="436" x2="196" y2="416" />
+            <line x1="242" y1="436" x2="234" y2="418" />
+            <line x1="150" y1="540" x2="158" y2="558" />
+            <line x1="196" y1="540" x2="196" y2="560" />
+            <line x1="242" y1="540" x2="234" y2="558" />
+            <line x1="1038" y1="436" x2="1046" y2="418" />
+            <line x1="1084" y1="436" x2="1084" y2="416" />
+            <line x1="1130" y1="436" x2="1122" y2="418" />
+            <line x1="1038" y1="540" x2="1046" y2="558" />
+            <line x1="1084" y1="540" x2="1084" y2="560" />
+            <line x1="1130" y1="540" x2="1122" y2="558" />
+          </g>
+
+          <!-- Main left and right webbing ribbons -->
+          <g id="strap-group" filter="url(#dropShadow)">
+            <!-- Left webbing body -->
+            <path id="strap-left-base" fill="url(#strapGrad)" />
+            <path id="strap-left-weave" fill="url(#weave)" opacity="0.9" />
+            <path id="strap-left-stripe-a" fill="none" stroke="#181a1d" stroke-width="4" opacity="0.72" />
+            <path id="strap-left-stripe-b" fill="none" stroke="#181a1d" stroke-width="4" opacity="0.72" />
+            <path
+              id="strap-left-stitch"
+              fill="none"
+              stroke="rgba(255,244,224,0.68)"
+              stroke-width="1.6"
+              stroke-dasharray="7 5"
+            />
+
+            <!-- Right webbing body -->
+            <path id="strap-right-base" fill="url(#strapGrad)" />
+            <path id="strap-right-weave" fill="url(#weave)" opacity="0.9" />
+            <path id="strap-right-stripe-a" fill="none" stroke="#181a1d" stroke-width="4" opacity="0.72" />
+            <path id="strap-right-stripe-b" fill="none" stroke="#181a1d" stroke-width="4" opacity="0.72" />
+            <path
+              id="strap-right-stitch"
+              fill="none"
+              stroke="rgba(255,244,224,0.68)"
+              stroke-width="1.6"
+              stroke-dasharray="7 5"
+            />
+
+            <!-- Steel J-hook anchors -->
+            <g id="hook-left" transform="translate(18, 488)">
+              <path
+                d="M 4 -24 L 22 -24 C 30 -24 30 24 22 24 L 4 24 C -6 24 -8 -24 4 -24 Z"
+                fill="none"
+                stroke="url(#steel)"
+                stroke-width="9"
+              />
+              <rect x="16" y="-26" width="12" height="52" rx="3" fill="#181a1d" />
+            </g>
+            <g id="hook-right" transform="translate(1262, 488)">
+              <path
+                d="M -4 -24 L -22 -24 C -30 -24 -30 24 -22 24 L -4 24 C 6 24 8 -24 -4 -24 Z"
+                fill="none"
+                stroke="url(#steel)"
+                stroke-width="9"
+              />
+              <rect x="-28" y="-26" width="12" height="52" rx="3" fill="#181a1d" />
+            </g>
+          </g>
+
+          <!-- Industrial Ratchet Buckle Assembly -->
+          <g id="buckle" transform="translate(760, 488)" filter="url(#dropShadow)">
+            <!-- Crank Handle (rotates around spool pivot at 0,0) -->
+            <g id="handle-pivot" transform="rotate(6)">
+              <path
+                d="M -6 -22 L 154 -22 L 168 -14 L 168 14 L 154 22 L -6 22 Z"
+                fill="url(#steel)"
+                stroke="#252930"
+                stroke-width="2"
+              />
+              <rect x="44" y="-12" width="52" height="24" rx="4" fill="#1b1e23" opacity="0.65" />
+              <!-- Molded orange handle grip -->
+              <rect x="108" y="-27" width="84" height="54" rx="11" fill="url(#gripGrad)" stroke="#3d1204" stroke-width="2" />
+              <g stroke="rgba(45,10,0,0.42)" stroke-width="3" stroke-linecap="round">
+                <line x1="126" y1="-21" x2="126" y2="21" />
+                <line x1="142" y1="-21" x2="142" y2="21" />
+                <line x1="158" y1="-21" x2="158" y2="21" />
+                <line x1="174" y1="-21" x2="174" y2="21" />
+              </g>
+              <!-- Pop-up release lever tab inside handle -->
+              <g id="release-lever" transform="translate(66, 0)">
+                <rect
+                  x="-22"
+                  y="-11"
+                  width="54"
+                  height="22"
+                  rx="4"
+                  fill="#ff621c"
+                  stroke="#20110a"
+                  stroke-width="2"
+                />
+                <line x1="-10" y1="0" x2="20" y2="0" stroke="#ffe7d6" stroke-width="2.5" stroke-linecap="round" />
+              </g>
+            </g>
+
+            <!-- Fixed steel chassis frame -->
+            <path
+              d="M -76 -36 L 68 -36 C 78 -36 84 -28 84 -18 L 84 18 C 84 28 78 36 68 36 L -76 36 C -86 36 -92 28 -92 18 L -92 -18 C -92 -28 -86 -36 -76 -36 Z"
+              fill="url(#steelDark)"
+              stroke="#8b949e"
+              stroke-width="2.5"
+            />
+            <rect x="-82" y="-26" width="12" height="52" rx="3" fill="#0d0f12" />
+            <rect x="64" y="-26" width="12" height="52" rx="3" fill="#0d0f12" />
+
+            <!-- Wound webbing coils on spool (grows thicker under tension) -->
+            <circle id="coil-outer" cx="0" cy="0" r="24" fill="#d95216" stroke="#6b1d02" stroke-width="2" />
+            <circle id="coil-mid" cx="0" cy="0" r="18" fill="#f58b1f" stroke="#8a2c08" stroke-width="1.5" opacity="0.65" />
+
+            <!-- Toothed ratchet gear wheel -->
+            <g id="gear-wheel">
+              <path
+                d="M 0 -30 L 6 -23 L 15 -26 L 16 -17 L 26 -15 L 22 -6 L 30 0 L 22 6 L 26 15 L 16 17 L 15 26 L 6 23 L 0 30 L -6 23 L -15 26 L -16 17 L -26 15 L -22 6 L -30 0 L -22 -6 L -26 -15 L -16 -17 L -15 -26 L -6 -23 Z"
+                fill="url(#steel)"
+                stroke="#1d2024"
+                stroke-width="1.6"
+              />
+              <circle cx="0" cy="0" r="13" fill="#23272e" stroke="#cfd5dc" stroke-width="2" />
+              <rect x="-9" y="-3.5" width="18" height="7" rx="2" fill="#f58b1f" />
+            </g>
+
+            <!-- Locking pawl tooth on housing -->
+            <path
+              id="pawl"
+              d="M -36 -30 L -16 -18 L -28 -8 Z"
+              fill="#cfd5dc"
+              stroke="#1d2024"
+              stroke-width="1.5"
+            />
+          </g>
+        </svg>
+
+        <div class="hud-chip" id="hud-chip">
+          <span class="dot" id="hud-dot"></span>
+          <span id="hud-text">0.0 kN · SLACK</span>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

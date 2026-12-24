@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sandblast Glass Frost Reveal</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --glass-dark: #0b1417;
+        --glass-frost: #efe9de;
+        --frost-ink: #1b1714;
+        --brass: #d9a45b;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--glass-dark);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        position: relative;
+        height: 460vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: var(--glass-dark);
+      }
+
+      /* Incoming sunlit frosted architectural page (sits underneath) */
+      .pane-b {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(ellipse 68% 82% at 68% 48%, rgba(255, 250, 240, 0.96) 0%, rgba(235, 226, 211, 0.95) 60%, rgba(214, 203, 188, 0.98) 100%);
+        color: var(--frost-ink);
+        z-index: 1;
+      }
+
+      .pane-b-art {
+        position: absolute;
+        left: 34.5%;
+        right: 4.5%;
+        top: 10%;
+        bottom: 10%;
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow:
+          0 24px 60px rgba(32, 22, 14, 0.14),
+          inset 0 0 0 1px rgba(27, 23, 20, 0.14);
+      }
+
+      .pane-b-art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: saturate(0.95) contrast(1.04) brightness(1.02);
+      }
+
+      .pane-b-frost-vein {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(128deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.06) 36%, rgba(245, 239, 230, 0.18) 65%, rgba(255, 255, 255, 0.32) 100%);
+        mix-blend-mode: screen;
+        pointer-events: none;
+      }
+
+      /* Outgoing dark annealed float glass */
+      .pane-a {
+        position: absolute;
+        inset: 0;
+        background: #0b1417;
+        z-index: 2;
+        will-change: opacity;
+      }
+
+      .pane-a-bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.42;
+        filter: saturate(0.75) brightness(0.45) contrast(1.15);
+      }
+
+      .pane-a-tint {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(120deg, rgba(16, 36, 42, 0.85) 0%, rgba(9, 17, 22, 0.72) 50%, rgba(8, 12, 16, 0.88) 100%);
+      }
+
+      #frost-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      .hud-top {
+        position: absolute;
+        top: 26px;
+        left: 52px;
+        right: 52px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 9;
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      .hud-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        background: rgba(12, 18, 22, 0.74);
+        color: #f4f1ea;
+        border: 1px solid rgba(244, 241, 234, 0.18);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hud-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--brass);
+      }
+
+      .copy-column {
+        position: absolute;
+        left: 52px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(350px, 28vw);
+        z-index: 8;
+        pointer-events: none;
+      }
+
+      .copy-block {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        transform: translateY(-50%);
+        will-change: opacity, transform;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.19em;
+        text-transform: uppercase;
+        margin: 0 0 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .kicker::before {
+        content: '';
+        width: 22px;
+        height: 1px;
+        background: currentColor;
+      }
+
+      .kicker-a {
+        color: #8cc4d4;
+      }
+
+      .kicker-mid {
+        color: var(--brass);
+      }
+
+      .kicker-b {
+        color: #b44b23;
+      }
+
+      .headline {
+        font-family: var(--wide);
+        font-variation-settings: 'wght' 650, 'wdth' 106;
+        font-size: clamp(34px, 3.8vw, 54px);
+        line-height: 0.98;
+        letter-spacing: -0.025em;
+        margin: 0 0 16px;
+      }
+
+      .headline-a {
+        color: #f4f1ea;
+      }
+
+      .headline-mid {
+        color: #f7f4ee;
+        font-size: clamp(30px, 3.1vw, 44px);
+      }
+
+      .headline-b {
+        color: #1b1714;
+      }
+
+      .body-copy {
+        font-family: var(--serif);
+        font-size: clamp(14px, 1.2vw, 16.5px);
+        line-height: 1.56;
+        margin: 0 0 20px;
+      }
+
+      .body-a {
+        color: rgba(244, 241, 234, 0.8);
+      }
+
+      .body-b {
+        color: rgba(27, 23, 20, 0.78);
+      }
+
+      .spec-grid {
+        display: inline-grid;
+        grid-template-columns: repeat(2, auto);
+        gap: 8px 22px;
+        padding: 12px 16px;
+        border-radius: 6px;
+        font-family: var(--sans);
+        font-size: 10.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .spec-a {
+        background: rgba(10, 18, 22, 0.72);
+        border: 1px solid rgba(140, 196, 212, 0.28);
+        color: #f4f1ea;
+      }
+
+      .spec-a dt {
+        color: rgba(244, 241, 234, 0.56);
+        margin-bottom: 2px;
+      }
+
+      .spec-b {
+        background: rgba(255, 252, 246, 0.82);
+        border: 1px solid rgba(27, 23, 20, 0.18);
+        color: #1b1714;
+      }
+
+      .spec-b dt {
+        color: rgba(27, 23, 20, 0.56);
+        margin-bottom: 2px;
+      }
+
+      .spec-grid dd {
+        margin: 0;
+        font-weight: 700;
+      }
+
+      .foot-meta {
+        position: absolute;
+        bottom: 24px;
+        left: 52px;
+        right: 52px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 9;
+        font-family: var(--sans);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      .progress-rail {
+        width: 180px;
+        height: 2px;
+        background: rgba(128, 128, 128, 0.28);
+        border-radius: 999px;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .progress-fill {
+        position: absolute;
+        inset: 0;
+        transform-origin: left center;
+        transform: scaleX(0);
+        background: linear-gradient(90deg, #8cc4d4, #b44b23);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .scroll-track {
+          height: 200vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" aria-label="Sandblasted glass frost reveal">
+      <section class="stage" aria-live="off">
+        <!-- Incoming sunlit frosted glass pane -->
+        <div class="pane-b" id="pane-b">
+          <div class="pane-b-art" id="pane-b-art">
+            <img src="/assets/abstract-02.jpg" alt="" />
+            <div class="pane-b-frost-vein"></div>
+          </div>
+        </div>
+
+        <!-- Outgoing dark annealed float glass -->
+        <div class="pane-a" id="pane-a">
+          <img class="pane-a-bg" src="/assets/abstract-01.jpg" alt="" />
+          <div class="pane-a-tint"></div>
+        </div>
+
+        <!-- Resist stencil, frost bloom, grit spray, brass nozzle -->
+        <canvas id="frost-canvas" aria-hidden="true"></canvas>
+
+        <header class="hud-top">
+          <div class="hud-chip">
+            <span class="hud-dot" id="hud-dot"></span>
+            <span id="hud-studio">GLASS STUDIO · BAY 02</span>
+          </div>
+          <div class="hud-chip" id="hud-status">UNABRADED · 0 PSI</div>
+        </header>
+
+        <div class="copy-column">
+          <article class="copy-block" id="copy-a">
+            <p class="kicker kicker-a">Plate Glass · 12mm</p>
+            <h1 class="headline headline-a">Clear<br />Annealed</h1>
+            <p class="body-copy body-a">
+              Dark vinyl resist seals the architectural pane, leaving crisp stencil apertures exposed for the abrasive blast.
+            </p>
+            <dl class="spec-grid spec-a">
+              <div>
+                <dt>Finish</dt>
+                <dd>GLOSS 96%</dd>
+              </div>
+              <div>
+                <dt>Mask</dt>
+                <dd>VINYL 4MIL</dd>
+              </div>
+            </dl>
+          </article>
+
+          <article class="copy-block" id="copy-mid" style="opacity: 0">
+            <p class="kicker kicker-mid">Abrasion Pass · Active</p>
+            <h2 class="headline headline-mid">Etching<br />the Stencil</h2>
+            <p class="body-copy body-a">
+              Silica grit scores the open arches while the resist border keeps every line sharp beneath the frosted bloom.
+            </p>
+            <dl class="spec-grid spec-a">
+              <div>
+                <dt>Pressure</dt>
+                <dd>85 PSI</dd>
+              </div>
+              <div>
+                <dt>Abraded</dt>
+                <dd id="abraded-pct">50%</dd>
+              </div>
+            </dl>
+          </article>
+
+          <article class="copy-block" id="copy-b" style="opacity: 0">
+            <p class="kicker kicker-b">Etched Finish · No. 04</p>
+            <h2 class="headline headline-b">Diffused<br />Light</h2>
+            <p class="body-copy body-b">
+              With the vinyl mask lifted away, uniform satin frost scatters warm gallery daylight across the entire pane.
+            </p>
+            <dl class="spec-grid spec-b">
+              <div>
+                <dt>Haze</dt>
+                <dd>74% MATTE</dd>
+              </div>
+              <div>
+                <dt>Grit</dt>
+                <dd>120 MESH</dd>
+              </div>
+            </dl>
+          </article>
+        </div>
+
+        <footer class="foot-meta" id="foot-meta">
+          <span id="foot-label">MASKED FLOAT GLASS</span>
+          <div class="progress-rail">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <span id="foot-right">SCROLL TO BLAST</span>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

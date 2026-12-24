@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Acoustic Shell Arc Roll-In</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --hall-dark: #0e0f13;
+        --hall-floor: #14151a;
+        --hall-cream: #f2ece2;
+        --hall-ink: #171513;
+        --brass: #d9a066;
+        --timber-edge: #6f4c2f;
+        --timber-dark: #2c1f16;
+        --terra: #c64b24;
+      }
+
+      html,
+      body {
+        background: var(--hall-dark);
+        color: var(--ink);
+      }
+
+      .scroll-track {
+        position: relative;
+        height: 460vh;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100vh;
+        overflow: hidden;
+        background: radial-gradient(ellipse 80% 62% at 50% 42%, #1d1f28 0%, #0e0f13 70%, #08090c 100%);
+      }
+
+      /* Outgoing open-stage concert hall page */
+      .page-out {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        overflow: hidden;
+        transform-origin: 50% 46%;
+        will-change: transform, opacity;
+      }
+
+      .cyclorama {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .cyclorama-art {
+        position: absolute;
+        right: 6%;
+        top: 14%;
+        width: min(44vw, 560px);
+        height: min(60vh, 430px);
+        border: 1px solid rgba(217, 160, 102, 0.28);
+        border-radius: 2px;
+        overflow: hidden;
+        box-shadow: 0 36px 90px rgba(0, 0, 0, 0.55);
+      }
+
+      .cyclorama-art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: saturate(0.75) brightness(0.72) contrast(1.06);
+      }
+
+      .cyclorama-art::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(14, 15, 19, 0.14) 0%, rgba(14, 15, 19, 0.55) 100%);
+      }
+
+      .cyclorama-caption {
+        position: absolute;
+        left: 16px;
+        bottom: 14px;
+        z-index: 2;
+        font-family: var(--sans);
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.85);
+      }
+
+      /* Overhead truss & floor track SVG */
+      .rig-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      .out-copy {
+        position: absolute;
+        left: clamp(32px, 6vw, 84px);
+        top: 50%;
+        transform: translateY(-54%);
+        z-index: 3;
+        max-width: min(44vw, 520px);
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--brass);
+        margin-bottom: 18px;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 24px;
+        height: 1px;
+        background: currentColor;
+      }
+
+      .display-out {
+        margin: 0 0 18px;
+        font-family: var(--serif);
+        font-size: clamp(38px, 5vw, 72px);
+        font-weight: 500;
+        line-height: 1.02;
+        letter-spacing: -0.025em;
+        color: #f4efe6;
+      }
+
+      .lead-out {
+        margin: 0;
+        font-family: var(--sans);
+        font-size: clamp(14px, 1.25vw, 17px);
+        line-height: 1.55;
+        color: rgba(244, 239, 230, 0.74);
+        max-width: 40ch;
+      }
+
+      /* Acoustic shell 3D stage layer */
+      .shell-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        perspective: 1650px;
+        perspective-origin: 50% 46%;
+        pointer-events: none;
+      }
+
+      .shell-panel {
+        position: absolute;
+        top: 0;
+        height: 100%;
+        transform-style: preserve-3d;
+        transform-origin: 50% 50%;
+        will-change: transform, opacity;
+      }
+
+      .panel-face {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--hall-cream);
+        box-shadow:
+          inset 1px 0 0 rgba(255, 255, 255, 0.55),
+          inset -1px 0 0 rgba(105, 72, 42, 0.22);
+      }
+
+      /* Curved maple shell edge bevels visible while rolling */
+      .panel-bevel-l,
+      .panel-bevel-r {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 16px;
+        z-index: 5;
+        pointer-events: none;
+        will-change: opacity;
+      }
+
+      .panel-bevel-l {
+        left: 0;
+        background: linear-gradient(
+          90deg,
+          rgba(44, 30, 19, 0.85) 0%,
+          rgba(122, 83, 50, 0.58) 38%,
+          rgba(232, 206, 172, 0.18) 100%
+        );
+      }
+
+      .panel-bevel-r {
+        right: 0;
+        background: linear-gradient(
+          270deg,
+          rgba(44, 30, 19, 0.85) 0%,
+          rgba(122, 83, 50, 0.58) 38%,
+          rgba(232, 206, 172, 0.18) 100%
+        );
+      }
+
+      /* Curved parabolic brass ribs along the top and base of each acoustic shell */
+      .panel-cap-top,
+      .panel-cap-bottom {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 10px;
+        z-index: 6;
+        pointer-events: none;
+        will-change: opacity;
+      }
+
+      .panel-cap-top {
+        top: 0;
+        background: linear-gradient(180deg, #3c2a1b 0%, #8b603b 65%, rgba(139, 96, 59, 0) 100%);
+        border-bottom: 1px solid rgba(217, 160, 102, 0.55);
+      }
+
+      .panel-cap-bottom {
+        bottom: 0;
+        background: linear-gradient(0deg, #2d1f14 0%, #7d5636 62%, rgba(125, 86, 54, 0) 100%);
+        border-top: 1px solid rgba(217, 160, 102, 0.65);
+      }
+
+      .panel-shadow {
+        position: absolute;
+        inset: 0;
+        z-index: 7;
+        pointer-events: none;
+        background: linear-gradient(90deg, rgba(16, 12, 9, 0.28) 0%, rgba(16, 12, 9, 0) 46%, rgba(16, 12, 9, 0.18) 100%);
+        will-change: opacity;
+      }
+
+      /* Subtle architectural flute shading across each locked panel */
+      .panel-flute {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+        background: linear-gradient(
+          90deg,
+          rgba(130, 92, 56, 0.11) 0%,
+          rgba(255, 250, 240, 0.18) 46%,
+          rgba(110, 76, 44, 0.13) 100%
+        );
+        will-change: opacity;
+      }
+
+      /* Side timber wall thicknesses shown during rotation */
+      .panel-side {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 24px;
+        background: linear-gradient(90deg, #2a1c12, #6f4c2f 55%, #b38353);
+        transform-origin: center center;
+        backface-visibility: hidden;
+      }
+
+      .panel-side.is-left {
+        left: -12px;
+        transform: rotateY(-90deg);
+      }
+
+      .panel-side.is-right {
+        right: -12px;
+        transform: rotateY(90deg);
+      }
+
+      /* Incoming page slice hosted identically inside every shell panel */
+      .slice-inner {
+        position: absolute;
+        top: 0;
+        height: 100%;
+        background: var(--hall-cream);
+        color: var(--hall-ink);
+        overflow: hidden;
+      }
+
+      .in-bg-wash {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(ellipse 70% 75% at 72% 48%, rgba(217, 160, 102, 0.16) 0%, rgba(242, 236, 226, 0) 70%);
+      }
+
+      .in-art-frame {
+        position: absolute;
+        right: clamp(28px, 6vw, 84px);
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(46vw, 580px);
+        height: min(64vh, 460px);
+        border: 1px solid rgba(23, 21, 19, 0.14);
+        border-radius: 2px;
+        overflow: hidden;
+        box-shadow: 0 28px 65px rgba(48, 30, 14, 0.14);
+      }
+
+      .in-art-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .in-copy {
+        position: absolute;
+        left: clamp(32px, 6vw, 84px);
+        top: 50%;
+        transform: translateY(-52%);
+        max-width: min(40vw, 480px);
+      }
+
+      .in-copy .eyebrow {
+        color: var(--terra);
+      }
+
+      .display-in {
+        margin: 0 0 18px;
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 108%;
+        font-size: clamp(36px, 4.7vw, 66px);
+        line-height: 1.0;
+        letter-spacing: -0.03em;
+        color: var(--hall-ink);
+      }
+
+      .lead-in {
+        margin: 0 0 26px;
+        font-family: var(--sans);
+        font-size: clamp(14px, 1.2vw, 17px);
+        line-height: 1.56;
+        color: rgba(23, 21, 19, 0.72);
+        max-width: 38ch;
+      }
+
+      .in-specs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(23, 21, 19, 0.16);
+      }
+
+      .spec-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .spec-label {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(23, 21, 19, 0.54);
+      }
+
+      .spec-val {
+        font-family: var(--serif);
+        font-size: 18px;
+        font-weight: 500;
+        color: var(--hall-ink);
+      }
+
+      /* Solid seamless backing that cross-fades at the very end to crisp out subpixel seams */
+      .settled-page {
+        position: absolute;
+        inset: 0;
+        z-index: 8;
+        opacity: 0;
+        pointer-events: none;
+        will-change: opacity;
+      }
+
+      /* Fixed chrome header & footer outside the panel slices for zero shear */
+      .chrome-top {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 12;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 24px clamp(32px, 6vw, 84px);
+        pointer-events: none;
+      }
+
+      .brand-mark {
+        font-family: var(--wide);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #f4efe6;
+        padding: 6px 12px;
+        margin-left: -12px;
+        border-radius: 999px;
+      }
+
+      .status-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 13px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        background: rgba(14, 15, 19, 0.72);
+        color: #f4efe6;
+        border: 1px solid rgba(217, 160, 102, 0.34);
+        backdrop-filter: blur(8px);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--brass);
+      }
+
+      .chrome-bottom {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 12;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding: 22px clamp(32px, 6vw, 84px);
+        pointer-events: none;
+      }
+
+      .metrics-row {
+        display: flex;
+        gap: 28px;
+        font-variant-numeric: tabular-nums;
+        padding: 8px 14px;
+        margin-left: -14px;
+        border-radius: 8px;
+      }
+
+      .metric {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .metric-k {
+        font-size: 10px;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: rgba(244, 239, 230, 0.56);
+      }
+
+      .metric-v {
+        font-size: 14px;
+        font-weight: 500;
+        color: #f4efe6;
+      }
+
+      .scroll-hint {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(244, 239, 230, 0.65);
+        font-variant-numeric: tabular-nums;
+        padding: 8px 14px;
+        margin-right: -14px;
+        border-radius: 999px;
+      }
+
+      .progress-rail {
+        width: 76px;
+        height: 2px;
+        background: rgba(217, 160, 102, 0.25);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        position: absolute;
+        inset: 0;
+        transform-origin: left center;
+        transform: scaleX(0);
+        background: var(--brass);
+      }
+
+      /* Panel station tick badge on floor */
+      .stage-floor-glow {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 22vh;
+        z-index: 2;
+        background: linear-gradient(180deg, rgba(14, 15, 19, 0) 0%, rgba(28, 22, 16, 0.52) 100%);
+        pointer-events: none;
+      }
+
+      @media (max-width: 720px) {
+        .cyclorama-art,
+        .in-art-frame {
+          display: none;
+        }
+        .out-copy,
+        .in-copy {
+          max-width: 84vw;
+        }
+        .metrics-row {
+          gap: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" id="track">
+      <section class="stage" id="stage" aria-label="Concert hall acoustic shell transition">
+        <!-- Outgoing Open Stage -->
+        <div class="page-out" id="pageOut">
+          <div class="cyclorama">
+            <div class="cyclorama-art">
+              <img src="/assets/abstract-05.jpg" alt="Warm layered desert dunes backdrop on the open stage" />
+              <div class="cyclorama-caption">Cyclorama · Rear Stage Wall</div>
+            </div>
+          </div>
+
+          <div class="stage-floor-glow"></div>
+
+          <svg class="rig-svg" id="rigSvg" viewBox="0 0 1280 720" preserveAspectRatio="none" aria-hidden="true">
+            <!-- Overhead parabolic rigging arc -->
+            <path d="M -20 96 Q 640 16 1300 96" fill="none" stroke="rgba(217,160,102,0.22)" stroke-width="1.5" stroke-dasharray="6 8" />
+            <!-- Stage floor perspective deck lines (kept cleanly above footer metrics) -->
+            <line x1="0" y1="576" x2="1280" y2="576" stroke="rgba(217,160,102,0.16)" stroke-width="1" />
+            <path id="floorArcOuter" d="M -40 606 Q 640 494 1320 606" fill="none" stroke="rgba(217,160,102,0.36)" stroke-width="1.5" />
+            <path id="floorArcInner" d="M 40 628 Q 640 532 1240 628" fill="none" stroke="rgba(217,160,102,0.18)" stroke-width="1" />
+            <!-- Radial stage planks -->
+            <line x1="640" y1="504" x2="640" y2="644" stroke="rgba(217,160,102,0.11)" stroke-width="1" />
+            <line x1="460" y1="518" x2="380" y2="644" stroke="rgba(217,160,102,0.09)" stroke-width="1" />
+            <line x1="820" y1="518" x2="900" y2="644" stroke="rgba(217,160,102,0.09)" stroke-width="1" />
+            <line x1="270" y1="546" x2="140" y2="644" stroke="rgba(217,160,102,0.07)" stroke-width="1" />
+            <line x1="1010" y1="546" x2="1140" y2="644" stroke="rgba(217,160,102,0.07)" stroke-width="1" />
+            <!-- Active track station dots updated by JS -->
+            <g id="stationTicks"></g>
+          </svg>
+
+          <div class="out-copy" id="outCopy">
+            <div class="eyebrow">Hall 04 · Open Stage</div>
+            <h1 class="display-out">Naked timber &amp; deep silence</h1>
+            <p class="lead-out">
+              With all seven maple towers stowed in the wings, the rear house absorbs early reflections and leaves the stage wide open.
+            </p>
+          </div>
+        </div>
+
+        <!-- 3D Curved Acoustic Shell Panels carrying slices of the incoming page -->
+        <div class="shell-layer" id="shellLayer" aria-hidden="true"></div>
+
+        <!-- Crisp settled incoming layer that locks cleanly over subpixel seams at t >= 0.92 -->
+        <div class="settled-page" id="settledPage" aria-hidden="true">
+          <div class="slice-inner" id="settledInner" style="left:0;width:100%;">
+            <div class="in-bg-wash"></div>
+            <div class="in-art-frame">
+              <img src="/assets/abstract-02.jpg" alt="Concentric terracotta and obsidian acoustic wave arcs" />
+            </div>
+            <div class="in-copy">
+              <div class="eyebrow">Hall 04 · Shell Closed</div>
+              <h2 class="display-in">Tuned for the chamber arc</h2>
+              <p class="lead-in">
+                Seven cantilevered birch panels lock along the parabolic track, projecting warm mid-range reflections to every balcony row.
+              </p>
+              <div class="in-specs">
+                <div class="spec-item">
+                  <span class="spec-label">Reverb RT60</span>
+                  <span class="spec-val">1.95 s</span>
+                </div>
+                <div class="spec-item">
+                  <span class="spec-label">Arc Radius</span>
+                  <span class="spec-val">11.4 m</span>
+                </div>
+                <div class="spec-item">
+                  <span class="spec-label">Shell Lock</span>
+                  <span class="spec-val">7 / 7 Sealed</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Persistent editorial chrome -->
+        <header class="chrome-top" id="chromeTop">
+          <div class="brand-mark" id="brandMark">Klangwerk · Stage System</div>
+          <div class="status-chip" id="statusChip">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Open Stage</span>
+          </div>
+        </header>
+
+        <footer class="chrome-bottom" id="chromeBottom">
+          <div class="metrics-row" id="metricsRow">
+            <div class="metric">
+              <span class="metric-k">Panels Locked</span>
+              <span class="metric-v" id="panelsLocked">0 / 7</span>
+            </div>
+            <div class="metric">
+              <span class="metric-k">RT60 Decay</span>
+              <span class="metric-v" id="rt60Value">2.60 s</span>
+            </div>
+            <div class="metric">
+              <span class="metric-k">Arc Closure</span>
+              <span class="metric-v" id="closureValue">0%</span>
+            </div>
+          </div>
+          <div class="scroll-hint" id="scrollHint">
+            <span id="hintLabel">Scroll to roll shell</span>
+            <div class="progress-rail">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+          </div>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

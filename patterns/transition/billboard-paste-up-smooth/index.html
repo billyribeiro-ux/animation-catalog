@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Billboard Paste-Up Smooth</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --steel: #212224;
+        --old-bg: #111011;
+        --new-bg: #f4efe5;
+        --new-ink: #171513;
+        --paste-orange: #d94e1f;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--steel);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        position: relative;
+        height: 460vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: #1a1b1d;
+        padding: 20px 22px 26px;
+      }
+
+      /* Architectural riveted steel hoarding bay */
+      .hoarding-bay {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        border-radius: 3px;
+        background: #2f2c27;
+        box-shadow:
+          0 0 0 2px #3c3e42,
+          inset 0 2px 14px rgba(0, 0, 0, 0.55);
+      }
+
+      /* Old outgoing billboard poster */
+      .poster-old {
+        position: absolute;
+        inset: 0;
+        background: var(--old-bg);
+        z-index: 1;
+        will-change: clip-path;
+      }
+
+      .poster-old-img {
+        position: absolute;
+        right: 0;
+        top: 0;
+        width: 68%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.94;
+      }
+
+      .poster-old-scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(17, 16, 17, 0.98) 0%, rgba(17, 16, 17, 0.92) 34%, rgba(17, 16, 17, 0.14) 68%, rgba(17, 16, 17, 0.0) 100%);
+      }
+
+      /* Incoming cream poster bay */
+      .poster-new {
+        position: absolute;
+        inset: 0;
+        background: var(--new-bg);
+        color: var(--new-ink);
+        z-index: 2;
+        will-change: clip-path;
+      }
+
+      .poster-new-img {
+        position: absolute;
+        right: 0;
+        top: 0;
+        width: 66%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .poster-new-scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, #f4efe5 0%, #f4efe5 40%, rgba(244, 239, 229, 0.88) 50%, rgba(244, 239, 229, 0.0) 68%);
+      }
+
+      .poster-copy {
+        position: absolute;
+        left: 52px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(370px, 31vw);
+        pointer-events: none;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        margin: 0 0 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .kicker::before {
+        content: '';
+        width: 24px;
+        height: 2px;
+        background: currentColor;
+      }
+
+      .kicker-old {
+        color: #ff6a2b;
+      }
+
+      .kicker-new {
+        color: #c2411d;
+      }
+
+      .headline {
+        font-family: var(--wide);
+        font-variation-settings: 'wght' 760, 'wdth' 102;
+        font-size: clamp(38px, 4.4vw, 64px);
+        line-height: 0.94;
+        letter-spacing: -0.03em;
+        margin: 0 0 16px;
+      }
+
+      .headline-old {
+        color: #f6f2ea;
+      }
+
+      .headline-new {
+        color: #171513;
+      }
+
+      .body-copy {
+        font-family: var(--serif);
+        font-size: clamp(14.5px, 1.25vw, 17px);
+        line-height: 1.54;
+        margin: 0 0 22px;
+      }
+
+      .body-old {
+        color: rgba(246, 242, 234, 0.8);
+      }
+
+      .body-new {
+        color: rgba(23, 21, 19, 0.78);
+      }
+
+      .edition-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        padding: 9px 14px;
+        font-family: var(--sans);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .tag-old {
+        border: 1px solid rgba(255, 106, 43, 0.55);
+        background: rgba(17, 16, 17, 0.8);
+        color: #f6f2ea;
+      }
+
+      .tag-new {
+        border: 1px solid rgba(23, 21, 19, 0.24);
+        background: rgba(255, 252, 245, 0.9);
+        color: #171513;
+      }
+
+      #paste-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        pointer-events: none;
+        z-index: 6;
+      }
+
+      /* Steel frame chrome header & footer embedded into hoarding border */
+      .frame-top {
+        position: absolute;
+        top: 0;
+        left: 22px;
+        right: 22px;
+        height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(238, 232, 220, 0.72);
+        z-index: 10;
+      }
+
+      .frame-bottom {
+        position: absolute;
+        bottom: 0;
+        left: 22px;
+        right: 22px;
+        height: 26px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-family: var(--sans);
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(238, 232, 220, 0.7);
+        z-index: 10;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .progress-rail {
+        width: 180px;
+        height: 2px;
+        background: rgba(238, 232, 220, 0.2);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        position: absolute;
+        inset: 0;
+        transform-origin: left center;
+        transform: scaleX(0);
+        background: #ff6a2b;
+      }
+
+      .mid-badge {
+        position: absolute;
+        top: 22px;
+        left: 52px;
+        padding: 8px 14px;
+        border-radius: 3px;
+        background: rgba(24, 22, 20, 0.88);
+        border: 1px solid rgba(255, 224, 180, 0.34);
+        color: #f6efe2;
+        font-family: var(--sans);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        z-index: 8;
+        opacity: 0;
+        pointer-events: none;
+        font-variant-numeric: tabular-nums;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .scroll-track {
+          height: 200vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" aria-label="Billboard paste-up transition">
+      <section class="stage" aria-live="off">
+        <header class="frame-top">
+          <span>SOUTH HOARDING · 4-SHEET BAY 04</span>
+          <span id="frame-status">OUTGOING POSTER · DRY</span>
+        </header>
+
+        <div class="hoarding-bay" id="hoarding-bay">
+          <!-- Old poster layer -->
+          <div class="poster-old" id="poster-old">
+            <img class="poster-old-img" src="/assets/abstract-04.jpg" alt="" />
+            <div class="poster-old-scrim"></div>
+            <article class="poster-copy" id="copy-old">
+              <p class="kicker kicker-old">Autumn Run · Bay 04</p>
+              <h1 class="headline headline-old">Night<br />Press</h1>
+              <p class="body-copy body-old">
+                Four-sheet litho pasted flush across the south hoarding since October, waiting to be stripped for the new run.
+              </p>
+              <div class="edition-tag tag-old">
+                <span>120 GSM</span>
+                <span>·</span>
+                <span>OCT ISSUE</span>
+              </div>
+            </article>
+          </div>
+
+          <!-- New incoming poster layer -->
+          <div class="poster-new" id="poster-new">
+            <img class="poster-new-img" src="/assets/abstract-07.jpg" alt="" />
+            <div class="poster-new-scrim"></div>
+            <article class="poster-copy" id="copy-new">
+              <p class="kicker kicker-new">Winter Issue · Bay 04</p>
+              <h2 class="headline headline-new">Morning<br />Edition</h2>
+              <p class="body-copy body-new">
+                Fresh wheat-paste sizes the timber backing as four new sheets are laid, sagged in, and squeegeed dead flat.
+              </p>
+              <div class="edition-tag tag-new">
+                <span>130 GSM</span>
+                <span>·</span>
+                <span>NOV ISSUE</span>
+              </div>
+            </article>
+          </div>
+
+          <!-- Mid-swap wet paste bay readout -->
+          <div class="mid-badge" id="mid-badge">PASTE-UP · SHEET 2 OF 4 · SQUEEGEE ACTIVE</div>
+
+          <!-- Wet paste board, paper sag, air bubbles, curling peel, squeegee brush -->
+          <canvas id="paste-canvas" aria-hidden="true"></canvas>
+        </div>
+
+        <footer class="frame-bottom">
+          <span id="foot-left">FOUR-SHEET BILLBOARD</span>
+          <div class="progress-rail">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <span id="foot-right">SCROLL TO PASTE</span>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

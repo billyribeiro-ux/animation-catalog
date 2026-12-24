@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Match Cut Shape Carry</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --stage-bg-a: #1a0f0c;
+        --stage-bg-b: #070b14;
+        --amber: #e8a254;
+        --silver: #d9e4f5;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--stage-bg-b);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .scroll-track {
+        position: relative;
+        height: 440vh;
+        width: 100%;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: var(--stage-bg-a);
+      }
+
+      .scene-layer {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        will-change: clip-path;
+      }
+
+      .scene-bg-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+      }
+
+      .scene-a .scene-bg-img {
+        opacity: 0.42;
+        filter: saturate(0.85) brightness(0.55) contrast(1.1);
+        transform: scale(1.04);
+      }
+
+      .scene-a-grade {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(ellipse 68% 72% at 64% 48%, rgba(232, 162, 84, 0.24) 0%, rgba(44, 22, 16, 0.56) 52%, rgba(18, 10, 8, 0.94) 100%),
+          linear-gradient(90deg, rgba(16, 9, 7, 0.92) 0%, rgba(16, 9, 7, 0.65) 42%, rgba(16, 9, 7, 0.16) 100%);
+      }
+
+      .scene-b .scene-bg-img {
+        opacity: 0.55;
+        filter: saturate(0.9) brightness(0.46) contrast(1.15);
+        transform: scale(1.03);
+      }
+
+      .scene-b-grade {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(ellipse 56% 60% at 64% 46%, rgba(126, 168, 228, 0.24) 0%, rgba(14, 23, 44, 0.64) 55%, rgba(6, 9, 18, 0.95) 100%),
+          linear-gradient(90deg, rgba(6, 10, 19, 0.92) 0%, rgba(6, 10, 19, 0.62) 44%, rgba(6, 10, 19, 0.15) 100%);
+      }
+
+      #carry-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .hud-top {
+        position: absolute;
+        top: 28px;
+        left: 56px;
+        right: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 8;
+        font-family: var(--sans);
+        font-size: 11px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.72);
+      }
+
+      .hud-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 600;
+      }
+
+      .hud-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--amber);
+        box-shadow: 0 0 12px rgba(232, 162, 84, 0.7);
+      }
+
+      .hud-meta {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font-variant-numeric: tabular-nums;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(244, 241, 234, 0.16);
+        background: rgba(10, 10, 14, 0.48);
+      }
+
+      .copy-column {
+        position: absolute;
+        left: 56px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(410px, 34vw);
+        z-index: 7;
+        pointer-events: none;
+      }
+
+      .copy-block {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        transform: translateY(-50%);
+        will-change: opacity, transform;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        margin: 0 0 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .kicker::before {
+        content: '';
+        width: 24px;
+        height: 1px;
+        background: currentColor;
+        opacity: 0.75;
+      }
+
+      .kicker-a {
+        color: var(--amber);
+      }
+
+      .kicker-b {
+        color: #9ec0f5;
+      }
+
+      .kicker-mid {
+        color: #f4f1ea;
+      }
+
+      .headline {
+        font-family: var(--wide);
+        font-variation-settings: 'wght' 640, 'wdth' 108;
+        font-size: clamp(36px, 4.4vw, 62px);
+        line-height: 0.98;
+        letter-spacing: -0.025em;
+        margin: 0 0 18px;
+        color: #f7f4ee;
+      }
+
+      .headline-mid {
+        font-family: var(--wide);
+        font-variation-settings: 'wght' 560, 'wdth' 116;
+        font-size: clamp(28px, 3.1vw, 44px);
+        line-height: 1.05;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        margin: 0 0 16px;
+        color: #ffffff;
+      }
+
+      .body-copy {
+        font-family: var(--serif);
+        font-size: clamp(15px, 1.3vw, 18px);
+        line-height: 1.56;
+        margin: 0 0 22px;
+        color: rgba(244, 241, 234, 0.8);
+      }
+
+      .slate-spec {
+        display: inline-grid;
+        grid-template-columns: repeat(2, auto);
+        gap: 10px 26px;
+        padding: 14px 18px;
+        border: 1px solid rgba(244, 241, 234, 0.2);
+        border-radius: 6px;
+        background: rgba(12, 12, 16, 0.68);
+        font-family: var(--sans);
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .slate-spec dt {
+        color: rgba(244, 241, 234, 0.5);
+        margin-bottom: 2px;
+      }
+
+      .slate-spec dd {
+        margin: 0;
+        color: #f7f4ee;
+        font-weight: 600;
+      }
+
+      .foot-meta {
+        position: absolute;
+        bottom: 26px;
+        left: 56px;
+        right: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 8;
+        font-family: var(--sans);
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.58);
+      }
+
+      .progress-rail {
+        position: relative;
+        width: 180px;
+        height: 2px;
+        background: rgba(244, 241, 234, 0.18);
+        overflow: hidden;
+        border-radius: 999px;
+      }
+
+      .progress-fill {
+        position: absolute;
+        inset: 0;
+        transform-origin: left center;
+        transform: scaleX(0);
+        background: linear-gradient(90deg, var(--amber), var(--silver));
+      }
+
+      .reduced-fallback {
+        display: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .scroll-track {
+          height: 200vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" aria-label="Match cut editorial sequence">
+      <section class="stage" aria-live="off">
+        <div class="scene-layer scene-a" id="scene-a">
+          <img class="scene-bg-img" src="/assets/abstract-05.jpg" alt="" />
+          <div class="scene-a-grade"></div>
+        </div>
+
+        <div class="scene-layer scene-b" id="scene-b">
+          <img class="scene-bg-img" src="/assets/abstract-01.jpg" alt="" />
+          <div class="scene-b-grade"></div>
+        </div>
+
+        <canvas id="carry-canvas" aria-hidden="true"></canvas>
+
+        <header class="hud-top">
+          <div class="hud-brand">
+            <span class="hud-dot" id="hud-dot"></span>
+            <span id="hud-reel">REEL A · SOUNDSTAGE 04</span>
+          </div>
+          <div class="hud-meta" id="hud-tc">00:01:14:00 · CUT 00/01</div>
+        </header>
+
+        <div class="copy-column">
+          <article class="copy-block" id="copy-a">
+            <p class="kicker kicker-a">Rehearsal · 01:14</p>
+            <h1 class="headline">Skins &amp;<br />Brass</h1>
+            <p class="body-copy">
+              Under a single tungsten cone, the coated snare head holds the exact geometry that carries the edit out of the room.
+            </p>
+            <dl class="slate-spec">
+              <div>
+                <dt>Diameter</dt>
+                <dd>14.0 IN</dd>
+              </div>
+              <div>
+                <dt>Key Light</dt>
+                <dd>2900 K</dd>
+              </div>
+            </dl>
+          </article>
+
+          <article class="copy-block" id="copy-mid" style="opacity: 0">
+            <p class="kicker kicker-mid">Splice Frame · Lock</p>
+            <h2 class="headline-mid">Graphic<br />Match Cut</h2>
+            <p class="body-copy">
+              Two worlds share one perimeter. Rim hardware gives way to lunar craters while the carried circle stays dead center.
+            </p>
+            <dl class="slate-spec">
+              <div>
+                <dt>Timecode</dt>
+                <dd>01:14:12</dd>
+              </div>
+              <div>
+                <dt>Drift</dt>
+                <dd>0.0 PX</dd>
+              </div>
+            </dl>
+          </article>
+
+          <article class="copy-block" id="copy-b" style="opacity: 0">
+            <p class="kicker kicker-b">Observatory · 03:40</p>
+            <h2 class="headline">Mare<br />Serenitatis</h2>
+            <p class="body-copy">
+              The same circle lands cleanly over the alpine ridge, silvered by earthshine as the hall dissolves into open night.
+            </p>
+            <dl class="slate-spec">
+              <div>
+                <dt>Phase</dt>
+                <dd>98% FULL</dd>
+              </div>
+              <div>
+                <dt>Altitude</dt>
+                <dd>+42.6°</dd>
+              </div>
+            </dl>
+          </article>
+        </div>
+
+        <footer class="foot-meta">
+          <span id="foot-label">OUTGOING · SNARE DRUMHEAD</span>
+          <div class="progress-rail">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <span id="foot-right">SCROLL TO CUT</span>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Audition Lineup — Mark Step</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --stage-bg: #100d12;
+        --stage-wall: #1d1720;
+        --wood-dark: #1f140d;
+        --wood-lit: #5e3b22;
+        --spot-core: #fff4d2;
+        --spot-amber: #f2a649;
+        --tape: #f7e44c;
+        --bill-ink: #1a120d;
+        --bill-cream: #f4efe4;
+      }
+
+      html,
+      body {
+        background: var(--stage-bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: var(--stage-bg);
+        isolation: isolate;
+      }
+
+      /* Incoming lit editorial page revealed through the expanding spot portal */
+      .incoming-page {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        clip-path: circle(0% at 50% 56%);
+        will-change: clip-path;
+        background: var(--bill-cream);
+        color: var(--bill-ink);
+      }
+
+      .incoming-page img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 62% 58%;
+        filter: saturate(1.06) contrast(1.03);
+      }
+
+      .incoming-scrim {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(circle at 68% 42%, rgba(255, 240, 200, 0.14) 0%, rgba(26, 16, 10, 0) 48%),
+          linear-gradient(90deg, rgba(22, 14, 10, 0.88) 0%, rgba(22, 14, 10, 0.62) 38%, rgba(22, 14, 10, 0.08) 72%, rgba(22, 14, 10, 0.2) 100%),
+          linear-gradient(0deg, rgba(18, 12, 8, 0.72) 0%, rgba(18, 12, 8, 0) 36%);
+      }
+
+      .incoming-copy {
+        position: absolute;
+        left: clamp(24px, 5vw, 72px);
+        bottom: clamp(32px, 8vh, 84px);
+        max-width: min(460px, 46vw);
+        color: #faf4e8;
+        z-index: 2;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: clamp(10px, 0.85vw, 12px);
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .kicker::before {
+        content: '';
+        width: 24px;
+        height: 1px;
+        background: currentColor;
+        opacity: 0.6;
+      }
+
+      .incoming-title {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 112%;
+        font-size: clamp(36px, 5.4vw, 76px);
+        line-height: 0.96;
+        letter-spacing: -0.025em;
+        margin: 14px 0 16px;
+      }
+
+      .incoming-lead {
+        font-family: var(--serif);
+        font-size: clamp(14px, 1.3vw, 19px);
+        line-height: 1.5;
+        color: rgba(250, 244, 232, 0.88);
+        margin: 0;
+        max-width: 38ch;
+      }
+
+      .incoming-meta {
+        margin-top: 22px;
+        padding-top: 14px;
+        border-top: 1px solid rgba(250, 244, 232, 0.28);
+        display: flex;
+        gap: 28px;
+        font-family: var(--sans);
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(250, 244, 232, 0.78);
+      }
+
+      .incoming-mark-echo {
+        position: absolute;
+        left: 50%;
+        bottom: 5.5vh;
+        width: 58px;
+        height: 14px;
+        transform: translateX(-50%);
+        opacity: 0.45;
+        pointer-events: none;
+      }
+
+      /* Outgoing theatrical rehearsal stage */
+      .rehearsal-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        background: #0e0b10;
+      }
+
+      .cyc-bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.24;
+        filter: saturate(0.45) contrast(1.1) brightness(0.68);
+      }
+
+      .stage-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Top editorial masthead (outgoing) */
+      .outgoing-copy {
+        position: absolute;
+        top: clamp(24px, 5vh, 48px);
+        left: clamp(24px, 4.5vw, 64px);
+        max-width: min(470px, 44vw);
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      .outgoing-copy .kicker {
+        color: rgba(247, 228, 76, 0.88);
+      }
+
+      .outgoing-title {
+        font-family: var(--wide);
+        font-weight: 600;
+        font-stretch: 108%;
+        font-size: clamp(32px, 4.6vw, 64px);
+        line-height: 0.98;
+        letter-spacing: -0.02em;
+        margin: 10px 0 12px;
+        color: #f4efe4;
+      }
+
+      .outgoing-lead {
+        font-family: var(--sans);
+        font-size: clamp(13px, 1.05vw, 15px);
+        line-height: 1.5;
+        color: rgba(244, 239, 228, 0.72);
+        margin: 0;
+        max-width: 38ch;
+      }
+
+      /* Mid-stage direction note (bottom left, well clear of center mark) */
+      .mid-caption {
+        position: absolute;
+        left: clamp(24px, 4.5vw, 64px);
+        bottom: clamp(24px, 5.5vh, 48px);
+        max-width: 320px;
+        z-index: 3;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .mid-caption .mid-label {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--tape);
+        margin-bottom: 6px;
+      }
+
+      .mid-caption p {
+        font-family: var(--serif);
+        font-size: clamp(13px, 1.1vw, 15px);
+        line-height: 1.45;
+        margin: 0;
+        color: rgba(244, 239, 228, 0.86);
+      }
+
+      /* Stage HUD chip top-right */
+      .hud-chip {
+        position: absolute;
+        top: clamp(20px, 4.5vh, 42px);
+        right: clamp(20px, 4vw, 56px);
+        z-index: 6;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        background: rgba(16, 12, 18, 0.78);
+        border: 1px solid rgba(244, 239, 228, 0.22);
+        backdrop-filter: blur(8px);
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+        color: #f4efe4;
+      }
+
+      .hud-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--tape);
+        box-shadow: 0 0 10px rgba(247, 228, 76, 0.7);
+      }
+
+      /* Spot progress hairline at bottom right */
+      .progress-line {
+        position: absolute;
+        right: clamp(20px, 4vw, 56px);
+        bottom: clamp(24px, 5vh, 42px);
+        z-index: 6;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--sans);
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(244, 239, 228, 0.65);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .progress-rail {
+        width: 84px;
+        height: 2px;
+        background: rgba(244, 239, 228, 0.2);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0%;
+        background: var(--spot-amber);
+      }
+
+      /* Soft vignette */
+      .vignette {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        background: radial-gradient(ellipse at 50% 54%, transparent 38%, rgba(8, 6, 10, 0.72) 100%);
+      }
+
+      /* Floating callout beside active silhouette on mark */
+      .mark-tag {
+        position: absolute;
+        left: 60%;
+        top: 39%;
+        z-index: 3;
+        opacity: 0;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .mark-tag-line {
+        width: 44px;
+        height: 1px;
+        background: rgba(247, 228, 76, 0.75);
+      }
+
+      .mark-tag-box {
+        padding: 6px 12px;
+        background: rgba(18, 14, 18, 0.85);
+        border: 1px solid rgba(247, 228, 76, 0.45);
+        font-family: var(--sans);
+        font-size: 11px;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: #fff6dc;
+        font-variant-numeric: tabular-nums;
+      }
+
+      @media (max-width: 640px) {
+        .outgoing-copy {
+          max-width: 72vw;
+        }
+        .incoming-copy {
+          max-width: 82vw;
+        }
+        .mark-tag {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" id="track" aria-label="Audition lineup transition to selected lead">
+      <div class="stage" id="stage">
+        <!-- Rehearsal stage (outgoing + mid-swap) -->
+        <div class="rehearsal-layer" id="rehearsalLayer">
+          <img class="cyc-bg" src="/assets/abstract-01.jpg" alt="" />
+          <svg
+            class="stage-svg"
+            id="stageSvg"
+            viewBox="0 0 1280 720"
+            preserveAspectRatio="xMidYMid slice"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="cycGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#14111a" stop-opacity="0.88" />
+                <stop offset="56%" stop-color="#221c2a" stop-opacity="0.48" />
+                <stop offset="100%" stop-color="#0f0b11" stop-opacity="0.96" />
+              </linearGradient>
+
+              <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#19110d" />
+                <stop offset="42%" stop-color="#2a1b12" />
+                <stop offset="100%" stop-color="#120b08" />
+              </linearGradient>
+
+              <linearGradient id="beamGrad" x1="0.5" y1="0" x2="0.5" y2="1">
+                <stop offset="0%" stop-color="#fff4cf" stop-opacity="0.72" />
+                <stop offset="35%" stop-color="#ffdf94" stop-opacity="0.28" />
+                <stop offset="85%" stop-color="#f2a649" stop-opacity="0.16" />
+                <stop offset="100%" stop-color="#f2a649" stop-opacity="0.03" />
+              </linearGradient>
+
+              <linearGradient id="workBeam" x1="0.5" y1="0" x2="0.5" y2="1">
+                <stop offset="0%" stop-color="#b9c9e8" stop-opacity="0.18" />
+                <stop offset="100%" stop-color="#b9c9e8" stop-opacity="0.0" />
+              </linearGradient>
+
+              <radialGradient id="floorPool" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0%" stop-color="#fff2c8" stop-opacity="0.9" />
+                <stop offset="45%" stop-color="#f5ba5e" stop-opacity="0.48" />
+                <stop offset="78%" stop-color="#a85d1f" stop-opacity="0.14" />
+                <stop offset="100%" stop-color="#120b08" stop-opacity="0" />
+              </radialGradient>
+
+              <radialGradient id="lampGlow" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0%" stop-color="#fffbe6" stop-opacity="1" />
+                <stop offset="45%" stop-color="#ffd27d" stop-opacity="0.65" />
+                <stop offset="100%" stop-color="#ffd27d" stop-opacity="0" />
+              </radialGradient>
+
+              <linearGradient id="curtainLeft" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#09070a" />
+                <stop offset="68%" stop-color="#171019" />
+                <stop offset="100%" stop-color="#0b080d" />
+              </linearGradient>
+
+              <linearGradient id="curtainRight" x1="1" y1="0" x2="0" y2="0">
+                <stop offset="0%" stop-color="#09070a" />
+                <stop offset="68%" stop-color="#171019" />
+                <stop offset="100%" stop-color="#0b080d" />
+              </linearGradient>
+
+              <linearGradient id="chosenRim" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fff2c9" />
+                <stop offset="100%" stop-color="#d48c3e" />
+              </linearGradient>
+            </defs>
+
+            <!-- Back cyclorama tint -->
+            <rect x="0" y="0" width="1280" height="472" fill="url(#cycGrad)" />
+
+            <!-- Subtle vertical cyclorama scrim ribs -->
+            <g opacity="0.14" stroke="#d8cce0" stroke-width="1">
+              <line x1="210" y1="40" x2="210" y2="470" />
+              <line x1="425" y1="40" x2="425" y2="470" />
+              <line x1="640" y1="40" x2="640" y2="470" />
+              <line x1="855" y1="40" x2="855" y2="470" />
+              <line x1="1070" y1="40" x2="1070" y2="470" />
+            </g>
+
+            <!-- Overhead truss & theatrical lamps -->
+            <g id="trussRig">
+              <rect x="110" y="18" width="1060" height="10" fill="#18141c" stroke="#362e3c" stroke-width="1" />
+              <line x1="110" y1="28" x2="1170" y2="28" stroke="#2c2432" stroke-width="1.5" />
+              <!-- Worklight cans -->
+              <g fill="#231d28" stroke="#473c50" stroke-width="1">
+                <rect x="290" y="28" width="26" height="22" rx="3" />
+                <rect x="460" y="28" width="26" height="22" rx="3" />
+                <rect x="794" y="28" width="26" height="22" rx="3" />
+                <rect x="964" y="28" width="26" height="22" rx="3" />
+              </g>
+              <!-- Center active Fresnel key spot -->
+              <rect x="616" y="28" width="48" height="32" rx="5" fill="#2a2229" stroke="#857063" stroke-width="1.5" />
+              <ellipse id="keyLens" cx="640" cy="60" rx="18" ry="5" fill="#ffe6a3" opacity="0.3" />
+              <circle id="keyHalo" cx="640" cy="62" r="56" fill="url(#lampGlow)" opacity="0.18" />
+            </g>
+
+            <!-- Broad cool worklight wash (visible at lineup stop 0) -->
+            <g id="workWash">
+              <polygon points="303,50 130,520 490,520" fill="url(#workBeam)" />
+              <polygon points="473,50 320,520 640,520" fill="url(#workBeam)" />
+              <polygon points="807,50 640,520 960,520" fill="url(#workBeam)" />
+              <polygon points="977,50 790,520 1150,520" fill="url(#workBeam)" />
+            </g>
+
+            <!-- Stage floor perspective deck -->
+            <polygon points="0,470 1280,470 1280,720 0,720" fill="url(#floorGrad)" />
+            <!-- Upstage back wall molding -->
+            <line x1="0" y1="470" x2="1280" y2="470" stroke="#473326" stroke-width="2" />
+
+            <!-- Perspective plank seams -->
+            <g stroke="#0e0805" stroke-opacity="0.52" stroke-width="1">
+              <line x1="160" y1="470" x2="-40" y2="720" />
+              <line x1="280" y1="470" x2="155" y2="720" />
+              <line x1="400" y1="470" x2="345" y2="720" />
+              <line x1="520" y1="470" x2="505" y2="720" />
+              <line x1="640" y1="470" x2="640" y2="720" />
+              <line x1="760" y1="470" x2="775" y2="720" />
+              <line x1="880" y1="470" x2="935" y2="720" />
+              <line x1="1000" y1="470" x2="1125" y2="720" />
+              <line x1="1120" y1="470" x2="1320" y2="720" />
+              <line x1="0" y1="510" x2="1280" y2="510" stroke-opacity="0.34" />
+              <line x1="0" y1="560" x2="1280" y2="560" stroke-opacity="0.36" />
+              <line x1="0" y1="624" x2="1280" y2="624" stroke-opacity="0.4" />
+            </g>
+
+            <!-- Upstage chalk queue line -->
+            <line
+              x1="210"
+              y1="504"
+              x2="1070"
+              y2="504"
+              stroke="#e9dfcc"
+              stroke-opacity="0.32"
+              stroke-width="2"
+              stroke-dasharray="10 10"
+            />
+            <text
+              x="1084"
+              y="508"
+              fill="#c9bca8"
+              fill-opacity="0.48"
+              font-family="Inter Var, sans-serif"
+              font-size="10"
+              letter-spacing="2"
+            >
+              CHALK
+            </text>
+
+            <!-- Center floor light pool -->
+            <ellipse id="floorPoolEl" cx="640" cy="596" rx="185" ry="44" fill="url(#floorPool)" opacity="0.22" />
+
+            <!-- Downstage brass apron rim -->
+            <path d="M 0,682 Q 640,702 1280,682" fill="none" stroke="#8a6237" stroke-width="2.5" opacity="0.48" />
+
+            <!-- Neon gaffer-tape X spike mark -->
+            <g id="spikeMark" transform="translate(640,596)">
+              <ellipse cx="0" cy="0" rx="52" ry="13" fill="none" stroke="#f7e44c" stroke-opacity="0.28" stroke-width="1" stroke-dasharray="4 5" />
+              <line x1="-26" y1="-6" x2="26" y2="6" stroke="#f7e44c" stroke-width="4.5" stroke-linecap="square" />
+              <line x1="-26" y1="6" x2="26" y2="-6" stroke="#f7e44c" stroke-width="4.5" stroke-linecap="square" />
+              <text
+                x="0"
+                y="24"
+                text-anchor="middle"
+                fill="#f7e44c"
+                fill-opacity="0.86"
+                font-family="Inter Var, sans-serif"
+                font-size="10"
+                font-weight="600"
+                letter-spacing="2.2"
+              >
+                MARK
+              </text>
+            </g>
+
+            <!-- Audition cast silhouettes container populated by JS -->
+            <g id="castLayer"></g>
+
+            <!-- Overhead single spotlight beam cone (sweeps over silhouettes) -->
+            <polygon
+              id="keyBeam"
+              points="618,60 662,60 806,612 474,612"
+              fill="url(#beamGrad)"
+              opacity="0.16"
+              style="mix-blend-mode: screen"
+            />
+
+            <!-- Dust motes inside key beam -->
+            <g id="dustLayer" opacity="0"></g>
+
+            <!-- Director wave-off arm silhouette from left wing -->
+            <g id="directorCue" transform="translate(0,0)" opacity="0">
+              <path
+                d="M -20,425 L 92,388 L 138,342 Q 148,334 156,342 L 151,354 L 172,334 Q 180,328 184,337 L 154,370 L 180,356 Q 188,354 188,363 L 146,390 L 106,422 L -20,468 Z"
+                fill="#0b080d"
+                stroke="#f7e44c"
+                stroke-opacity="0.38"
+                stroke-width="1.5"
+              />
+              <!-- Subtle directional arc -->
+              <path
+                d="M 192,336 Q 168,308 136,312"
+                fill="none"
+                stroke="#f7e44c"
+                stroke-opacity="0.7"
+                stroke-width="1.8"
+                stroke-dasharray="4 4"
+              />
+              <polyline points="145,305 134,312 144,320" fill="none" stroke="#f7e44c" stroke-opacity="0.7" stroke-width="1.8" />
+            </g>
+
+            <!-- Proscenium velvet wings left & right -->
+            <g id="wingLeft">
+              <rect x="0" y="0" width="96" height="720" fill="url(#curtainLeft)" />
+              <line x1="36" y1="0" x2="36" y2="720" stroke="#08060a" stroke-width="3" opacity="0.6" />
+              <line x1="68" y1="0" x2="68" y2="720" stroke="#2a1d2d" stroke-width="1.5" opacity="0.45" />
+            </g>
+            <g id="wingRight">
+              <rect x="1184" y="0" width="96" height="720" fill="url(#curtainRight)" />
+              <line x1="1212" y1="0" x2="1212" y2="720" stroke="#2a1d2d" stroke-width="1.5" opacity="0.45" />
+              <line x1="1244" y1="0" x2="1244" y2="720" stroke="#08060a" stroke-width="3" opacity="0.6" />
+            </g>
+          </svg>
+        </div>
+
+        <div class="vignette" id="vignette"></div>
+
+        <!-- Outgoing editorial headline -->
+        <header class="outgoing-copy" id="outgoingCopy">
+          <span class="kicker">Call Sheet · Act II</span>
+          <h1 class="outgoing-title">Six Hopefuls</h1>
+          <p class="outgoing-lead">
+            Six numbered silhouettes hold the upstage chalk line until the director calls them one by one to the spike mark.
+          </p>
+        </header>
+
+        <!-- Mid-frame active mark tag -->
+        <div class="mark-tag" id="markTag">
+          <span class="mark-tag-line"></span>
+          <span class="mark-tag-box">04 · HOLD · MARK</span>
+        </div>
+
+        <!-- Mid-frame stage note -->
+        <aside class="mid-caption" id="midCaption">
+          <div class="mid-label">Stage Direction</div>
+          <p id="midCaptionText">Candidates 01–03 waved offstage west. 04 holds dead center beneath the key Fresnel.</p>
+        </aside>
+
+        <!-- Incoming lit editorial page -->
+        <section class="incoming-page" id="incomingPage" aria-label="Selected lead page">
+          <img src="/assets/abstract-02.jpg" alt="Radiating amber and cream stage arcs" />
+          <div class="incoming-scrim"></div>
+          <div class="incoming-copy" id="incomingCopy">
+            <span class="kicker">Chosen · 04</span>
+            <h2 class="incoming-title">Elena Vance</h2>
+            <p class="incoming-lead">
+              The final audition stays beneath the single spot, opening out into the illuminated principal bill.
+            </p>
+            <div class="incoming-meta">
+              <span>Role · Principal</span>
+              <span>Stage A · Centre</span>
+              <span>House Lit</span>
+            </div>
+          </div>
+          <svg class="incoming-mark-echo" viewBox="0 0 60 16" aria-hidden="true">
+            <line x1="6" y1="2" x2="54" y2="14" stroke="#f7e44c" stroke-width="2.5" />
+            <line x1="6" y1="14" x2="54" y2="2" stroke="#f7e44c" stroke-width="2.5" />
+          </svg>
+        </section>
+
+        <!-- Persistent readout chip -->
+        <div class="hud-chip" id="hudChip">
+          <span class="hud-dot" id="hudDot"></span>
+          <span id="hudText">LINEUP · 06</span>
+        </div>
+
+        <div class="progress-line">
+          <span id="progressLabel">CALL</span>
+          <span class="progress-rail"><span class="progress-fill" id="progressFill"></span></span>
+        </div>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Understudy Step-In Swap</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      html, body {
+        background: #0c090b;
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: #14090d;
+      }
+
+      /* Full-bleed themed backdrops for the two acts */
+      .bg-a {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(ellipse 68% 72% at 72% 62%, rgba(229, 190, 115, 0.16), transparent 64%),
+          radial-gradient(ellipse 70% 80% at 15% 20%, rgba(128, 30, 56, 0.55), transparent 66%),
+          linear-gradient(125deg, #2d0c16 0%, #441321 52%, #1d080f 100%);
+        z-index: 1;
+      }
+
+      /* Page B backdrop clips horizontally across from left to right, aligned to the mark's edge at mid-swap */
+      .bg-b {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(ellipse 66% 72% at 71% 62%, rgba(196, 229, 146, 0.14), transparent 62%),
+          radial-gradient(ellipse 60% 70% at 16% 18%, rgba(28, 92, 82, 0.52), transparent 62%),
+          linear-gradient(125deg, #091d1b 0%, #10322e 54%, #081513 100%);
+        clip-path: inset(0 100% 0 0);
+        z-index: 2;
+        will-change: clip-path;
+      }
+
+      /* Subtle timber stage floor planks spanning bottom zone */
+      .stage-boards {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 184px;
+        background:
+          repeating-linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.03) 0px,
+            rgba(255, 255, 255, 0.03) 1px,
+            transparent 1px,
+            transparent 118px
+          ),
+          linear-gradient(180deg, rgba(10, 8, 9, 0.0) 0%, rgba(8, 6, 7, 0.62) 34%, rgba(6, 5, 6, 0.92) 100%);
+        border-top: 1px solid rgba(255, 232, 185, 0.14);
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      /* Top proscenium status strip */
+      .topbar {
+        position: absolute;
+        top: 22px;
+        left: 44px;
+        right: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 50;
+        pointer-events: none;
+      }
+      .theatre-chip, .cue-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        background: rgba(10, 9, 11, 0.72);
+        border: 1px solid rgba(244, 236, 218, 0.18);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: #f4ecda;
+        font-variant-numeric: tabular-nums;
+      }
+      .cue-lamp {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #e5be73;
+        box-shadow: 0 0 10px rgba(229, 190, 115, 0.9);
+      }
+
+      /* Crisp vertical swap edge line that locks right on the mark's edge during mid-swap */
+      .swap-seam {
+        position: absolute;
+        top: 0;
+        bottom: 108px;
+        left: 0;
+        width: 2px;
+        background: linear-gradient(180deg, rgba(255, 224, 150, 0.15), rgba(255, 224, 150, 0.95) 38%, rgba(255, 240, 198, 1) 82%, rgba(255, 210, 120, 0.25));
+        box-shadow: 0 0 26px rgba(255, 214, 130, 0.85), 0 0 6px rgba(255, 250, 230, 0.95);
+        opacity: 0;
+        z-index: 28;
+        pointer-events: none;
+        will-change: transform, opacity;
+      }
+      .seam-tag {
+        position: absolute;
+        top: 90px;
+        left: 12px;
+        padding: 4px 10px;
+        border-radius: 4px;
+        background: rgba(18, 14, 10, 0.88);
+        border: 1px solid rgba(255, 222, 148, 0.65);
+        color: #ffe3a3;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      /* Editorial copy column — completely clear of the stage mark & figures */
+      .editorial-col {
+        position: absolute;
+        left: 68px;
+        top: 104px;
+        width: 492px;
+        bottom: 48px;
+        z-index: 20;
+        pointer-events: none;
+      }
+      .view-copy {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        will-change: transform, opacity;
+      }
+      .copy-top {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .kicker {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .view-a .kicker { color: #ebc77a; }
+      .view-b .kicker { color: #c7e58c; }
+
+      .headline {
+        margin: 0;
+        line-height: 0.96;
+        letter-spacing: -0.025em;
+      }
+      .view-a .headline {
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: clamp(46px, 4.9vw, 64px);
+        color: #fbf3e4;
+      }
+      .view-b .headline {
+        font-family: var(--wide);
+        font-weight: 800;
+        font-stretch: 108%;
+        font-size: clamp(42px, 4.3vw, 56px);
+        color: #f4f7f2;
+      }
+
+      .lede {
+        margin: 0;
+        max-width: 40ch;
+        font-size: 16px;
+        line-height: 1.56;
+        color: rgba(246, 240, 228, 0.84);
+      }
+
+      .playbill-plate {
+        position: relative;
+        margin: 0;
+        width: 446px;
+        aspect-ratio: 16 / 9.2;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 24px 58px rgba(0, 0, 0, 0.52);
+      }
+      .view-a .playbill-plate {
+        border: 1px solid rgba(235, 199, 122, 0.42);
+      }
+      .view-b .playbill-plate {
+        border: 1px solid rgba(199, 229, 140, 0.38);
+      }
+      .playbill-plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .plate-label {
+        position: absolute;
+        left: 12px;
+        bottom: 10px;
+        padding: 4px 10px;
+        border-radius: 4px;
+        background: rgba(10, 10, 12, 0.78);
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #f4efe3;
+      }
+
+      .cast-meta {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(244, 236, 218, 0.72);
+        padding-top: 12px;
+        border-top: 1px solid rgba(244, 236, 218, 0.18);
+      }
+
+      /* Full theatrical SVG stage layer for spotlight cone, mark, star swirl & understudy */
+      .stage-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 12;
+        pointer-events: none;
+      }
+
+      @media (max-width: 960px) {
+        .editorial-col {
+          left: 28px;
+          width: calc(100vw - 56px);
+          top: 84px;
+        }
+        .playbill-plate {
+          width: 100%;
+          max-width: 340px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="track" aria-label="Scroll to step the understudy onto the mark">
+      <section class="stage" aria-live="polite">
+        <div class="bg-a" aria-hidden="true"></div>
+        <div class="bg-b" id="bgB" aria-hidden="true"></div>
+        <div class="stage-boards" aria-hidden="true"></div>
+
+        <header class="topbar">
+          <div class="theatre-chip">
+            <span class="cue-lamp" id="cueLamp"></span>
+            <span>Garrick Stage · Wing Two</span>
+          </div>
+          <div class="cue-chip" id="cueStatus">Cue 14 · Star Exiting</div>
+        </header>
+
+        <!-- Vertical light-edge wipe marker that aligns to the mark's edge at mid-swap -->
+        <div class="swap-seam" id="swapSeam" aria-hidden="true">
+          <span class="seam-tag">Mark Edge · Swap</span>
+        </div>
+
+        <!-- Left editorial column (strictly clear of stage figures) -->
+        <div class="editorial-col">
+          <!-- View A: The Star -->
+          <article class="view-copy view-a" id="viewA">
+            <div class="copy-top">
+              <span class="kicker">Matinee · Principal Billing</span>
+              <h1 class="headline">First<br />Billing</h1>
+              <p class="lede">
+                A dramatic turn clears the taped center mark as silk and fur sweep toward the
+                prompt wing before the next call takes the lamp.
+              </p>
+              <div class="cast-meta">
+                <span>Act I</span>
+                <span>·</span>
+                <span>Principal Exiting Right</span>
+              </div>
+            </div>
+            <figure class="playbill-plate">
+              <img src="/assets/abstract-02.jpg" alt="Sweeping golden-arc artwork for the principal billing" />
+              <figcaption class="plate-label">Program Plate 01 — Principal</figcaption>
+            </figure>
+          </article>
+
+          <!-- View B: The Understudy -->
+          <article class="view-copy view-b" id="viewB" style="opacity:0;">
+            <div class="copy-top">
+              <span class="kicker">Evening · Understudy On</span>
+              <h1 class="headline">Understudy<br />Steps In</h1>
+              <p class="lede">
+                One measured stride lands squarely inside the brass tape cross. The follow-spot
+                narrows, settles bright, and holds the new bill.
+              </p>
+              <div class="cast-meta">
+                <span>Act II</span>
+                <span>·</span>
+                <span>Centered on Mark 01</span>
+              </div>
+            </div>
+            <figure class="playbill-plate">
+              <img src="/assets/abstract-07.jpg" alt="Geometric concentric circle artwork for the understudy billing" />
+              <figcaption class="plate-label">Program Plate 02 — Understudy</figcaption>
+            </figure>
+          </article>
+        </div>
+
+        <!-- Right Proscenium Stage: Follow-spot, Spike Mark, Star in Fur-Collared Swirl, Understudy -->
+        <svg class="stage-svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="spotConeGold" x1="0.4" y1="0" x2="0.5" y2="1">
+              <stop offset="0%" stop-color="#fff0c6" stop-opacity="0.34" />
+              <stop offset="55%" stop-color="#f2c46d" stop-opacity="0.16" />
+              <stop offset="100%" stop-color="#e5aa4e" stop-opacity="0.06" />
+            </linearGradient>
+            <linearGradient id="spotConeCool" x1="0.4" y1="0" x2="0.5" y2="1">
+              <stop offset="0%" stop-color="#fffbe6" stop-opacity="0.38" />
+              <stop offset="55%" stop-color="#cbe698" stop-opacity="0.18" />
+              <stop offset="100%" stop-color="#d2edb0" stop-opacity="0.06" />
+            </linearGradient>
+            <radialGradient id="poolGold" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffe7ad" stop-opacity="0.52" />
+              <stop offset="58%" stop-color="#e5b057" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="#e5b057" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="poolSettled" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fff8d6" stop-opacity="0.56" />
+              <stop offset="56%" stop-color="#c7e58c" stop-opacity="0.24" />
+              <stop offset="100%" stop-color="#c7e58c" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="cloakGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#6b1830" />
+              <stop offset="52%" stop-color="#3c0e1c" />
+              <stop offset="100%" stop-color="#19050c" />
+            </linearGradient>
+            <linearGradient id="cloakLining" x1="0" y1="0" x2="1" y2="0.6">
+              <stop offset="0%" stop-color="#f2cd7f" />
+              <stop offset="100%" stop-color="#a86e2e" />
+            </linearGradient>
+            <linearGradient id="furGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fbf3e2" />
+              <stop offset="58%" stop-color="#dbc4a0" />
+              <stop offset="100%" stop-color="#9e7f5a" />
+            </linearGradient>
+            <linearGradient id="coatGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#204844" />
+              <stop offset="65%" stop-color="#102724" />
+              <stop offset="100%" stop-color="#071211" />
+            </linearGradient>
+          </defs>
+
+          <!-- Faint proscenium vertical wing guide lines on the right stage -->
+          <g stroke="rgba(244,230,200,0.08)" stroke-width="1">
+            <line x1="612" y1="56" x2="612" y2="660" stroke-dasharray="4 8" />
+            <line x1="1216" y1="56" x2="1216" y2="660" stroke-dasharray="4 8" />
+            <line x1="910" y1="56" x2="910" y2="565" stroke="rgba(245,216,142,0.16)" stroke-dasharray="3 9" />
+          </g>
+
+          <!-- Follow-spot beam & floor pool centered directly on MARK_X = 910, MARK_Y = 602 -->
+          <g id="spotGroup">
+            <polygon id="spotBeam" points="804,-10 912,-10 1072,606 748,606" fill="url(#spotConeGold)" />
+            <ellipse id="spotPool" cx="910" cy="604" rx="164" ry="38" fill="url(#poolGold)" />
+            <ellipse id="spotRing" cx="910" cy="604" rx="126" ry="26" fill="none" stroke="rgba(255,226,154,0.44)" stroke-width="1.5" />
+          </g>
+
+          <!-- Painted / Brass X Spike Mark on the timber stage floor -->
+          <g id="spikeMark" transform="translate(910, 604)">
+            <ellipse cx="0" cy="0" rx="58" ry="12" fill="none" stroke="rgba(247,219,144,0.68)" stroke-width="1.8" stroke-dasharray="6 5" />
+            <!-- Crisp glow-tape X cross -->
+            <line x1="-26" y1="-8" x2="26" y2="8" stroke="#f6db8f" stroke-width="5" stroke-linecap="round" />
+            <line x1="26" y1="-8" x2="-26" y2="8" stroke="#f6db8f" stroke-width="5" stroke-linecap="round" />
+            <line x1="-26" y1="-8" x2="26" y2="8" stroke="#18120c" stroke-width="1" stroke-linecap="round" opacity="0.28" />
+            <rect x="-74" y="20" width="148" height="20" rx="10" fill="rgba(10,9,11,0.88)" stroke="rgba(246,219,143,0.48)" stroke-width="1" />
+            <text x="0" y="34" fill="rgba(248,236,204,0.92)" font-family="'Inter Var', sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.16em" text-anchor="middle">MARK 01 · CENTER</text>
+          </g>
+
+          <!-- Expanding pulse ring when the understudy lands on the mark -->
+          <ellipse id="markPulse" cx="910" cy="604" rx="40" ry="10" fill="none" stroke="#c7e58c" stroke-width="2.5" opacity="0" />
+
+          <!-- Subtle floating dust motes inside the spotlight beam -->
+          <g id="motes" fill="#ffeec2" opacity="0.65">
+            <circle cx="842" cy="186" r="1.8" />
+            <circle cx="932" cy="242" r="2.2" />
+            <circle cx="888" cy="318" r="1.5" />
+            <circle cx="968" cy="364" r="2.0" />
+            <circle cx="826" cy="412" r="1.4" />
+            <circle cx="954" cy="488" r="1.8" />
+          </g>
+
+          <!-- Golden swirl ribbon trails behind the departing Star -->
+          <g id="starTrails" fill="none" stroke="#f2cd7f" stroke-linecap="round" opacity="0.72">
+            <path d="M 730 500 C 820 462, 920 390, 995 316" stroke-width="2.4" stroke-dasharray="12 10" />
+            <path d="M 760 546 C 865 516, 985 456, 1085 388" stroke-width="1.8" stroke-dasharray="8 12" opacity="0.7" />
+            <path d="M 790 272 C 880 246, 965 256, 1045 304" stroke-width="1.8" stroke-dasharray="10 10" opacity="0.65" />
+          </g>
+
+          <!-- THE STAR: Fur-collared sweeping opera cloak exiting right -->
+          <g id="starGroup" transform="translate(918, 594)">
+            <!-- Floor shadow under swirling hem -->
+            <ellipse cx="32" cy="8" rx="92" ry="15" fill="rgba(0,0,0,0.52)" />
+            <!-- Gold silk inner swirl lining fanning left-to-right -->
+            <path d="M -38 -258 C -88 -190, -108 -96, -78 -14 C -20 4, 82 6, 166 -26 C 122 -90, 128 -166, 78 -244 Z" fill="url(#cloakLining)" opacity="0.9" />
+            <!-- Sweeping outer velvet opera cloak billowing dramatically backward/right -->
+            <path d="M -18 -272 C -74 -206, -92 -112, -52 -16 C -16 -36, 48 -46, 104 -18 C 154 -38, 198 -68, 224 -108 C 180 -132, 138 -182, 114 -248 C 82 -268, 28 -280, -18 -272 Z" fill="url(#cloakGrad)" stroke="#f0cc7f" stroke-width="1.6" />
+            <!-- Swirling silk fold ribs -->
+            <path d="M 10 -248 C -22 -170, -24 -102, 12 -28" fill="none" stroke="rgba(242,205,127,0.42)" stroke-width="2" />
+            <path d="M 46 -246 C 38 -174, 62 -106, 128 -44" fill="none" stroke="rgba(242,205,127,0.34)" stroke-width="1.8" />
+            <path d="M 88 -238 C 102 -184, 146 -136, 206 -104" fill="none" stroke="rgba(242,205,127,0.48)" stroke-width="1.8" />
+            <!-- Trailing hem ribbon curl -->
+            <path d="M 104 -18 C 148 4, 210 -8, 236 -46 C 214 -40, 192 -52, 178 -72" fill="none" stroke="#f0cc7f" stroke-width="2.4" stroke-linecap="round" />
+            <!-- Sumptuous plush scalloped FUR COLLAR -->
+            <path d="M -42 -278 C -56 -266, -54 -242, -32 -238 C -20 -224, 6 -222, 18 -234 C 36 -222, 60 -228, 66 -246 C 82 -252, 82 -274, 64 -284 C 48 -296, 22 -290, 6 -296 C -16 -302, -34 -292, -42 -278 Z" fill="url(#furGrad)" stroke="#fff8e8" stroke-width="1.4" />
+            <!-- Fur tuft highlights -->
+            <g stroke="#b8986d" stroke-width="1.3" fill="none" stroke-linecap="round" opacity="0.72">
+              <path d="M -36 -266 C -26 -254, -18 -254, -12 -268" />
+              <path d="M -8 -270 C 0 -252, 14 -250, 20 -268" />
+              <path d="M 28 -268 C 36 -254, 48 -254, 54 -268" />
+              <path d="M -18 -244 C -4 -234, 14 -234, 26 -244" />
+            </g>
+            <!-- Head turned gracefully outward toward exit wing -->
+            <ellipse cx="14" cy="-326" rx="19" ry="24" fill="#2a1118" stroke="#f0cc7f" stroke-width="1.5" />
+            <!-- Swept hair bun & golden pin -->
+            <circle cx="-6" cy="-334" r="11" fill="#1e0b10" stroke="#e5be73" stroke-width="1.2" />
+            <line x1="-18" y1="-342" x2="10" y2="-326" stroke="#f6db8f" stroke-width="2" stroke-linecap="round" />
+            <!-- Gloved hand trailing upward goodbye -->
+            <path d="M -28 -244 C -68 -270, -84 -304, -76 -326" fill="none" stroke="#1e0910" stroke-width="12" stroke-linecap="round" />
+            <path d="M -76 -326 L -84 -342 C -80 -346, -72 -342, -68 -334 L -64 -320 Z" fill="#f3dfc0" />
+            <!-- Tapered heels leaving the mark -->
+            <path d="M -16 -24 L -26 6 L -12 6 L -4 -22 Z" fill="#1c080e" />
+            <path d="M 32 -22 L 46 6 L 58 6 L 44 -20 Z" fill="#1c080e" />
+          </g>
+
+          <!-- THE UNDERSTUDY: Crisp tailored coat stepping smoothly onto the exact lit mark -->
+          <g id="understudyGroup" transform="translate(650, 596)">
+            <ellipse cx="0" cy="8" rx="44" ry="11" fill="rgba(0,0,0,0.5)" />
+            <!-- Back leg (animates stride -> together) -->
+            <g id="legBack">
+              <path d="M -10 -128 L -28 -4 L -12 -4 L 4 -124 Z" fill="#0d1e1c" stroke="rgba(199,229,140,0.34)" stroke-width="1.2" />
+              <path d="M -30 -4 L -10 -4 L -6 4 L -32 4 Z" fill="#070e0d" />
+            </g>
+            <!-- Front leg -->
+            <g id="legFront">
+              <path d="M 6 -128 L 28 -4 L 10 -4 L -6 -124 Z" fill="#142f2b" stroke="rgba(199,229,140,0.48)" stroke-width="1.2" />
+              <path d="M 8 -4 L 34 -4 L 36 4 L 6 4 Z" fill="#081210" />
+            </g>
+            <!-- Crisp architectural coat body -->
+            <path d="M -28 -256 C -16 -272, 16 -272, 28 -256 L 38 -114 C 14 -102, -14 -102, -38 -114 Z" fill="url(#coatGrad)" stroke="#c7e58c" stroke-width="1.6" />
+            <!-- Tailored bright lapel V -->
+            <path d="M -14 -264 L 0 -208 L 14 -264 L 6 -266 L 0 -230 L -6 -266 Z" fill="#ecf3e4" />
+            <line x1="0" y1="-208" x2="0" y2="-112" stroke="rgba(199,229,140,0.52)" stroke-width="1.5" />
+            <!-- Subtle belt & brass buckle -->
+            <rect x="-32" y="-178" width="64" height="6" rx="2" fill="#081513" />
+            <rect x="-7" y="-179" width="14" height="8" rx="1.5" fill="#e8c87d" />
+            <!-- Script / Cue Folio carried on forward arm -->
+            <g id="scriptFolio" transform="translate(26, -162) rotate(-14)">
+              <rect x="0" y="-22" width="26" height="34" rx="2" fill="#f3ebd8" stroke="#c7e58c" stroke-width="1.2" />
+              <line x1="5" y1="-12" x2="21" y2="-12" stroke="#182b28" stroke-width="1.6" />
+              <line x1="5" y1="-5" x2="18" y2="-5" stroke="#182b28" stroke-width="1.2" />
+              <line x1="5" y1="2" x2="20" y2="2" stroke="#182b28" stroke-width="1.2" />
+            </g>
+            <!-- Head & shoulders poise -->
+            <ellipse cx="0" cy="-296" rx="18" ry="23" fill="#182c2a" stroke="#d5eeaa" stroke-width="1.6" />
+            <path d="M -13 -302 C -12 -320, 14 -320, 16 -302 C 12 -310, -8 -310, -13 -302 Z" fill="#0b1615" />
+            <!-- Rim highlight on forehead/cheek -->
+            <path d="M 8 -312 C 16 -304, 16 -288, 8 -280" fill="none" stroke="#eef7d8" stroke-width="1.8" opacity="0.72" />
+          </g>
+        </svg>
+      </section>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

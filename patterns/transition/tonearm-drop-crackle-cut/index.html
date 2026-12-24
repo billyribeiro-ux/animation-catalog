@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tonearm Drop Crackle Cut</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --plinth-dark: #141210;
+        --paper-cream: #f1eadf;
+        --paper-ink: #171411;
+        --copper: #d96b34;
+        --terra: #bf441d;
+        --alum: #c8c4bc;
+        --locked-green: #2c7a52;
+      }
+
+      html,
+      body {
+        background: var(--plinth-dark);
+        color: var(--ink);
+      }
+
+      .scroll-track {
+        position: relative;
+        height: 460vh;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100vh;
+        overflow: hidden;
+        background: var(--plinth-dark);
+      }
+
+      /* Full-viewport background sheet transitions smoothly from espresso plinth to cream linen */
+      .bg-out {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: radial-gradient(ellipse 75% 80% at 72% 50%, #241e19 0%, #141210 68%, #0d0b0a 100%);
+      }
+
+      .bg-in {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        opacity: 0;
+        background: radial-gradient(ellipse 78% 72% at 24% 38%, #faf5ec 0%, #f1eadf 65%, #e6dccd 100%);
+        will-change: opacity;
+      }
+
+      /* Subtle warm amber cue lamp beam falling across the deck */
+      .lamp-beam {
+        position: absolute;
+        right: -6%;
+        top: -12%;
+        width: 68%;
+        height: 120%;
+        z-index: 3;
+        pointer-events: none;
+        background: radial-gradient(ellipse 52% 48% at 62% 38%, rgba(255, 198, 128, 0.14) 0%, rgba(255, 198, 128, 0) 70%);
+      }
+
+      /* Editorial left column — kept strictly <= 44% width so tonearm & platter stay 100% clear */
+      .editorial-col {
+        position: absolute;
+        left: clamp(32px, 5.5vw, 76px);
+        top: 0;
+        bottom: 0;
+        width: min(40vw, 480px);
+        z-index: 6;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 32px 0 30px;
+      }
+
+      .top-wordmark {
+        font-family: var(--wide);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #f4eee4;
+      }
+
+      .copy-stack {
+        position: relative;
+        min-height: 360px;
+        display: flex;
+        align-items: center;
+      }
+
+      .page-copy {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        will-change: transform, opacity;
+      }
+
+      .copy-in {
+        opacity: 0;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        margin-bottom: 16px;
+      }
+
+      .eyebrow::before {
+        content: '';
+        width: 22px;
+        height: 1px;
+        background: currentColor;
+      }
+
+      .copy-out .eyebrow {
+        color: var(--copper);
+      }
+
+      .copy-in .eyebrow {
+        color: var(--terra);
+      }
+
+      .headline-out {
+        margin: 0 0 16px;
+        font-family: var(--serif);
+        font-size: clamp(36px, 4.3vw, 62px);
+        font-weight: 500;
+        line-height: 1.03;
+        letter-spacing: -0.025em;
+        color: #f5efe6;
+      }
+
+      .headline-in {
+        margin: 0 0 16px;
+        font-family: var(--wide);
+        font-size: clamp(34px, 4.1vw, 58px);
+        font-weight: 700;
+        font-stretch: 108%;
+        line-height: 1.0;
+        letter-spacing: -0.03em;
+        color: var(--paper-ink);
+      }
+
+      .lead {
+        margin: 0 0 22px;
+        font-family: var(--sans);
+        font-size: clamp(14px, 1.15vw, 16px);
+        line-height: 1.56;
+        max-width: 38ch;
+      }
+
+      .copy-out .lead {
+        color: rgba(245, 239, 230, 0.72);
+      }
+
+      .copy-in .lead {
+        color: rgba(23, 20, 17, 0.72);
+      }
+
+      .sleeve-card {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 10px 14px 10px 10px;
+        border-radius: 4px;
+        max-width: 360px;
+      }
+
+      .copy-out .sleeve-card {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.11);
+      }
+
+      .copy-in .sleeve-card {
+        background: rgba(23, 20, 17, 0.045);
+        border: 1px solid rgba(23, 20, 17, 0.13);
+      }
+
+      .sleeve-thumb {
+        width: 72px;
+        height: 52px;
+        flex: 0 0 auto;
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .sleeve-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .sleeve-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .sleeve-k {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .copy-out .sleeve-k {
+        color: var(--copper);
+      }
+
+      .copy-in .sleeve-k {
+        color: var(--terra);
+      }
+
+      .sleeve-v {
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      .copy-out .sleeve-v {
+        color: #f5efe6;
+      }
+
+      .copy-in .sleeve-v {
+        color: var(--paper-ink);
+      }
+
+      /* Bottom left deck readout & surface-noise meter */
+      .deck-status {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 7px 12px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        background: rgba(20, 18, 16, 0.84);
+        color: #f5efe6;
+        border: 1px solid rgba(217, 107, 52, 0.42);
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--copper);
+      }
+
+      .noise-meter {
+        display: flex;
+        align-items: flex-end;
+        gap: 3px;
+        height: 20px;
+      }
+
+      .vu-bar {
+        width: 3px;
+        border-radius: 1px;
+        background: rgba(217, 107, 52, 0.45);
+        height: 4px;
+      }
+
+      .time-readout {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        color: rgba(245, 239, 230, 0.72);
+      }
+
+      /* Turntable Deck SVG Stage (right half: strictly x >= 46%) */
+      .turntable-bay {
+        position: absolute;
+        right: clamp(12px, 2.5vw, 44px);
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(52vw, 660px);
+        height: min(92vh, 660px);
+        z-index: 4;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+      }
+
+      .turntable-svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+
+      /* Mid-drop surface-noise haze & dust motes canvas */
+      .crackle-haze {
+        position: absolute;
+        inset: 0;
+        z-index: 7;
+        pointer-events: none;
+        opacity: 0;
+        background:
+          radial-gradient(ellipse 68% 64% at 68% 54%, rgba(255, 206, 152, 0.22) 0%, rgba(217, 134, 72, 0.08) 44%, rgba(16, 13, 11, 0) 76%),
+          linear-gradient(180deg, rgba(244, 231, 212, 0.14) 0%, rgba(244, 231, 212, 0.05) 50%, rgba(20, 16, 12, 0.14) 100%);
+        will-change: opacity;
+      }
+
+      .crackle-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 8;
+        pointer-events: none;
+      }
+
+      /* Top right discreet RPM badge */
+      .rpm-chip {
+        position: absolute;
+        right: clamp(28px, 4vw, 56px);
+        top: 28px;
+        z-index: 9;
+        padding: 6px 12px;
+        border-radius: 3px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        background: rgba(20, 18, 16, 0.78);
+        color: #f4eee4;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        font-variant-numeric: tabular-nums;
+      }
+
+      @media (max-width: 820px) {
+        .turntable-bay {
+          opacity: 0.25;
+          right: -18vw;
+          width: 90vw;
+        }
+        .editorial-col {
+          width: 84vw;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" id="track">
+      <section class="stage" id="stage" aria-label="Vinyl turntable tonearm drop transition">
+        <div class="bg-out"></div>
+        <div class="bg-in" id="bgIn"></div>
+        <div class="lamp-beam"></div>
+
+        <!-- Editorial left column -->
+        <div class="editorial-col">
+          <div class="top-wordmark" id="topWordmark">Pressing House · No. 09</div>
+
+          <div class="copy-stack">
+            <!-- Outgoing Side A -->
+            <div class="page-copy copy-out" id="copyOut">
+              <div class="eyebrow">Side A · Arm Parked</div>
+              <h1 class="headline-out">Before the needle meets wax</h1>
+              <p class="lead">
+                The platter waits beneath the amber cue light while the S-curve tonearm rests clear of the lead-in groove.
+              </p>
+              <div class="sleeve-card">
+                <div class="sleeve-thumb">
+                  <img src="/assets/abstract-04.jpg" alt="Burnt orange halftone dots on matte black sleeve" />
+                </div>
+                <div class="sleeve-meta">
+                  <span class="sleeve-k">Side A · 180g Pressing</span>
+                  <span class="sleeve-v">Lead-In Silence · 33⅓ RPM</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Incoming Side B -->
+            <div class="page-copy copy-in" id="copyIn">
+              <div class="eyebrow">Side B · Groove Locked</div>
+              <h2 class="headline-in">Warm wax settles into stride</h2>
+              <p class="lead">
+                Surface crackle flares for a heartbeat as the diamond stylus seats, then the groove clears and the new pressing rides steady.
+              </p>
+              <div class="sleeve-card">
+                <div class="sleeve-thumb">
+                  <img src="/assets/abstract-05.jpg" alt="Layered warm terracotta and cream dune artwork" />
+                </div>
+                <div class="sleeve-meta">
+                  <span class="sleeve-k">Side B · Track 01</span>
+                  <span class="sleeve-v">Stereo Lock · Noise Floor -68 dB</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="deck-status">
+            <div class="status-pill" id="statusPill">
+              <span class="status-dot" id="statusDot"></span>
+              <span id="statusText">Arm Rest</span>
+            </div>
+            <div class="noise-meter" id="noiseMeter" aria-hidden="true"></div>
+            <div class="time-readout" id="timeReadout">00:00</div>
+          </div>
+        </div>
+
+        <!-- Right Turntable Bay -->
+        <div class="turntable-bay" aria-hidden="true">
+          <svg class="turntable-svg" viewBox="0 0 640 640">
+            <defs>
+              <!-- Matte vinyl disc gradient -->
+              <radialGradient id="vinylBase" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#1e1c1a" />
+                <stop offset="35%" stop-color="#121110" />
+                <stop offset="68%" stop-color="#1a1816" />
+                <stop offset="100%" stop-color="#0b0a09" />
+              </radialGradient>
+
+              <!-- Machined aluminum platter rim -->
+              <linearGradient id="alumRim" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#e4e0d8" />
+                <stop offset="45%" stop-color="#8d8980" />
+                <stop offset="78%" stop-color="#d2cec6" />
+                <stop offset="100%" stop-color="#5d5a54" />
+              </linearGradient>
+
+              <!-- Anisotropic specular sheen wedge that spins with platter -->
+              <linearGradient id="sheenGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="rgba(255,244,228,0)" />
+                <stop offset="46%" stop-color="rgba(255,244,228,0.22)" />
+                <stop offset="50%" stop-color="rgba(255,244,228,0.34)" />
+                <stop offset="54%" stop-color="rgba(255,244,228,0.20)" />
+                <stop offset="100%" stop-color="rgba(255,244,228,0)" />
+              </linearGradient>
+
+              <!-- Brushed tonearm metal -->
+              <linearGradient id="armMetal" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#8d8a84" />
+                <stop offset="40%" stop-color="#eeece7" />
+                <stop offset="75%" stop-color="#a5a199" />
+                <stop offset="100%" stop-color="#696660" />
+              </linearGradient>
+
+              <!-- Soft stylus touchdown flare -->
+              <radialGradient id="stylusFlare" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="rgba(255,212,138,0.95)" />
+                <stop offset="28%" stop-color="rgba(217,107,52,0.55)" />
+                <stop offset="100%" stop-color="rgba(217,107,52,0)" />
+              </radialGradient>
+
+              <clipPath id="labelClip">
+                <circle cx="275" cy="325" r="84" />
+              </clipPath>
+
+              <clipPath id="vinylClip">
+                <circle cx="275" cy="325" r="242" />
+              </clipPath>
+            </defs>
+
+            <!-- Platter soft ground shadow -->
+            <ellipse cx="283" cy="340" rx="268" ry="264" fill="rgba(0,0,0,0.44)" />
+
+            <!-- Machined strobe platter outer rim -->
+            <circle cx="275" cy="325" r="260" fill="url(#alumRim)" stroke="#3a3732" stroke-width="2" />
+            <g id="strobeDots"></g>
+            <circle cx="275" cy="325" r="244" fill="#090807" />
+
+            <!-- Spinning Vinyl Platter Group -->
+            <g id="platterSpin" transform="rotate(0 275 325)">
+              <circle cx="275" cy="325" r="242" fill="url(#vinylBase)" />
+              <!-- Microgrooves generated in JS -->
+              <g id="grooveRings"></g>
+
+              <!-- Dual anisotropic specular sheen wedges -->
+              <g clip-path="url(#vinylClip)">
+                <polygon points="275,325 110,60 250,45" fill="url(#sheenGrad)" opacity="0.88" />
+                <polygon points="275,325 440,590 300,605" fill="url(#sheenGrad)" opacity="0.88" />
+                <polygon points="275,325 40,390 25,250" fill="rgba(255,214,174,0.06)" />
+                <polygon points="275,325 510,260 525,400" fill="rgba(255,214,174,0.06)" />
+              </g>
+
+              <!-- Side A label artwork -->
+              <g clip-path="url(#labelClip)">
+                <image id="labelA" href="/assets/abstract-04.jpg" x="191" y="241" width="168" height="168" preserveAspectRatio="xMidYMid slice" />
+                <image id="labelB" href="/assets/abstract-05.jpg" x="191" y="241" width="168" height="168" preserveAspectRatio="xMidYMid slice" opacity="0" />
+                <circle cx="275" cy="325" r="84" fill="none" stroke="rgba(24,20,16,0.35)" stroke-width="4" />
+                <circle cx="275" cy="325" r="32" fill="rgba(16,14,12,0.55)" />
+              </g>
+
+              <!-- Engraved label index line to make rotation unmistakably legible -->
+              <line x1="275" y1="246" x2="275" y2="272" stroke="#f5efe6" stroke-width="2.5" opacity="0.85" />
+            </g>
+
+            <!-- Fixed steel center spindle -->
+            <circle cx="275" cy="325" r="11" fill="#3a3835" stroke="#c8c4bc" stroke-width="2" />
+            <circle cx="275" cy="325" r="5" fill="#e5e1d8" />
+
+            <!-- Tonearm rest cradle outside platter rim -->
+            <g transform="translate(568 412)">
+              <rect x="-10" y="-18" width="20" height="36" rx="5" fill="#2a2724" stroke="#6f6a63" stroke-width="1.5" />
+              <line x1="-10" y1="0" x2="10" y2="0" stroke="#d96b34" stroke-width="2" opacity="0.7" />
+            </g>
+
+            <!-- Touchdown glow & expanding groove ripple (positioned dynamically at stylus tip) -->
+            <g id="touchRipple" opacity="0">
+              <circle id="flareHalo" cx="434" cy="445" r="42" fill="url(#stylusFlare)" />
+              <circle id="ripple1" cx="434" cy="445" r="16" fill="none" stroke="#f5be7a" stroke-width="1.6" opacity="0.85" />
+              <circle id="ripple2" cx="434" cy="445" r="30" fill="none" stroke="#d96b34" stroke-width="1.1" opacity="0.55" />
+            </g>
+
+            <!-- Tonearm drop shadow (shifts tighter to platter as stylus lowers) -->
+            <g id="armShadow" transform="translate(578 158) rotate(-4)" opacity="0.32">
+              <path d="M 0 0 C -18 85, 24 165, 8 232 C 0 264, -8 290, -14 316" fill="none" stroke="#000" stroke-width="13" stroke-linecap="round" />
+              <rect x="-25" y="295" width="22" height="44" rx="4" fill="#000" transform="rotate(14 -14 316)" />
+            </g>
+
+            <!-- Tonearm Gimbal Base Plate -->
+            <g transform="translate(562 138)">
+              <circle cx="0" cy="0" r="56" fill="#24211e" stroke="#635e56" stroke-width="2" />
+              <circle cx="0" cy="0" r="44" fill="#181614" stroke="#9e9990" stroke-width="1.5" />
+              <!-- Anti-skate knurled dial -->
+              <circle cx="-36" cy="30" r="11" fill="#2d2925" stroke="#b5b0a6" stroke-width="1.2" />
+              <line x1="-36" y1="22" x2="-36" y2="28" stroke="#d96b34" stroke-width="1.8" />
+              <!-- Cueing Amber LED -->
+              <circle id="cueLed" cx="38" cy="28" r="4.5" fill="#5e4b3c" />
+            </g>
+
+            <!-- Articulated S-Curved Tonearm (translated to pivot 562,138 then rotated) -->
+            <g id="tonearm" transform="translate(562 138) rotate(-4)">
+              <!-- Counterweight behind pivot -->
+              <rect x="-20" y="-76" width="40" height="36" rx="5" fill="#3a3733" stroke="#9f9a92" stroke-width="1.5" />
+              <rect x="-20" y="-52" width="40" height="4" fill="#d96b34" opacity="0.85" />
+              <rect x="-7" y="-42" width="14" height="42" rx="3" fill="url(#armMetal)" />
+
+              <!-- S-curved aluminum arm tube -->
+              <path d="M 0 0 C -18 85, 24 165, 8 232 C 0 264, -8 290, -14 316" fill="none" stroke="url(#armMetal)" stroke-width="9.5" stroke-linecap="round" />
+              <path d="M 0 0 C -18 85, 24 165, 8 232 C 0 264, -8 290, -14 316" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.8" stroke-linecap="round" />
+
+              <!-- Headshell & diamond stylus cartridge -->
+              <g transform="translate(-14 316) rotate(14)">
+                <rect x="-12" y="-14" width="24" height="36" rx="3" fill="#1e1c1a" stroke="#c8c4bc" stroke-width="1.6" />
+                <line x1="12" y1="6" x2="21" y2="12" stroke="#d8d4cc" stroke-width="2.4" stroke-linecap="round" />
+                <rect x="-7" y="14" width="14" height="10" rx="1.5" fill="#d96b34" />
+                <!-- Diamond stylus tip -->
+                <polygon points="-2.5,24 2.5,24 0,30" fill="#f5efe6" />
+              </g>
+
+              <!-- Gimbal ring cap -->
+              <circle cx="0" cy="0" r="24" fill="#2e2b27" stroke="#c8c4bc" stroke-width="2" />
+              <circle cx="0" cy="0" r="10" fill="#161412" stroke="#858078" stroke-width="1.5" />
+            </g>
+          </svg>
+        </div>
+
+        <!-- Warm crackle & surface haze layers -->
+        <div class="crackle-haze" id="crackleHaze" aria-hidden="true"></div>
+        <canvas class="crackle-canvas" id="crackleCanvas" aria-hidden="true"></canvas>
+
+        <div class="rpm-chip" id="rpmChip">33⅓ RPM · SIDE A</div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,6 +1,6 @@
 # Motion Catalog: what is left
 
-_5,060 of 5,306 patterns pass the gate. Generated 2026-12-24 23:17 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
+_5,077 of 5,306 patterns pass the gate. Generated 2026-12-24 23:23 UTC by `node tools/progress.mjs`; `node tools/build.mjs` refreshes this file on every build, so it stays current while the gallery is served._
 
 **Working order: one category at a time, top to bottom.** A category is finished when every pattern in it passes the gate; each new wave of authors works on the first category that still has something left. `node tools/backlog.mjs assign current 6` hands out the next patterns from that category.
 
@@ -10,11 +10,11 @@ _5,060 of 5,306 patterns pass the gate. Generated 2026-12-24 23:17 UTC by `node 
 | done | gl | 626 | 0 | 0 | 0 | 0 | 626 | 100% |
 | **now** | text | 625 | 0 | 0 | 0 | 52 | 677 | 92% |
 |  | image | 625 | 0 | 0 | 0 | 71 | 696 | 90% |
-|  | transition | 625 | 0 | 0 | 0 | 17 | 642 | 97% |
+| done | transition | 642 | 0 | 0 | 0 | 0 | 642 | 100% |
 |  | canvas | 625 | 0 | 0 | 0 | 30 | 655 | 95% |
 |  | pointer | 625 | 0 | 0 | 0 | 36 | 661 | 95% |
 |  | ui | 625 | 0 | 0 | 0 | 40 | 665 | 94% |
-| | **All** | 5,060 | 0 | 0 | 0 | 246 | 5,306 | 95% |
+| | **All** | 5,077 | 0 | 0 | 0 | 229 | 5,306 | 96% |
 
 Legend: `[x]` passes the gate · `[!]` written but failing the gate (reason in italics) · `[~]` written, awaiting the gate · `[>]` assigned to an author · `[ ]` not started.
 
@@ -2735,27 +2735,11 @@ _Nothing left._
 
 </details>
 
-## 5. transition — 17 to do of 642
+## 5. transition — 0 to do of 642
 
-- [ ] `transition.ratchet-strap-crank-release` — A ratchet strap cinches over the page, webbing biting as the handle cranks tighter; the release lever pops, the strap flies loose and the new page springs free. Stills: slack strap, cranked tight, released and sprung.
-- [ ] `transition.relay-baton-handoff-exchange` — The baton pass IS the swap: two runners match strides in the exchange zone, the middle still catches the baton mid-hand with both hands closing, and the outgoing runner carries the new page down the backstretch.
-- [ ] `transition.ribbon-cut-scissor-spring-off` — Opening night: giant ceremonial scissors close on a red ribbon stretched across the frame; the cut ends whip aside on their tension and the new page is unveiled. Stills: ribbon taut, blades closing, ends flying off new page.
-- [ ] `transition.trust-fall-ensemble-catch` — The page tips backward off its edge in a trust fall; rising hands catch and pass it overhead out of frame, and the ensemble turns to face the new page standing behind. Stills: page upright, mid-fall into hands, ensemble with new page.
-- [ ] `transition.understudy-step-in-swap` — The star sweeps out in a fur-collared swirl while the understudy steps into the exact lit mark; the spotlight settles and the page swaps at the mark's edge. Stills: star exiting, understudy stepping to the mark, new page lit.
-- [ ] `transition.signal-box-levers-set-route` — A signal box sets the route to the new page: great brass levers pull one by one, wires tension through the middle still as points clunk over, and the route locks with lamps proving the new track ahead.
-- [ ] `transition.acoustic-shell-arc-roll-in` — Curved acoustic shell panels roll in from the wings and arc together around the stage, each panel carrying a slice of the new page until the shell closes. Stills: open stage, panels rolling, closed arc with new page.
-- [ ] `transition.uhf-tuner-static-resolve` — The UHF dial clicks round through static storms; between two channels the noise collapses into sync and the incoming page locks in, steady. Detent clicks, crawling noise, the resolve.
-- [ ] `transition.tonearm-drop-crackle-cut` — The tonearm swings over and lowers; crackle and surface noise haze the frame, then the groove locks and the incoming page rides in steady. Dust motes, vinyl sheen, the drop.
-- [ ] `transition.audition-lineup-mark-step` — Numbered audition silhouettes step to the spike mark one at a time, hold, and are waved off; the chosen one stays and becomes the new page under the single spot. Stills: lined-up hopefuls, one on the mark, chosen page lit.
-- [ ] `transition.aerial-ladder-extend-reach` — A fire engine's ladder climbs to the next page: hydraulic sections telescope rung by rung across the frame through the middle still, and a firefighter enters the lit window that opens onto the new view.
-- [ ] `transition.in-the-round-orbit-swap` — Theatre in the round: a ring of audience silhouettes sits centre-frame while the panoramic scene orbits around them, the old page sliding off and the new arriving full circle. Stills: heads ring, mid-orbit panorama, new scene home.
-- [ ] `transition.aerial-survey-ground-scroll` — An aerial survey camera shoots straight down; farmland scrolls beneath the frame, the shutter fires between exposures and the next plate — the incoming page — advances with a counter click. Crop rectangles, frame ticks.
-- [ ] `transition.match-cut-shape-carry` — An editor's match cut bridges the pages: the round drumhead of the outgoing frame carries over the cut to become the incoming moon, the middle still holds the two circles aligned, and the scene re-dresses around the carried shape.
-- [ ] `transition.sandblast-glass-frost-reveal` — Behind a resist stencil the sandblast gun etches across the glass; frost blooms through the cut stencil and the incoming page emerges in the abraded pane. Grit spray, frosted bloom, stencil edges.
-- [ ] `transition.billboard-paste-up-smooth` — A paste brush sizes the hoarding, the incoming poster is laid up in sections and squeegeed smooth, bubbles chased to the edges as the old billboard peels off. Paste sheen, brushing rhythm, paper sag.
-- [ ] `transition.magic-slate-wax-peel-clear` — The Magic Slate's wax sheet peels up and the old drawing vanishes into the black coated board, revealed as the fresh incoming page. Celluloid curl, reverse vanish, stationery nostalgia.
+_Nothing left._
 
-<details><summary>Done (625)</summary>
+<details><summary>Done (642)</summary>
 
 - [x] `transition.curtain` — A multi-panel curtain wipes across the viewport between two views, with a title riding the curtain (click to trigger).
 - [x] `transition.clip-path-wipe` — A full-page clip-path wipe (inset, polygon) between sections, with a brief heading on the covering layer (click to trigger).
@@ -3361,6 +3345,23 @@ _Nothing left._
 - [x] `transition.tally-light-live-handover` — The tally light blooms red — camera live; the preview monitor's old page drops to standby as the program monitor hands over to the incoming view. Tally glow, studio dim, the live handover.
 - [x] `transition.servants-bell-board-strike` — A mahogany bell board of brass bells rings down its row, each strike flipping a numbered indicator and a band of the page; the last bell lands the new scene. Stills: quiet board, mid-strike row, final band on new page.
 - [x] `transition.hawk-eye-line-call-overturn` — A line call overturns the page: the ball lands kicking chalk dust, the middle still freezes the bounce mark blooming on the baseline, and the projected tracking replay overturns the call into the new view.
+- [x] `transition.ratchet-strap-crank-release` — A ratchet strap cinches over the page, webbing biting as the handle cranks tighter; the release lever pops, the strap flies loose and the new page springs free. Stills: slack strap, cranked tight, released and sprung.
+- [x] `transition.relay-baton-handoff-exchange` — The baton pass IS the swap: two runners match strides in the exchange zone, the middle still catches the baton mid-hand with both hands closing, and the outgoing runner carries the new page down the backstretch.
+- [x] `transition.ribbon-cut-scissor-spring-off` — Opening night: giant ceremonial scissors close on a red ribbon stretched across the frame; the cut ends whip aside on their tension and the new page is unveiled. Stills: ribbon taut, blades closing, ends flying off new page.
+- [x] `transition.trust-fall-ensemble-catch` — The page tips backward off its edge in a trust fall; rising hands catch and pass it overhead out of frame, and the ensemble turns to face the new page standing behind. Stills: page upright, mid-fall into hands, ensemble with new page.
+- [x] `transition.understudy-step-in-swap` — The star sweeps out in a fur-collared swirl while the understudy steps into the exact lit mark; the spotlight settles and the page swaps at the mark's edge. Stills: star exiting, understudy stepping to the mark, new page lit.
+- [x] `transition.signal-box-levers-set-route` — A signal box sets the route to the new page: great brass levers pull one by one, wires tension through the middle still as points clunk over, and the route locks with lamps proving the new track ahead.
+- [x] `transition.acoustic-shell-arc-roll-in` — Curved acoustic shell panels roll in from the wings and arc together around the stage, each panel carrying a slice of the new page until the shell closes. Stills: open stage, panels rolling, closed arc with new page.
+- [x] `transition.uhf-tuner-static-resolve` — The UHF dial clicks round through static storms; between two channels the noise collapses into sync and the incoming page locks in, steady. Detent clicks, crawling noise, the resolve.
+- [x] `transition.tonearm-drop-crackle-cut` — The tonearm swings over and lowers; crackle and surface noise haze the frame, then the groove locks and the incoming page rides in steady. Dust motes, vinyl sheen, the drop.
+- [x] `transition.audition-lineup-mark-step` — Numbered audition silhouettes step to the spike mark one at a time, hold, and are waved off; the chosen one stays and becomes the new page under the single spot. Stills: lined-up hopefuls, one on the mark, chosen page lit.
+- [x] `transition.aerial-ladder-extend-reach` — A fire engine's ladder climbs to the next page: hydraulic sections telescope rung by rung across the frame through the middle still, and a firefighter enters the lit window that opens onto the new view.
+- [x] `transition.in-the-round-orbit-swap` — Theatre in the round: a ring of audience silhouettes sits centre-frame while the panoramic scene orbits around them, the old page sliding off and the new arriving full circle. Stills: heads ring, mid-orbit panorama, new scene home.
+- [x] `transition.aerial-survey-ground-scroll` — An aerial survey camera shoots straight down; farmland scrolls beneath the frame, the shutter fires between exposures and the next plate — the incoming page — advances with a counter click. Crop rectangles, frame ticks.
+- [x] `transition.match-cut-shape-carry` — An editor's match cut bridges the pages: the round drumhead of the outgoing frame carries over the cut to become the incoming moon, the middle still holds the two circles aligned, and the scene re-dresses around the carried shape.
+- [x] `transition.sandblast-glass-frost-reveal` — Behind a resist stencil the sandblast gun etches across the glass; frost blooms through the cut stencil and the incoming page emerges in the abraded pane. Grit spray, frosted bloom, stencil edges.
+- [x] `transition.billboard-paste-up-smooth` — A paste brush sizes the hoarding, the incoming poster is laid up in sections and squeegeed smooth, bubbles chased to the edges as the old billboard peels off. Paste sheen, brushing rhythm, paper sag.
+- [x] `transition.magic-slate-wax-peel-clear` — The Magic Slate's wax sheet peels up and the old drawing vanishes into the black coated board, revealed as the fresh incoming page. Celluloid curl, reverse vanish, stationery nostalgia.
 - [x] `transition.vt-headline-words-scatter-to-cards` — Click. A studio index: each word of the hero headline is a named view-transition element; pressing "See work" sends every word flying, with a slight rotation, to become the title of its own project card while the hero picture splits into the thumbnails, and the flight is slowed to about 1.6 s. Stills: hero headline whole; words in flight between the two layouts; the card grid settled. Cream ground, black type, one blue word.
 - [x] `transition.drag-page-card-aside` — Drag right. The current page slides aside like a card, rounding its corners and taking a shadow, while the previous page shows beneath it at a smaller scale; a drag past a third of the width commits. Stills: page at rest; page dragged a third aside with the previous page visible beneath; page dragged to its limit. Page in ivory, previous page in slate, coral accent.
 - [x] `transition.letters-open-into-gallery` — Click. A single display word fills the hero; on click each letter is filled with a different photograph (text as a clip), then the letters widen and split into six tiles that fly to the places of a gallery grid and settle with captions. Stills: word filled with photographs; letters widening mid-flight; gallery grid settled. Black ground, cream type, saturated photographs.

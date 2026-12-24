@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Relay Baton Handoff Exchange</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --chalk: #edeae2;
+        --ink-dark: #14181f;
+        --cobalt: #1d4ed8;
+        --navy: #0c1422;
+        --gold: #f2c94c;
+        --track-hi: #b9442c;
+        --track-mid: #96301d;
+        --track-dark: #691f12;
+      }
+
+      html,
+      body {
+        background: var(--navy);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .track-scroll {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: var(--navy);
+      }
+
+      /* Upper editorial stage (0 -> 58% height), cleanly separated from the track below */
+      .editorial-band {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 58.5%;
+        overflow: hidden;
+      }
+
+      .page-panel {
+        position: absolute;
+        inset: 0;
+        padding: clamp(22px, 3.6vh, 36px) clamp(28px, 4.4vw, 56px);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+      }
+
+      /* View A: Light Stadium Chalk (Outgoing Leg 1) */
+      .page-a {
+        background:
+          radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.72), transparent 55%),
+          var(--chalk);
+        color: var(--ink-dark);
+        z-index: 2;
+        clip-path: inset(0 0% 0 0);
+      }
+
+      /* View B: Midnight Stadium Navy (Incoming Leg 2) */
+      .page-b {
+        background:
+          radial-gradient(circle at 82% 24%, rgba(242, 201, 76, 0.14), transparent 55%),
+          linear-gradient(155deg, #101b2e 0%, #090f1a 100%);
+        color: var(--ink);
+        z-index: 1;
+      }
+
+      .panel-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        padding-bottom: 11px;
+      }
+
+      .page-a .panel-meta {
+        color: #4b5563;
+        border-bottom: 1px solid rgba(20, 24, 31, 0.14);
+      }
+
+      .page-b .panel-meta {
+        color: rgba(244, 241, 234, 0.65);
+        border-bottom: 1px solid rgba(242, 201, 76, 0.25);
+      }
+
+      /* Keep copy & plate carefully anchored inside left 48% for View A and right 48% for View B
+         so the mid-handoff vertical seam at 50% never slices across a single character */
+      .panel-body-a {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(130px, 210px);
+        gap: clamp(16px, 2.2vw, 28px);
+        align-items: center;
+        width: 46.5%;
+        margin: auto 0;
+        transform-origin: left center;
+      }
+
+      .panel-body-b {
+        display: grid;
+        grid-template-columns: minmax(130px, 210px) minmax(0, 1fr);
+        gap: clamp(16px, 2.2vw, 28px);
+        align-items: center;
+        width: 46.5%;
+        margin: auto 0 auto auto;
+        transform-origin: right center;
+      }
+
+      .kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        margin-bottom: 10px;
+      }
+
+      .kicker-a {
+        color: var(--cobalt);
+      }
+
+      .kicker-b {
+        color: var(--gold);
+      }
+
+      .headline {
+        margin: 0;
+        font-family: var(--wide);
+        font-weight: 850;
+        font-stretch: 114%;
+        font-size: clamp(34px, 5vw, 68px);
+        line-height: 0.9;
+        letter-spacing: -0.03em;
+        text-transform: uppercase;
+      }
+
+      .copy {
+        margin: 12px 0 0;
+        font-size: clamp(12.5px, 1.05vw, 15px);
+        line-height: 1.48;
+      }
+
+      .page-a .copy {
+        color: #363d47;
+      }
+
+      .page-b .copy {
+        color: rgba(244, 241, 234, 0.8);
+      }
+
+      .split-stat {
+        margin-top: 14px;
+        display: inline-flex;
+        align-items: baseline;
+        gap: 8px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .split-stat strong {
+        font-family: var(--wide);
+        font-size: clamp(18px, 1.9vw, 26px);
+        font-weight: 800;
+      }
+
+      .page-a .split-stat strong {
+        color: var(--cobalt);
+      }
+
+      .page-b .split-stat strong {
+        color: var(--gold);
+      }
+
+      .split-stat span {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        opacity: 0.72;
+      }
+
+      .plate {
+        margin: 0;
+        aspect-ratio: 4 / 5;
+        max-height: 228px;
+        border-radius: 4px;
+        overflow: hidden;
+        box-shadow: 0 16px 32px rgba(0, 0, 0, 0.24);
+      }
+
+      .page-a .plate {
+        border: 2px solid var(--cobalt);
+      }
+
+      .page-b .plate {
+        border: 2px solid var(--gold);
+      }
+
+      .plate img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      /* Decorative ghost telemetry shown on the opposite expanded side of A (at p=0) or B (at p=1) */
+      .panel-side-a {
+        position: absolute;
+        right: clamp(28px, 4.4vw, 56px);
+        top: 52%;
+        transform: translateY(-50%);
+        width: 40%;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        border-left: 2px solid rgba(29, 78, 216, 0.28);
+        padding-left: 28px;
+      }
+
+      .panel-side-b {
+        position: absolute;
+        left: clamp(28px, 4.4vw, 56px);
+        top: 52%;
+        transform: translateY(-50%);
+        width: 40%;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        border-right: 2px solid rgba(242, 201, 76, 0.35);
+        padding-right: 28px;
+        text-align: right;
+      }
+
+      .big-split {
+        font-family: var(--wide);
+        font-weight: 800;
+        font-size: clamp(46px, 6.2vw, 88px);
+        line-height: 0.92;
+        letter-spacing: -0.04em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .page-a .big-split {
+        color: var(--ink-dark);
+      }
+
+      .page-b .big-split {
+        color: var(--gold);
+      }
+
+      .side-label {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.65;
+      }
+
+      /* Razor-sharp vertical baton-linked exchange seam */
+      .exchange-seam {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 4px;
+        background: linear-gradient(180deg, #f2c94c 0%, #ffdf78 65%, #ffffff 100%);
+        box-shadow: 0 0 18px rgba(242, 201, 76, 0.72);
+        transform: translateX(-50%);
+        z-index: 5;
+        pointer-events: none;
+      }
+
+      /* Lower stage: Terracotta Mondo synthetic running track */
+      .track-stage {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 41.5%;
+        background: linear-gradient(180deg, var(--track-hi) 0%, var(--track-mid) 52%, var(--track-dark) 100%);
+        border-top: 4px solid #f4f1ea;
+        overflow: hidden;
+      }
+
+      .track-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .zone-chip {
+        position: fixed;
+        left: 50%;
+        bottom: clamp(12px, 2.2vh, 22px);
+        transform: translateX(-50%);
+        z-index: 9;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: rgba(12, 20, 34, 0.9);
+        border: 1px solid rgba(242, 201, 76, 0.65);
+        color: var(--ink);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .track-scroll {
+          height: 100vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track-scroll" id="track">
+      <section class="stage" aria-label="Relay baton handoff transition">
+        <!-- Upper editorial page swap -->
+        <div class="editorial-band">
+          <!-- View B: Midnight Stadium Navy (revealed from right as baton sweeps across) -->
+          <article class="page-panel page-b" id="page-b">
+            <header class="panel-meta">
+              <span>4 × 100M Championship · Lane 04</span>
+              <span>Leg 02 · Backstretch</span>
+            </header>
+
+            <div class="panel-side-b" id="side-b">
+              <span class="side-label">Backstretch Velocity</span>
+              <div class="big-split">09.88s</div>
+              <span class="side-label">Exchange Clean · Zero Check</span>
+            </div>
+
+            <div class="panel-body-b" id="body-b">
+              <figure class="plate">
+                <img src="/assets/abstract-07.jpg" alt="Geometric concentric circles artwork" />
+              </figure>
+              <div>
+                <div class="kicker kicker-b">Incoming Leg · Bib 42</div>
+                <h1 class="headline">Anchor<br />Leg</h1>
+                <p class="copy">
+                  One blind downward palm locks the alloy cylinder at full stride and opens onto the
+                  far straight.
+                </p>
+                <div class="split-stat">
+                  <strong>42</strong>
+                  <span>Receiving</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- View A: Light Stadium Chalk (outgoing leg, clipped cleanly by baton seam) -->
+          <article class="page-panel page-a" id="page-a">
+            <header class="panel-meta">
+              <span>4 × 100M Championship · Lane 04</span>
+              <span>Leg 01 · Opening Curve</span>
+            </header>
+
+            <div class="panel-body-a" id="body-a">
+              <div>
+                <div class="kicker kicker-a">Outgoing Leg · Bib 41</div>
+                <h1 class="headline">First<br />Leg</h1>
+                <p class="copy">
+                  Drive hard through the stagger and enter the painted gold twenty-metre corridor on
+                  schedule.
+                </p>
+                <div class="split-stat">
+                  <strong>41</strong>
+                  <span>Carrying</span>
+                </div>
+              </div>
+              <figure class="plate">
+                <img src="/assets/abstract-01.jpg" alt="Dynamic gradient mesh poster artwork" />
+              </figure>
+            </div>
+
+            <div class="panel-side-a" id="side-a">
+              <span class="side-label">Opening Split</span>
+              <div class="big-split">10.42s</div>
+              <span class="side-label">Approaching 20m Zone</span>
+            </div>
+          </article>
+
+          <!-- Vertical baton-synced exchange divider line -->
+          <div class="exchange-seam" id="exchange-seam"></div>
+        </div>
+
+        <!-- Lower Mondo Track with Exchange Zone & Articulated Runners -->
+        <div class="track-stage">
+          <svg
+            class="track-svg"
+            id="track-svg"
+            viewBox="0 0 1280 299"
+            preserveAspectRatio="xMidYMid slice"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="batonGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fff4bd" />
+                <stop offset="32%" stop-color="#f2c94c" />
+                <stop offset="68%" stop-color="#b88414" />
+                <stop offset="100%" stop-color="#f7de83" />
+              </linearGradient>
+
+              <linearGradient id="zoneGlow" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="rgba(242,201,76,0.0)" />
+                <stop offset="50%" stop-color="rgba(242,201,76,0.22)" />
+                <stop offset="100%" stop-color="rgba(242,201,76,0.0)" />
+              </linearGradient>
+
+              <pattern id="trackGrain" width="40" height="40" patternUnits="userSpaceOnUse">
+                <circle cx="8" cy="11" r="1" fill="rgba(255,255,255,0.06)" />
+                <circle cx="29" cy="6" r="1.2" fill="rgba(0,0,0,0.08)" />
+                <circle cx="19" cy="28" r="1" fill="rgba(255,255,255,0.05)" />
+                <circle cx="34" cy="22" r="0.9" fill="rgba(0,0,0,0.09)" />
+              </pattern>
+
+              <filter id="runnerShadow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="6" stdDeviation="4" flood-color="#2a0a04" flood-opacity="0.45" />
+              </filter>
+            </defs>
+
+            <!-- Subtle granular rubber texture -->
+            <rect width="1280" height="299" fill="url(#trackGrain)" />
+
+            <!-- Horizontal lane stripes -->
+            <line x1="0" y1="54" x2="1280" y2="54" stroke="rgba(244,241,234,0.82)" stroke-width="5" />
+            <line x1="0" y1="224" x2="1280" y2="224" stroke="rgba(244,241,234,0.9)" stroke-width="6" />
+            <line x1="0" y1="268" x2="1280" y2="268" stroke="rgba(244,241,234,0.35)" stroke-width="3" />
+
+            <!-- Painted 20m Yellow Exchange Zone highlight band -->
+            <rect x="440" y="54" width="400" height="170" fill="url(#zoneGlow)" />
+            <g stroke="#f2c94c" stroke-width="6" fill="none" stroke-linecap="square">
+              <!-- Entry chevron bracket -->
+              <polyline points="440,54 440,224" />
+              <polyline points="468,120 486,139 468,158" stroke-width="4" opacity="0.85" />
+              <!-- Exit chevron bracket -->
+              <polyline points="840,54 840,224" />
+              <polyline points="808,120 826,139 808,158" stroke-width="4" opacity="0.85" />
+            </g>
+
+            <!-- Distance markers above upper lane line -->
+            <g fill="#f4f1ea" font-family="var(--sans)" font-size="11" font-weight="700" letter-spacing="2">
+              <text x="440" y="38" text-anchor="middle" fill="#f2c94c">IN · 0M</text>
+              <text x="640" y="38" text-anchor="middle" fill="#f4f1ea" opacity="0.85">EXCHANGE ZONE · 20M</text>
+              <text x="840" y="38" text-anchor="middle" fill="#f2c94c">OUT · 20M</text>
+              <text x="72" y="150" font-size="38" opacity="0.22" font-family="var(--wide)">04</text>
+              <text x="1208" y="150" font-size="38" opacity="0.22" text-anchor="end" font-family="var(--wide)">04</text>
+            </g>
+
+            <!-- Soft ground shadows under runners -->
+            <ellipse id="shadow-r1" cx="310" cy="222" rx="48" ry="9" fill="rgba(26,7,3,0.45)" />
+            <ellipse id="shadow-r2" cx="860" cy="222" rx="48" ry="9" fill="rgba(26,7,3,0.45)" />
+
+            <!-- Kinetic speed streaks trailing behind active baton carrier -->
+            <g id="speed-lines" stroke="#f2c94c" stroke-width="3" stroke-linecap="round" opacity="0">
+              <line x1="0" y1="0" x2="-74" y2="0" />
+              <line x1="-10" y1="22" x2="-96" y2="22" opacity="0.7" />
+              <line x1="-4" y1="-22" x2="-60" y2="-22" opacity="0.55" />
+            </g>
+
+            <!-- Handoff lock pulse ring around baton at exact exchange -->
+            <g id="handoff-pulse" transform="translate(640, 126)" opacity="0">
+              <circle r="24" fill="none" stroke="#f2c94c" stroke-width="3" />
+              <circle r="38" fill="none" stroke="#fff4bd" stroke-width="1.8" opacity="0.7" />
+            </g>
+
+            <!-- Runner 1: Cobalt Singlet (Bib 41, Outgoing Carrier) -->
+            <g id="runner-1" transform="translate(300, 138)" filter="url(#runnerShadow)">
+              <!-- Back leg -->
+              <g id="r1-leg-back">
+                <path d="M -8 24 L -34 52 L -56 80" fill="none" stroke="#c98e68" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M -60 80 L -42 84" stroke="#f4f1ea" stroke-width="7" stroke-linecap="round" />
+              </g>
+              <!-- Back arm -->
+              <g id="r1-arm-back">
+                <path d="M 8 -20 L -20 -6 L -34 -22" fill="none" stroke="#c98e68" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+              </g>
+              <!-- Torso (leaning forward) -->
+              <path d="M -16 26 L -4 -28 L 22 -24 L 8 28 Z" fill="#1d4ed8" stroke="#0f2b7a" stroke-width="2" />
+              <!-- Shorts -->
+              <path d="M -17 20 L 11 22 L 10 38 L -20 34 Z" fill="#0f172a" />
+              <!-- Bib 41 -->
+              <rect x="-4" y="-8" width="20" height="16" rx="2" fill="#f4f1ea" />
+              <text x="6" y="4" font-family="var(--sans)" font-size="10" font-weight="800" fill="#0f172a" text-anchor="middle">41</text>
+              <!-- Head -->
+              <circle cx="14" cy="-46" r="14.5" fill="#d89d76" />
+              <path d="M 0 -48 C 2 -64 26 -64 28 -49 C 22 -52 10 -53 0 -48 Z" fill="#1b1815" />
+              <!-- Front leg -->
+              <g id="r1-leg-front">
+                <path d="M 4 28 L 32 48 L 26 84" fill="none" stroke="#dca17a" stroke-width="13.5" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M 22 84 L 44 84" stroke="#1d4ed8" stroke-width="7" stroke-linecap="round" />
+              </g>
+              <!-- Front arm (extended forward holding/releasing baton) -->
+              <g id="r1-arm-front">
+                <path id="r1-arm-path" d="M 14 -18 L 44 -14 L 74 -12" fill="none" stroke="#dca17a" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round" />
+                <circle id="r1-hand" cx="76" cy="-12" r="6" fill="#dca17a" />
+              </g>
+            </g>
+
+            <!-- Runner 2: Navy & Gold Singlet (Bib 42, Incoming Receiver) -->
+            <g id="runner-2" transform="translate(880, 138)" filter="url(#runnerShadow)">
+              <!-- Back leg -->
+              <g id="r2-leg-back">
+                <path d="M -8 24 L -32 54 L -50 82" fill="none" stroke="#7c4f38" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M -54 82 L -36 86" stroke="#f2c94c" stroke-width="7" stroke-linecap="round" />
+              </g>
+              <!-- Rear receiving arm (reaches back cleanly to close on baton) -->
+              <g id="r2-arm-back">
+                <path id="r2-arm-path" d="M 4 -20 L -34 -16 L -74 -12" fill="none" stroke="#8d5c42" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round" />
+                <circle id="r2-hand" cx="-76" cy="-12" r="6" fill="#8d5c42" />
+              </g>
+              <!-- Torso -->
+              <path d="M -16 26 L -4 -28 L 22 -24 L 8 28 Z" fill="#0f172a" stroke="#f2c94c" stroke-width="2" />
+              <!-- Gold diagonal sash -->
+              <path d="M -4 -28 L 12 -26 L -6 26 L -16 26 Z" fill="#f2c94c" />
+              <!-- Shorts -->
+              <path d="M -17 20 L 11 22 L 10 38 L -20 34 Z" fill="#1e293b" />
+              <!-- Bib 42 -->
+              <rect x="-2" y="-8" width="20" height="16" rx="2" fill="#f4f1ea" />
+              <text x="8" y="4" font-family="var(--sans)" font-size="10" font-weight="800" fill="#0f172a" text-anchor="middle">42</text>
+              <!-- Head -->
+              <circle cx="14" cy="-46" r="14.5" fill="#9a674b" />
+              <path d="M 1 -50 C 4 -65 26 -64 28 -48 C 20 -52 10 -53 1 -50 Z" fill="#151210" />
+              <!-- Front leg -->
+              <g id="r2-leg-front">
+                <path d="M 4 28 L 32 48 L 28 84" fill="none" stroke="#9a674b" stroke-width="13.5" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M 24 84 L 46 84" stroke="#f2c94c" stroke-width="7" stroke-linecap="round" />
+              </g>
+              <!-- Front driving arm -->
+              <g id="r2-arm-front">
+                <path id="r2-front-path" d="M 16 -18 L 40 -4 L 54 -18" fill="none" stroke="#9a674b" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+                <circle id="r2-front-hand" cx="54" cy="-18" r="6" fill="#9a674b" />
+              </g>
+            </g>
+
+            <!-- Metallic Gold Anodized Relay Baton (hero object linking both hands) -->
+            <g id="baton" transform="translate(376, 126) rotate(-14)">
+              <rect x="-28" y="-7.5" width="56" height="15" rx="7.5" fill="url(#batonGrad)" stroke="#5f4206" stroke-width="1.5" />
+              <rect x="-10" y="-7.5" width="6" height="15" fill="#c8282b" />
+              <rect x="4" y="-7.5" width="6" height="15" fill="#c8282b" />
+              <line x1="-20" y1="-3" x2="20" y2="-3" stroke="rgba(255,255,255,0.72)" stroke-width="2" stroke-linecap="round" />
+            </g>
+          </svg>
+        </div>
+
+        <div class="zone-chip" id="zone-chip">LEG 01 · APPROACH</div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

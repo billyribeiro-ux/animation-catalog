@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aerial Survey — Ground Scroll</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "gsap": "/vendor/gsap/index.js",
+          "gsap/": "/vendor/gsap/",
+          "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js",
+          "gsap/ScrollSmoother": "/vendor/gsap/ScrollSmoother.js",
+          "gsap/SplitText": "/vendor/gsap/SplitText.js",
+          "gsap/Flip": "/vendor/gsap/Flip.js",
+          "gsap/DrawSVGPlugin": "/vendor/gsap/DrawSVGPlugin.js",
+          "gsap/ScrambleTextPlugin": "/vendor/gsap/ScrambleTextPlugin.js",
+          "gsap/TextPlugin": "/vendor/gsap/TextPlugin.js",
+          "gsap/Draggable": "/vendor/gsap/Draggable.js",
+          "gsap/InertiaPlugin": "/vendor/gsap/InertiaPlugin.js",
+          "gsap/MorphSVGPlugin": "/vendor/gsap/MorphSVGPlugin.js",
+          "gsap/MotionPathPlugin": "/vendor/gsap/MotionPathPlugin.js",
+          "gsap/CustomEase": "/vendor/gsap/CustomEase.js",
+          "gsap/Observer": "/vendor/gsap/Observer.js",
+          "gsap/Physics2DPlugin": "/vendor/gsap/Physics2DPlugin.js",
+          "lenis": "/vendor/lenis/lenis.mjs",
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/",
+          "ogl": "/vendor/ogl/src/index.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --rebate: #0e0f12;
+        --metal: #1f2228;
+        --tick: rgba(242, 238, 228, 0.72);
+        --amber: #f3a63b;
+        --emerald: #44d48c;
+      }
+
+      html,
+      body {
+        background: var(--rebate);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      .track {
+        height: 460vh;
+        position: relative;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: var(--rebate);
+        isolation: isolate;
+      }
+
+      /* Optical film gate aperture surrounded by camera rebate frame */
+      .gate {
+        position: absolute;
+        inset: 44px 56px;
+        overflow: hidden;
+        background: #22261e;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.8);
+      }
+
+      /* Streaming straight-down aerial farmland canvas rendered once & translated */
+      #farmlandCanvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      /* Outgoing & incoming photographic exposure plates advancing vertically */
+      .plate {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        will-change: transform;
+      }
+
+      .plate img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .plate-014 .plate-scrim {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(0deg, rgba(24, 12, 8, 0.84) 0%, rgba(24, 12, 8, 0.28) 40%, rgba(24, 12, 8, 0.0) 68%),
+          linear-gradient(90deg, rgba(24, 12, 8, 0.56) 0%, rgba(24, 12, 8, 0.0) 50%);
+      }
+
+      .plate-015 .plate-scrim {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(0deg, rgba(14, 18, 22, 0.84) 0%, rgba(14, 18, 22, 0.34) 40%, rgba(14, 18, 22, 0.0) 70%),
+          linear-gradient(90deg, rgba(14, 18, 22, 0.62) 0%, rgba(14, 18, 22, 0.0) 52%);
+      }
+
+      /* Fine survey coordinate grid overlaid gently on both plates */
+      .plate-grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(255, 252, 240, 0.14) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 252, 240, 0.14) 1px, transparent 1px);
+        background-size: 112px 112px;
+        pointer-events: none;
+        opacity: 0.45;
+      }
+
+      /* Plate label sits cleanly inside corner crop L-bracket */
+      .plate-edge-label {
+        position: absolute;
+        left: 46px;
+        top: 40px;
+        padding: 5px 11px;
+        background: rgba(12, 13, 16, 0.86);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #f4efe4;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Plate typography */
+      .plate-copy {
+        position: absolute;
+        left: clamp(24px, 4vw, 54px);
+        bottom: clamp(24px, 5.5vh, 52px);
+        max-width: min(460px, 48vw);
+        color: #f9f6ef;
+        z-index: 2;
+      }
+
+      .kicker {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: #ffcf82;
+      }
+
+      .plate-015 .kicker {
+        color: #82e3b4;
+      }
+
+      .kicker::before {
+        content: '';
+        width: 20px;
+        height: 1px;
+        background: currentColor;
+        opacity: 0.7;
+      }
+
+      .plate-title {
+        font-family: var(--wide);
+        font-weight: 700;
+        font-stretch: 110%;
+        font-size: clamp(32px, 4.8vw, 66px);
+        line-height: 0.96;
+        letter-spacing: -0.025em;
+        margin: 10px 0 12px;
+      }
+
+      .plate-lead {
+        font-family: var(--serif);
+        font-size: clamp(13px, 1.2vw, 17px);
+        line-height: 1.48;
+        margin: 0;
+        color: rgba(249, 246, 239, 0.88);
+        max-width: 38ch;
+      }
+
+      /* Focal-plane mechanical shutter curtains slicing from top & bottom */
+      .shutter-blade {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 50%;
+        z-index: 6;
+        background: linear-gradient(180deg, #121418 0%, #1d2026 88%, #0d0e11 100%);
+        border-color: rgba(255, 255, 255, 0.26);
+        will-change: transform;
+        pointer-events: none;
+      }
+
+      .shutter-top {
+        top: 0;
+        border-bottom: 2px solid rgba(243, 166, 59, 0.65);
+        transform: translateY(-102%);
+      }
+
+      .shutter-bot {
+        bottom: 0;
+        border-top: 2px solid rgba(243, 166, 59, 0.65);
+        background: linear-gradient(0deg, #121418 0%, #1d2026 88%, #0d0e11 100%);
+        transform: translateY(102%);
+      }
+
+      .shutter-flash {
+        position: absolute;
+        inset: 0;
+        z-index: 7;
+        pointer-events: none;
+        background: radial-gradient(ellipse at 50% 50%, rgba(255, 248, 224, 0.42) 0%, rgba(255, 240, 190, 0) 68%);
+        opacity: 0;
+      }
+
+      /* Etched optical viewfinder reticles & crop L-brackets */
+      .reticle-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 8;
+        pointer-events: none;
+      }
+
+      /* Outer rebate telemetry bars */
+      .rebate-top,
+      .rebate-bottom {
+        position: absolute;
+        left: 56px;
+        right: 56px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 9;
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--tick);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .rebate-top {
+        top: 0;
+      }
+
+      .rebate-bottom {
+        bottom: 0;
+      }
+
+      .status-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+      }
+
+      .status-pip {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--emerald);
+        box-shadow: 0 0 8px rgba(68, 212, 140, 0.7);
+      }
+
+      /* Mechanical rolling exposure counter drum */
+      .counter-drum {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 10px;
+        background: #17191e;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        border-radius: 3px;
+      }
+
+      .drum-label {
+        color: rgba(242, 238, 228, 0.56);
+      }
+
+      .drum-window {
+        position: relative;
+        width: 34px;
+        height: 16px;
+        overflow: hidden;
+        background: #0a0b0d;
+        border: 1px solid rgba(243, 166, 59, 0.38);
+      }
+
+      .drum-strip {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 16px;
+        color: #fff6df;
+        will-change: transform;
+      }
+
+      /* Vertical film perforation strips left & right */
+      .sprockets {
+        position: absolute;
+        top: 44px;
+        bottom: 44px;
+        width: 56px;
+        z-index: 9;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-evenly;
+        pointer-events: none;
+      }
+
+      .sprockets.left {
+        left: 0;
+      }
+      .sprockets.right {
+        right: 0;
+      }
+
+      .sprocket-hole {
+        width: 12px;
+        height: 22px;
+        border-radius: 3px;
+        background: #050608;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+
+      .mid-slit-badge {
+        position: absolute;
+        left: 50%;
+        top: 70%;
+        transform: translate(-50%, -50%);
+        z-index: 8;
+        padding: 6px 14px;
+        background: rgba(14, 16, 20, 0.9);
+        border: 1px solid rgba(243, 166, 59, 0.72);
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #ffd88c;
+        opacity: 0;
+        pointer-events: none;
+        font-variant-numeric: tabular-nums;
+      }
+
+      @media (max-width: 640px) {
+        .gate {
+          inset: 38px 20px;
+        }
+        .rebate-top,
+        .rebate-bottom {
+          left: 20px;
+          right: 20px;
+        }
+        .sprockets {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="track" id="track" aria-label="Aerial survey camera advancing across farmland between exposures">
+      <div class="stage">
+        <!-- Top & bottom film gate rebate telemetry -->
+        <header class="rebate-top">
+          <span class="status-group">
+            <span class="status-pip" id="statusPip"></span>
+            <span id="statusText">GATE LOCKED · PLATE 014</span>
+          </span>
+
+          <div class="counter-drum" aria-label="Exposure counter">
+            <span class="drum-label">EXP</span>
+            <span class="drum-window">
+              <span class="drum-strip" id="drumStrip">
+                <span>014</span>
+                <span>015</span>
+              </span>
+            </span>
+          </div>
+
+          <span id="coordsText">42°18'N · 008°12'W</span>
+        </header>
+
+        <!-- Side film sprocket perforations -->
+        <div class="sprockets left" id="sprocketsL"></div>
+        <div class="sprockets right" id="sprocketsR"></div>
+
+        <!-- Central optical film gate -->
+        <div class="gate" id="gate">
+          <!-- Continuous straight-down farmland canvas -->
+          <canvas id="farmlandCanvas" aria-hidden="true"></canvas>
+
+          <!-- Outgoing Plate 014 -->
+          <section class="plate plate-014" id="plate014" aria-label="Plate 014">
+            <img src="/assets/abstract-05.jpg" alt="Layered terracotta contour ridges from Plate 014" />
+            <div class="plate-grid"></div>
+            <div class="plate-scrim"></div>
+            <span class="plate-edge-label">PLATE 014 · 240MM</span>
+            <div class="plate-copy">
+              <span class="kicker">Exposure 014 · Sector A</span>
+              <h1 class="plate-title">Harvest Contour</h1>
+              <p class="plate-lead">
+                The survey rig locks straight down over the south ridge before advancing across the valley floor.
+              </p>
+            </div>
+          </section>
+
+          <!-- Incoming Plate 015 -->
+          <section class="plate plate-015" id="plate015" aria-label="Plate 015">
+            <img src="/assets/abstract-07.jpg" alt="Geometric overlapping circular basins from Plate 015" />
+            <div class="plate-grid"></div>
+            <div class="plate-scrim"></div>
+            <span class="plate-edge-label">PLATE 015 · 240MM</span>
+            <div class="plate-copy">
+              <span class="kicker">Exposure 015 · Sector B</span>
+              <h2 class="plate-title">Alluvial Basins</h2>
+              <p class="plate-lead">
+                The shutter clears, the next survey plate clicks into register, and the counter advances home.
+              </p>
+            </div>
+          </section>
+
+          <!-- Focal-plane shutter blades closing around sunlit slit -->
+          <div class="shutter-blade shutter-top" id="shutterTop"></div>
+          <div class="shutter-blade shutter-bot" id="shutterBot"></div>
+          <div class="shutter-flash" id="shutterFlash"></div>
+
+          <!-- Center indicator visible only mid-exposure -->
+          <div class="mid-slit-badge" id="midSlitBadge">SHUTTER · 1/1000 · SCROLLING</div>
+
+          <!-- Etched optical crosshair, crop brackets, and fiducial frame ticks -->
+          <svg class="reticle-svg" viewBox="0 0 1168 632" preserveAspectRatio="none" aria-hidden="true">
+            <!-- Corner crop L-brackets -->
+            <g fill="none" stroke="#fff8e8" stroke-width="2" stroke-opacity="0.82">
+              <polyline points="26,64 26,26 64,26" />
+              <polyline points="1104,26 1142,26 1142,64" />
+              <polyline points="26,568 26,606 64,606" />
+              <polyline points="1104,606 1142,606 1142,568" />
+            </g>
+            <!-- Delicate optical center crosshair -->
+            <g stroke="#fff8e8" stroke-opacity="0.58" stroke-width="1.2">
+              <line x1="564" y1="316" x2="578" y2="316" />
+              <line x1="590" y1="316" x2="604" y2="316" />
+              <line x1="584" y1="296" x2="584" y2="310" />
+              <line x1="584" y1="322" x2="584" y2="336" />
+              <circle cx="584" cy="316" r="22" fill="none" stroke-opacity="0.34" />
+            </g>
+            <!-- Fiducial edge midpoint diamonds -->
+            <g fill="#f3a63b" fill-opacity="0.8">
+              <polygon points="584,6 589,14 584,22 579,14" />
+              <polygon points="584,610 589,618 584,626 579,618" />
+              <polygon points="6,316 14,311 22,316 14,321" />
+              <polygon points="1146,316 1154,311 1162,316 1154,321" />
+            </g>
+            <!-- Millimeter edge ticks container -->
+            <g id="fiducialTicks" stroke="#fff8e8" stroke-opacity="0.38" stroke-width="1"></g>
+          </svg>
+        </div>
+
+        <footer class="rebate-bottom">
+          <span>ALT 3,200 M · f/5.6 · 1/1000 S</span>
+          <span id="flightLabel">STRIP 04 · HOLD</span>
+          <span>WILD RC-10 · NADIR</span>
+        </footer>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
